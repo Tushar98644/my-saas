@@ -1,9 +1,18 @@
 import type { createServerClient } from "@supabase/ssr";
+import type { RouteHas } from "next/dist/lib/load-custom-routes";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import {
+  matchHas,
+  prepareDestination,
+} from "next/dist/shared/lib/router/utils/prepare-destination";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
+import { PROMO_PARAM } from "@/lib/billing/promo-code";
 import { resetEnvForTests } from "@/lib/env";
 import { REQUEST_PATH_HEADER } from "@/lib/request-path";
+import nextConfig from "../next.config";
 import { config, proxy } from "./proxy";
 
 type ServerClientOptions = Parameters<typeof createServerClient>[2];
@@ -342,6 +351,173 @@ describe("proxy", () => {
         expect(rewrite(res), path).toBeNull();
         expect(res.headers.get("location"), path).toBeNull();
       }
+    });
+  });
+
+  describe("company and startup job pages", () => {
+    const ORIGIN = "https://otto.test";
+    const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+    const prefixes = ["", ...ENABLED_LOCALES.map((locale) => `/${localeSegment(locale)}`)];
+    const urls = prefixes.flatMap((prefix) =>
+      ["/companies", "/companies/acme", "/startup-jobs", "/startup-jobs/remote"].flatMap((page) => [
+        `${prefix}${page}`,
+        `${prefix}${page}?page=2&utm_source=x`,
+      ]),
+    );
+
+    const outcome = (res: Awaited<ReturnType<typeof proxy>>) => ({
+      status: res.status,
+      location: res.headers.get("location"),
+      rewrite: res.headers.get("x-middleware-rewrite"),
+      promo: res.cookies.get("otto_promo")?.value,
+    });
+    const served = (status: number, location: string | null, rewrite: string | null) => ({
+      status,
+      location,
+      rewrite,
+      promo: undefined,
+    });
+
+    // Next's order (proxy.md): next.config's redirects, then the proxy where its matcher runs it, then beforeFiles rewrites.
+    async function route(url: string, cookie?: string) {
+      const { pathname, searchParams } = new URL(url, ORIGIN);
+      const query = Object.fromEntries(searchParams);
+      const request = { headers: {} } as unknown as Parameters<typeof matchHas>[0];
+      const follow = (rule: {
+        source: string;
+        destination: string;
+        has?: RouteHas[];
+        missing?: RouteHas[];
+      }) => {
+        const params = getPathMatch(rule.source, { strict: true })(pathname);
+        if (!params || !matchHas(request, query, rule.has, rule.missing)) return null;
+        const to = prepareDestination({
+          destination: rule.destination,
+          params,
+          query,
+          appendParamsToQuery: false,
+        }).parsedDestination;
+        const search = new URLSearchParams(to.query as Record<string, string>).toString();
+        return `${ORIGIN}${to.pathname}${search ? `?${search}` : ""}`;
+      };
+      for (const rule of (await nextConfig.redirects?.()) ?? []) {
+        const location = follow(rule);
+        if (location) return served(rule.permanent ? 308 : 307, location, null);
+      }
+      if (runsOn(url)) return outcome(await proxy(visit(url, cookie)));
+      const rewrites = await nextConfig.rewrites?.();
+      for (const rule of Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? [])) {
+        const rewrite = follow(rule);
+        if (rewrite) return served(200, null, rewrite);
+      }
+      return served(200, null, null);
+    }
+
+    it("skips their page loads in every language, and every request for a detail page", () => {
+      for (const url of urls) expect(runsOn(url), url).toBe(false);
+      for (const url of ["/companies/acme.rsc", "/es/startup-jobs/remote.rsc"]) {
+        expect(runsOn(url), url).toBe(false);
+      }
+      // Next matches every matcher with .rsc and .segments suffixes too, so in-app navigations to an
+      // index page still run it, as they did before these pages skipped it.
+      for (const url of [
+        "/companies.rsc",
+        "/es/startup-jobs.rsc",
+        "/companies.segments/_tree.segment.rsc",
+      ]) {
+        expect(runsOn(url), url).toBe(true);
+      }
+    });
+
+    it("leaves them to next.config's rules, which give every visitor what the proxy gives them", async () => {
+      for (const url of urls) {
+        for (const cookie of [undefined, "otto_lang=es", `${COOKIE}=token`]) {
+          const proxied = outcome(await proxy(visit(url, cookie)));
+          expect(await route(url, cookie), `${url} ${cookie}`).toEqual(proxied);
+        }
+      }
+      expect(await route("/companies/acme?page=2")).toEqual(
+        served(200, null, `${ORIGIN}/en/companies/acme?page=2`),
+      );
+      expect(await route("/en/startup-jobs/remote")).toEqual(
+        served(308, `${ORIGIN}/startup-jobs/remote`, null),
+      );
+      // One hop to the bare page, with no trailing slash, for the index pages too.
+      expect(await route("/en/companies")).toEqual(served(308, `${ORIGIN}/companies`, null));
+      expect(await route("/en/startup-jobs")).toEqual(served(308, `${ORIGIN}/startup-jobs`, null));
+      expect(await route("/companies")).toEqual(served(200, null, `${ORIGIN}/en/companies`));
+      expect(await route("/startup-jobs")).toEqual(served(200, null, `${ORIGIN}/en/startup-jobs`));
+      // next.config's redirects ignore case, so an uppercase /EN moves too (the proxy gave it the 404).
+      expect(await route("/EN/companies/acme")).toEqual(
+        served(308, `${ORIGIN}/companies/acme`, null),
+      );
+      expect(await route("/pt-br/companies")).toEqual(served(200, null, null));
+    });
+
+    it("still runs on them for a promo link, so the code is kept, from the same response as before", async () => {
+      for (const url of urls) {
+        const promo = `${url}${url.includes("?") ? "&" : "?"}${PROMO_PARAM}=PRODUCTHUNT`;
+        expect(runsOn(promo), promo).toBe(true);
+        expect((await route(promo)).promo, promo).toBe("PRODUCTHUNT");
+      }
+      expect(await route("/en/companies/acme?code=PRODUCTHUNT")).toEqual({
+        ...served(308, `${ORIGIN}/companies/acme?code=PRODUCTHUNT`, null),
+        promo: "PRODUCTHUNT",
+      });
+    });
+
+    it("still runs on look-alike pages and unknown or uppercase prefixes other than /EN, which it sends to the English 404", () => {
+      for (const url of [
+        "/companies-hiring",
+        "/startup-hiring-report",
+        "/es/startup-hiring-report",
+        "/xx/companies",
+        "/ES/companies",
+        "/es/dashboard",
+      ]) {
+        expect(runsOn(url), url).toBe(true);
+      }
+    });
+
+    // The simulation above uses Next's prepareDestination, which handles an empty `:path*` well. Vercel
+    // turns the rules into regexes with routing-utils instead, where an empty `:path*` left /companies/ (a
+    // second redirect, and a rewrite that can miss the prerendered page and run a function). So each page
+    // has an exact rule and a `:path+` one; this runs them through the same converter as Next's adapter.
+    it("give Vercel's router one hop and no trailing slash for every page shape", async () => {
+      const { convertRedirects, convertRewrites } = (await import(
+        // @ts-expect-error: Next's bundled copy ships no types.
+        "next/dist/compiled/@vercel/routing-utils/superstatic.js"
+      )) as {
+        convertRedirects: (rules: unknown[], code: number) => VercelRoute[];
+        convertRewrites: (rules: unknown[], keys: string[]) => VercelRoute[];
+      };
+      type VercelRoute = { src: string; dest?: string; headers?: { Location?: string } };
+      const ours = (rule: { source: string }) =>
+        /^\/(en\/)?(companies|startup-jobs)(\/|$)/.test(rule.source);
+      const rewrites = await nextConfig.rewrites?.();
+      const routes = [
+        ...convertRedirects(((await nextConfig.redirects?.()) ?? []).filter(ours), 307),
+        ...convertRewrites(
+          (Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? [])).filter(ours),
+          ["nextInternalLocale"],
+        ),
+      ];
+      const target = (path: string) => {
+        for (const route of routes) {
+          const match = new RegExp(route.src, "i").exec(path);
+          const to = route.dest ?? route.headers?.Location;
+          if (match && to) return to.replace(/\$(\d+)/g, (_, i: string) => match[Number(i)] ?? "");
+        }
+        return null;
+      };
+      for (const route of routes) expect(route.src, route.src).not.toMatch(/\)\?\$?$/);
+      expect(target("/en/companies")).toBe("/companies");
+      expect(target("/en/startup-jobs")).toBe("/startup-jobs");
+      expect(target("/en/companies/acme")).toBe("/companies/acme");
+      expect(target("/companies")).toBe("/en/companies");
+      expect(target("/startup-jobs")).toBe("/en/startup-jobs");
+      expect(target("/startup-jobs/remote")).toBe("/en/startup-jobs/remote");
+      expect(target("/companies-hiring")).toBeNull();
     });
   });
 });

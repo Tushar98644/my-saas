@@ -6,33 +6,22 @@ import { readJson } from "@/lib/http";
 import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
 import {
   saveTitleVectors,
-  TITLE_KEY_CHARS,
-  TITLE_VECTOR_LIMITS,
+  titleVectorRowSchema,
+  waitingLimit,
   waitingTitles,
 } from "@/lib/job-feed/title-vectors";
-import { OCCUPATION_CODE } from "@/lib/job-feed/types";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-// The daily title vectors workflow embeds titles on its own runner (scripts/title-vectors.py): it asks here
-// for the titles waiting, sends their vectors back, and the last call rebuilds the match index.
-const MAX_ASKED = 5_000;
-const BASE64_VECTOR = /^[A-Za-z0-9+/]{342}==$/;
-
+// For a manual run only: the daily workflow does these steps on GitHub's runner straight against the
+// database (scripts/title-vectors-ci.ts, the same functions), so they spend none of Vercel's daily CPU.
+// GET lists the titles waiting, POST saves their vectors from scripts/title-vectors.py, and
+// rebuild: true then rebuilds the match index.
 const VectorsSchema = z.object({
-  vectors: z
-    .array(
-      z.tuple([
-        z.string().min(1).max(TITLE_KEY_CHARS),
-        z.string().regex(BASE64_VECTOR),
-        z.array(z.string().regex(OCCUPATION_CODE)).max(TITLE_VECTOR_LIMITS.occupations),
-        z.array(z.number().min(-1).max(1)).max(TITLE_VECTOR_LIMITS.occupations),
-      ]),
-    )
-    .max(1_000),
+  vectors: z.array(titleVectorRowSchema).max(1_000),
   rebuild: z.boolean().default(false),
 });
 
@@ -43,8 +32,7 @@ function refused(job: string): Response {
 
 export async function GET(req: Request): Promise<Response> {
   if (!isAuthorizedCron(req)) return refused("title-vectors");
-  const asked = Number(new URL(req.url).searchParams.get("limit") ?? MAX_ASKED);
-  const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, MAX_ASKED) : MAX_ASKED;
+  const limit = waitingLimit(new URL(req.url).searchParams.get("limit"));
   try {
     const keys = await waitingTitles(await getDb(), limit);
     return ok({ keys }, { headers: NO_STORE });

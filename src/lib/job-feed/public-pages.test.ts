@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
+import { listings } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
 import {
   companyDetail,
   companyEntries,
   companySlug,
+  listedRows,
   mergeCompanies,
   plainName,
   startupSlice,
 } from "./public-pages";
 import { facetBySlug, startupFacets } from "./public-pages-load";
+import { listingRows } from "./records";
 import { saveJobs, syncBoards } from "./store";
 import type { RawJob } from "./parsers";
 
@@ -157,6 +160,29 @@ describe("public job pages", () => {
       "Senior Software Engineer",
     ]);
     expect(detail.cities[0]?.n).toBe(2);
+  });
+
+  it("reads each job's public row exactly as it reads from the full row", async () => {
+    const db = await seed();
+    const ids = (await db.select({ id: listings.id }).from(listings)).map((row) => row.id);
+    const full = await listingRows(db, ids);
+    const listed = await listedRows(db, ids);
+    expect(full.length).toBe(8);
+    expect(listed.size).toBe(full.length);
+    for (const row of full)
+      expect(listed.get(row.listing)).toStrictEqual({
+        id: row.id,
+        title: row.title,
+        company: plainName(row.company),
+        companySlug: companySlug(row.company),
+        location: row.location,
+        remote: row.remote,
+        postedAt: Math.min(row.postedAt, row.firstSeenAt),
+        url: row.url,
+        source: row.source,
+        yc: row.yc ?? null,
+      });
+    expect(await listedRows(db, [])).toEqual(new Map());
   });
 });
 

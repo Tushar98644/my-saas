@@ -46,6 +46,17 @@ function removedPageRedirects() {
   return [...app, ...marketing, ...portfolios];
 }
 
+// Mostly read by crawlers, so src/proxy.ts skips their page loads (each run there is billed CPU) and the rules below
+// do its work on the CDN: English is served at the unprefixed address from /en, and /en/* moves there for good (308).
+// A promo link (?code=) still goes through the proxy, which keeps the code in a cookie, so these rules skip it.
+// The bare page gets its own rule: Vercel turns an empty :path* into a trailing slash (/en/companies -> /companies/),
+// a second redirect, and a rewrite to /en/companies/ can miss the prebuilt page.
+const PROXY_FREE_PATHS = ["/companies", "/startup-jobs"].flatMap((page) => [
+  page,
+  `${page}/:path+`,
+]);
+const PROMO_LINK = [{ type: "query" as const, key: "code" }];
+
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
 const distDir = process.env.OTTO_NEXT_DIST_DIR?.trim() || undefined;
 
@@ -113,8 +124,22 @@ const nextConfig: NextConfig = {
         destination: "/:lang/resume-examples/new-grad",
         permanent: true,
       },
+      ...PROXY_FREE_PATHS.map((path) => ({
+        source: `/en${path}`,
+        destination: path,
+        permanent: true,
+        missing: PROMO_LINK,
+      })),
       ...removedPageRedirects(),
     ];
+  },
+  // Before the filesystem, where [lang] would otherwise take "companies" for a language.
+  async rewrites() {
+    return {
+      beforeFiles: PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 

@@ -13,6 +13,7 @@ import { appUrl } from "@/lib/env";
 import { countryName } from "@/lib/eligibility/places";
 import {
   indexable,
+  keptRead,
   loadHiringReport,
   loadStartupHub,
   startupFacets,
@@ -56,8 +57,11 @@ import {
   type ReportRow,
 } from "./_components/report-parts";
 
-// Rebuilt hourly from the day's cached read (public-cache.ts), so a failed read, as in a build before its migration, never sticks for a day.
-export const revalidate = 3600;
+// Kept a day: its data changes once a day, and hourly rebuilds only cost CPU and invocations on the free plan.
+// The ingest drops it with the jobs cache (public-cache.ts), and a failed read throws, so Next keeps the last
+// good page and reads again on the next visit. During `next build` a failed read shows the empty state
+// instead (keptRead), until the daily run drops the jobs cache.
+export const revalidate = 86400;
 
 const PATH = SEO_PATHS.hiringReport;
 const DAY_MS = 24 * 60 * 60 * 1_000;
@@ -78,7 +82,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const [t, format, report] = await Promise.all([
     getMessages("hiringReport"),
     getFormat(),
-    loadHiringReport(),
+    loadHiringReport().then(keptRead),
   ]);
   return localizedMetadata({
     title: fmt(t.meta.title, { month: reportMonth(reportAt(report)) }),
@@ -135,8 +139,8 @@ export default async function StartupHiringReportPage() {
     getMessages("product"),
     getFormat(),
     getLocalize(),
-    loadHiringReport(),
-    loadStartupHub(),
+    loadHiringReport().then(keptRead),
+    loadStartupHub().then(keptRead),
   ]);
   const number = (n: number) => format.number(n);
   const pct = (n: number) => format.number(n, { maximumFractionDigits: 1 });

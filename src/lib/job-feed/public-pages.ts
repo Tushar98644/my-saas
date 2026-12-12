@@ -1,10 +1,18 @@
-import { and, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { jobBoards, listings } from "@/db/schema";
-import { boardRange, familyCode, familyOf, fromMinutes } from "./codes";
+import { jobBoards, listings, titles } from "@/db/schema";
+import {
+  boardRange,
+  familyCode,
+  familyOf,
+  FLAG,
+  fromMinutes,
+  jobUrlOf,
+  publicJobId,
+} from "./codes";
 import { careersUrl } from "./careers";
 import { HIDDEN_SOURCE, OPENINGS, remoteOnly } from "./public-search";
-import { listingRows, rowsOf, shownConditions } from "./records";
+import { rowsOf, shownConditions } from "./records";
 import { ROLE_FAMILIES, type JobSourceId, type RoleFamily } from "./types";
 import { companyKey } from "./visa";
 
@@ -12,7 +20,9 @@ import { companyKey } from "./visa";
 export const PUBLIC_PAGE_LIMITS = {
   hubJobs: 30,
   facetJobs: 40,
-  companyJobs: 60,
+  // The page says "showing X of Y", and its JSON-LD lists the same rows. Every row is rendered three times a build
+  // (Flight, HTML, segment prefetch data), so 60 rows cost an estimated 20-30 ms more CPU than 20.
+  companyJobs: 20,
   topCompanies: 12,
   topCities: 6,
   // The cities that get their own page, the most startup jobs first.
@@ -124,6 +134,9 @@ export function plainName(name: string): string {
 
 export const isSlug = (value: string): boolean => value.length <= 80 && SLUG.test(value);
 
+// Every page with an open job is for search; only an empty one stays out of it and the sitemap.
+export const indexable = (n: number) => n > 0;
+
 export function slugify(text: string): string {
   return text
     .normalize("NFKD")
@@ -169,11 +182,60 @@ export async function withTimeout<T>(db: Db, run: (tx: Tx) => Promise<T>): Promi
   });
 }
 
+// What a public page shows of a job, by listing id: 14 of the 30 columns listingRows reads (no post, facts, places or
+// skills), so no second query for skill names. Each field is built as candidateOf in records.ts builds it, with the
+// same helpers; yc is the board's batch, startup or not, as newestJobs has always read it.
+export async function listedRows(
+  db: Db | Tx,
+  ids: readonly number[],
+): Promise<Map<number, ListedJob>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: listings.id,
+      ext: listings.ext,
+      titleText: listings.titleText,
+      title: titles.text,
+      location: listings.location,
+      company: listings.company,
+      url: listings.url,
+      posted: listings.posted,
+      seen: listings.seen,
+      flags: listings.flags,
+      source: jobBoards.source,
+      boardCompany: jobBoards.company,
+      template: jobBoards.urlTemplate,
+      yc: jobBoards.yc,
+    })
+    .from(listings)
+    .innerJoin(titles, eq(titles.id, listings.title))
+    .innerJoin(jobBoards, eq(jobBoards.id, listings.board))
+    .where(inArray(listings.id, [...new Set(ids)]));
+  return new Map(
+    rows.map((row) => {
+      const company = row.company || row.boardCompany;
+      const job: ListedJob = {
+        id: publicJobId(row.id),
+        title: row.titleText || row.title,
+        company: plainName(company),
+        companySlug: companySlug(company),
+        location: row.location,
+        remote: (row.flags & FLAG.remote) !== 0,
+        postedAt: Math.min(fromMinutes(row.posted), fromMinutes(row.seen)),
+        url: jobUrlOf(row.template, row.ext, row.url),
+        source: row.source as JobSourceId,
+        yc: row.yc || null,
+      };
+      return [row.id, job];
+    }),
+  );
+}
+
 // The newest jobs matching a condition, with each board's YC batch.
 async function newestJobs(tx: Tx, where: SQL, limit: number): Promise<ListedJob[]> {
-  const found = rowsOf<{ id: number | string; yc: string | null }>(
+  const found = rowsOf<{ id: number | string }>(
     await tx.execute(sql`
-      select ${listings.id} as id, ${jobBoards.yc} as yc
+      select ${listings.id} as id
       ${FROM}
       where ${where}
       order by ${POSTED} desc, ${listings.id}
@@ -181,26 +243,8 @@ async function newestJobs(tx: Tx, where: SQL, limit: number): Promise<ListedJob[
     `),
   );
   const ids = found.map((row) => Number(row.id));
-  const yc = new Map(found.map((row) => [Number(row.id), row.yc || null]));
-  const byId = new Map((await listingRows(tx, ids)).map((row) => [row.listing, row]));
-  return ids.flatMap((id) => {
-    const row = byId.get(id);
-    if (!row) return [];
-    return [
-      {
-        id: row.id,
-        title: row.title,
-        company: plainName(row.company),
-        companySlug: companySlug(row.company),
-        location: row.location,
-        remote: row.remote,
-        postedAt: Math.min(row.postedAt, row.firstSeenAt),
-        url: row.url,
-        source: row.source,
-        yc: yc.get(id) ?? null,
-      },
-    ];
-  });
+  const byId = await listedRows(tx, ids);
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 async function familyTallies(tx: Tx, where: SQL): Promise<Tally<RoleFamily>[]> {

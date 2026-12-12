@@ -6,7 +6,7 @@ import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import type { CompanyEntry } from "@/lib/job-feed/public-pages";
-import { loadCompanies } from "@/lib/job-feed/public-pages-load";
+import { keptRead, loadCompanies } from "@/lib/job-feed/public-pages-load";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/lib/job-feed/types";
 import { isAtsId } from "@/lib/seo-pages/ats";
@@ -25,21 +25,24 @@ import { jobRelated } from "../startup-jobs/_components/copy";
 import { Section } from "../startup-jobs/_components/job-parts";
 import { CompanyTable } from "./_components/company-table";
 
-// Rebuilt hourly from the day's cached read (public-cache.ts), so a failed read, as in a build before its migration, never sticks for a day.
-export const revalidate = 3600;
+// Kept a day: its data changes once a day, and hourly rebuilds only cost CPU and invocations on the free plan.
+// The ingest drops it with the jobs cache (public-cache.ts), and a failed read throws, so Next keeps the last
+// good page and reads again on the next visit. During `next build` a failed read shows the empty list
+// instead (keptRead), until the daily run drops the jobs cache.
+export const revalidate = 86400;
 
 const PATH = SEO_PATHS.companies;
 const LIMITS = { startups: 40, most: 60 } as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, format, loaded] = await Promise.all([
+  const [t, format, read] = await Promise.all([
     getMessages("jobPages"),
     getFormat(),
     loadCompanies(),
   ]);
   return localizedMetadata({
     title: t.meta.companiesTitle,
-    description: format.plural(t.meta.companiesDescription, loaded?.companies.length ?? 0),
+    description: format.plural(t.meta.companiesDescription, keptRead(read)?.companies.length ?? 0),
     path: PATH,
   });
 }
@@ -60,7 +63,7 @@ function bySystem(companies: readonly CompanyEntry[]): { source: JobSourceId; n:
 }
 
 export default async function CompaniesPage() {
-  const [t, product, format, locale, href, loaded] = await Promise.all([
+  const [t, product, format, locale, href, read] = await Promise.all([
     getMessages("jobPages"),
     getMessages("product"),
     getFormat(),
@@ -68,7 +71,7 @@ export default async function CompaniesPage() {
     getLocalize(),
     loadCompanies(),
   ]);
-  const companies = loaded?.companies ?? [];
+  const companies = keptRead(read)?.companies ?? [];
   const startups = companies.filter((company) => company.startup).slice(0, LIMITS.startups);
   const most = companies.slice(0, LIMITS.most);
   const listed = [...new Map([...startups, ...most].map((c) => [c.slug, c])).values()];

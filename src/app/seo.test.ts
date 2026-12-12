@@ -322,30 +322,69 @@ describe("robots", () => {
     expect(rules[0]).toEqual({ userAgent: "*", allow: "/", disallow: KEPT_OUT });
   });
 
-  it("names the main AI crawlers, with the same rules as everyone else", () => {
+  it("names the main AI search crawlers, with the same rules as everyone else", () => {
     for (const bot of [
-      "GPTBot",
       "OAI-SearchBot",
       "ChatGPT-User",
-      "ClaudeBot",
+      "Claude-SearchBot",
       "PerplexityBot",
       "Google-Extended",
       "Applebot-Extended",
     ]) {
       expect(AI_CRAWLERS).toContain(bot);
     }
+    expect(AI_CRAWLERS).not.toContain("GPTBot");
+    expect(AI_CRAWLERS).not.toContain("ClaudeBot");
     expect(rules[1]).toEqual({ userAgent: [...AI_CRAWLERS], allow: "/", disallow: KEPT_OUT });
     expect(rules).toHaveLength(3);
   });
 
-  it("slows the link-index crawler to a page a minute, on the same pages as everyone else", () => {
-    expect([...SLOWED_CRAWLERS]).toEqual(["AhrefsBot"]);
+  it("slows link-index bots and AI training crawlers to a page a minute, on the same pages as everyone else", () => {
+    const slowed = [
+      "AhrefsBot",
+      "SemrushBot",
+      "MJ12bot",
+      "DotBot",
+      "DataForSeoBot",
+      "BLEXBot",
+      "Barkrowler",
+      "ClaudeBot",
+      "GPTBot",
+      "CCBot",
+      "ShapBot",
+      "meta-externalagent",
+    ];
+    expect([...SLOWED_CRAWLERS]).toEqual(slowed);
     expect(rules[2]).toEqual({
-      userAgent: ["AhrefsBot"],
+      userAgent: slowed,
       allow: "/",
       disallow: KEPT_OUT,
       crawlDelay: 60,
     });
+  });
+
+  it("names each crawler in one group only, letter case aside, since crawlers read groups differently", () => {
+    const named = rules.flatMap((rule) =>
+      (Array.isArray(rule.userAgent) ? rule.userAgent : []).map((agent) => agent.toLowerCase()),
+    );
+    expect(new Set(named).size).toBe(named.length);
+  });
+
+  it("never slows the search engines or the AI search bots", () => {
+    const slowed = rules
+      .filter((rule) => "crawlDelay" in rule)
+      .flatMap((rule) => (Array.isArray(rule.userAgent) ? rule.userAgent : [rule.userAgent]))
+      .map((agent) => agent.toLowerCase());
+    for (const bot of [
+      "Googlebot",
+      "Bingbot",
+      "Applebot",
+      "OAI-SearchBot",
+      "Claude-SearchBot",
+      "PerplexityBot",
+    ]) {
+      expect(slowed).not.toContain(bot.toLowerCase());
+    }
   });
 
   it("points crawlers at every sitemap: the site's pages, then the job and company pages", () => {

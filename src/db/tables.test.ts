@@ -48,6 +48,7 @@ const TABLES: Record<string, Table> = {
   feedback: account("feedback.json"),
   listings: global("public job posts, one compact row each"),
   job_boards: global("public job boards"),
+  public_company_pages: global("public company pages, one row per company, rebuilt daily"),
   skills: global("ids and weights of the skills public posts name"),
   job_counts: global("counts of public posts"),
   titles: global("public job titles with their meaning codes"),

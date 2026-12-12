@@ -1,0 +1,93 @@
+/* A job row's styles: what its Tailwind classes compiled to (Tailwind 4.3), declaration for declaration. A page lists up
+   to 40 rows and each row's classes are sent three times (Flight, HTML, segment prefetch data), about 600 characters a
+   row as utilities; module names are a few. In the components layer like kit.module.css: no utility sits on these
+   elements, and kit's .rows only draws the rule under each row. */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+    padding-block: calc(var(--spacing) * 5);
+  }
+  @media (width >= 40rem) {
+    .row {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: calc(var(--spacing) * 8);
+    }
+  }
+
+  .main {
+    display: flex;
+    min-width: 0px;
+    flex-direction: column;
+    gap: var(--spacing);
+  }
+
+  /* The title links the original post; its underline shows only on hover. */
+  .title {
+    align-self: flex-start;
+    border-radius: var(--radius-sm);
+    font-size: 17px;
+    line-height: calc(var(--spacing) * 7);
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    --tw-tracking: -0.015em;
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition-property:
+      color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  @media (hover: hover) {
+    .title:hover {
+      text-decoration-color: var(--line-2);
+    }
+  }
+
+  /* Who and where: company, place, remote and YC batch. */
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: calc(var(--spacing) * 2);
+    row-gap: var(--spacing);
+    font-size: 15px;
+    line-height: calc(var(--spacing) * 6);
+    color: var(--color-muted);
+  }
+
+  .company {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-ink);
+  }
+
+  .place {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* When it was posted and which board it came from. */
+  .when {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    column-gap: calc(var(--spacing) * 2);
+    font-size: var(--text-sm);
+    line-height: calc(var(--spacing) * 6);
+    color: var(--color-subtle);
+  }
+}

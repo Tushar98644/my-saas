@@ -27,12 +27,12 @@ export function sentryEnabled(runtime: SentryRuntime): boolean {
 // First-party, so ad blockers that drop requests to Sentry's own host still let reports through.
 export const SENTRY_TUNNEL = "/api/relay";
 
-const DEFAULT_TRACE_RATE = 0.05;
-
-// Server spans only; "0" turns them off. The browser never traces.
+// Server spans only, and off unless SENTRY_TRACES_SAMPLE_RATE asks for them: spans cost Vercel
+// Active CPU on every page render, and the free plan allows about 8 CPU-minutes a day. The browser
+// never traces. To turn tracing off, remove the variable rather than set it to "0": the Sentry SDK
+// reads it itself when we leave the rate out, and 0 still builds an unsampled span per request.
 export function traceSampleRate(): number | undefined {
-  const raw = clean(process.env.SENTRY_TRACES_SAMPLE_RATE);
-  const rate = raw === undefined ? DEFAULT_TRACE_RATE : Number(raw);
+  const rate = Number(clean(process.env.SENTRY_TRACES_SAMPLE_RATE));
   return Number.isFinite(rate) && rate > 0 ? Math.min(rate, 1) : undefined;
 }
 

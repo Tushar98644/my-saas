@@ -83,8 +83,17 @@ function devSession(request: NextRequest): SessionUpdate {
 }
 
 // API routes refresh the session themselves; refreshing here too would double it.
+// Company and startup job pages are mostly read by crawlers, and each run here is billed CPU, so their
+// page loads, and every request for a detail page, skip this file: next.config.ts does its work for them
+// on the CDN (English from /en, /en/* moves for good). Next also matches each matcher with .rsc and
+// .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here, as before.
+// A promo link (?code=, PROMO_PARAM) still comes here, which keeps the code in a cookie.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
+    {
+      source: "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs)/:path*",
+      has: [{ type: "query", key: "code" }],
+    },
   ],
 };

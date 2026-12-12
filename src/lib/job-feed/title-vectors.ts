@@ -1,4 +1,5 @@
 import { and, desc, gt, inArray, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { Db } from "@/db/client";
 import { listings, titles } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
@@ -86,6 +87,26 @@ export const TITLE_VECTOR_LIMITS = {
   writeChunk: 500,
   occupations: 3,
 } as const;
+
+const BASE64_VECTOR = /^[A-Za-z0-9+/]{342}==$/;
+
+// One row of scripts/title-vectors.py's output, checked the same way by /api/cron/title-vectors and by
+// the daily workflow's own runner step (title-vectors-ci.ts) before anything is saved.
+export const titleVectorRowSchema = z.tuple([
+  z.string().min(1).max(TITLE_KEY_CHARS),
+  z.string().regex(BASE64_VECTOR),
+  z.array(z.string().regex(OCCUPATION_CODE)).max(TITLE_VECTOR_LIMITS.occupations),
+  z.array(z.number().min(-1).max(1)).max(TITLE_VECTOR_LIMITS.occupations),
+]);
+
+// The most titles one ask lists; the daily workflow asks for 2,000 a round.
+export const WAITING_MAX = 5_000;
+
+// How many waiting titles to list: a whole number from 1 up to WAITING_MAX, else the most.
+export function waitingLimit(asked: string | null | undefined): number {
+  const limit = Number(asked ?? WAITING_MAX);
+  return Number.isInteger(limit) && limit > 0 ? Math.min(limit, WAITING_MAX) : WAITING_MAX;
+}
 
 const chunked = <T>(items: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>

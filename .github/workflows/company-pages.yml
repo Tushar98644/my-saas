@@ -1,0 +1,52 @@
+name: Company pages
+
+# Builds the public company pages' rows (scripts/company-pages.ts) without the rest of the daily run: to fill
+# the table the first time, or again after a failed daily step. The daily workflow builds them every day.
+# Secret: DATABASE_URL (Supabase's Transaction pooler URL), as in daily.yml.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Its own group: sharing daily.yml's would let a second manual run cancel a daily run waiting in the queue.
+# Running beside the daily step is harmless: rows are written by slug, and each run deletes only rows older
+# than its own start.
+concurrency:
+  group: company-pages
+  cancel-in-progress: false
+
+jobs:
+  company-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - name: Company pages
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL is not set in this repository's Actions secrets."
+            exit 1
+          fi
+          bun scripts/company-pages.ts
+
+      # Pages kept before or during this run would otherwise show the old rows for up to a day.
+      - name: Page cache
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OTTO_APP_URL: ${{ vars.OTTO_APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then
+            echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
+            exit 0
+          fi
+          curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${OTTO_APP_URL%/}/api/cron/jobs-cache"

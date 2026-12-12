@@ -1,5 +1,7 @@
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as dbClient from "@/db/client";
 import { getDb } from "@/db/client";
 import { setRootLang } from "@/i18n/testing";
 import { resetDb } from "@/lib/auth/test-helpers";
@@ -7,6 +9,7 @@ import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import type { RawJob } from "@/lib/job-feed/parsers";
 import { reportMonth } from "@/lib/seo-pages/hiring-report";
 import { absoluteUrl } from "@/lib/seo/urls";
+import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
 import StartupJobsPage from "../startup-jobs/page";
 import { GET as reportCsv } from "./data.csv/route";
@@ -154,5 +157,56 @@ describe("the startup hiring report", () => {
     const xml = await (await startupSitemap()).text();
     expect(xml).toContain(`<loc>${absoluteUrl("/startup-hiring-report")}</loc>`);
     expect(xml).not.toContain("/de/startup-hiring-report");
+  });
+});
+
+describe("the job pages kept a day", () => {
+  beforeEach(resetDb);
+
+  it("throw when a read fails, so the one kept is never an empty page, file or sitemap", async () => {
+    await seed();
+    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
+    try {
+      await expect(HiringReportPage()).rejects.toThrow("the read failed");
+      await expect(generateMetadata()).rejects.toThrow("the read failed");
+      await expect(reportCsv(new Request("http://localhost/"), langParams("en"))).rejects.toThrow(
+        "the read failed",
+      );
+      await expect(StartupJobsPage()).rejects.toThrow("the read failed");
+      await expect(startupSitemap()).rejects.toThrow("the read failed");
+      await expect(companiesSitemap()).rejects.toThrow("the read failed");
+    } finally {
+      down.mockRestore();
+    }
+  });
+
+  it("show their empty state when a read fails during `next build`, so the build goes on", async () => {
+    await seed();
+    vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
+    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
+    try {
+      const report = renderToStaticMarkup(await HiringReportPage());
+      expect(report).toContain("can&#x27;t be read right now");
+      expect(report).not.toContain("data.csv");
+      expect(jsonLd(report).map((node) => node["@type"])).not.toContain("Dataset");
+      expect((await generateMetadata()).description).toMatch(/^Open startup jobs by role, city/);
+      // A 404 is the one failed status the build keeps; any other would leave the file uncached all deploy.
+      const csv = await reportCsv(new Request("http://localhost/"), langParams("en"));
+      expect(csv.status).toBe(404);
+      const hub = renderToStaticMarkup(await StartupJobsPage());
+      expect(hub).toContain(
+        "Open jobs at startups, read every day from each startup&#x27;s own job board.",
+      );
+      expect(hub).not.toContain("Senior Software Engineer");
+      const startup = await (await startupSitemap()).text();
+      expect(startup).toContain(`<loc>${absoluteUrl("/startup-jobs")}</loc>`);
+      expect(startup).not.toContain("/startup-jobs/engineering");
+      const companies = await (await companiesSitemap()).text();
+      expect(companies).toContain(`<loc>${absoluteUrl("/companies")}</loc>`);
+      expect(companies).not.toContain("/companies/rocket-labs");
+    } finally {
+      down.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -12,6 +12,7 @@ import {
   real,
   smallint,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -40,6 +41,7 @@ import {
 } from "@/lib/job-feed/types";
 import { NOTIFICATION_KINDS } from "@/lib/notifications/types";
 import { PORTFOLIO_TEMPLATE_IDS } from "@/lib/portfolio/types";
+import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import type { Recap } from "@/lib/recap/types";
 import { REFERRAL_BLOCK_REASONS, REFERRAL_STATUSES } from "@/lib/referrals/referrals";
 import type { Resume } from "@/lib/resume/schema";
@@ -453,6 +455,13 @@ export const companies = pgTable(
   },
   (t) => [primaryKey({ columns: [t.board, t.company] })],
 );
+
+// Everything one public company page shows, built once a day on GitHub's runner (company-pages.ts), so a page reads one small row, not the whole companies list.
+export const publicCompanyPages = pgTable("public_company_pages", {
+  slug: text("slug").primaryKey(),
+  data: jsonb("data").$type<CompanyPageData>().notNull(),
+  builtAt: timestamp("built_at", { withTimezone: true, mode: "date" }).notNull(),
+});
 
 // One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation.
 export const titles = pgTable(

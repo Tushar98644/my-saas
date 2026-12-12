@@ -998,7 +998,7 @@ vercel env add NEXT_PUBLIC_SENTRY_DSN production   # the DSN from 1 (it's safe i
 vercel env add SENTRY_AUTH_TOKEN production         # optional, from 3: uploads source maps
 vercel env add SENTRY_ORG production                # optional, with the token
 vercel env add SENTRY_PROJECT production            # optional, with the token: otto-sensei
-vercel env add SENTRY_TRACES_SAMPLE_RATE production # optional: 0.05 (5% of server requests) by default, 0 for none
+vercel env add SENTRY_TRACES_SAMPLE_RATE production # optional: off when unset (spans cost Vercel CPU), e.g. 0.05 for 5%
 ```
 
 - Errors from every page (uncaught errors, failed promises and the error screens), from server
@@ -1088,9 +1088,13 @@ All schedules run once a day from GitHub Actions (`.github/workflows/daily.yml`,
 ```
 GitHub Actions, 05:40 UTC daily (daily.yml)
   1. Jobs            bun scripts/jobs-ingest-ci.ts on the runner, straight to the database: every board and feed
-                     that is due, the tidy, skill weights, match index and counts; then POST /api/cron/jobs-cache
-                     drops the site's cached /jobs pages
-  2. Title vectors   /api/cron/title-vectors → JobBERT-v2 vectors for the day's new titles, then a rebuild
+                     that is due, the tidy and skill weights
+  2. Title vectors   bun scripts/title-vectors-ci.ts on the runner, straight to the database: JobBERT-v2
+                     vectors for the day's new titles (scripts/title-vectors.py), up to 15 rounds of 2,000
+  2b. Match index    bun scripts/title-vectors-ci.ts rebuild on the runner: the match index and counts, once
+  2c. Company pages  bun scripts/company-pages.ts on the runner: one row per public company page
+                     (public_company_pages); company-pages.yml runs this step alone, e.g. to fill it the first time
+  2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job and company pages, after 2b and 2c
   3. Daily routes    one call each: /api/cron/cleanup, job-matches, career-checkins, view-alerts,
                      trial-reminders, follow-ups and interview-briefs (a safety net: the Cloudflare
                      Email Worker runs it hourly, inbound-email.md)
@@ -1118,7 +1122,9 @@ in the code, and lets the runner write jobs straight to the database.
 3. In GitHub, open the repo → **Settings** → **Secrets and variables** → **Actions**.
 4. Press **New repository secret**. Name: `DATABASE_URL`. Secret: the URI from step 2. Press **Add secret**.
 
-Until it's there, the daily run skips the job read with a notice and runs the other steps.
+Until it's there, the daily run skips the job read, the title vectors and the match index with a
+notice and runs the other steps. These heavy steps run on GitHub's free runner, not on Vercel, whose
+Hobby plan allows 8 CPU minutes a day; `/api/cron/title-vectors` still answers a call by hand.
 
 The other steps need, in the same place (most installs have them from before):
 

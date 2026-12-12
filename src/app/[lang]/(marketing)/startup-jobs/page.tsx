@@ -7,6 +7,7 @@ import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import {
   indexable,
+  keptRead,
   loadStartupHub,
   startupFacets,
   type Facet,
@@ -28,8 +29,11 @@ import { IntentLink } from "@/components/site/intent-link";
 import { facetTitle, jobRelated } from "./_components/copy";
 import { countMeta, JobList, Section, shareText, StatCells } from "./_components/job-parts";
 
-// Rebuilt hourly from the day's cached read (public-cache.ts), so a failed read, as in a build before its migration, never sticks for a day.
-export const revalidate = 3600;
+// Kept a day: its data changes once a day, and hourly rebuilds only cost CPU and invocations on the free plan.
+// The ingest drops it with the jobs cache (public-cache.ts), and a failed read throws, so Next keeps the last
+// good page and reads again on the next visit. During `next build` a failed read shows the empty state
+// instead (keptRead), until the daily run drops the jobs cache.
+export const revalidate = 86400;
 
 const PATH = SEO_PATHS.startupJobs;
 
@@ -37,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const [t, format, hub] = await Promise.all([
     getMessages("jobPages"),
     getFormat(),
-    loadStartupHub(),
+    loadStartupHub().then(keptRead),
   ]);
   const total = hub?.total ?? 0;
   return localizedMetadata({
@@ -56,7 +60,7 @@ export default async function StartupJobsPage() {
     getFormat(),
     getLocale(),
     getLocalize(),
-    loadStartupHub(),
+    loadStartupHub().then(keptRead),
     getMessages("hiringReport"),
   ]);
   // The report is English only, so other languages don't link it.

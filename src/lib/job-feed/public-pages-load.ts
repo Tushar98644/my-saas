@@ -1,3 +1,5 @@
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { cache } from "react";
 import { getDb } from "@/db/client";
 import { cityById } from "@/lib/geo/cities";
 import { log } from "@/lib/log";
@@ -26,8 +28,7 @@ export type Facet =
   | { kind: "remote"; slug: "remote"; n: number }
   | { kind: "yc"; slug: "yc"; n: number };
 
-// Every page with an open job is for search; only an empty one stays out of it and the sitemap.
-export const indexable = (n: number) => n > 0;
+export { indexable } from "./public-pages";
 
 // Each day's reads, dropped with the jobs cache when the ingest finishes (public-cache.ts).
 const dailySlice = cachedForDay(
@@ -67,11 +68,25 @@ export function loaded<T>(read: T | null): T {
   return read;
 }
 
-export const loadStartupHub = () =>
-  safely("jobs.startup_hub_failed", () => dailySlice({ kind: "all" }));
+// For a page kept a day that `next build` also renders (the hub, the report, the companies list, their
+// sitemaps). A failed read throws at runtime, like loaded(). During the build it gives null instead, so the
+// page shows its empty state and the build goes on: a new project with no database yet, or a build before
+// its migration, would otherwise fail every deploy. The daily run's jobs cache drop replaces that page.
+export function keptRead<T>(read: T | null): T | null {
+  return read === null && process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD ? loaded(read) : read;
+}
 
-export const loadStartupSlice = (facet: FacetKey) =>
-  safely("jobs.startup_facet_failed", () => dailySlice(facet));
+// Each load below is shared by a page and its generateMetadata: one read per request, not two.
+export const loadStartupHub = cache(() =>
+  safely("jobs.startup_hub_failed", () => dailySlice({ kind: "all" })),
+);
+
+// Keyed by its text: each call builds a new FacetKey, and cache() tells objects apart by identity.
+const sliceByKey = cache((key: string) =>
+  safely("jobs.startup_facet_failed", () => dailySlice(JSON.parse(key) as FacetKey)),
+);
+
+export const loadStartupSlice = (facet: FacetKey) => sliceByKey(JSON.stringify(facet));
 
 const dailyReport = cachedForDay("hiring-report", async (): Promise<Dated<HiringReport>> => {
   const now = Date.now();
@@ -80,7 +95,7 @@ const dailyReport = cachedForDay("hiring-report", async (): Promise<Dated<Hiring
 
 export const loadHiringReport = () => safely("jobs.hiring_report_failed", () => dailyReport());
 
-export const loadCompanies = () => safely("jobs.companies_failed", () => dailyCompanies());
+export const loadCompanies = cache(() => safely("jobs.companies_failed", () => dailyCompanies()));
 
 export const loadCompanyDetail = (entry: CompanyEntry) =>
   safely("jobs.company_failed", () =>

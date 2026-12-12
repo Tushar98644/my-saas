@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
 import { setRootLang } from "@/i18n/testing";
 import { resetDb } from "@/lib/auth/test-helpers";
+import { buildCompanyPages } from "@/lib/job-feed/company-pages";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import type { RawJob } from "@/lib/job-feed/parsers";
 import { absoluteUrl } from "@/lib/seo/urls";
@@ -10,7 +13,7 @@ import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as sitemapIndex } from "../../../sitemaps/index.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
 import CompanyPage, { generateMetadata as companyMetadata } from "../companies/[slug]/page";
-import CompaniesPage from "../companies/page";
+import CompaniesPage, { generateMetadata as companiesMetadata } from "../companies/page";
 import FacetPage, { generateMetadata as facetMetadata } from "./[facet]/page";
 import StartupJobsPage, { generateMetadata as hubMetadata } from "./page";
 
@@ -154,8 +157,12 @@ describe("the company pages", () => {
     expect(html).toContain('href="/ats/ashby"');
   });
 
-  it("explains how to apply from the facts, with Organization data, for search in every language", async () => {
+  it("explains how to apply from the day's row, with Organization data, for search in every language", async () => {
     await seed();
+    const db = await dbClient.getDb();
+    await buildCompanyPages(db, Date.now());
+    // The row alone is enough: the page never reads the jobs themselves.
+    await db.execute(sql`delete from public.listings`);
     const html = renderToStaticMarkup(await CompanyPage(params("slug", "rocket-labs")));
     expect(html).toContain("How to apply to Rocket Labs jobs");
     expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
@@ -177,17 +184,69 @@ describe("the company pages", () => {
     });
     const big = await companyMetadata(params("slug", "bigco"));
     expect(big.robots).toBeUndefined();
-    await expect(CompanyPage(params("slug", "no-such-company"))).rejects.toThrow();
+  });
+
+  it("is not found for a slug no company has, once the rows are built", async () => {
+    await seed();
+    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await expect(CompanyPage(params("slug", "no-such-company"))).rejects.toMatchObject({
+      digest: expect.stringContaining("404"),
+    });
+    await expect(companyMetadata(params("slug", "no-such-company"))).rejects.toMatchObject({
+      digest: expect.stringContaining("404"),
+    });
+  });
+
+  it("reads a company with no row live, before the first build and when it is new since the last", async () => {
+    await seed();
+    const live = async () => {
+      const html = renderToStaticMarkup(await CompanyPage(params("slug", "rocket-labs")));
+      expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
+      expect(html).toContain("Most of them are in San Francisco.");
+      expect(html).toContain("Y Combinator W24");
+    };
+    await live();
+    await expect(CompanyPage(params("slug", "no-such-company"))).rejects.toMatchObject({
+      digest: expect.stringContaining("404"),
+    });
+    // Built, then its row gone (a build that stopped part-way, or a company new since it): never a 404.
+    const db = await dbClient.getDb();
+    await buildCompanyPages(db, Date.now());
+    await db.execute(sql`delete from public.public_company_pages where slug = 'rocket-labs'`);
+    await live();
   });
 
   it("throws when a read fails, so the page kept for a day is never an empty one or a 404", async () => {
     await seed();
+    await buildCompanyPages(await dbClient.getDb(), Date.now());
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
       await expect(CompanyPage(params("slug", "rocket-labs"))).rejects.toThrow("the read failed");
+      await expect(companyMetadata(params("slug", "rocket-labs"))).rejects.toThrow(
+        "the read failed",
+      );
       await expect(FacetPage(params("facet", "engineering"))).rejects.toThrow("the read failed");
+      await expect(CompaniesPage()).rejects.toThrow("the read failed");
     } finally {
       down.mockRestore();
+    }
+  });
+
+  it("lists no company when a read fails during `next build`, so the build goes on", async () => {
+    await seed();
+    vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
+    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
+    try {
+      const html = renderToStaticMarkup(await CompaniesPage());
+      expect(html).toContain(
+        "Companies with open jobs on their own careers pages, read every day.",
+      );
+      expect(html).not.toContain("Rocket Labs");
+      expect((await companiesMetadata()).description).toMatch(/^0 companies with open jobs/);
+      expect((await hubMetadata()).description).toMatch(/^Open jobs at startups, from each/);
+    } finally {
+      down.mockRestore();
+      vi.unstubAllEnvs();
     }
   });
 });

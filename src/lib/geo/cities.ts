@@ -13,14 +13,13 @@ export type City = {
   pop: number;
 };
 
-type Table = {
-  list: City[];
-  keys: string[];
-  byId: Map<number, City>;
-  byName: Map<string, City[]>;
-};
+// Two tables, each built on first use. Most pages only turn a stored city id into a city, so reading
+// the rows must not pay for cityKey on 34K names twice over, which only name lookups need.
+type Rows = { list: City[]; byId: Map<number, City> };
+type Names = { keys: string[]; byName: Map<string, City[]> };
 
-let table: Table | null = null;
+let rows: Rows | null = null;
+let names: Names | null = null;
 
 // Lowercase ASCII words, so "Zürich", "Zurich" and "ZURICH" read alike; "St." and "Saint" too.
 export function cityKey(text: string): string {
@@ -37,18 +36,10 @@ export function cityKey(text: string): string {
     .trim();
 }
 
-function load(): Table {
-  if (table) return table;
+function loadRows(): Rows {
+  if (rows) return rows;
   const list: City[] = [];
-  const keys: string[] = [];
   const byId = new Map<number, City>();
-  const byName = new Map<string, City[]>();
-  const add = (key: string, city: City) => {
-    if (!key) return;
-    const known = byName.get(key);
-    if (!known) byName.set(key, [city]);
-    else if (!known.includes(city)) known.push(city);
-  };
   for (const row of data.rows.split("\n")) {
     const [id, name, ascii, country, admin, lat, lng, pop] = row.split("|");
     const city: City = {
@@ -61,23 +52,39 @@ function load(): Table {
       lng: Number(lng),
       pop: Number(pop),
     };
+    list.push(city);
+    byId.set(city.id, city);
+  }
+  rows = { list, byId };
+  return rows;
+}
+
+function loadNames(): Names {
+  if (names) return names;
+  const keys: string[] = [];
+  const byName = new Map<string, City[]>();
+  const add = (key: string, city: City) => {
+    if (!key) return;
+    const known = byName.get(key);
+    if (!known) byName.set(key, [city]);
+    else if (!known.includes(city)) known.push(city);
+  };
+  for (const city of loadRows().list) {
     const nameKey = cityKey(city.name);
     const asciiKey = cityKey(city.ascii);
-    list.push(city);
     keys.push(nameKey === asciiKey ? nameKey : `${nameKey}|${asciiKey}`);
-    byId.set(city.id, city);
     add(nameKey, city);
     add(asciiKey, city);
   }
-  table = { list, keys, byId, byName };
-  return table;
+  names = { keys, byName };
+  return names;
 }
 
 export const cityById = (id: number): City | null =>
-  id > 0 ? (load().byId.get(id) ?? null) : null;
+  id > 0 ? (loadRows().byId.get(id) ?? null) : null;
 
 // Every city of that name, the most people first.
-export const citiesNamed = (key: string): readonly City[] => load().byName.get(key) ?? [];
+export const citiesNamed = (key: string): readonly City[] => loadNames().byName.get(key) ?? [];
 
 const EARTH_KM = 6371;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -95,7 +102,7 @@ export function cityIdsNear(point: { lat: number; lng: number }, km: number): nu
   const latSpan = km / 111;
   const lngSpan = km / (111 * Math.max(0.05, Math.cos(rad(point.lat))));
   const near: [number, number][] = [];
-  for (const city of load().list) {
+  for (const city of loadRows().list) {
     if (Math.abs(city.lat - point.lat) > latSpan) continue;
     const dLng = Math.abs(city.lng - point.lng);
     if (Math.min(dLng, 360 - dLng) > lngSpan) continue;
@@ -112,7 +119,7 @@ export function cityIdsIn(country: string, admin: string): number[] {
   const key = `${country}.${admin}`;
   let ids = inArea.get(key);
   if (!ids) {
-    ids = load()
+    ids = loadRows()
       .list.filter((city) => city.country === country && city.admin === admin)
       .map((city) => city.id);
     inArea.set(key, ids);
@@ -124,11 +131,12 @@ export function cityIdsIn(country: string, admin: string): number[] {
 export function searchCities(query: string, limit: number): City[] {
   const key = cityKey(query);
   if (key.length < 2) return [];
-  const { list, keys } = load();
+  const { list } = loadRows();
+  const { keys } = loadNames();
   const found: City[] = [];
   for (let i = 0; i < list.length && found.length < limit; i++) {
-    const names = keys[i] ?? "";
-    if (names.startsWith(key) || names.includes(`|${key}`)) found.push(list[i]!);
+    const cityNames = keys[i] ?? "";
+    if (cityNames.startsWith(key) || cityNames.includes(`|${key}`)) found.push(list[i]!);
   }
   return found;
 }

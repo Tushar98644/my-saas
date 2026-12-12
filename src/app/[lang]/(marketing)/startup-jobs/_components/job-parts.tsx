@@ -15,6 +15,7 @@ import {
   LINK_CLASSES,
   TEXT_CLASSES,
 } from "../../ats/_components/guide-parts";
+import r from "./job-parts.module.css";
 
 export type JobWords = Messages["jobPages"];
 
@@ -48,29 +49,24 @@ function JobRow({
   linkCompany: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-1.5 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
-      <div className="flex min-w-0 flex-col gap-1">
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noopener"
-          className="self-start rounded-sm text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-(--line-2)"
-        >
+    <li className={r.row}>
+      <div className={r.main}>
+        <a href={job.url} target="_blank" rel="noopener" className={r.title}>
           {job.title}
           <span className="sr-only">{` ${t.card.newTab}`}</span>
         </a>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]/6 text-muted">
+        <p className={r.meta}>
           {linkCompany && job.companySlug ? (
             <IntentLink href={href(companyPath(job.companySlug))} className={LINK_CLASSES}>
               {job.company}
             </IntentLink>
           ) : (
-            <span className="font-medium text-ink">{job.company}</span>
+            <span className={r.company}>{job.company}</span>
           )}
           {job.location ? (
             <>
               <Dot />
-              <span className="max-w-full truncate" title={job.location}>
+              <span className={r.place} title={job.location}>
                 {job.location}
               </span>
             </>
@@ -86,7 +82,7 @@ function JobRow({
           ) : null}
         </p>
       </div>
-      <p className="flex shrink-0 flex-wrap gap-x-2 text-sm/6 text-subtle">
+      <p className={r.when}>
         <span>{fmt(t.card.posted, { date: format.date(job.postedAt, DATE) })}</span>
         <Dot />
         <span>{fmt(t.card.via, { source: SOURCE_INFO[job.source].name })}</span>

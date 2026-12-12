@@ -8,16 +8,9 @@ import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
-import { cityById } from "@/lib/geo/cities";
-import type { CompanyEntry } from "@/lib/job-feed/public-pages";
-import {
-  cityName,
-  companyBySlug,
-  indexable,
-  loadCompanies,
-  loadCompanyDetail,
-  loaded,
-} from "@/lib/job-feed/public-pages-load";
+import type { CompanyPageData } from "@/lib/job-feed/company-pages";
+import { companyPage } from "@/lib/job-feed/company-page-read";
+import { indexable } from "@/lib/job-feed/public-pages";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/lib/job-feed/types";
 import { isAtsId } from "@/lib/seo-pages/ats";
@@ -43,7 +36,7 @@ import {
   type JobWords,
 } from "../../startup-jobs/_components/job-parts";
 
-// Kept a day. The ingest drops it with the jobs cache (public-cache.ts), and a failed read throws, so Next keeps the last good page and reads again on the next visit. Rebuilt hourly, crawlers ran a function on 9 of 10 visits (13K in 12 hours).
+// Kept a day. The daily run rebuilds the rows on GitHub's runner, then drops this route (dropJobsCache in public-cache.ts); a failed read throws, so Next keeps the last good page and reads again on the next visit. Rebuilt hourly, crawlers ran a function on 9 of 10 visits (13K in 12 hours).
 export const revalidate = 86400;
 
 export function generateStaticParams(): { slug: string }[] {
@@ -52,9 +45,10 @@ export function generateStaticParams(): { slug: string }[] {
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function companyFor(params: Props["params"]): Promise<CompanyEntry> {
+// One row, read once per request for both the page and its metadata.
+async function companyFor(params: Props["params"]): Promise<CompanyPageData> {
   const { slug } = await params;
-  const company = companyBySlug(loaded(await loadCompanies()).companies, slug);
+  const company = await companyPage(slug);
   if (!company) notFound();
   return company;
 }
@@ -84,10 +78,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // The facts behind "how to apply": its hiring system, how remote it is and where, then what to do.
-function applyLines(company: CompanyEntry, t: JobWords, percentOf: (n: number) => string) {
-  const source = company.sources[0];
+function applyLines(company: CompanyPageData, t: JobWords, percentOf: (n: number) => string) {
+  const source = company.source;
   const system = source ? SOURCE_INFO[source].name : null;
-  const city = cityName(company.city);
+  const city = company.city?.name;
   const lines: string[] = [];
   if (source && system) {
     lines.push(
@@ -118,14 +112,14 @@ export default async function CompanyPage({ params }: Props) {
     getLocale(),
     getLocalize(),
   ]);
-  const detail = loaded(await loadCompanyDetail(company));
+  const detail = company.detail;
   const path = companyPath(company.slug);
   const percentOf = (n: number) =>
     format.number(company.jobs > 0 ? Math.round((n / company.jobs) * 100) : 0);
   const lines = applyLines(company, t, percentOf);
-  const source = company.sources[0];
+  const source = company.source;
   const guide = source && isAtsId(source) ? atsPath(source) : null;
-  const city = cityById(company.city);
+  const city = company.city;
   const eyebrow = company.yc
     ? fmt(t.company.eyebrowYc, { batch: company.yc })
     : company.startup
@@ -152,7 +146,7 @@ export default async function CompanyPage({ params }: Props) {
               company: company.name,
             }),
             careers: company.careers,
-            city: city ? { name: city.name, country: city.country } : null,
+            city,
           },
           appUrl(),
           locale,
@@ -249,12 +243,11 @@ export default async function CompanyPage({ params }: Props) {
       {detail.cities.length > 1 ? (
         <Section id="cities-title" title={t.company.cities}>
           <TallyRows
-            rows={detail.cities.flatMap((tally) => {
-              const name = cityName(tally.key);
-              return name
-                ? [{ key: tally.key, label: name, meta: countMeta(t, format, tally.n) }]
-                : [];
-            })}
+            rows={detail.cities.map((tally) => ({
+              key: tally.key,
+              label: tally.name,
+              meta: countMeta(t, format, tally.n),
+            }))}
           />
         </Section>
       ) : null}

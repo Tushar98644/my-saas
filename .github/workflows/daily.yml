@@ -2,9 +2,14 @@ name: Daily
 
 # Every scheduled job, once a day on GitHub's runner (owner decision 2026-11-23); Vercel runs no schedules.
 # 1. Jobs: reads every due board here and writes straight to the database.
-# 2. Title vectors: embeds the titles still waiting and sends them back (/api/cron/title-vectors).
+# 2. Title vectors: embeds the titles still waiting and saves them straight to the database
+#    (scripts/title-vectors-ci.ts).
 # 2b. Match index: rebuilds the index and counts once, after both (each rebuild reads every open job out of
-#    the database), then asks the site to drop its cached /jobs pages (/api/cron/jobs-cache).
+#    the database), here too.
+# 2c. Company pages: one row per public company page from today's jobs (scripts/company-pages.ts); a failure
+#    keeps yesterday's rows. company-pages.yml runs this step alone.
+# 2d. Page cache: asks the site to drop its cached job and company pages (/api/cron/jobs-cache), after 2b and 2c.
+# The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
 # 3. The light daily jobs, one call each to the site: cleanup, job matches, career check-ins, view alerts,
 #    trial reminders, follow-ups and the interview briefs' safety net (the Cloudflare worker runs those hourly).
 # 4. IndexNow: tells Bing and the other IndexNow engines which sitemap URLs changed.
@@ -81,44 +86,64 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TITLE_VECTOR_THREADS: "2"
         run: |
-          if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then
-            echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          base="${OTTO_APP_URL%/}/api/cron/title-vectors"
-          auth="Authorization: Bearer $CRON_SECRET"
           # 15 rounds of 2,000 a day: a large backlog clears over a few days.
           for round in $(seq 1 15); do
-            curl -sS --fail --max-time 60 -H "$auth" "$base?limit=2000" -o waiting.json
-            count=$(jq '.keys | length' waiting.json)
-            echo "Round $round: $count titles waiting"
-            [ "$count" = "0" ] && break
+            echo "Round $round"
+            bun scripts/title-vectors-ci.ts waiting waiting.json --limit 2000
+            [ "$(jq '.keys | length' waiting.json)" = "0" ] && break
             python scripts/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json
-            total=$(jq '.vectors | length' vectors.json)
-            for start in $(seq 0 600 $((total - 1))); do
-              jq -c "{vectors: .vectors[$start:$((start + 600))]}" vectors.json > part.json
-              curl -sS --fail --max-time 120 -X POST -H "$auth" -H "Content-Type: application/json" \
-                --data-binary @part.json "$base" -o /dev/null
-            done
+            bun scripts/title-vectors-ci.ts save vectors.json
           done
 
       # Runs even when the steps above failed, so the jobs they did write still reach Matches.
       - name: Match index
         id: match_index
         continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set yet; skipping."
+            exit 0
+          fi
+          bun scripts/title-vectors-ci.ts rebuild
+
+      # After the jobs and the index, so each page shows today's jobs and counts.
+      - name: Company pages
+        id: company_pages
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set yet; skipping."
+            exit 0
+          fi
+          bun scripts/company-pages.ts
+
+      # Only the site can drop its own cached pages (a Next cache tag and the company route), so this call stays.
+      # After both steps above, so no page is rebuilt from yesterday's index or rows; skipped when neither
+      # wrote anything new, as before when the rebuild failed.
+      - name: Page cache
+        id: page_cache
+        if: ${{ steps.match_index.outcome == 'success' || steps.company_pages.outcome == 'success' }}
+        continue-on-error: true
         run: |
           if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then
             echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
             exit 0
           fi
-          base="${OTTO_APP_URL%/}/api/cron"
-          auth="Authorization: Bearer $CRON_SECRET"
-          curl -sS --fail --max-time 300 -X POST -H "$auth" -H "Content-Type: application/json" \
-            --data '{"vectors":[],"rebuild":true}' "$base/title-vectors"
-          echo
-          curl -sS --fail --max-time 30 -X POST -H "$auth" "$base/jobs-cache"
+          curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${OTTO_APP_URL%/}/api/cron/jobs-cache"
 
       # Each route works within its own 45 s budget and its windows allow one run a day at any hour.
       - name: Cleanup
@@ -172,6 +197,8 @@ jobs:
             Jobs|${{ steps.jobs.outcome }}
             Title vectors|${{ steps.titles.outcome }}
             Match index|${{ steps.match_index.outcome }}
+            Company pages|${{ steps.company_pages.outcome }}
+            Page cache|${{ steps.page_cache.outcome }}
             Cleanup|${{ steps.cleanup.outcome }}
             Job matches|${{ steps.job_matches.outcome }}
             Job alerts|${{ steps.job_alerts.outcome }}

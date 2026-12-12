@@ -30,7 +30,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata({ ...meta, path: ROUTES.pricing });
 }
 
-export const revalidate = 3600;
+// Kept a day: its job counts are the day's (live-counts.ts) and the rest is fixed per deploy, so hourly
+// rebuilds only cost CPU and invocations on the free plan. The ingest drops it with the jobs cache. A failed
+// count read shows the round counts every plan card falls back to (counts.ts), which are fine to keep a day.
+export const revalidate = 86400;
 
 export default async function PricingPage() {
   await requirePublished(ROUTES.pricing);

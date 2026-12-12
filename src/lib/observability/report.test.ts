@@ -100,7 +100,8 @@ describe("when Sentry is on", () => {
       release: "abc123",
       sendDefaultPii: false,
     });
-    expect(options.tracesSampleRate).toBe(0.05);
+    // Off by default: server spans cost Active CPU on every page render.
+    expect(options).not.toHaveProperty("tracesSampleRate");
     expect(options.dataCollection).toMatchObject({
       userInfo: false,
       cookies: false,
@@ -124,6 +125,12 @@ describe("when Sentry is on", () => {
     vi.stubEnv("SENTRY_TRACES_SAMPLE_RATE", value);
     const { sentryOptions } = await import("./options");
     expect(sentryOptions("nodejs").tracesSampleRate).toBe(rate);
+  });
+
+  it("traces no server requests when SENTRY_TRACES_SAMPLE_RATE is not set", async () => {
+    const { sentryOptions } = await import("./options");
+    expect(sentryOptions("nodejs")).not.toHaveProperty("tracesSampleRate");
+    expect(sentryOptions("edge")).not.toHaveProperty("tracesSampleRate");
   });
 
   it("never traces in the browser, and reports through our own address", async () => {
