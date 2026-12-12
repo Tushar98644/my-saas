@@ -35,7 +35,13 @@ async function main() {
   process.exit(0);
 }
 
+// A failed insert's error carries every row it sent (megabytes), which buried the reason in the run's log:
+// print the database's own message instead.
 main().catch((error: unknown) => {
-  console.error(error);
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : null;
+  const message =
+    (error instanceof Error ? error.message : String(error)).split("\nparams:")[0] ?? "";
+  console.error(`::error::${cause?.message || message.slice(0, 300)}`);
+  if (cause) console.error(message.slice(0, 300));
   process.exit(1);
 });

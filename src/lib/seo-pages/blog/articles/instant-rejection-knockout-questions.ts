@@ -1,5 +1,5 @@
 import { PLANS } from "@/config/plans";
-import { SEO_PATHS, atsPath, blogPath } from "../../paths";
+import { atsPath, blogPath } from "../../paths";
 import { BLOG_AUTHOR } from "../author";
 import type { BlogArticle } from "../types";
 

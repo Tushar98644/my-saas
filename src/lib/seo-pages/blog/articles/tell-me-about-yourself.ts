@@ -1,4 +1,3 @@
-import { PLANS } from "@/config/plans";
 import { SEO_PATHS } from "../../paths";
 import { BLOG_AUTHOR } from "../author";
 import type { BlogArticle } from "../types";

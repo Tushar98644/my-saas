@@ -35,7 +35,10 @@ export type CompanyPageData = Pick<
 
 // 8 reads at once keep the pooled database well inside its connection limit.
 const AT_ONCE = 8;
-const BATCH = 500;
+// 500 rows in one insert (about 5 MB of JSON) ran past the database's statement timeout on 2026-12-12, on the
+// free plan's smallest machine. 100 rows a statement, each in its own transaction with a 2-minute limit, as
+// the match index does.
+const BATCH = 100;
 
 export function companyPageData(
   entry: CompanyEntry,
@@ -104,19 +107,34 @@ export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPag
       rows.push({ slug: entry.slug, data: companyPageData(entry, detail, cityById), builtAt });
     } catch (reason) {
       failed.push(entry.slug);
-      error ??= reason instanceof Error ? reason.message : String(reason);
+      // A failed query's message is its SQL and every param, and the database's own reason is its cause: keep that,
+      // on one line, so the run's warning shows it whole.
+      error ??= (
+        reason instanceof Error
+          ? reason.cause instanceof Error
+            ? reason.cause.message
+            : (reason.message.split("\nparams:")[0] ?? "")
+          : String(reason)
+      )
+        .replace(/\s+/g, " ")
+        .slice(0, 300);
     }
   });
+  // Slug order, so two runs at once (a manual one beside the daily step) lock rows in the same order and never deadlock.
+  rows.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   for (let start = 0; start < rows.length; start += BATCH) {
-    await db
-      .insert(publicCompanyPages)
-      .values(rows.slice(start, start + BATCH))
-      .onConflictDoUpdate({
-        target: publicCompanyPages.slug,
-        set: { data: excluded("data"), builtAt: excluded("built_at") },
-        // A slower run that started earlier (a manual one beside the daily step) never replaces a newer row.
-        setWhere: lte(publicCompanyPages.builtAt, excluded("built_at")),
-      });
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = '120s'`);
+      await tx
+        .insert(publicCompanyPages)
+        .values(rows.slice(start, start + BATCH))
+        .onConflictDoUpdate({
+          target: publicCompanyPages.slug,
+          set: { data: excluded("data"), builtAt: excluded("built_at") },
+          // A slower run that started earlier (a manual one beside the daily step) never replaces a newer row.
+          setWhere: lte(publicCompanyPages.builtAt, excluded("built_at")),
+        });
+    });
   }
   // A company with no open job today loses its row; a later run's rows are never older than this one's.
   const gone = await db

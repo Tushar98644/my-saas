@@ -135,4 +135,33 @@ describe("the company page rows", () => {
       flaky.mockRestore();
     }
   });
+
+  it("reports the database's own reason for a failed read, on one line, without the query's params", async () => {
+    const db = await seed();
+    const read = publicPages.companyDetail;
+    const flaky = vi
+      .spyOn(publicPages, "companyDetail")
+      .mockImplementation((database, entry, now) =>
+        entry.boards.length > 0 && entry.names.includes("BigCo")
+          ? Promise.reject(
+              new Error("Failed query: select *\nfrom jobs\nparams: bigco,secret-param", {
+                cause: new Error("canceling statement due to statement timeout"),
+              }),
+            )
+          : read(database, entry, now),
+      );
+    try {
+      expect(await buildCompanyPages(db, NOW)).toMatchObject({
+        failed: ["bigco"],
+        error: "canceling statement due to statement timeout",
+      });
+      flaky.mockImplementation(() =>
+        Promise.reject(new Error("Failed query: select *\nfrom jobs\nparams: bigco,secret-param")),
+      );
+      const built = await buildCompanyPages(db, NOW + 1_000);
+      expect(built.error).toBe("Failed query: select * from jobs");
+    } finally {
+      flaky.mockRestore();
+    }
+  });
 });
