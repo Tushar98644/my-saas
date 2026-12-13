@@ -1,0 +1,1213 @@
+/* The lean pages' one stylesheet (docs/page-weight/architecture.md 4.3), built by scripts/lean-build.ts with
+   Tailwind and lightningcss into public/_l/a/s.<hash>.css. It ports the public frame (site-v2 chrome.module.css,
+   kit.module.css) and each lean page's utilities to short classes and element selectors, with the same tokens
+   (site-v2.css) and values, so a lean page looks like the App Router page it replaced. Rules here sit outside
+   Tailwind's layers, as chrome.module.css does, and carry the final value where a utility overrode the kit. */
+@import "../app/globals.css";
+@import "../components/site-v2/site-v2.css";
+
+/* next/font's Inter (latin, with the optical-size axis) and Geist Mono, with its size-adjusted fallbacks. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("lean-font:inter") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("lean-font:mono") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Arial");
+  ascent-override: 74.67%;
+  descent-override: 21.92%;
+  line-gap-override: 0%;
+  size-adjust: 134.59%;
+}
+
+/* Line icons (site-v2/icons.tsx) as masks: menu, x, chevron, arrow, globe; plus and chevron-down are drawn in ink-2. */
+:root {
+  color-scheme: only light;
+  --font-site-sans: Inter, "Inter Fallback";
+  --font-site-mono: "Geist Mono", "Geist Mono Fallback";
+  --im: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E");
+  --ix: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  --ia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  --ig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20'/%3E%3C/svg%3E");
+  --ip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d5651' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+  --id: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d5651' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.sk {
+  @apply fixed top-4 left-4 z-50 -translate-y-16 rounded-full bg-surface px-4 py-2 text-sm font-medium text-ink transition-transform focus:translate-y-0 focus:shadow-float;
+}
+.sr {
+  @apply sr-only;
+}
+
+/* Buttons (kit .btn, .btnPri, .btnGhost) */
+.b {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font: 500 14px/1 var(--sans);
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    background 0.15s,
+    opacity 0.15s;
+}
+.b:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.p {
+  color: var(--on-brand);
+  background: linear-gradient(180deg, var(--brand-2), var(--brand) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0 1px var(--btn-ring),
+    0 1px 2px rgba(5, 30, 20, 0.25),
+    var(--btn-glow);
+}
+.p:hover {
+  transform: translateY(-1px);
+}
+.p:active {
+  transform: translateY(0);
+}
+.g {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--ring), var(--sh-1), var(--hl);
+}
+.g:hover {
+  background: var(--surface-2);
+}
+.cs .b::after,
+#hd.o .b::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ia) center / contain no-repeat;
+}
+
+/* Nav (chrome .nav): one nav; on a phone the menu button opens #mn as the panel (.o), and .s draws the line. */
+#hd {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: saturate(1.6) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+#hd.s {
+  border-bottom-color: var(--line);
+}
+#hd > div {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  width: var(--fw);
+  height: 64px;
+  margin-inline: auto;
+  padding-inline: var(--px);
+  border-inline: 1px solid var(--line);
+}
+#hd > div > a,
+.fg > div > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+/* The mark SVG on the app icon's tile colour, as in the React shell's .brand img. */
+#hd > div > a img,
+.fg > div > a img {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--color-surface-muted);
+  box-shadow: var(--ring);
+}
+#mn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+}
+#mn nav {
+  display: flex;
+  gap: 32px;
+  margin-right: auto;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+#mn > a:not(.b) {
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+#mn nav a:hover,
+#mn > a:not(.b):hover {
+  color: var(--ink);
+}
+#mn .b {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+#hd button {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--ring), var(--sh-1), var(--hl);
+}
+#hd button::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--im) center / contain no-repeat;
+}
+#hd button[aria-expanded="true"]::before {
+  mask-image: var(--ix);
+}
+#hd > div > a:focus-visible,
+#mn a:not(.b):focus-visible,
+#hd button:focus-visible,
+.fg li a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Main: the side rails, and in-page targets just under the sticky nav. */
+#main {
+  position: relative;
+  flex: 1;
+}
+#main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--fw);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
+}
+#main [id] {
+  scroll-margin-top: 72px;
+}
+
+/* A page's centred hero (ToolHero: container-page, kit .hero .heroCenter, py-12); the hub's h1 ends on a
+   .display-em phrase (site-v2.css). */
+.h {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: var(--fw);
+  margin-inline: auto;
+  padding: 48px var(--px);
+  text-align: center;
+}
+.h p:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.h h1 {
+  max-width: 56rem;
+  font-size: clamp(40px, 5.2vw, 68px);
+  line-height: 1.03;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.h h1 + p {
+  max-width: 40rem;
+  font-size: 19px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+/* The hub's lead under its title: regular weight in the softer ink, as the React page's .lead. */
+.h h1 + p.l {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+/* An amount page's basis line under its answer. */
+.h h1 + p + p {
+  @apply text-sm text-muted;
+}
+
+/* Framed rows between the rails (kit .row .fr .gc), hatched gaps (.gap .hatch .xr) and the section title. */
+.w {
+  overflow-x: clip;
+}
+.f,
+.k,
+.w hr {
+  position: relative;
+  width: var(--fw);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.f {
+  display: flex;
+  flex-direction: column;
+  padding: var(--py) var(--px);
+}
+.f h2 {
+  @apply text-[32px]/[1.08] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-5xl/[1.05];
+}
+.w hr {
+  height: 64px;
+  border-top: 0;
+  color: inherit;
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--line) 8px 9px);
+}
+.w hr::before,
+.w hr::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  z-index: 3;
+  width: 11px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cross), var(--cross)) 5px 0 / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 5px / 11px 1px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 5px 100% / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 calc(100% - 5px) / 11px 1px no-repeat;
+}
+.w hr::before {
+  left: -6px;
+}
+.w hr::after {
+  right: -6px;
+}
+
+/* Salary amount: every pay period, and the table at other hours. */
+.g1 {
+  @apply grid gap-10 py-10 md:grid-cols-2;
+}
+.pl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  margin-top: 1.5rem;
+}
+.pl dt,
+.pl dd {
+  @apply border-b border-border py-2.5;
+}
+.pl dt {
+  @apply text-muted;
+}
+.pl dd {
+  @apply pl-4 text-right font-semibold text-ink tabular-nums;
+}
+.g1 table {
+  @apply mt-6 w-full text-left;
+}
+.g1 tr:first-child {
+  @apply text-sm text-muted;
+}
+.g1 tr + tr {
+  @apply border-b border-border;
+}
+.g1 th {
+  @apply py-2 font-normal;
+}
+.g1 td {
+  @apply py-2.5 text-muted;
+}
+.g1 th + th,
+.g1 td + td {
+  text-align: right;
+}
+.g1 td + td {
+  @apply font-semibold text-ink tabular-nums;
+}
+
+/* A tool on the kit's dotted panel (ToolStage: .fr .top, .pnl), and the calculator form. */
+.k {
+  border-top: 1px solid var(--line);
+  @apply px-3 py-6 sm:px-8 sm:py-10 lg:px-10;
+}
+.k > div {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--t1, var(--bg-2)), var(--t2, var(--surface-2)));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+  @apply p-3 sm:p-6 lg:p-10;
+}
+.k > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(var(--tint-dot) 1px, transparent 1.3px) 0 0 / 14px 14px;
+  mask-image: radial-gradient(72% 82% at 50% 42%, #000 35%, transparent 100%);
+}
+.k form {
+  @apply mx-auto flex max-w-3xl flex-col gap-6;
+}
+.k form > h2 {
+  @apply text-lg font-semibold text-ink;
+}
+.g3 {
+  @apply grid gap-4 sm:grid-cols-[1fr_auto_auto];
+}
+.g3 + .g3 {
+  @apply sm:grid-cols-3;
+}
+.k label,
+.g3 div {
+  @apply flex flex-col gap-2;
+}
+.k label {
+  @apply text-sm font-medium text-ink;
+}
+#wh {
+  @apply text-sm text-muted;
+}
+.k input,
+.k select {
+  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface text-base font-normal text-ink outline-hidden transition-colors placeholder:text-subtle focus-visible:border-ink focus-visible:ring-3 focus-visible:ring-ink/15 aria-invalid:border-fail aria-invalid:focus-visible:ring-fail/15 sm:text-sm;
+}
+.k input {
+  @apply px-3.5;
+}
+.k select {
+  @apply cursor-pointer appearance-none pr-10 pl-3.5;
+  background-image: var(--id);
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+}
+.k section {
+  @apply rounded-2xl border border-border bg-surface-muted p-5;
+}
+.k section h2 {
+  @apply text-base font-semibold text-ink;
+}
+/* Room for the six results and the note before the script fills them, so nothing moves (CLS 0). */
+.k output {
+  display: block;
+  min-height: 23rem;
+}
+@media (width >= 40rem) {
+  .k output {
+    min-height: 13rem;
+  }
+}
+.k output dl {
+  @apply mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2;
+}
+.k output dl > div {
+  @apply flex items-baseline justify-between gap-4 border-b border-border pb-2;
+}
+.k output dt {
+  @apply text-sm text-muted;
+}
+.k output dd {
+  @apply text-lg font-semibold text-ink tabular-nums;
+}
+.k output p {
+  @apply mt-4 text-sm text-muted;
+}
+.k output .e {
+  @apply mt-2;
+}
+.k output .x {
+  @apply mt-2 font-medium text-fail-ink;
+}
+/* The hub opens on the empty sentence and grows only when someone types, so it keeps no room (as today). */
+.k .z output {
+  min-height: 0;
+}
+
+/* Questions beside their title (FaqSection: kit .rows .faqQ .faqIcon .faqA). */
+.q {
+  @apply grid gap-10 lg:grid-cols-3 lg:gap-12;
+}
+.q > div {
+  border-top: 1px solid var(--line);
+  @apply lg:col-span-2;
+}
+.q details {
+  border-bottom: 1px solid var(--line);
+}
+.q summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 64px;
+  padding-block: 20px;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.q summary::-webkit-details-marker {
+  display: none;
+}
+.q summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.q summary::after {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface) var(--ip) center / 13px no-repeat;
+  box-shadow: var(--ring), var(--sh-1);
+  transition: rotate 0.2s var(--ez);
+}
+.q details[open] summary::after {
+  rotate: 45deg;
+}
+.q p {
+  max-width: 68ch;
+  padding-bottom: 24px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* The hub's common amounts: two lists of links under small titles (FramedSection py-10, TextLink). */
+.c {
+  @apply py-10;
+}
+.c h3 {
+  @apply mt-6 text-sm font-semibold text-ink;
+}
+.c ul {
+  @apply mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-6;
+}
+
+/* Links to nearby pages (TextLink). */
+.n {
+  @apply py-10;
+}
+.n ul {
+  @apply mt-6 flex flex-wrap gap-x-6 gap-y-3;
+}
+.n > p {
+  @apply mt-6;
+}
+.n a,
+.c a {
+  @apply rounded-sm font-medium text-ink underline decoration-[var(--line-2,var(--color-border-strong))] underline-offset-4 transition-colors hover:decoration-ink;
+}
+
+/* The closing call to action (ClosingCta: container-page, kit .cta .ctaTitle, a ghost button). */
+.cs {
+  width: var(--fw);
+  margin-inline: auto;
+  padding-inline: var(--px);
+  @apply py-24 sm:py-32;
+}
+.cs > div {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 96px 40px;
+  border-radius: 32px;
+  text-align: center;
+  background:
+    radial-gradient(55% 70% at 50% 115%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+  box-shadow: var(--ring), var(--sh-3), var(--hl);
+}
+.cs > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 100%, #000, transparent 70%);
+}
+.cs > div > * {
+  position: relative;
+}
+.cs img {
+  @apply size-28 shrink-0 sm:size-36;
+}
+.cs h2 {
+  margin-top: 2rem;
+  font-size: clamp(32px, 4.2vw, 52px);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.cs .b {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  @apply mt-10 w-full sm:w-auto;
+}
+.cs p {
+  @apply mt-4 max-w-prose text-sm/6 text-pretty text-muted;
+}
+
+/* Footer (chrome .foot): the wrap carries the top line and the rails, and its ::after the wordmark. */
+#ft {
+  overflow: hidden;
+}
+#ft > div {
+  width: var(--fw);
+  margin-inline: auto;
+  padding: 88px var(--px) 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+}
+#ft > div::after {
+  content: "Otto Sensei" / "";
+  display: block;
+  margin: 8px calc(var(--px) * -1) 0;
+  padding-bottom: 4px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(64px, 14.5vw, 200px);
+  line-height: 0.78;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  color: transparent;
+  background-image: linear-gradient(180deg, var(--line-2) 10%, transparent 92%);
+  background-clip: text;
+  user-select: none;
+}
+.fg {
+  display: grid;
+  grid-template-columns: 1.6fr minmax(0, 5fr);
+  gap: 32px;
+}
+.fg > div p {
+  max-width: 240px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.fg nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.fg h2 {
+  margin-bottom: 16px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.fg li a {
+  display: block;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.fg li a:hover {
+  color: var(--ink);
+}
+.fb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 72px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+/* The language links (LanguagePicker), the globe drawn before them. */
+.lp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+.lp::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  background: currentColor;
+  mask: var(--ig) center / contain no-repeat;
+}
+.lp a {
+  @apply inline-flex min-h-11 items-center text-sm text-muted transition-colors hover:text-ink pointer-fine:min-h-8;
+}
+.lp a[aria-current="true"] {
+  @apply font-medium text-ink;
+}
+
+/* The language hint (language-hint.tsx), drawn by the shared script on English pages. */
+.lh {
+  @apply fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[14px] bg-(--ink) py-2 pr-2 pl-4 text-[13.5px]/5 tracking-[-0.006em] text-white shadow-(--sh-float) ring-1 ring-white/10 sm:inset-x-auto sm:right-4 sm:bottom-4;
+}
+.lh p {
+  @apply min-w-0 flex-1;
+}
+.lh a {
+  @apply rounded-sm font-medium underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-white;
+}
+.lh button {
+  @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white pointer-fine:size-8;
+}
+.lh button::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--ix) center / contain no-repeat;
+}
+
+/* A referral toast (the claim script), as the Toaster draws one. */
+.ts {
+  @apply fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-sm rounded-2xl bg-surface p-4 text-sm text-ink shadow-float ring-1 ring-border sm:left-auto;
+}
+.ts b {
+  @apply block font-semibold;
+}
+.ts p {
+  @apply mt-1 text-muted;
+}
+
+@media (width <= 1180px) {
+  .fg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fg nav {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 900px) {
+  #hd > div {
+    gap: 16px;
+  }
+  #mn {
+    display: none;
+  }
+  #hd button {
+    display: grid;
+  }
+  #hd.o #mn {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px calc((100% - var(--fw)) / 2 + var(--px)) 24px;
+    border-block: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: 0 24px 40px -24px rgba(11, 18, 15, 0.18);
+  }
+  #hd.o nav {
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+  }
+  #hd.o nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  #hd.o nav a::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: var(--ink-3);
+    mask: var(--ic) center / contain no-repeat;
+  }
+  #hd.o .b {
+    width: 100%;
+    height: 48px;
+    margin-top: 24px;
+    padding: 0 24px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  #hd.o #mn > a:not(.b) {
+    order: 1;
+    margin-top: 24px;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+}
+
+@media (width <= 640px) {
+  #hd > div {
+    gap: 12px;
+    border-inline: 0;
+  }
+  #main::after,
+  .f,
+  .k,
+  .w hr,
+  #ft > div {
+    border-inline: 0;
+  }
+  .w hr {
+    height: 40px;
+  }
+  .w hr::before,
+  .w hr::after {
+    display: none;
+  }
+  #ft > div {
+    padding-top: 64px;
+  }
+  .fg,
+  .fg nav {
+    gap: 32px 24px;
+  }
+  .fg nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .h h1 + p {
+    font-size: 17px;
+  }
+  .cs > div {
+    padding: 64px 24px;
+    border-radius: 24px;
+  }
+}
+
+/* ===== Company pages (src/lean/pages/company.tsx, job-rows.tsx, not-found.tsx; wave 3) ===== */
+/* The App Router page's classes (ats/_components/guide-parts.tsx, startup-jobs/_components/job-parts*), one block
+   per part. */
+:root {
+  --iu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E");
+}
+/* The page column (PAGE_CLASSES: container-page pt-8 pb-24 sm:pt-12 sm:pb-32). */
+.co {
+  width: var(--fw);
+  margin-inline: auto;
+  padding-inline: var(--px);
+  @apply pt-8 pb-24 sm:pt-12 sm:pb-32;
+}
+.co a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Breadcrumbs (kit .crumbs, centred), a chevron after each link. */
+.bc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.bc li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bc li:not(:last-child)::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  mask: var(--ic) center / contain no-repeat;
+}
+.bc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border-radius: 4px;
+  transition: color 0.15s;
+  @apply max-sm:min-h-11;
+}
+.bc a:hover {
+  color: var(--ink);
+}
+.bc [aria-current] {
+  color: var(--ink-2);
+}
+/* The centred title (PageIntro): eyebrow, h1, lead. */
+.ph {
+  @apply mx-auto mt-10 flex max-w-4xl flex-col items-center text-center sm:mt-16;
+}
+.ph p:first-child {
+  margin-bottom: 1.5rem;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.ph h1 {
+  @apply text-[40px]/[1.04] font-semibold tracking-[-0.04em] text-balance text-ink sm:text-6xl/[1.03];
+}
+.ph h1 + p {
+  @apply mt-6 max-w-160;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+/* The numbers in hairline cells (StatCells: kit .cells .cp .km), bleeding to the rails. */
+.st {
+  display: grid;
+  margin-inline: calc(var(--px) * -1);
+  border-block: 1px solid var(--line);
+  @apply mt-12 grid-cols-2 sm:mt-16 lg:grid-cols-4;
+}
+.st div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 32px var(--px);
+  @apply sm:py-10;
+}
+.st div::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: 1;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+}
+.st dt {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.st dd {
+  @apply text-[28px]/[1.1] font-semibold tracking-[-0.03em] text-ink tabular-nums sm:text-4xl/[1.08];
+}
+/* Sections (job-parts Section): title, an optional intro line, then the content; text in the muted prose. */
+.co section {
+  @apply mt-20 sm:mt-24;
+}
+.co section > h2 {
+  @apply text-[28px]/[1.1] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-4xl/[1.08];
+}
+.co section > h2 + * {
+  margin-top: 2rem;
+}
+.co section > h2 + .i {
+  margin-top: 1rem;
+}
+.co section > .i + * {
+  margin-top: 2rem;
+}
+.co section > p {
+  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+}
+.co section > p a,
+.ap li a,
+.tl a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+/* How to apply: two lines and the links, a column of 1rem gaps. */
+.ap > p + *,
+.ap > ul {
+  margin-top: 1rem;
+}
+.ap ul {
+  @apply flex max-w-prose flex-col gap-2 text-[15px]/6;
+}
+/* An external link (ExternalLink): plain weight, the arrow up and right after it. */
+.ap .x {
+  @apply inline-flex items-center gap-0.5 font-normal;
+}
+.ap .x::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  flex: none;
+  background: currentColor;
+  mask: var(--iu) center / contain no-repeat;
+}
+/* Job rows (job-parts.module.css on kit .rows): the title, then where; when and from which board on the right. */
+.jb {
+  border-top: 1px solid var(--line);
+}
+.jb li {
+  display: grid;
+  gap: 6px 32px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.jb li > a {
+  justify-self: start;
+  border-radius: var(--radius-sm);
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+  color: var(--color-ink);
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s;
+}
+@media (hover: hover) {
+  .jb li > a:hover {
+    text-decoration-color: var(--line-2);
+  }
+}
+.jb a + p:not(:last-child) {
+  margin-top: -2px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-muted);
+}
+.jb p a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+.jb b {
+  margin-left: 12px;
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.jb li > p:last-child {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--color-subtle);
+}
+@media (width >= 40rem) {
+  .jb li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .jb li > p:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+/* Counts in hairline rows (TallyRows). */
+.tl {
+  @apply grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3;
+}
+.tl li {
+  @apply flex items-baseline justify-between gap-4 border-b border-border py-3 text-[15px]/6 text-ink;
+}
+.tl span {
+  @apply shrink-0 text-subtle tabular-nums;
+}
+/* Related pages (RelatedLinks): title and line on the left, an arrow on the right. */
+.co .rl {
+  @apply mt-24 sm:mt-32;
+}
+.rl ul {
+  border-top: 1px solid var(--line);
+}
+.rl li {
+  border-bottom: 1px solid var(--line);
+}
+.rl a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 24px;
+  min-height: 64px;
+  padding-block: 20px;
+  border-radius: 8px;
+}
+.rl a > * {
+  grid-column: 1;
+}
+.rl b {
+  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-ink underline decoration-transparent underline-offset-4 transition-colors;
+}
+.rl a:hover b {
+  text-decoration-color: var(--line-2);
+}
+.rl a span {
+  @apply text-[15px]/[1.6] text-pretty text-muted;
+}
+.rl a::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 20px;
+  height: 20px;
+  background: var(--color-subtle);
+  mask: var(--ia) center / contain no-repeat;
+  transition:
+    transform 0.15s,
+    background-color 0.15s;
+}
+.rl a:hover::after {
+  transform: translateX(2px);
+  background: var(--color-ink);
+}
+/* A lean 404 (not-found-page.tsx: kit .hero .heroCenter, py-24 sm:py-32). */
+#main:has(.nf) {
+  display: flex;
+  align-items: center;
+}
+.nf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: var(--fw);
+  margin-inline: auto;
+  padding: 96px var(--px);
+  text-align: center;
+  @apply sm:py-32;
+}
+.nf img {
+  @apply size-32 sm:size-40;
+}
+.nf h1 {
+  margin-top: 1rem;
+  font-size: clamp(40px, 5.2vw, 68px);
+  line-height: 1.03;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.nf p {
+  max-width: 28rem;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.nf div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 1rem;
+}
+.nf .b {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+@media (width <= 640px) {
+  .st div::after {
+    border-right: 0;
+  }
+  .nf p {
+    font-size: 17px;
+  }
+  .nf div {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .nf .b {
+    width: 100%;
+    max-width: 340px;
+  }
+}
+/* ===== end company pages ===== */

@@ -271,6 +271,17 @@ export default defineConfig([
     files: ["src/lib/observability/sentry-browser.ts"],
     rules: { "no-restricted-imports": "off" },
   },
+  // Lean templates render to plain HTML strings (src/lean/jsx-runtime.ts), not React: no keys, plain <a> and
+  // <img> on purpose, and their scripts are modules.
+  {
+    files: ["src/lean/**/*.tsx"],
+    rules: {
+      "react/jsx-key": "off",
+      "@next/next/no-img-element": "off",
+      "@next/next/no-html-link-for-pages": "off",
+      "@next/next/no-sync-scripts": "off",
+    },
+  },
   // Playwright fixtures hand their value to a callback named use, which is not React's use().
   {
     files: ["e2e/**/*.ts"],

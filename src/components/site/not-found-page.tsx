@@ -1,7 +1,7 @@
 import "@/components/site-v2/site-v2.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Otto } from "@/components/mascot/otto";
+import { OttoClient } from "@/components/mascot/otto-client";
 import { siteButton } from "@/components/site-v2/button";
 import c from "@/components/site-v2/chrome.module.css";
 import k from "@/components/site-v2/kit.module.css";
@@ -12,13 +12,11 @@ import { loadMessages } from "@/i18n/messages";
 import { localizer } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { cn } from "@/lib/utils";
-import type { LanguageLinks } from "./page-languages";
 import { ROUTES } from "./routes";
 
-// A 404's address isn't a page in any language, so its footer lists none.
-const NO_LANGUAGES: LanguageLinks = { languages: [], pages: {}, sections: [] };
-
 // Its async parts are awaited here, so it renders in one pass (tests too). The 404 in a page's language (src/app/[lang]/not-found.tsx), and in English for URLs no route matches (src/app/global-not-found.tsx).
+// Next puts a layout's not-found element in the RSC payload of every page below it, so Otto and the footer are client
+// parts here: each cached page carries their props, not Otto's drawing and the footer's markup (about 10 KB a page).
 export async function NotFoundPage({
   locale = DEFAULT_LOCALE,
   fonts,
@@ -35,7 +33,7 @@ export async function NotFoundPage({
       {await SiteNav({ locale })}
       <main id="main" className={cn("flex flex-1 items-center", c.main, k.rail)}>
         <div className={cn("container-page", k.hero, k.heroCenter, "py-24 sm:py-32")}>
-          <Otto
+          <OttoClient
             pose="worried"
             size={160}
             title={site.notFound.otto}
@@ -53,7 +51,8 @@ export async function NotFoundPage({
           </div>
         </div>
       </main>
-      {await SiteFooter({ locale, languages: NO_LANGUAGES })}
+      {/* No languages: a 404's address isn't a page in any language. */}
+      {await SiteFooter({ locale })}
     </div>
   );
 }

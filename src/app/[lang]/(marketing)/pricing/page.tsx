@@ -12,10 +12,10 @@ import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
 import { appUrl } from "@/lib/env";
 import { loadJobCounts } from "@/lib/job-feed/live-counts";
-import { faqJsonLd, softwareJsonLd } from "@/lib/seo/json-ld";
+import { softwareJsonLd } from "@/lib/seo/json-ld";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
-import { FaqList, faqEntries } from "../_components/faq-list";
+import { FaqList } from "../_components/faq-list";
 import { plansOnSale } from "../_components/plan-features";
 import { creditCopy, priceCopy } from "../_components/price-copy";
 import { PricingPlans } from "../_components/pricing-plans";
@@ -62,7 +62,6 @@ export default async function PricingPage() {
   return (
     <>
       <JsonLd data={softwareJsonLd(offer, appUrl(), jsonLd)} />
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <div className="container-page pb-20 sm:pb-24">
         <div className={cn(k.hero, k.heroCenter, "mx-auto max-w-3xl pb-12 sm:pb-14")}>
           <h1 className={k.h1}>

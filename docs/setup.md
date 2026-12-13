@@ -1094,7 +1094,8 @@ GitHub Actions, 05:40 UTC daily (daily.yml)
   2b. Match index    bun scripts/title-vectors-ci.ts rebuild on the runner: the match index and counts, once
   2c. Company pages  bun scripts/company-pages.ts on the runner: one row per public company page
                      (public_company_pages); company-pages.yml runs this step alone, e.g. to fill it the first time
-  2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job and company pages, after 2b and 2c
+  2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job pages, after 2b; company pages
+                     keep their own 3-day timer and show the new rows when it runs out
   3. Daily routes    one call each: /api/cron/cleanup, job-matches, career-checkins, view-alerts,
                      trial-reminders, follow-ups and interview-briefs (a safety net: the Cloudflare
                      Email Worker runs it hourly, inbound-email.md)

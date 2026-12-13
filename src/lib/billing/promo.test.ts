@@ -145,7 +145,7 @@ describe("lookupPromo", () => {
       type: "percentage",
       amount: 5000,
       subscription_cycles: 3,
-      expires_at: "2026-12-12T23:59:00.000Z",
+      expires_at: "2099-12-31T23:59:00.000Z",
       usage_limit: 100,
       times_used: 7,
       restricted_to: [PRO_MONTH, PRO_TRIAL],
@@ -156,7 +156,7 @@ describe("lookupPromo", () => {
       off: { kind: "percent", percent: 50, capCents: null },
       cycles: 3,
       startsAt: null,
-      expiresAt: "2026-12-12T23:59:00.000Z",
+      expiresAt: "2099-12-31T23:59:00.000Z",
       productIds: [PRO_MONTH, PRO_TRIAL],
       customers: "new",
     });

@@ -78,7 +78,7 @@ describe("the resume bullet checker page", () => {
     const app = nodes.find((node) => node["@type"] === "WebApplication");
     expect(app).toMatchObject({ isAccessibleForFree: true, inLanguage: "en" });
     expect(String(app?.url)).toMatch(/\/resume-bullet-checker$/);
-    expect(nodes.some((node) => node["@type"] === "FAQPage")).toBe(true);
+    expect(nodes.some((node) => node["@type"] === "FAQPage")).toBe(false);
   });
 
   it("names the fix allowances from config and claims no score or outcome", async () => {

@@ -48,6 +48,6 @@ describe("the interview email page", () => {
     const nodes = jsonLd(html);
     const app = nodes.find((node) => node["@type"] === "WebApplication");
     expect(app).toMatchObject({ isAccessibleForFree: true, inLanguage: "en" });
-    expect(nodes.some((node) => node["@type"] === "FAQPage")).toBe(true);
+    expect(nodes.some((node) => node["@type"] === "FAQPage")).toBe(false);
   });
 });

@@ -12,7 +12,8 @@ import { absoluteUrl } from "@/lib/seo/urls";
 import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as sitemapIndex } from "../../../sitemaps/index.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
-import CompanyPage, { generateMetadata as companyMetadata } from "../companies/[slug]/page";
+import { TEST_ASSETS } from "@/lean/assets";
+import * as companyRoute from "../companies/[slug]/route";
 import CompaniesPage, { generateMetadata as companiesMetadata } from "../companies/page";
 import FacetPage, { generateMetadata as facetMetadata } from "./[facet]/page";
 import StartupJobsPage, { generateMetadata as hubMetadata } from "./page";
@@ -77,6 +78,28 @@ async function seed() {
 
 const params = <K extends string>(key: K, value: string) =>
   ({ params: Promise.resolve({ [key]: value }) }) as { params: Promise<Record<K, string>> };
+// A company page from its route handler (lean HTML), in a language.
+async function companyPage(slug: string, lang = "en") {
+  // next.config.ts inlines the built names at build time; here they stand in.
+  const before = process.env.LEAN_ASSETS;
+  process.env.LEAN_ASSETS = JSON.stringify(TEST_ASSETS);
+  try {
+    const response = await companyRoute.GET(
+      new Request(`https://otto.test/${lang}/companies/${slug}`),
+      {
+        params: Promise.resolve({ lang, slug }),
+      },
+    );
+    return { status: response.status, headers: response.headers, html: await response.text() };
+  } finally {
+    if (before === undefined) delete process.env.LEAN_ASSETS;
+    else process.env.LEAN_ASSETS = before;
+  }
+}
+const leanJsonLd = (html: string) =>
+  [...html.matchAll(/<script type=application\/ld\+json>(.*?)<\/script>/g)].map(
+    (match) => JSON.parse(match[1]!) as Record<string, unknown>,
+  );
 const jsonLd = (html: string) =>
   [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
     (match) => JSON.parse(match[1]!) as Record<string, unknown>,
@@ -102,7 +125,8 @@ describe("the startup jobs pages", () => {
     expect(html).toContain('href="/startup-jobs/engineering"');
     expect(html).toContain('href="/startup-jobs/san-francisco"');
     const types = jsonLd(html).map((node) => node["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["BreadcrumbList", "ItemList"]));
+    expect(types).toContain("BreadcrumbList");
+    expect(types).not.toContain("ItemList");
     expect(types).not.toContain("JobPosting");
     const metadata = await hubMetadata();
     expect(metadata.alternates?.canonical).toBe("/startup-jobs");
@@ -163,52 +187,57 @@ describe("the company pages", () => {
     await buildCompanyPages(db, Date.now());
     // The row alone is enough: the page never reads the jobs themselves.
     await db.execute(sql`delete from public.listings`);
-    const html = renderToStaticMarkup(await CompanyPage(params("slug", "rocket-labs")));
+    const { status, headers, html } = await companyPage("rocket-labs");
+    expect(status).toBe(200);
+    expect(headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(headers.get("x-robots-tag")).toBeNull();
     expect(html).toContain("How to apply to Rocket Labs jobs");
     expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
     expect(html).toContain("Most of them are in San Francisco.");
-    expect(html).toContain('href="/ats/ashby"');
-    expect(html).toContain('href="https://jobs.ashbyhq.com/rocket"');
+    expect(html).toContain("href=/ats/ashby>");
+    expect(html).toContain("href=https://jobs.ashbyhq.com/rocket ");
     expect(html).toContain("Y Combinator W24");
-    const organization = jsonLd(html).find((node) => node["@type"] === "Organization");
+    expect(html).toMatch(
+      /<a href=https:\/\/jobs\.ashbyhq\.com\/rocket\/\w+ target=_blank rel=noopener /,
+    );
+    expect(html).not.toContain("nofollow");
+    expect(html).not.toContain(POST_TEXT);
+    const organization = leanJsonLd(html).find((node) => node["@type"] === "Organization");
     expect(organization).toMatchObject({
       name: "Rocket Labs",
       sameAs: ["https://jobs.ashbyhq.com/rocket"],
     });
-    const rocket = await companyMetadata(params("slug", "rocket-labs"));
-    expect(rocket.title).toBe("Rocket Labs jobs: how to apply");
-    expect(rocket.robots).toBeUndefined();
-    expect(rocket.alternates?.languages).toMatchObject({
-      de: "/de/companies/rocket-labs",
-      "x-default": "/companies/rocket-labs",
-    });
-    const big = await companyMetadata(params("slug", "bigco"));
-    expect(big.robots).toBeUndefined();
+    expect(html).toContain("<title>Rocket Labs jobs: how to apply · Otto Sensei</title>");
+    expect(html).not.toContain("<meta name=robots");
+    expect(html).toMatch(/hreflang=de href=\S+\/de\/companies\/rocket-labs>/);
+    expect(html).toMatch(/hreflang=x-default href=\S+\/companies\/rocket-labs>/);
+    const de = await companyPage("rocket-labs", "de");
+    expect(de.status).toBe(200);
+    expect(de.html).toMatch(/<html lang=de>/);
+    const big = await companyPage("bigco");
+    expect(big.html).not.toContain("<meta name=robots");
   });
 
-  it("is not found for a slug no company has, once the rows are built", async () => {
+  it("is a lean 404, kept out of search, for a slug no company has, once the rows are built", async () => {
     await seed();
     await buildCompanyPages(await dbClient.getDb(), Date.now());
-    await expect(CompanyPage(params("slug", "no-such-company"))).rejects.toMatchObject({
-      digest: expect.stringContaining("404"),
-    });
-    await expect(companyMetadata(params("slug", "no-such-company"))).rejects.toMatchObject({
-      digest: expect.stringContaining("404"),
-    });
+    const missing = await companyPage("no-such-company");
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("x-robots-tag")).toBe("noindex");
+    expect(missing.html).toContain("Page not found");
+    expect((await companyPage("rocket-labs", "xx")).status).toBe(404);
   });
 
   it("reads a company with no row live, before the first build and when it is new since the last", async () => {
     await seed();
     const live = async () => {
-      const html = renderToStaticMarkup(await CompanyPage(params("slug", "rocket-labs")));
+      const { html } = await companyPage("rocket-labs");
       expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
       expect(html).toContain("Most of them are in San Francisco.");
       expect(html).toContain("Y Combinator W24");
     };
     await live();
-    await expect(CompanyPage(params("slug", "no-such-company"))).rejects.toMatchObject({
-      digest: expect.stringContaining("404"),
-    });
+    expect((await companyPage("no-such-company")).status).toBe(404);
     // Built, then its row gone (a build that stopped part-way, or a company new since it): never a 404.
     const db = await dbClient.getDb();
     await buildCompanyPages(db, Date.now());
@@ -216,15 +245,18 @@ describe("the company pages", () => {
     await live();
   });
 
+  it("is kept 3 days as one ISR entry per address, rendered on its first visit", () => {
+    expect(companyRoute.dynamic).toBe("force-static");
+    expect(companyRoute.revalidate).toBe(259200);
+    expect(companyRoute.generateStaticParams()).toEqual([]);
+  });
+
   it("throws when a read fails, so the page kept for a day is never an empty one or a 404", async () => {
     await seed();
     await buildCompanyPages(await dbClient.getDb(), Date.now());
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      await expect(CompanyPage(params("slug", "rocket-labs"))).rejects.toThrow("the read failed");
-      await expect(companyMetadata(params("slug", "rocket-labs"))).rejects.toThrow(
-        "the read failed",
-      );
+      await expect(companyPage("rocket-labs")).rejects.toThrow("the read failed");
       await expect(FacetPage(params("facet", "engineering"))).rejects.toThrow("the read failed");
       await expect(CompaniesPage()).rejects.toThrow("the read failed");
     } finally {

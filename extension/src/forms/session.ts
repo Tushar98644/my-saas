@@ -523,8 +523,12 @@ export function createFormSession(ctx: FormContext) {
   // Applied follows a real send: the person pressed Submit, then the page thanked them.
   function onClick(event: MouseEvent) {
     if (!pending) return;
-    const target = event.target as Element | null;
-    const button = target?.closest(PLATFORMS[ctx.platform].submit.join(", "));
+    // The press's own element, inside a web component's shadow root too (the page sees only the component).
+    const selectors = PLATFORMS[ctx.platform].submit.join(", ");
+    const inner = event.composedPath().find((node): node is Element => node instanceof Element);
+    const target = inner ?? (event.target as Element | null);
+    const button =
+      target?.closest(selectors) ?? (event.target as Element | null)?.closest(selectors);
     if (!button) return;
     if (ctx.platform === "workday" && !/submit/i.test(button.textContent ?? "")) return;
     submittedAt = Date.now();

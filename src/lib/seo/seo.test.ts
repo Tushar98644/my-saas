@@ -7,7 +7,6 @@ import {
   browserExtensionJsonLd,
   faqJsonLd,
   freeToolJsonLd,
-  homeJsonLd,
   jsonLdScript,
   organizationProfiles,
   softwareJsonLd,
@@ -108,47 +107,6 @@ describe("browserExtensionJsonLd", () => {
     expect(data.inLanguage).toBe("de");
     expect(data).not.toHaveProperty("aggregateRating");
     expect(data).not.toHaveProperty("review");
-  });
-});
-
-describe("homeJsonLd", () => {
-  const faq = [{ question: "Is it free?", answer: "Yes." }];
-  const data = homeJsonLd({ pro: ["month"], max: ["month"] }, faq, BASE);
-  const nodes = data["@graph"] as Record<string, unknown>[];
-
-  it("describes the site, its publisher, the app and the FAQ in one graph", () => {
-    expect(data["@context"]).toBe("https://schema.org");
-    expect(nodes.map((node) => node["@type"])).toEqual([
-      "WebSite",
-      "Organization",
-      "WebApplication",
-      "FAQPage",
-    ]);
-    for (const node of nodes) expect(node).not.toHaveProperty("@context");
-  });
-
-  it("files the app as a business web app sold at the pricing page's prices", () => {
-    const app = nodes[2]!;
-    expect(app).toMatchObject({
-      "@id": `${BASE}/#software`,
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      publisher: { "@id": `${BASE}/#organization` },
-    });
-    const pricing = softwareJsonLd({ pro: ["month"], max: ["month"] }, BASE);
-    expect({ "@context": "https://schema.org", ...app }).toEqual(pricing);
-  });
-
-  it("asks and answers each question as written", () => {
-    expect(nodes[3]).toMatchObject({
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "Is it free?",
-          acceptedAnswer: { "@type": "Answer", text: "Yes." },
-        },
-      ],
-    });
   });
 });
 

@@ -1,9 +1,23 @@
-import { all, blockText, oneLine, type Page, type PageNode } from "./dom";
+import { readBoardPost } from "./boards";
+import {
+  all,
+  blockText,
+  composedText,
+  deepAll,
+  hasShadowRoots,
+  hostOf,
+  oneLine,
+  parentOf,
+  scopeOf,
+  textOf,
+  type Page,
+  type PageNode,
+} from "./dom";
 
 // Is this page a job post or a job application? Runs on every site once the person allows it, so it stays cheap and says no when unsure.
 
 export type Detected =
-  | { kind: "post"; via: "jsonld" | "microdata" | "ats" | "heuristic" }
+  | { kind: "post"; via: "jsonld" | "microdata" | "ats" | "heuristic" | "board" }
   | { kind: "form" }
   // The post sits in a hiring system's frame; Otto shows up inside that frame instead.
   | { kind: "frame" };
@@ -126,31 +140,38 @@ function declaredJobs(blocks: readonly string[]): number {
   return blocks.reduce((sum, block) => sum + (block.match(JOB_POSTING)?.length ?? 0), 0);
 }
 
+const HINTS = [
+  "name",
+  "id",
+  "autocomplete",
+  "placeholder",
+  "aria-label",
+  "accept",
+  "data-automation-id",
+  "data-testid",
+  "label",
+];
+
+// A control inside a web component also goes by its component's name ("first-name-input").
 function controlHints(node: PageNode): string {
-  return [
-    "name",
-    "id",
-    "autocomplete",
-    "placeholder",
-    "aria-label",
-    "accept",
-    "data-automation-id",
-    "data-testid",
-  ]
-    .map((name) => node.getAttribute(name) ?? "")
-    .join(" ");
+  const own = HINTS.map((name) => node.getAttribute(name) ?? "").join(" ");
+  const host = hostOf(node);
+  return host ? `${own} ${controlHints(host)}` : own;
 }
 
 function nearText(node: PageNode, depth = 3): string {
   let up: PageNode | null = node;
-  for (let level = 0; level < depth && up?.parentElement; level++) up = up.parentElement;
-  return oneLine(up?.textContent).slice(0, 400);
+  for (let level = 0; level < depth && up && parentOf(up); level++) up = parentOf(up);
+  if (!up) return "";
+  return oneLine(hostOf(node) ? composedText(up) : up.textContent).slice(0, 400);
 }
 
+// Its label: ids are looked up in the shadow root the control sits in.
 function labelFor(root: PageNode, node: PageNode): string {
   const id = node.getAttribute("id");
   if (!id) return "";
-  return oneLine(root.querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`)?.textContent);
+  const scope = scopeOf(node) ?? root;
+  return oneLine(textOf(scope.querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`)));
 }
 
 function looksLike(root: PageNode, node: PageNode, pattern: RegExp): boolean {
@@ -158,15 +179,18 @@ function looksLike(root: PageNode, node: PageNode, pattern: RegExp): boolean {
 }
 
 // A job application: a resume upload with name and email fields, and no password (sign-in pages aren't applications).
+// Fields inside web components' open shadow roots count (SmartRecruiters' apply form).
 export function applicationForm(root: PageNode): PageNode | null {
-  const scopes = all(root, "form");
+  // Only a page with web components pays for looking inside them.
+  const find = hasShadowRoots(root) ? deepAll : all;
+  const scopes = find(root, "form");
   const body = root.querySelector("body") ?? root;
   for (const scope of [...scopes, body]) {
-    if (scope.querySelector("input[type='password']")) continue;
-    const files = all(scope, "input[type='file']");
+    if (find(scope, "input[type='password']").length > 0) continue;
+    const files = find(scope, "input[type='file']");
     if (!files.some((file) => looksLike(root, file, RESUME) || RESUME.test(nearText(file))))
       continue;
-    const inputs = all(scope, "input").filter((input) => {
+    const inputs = find(scope, "input").filter((input) => {
       const type = (input.getAttribute("type") ?? "text").toLowerCase();
       return type === "text" || type === "email" || type === "";
     });
@@ -262,6 +286,8 @@ export function detectJobPage(page: Page, framed = false): Detected | null {
   const url = parse(page.url);
   if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) return null;
   const root = page.root;
+  // A board's search page showing the picked job beside the list (foundit).
+  if (!framed && readBoardPost(page)) return { kind: "post", via: "board" };
   // A company page around a hiring system's frame: the frame shows Otto, so the page doesn't twice.
   if (!framed && atsFrame(root, url)) return { kind: "frame" };
   const blocks = jsonLdBlocks(root);

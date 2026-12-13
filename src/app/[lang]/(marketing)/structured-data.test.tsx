@@ -6,7 +6,6 @@ import { BRAND } from "@/config/brand";
 import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
 import { noAccountTools } from "@/lib/seo-pages/free-tools";
-import { absoluteUrl } from "@/lib/seo/urls";
 import { TEMPLATE_LIST } from "@/lib/pdf/templates";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { ATS_IDS } from "@/lib/seo-pages/ats";
@@ -82,14 +81,6 @@ function visibleFaq(html: string): { question: string; answer: string }[] {
   });
 }
 
-function markedFaq(html: string): { question: string; answer: string }[] {
-  const [faq] = ofType(html, "FAQPage");
-  return ((faq?.mainEntity as Node[] | undefined) ?? []).map((entry) => ({
-    question: String(entry.name),
-    answer: String((entry.acceptedAnswer as Node).text),
-  }));
-}
-
 // The home page's sections are async server components, so it streams the way Next renders it.
 async function homeHtml(): Promise<string> {
   const stream = await renderToReadableStream(await HomePage());
@@ -105,6 +96,7 @@ const compareHtml = async (competitor: string) =>
 const exampleHtml = async (role: string) =>
   renderToStaticMarkup(await ExamplePage({ params: Promise.resolve({ role }) }));
 
+// FAQPage earns no rich result for a site like this one, so pages show their questions and mark none up.
 describe("FAQ markup", () => {
   it.each([
     ["pricing", pricingHtml],
@@ -117,11 +109,10 @@ describe("FAQ markup", () => {
       `the ${example.slug} example`,
       () => exampleHtml(example.slug),
     ]),
-  ])("on %s quotes exactly the questions and answers the page shows", async (_, render) => {
+  ])("on %s shows the questions and answers, with no FAQPage markup", async (_, render) => {
     const html = await render();
-    const shown = visibleFaq(html);
-    expect(shown.length).toBeGreaterThan(2);
-    expect(markedFaq(html)).toEqual(shown);
+    expect(visibleFaq(html).length).toBeGreaterThan(2);
+    expect(ofType(html, "FAQPage")).toEqual([]);
   });
 
   it("stays off pages that show no questions and answers, the home page included", async () => {
@@ -154,7 +145,7 @@ describe("page JSON-LD", () => {
     expect(words(html)).toContain(String(app?.description));
   });
 
-  it("free tools files Otto for Chrome as a free browser app, and lists only the no-account tools it links", async () => {
+  it("free tools files Otto for Chrome as a free browser app, and links every no-account tool", async () => {
     const html = renderToStaticMarkup(await FreeToolsPage());
     expect(ofType(html, "WebApplication")).toEqual([]);
     const extensions = ofType(html, "SoftwareApplication");
@@ -174,10 +165,8 @@ describe("page JSON-LD", () => {
       /Fill with Otto and Draft with Otto come with Pro/,
     );
     expect(html).toContain(`href="${CHROME_STORE_URL}"`);
-    const [list] = ofType(html, "ItemList");
-    const urls = (list?.itemListElement as { url: string }[]).map((item) => item.url);
-    expect(urls).toEqual(noAccountTools().map((tool) => absoluteUrl(tool.page.path)));
-    for (const url of urls) expect(html).toContain(`href="${new URL(url).pathname}"`);
+    for (const tool of noAccountTools()) expect(html).toContain(`href="${tool.page.path}"`);
+    expect(ofType(html, "ItemList")).toEqual([]);
     expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
   });
 
@@ -204,16 +193,13 @@ describe("page JSON-LD", () => {
     },
   );
 
-  it("the examples page lists the examples it shows, in order, at their own pages", async () => {
+  it("the examples page links every example at its own page, with no ItemList", async () => {
     const html = renderToStaticMarkup(await ResumeExamplesPage());
-    const [list] = ofType(html, "ItemList");
-    const items = list?.itemListElement as { position: number; name: string; url: string }[];
-    expect(items.map((item) => item.position)).toEqual(ROLE_EXAMPLES.map((_, index) => index + 1));
-    for (const [index, example] of ROLE_EXAMPLES.entries()) {
-      expect(items[index]?.url).toMatch(new RegExp(`/resume-examples/${example.slug}$`));
+    for (const example of ROLE_EXAMPLES) {
       expect(html).toContain(`href="/resume-examples/${example.slug}"`);
       expect(words(html)).toContain(example.role);
     }
+    expect(ofType(html, "ItemList")).toEqual([]);
     expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
   });
 
@@ -234,14 +220,12 @@ describe("page JSON-LD", () => {
     },
   );
 
-  it("the templates page lists the formats it shows, in order", async () => {
+  it("the templates page shows every format, in order, with no ItemList", async () => {
     const html = renderToStaticMarkup(await ResumeTemplatesPage());
-    const [list] = ofType(html, "ItemList");
-    const names = (list?.itemListElement as { item: { name: string; url: string } }[]).map(
-      (entry) => entry.item,
-    );
-    expect(names.map((item) => item.name)).toEqual(TEMPLATE_LIST.map((info) => info.name));
-    for (const info of TEMPLATE_LIST) expect(html).toContain(`id="${info.id}"`);
+    const at = TEMPLATE_LIST.map((info) => html.indexOf(`id="${info.id}"`));
+    for (const index of at) expect(index).toBeGreaterThan(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(ofType(html, "ItemList")).toEqual([]);
   });
 });
 
@@ -310,7 +294,7 @@ describe("public page metadata", () => {
     expect(new Set(descriptions).size).toBe(all.length);
   });
 
-  it("shares the same title, text and image on Open Graph and Twitter, at the canonical URL", async () => {
+  it("shares the title, text and image on Open Graph at the canonical URL, Twitter reusing them", async () => {
     for (const [path, meta] of await publicMetadata()) {
       const title = resolvedTitle(meta);
       expect(meta.alternates?.canonical, path).toBe(path);
@@ -318,13 +302,9 @@ describe("public page metadata", () => {
         url: path,
         title,
         description: meta.description,
-        images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+        images: [{ url: "/opengraph-image" }],
       });
-      expect(meta.twitter, path).toMatchObject({
-        card: "summary_large_image",
-        title,
-        description: meta.description,
-      });
+      expect(meta.twitter, path).toEqual({ card: "summary_large_image", images: [] });
     }
   });
 });

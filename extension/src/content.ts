@@ -19,8 +19,9 @@ import {
   type State,
   type TopPageReply,
 } from "./messages";
+import { isBoardList, isSplitBoard } from "./page/boards";
 import { detectJobPage } from "./page/detect";
-import { oneLine, type Page } from "./page/dom";
+import { oneLine, shadowRoots, type Page } from "./page/dom";
 import { jobPageUrl, sameJob } from "./page/job-key";
 import {
   postFromSelection,
@@ -158,6 +159,8 @@ function start() {
   // Pages a job site's own reader doesn't know (a form, another kind of job page) are looked at like any site's.
   const detects = !OWN_APPLY.has(site);
   const siteName = onJobSite ? SITE_NAMES[site] : location.hostname.replace(/^www\./, "");
+  // A board whose search page shows the picked job beside the list (foundit): watched for picks like a job site.
+  const board = isSplitBoard(location.href);
   // LinkedIn's messaging bar sits in the bottom corner.
   const ui = mountUi(act, { framed, bottom: site === "linkedin" ? 64 : 20 });
 
@@ -207,6 +210,7 @@ function start() {
   let lastUrl = location.href;
   let lastScan = 0;
   let timer = 0;
+  const observer = new MutationObserver(() => schedule());
 
   function matchFor(
     current: JobPost,
@@ -294,6 +298,9 @@ function start() {
     if (formPost && sameJob(formPost.url, here)) return formPost;
     if (post && post.source !== "selection" && post.source !== "form" && sameJob(post.url, here))
       return post;
+    // A board's panel loading the next pick keeps showing the last one until it's there.
+    if (post && post.source === "page" && isBoardList(here) && sameSite(post.url, here))
+      return post;
     if (!recalled) return null;
     if (sameJob(recalled.url, here)) return recalled;
     return genericForm && sameSite(recalled.url, here) && mentions(recalled.title)
@@ -371,6 +378,17 @@ function start() {
     if (form !== formShown) {
       formShown = form;
       draw();
+    }
+    if (form || genericForm) watchShadows();
+  }
+
+  // A form built of web components changes inside their shadow roots, which watching the page doesn't see.
+  const watchedShadows = new WeakSet<object>();
+  function watchShadows() {
+    for (const shadow of shadowRoots(document.documentElement)) {
+      if (watchedShadows.has(shadow)) continue;
+      watchedShadows.add(shadow);
+      observer.observe(shadow as unknown as Node, { childList: true, subtree: true });
     }
   }
 
@@ -553,18 +571,18 @@ function start() {
     draw();
   });
 
-  // Single-page sites: job sites are watched for good; other pages Otto was brought into follow their own navigation.
-  new MutationObserver(schedule).observe(document, {
+  // Single-page sites: job sites and split-view boards are watched for good; other pages Otto was brought into follow their own navigation.
+  observer.observe(document, {
     childList: true,
     subtree: true,
-    characterData: onJobSite,
+    characterData: onJobSite || board,
   });
   const moved = () => {
     if (location.href === lastUrl) return;
     lastUrl = location.href;
     schedule();
   };
-  if (onJobSite) window.setInterval(moved, URL_POLL_MS);
+  if (onJobSite || board) window.setInterval(moved, URL_POLL_MS);
   (window as unknown as { navigation?: EventTarget }).navigation?.addEventListener(
     "navigatesuccess",
     moved,

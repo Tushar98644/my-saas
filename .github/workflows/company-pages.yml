@@ -2,6 +2,8 @@ name: Company pages
 
 # Builds the public company pages' rows (scripts/company-pages.ts) without the rest of the daily run: to fill
 # the table the first time, or again after a failed daily step. The daily workflow builds them every day.
+# No page cache drop: each company page shows the new rows when its own 3 days run out
+# (companies/[slug]/page.tsx), as dropping them all made most of the site's cache writes.
 # Secret: DATABASE_URL (Supabase's Transaction pooler URL), as in daily.yml.
 
 on:
@@ -37,16 +39,3 @@ jobs:
             exit 1
           fi
           bun scripts/company-pages.ts
-
-      # Pages kept before or during this run would otherwise show the old rows for up to a day.
-      - name: Page cache
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          OTTO_APP_URL: ${{ vars.OTTO_APP_URL }}
-        run: |
-          if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then
-            echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
-            exit 0
-          fi
-          curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
-            "${OTTO_APP_URL%/}/api/cron/jobs-cache"

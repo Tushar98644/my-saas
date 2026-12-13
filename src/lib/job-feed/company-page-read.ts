@@ -5,7 +5,7 @@ import { readCompanyPage, type CompanyPageData } from "./company-pages";
 import { isSlug } from "./public-pages";
 
 // A company page's facts: one row by its slug, built daily on GitHub's runner (company-pages.ts). No
-// unstable_cache: the page itself is kept a day. A company with no row (before the first build, after a build
+// unstable_cache: the page itself is kept 3 days. A company with no row (before the first build, after a build
 // that stopped part-way, or new since the last one, which the sitemap already lists) is read live from the
 // day's companies list, as before the rows, so a listed company never gets a 404. Null only when no company
 // has that slug. A failed read throws, so the page kept is never a 404.

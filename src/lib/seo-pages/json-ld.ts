@@ -1,5 +1,4 @@
 import { BRAND } from "@/config/brand";
-import type { TemplateInfo } from "@/lib/pdf/templates";
 import {
   inLanguage,
   type JsonLdData,
@@ -141,94 +140,6 @@ export function blogArticleJsonLd(article: BlogArticle, path: string, base: stri
     articleSection: article.topic,
     wordCount: wordCount(article),
   };
-}
-
-export function templateListJsonLd(
-  formats: readonly { info: TemplateInfo; free: boolean }[],
-  path: string,
-  base: string,
-  name = "Resume formats",
-  language?: string,
-): JsonLdData {
-  const page = absoluteUrl(path, base);
-  return inLanguage(
-    {
-      "@context": "https://schema.org",
-      "@type": "ItemList",
-      "@id": `${page}#formats`,
-      name,
-      numberOfItems: formats.length,
-      itemListElement: formats.map(({ info, free }, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        item: {
-          "@type": "CreativeWork",
-          "@id": `${page}#${info.id}`,
-          name: info.name,
-          url: `${page}#${info.id}`,
-          description: `${info.bestFor} ${info.description}`,
-          isAccessibleForFree: free,
-        },
-      })),
-    },
-    language,
-  );
-}
-
-export function pageListJsonLd(
-  name: string,
-  path: string,
-  items: readonly { name: string; path: string }[],
-  base: string,
-  language?: string,
-): JsonLdData {
-  const page = absoluteUrl(path, base);
-  return inLanguage(
-    {
-      "@context": "https://schema.org",
-      "@type": "ItemList",
-      "@id": `${page}#list`,
-      name,
-      numberOfItems: items.length,
-      itemListElement: items.map((item, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: item.name,
-        url: absoluteUrl(item.path, base),
-      })),
-    },
-    language,
-  );
-}
-
-export type ListedJobLink = { title: string; company: string; url: string };
-
-// Jobs on a public list: each item names the job and links its original post, never a JobPosting (docs/job-sources.md).
-export function jobListJsonLd(
-  name: string,
-  path: string,
-  jobs: readonly ListedJobLink[],
-  base: string,
-  language?: string,
-): JsonLdData {
-  const page = absoluteUrl(path, base);
-  return inLanguage(
-    {
-      "@context": "https://schema.org",
-      "@type": "ItemList",
-      "@id": `${page}#jobs`,
-      name,
-      url: page,
-      numberOfItems: jobs.length,
-      itemListElement: jobs.map((job, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: `${job.title}, ${job.company}`,
-        url: job.url,
-      })),
-    },
-    language,
-  );
 }
 
 export type CompanyFacts = {

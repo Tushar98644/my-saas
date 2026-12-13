@@ -8,11 +8,10 @@ import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages, MessagesFor } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
-import { faqJsonLd, freeToolJsonLd } from "@/lib/seo/json-ld";
+import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { CHECK_IDS, CHECK_NAMES, RESUME_CHECKER_PAGE } from "@/lib/seo-pages/tools/resume-checker";
 import { cn } from "@/lib/utils";
-import { faqEntries } from "../_components/faq-list";
 import {
   ClosingCta,
   FaqSection,
@@ -51,7 +50,6 @@ export default async function ResumeCheckerPage() {
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {intro}
       </ToolHero>

@@ -9,6 +9,7 @@ import {
 } from "@/lib/extension/route";
 import { ExtensionAnswerSchema } from "@/lib/extension/validation";
 import { REQUEST_ID_HEADER } from "@/lib/api/request-id";
+import { aiEnabled, isProduction } from "@/lib/env";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";
@@ -25,6 +26,15 @@ export async function POST(req: Request): Promise<Response> {
   return extensionRoute(req, LIMIT, async ({ user }, headers) => {
     const blocked = fillRequired(user, headers) ?? rejectNonJson(req);
     if (blocked) return blocked;
+    // Without the AI key the shared flow writes a sample answer. The web app labels it, but the extension would type it
+    // into a real application, so production says Otto can't draft right now instead (no build or store upload needed).
+    if (isProduction() && !aiEnabled())
+      return fail(
+        "ai_unavailable",
+        "Otto couldn't finish that right now. Try again in a minute.",
+        502,
+        headers,
+      );
     const body = await readJson(req, ExtensionAnswerSchema);
     if (!body.ok) {
       log.info("extension.answer_bad_request", { reason: body.message });

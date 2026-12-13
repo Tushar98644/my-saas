@@ -202,7 +202,7 @@ describe("tool pages", () => {
       expect(h1.toLowerCase()).toContain(keyword);
       expect(meta.alternates?.canonical).toBe(path);
       expect(meta.openGraph).toMatchObject({ url: path });
-      expect(html).toContain('"@type":"FAQPage"');
+      expect(html).not.toContain('"@type":"FAQPage"');
       expect(html.match(new RegExp(`href="${app}"`, "g"))).toHaveLength(2);
       for (const href of [ROUTES.pricing, SEO_PATHS.jobMatch, ROUTES.studio]) {
         expect(html, href).toContain(`href="${href}"`);

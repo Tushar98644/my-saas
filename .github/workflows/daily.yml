@@ -8,7 +8,8 @@ name: Daily
 #    the database), here too.
 # 2c. Company pages: one row per public company page from today's jobs (scripts/company-pages.ts); a failure
 #    keeps yesterday's rows. company-pages.yml runs this step alone.
-# 2d. Page cache: asks the site to drop its cached job and company pages (/api/cron/jobs-cache), after 2b and 2c.
+# 2d. Page cache: asks the site to drop its cached job pages (/api/cron/jobs-cache), after 2b. Company pages
+#    are left alone and show the new rows when their own 3 days run out (companies/[slug]/page.tsx).
 # The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
 # 3. The light daily jobs, one call each to the site: cleanup, job matches, career check-ins, view alerts,
 #    trial reminders, follow-ups and the interview briefs' safety net (the Cloudflare worker runs those hourly).
@@ -130,12 +131,13 @@ jobs:
           fi
           bun scripts/company-pages.ts
 
-      # Only the site can drop its own cached pages (a Next cache tag and the company route), so this call stays.
-      # After both steps above, so no page is rebuilt from yesterday's index or rows; skipped when neither
-      # wrote anything new, as before when the rebuild failed.
+      # Only the site can drop its own cached pages (a Next cache tag), so this call stays. It drops the job
+      # pages, not the company pages: those keep their own 3-day timer, as dropping them all daily made most of
+      # the site's cache writes. After the match index, so no page is rebuilt from yesterday's; skipped when the
+      # rebuild failed.
       - name: Page cache
         id: page_cache
-        if: ${{ steps.match_index.outcome == 'success' || steps.company_pages.outcome == 'success' }}
+        if: ${{ steps.match_index.outcome == 'success' }}
         continue-on-error: true
         run: |
           if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then

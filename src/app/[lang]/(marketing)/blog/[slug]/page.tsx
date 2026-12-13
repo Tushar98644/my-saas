@@ -9,9 +9,7 @@ import k from "@/components/site-v2/kit.module.css";
 import { getLocalize } from "@/i18n/publish";
 import { getFormat, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
-import { faqJsonLd } from "@/lib/seo/json-ld";
 import { BLOG_ARTICLES, blogArticle, relatedArticles } from "@/lib/seo-pages/blog";
-import { inlineText } from "@/lib/seo-pages/blog/inline";
 import { blogArticleJsonLd } from "@/lib/seo-pages/json-ld";
 import { BLOG_INDEX_PAGE, blogArticlePage } from "@/lib/seo-pages/pages";
 import { cn } from "@/lib/utils";
@@ -76,16 +74,6 @@ export default async function BlogArticlePage({ params }: Props) {
   return (
     <>
       <JsonLd data={blogArticleJsonLd(article, page.path, appUrl())} />
-      {article.faq.length ? (
-        <JsonLd
-          data={faqJsonLd(
-            article.faq.map((item) => ({
-              question: item.question,
-              answer: inlineText(item.answer),
-            })),
-          )}
-        />
-      ) : null}
       <div className="container-page pt-8 sm:pt-12">
         <Breadcrumbs
           label={product.common.breadcrumb}

@@ -1,5 +1,15 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { LEAN_ASSET_MANIFEST } from "./src/lean/assets";
+import {
+  LEAN_ASSET_DIR,
+  LEAN_LANGS,
+  LEAN_PAGE_DIR,
+  SALARY_AMOUNT_ROUTE,
+  SALARY_AMOUNT_SLUG,
+} from "./src/lean/paths";
 
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -57,11 +67,44 @@ const PROXY_FREE_PATHS = ["/companies", "/startup-jobs"].flatMap((page) => [
 ]);
 const PROMO_LINK = [{ type: "query" as const, key: "code" }];
 
+// Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/lean-build.ts
+// before the build. The rewrites keep their addresses; src/proxy.ts never runs for them (a ?code= is kept by
+// their own script), so /en/… moves to the unprefixed address here. The salary hub is salary.html beside its
+// amounts' folder; an amount, or a language, with no file is the 404.
+const SALARY_AMOUNT = `${SALARY_AMOUNT_ROUTE}/:amount(${SALARY_AMOUNT_SLUG})`;
+const LEAN_REWRITES = [
+  { source: SALARY_AMOUNT_ROUTE, destination: `/${LEAN_PAGE_DIR}/en/salary.html` },
+  {
+    source: `/:lang(${LEAN_LANGS})${SALARY_AMOUNT_ROUTE}`,
+    destination: `/${LEAN_PAGE_DIR}/:lang/salary.html`,
+  },
+  { source: SALARY_AMOUNT, destination: `/${LEAN_PAGE_DIR}/en/salary/:amount.html` },
+  {
+    source: `/:lang(${LEAN_LANGS})${SALARY_AMOUNT}`,
+    destination: `/${LEAN_PAGE_DIR}/:lang/salary/:amount.html`,
+  },
+];
+const LEAN_REDIRECTS = [
+  { source: `/en${SALARY_AMOUNT_ROUTE}`, destination: SALARY_AMOUNT_ROUTE, permanent: true },
+  { source: `/en${SALARY_AMOUNT}`, destination: `${SALARY_AMOUNT_ROUTE}/:amount`, permanent: true },
+];
+
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
 const distDir = process.env.OTTO_NEXT_DIST_DIR?.trim() || undefined;
 
+// The lean assets' hashed names, written by scripts/lean-build.ts before the build, for the lean pages printed at
+// request time (company pages: src/lean/assets.ts builtAssets). Empty when the lean build hasn't run.
+function leanAssetNames(): string {
+  try {
+    return readFileSync(path.join(process.cwd(), "public", LEAN_ASSET_MANIFEST), "utf8");
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   distDir,
+  env: { LEAN_ASSETS: leanAssetNames() },
   ...(distDir ? { typescript: { tsconfigPath: "tsconfig.e2e.json" } } : {}),
   // Bundling breaks these: they read their own files (WASM, data) or sockets at runtime.
   serverExternalPackages: ["postgres", "@electric-sql/pglite", "mammoth", "unpdf"],
@@ -95,6 +138,17 @@ const nextConfig: NextConfig = {
       { source: "/brands/:file*", headers: assetCache },
       { source: "/formats/:file*", headers: assetCache },
       { source: "/icon.svg", headers: assetCache },
+      // Lean assets carry their content hash in their names.
+      {
+        source: `/${LEAN_ASSET_DIR}/:file*`,
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // The files behind the lean pages' addresses, if asked for by their own path (headers match the requested
+      // path, before rewrites, so the real addresses don't get this).
+      {
+        source: `/${LEAN_PAGE_DIR}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
     ];
   },
   async redirects() {
@@ -130,13 +184,17 @@ const nextConfig: NextConfig = {
         permanent: true,
         missing: PROMO_LINK,
       })),
+      ...LEAN_REDIRECTS,
       ...removedPageRedirects(),
     ];
   },
   // Before the filesystem, where [lang] would otherwise take "companies" for a language.
   async rewrites() {
     return {
-      beforeFiles: PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
+      beforeFiles: [
+        ...LEAN_REWRITES,
+        ...PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
+      ],
       afterFiles: [],
       fallback: [],
     };

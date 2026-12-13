@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pageFromHtml } from "../testing/mini-dom";
+import { isBoardList, isSplitBoard, readBoardPost } from "./boards";
 import { applicationForm, detectJobPage } from "./detect";
-import { readPagePost } from "./post";
+import { readFormPost, readPagePost, readPost } from "./post";
 
 const fixture = (file: string) =>
   readFileSync(new URL(`../../fixtures/${file}`, import.meta.url), "utf8");
@@ -175,5 +176,143 @@ describe("detectJobPage, on any site", () => {
     const url = "https://careers.contoso.example/positions/8365363";
     expect(detectJobPage(pageFromHtml(html(3), url))).toBeNull();
     expect(detectJobPage(pageFromHtml(html(5), url))).toEqual({ kind: "post", via: "heuristic" });
+  });
+});
+
+describe("an apply form built of web components (SmartRecruiters)", () => {
+  const url =
+    "https://jobs.smartrecruiters.com/oneclick-ui/company/Contoso/publication/3f6a1c2e-8b4d-4e1f-9a7c-5d2b8e0f4a61?dcr_ci=Contoso";
+  const page = () => pageFromHtml(fixture("forms/smartrecruiters-oneclick.html"), url);
+
+  it("finds the form through its fields' open shadow roots", () => {
+    expect(detectJobPage(page())).toEqual({ kind: "form" });
+    expect(applicationForm(page().root)?.getAttribute("id")).toBe("oneclick-form");
+  });
+
+  it("finds nothing when the same fields sit in closed shadow roots", () => {
+    const closed = fixture("forms/smartrecruiters-oneclick.html").replace(
+      /shadowrootmode="open"/g,
+      'shadowrootmode="closed"',
+    );
+    expect(applicationForm(pageFromHtml(closed, url).root)).toBeNull();
+  });
+
+  it("stands the form's title and questions in for the post when the job's page isn't known", () => {
+    const post = readFormPost(page());
+    expect(post).toMatchObject({
+      site: "smartrecruiters",
+      title: "Logistics Coordinator",
+      source: "form",
+    });
+    // Labels from inside the components count as the form's words; Otto's own card never does.
+    expect(post?.text).toContain("Phone number");
+    expect(post?.text).not.toContain("Notice period");
+  });
+
+  it("reads a SmartRecruiters apply step as a form, never as the post", () => {
+    const apply =
+      "https://jobs.smartrecruiters.com/Contoso/744000166814409-logistics-coordinator/apply";
+    expect(
+      readPost(pageFromHtml(fixture("forms/smartrecruiters-oneclick.html"), apply)),
+    ).toBeNull();
+    expect(
+      detectJobPage(pageFromHtml(fixture("forms/smartrecruiters-oneclick.html"), apply)),
+    ).toEqual({ kind: "form" });
+  });
+});
+
+describe("a board's split view: the picked job beside the list (foundit)", () => {
+  const url = "https://www.foundit.in/srp/results?query=software%20engineer&locations=Bengaluru";
+  const html = fixture("foundit-search.html");
+  // Picking the second card: foundit moves "activeCard" and draws that job in the panel.
+  const picked = html
+    .replace(
+      'class="cardContainer activeCard" id="41870233"',
+      'class="cardContainer" id="41870233"',
+    )
+    .replace(
+      'class="cardContainer" id="41902117"',
+      'class="cardContainer activeCard" id="41902117"',
+    )
+    .replace(
+      '<h1 class="jdTitle">Senior Data Analyst</h1>',
+      '<h1 class="jdTitle">Backend Engineer (Go)</h1>',
+    )
+    .replace(/Contoso Analytics\s*<\/div>/, "Fabrikam Payments</div>")
+    .replace(
+      '<span>Bengaluru / Bangalore</span></div></div>\n      <div class="highlightsRow"><div><i class="mqfisrp-building',
+      '<span>Hyderabad / Secunderabad, Telangana</span></div></div>\n      <div class="highlightsRow"><div><i class="mqfisrp-building',
+    )
+    .replace(
+      /<p class="jobDescInfoNew">[\s\S]*?<\/p>/,
+      '<p class="jobDescInfoNew">Build payment APIs in Go for card and UPI payments. Own services end to end, from design to on-call. You have 3+ years of backend experience, know PostgreSQL and Kafka, and write tests.</p>',
+    );
+
+  it("finds the panel's job and reads it under the job's own address", () => {
+    expect(detectJobPage(pageFromHtml(html, url))).toEqual({ kind: "post", via: "board" });
+    const post = readPagePost(pageFromHtml(html, url));
+    expect(post).toMatchObject({
+      site: "other",
+      url: "https://www.foundit.in/seeker/job-details?id=41870233",
+      title: "Senior Data Analyst",
+      company: "Contoso Analytics",
+      location: "Bengaluru / Bangalore",
+      source: "page",
+    });
+    expect(post?.text).toContain("Write SQL against Snowflake");
+    expect(post?.text).not.toContain("Backend Engineer");
+  });
+
+  it("follows a new pick in the list", () => {
+    const post = readPagePost(pageFromHtml(picked, url));
+    expect(post).toMatchObject({
+      url: "https://www.foundit.in/seeker/job-details?id=41902117",
+      title: "Backend Engineer (Go)",
+      company: "Fabrikam Payments",
+      location: "Hyderabad / Secunderabad, Telangana",
+    });
+    expect(post?.text).toContain("PostgreSQL and Kafka");
+  });
+
+  it("keeps the id with the job the panel shows while it catches up with a pick", () => {
+    // The card moved, the panel still shows the first job.
+    const stale = html
+      .replace(
+        'class="cardContainer activeCard" id="41870233"',
+        'class="cardContainer" id="41870233"',
+      )
+      .replace(
+        'class="cardContainer" id="41902117"',
+        'class="cardContainer activeCard" id="41902117"',
+      );
+    expect(readBoardPost(pageFromHtml(stale, url))).toMatchObject({
+      title: "Senior Data Analyst",
+      url: "https://www.foundit.in/seeker/job-details?id=41870233",
+    });
+  });
+
+  it("waits while the panel loads, and keeps the last job on the list meanwhile", () => {
+    const loading = html.replace(
+      /<div class="jdHeaderNew">[\s\S]*?<div class="jdHighlights">/,
+      '<div class="shimmerJobHeader"><div class="titleSection"><div class="jdTitle shimmerBG"></div></div></div><div class="jdHighlights">',
+    );
+    expect(readBoardPost(pageFromHtml(loading, url))).toBeNull();
+    expect(isBoardList(url)).toBe(true);
+    expect(isBoardList("https://www.foundit.in/seeker/job-details?id=41870233")).toBe(false);
+  });
+
+  it("works on foundit's other countries, and nowhere else with the same markup", () => {
+    const sg = "https://www.foundit.sg/srp/results?query=data%20analyst";
+    expect(isSplitBoard(sg)).toBe(true);
+    expect(readPagePost(pageFromHtml(html, sg))?.url).toBe(
+      "https://www.foundit.sg/seeker/job-details?id=41870233",
+    );
+    expect(isSplitBoard("https://www.foundit.com.ph/srp/results?query=nurse")).toBe(true);
+    const elsewhere = "https://jobs.contoso.example/srp/results?query=analyst";
+    expect(isSplitBoard(elsewhere)).toBe(false);
+    expect(readBoardPost(pageFromHtml(html, elsewhere))).toBeNull();
+    // A company name foundit hides is no company.
+    const hidden = html.replace(/Contoso Analytics\s*<\/div>/, "Company name confidential</div>");
+    expect(readPagePost(pageFromHtml(hidden, url))?.company).toBe("");
   });
 });

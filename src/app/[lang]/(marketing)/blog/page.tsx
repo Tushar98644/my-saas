@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/site/intent-link";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { Icon } from "@/components/site-v2/icons";
 import k from "@/components/site-v2/kit.module.css";
 import { getLocalize } from "@/i18n/publish";
 import { getFormat, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import { BLOG_ARTICLES } from "@/lib/seo-pages/blog";
-import { pageListJsonLd } from "@/lib/seo-pages/json-ld";
 import { BLOG_INDEX_PAGE } from "@/lib/seo-pages/pages";
 import { BLOG_FEED_PATH, blogPath } from "@/lib/seo-pages/paths";
 import { cn } from "@/lib/utils";
@@ -39,14 +36,6 @@ export default async function BlogIndexPage() {
   const words = t.article;
   return (
     <>
-      <JsonLd
-        data={pageListJsonLd(
-          t.crumb,
-          BLOG_INDEX_PAGE.path,
-          BLOG_ARTICLES.map((article) => ({ name: article.title, path: blogPath(article.slug) })),
-          appUrl(),
-        )}
-      />
       <div className="container-page pt-8 pb-16 sm:pt-12 sm:pb-20">
         <Breadcrumbs
           label={product.common.breadcrumb}

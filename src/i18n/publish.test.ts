@@ -137,9 +137,9 @@ describe("page metadata per language", () => {
     });
     expect(meta.openGraph).toMatchObject({
       locale: "es_LA",
-      alternateLocale: ["en_US", "pt_BR", "fr_FR", "de_DE"],
       url: "/es/pricing",
     });
+    expect(meta.openGraph).not.toHaveProperty("alternateLocale");
   });
 
   it("keeps English canonical where it was, and adds the other languages", async () => {

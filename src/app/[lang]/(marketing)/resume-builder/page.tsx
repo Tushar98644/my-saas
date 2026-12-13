@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Otto } from "@/components/mascot/otto";
 import { IntentLink } from "@/components/site/intent-link";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { siteButton } from "@/components/site-v2/button";
@@ -14,14 +13,13 @@ import { getLocalize, isPublished, localizedMetadata, requirePublished } from "@
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { trialOffered } from "@/lib/billing/intervals";
-import { faqJsonLd } from "@/lib/seo/json-ld";
 import type { RoleExample } from "@/lib/seo-pages/examples";
 import { examplesIn } from "@/lib/seo-pages/locales/examples";
 import { RESUME_BUILDER_PAGE, RESUME_EXAMPLES_PAGE } from "@/lib/seo-pages/pages";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
-import { FaqList, faqEntries } from "../_components/faq-list";
+import { FaqList } from "../_components/faq-list";
 import { NoteRows } from "../_components/note-rows";
 import { PlanCard, plansPanelClasses } from "../_components/plan-card";
 import { planCopy } from "../_components/plan-features";
@@ -174,7 +172,6 @@ export default async function ResumeBuilderPage() {
   const related = await publishedRelated(["examples", "templates", "jobMatch", "ats", "compare"]);
   return (
     <div className={PAGE_CLASSES}>
-      <JsonLd data={faqJsonLd(faqEntries(content.faq), locale)} />
       <Breadcrumbs
         language={locale}
         label={t.common.breadcrumb}

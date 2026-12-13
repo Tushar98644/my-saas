@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { MERCHANT } from "@/app/[lang]/(marketing)/_components/merchant";
 import { languageLinks } from "@/components/site/language-links";
-import { BRAND } from "@/config/brand";
+import { BRAND, LINKEDIN_URL } from "@/config/brand";
 import { pageKey, unprefixedPath } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { footerColumns, HomeFooter } from "./home-footer";
@@ -41,7 +41,12 @@ describe("the home page's footer", () => {
       const published = await publishedPages(locale);
       for (const { links } of await footerColumns(locale)) {
         for (const { href } of links) {
-          if (href.startsWith("#") || href === `mailto:${BRAND.supportEmail}`) continue;
+          if (
+            href.startsWith("#") ||
+            href === `mailto:${BRAND.supportEmail}` ||
+            href === LINKEDIN_URL
+          )
+            continue;
           const key = pageKey(unprefixedPath(href));
           expect(key !== null && published.has(key), href).toBe(true);
         }
@@ -56,6 +61,7 @@ describe("the home page's footer", () => {
     expect(html).toContain('aria-label="Language"');
     expect(html).toContain('hrefLang="es"');
     expect(html).toContain(`href="mailto:${BRAND.supportEmail}"`);
+    expect(html).toContain(`href="${LINKEDIN_URL}"`);
   });
 
   it("names each column for screen readers and hides the big wordmark", async () => {

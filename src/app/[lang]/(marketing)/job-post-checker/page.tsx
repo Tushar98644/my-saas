@@ -7,9 +7,8 @@ import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { FRESH_FOR_MS } from "@/lib/job-feed/records";
 import { appUrl } from "@/lib/env";
-import { faqJsonLd, freeToolJsonLd } from "@/lib/seo/json-ld";
+import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import { DAY_MS } from "@/lib/time";
-import { faqEntries } from "../_components/faq-list";
 import { FaqSection, FrameGap, Frames, ToolHero, ToolStage } from "../_components/section";
 import { jobPostCheckerFaq } from "./faq";
 
@@ -41,7 +40,6 @@ export default async function JobPostCheckerPage() {
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {t.intro}
       </ToolHero>

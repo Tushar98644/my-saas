@@ -1,0 +1,58 @@
+import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { PAY_AMOUNTS } from "@/lib/pay/amounts";
+import { TEST_ASSETS } from "./assets";
+import { writeSalaryHubs, writeSalaryPages } from "./build";
+import { hintTarget } from "./client/a";
+
+const dirs: string[] = [];
+afterAll(async () => {
+  for (const dir of dirs) await rm(dir, { recursive: true, force: true });
+});
+
+describe("the lean build", () => {
+  it("writes a page only where the language publishes the calculator, so the rest are 404s", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "lean-"));
+    dirs.push(dir);
+    // As if German hadn't translated the calculator yet.
+    const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
+    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4);
+    expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/de/salary/48000-a-year.html"))).toBe(false);
+    expect(existsSync(path.join(dir, "_l/p/en/salary/48001-a-year.html"))).toBe(false);
+  });
+
+  it("writes the salary hub beside its amounts, and none for a language that doesn't publish it", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "lean-"));
+    dirs.push(dir);
+    const pages = await writeSalaryHubs(dir, TEST_ASSETS, async (locale) => locale !== "fr");
+    expect(pages.map((page) => page.file)).toEqual([
+      "_l/p/en/salary.html",
+      "_l/p/es/salary.html",
+      "_l/p/pt-br/salary.html",
+      "_l/p/de/salary.html",
+    ]);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/fr/salary.html"))).toBe(false);
+  });
+});
+
+describe("the language hint", () => {
+  const available = new Map([
+    ["en", "/salary-to-hourly-calculator/25-an-hour"],
+    ["es", "/es/salary-to-hourly-calculator/25-an-hour"],
+  ]);
+
+  it("offers the browser's first language the page is in, and nothing to an English reader", () => {
+    expect(hintTarget(["es-MX", "en"], available)).toEqual({
+      locale: "es",
+      href: "/es/salary-to-hourly-calculator/25-an-hour",
+    });
+    expect(hintTarget(["en-GB", "es"], available)).toBeNull();
+    expect(hintTarget(["de-DE"], available)).toBeNull();
+  });
+});

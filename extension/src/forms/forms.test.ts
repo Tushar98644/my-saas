@@ -578,3 +578,61 @@ describe("forms in other languages", () => {
     expect(target("Sport")).not.toEqual({ kind: "contact", field: "city" });
   });
 });
+
+describe("a form built of web components (SmartRecruiters' apply form)", () => {
+  const url =
+    "https://jobs.smartrecruiters.com/oneclick-ui/company/Contoso/publication/3f6a1c2e-8b4d-4e1f-9a7c-5d2b8e0f4a61?dcr_ci=Contoso";
+  const scan = () => {
+    const page = pageFromHtml(
+      readFileSync(
+        new URL("../../fixtures/forms/smartrecruiters-oneclick.html", import.meta.url),
+        "utf8",
+      ),
+      url,
+    );
+    expect(formPlatformOf(url)).toBeNull();
+    const form = formRoot("generic", page.root);
+    expect(form?.getAttribute("id")).toBe("oneclick-form");
+    return scanQuestions("generic", page.root, form!);
+  };
+
+  it("reads each field inside its component's open shadow root, by its own label", () => {
+    const questions = scan();
+    expect(questions.map((question) => question.label)).toEqual([
+      "First name",
+      "Last name",
+      "Email",
+      "Confirm your email",
+      "Country code",
+      "Phone number",
+      "Choose a file",
+      "Why do you want to work here?",
+      "I agree to the privacy policy",
+    ]);
+    const first = questions[0]!;
+    expect(first.required).toBe(true);
+    // The component's id and name are hints too.
+    expect(first.hints).toContain("first-name-input");
+    expect(first.hints).toContain("firstName");
+    expect(questions.find((question) => question.label === "Confirm your email")?.required).toBe(
+      true,
+    );
+    // A closed shadow root, and Otto's own card, are never read.
+    expect(questions.some((question) => /secret|notice/i.test(question.label))).toBe(false);
+  });
+
+  it("plans the same answers as on any other form", () => {
+    const items = planForm(scan(), profile(), POST);
+    expect(outcome(items, "First name")).toBe("fill Ana");
+    expect(outcome(items, "Last name")).toBe("fill Souza");
+    expect(outcome(items, "Email")).toBe("fill ana@example.com");
+    expect(outcome(items, "Confirm your email")).toBe("fill ana@example.com");
+    expect(outcome(items, "Country code")).toBe("fill United States (+1)");
+    // A code the list doesn't have is left for the person, never a near miss ("+351" is not "+1").
+    const abroad = planForm(scan(), profile({ contact: { ...profile().contact, phone: "+351 912 345 678" } }), POST);
+    expect(outcome(abroad, "Country code")).toBe("missing");
+    expect(outcome(items, "Phone number")).toMatch(/^fill .*415/);
+    expect(outcome(items, "Choose a file")).toBe("fill file");
+    expect(outcome(items, "Why do you want")).toBe("draft");
+  });
+});

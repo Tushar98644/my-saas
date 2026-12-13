@@ -112,7 +112,7 @@ describe("a blog article", () => {
     expect(links("/resume-checker")).toContain("resume checker");
   });
 
-  it("marks up the article, its breadcrumbs and its questions exactly as shown", async () => {
+  it("marks up the article and its breadcrumbs, and shows its questions as written", async () => {
     const html = await articleHtml();
     const [node] = ofType(html, "Article");
     expect(node).toMatchObject({
@@ -133,16 +133,15 @@ describe("a blog article", () => {
       )!;
       return { question: words(summary), answer: words(answer) };
     });
-    const [faq] = ofType(html, "FAQPage");
-    const marked = (faq?.mainEntity as Node[]).map((entry) => ({
-      question: String(entry.name),
-      answer: String((entry.acceptedAnswer as Node).text),
+    const asked = article.faq.map((item) => ({
+      question: item.question,
+      answer: inlineText(item.answer),
     }));
     // The page's own contents menu is a <details> too; the questions are the rest.
-    expect(visible.slice(-marked.length)).toEqual(marked);
-    expect(marked).toEqual(
-      article.faq.map((item) => ({ question: item.question, answer: inlineText(item.answer) })),
-    );
+    expect(asked.length).toBeGreaterThan(0);
+    expect(visible.slice(-asked.length)).toEqual(asked);
+    // FAQPage earns no rich result here, so the questions are shown, not marked up.
+    expect(ofType(html, "FAQPage")).toEqual([]);
   });
 
   it("has English metadata only: its own canonical, no other languages, article dates and the feed", async () => {
@@ -174,10 +173,7 @@ describe("the blog index", () => {
     for (const one of BLOG_ARTICLES) expect(html).toContain(`href="/blog/${one.slug}"`);
     expect(words(html)).toContain(`Latest · ${BLOG_ARTICLES[0]!.topic}`);
     expect(html).toContain('href="/blog/rss.xml"');
-    const [list] = ofType(html, "ItemList");
-    expect((list?.itemListElement as Node[]).map((item) => item.url)).toEqual(
-      BLOG_ARTICLES.map((one) => `${ORIGIN}/blog/${one.slug}`),
-    );
+    expect(ofType(html, "ItemList")).toEqual([]);
   });
 
   it("has its own canonical and the feed", async () => {

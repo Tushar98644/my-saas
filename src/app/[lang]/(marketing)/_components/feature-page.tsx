@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { Otto, type OttoPose } from "@/components/mascot/otto";
 import { IntentLink } from "@/components/site/intent-link";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { siteButton } from "@/components/site-v2/button";
 import { Icon } from "@/components/site-v2/icons";
 import k from "@/components/site-v2/kit.module.css";
 import { fmt } from "@/i18n/format";
 import type { Localize } from "@/i18n/pages";
-import { faqJsonLd } from "@/lib/seo/json-ld";
 import type { RelatedLink } from "@/lib/seo-pages/pages";
 import { cn } from "@/lib/utils";
 import {
@@ -23,7 +21,7 @@ import {
   PageIntro,
   RelatedLinks,
 } from "../ats/_components/guide-parts";
-import { type FaqItem, FaqList, faqEntries } from "./faq-list";
+import { type FaqItem, FaqList } from "./faq-list";
 import { type Note, NoteRows } from "./note-rows";
 import { PLAN_NAMES, type ProductMessages } from "./product-copy";
 
@@ -123,7 +121,6 @@ export function FeaturePage({
 }: FeaturePageProps) {
   return (
     <div className={PAGE_CLASSES}>
-      <JsonLd data={faqJsonLd(faqEntries(content.faq), language)} />
       <Breadcrumbs
         language={language}
         label={t.breadcrumb}

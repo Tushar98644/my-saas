@@ -1,7 +1,17 @@
 import { EXTENSION_LIMITS } from "@/lib/extension/types";
 import { canonicalJobUrl, jobSiteOf, type JobSite } from "@/lib/extension/urls";
 import { findJsonLdJob } from "@/lib/jobs/jsonld";
-import { all, attribute, blockText, oneLine, type Page, type PageNode } from "./dom";
+import { readBoardPost } from "./boards";
+import {
+  all,
+  attribute,
+  blockText,
+  deepAll,
+  oneLine,
+  textOf,
+  type Page,
+  type PageNode,
+} from "./dom";
 import { SITE_READERS } from "./sites";
 
 // "form": an application form's own title and words, standing in until the job's post is found.
@@ -201,6 +211,9 @@ function readMicrodata(root: PageNode): PostFields | null {
 // A page Otto found a job on by itself (detect.ts): what it declares, else its title and largest block of text.
 export function readPagePost(page: Page): JobPost | null {
   const site = jobSiteOf(page.url);
+  // A board's split view: the panel's job, under its own address.
+  const board = readBoardPost(page);
+  if (board) return finish(site, board.url, board, "page");
   const declared = readDeclaredPost(page);
   if (declared) return declared;
   const micro = readMicrodata(page.root);
@@ -234,8 +247,9 @@ export function readFormPost(page: Page): JobPost | null {
   const company = attribute(page.root, "meta[property='og:site_name']", "content");
   const readable = readReadable(page.root, page.title).text;
   const body = page.root.querySelector("body") ?? page.root;
-  // Words inside a form don't count as a post's text; its questions still say what the job is about.
-  const questions = all(body, "label, legend").map((node) => oneLine(node.textContent));
+  // Words inside a form don't count as a post's text; its questions still say what the job is about,
+  // web components' labels too.
+  const questions = deepAll(body, "label, legend").map((node) => oneLine(textOf(node)));
   const text = readable || [blockText(body), ...new Set(questions)].filter(Boolean).join("\n");
   return finish(jobSiteOf(page.url), page.url, { title, company, text }, "form");
 }

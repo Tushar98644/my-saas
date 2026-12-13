@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { IntentLink } from "@/components/site/intent-link";
+import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
 import { useSignedIn } from "@/components/site/use-account-link";
 import { fmt } from "@/i18n/format";
@@ -106,21 +106,21 @@ export function SiteNavMenu({
         {brand}
         <nav aria-label={copy.navLabel} className={c.navLinks}>
           {links.map((link) => (
-            <Link key={link.href} href={link.href} prefetch={false}>
+            <PageLink key={link.href} href={link.href} prefetch={false}>
               {link.label}
-            </Link>
+            </PageLink>
           ))}
         </nav>
         <div className={c.navR}>
           {signedIn ? (
-            <Link href={copy.dashboard.href} className={classes.barCta}>
+            <PageLink href={copy.dashboard.href} className={classes.barCta}>
               {copy.dashboard.label}
-            </Link>
+            </PageLink>
           ) : (
             <>
-              <Link href={copy.signIn.href} prefetch={false} className={c.login}>
+              <PageLink href={copy.signIn.href} prefetch={false} className={c.login}>
                 {copy.signIn.label}
-              </Link>
+              </PageLink>
               <CheckResumeLink copy={copy.cta} className={classes.barCta} />
             </>
           )}
@@ -140,23 +140,23 @@ export function SiteNavMenu({
       <div id={panelId} hidden={!open} onClick={closeOnLink} className={c.mnav}>
         <nav aria-label={copy.navLabel} className={cn(classes.wrap, c.mnavIn)}>
           {links.map((link) => (
-            <Link key={link.href} href={link.href} prefetch={false} className={c.ml}>
+            <PageLink key={link.href} href={link.href} prefetch={false} className={c.ml}>
               {link.label}
               {icons.chev}
-            </Link>
+            </PageLink>
           ))}
           {signedIn ? (
-            <Link href={copy.dashboard.href} className={classes.menuCta}>
+            <PageLink href={copy.dashboard.href} className={classes.menuCta}>
               {copy.dashboard.label}
               {icons.arrow}
-            </Link>
+            </PageLink>
           ) : (
             <>
               <CheckResumeLink copy={copy.cta} className={classes.menuCta} trailing={icons.arrow} />
               <div className={c.mFoot}>
-                <Link href={copy.signIn.href} prefetch={false} className={c.login}>
+                <PageLink href={copy.signIn.href} prefetch={false} className={c.login}>
                   {copy.signIn.label}
-                </Link>
+                </PageLink>
               </div>
             </>
           )}

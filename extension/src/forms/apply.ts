@@ -48,23 +48,34 @@ function visible(element: Element): boolean {
   return box.width > 0 && box.height > 0;
 }
 
+// Inside a web component's shadow root: its events must cross out to the component and the page's form code.
+function inShadow(element: Element): boolean {
+  return element.getRootNode() instanceof ShadowRoot;
+}
+
 function fire(element: Element, type: string): void {
-  element.dispatchEvent(new Event(type, { bubbles: true }));
+  element.dispatchEvent(new Event(type, { bubbles: true, composed: inShadow(element) }));
 }
 
 // The isolated world's setter is the element's native one, so React's value tracker sees a change and fires onChange.
+// Typing's own input event crosses shadow roots (composed), so web components hear it as they would a person's.
 export function typeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   element.focus();
   element.value = value;
   element.dispatchEvent(
-    new InputEvent("input", { bubbles: true, data: value, inputType: "insertText" }),
+    new InputEvent("input", {
+      bubbles: true,
+      composed: true,
+      data: value,
+      inputType: "insertText",
+    }),
   );
   fire(element, "change");
 }
 
 function leave(element: HTMLElement): void {
-  element.dispatchEvent(new FocusEvent("blur"));
-  element.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  element.dispatchEvent(new FocusEvent("blur", { composed: true }));
+  element.dispatchEvent(new FocusEvent("focusout", { bubbles: true, composed: true }));
 }
 
 function wantText(want: Want): string {
@@ -150,12 +161,20 @@ function fillYesNo(question: Question, want: Want): FieldResult {
   return "filled";
 }
 
+// A web component's list sits in its own shadow root, beside the box that opens it.
 function listedOptions(control: Element): HTMLElement[] {
+  const home = control.getRootNode();
+  const shadow = home instanceof ShadowRoot ? home : null;
   const owned = [control.getAttribute("aria-controls"), control.getAttribute("aria-owns")]
     .filter((id): id is string => Boolean(id))
-    .map((id) => document.getElementById(id))
+    .map((id) => shadow?.getElementById(id) ?? document.getElementById(id))
     .filter((node): node is HTMLElement => node !== null);
-  const scopes = owned.length > 0 ? owned : [document.documentElement];
+  const scopes: (Element | ShadowRoot)[] =
+    owned.length > 0
+      ? owned
+      : shadow
+        ? [shadow, document.documentElement]
+        : [document.documentElement];
   const found = scopes.flatMap((scope) =>
     Array.from(
       scope.querySelectorAll<HTMLElement>(

@@ -1,4 +1,14 @@
-import { all, oneLine, type PageNode } from "../page/dom";
+import {
+  all,
+  deepAll,
+  hostOf,
+  oneLine,
+  parentOf,
+  scopeOf,
+  textOf,
+  type PageNode,
+  type PageScope,
+} from "../page/dom";
 import { PLATFORMS, type FormPlatform } from "./platforms";
 
 export type ControlKind =
@@ -39,8 +49,18 @@ function attr(node: PageNode, name: string): string {
   return node.getAttribute(name) ?? "";
 }
 
-function byId(root: PageNode, id: string): PageNode | null {
+function byId(root: PageNode | PageScope, id: string): PageNode | null {
   return id ? root.querySelector(`[id="${id.replace(/"/g, '\\"')}"]`) : null;
+}
+
+// Where a control's ids are looked up: the shadow root it sits in (a web component's), else the page.
+function idScope(root: PageNode, node: PageNode): PageNode | PageScope {
+  return scopeOf(node) ?? root;
+}
+
+function forLabel(root: PageNode, node: PageNode): PageNode | null {
+  const id = attr(node, "id");
+  return id ? idScope(root, node).querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`) : null;
 }
 
 // Label text without the "*" or "✱" of a required field.
@@ -51,9 +71,10 @@ export function cleanLabel(text: string): string {
     .trim();
 }
 
+// Up through the page, stepping out of a web component's shadow root to the component.
 function ancestors(node: PageNode, depth = 12): PageNode[] {
   const out: PageNode[] = [];
-  for (let up = node.parentElement; up && out.length < depth; up = up.parentElement) out.push(up);
+  for (let up = parentOf(node); up && out.length < depth; up = parentOf(up)) out.push(up);
   return out;
 }
 
@@ -72,7 +93,7 @@ function labelNode(platform: FormPlatform, box: PageNode | null, grouped = false
       const ofOption =
         (target && box.querySelector(`[id="${target}"]`)) || found.querySelector("input");
       if (grouped && found.tagName === "LABEL" && ofOption) continue;
-      if (cleanLabel(found.textContent ?? "")) return found;
+      if (cleanLabel(textOf(found))) return found;
     }
   }
   return null;
@@ -85,34 +106,47 @@ function groupName(root: PageNode, node: PageNode): string {
   );
   const ids = group ? attr(group, "aria-labelledby").split(/\s+/).filter(Boolean) : [];
   return ids
-    .map((id) => cleanLabel(byId(root, id)?.textContent ?? ""))
+    .map((id) => cleanLabel(textOf(byId(group ? idScope(root, group) : root, id))))
     .join(" ")
     .trim();
 }
 
 function containerLabel(platform: FormPlatform, box: PageNode | null, grouped = false): string {
-  return cleanLabel(labelNode(platform, box, grouped)?.textContent ?? "");
+  return cleanLabel(textOf(labelNode(platform, box, grouped)));
 }
 
-function ownLabel(root: PageNode, node: PageNode): string {
+function ownLabel(root: PageNode, node: PageNode, depth = 0): string {
+  const scope = idScope(root, node);
   const labelledBy = attr(node, "aria-labelledby")
     .split(/\s+/)
-    .map((id) => cleanLabel(byId(root, id)?.textContent ?? ""))
+    .map((id) => cleanLabel(textOf(byId(scope, id))))
     .filter(Boolean)
     .join(" ");
   if (labelledBy) return labelledBy;
-  const id = attr(node, "id");
-  const forLabel = id ? root.querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`) : null;
-  const text = cleanLabel(forLabel?.textContent ?? "");
+  const text = cleanLabel(textOf(forLabel(root, node)));
   if (text) return text;
-  return cleanLabel(attr(node, "aria-label"));
+  return cleanLabel(attr(node, "aria-label")) || componentLabel(root, node, depth);
+}
+
+// A control inside a web component: the component's one label (a slot often carries the words), else what the
+// page names the component by: its label, aria-label or "label" attribute.
+function componentLabel(root: PageNode, node: PageNode, depth: number): string {
+  const scope = scopeOf(node);
+  const host = hostOf(node);
+  if (!scope || !host || depth > 4) return "";
+  const labels = all(scope, "label");
+  if (labels.length === 1 && all(scope, "input, textarea, select").length === 1) {
+    const text = cleanLabel(textOf(labels[0]));
+    if (text) return text;
+  }
+  return ownLabel(root, host, depth + 1) || cleanLabel(attr(host, "label"));
 }
 
 function optionLabel(root: PageNode, node: PageNode): string {
   const own = ownLabel(root, node);
   if (own) return own;
   const wrap = ancestors(node, 3).find((up) => up.tagName === "LABEL");
-  return cleanLabel(wrap?.textContent ?? "") || attr(node, "value");
+  return cleanLabel(textOf(wrap)) || attr(node, "value");
 }
 
 function sectionOf(node: PageNode): string {
@@ -123,10 +157,13 @@ function sectionOf(node: PageNode): string {
 }
 
 function isRequired(node: PageNode, label: PageNode | null): boolean {
-  const raw = oneLine(label?.textContent);
+  const raw = oneLine(textOf(label));
+  const host = hostOf(node);
   return (
     node.getAttribute("required") !== null ||
     attr(node, "aria-required") === "true" ||
+    (host !== null &&
+      (host.getAttribute("required") !== null || attr(host, "aria-required") === "true")) ||
     /[*✱]\s*$/u.test(raw) ||
     /\(required\)/i.test(raw) ||
     /(?:^|[\s_])_?required/i.test(label?.getAttribute("class") ?? "")
@@ -178,8 +215,9 @@ function ignored(node: PageNode): boolean {
   return false;
 }
 
+// Controls inside web components' open shadow roots count too (SmartRecruiters' apply form).
 export function scanQuestions(platform: FormPlatform, root: PageNode, form: PageNode): Question[] {
-  const controls = all(
+  const controls = deepAll(
     form,
     "input, textarea, select, button[data-option], button[aria-haspopup='listbox']",
   );
@@ -195,6 +233,8 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
     const name = attr(node, "name");
     const automation = attr(node, "data-automation-id");
     // Ashby names a system field on its wrapper ("_systemfield_location") and not on the input.
+    // A web component's inner control goes by the component's id and name ("first-name-input").
+    const host = hostOf(node);
     const hints = [
       name,
       attr(node, "id"),
@@ -202,6 +242,8 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
       attr(node, "data-testid"),
       box ? attr(box, "data-automation-id") : "",
       box ? attr(box, "data-field-path") : "",
+      host ? attr(host, "id") : "",
+      host ? attr(host, "name") : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -222,7 +264,7 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
       const question: Question = {
         key: groupKey,
         kind,
-        label: named || cleanLabel(questionLabel?.textContent ?? "") || option,
+        label: named || cleanLabel(textOf(questionLabel)) || option,
         hints,
         inputType: kind,
         autocomplete: "",
@@ -246,9 +288,7 @@ export function scanQuestions(platform: FormPlatform, root: PageNode, form: Page
       box !== null &&
       all(box, "input, textarea, select").length > 1;
     const raw = named || (shared ? hint : containerLabel(platform, box)) || hint || name;
-    const own = attr(node, "id")
-      ? root.querySelector(`label[for="${attr(node, "id").replace(/"/g, '\\"')}"]`)
-      : null;
+    const own = forLabel(root, node);
     const options =
       kind === "select"
         ? all(node, "option")

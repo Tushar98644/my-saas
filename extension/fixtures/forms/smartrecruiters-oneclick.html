@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- SmartRecruiters' apply form (jobs.smartrecruiters.com/oneclick-ui/company/<company>/publication/<id>),
+     December 2026. The form is drawn by script and its fields are SmartRecruiters' own web components
+     (the spl-* library, Lit, open shadow roots) placed by the page's app; the address answers a plain
+     request with a bot check, so this is the shape those components give, trimmed, with a made-up job.
+     Each open shadow root is written as declarative shadow DOM (<template shadowrootmode="open">). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logistics Coordinator - Contoso</title>
+<meta property="og:site_name" content="Contoso">
+</head>
+<body>
+<oc-root>
+<div class="oc-container">
+  <header class="oc-header">
+    <h1 class="oc-job-title">Logistics Coordinator</h1>
+    <p class="oc-job-details">Contoso · Querétaro, Mexico · Full-time</p>
+  </header>
+  <form id="oneclick-form" class="oc-form" novalidate>
+    <section class="oc-section">
+      <h2>Personal information</h2>
+      <!-- The words come through a slot. -->
+      <spl-input id="first-name-input" name="firstName" required>
+        <template shadowrootmode="open">
+          <div class="c-spl-form-field">
+            <label class="c-spl-label" for="spl-form-element_0"><slot name="label"></slot><span aria-hidden="true"> *</span></label>
+            <input class="c-spl-input" id="spl-form-element_0" type="text" autocomplete="given-name" aria-required="true">
+            <div id="spl-form-element_0-description"></div>
+          </div>
+        </template>
+        <span slot="label">First name</span>
+      </spl-input>
+      <!-- The words are the component's own, in its shadow root. -->
+      <spl-input id="last-name-input" name="lastName" label="Last name" required>
+        <template shadowrootmode="open">
+          <div class="c-spl-form-field">
+            <label class="c-spl-label" for="spl-form-element_1">Last name</label>
+            <input class="c-spl-input" id="spl-form-element_1" type="text" autocomplete="family-name">
+          </div>
+        </template>
+      </spl-input>
+      <spl-input id="email-input" name="email" required>
+        <template shadowrootmode="open">
+          <div class="c-spl-form-field">
+            <span class="c-spl-label" id="spl-form-element_2-label">Email</span>
+            <input class="c-spl-input" id="spl-form-element_2" type="email" aria-labelledby="spl-form-element_2-label">
+          </div>
+        </template>
+      </spl-input>
+      <spl-input id="confirm-email-input" name="confirmEmail" label="Confirm your email" required>
+        <template shadowrootmode="open">
+          <div class="c-spl-form-field">
+            <input class="c-spl-input" id="spl-form-element_3" type="email">
+          </div>
+        </template>
+      </spl-input>
+      <!-- A component inside a component: the country code list sits in the phone field's own shadow root. -->
+      <spl-phone-field id="phone-number-input" name="phoneNumber">
+        <template shadowrootmode="open">
+          <div class="c-spl-phone-field">
+            <spl-select id="phone-country-code" label="Country code">
+              <template shadowrootmode="open">
+                <label for="spl-form-element_4">Country code</label>
+                <select id="spl-form-element_4"><option value="">Select</option><option value="MX">Mexico (+52)</option><option value="US">United States (+1)</option></select>
+              </template>
+            </spl-select>
+            <label for="spl-form-element_5">Phone number</label>
+            <input id="spl-form-element_5" type="tel" autocomplete="tel-national">
+          </div>
+        </template>
+      </spl-phone-field>
+    </section>
+    <section class="oc-section">
+      <h2>Resume</h2>
+      <spl-dropzone id="resume-upload" accept=".pdf,.doc,.docx">
+        <template shadowrootmode="open">
+          <div class="c-spl-dropzone">
+            <p class="c-spl-dropzone-text"><slot></slot></p>
+            <input type="file" id="spl-dropzone-input" accept=".pdf,.doc,.docx" aria-label="Choose a file">
+          </div>
+        </template>
+        Upload your resume (PDF, DOC or DOCX)
+      </spl-dropzone>
+    </section>
+    <section class="oc-section">
+      <h2>Message to the Hiring Team</h2>
+      <spl-textarea id="hiring-manager-message-input" name="message" label="Why do you want to work here?">
+        <template shadowrootmode="open">
+          <div class="c-spl-form-field">
+            <label for="spl-form-element_6">Why do you want to work here?</label>
+            <textarea id="spl-form-element_6" rows="5"></textarea>
+          </div>
+        </template>
+      </spl-textarea>
+    </section>
+    <section class="oc-section">
+      <h2>Your privacy</h2>
+      <spl-checkbox id="privacy-consent" required>
+        <template shadowrootmode="open">
+          <label class="c-spl-checkbox"><input type="checkbox" id="spl-form-element_7"><span><slot></slot></span></label>
+        </template>
+        I agree to the privacy policy
+      </spl-checkbox>
+    </section>
+    <!-- A closed shadow root stays closed to Otto. -->
+    <oc-captcha-widget>
+      <template shadowrootmode="closed">
+        <label for="hidden-answer">Secret answer</label><input id="hidden-answer" type="text">
+      </template>
+    </oc-captcha-widget>
+    <spl-button type="submit">
+      <template shadowrootmode="open"><button type="submit" class="c-spl-button"><slot></slot></button></template>
+      Submit
+    </spl-button>
+  </form>
+</div>
+</oc-root>
+<!-- Otto's own card (open only in a development build) is never part of the page's form. -->
+<otto-for-chrome>
+  <template shadowrootmode="open">
+    <div class="otto"><label for="otto-notice">Notice period</label><input id="otto-notice" name="noticePeriod" type="text"></div>
+  </template>
+</otto-for-chrome>
+</body>
+</html>

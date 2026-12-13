@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { fmt } from "@/i18n/format";
 import { getLocalize, isPublished, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import {
   indexable,
   keptRead,
@@ -12,7 +10,6 @@ import {
   startupFacets,
   type Facet,
 } from "@/lib/job-feed/public-pages-load";
-import { jobListJsonLd } from "@/lib/seo-pages/json-ld";
 import { SEO_PATHS, companyPath, startupFacetPath } from "@/lib/seo-pages/paths";
 import { displayItalic } from "../_components/display-italic";
 import {
@@ -101,7 +98,6 @@ export default async function StartupJobsPage() {
 
       {hub && hub.total > 0 ? (
         <>
-          <JsonLd data={jobListJsonLd(t.hub.newest, PATH, hub.jobs, appUrl(), locale)} />
           <StatCells
             label={t.stats.label}
             stats={[

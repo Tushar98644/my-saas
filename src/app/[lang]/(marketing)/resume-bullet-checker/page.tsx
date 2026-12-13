@@ -16,12 +16,11 @@ import { appUrl } from "@/lib/env";
 import { contentLangOf } from "@/lib/i18n/languages";
 import { PASTED_LINES_MAX } from "@/lib/lint/pasted";
 import type { LintIssueId } from "@/lib/lint/types";
-import { faqJsonLd, freeToolJsonLd } from "@/lib/seo/json-ld";
+import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import type { RoleExample } from "@/lib/seo-pages/examples";
 import { examplesIn } from "@/lib/seo-pages/locales/examples";
 import { examplePath } from "@/lib/seo-pages/paths";
 import { BULLET_CHECKER_PAGE } from "@/lib/seo-pages/tools/bullet-checker";
-import { faqEntries } from "../_components/faq-list";
 import {
   ClosingCta,
   FaqSection,
@@ -81,7 +80,6 @@ export default async function BulletCheckerPage() {
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {t.intro}
       </ToolHero>

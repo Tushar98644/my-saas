@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { IntentLink } from "@/components/site/intent-link";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import type { CompanyEntry } from "@/lib/job-feed/public-pages";
 import { keptRead, loadCompanies } from "@/lib/job-feed/public-pages-load";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/lib/job-feed/types";
 import { isAtsId } from "@/lib/seo-pages/ats";
-import { pageListJsonLd } from "@/lib/seo-pages/json-ld";
-import { SEO_PATHS, atsPath, companyPath } from "@/lib/seo-pages/paths";
+import { SEO_PATHS, atsPath } from "@/lib/seo-pages/paths";
 import { displayItalic } from "../_components/display-italic";
 import {
   Breadcrumbs,
@@ -74,7 +71,6 @@ export default async function CompaniesPage() {
   const companies = keptRead(read)?.companies ?? [];
   const startups = companies.filter((company) => company.startup).slice(0, LIMITS.startups);
   const most = companies.slice(0, LIMITS.most);
-  const listed = [...new Map([...startups, ...most].map((c) => [c.slug, c])).values()];
   return (
     <div className={PAGE_CLASSES}>
       <Breadcrumbs
@@ -103,15 +99,6 @@ export default async function CompaniesPage() {
 
       {companies.length > 0 ? (
         <>
-          <JsonLd
-            data={pageListJsonLd(
-              t.meta.companiesTitle,
-              PATH,
-              listed.map((company) => ({ name: company.name, path: companyPath(company.slug) })),
-              appUrl(),
-              locale,
-            )}
-          />
           {startups.length > 0 ? (
             <Section id="startups-title" title={t.companies.startups}>
               <CompanyTable

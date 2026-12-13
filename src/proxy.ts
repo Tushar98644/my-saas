@@ -88,9 +88,11 @@ function devSession(request: NextRequest): SessionUpdate {
 // on the CDN (English from /en, /en/* moves for good). Next also matches each matcher with .rsc and
 // .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here, as before.
 // A promo link (?code=, PROMO_PARAM) still comes here, which keeps the code in a cookie.
+// Lean pages (src/lean/paths.ts: the salary hub and amounts) and their files under /_l/ never come here: they are static
+// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
     {
       source: "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs)/:path*",
       has: [{ type: "query", key: "code" }],

@@ -21,6 +21,7 @@ import type {
 } from "@/lib/extension/types";
 import { createSampleResume } from "@/lib/resume/sample";
 import type { Resume } from "@/lib/resume/schema";
+import { resetEnvForTests } from "@/lib/env";
 import { getUsage } from "@/lib/usage";
 import { upgradeHref } from "@/components/site/routes";
 import { POST as connect } from "../account/extension/route";
@@ -344,6 +345,32 @@ describe("Draft with Otto", () => {
     );
     expect(again.status).toBe(200);
     expect((await getUsage(user)).letter.used).toBe(after.letter.used);
+  });
+
+  it("says Otto can't draft in production without the AI key, rather than typing a sample answer into a real form", async () => {
+    const { user, token, base } = await proAccount();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("OPENROUTER_API_KEY", undefined);
+    // Production refuses the dev build's id unless it's listed, as the owner's unpacked copy is.
+    vi.stubEnv("OTTO_EXTENSION_IDS", DEV_EXTENSION_ID);
+    resetEnvForTests();
+    try {
+      const before = await getUsage(user);
+      const res = await answer(
+        bearer("POST", "/api/extension/answer", token, {
+          resumeId: base.id,
+          job: { text: POST_TEXT, title: "Senior Backend Engineer", company: "Acme" },
+          question: "Why do you want to work at Acme?",
+        }),
+      );
+      expect(res.status).toBe(502);
+      expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+      expect(((await res.json()) as ApiErrorBody).error.code).toBe("ai_unavailable");
+      expect((await getUsage(user)).letter.used).toBe(before.letter.used);
+    } finally {
+      vi.unstubAllEnvs();
+      resetEnvForTests();
+    }
   });
 
   it("needs a resume of this account and a real question", async () => {

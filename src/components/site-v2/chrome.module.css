@@ -36,10 +36,14 @@
   letter-spacing: -0.015em;
   color: var(--ink);
 }
+/* The mark SVG padded on the app icon's tile colour, so it looks like the 512 px icon PNG it replaced. */
 .brand img {
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
+  padding: 4px;
   border-radius: 8px;
+  background: var(--color-surface-muted);
   box-shadow: var(--ring);
 }
 .navLinks {

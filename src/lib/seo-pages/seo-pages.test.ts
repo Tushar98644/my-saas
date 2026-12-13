@@ -2,11 +2,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fullTitle } from "@/components/site/page-metadata";
+import { isLeanPath } from "@/lean/paths";
 import { FOOTER_GROUPS, FOOTER_HREFS } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
-import { FREE_TEMPLATES, PRICES_USD, PRO_PRICE_COMPARISON } from "@/config/plans";
+import { PRICES_USD, PRO_PRICE_COMPARISON } from "@/config/plans";
 import { HIRING_SYSTEMS } from "@/lib/ats/systems";
-import { TEMPLATE_LIST, isProTemplate } from "@/lib/pdf/templates";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import {
   ATS_GUIDES,
@@ -38,7 +38,7 @@ import { englishMessages } from "@/i18n/messages";
 import { pageKey } from "@/i18n/pages";
 import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { HUB_TOOLS, claudeCodeCommand, servedHubTools } from "./free-tools";
-import { atsGuideJsonLd, breadcrumbJsonLd, compareJsonLd, templateListJsonLd } from "./json-ld";
+import { atsGuideJsonLd, breadcrumbJsonLd, compareJsonLd } from "./json-ld";
 import { llmsTxt } from "./llms";
 import {
   BULLET_CHECKER_PAGE,
@@ -518,27 +518,6 @@ describe("article JSON-LD", () => {
   });
 });
 
-describe("templateListJsonLd", () => {
-  it("lists every format in page order, each at its anchor, marked free or not", () => {
-    const formats = TEMPLATE_LIST.map((info) => ({ info, free: !isProTemplate(info.id) }));
-    const data = templateListJsonLd(formats, SEO_PATHS.resumeTemplates, BASE);
-    expect(data).toMatchObject({ "@type": "ItemList", numberOfItems: TEMPLATE_LIST.length });
-    const items = data.itemListElement as {
-      position: number;
-      item: { name: string; url: string; isAccessibleForFree: boolean };
-    }[];
-    expect(items.map((entry) => entry.position)).toEqual(
-      TEMPLATE_LIST.map((_, index) => index + 1),
-    );
-    expect(items.map((entry) => entry.item.name)).toEqual(TEMPLATE_LIST.map((info) => info.name));
-    expect(items[0]?.item.url).toBe(`${BASE}/resume-templates#${TEMPLATE_LIST[0]?.id}`);
-    const free = items.filter((entry) => entry.item.isAccessibleForFree);
-    expect(free.map((entry) => entry.item.name).sort()).toEqual(
-      FREE_TEMPLATES.map((id) => TEMPLATE_LIST.find((info) => info.id === id)?.name).sort(),
-    );
-  });
-});
-
 describe("breadcrumbJsonLd", () => {
   it("numbers each step from 1 with its absolute URL", () => {
     expect(
@@ -683,7 +662,9 @@ describe("free tools hub", () => {
   });
 
   it("serves a route exactly when it has a page, so a sibling's route can't drop out of the hub", () => {
+    // A lean page (src/lean/paths.ts) is served from a file scripts/lean-build.ts writes instead.
     const routeFile = (path: string) =>
+      isLeanPath(path) ||
       existsSync(join(process.cwd(), "src/app/[lang]/(marketing)", path, "page.tsx"));
     for (const path of Object.values(SEO_PATHS)) {
       if (routeFile(path))

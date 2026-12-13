@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
 import { FormatImage } from "@/components/formats/format-image";
 import { OttoNote } from "@/components/mascot/otto-note";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import k from "@/components/site-v2/kit.module.css";
 import { PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import { isProTemplate, TEMPLATE_LIST } from "@/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/lib/resume/schema";
-import { faqJsonLd } from "@/lib/seo/json-ld";
-import { templateListJsonLd } from "@/lib/seo-pages/json-ld";
 import { RESUME_TEMPLATES_PAGE } from "@/lib/seo-pages/pages";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
-import { FaqList, faqEntries } from "../_components/faq-list";
+import { FaqList } from "../_components/faq-list";
 import { freeFormats } from "../_components/product-copy";
 import { seoRelated, templatesMeta } from "../_components/seo-copy";
 import {
@@ -72,16 +68,6 @@ export default async function ResumeTemplatesPage() {
   };
   return (
     <div className={PAGE_CLASSES}>
-      <JsonLd
-        data={templateListJsonLd(
-          formats.map(({ info, pro }) => ({ info, free: !pro })),
-          href(RESUME_TEMPLATES_PAGE.path),
-          appUrl(),
-          t.listName,
-          locale,
-        )}
-      />
-      <JsonLd data={faqJsonLd(faqEntries(content.faq), locale)} />
       <Breadcrumbs
         language={locale}
         label={product.common.breadcrumb}

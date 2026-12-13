@@ -7,9 +7,8 @@ import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
-import { faqJsonLd, freeToolJsonLd } from "@/lib/seo/json-ld";
+import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import { TWO_WEEKS_NOTICE_PAGE } from "@/lib/seo-pages/pages";
-import { faqEntries } from "../_components/faq-list";
 import {
   ClosingCta,
   FaqSection,
@@ -51,7 +50,6 @@ export default async function TwoWeeksNoticePage() {
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <ToolHero eyebrow={t.eyebrow} title={t.twoWeeks.title} titleEm={t.twoWeeks.titleEm}>
         {t.twoWeeks.intro}
       </ToolHero>

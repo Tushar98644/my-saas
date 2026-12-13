@@ -21,7 +21,7 @@ describe("the job post checker page", () => {
     expect(html).toContain(`Below ${POST_CHECK_LIMITS.minSimilar} similar posts`);
     expect(html).toContain("Open posts from the last 90 days");
     expect(html).toContain('"@type":"WebApplication"');
-    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).not.toContain('"@type":"FAQPage"');
     expect(html.match(/btnPri/g)).toHaveLength(1);
   });
 

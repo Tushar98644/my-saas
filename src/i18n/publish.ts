@@ -2,9 +2,8 @@ import "server-only";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
-import { BRAND } from "@/config/brand";
 import { ENABLED_LOCALES, isEnabledLocale, type Locale } from "./config";
-import { loadMessages, translationsFor, type Namespace } from "./messages";
+import { translationsFor, type Namespace } from "./messages";
 import {
   localizer,
   PAGE_KEYS,
@@ -70,11 +69,9 @@ export async function localizedMetadata({
   ownLanguageOnly?: boolean;
 }): Promise<Metadata> {
   const locale = await getLocale();
-  const { brand } = await loadMessages(locale, "common");
   return pageMetadata({
     ...options,
     locale,
     locales: ownLanguageOnly ? [locale] : await publishedLocales(options.path),
-    imageAlt: `${BRAND.name}: ${brand.tagline}`,
   });
 }

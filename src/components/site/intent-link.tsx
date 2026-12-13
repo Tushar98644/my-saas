@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { leanAnchorProps } from "./page-link";
 
 export type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch">;
 
 // Prefetches on hover, touch or focus only: a link in view no longer downloads the route for everyone.
+// A link to a lean page (src/lean/paths.ts) is a plain <a>: there is no route to prefetch.
 export function IntentLink({ onMouseEnter, onTouchStart, onFocus, ...props }: IntentLinkProps) {
   const [intent, setIntent] = useState(false);
+  const anchor = leanAnchorProps({ ...props, onMouseEnter, onTouchStart, onFocus });
+  if (anchor) return <a {...anchor} />;
   return (
     <Link
       {...props}

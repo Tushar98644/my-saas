@@ -23,8 +23,22 @@ describe("pageMetadata", () => {
       url: "/pricing",
       title: `Pricing · ${BRAND.name}`,
       description: "What Free and Pro include.",
-      images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+      images: [{ url: "/opengraph-image", type: "image/png" }],
     });
+  });
+
+  it("leaves out what share cards don't need: the image's size and alt, and other locales", () => {
+    const [image] = meta.openGraph?.images as Record<string, unknown>[];
+    for (const key of ["width", "height", "alt"]) expect(image).not.toHaveProperty(key);
+    const es = pageMetadata({
+      title: "Precios",
+      description: "Planes.",
+      path: "/pricing",
+      locale: "es",
+      locales: ["en", "es"],
+    });
+    expect(es.openGraph).not.toHaveProperty("alternateLocale");
+    expect(es.alternates?.languages).toMatchObject({ en: "/pricing", es: "/es/pricing" });
   });
 
   it("uses an absolute title as is, for the home page", () => {
@@ -38,13 +52,9 @@ describe("pageMetadata", () => {
     expect(home.openGraph?.title).toBe("Free resume checker");
   });
 
-  it("gives every page a large Twitter card with the same title, text and image", () => {
-    expect(meta.twitter).toEqual({
-      card: "summary_large_image",
-      title: `Pricing · ${BRAND.name}`,
-      description: "What Free and Pro include.",
-      images: [{ url: "/opengraph-image", alt: expect.stringContaining(BRAND.name) }],
-    });
+  // X falls back to og:*; an empty images list stops Next copying og:image into twitter:image.
+  it("gives every page a large Twitter card that reuses the Open Graph title, text and image", () => {
+    expect(meta.twitter).toEqual({ card: "summary_large_image", images: [] });
   });
 
   it("is indexable unless asked, and a noindex page still lets links be followed", () => {

@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -61,6 +61,10 @@ writeFileSync(path.join(dbRoot, OWNER_FILE), String(process.pid));
 const env = serverEnv(root, path.join(dbRoot, "db"));
 const offline = pathToFileURL(path.join(root, "e2e/offline.ts")).href;
 env.NODE_OPTIONS = [env.NODE_OPTIONS, `--import=${offline}`].filter(Boolean).join(" ");
+
+// The lean pages (salary amounts and hub) are files and the company pages read their asset names: build them first.
+const lean = spawnSync(process.execPath, [path.join(root, "scripts/lean-build.ts")], { cwd: root, stdio: "inherit" });
+if (lean.status !== 0) throw new Error("scripts/lean-build.ts failed");
 
 const next = spawn(path.join(root, "node_modules/.bin/next"), ["dev", "--port", String(E2E_PORT)], {
   cwd: root,

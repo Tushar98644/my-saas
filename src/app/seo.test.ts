@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveRobots } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/site/routes";
@@ -16,9 +17,10 @@ import {
   PRODUCT_PAGES_UPDATED,
   SEO_PAGES_UPDATED,
 } from "@/lib/seo-pages/paths";
-import { AI_CRAWLERS, SLOWED_CRAWLERS } from "@/lib/seo/crawlers";
+import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
 import nextConfig from "../../next.config";
+import { isLeanPath } from "@/lean/paths";
 import { GET as getFullText } from "./llms-full.txt/route";
 import { GET } from "./llms.txt/route";
 import robots from "./robots";
@@ -153,8 +155,12 @@ function pageFileFor(path: string): string | undefined {
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[competitor]", "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[role]", "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[slug]", "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[amount]", "page.tsx"),
   ];
+  // The salary hub and amounts are lean pages, written from their templates by scripts/lean-build.ts.
+  if (isLeanPath(path)) {
+    const template = parts.length > 1 ? "salary-amount.tsx" : "salary-hub.tsx";
+    candidates.push(join(APP, "..", "lean", "pages", template));
+  }
   return candidates.find((file) => existsSync(file));
 }
 
@@ -313,10 +319,76 @@ describe("robots", () => {
   const result = robots();
   const rules = result.rules as {
     userAgent: string | string[];
-    allow: string;
-    disallow: string[];
+    allow?: string;
+    disallow: string | string[];
+    crawlDelay?: number;
   }[];
   const KEPT_OUT = ["/api/", "/dashboard", "/account"];
+  const BLOCKED = [
+    "AhrefsBot",
+    "SemrushBot",
+    "MJ12bot",
+    "DotBot",
+    "DataForSeoBot",
+    "BLEXBot",
+    "Barkrowler",
+    "SerpstatBot",
+    "AwarioBot",
+    "ClaudeBot",
+    "anthropic-ai",
+    "GPTBot",
+    "CCBot",
+    "ShapBot",
+    "meta-externalagent",
+    "FacebookBot",
+    "Bytespider",
+    "Amazonbot",
+    "cohere-ai",
+    "Diffbot",
+    "Timpibot",
+    "ImagesiftBot",
+    "omgili",
+  ];
+  // Search engines, AI search bots and link previews: they bring the visitors.
+  const WELCOME = [
+    "Googlebot",
+    "Bingbot",
+    "Applebot",
+    "DuckDuckBot",
+    "YandexBot",
+    "PetalBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "Claude-SearchBot",
+    "Claude-User",
+    "PerplexityBot",
+    "Perplexity-User",
+    "facebookexternalhit",
+    "meta-externalfetcher",
+    "LinkedInBot",
+    "Twitterbot",
+    "Slackbot",
+    "WhatsApp",
+    "Discordbot",
+    "TelegramBot",
+  ];
+
+  // The served robots.txt, read the way crawlers read it: a bot follows the one group that names
+  // it (letter case aside), else the "*" group.
+  const groups = resolveRobots(result)
+    .split("\n\n")
+    .filter((group) => group.startsWith("User-Agent:"))
+    .map((group) => {
+      const lines = group.split("\n").filter(Boolean);
+      const agents = lines
+        .filter((line) => line.startsWith("User-Agent: "))
+        .map((line) => line.slice("User-Agent: ".length).toLowerCase());
+      return { agents, lines: lines.filter((line) => !line.startsWith("User-Agent: ")) };
+    });
+  const groupFor = (bot: string) =>
+    (groups.find((group) => group.agents.includes(bot.toLowerCase())) ??
+      groups.find((group) => group.agents.includes("*")))!.lines;
+  const OPEN_LINES = ["Allow: /", ...KEPT_OUT.map((path) => `Disallow: ${path}`)];
 
   it("allows crawling but keeps out the API and the signed-in pages", () => {
     expect(rules[0]).toEqual({ userAgent: "*", allow: "/", disallow: KEPT_OUT });
@@ -339,52 +411,26 @@ describe("robots", () => {
     expect(rules).toHaveLength(3);
   });
 
-  it("slows link-index bots and AI training crawlers to a page a minute, on the same pages as everyone else", () => {
-    const slowed = [
-      "AhrefsBot",
-      "SemrushBot",
-      "MJ12bot",
-      "DotBot",
-      "DataForSeoBot",
-      "BLEXBot",
-      "Barkrowler",
-      "ClaudeBot",
-      "GPTBot",
-      "CCBot",
-      "ShapBot",
-      "meta-externalagent",
-    ];
-    expect([...SLOWED_CRAWLERS]).toEqual(slowed);
-    expect(rules[2]).toEqual({
-      userAgent: slowed,
-      allow: "/",
-      disallow: KEPT_OUT,
-      crawlDelay: 60,
-    });
+  it("blocks link-index bots and AI training crawlers from every page", () => {
+    expect([...BLOCKED_CRAWLERS]).toEqual(BLOCKED);
+    expect(rules[2]).toEqual({ userAgent: BLOCKED, disallow: "/" });
+    for (const bot of BLOCKED) expect(groupFor(bot), bot).toEqual(["Disallow: /"]);
   });
 
   it("names each crawler in one group only, letter case aside, since crawlers read groups differently", () => {
-    const named = rules.flatMap((rule) =>
-      (Array.isArray(rule.userAgent) ? rule.userAgent : []).map((agent) => agent.toLowerCase()),
-    );
+    const named = groups.flatMap((group) => group.agents);
     expect(new Set(named).size).toBe(named.length);
+    for (const bot of BLOCKED) {
+      expect(
+        named.filter((agent) => agent === bot.toLowerCase()),
+        bot,
+      ).toHaveLength(1);
+    }
   });
 
-  it("never slows the search engines or the AI search bots", () => {
-    const slowed = rules
-      .filter((rule) => "crawlDelay" in rule)
-      .flatMap((rule) => (Array.isArray(rule.userAgent) ? rule.userAgent : [rule.userAgent]))
-      .map((agent) => agent.toLowerCase());
-    for (const bot of [
-      "Googlebot",
-      "Bingbot",
-      "Applebot",
-      "OAI-SearchBot",
-      "Claude-SearchBot",
-      "PerplexityBot",
-    ]) {
-      expect(slowed).not.toContain(bot.toLowerCase());
-    }
+  it("never blocks or slows the search engines, the AI search bots or link previews", () => {
+    for (const bot of WELCOME) expect(groupFor(bot), bot).toEqual(OPEN_LINES);
+    expect(rules.some((rule) => "crawlDelay" in rule)).toBe(false);
   });
 
   it("points crawlers at every sitemap: the site's pages, then the job and company pages", () => {
@@ -395,8 +441,9 @@ describe("robots", () => {
     ]);
   });
 
-  it("blocks nothing a sitemap lists", async () => {
-    const blocked = rules.flatMap((rule) => rule.disallow);
+  it("keeps every page a sitemap lists open to the crawlers that aren't blocked", async () => {
+    const blockedGroup = rules[2];
+    const kept = rules.filter((rule) => rule !== blockedGroup).flatMap((rule) => rule.disallow);
     const listed = [
       ...(await sitemap()).map((entry) => pathOf(entry.url)),
       "/llms.txt",
@@ -404,7 +451,7 @@ describe("robots", () => {
       ...(result.sitemap as string[]).map(pathOf),
     ];
     for (const path of listed) {
-      for (const prefix of blocked) expect(path.startsWith(prefix)).toBe(false);
+      for (const prefix of kept) expect(path.startsWith(prefix)).toBe(false);
     }
   });
 });

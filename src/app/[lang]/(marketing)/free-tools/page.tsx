@@ -16,7 +16,7 @@ import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { TEMPLATE_IDS } from "@/lib/resume/schema";
-import { browserExtensionJsonLd, faqJsonLd } from "@/lib/seo/json-ld";
+import { browserExtensionJsonLd } from "@/lib/seo/json-ld";
 import { absoluteUrl } from "@/lib/seo/urls";
 import {
   HUB_ANCHORS,
@@ -24,13 +24,11 @@ import {
   claudeCodeCommand,
   servedHubTools,
 } from "@/lib/seo-pages/free-tools";
-import { pageListJsonLd } from "@/lib/seo-pages/json-ld";
 import { examplesIn } from "@/lib/seo-pages/locales/examples";
 import { FREE_TOOLS_PAGE, freeToolsCopy } from "@/lib/seo-pages/pages";
 import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
-import { faqEntries } from "../_components/faq-list";
 import { freeFormats } from "../_components/product-copy";
 import {
   FRAME_CELLS,
@@ -86,17 +84,6 @@ export default async function FreeToolsPage() {
   const hiring = tools.filter((tool) => tool.audience === "hiring");
   return (
     <>
-      <JsonLd
-        data={pageListJsonLd(
-          t.crumb,
-          href(PATH),
-          tools
-            .filter((tool) => !tool.pro)
-            .map((tool) => ({ name: t.tools[tool.id].name, path: href(tool.page.path) })),
-          base,
-          locale,
-        )}
-      />
       {CHROME_STORE_URL ? (
         <JsonLd
           data={browserExtensionJsonLd(
@@ -111,7 +98,6 @@ export default async function FreeToolsPage() {
           )}
         />
       ) : null}
-      <JsonLd data={faqJsonLd(faqEntries(faq), locale)} />
       <div className="container-page pt-8 pb-16 sm:pt-12 sm:pb-20">
         <Breadcrumbs
           language={locale}

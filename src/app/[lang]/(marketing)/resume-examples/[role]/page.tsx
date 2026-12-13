@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Otto } from "@/components/mascot/otto";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { ResumeWeb } from "@/components/share/resume-web";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import k from "@/components/site-v2/kit.module.css";
@@ -17,7 +16,6 @@ import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { TEMPLATE_INFO, isProTemplate } from "@/lib/pdf/templates";
 import { DEFAULT_TEMPLATE } from "@/lib/resume/schema";
-import { faqJsonLd } from "@/lib/seo/json-ld";
 import {
   ROLE_EXAMPLES,
   type RoleExample,
@@ -28,7 +26,7 @@ import { examplesIn } from "@/lib/seo-pages/locales/examples";
 import { RELATED, RESUME_EXAMPLES_PAGE } from "@/lib/seo-pages/pages";
 import { examplePath } from "@/lib/seo-pages/paths";
 import { cn } from "@/lib/utils";
-import { FaqList, faqEntries } from "../../_components/faq-list";
+import { FaqList } from "../../_components/faq-list";
 import { NoteRows } from "../../_components/note-rows";
 import { exampleHeadlineIn, exampleMeta, seoRelated } from "../../_components/seo-copy";
 import {
@@ -201,7 +199,6 @@ export default async function ExamplePage({ params }: Props) {
   );
   return (
     <div className={PAGE_CLASSES}>
-      <JsonLd data={faqJsonLd(faqEntries(example.faq), locale)} />
       <Breadcrumbs
         language={locale}
         label={product.common.breadcrumb}

@@ -29,10 +29,14 @@ export function OttoIcon({
   return <img {...props} alt={alt} />;
 }
 
+// The otter mark as a 1.4 KB SVG on the icon's own tile (chrome.module.css), so no srcset, no image optimizer.
+export const OTTO_MARK_SRC = "/brand/otto-sensei-mark.svg";
+
 export function SiteBrand({ href }: { href: string }) {
   return (
     <Link href={href} prefetch={false} className={c.brand}>
-      <OttoIcon size={28} eager />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size SVG needs no optimizer */}
+      <img src={OTTO_MARK_SRC} width={28} height={28} alt="" />
       {BRAND.name}
     </Link>
   );

@@ -19,3 +19,5 @@ blob-report
 .claude/worktrees
 .eslintcache
 extension/dist
+# Lean pages and their assets, written by scripts/lean-build.ts before next build
+public/_l

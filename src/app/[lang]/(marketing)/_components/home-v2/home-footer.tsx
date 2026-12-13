@@ -3,7 +3,7 @@ import { MERCHANT } from "@/app/[lang]/(marketing)/_components/merchant";
 import { LanguagePicker } from "@/components/site/language-picker";
 import type { LanguageLinks } from "@/components/site/page-languages";
 import { ROUTES } from "@/components/site/routes";
-import { BRAND } from "@/config/brand";
+import { BRAND, LINKEDIN_URL } from "@/config/brand";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { loadMessages } from "@/i18n/messages";
@@ -71,6 +71,8 @@ export async function footerColumns(locale: Locale): Promise<FooterColumn[]> {
       title: own.groups.company,
       links: [
         { href: hubAnchor("mcp"), label: own.links.connector },
+        // A brand name, the same in every language.
+        { href: LINKEDIN_URL, label: "LinkedIn" },
         ...(SHOW_SUPPORT_EMAIL
           ? [{ href: `mailto:${BRAND.supportEmail}`, label: own.links.contact }]
           : []),

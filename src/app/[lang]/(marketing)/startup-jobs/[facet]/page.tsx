@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { IntentLink } from "@/components/site/intent-link";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import {
   cityName,
   facetBySlug,
@@ -19,7 +17,6 @@ import {
   type Facet,
 } from "@/lib/job-feed/public-pages-load";
 import { FAMILY_SLUGS } from "@/lib/job-feed/public-pages";
-import { jobListJsonLd } from "@/lib/seo-pages/json-ld";
 import { SEO_PATHS, companyPath, startupFacetPath } from "@/lib/seo-pages/paths";
 import {
   Breadcrumbs,
@@ -119,7 +116,6 @@ export default async function StartupFacetPage({ params }: Props) {
 
       {total > 0 ? (
         <>
-          <JsonLd data={jobListJsonLd(title, path, slice.jobs, appUrl(), locale)} />
           <StatCells
             label={t.stats.label}
             stats={[

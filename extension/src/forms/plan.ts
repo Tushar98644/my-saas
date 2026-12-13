@@ -162,6 +162,22 @@ function yesNo(question: Question, value: boolean | null): Want | null {
   return { kind: "yes", value };
 }
 
+// A list of dialling codes beside the phone ("Country code": "United States (+1)"): the phone's own code,
+// the person's country first where several share it. Norm drops the "+", so the option is named whole.
+const DIAL_CODE_LABEL = /\b(?:country|dial(?:l?ing)?|calling|phone|area)\s*code\b/i;
+
+function dialCodeWant(question: Question, contact: FillContact): Want | null {
+  const country = countryName(contact.country);
+  const code = /^\s*(?:\+|00)(\d{1,3})\b/.exec(contact.phone)?.[1];
+  if (!code) return country ? { kind: "choice", values: [country] } : null;
+  const own = new RegExp(`(?:^|[^\\d])\\+\\s?${code}(?!\\d)|\\(\\s*${code}\\s*\\)`);
+  const listed = question.options.filter((option) => own.test(option));
+  if (listed.length === 0) return null;
+  const home = country ? listed.find((option) => norm(option).startsWith(norm(country))) : undefined;
+  const usual = code === "1" ? listed.find((option) => /united states|\busa?\b/i.test(option)) : undefined;
+  return { kind: "choice", values: [home ?? usual ?? listed[0]!] };
+}
+
 // "Other" only where the form says to pick it for a school it doesn't list.
 function otherIfAsked(question: Question): string[] {
   return /\bother\b/i.test(question.label) ? ["other"] : [];
@@ -403,6 +419,14 @@ export function planField(
     case "resume":
       return { status: "fill", question, target, want: { kind: "file" } };
     case "contact": {
+      if (
+        (target.field === "phone" || target.field === "country") &&
+        question.kind !== "text" &&
+        question.kind !== "textarea" &&
+        DIAL_CODE_LABEL.test(question.label)
+      ) {
+        return fillWith(dialCodeWant(question, fill.contact)) ?? missing;
+      }
       const value = fill.contact[target.field];
       const shown =
         target.field === "country"

@@ -89,8 +89,11 @@ describe("the resume checker page", () => {
     expect(html).not.toMatch(/btnPri/);
   });
 
-  it("describes itself to search engines as a free web app with its questions", async () => {
-    const [app, faq] = jsonLd(await render(await ResumeCheckerPage()));
+  it("describes itself to search engines as a free web app, and shows its questions unmarked", async () => {
+    const html = await render(await ResumeCheckerPage());
+    const nodes = jsonLd(html);
+    expect(nodes).toHaveLength(1);
+    const [app] = nodes;
     expect(app).toMatchObject({
       "@type": "WebApplication",
       name: "Otto Sensei resume checker",
@@ -98,12 +101,9 @@ describe("the resume checker page", () => {
       inLanguage: "en",
     });
     expect(app?.url).toMatch(/\/resume-checker$/);
-    const questions =
-      (faq?.mainEntity as { name: string; acceptedAnswer: { text: string } }[]) ?? [];
-    expect(questions).toHaveLength(8);
-    expect(questions.find((q) => q.name === "Is my file stored?")?.acceptedAnswer.text).toMatch(
-      /not AI, and is then thrown away/,
-    );
+    expect(html.match(/<summary/g)).toHaveLength(8);
+    expect(html).toContain("Is my file stored?");
+    expect(html).toMatch(/not AI, and is then thrown away/);
   });
 
   it("serves /es/resume-checker in Spanish, with every language's address", async () => {

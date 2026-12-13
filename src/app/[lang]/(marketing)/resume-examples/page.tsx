@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { PLANS, resumeLimit } from "@/config/plans";
@@ -9,21 +8,14 @@ import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
 import { TEMPLATE_IDS } from "@/lib/resume/schema";
-import { pageListJsonLd } from "@/lib/seo-pages/json-ld";
 import { examplesIn } from "@/lib/seo-pages/locales/examples";
 import { RESUME_EXAMPLES_PAGE } from "@/lib/seo-pages/pages";
-import { SEO_PATHS, examplePath } from "@/lib/seo-pages/paths";
+import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { displayItalic } from "../_components/display-italic";
 import { type Note, NoteRows } from "../_components/note-rows";
 import { noteList } from "../_components/product-copy";
-import {
-  type ExamplesMessages,
-  examplesIndexMeta,
-  exampleHeadlineIn,
-  seoRelated,
-} from "../_components/seo-copy";
+import { type ExamplesMessages, examplesIndexMeta, seoRelated } from "../_components/seo-copy";
 import {
   Band,
   Breadcrumbs,
@@ -66,18 +58,6 @@ export default async function ResumeExamplesPage() {
   const examples = await examplesIn(locale);
   return (
     <div className={PAGE_CLASSES}>
-      <JsonLd
-        data={pageListJsonLd(
-          t.crumb,
-          href(RESUME_EXAMPLES_PAGE.path),
-          examples.map((example) => ({
-            name: exampleHeadlineIn(t, example),
-            path: href(examplePath(example.slug)),
-          })),
-          appUrl(),
-          locale,
-        )}
-      />
       <Breadcrumbs
         language={locale}
         label={product.common.breadcrumb}

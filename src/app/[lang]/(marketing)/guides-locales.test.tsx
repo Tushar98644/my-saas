@@ -88,8 +88,7 @@ describe("a translated resume example", () => {
     expect(words).not.toContain("Turn duties into results");
     expect(page).toContain('href="/es/resume-examples/backend-developer"');
     expect(page).toContain('href="/studio"');
-    const faq = jsonLd(page).find((node) => node["@type"] === "FAQPage");
-    expect(faq?.inLanguage).toBe("es");
+    expect(jsonLd(page).some((node) => node["@type"] === "FAQPage")).toBe(false);
   });
 
   it("shows what the Spanish line check says about each weak line", async () => {

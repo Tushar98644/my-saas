@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Otto, type OttoPose } from "@/components/mascot/otto";
+import type { OttoPose } from "@/components/mascot/otto";
+import { OttoClient } from "@/components/mascot/otto-client";
 import { IntentLink } from "@/components/site/intent-link";
 import { siteButton } from "@/components/site-v2/button";
 import { Icon } from "@/components/site-v2/icons";
@@ -277,7 +278,7 @@ export function ClosingCta({
   return (
     <section aria-labelledby={titleId} className="container-page py-24 sm:py-32">
       <div className={k.cta}>
-        <Otto pose={pose} size={144} title={art} className="size-28 sm:size-36" />
+        <OttoClient pose={pose} size={144} title={art} className="size-28 sm:size-36" />
         <h2 id={titleId} className={cn(k.ctaTitle, "mt-8")}>
           {title}
         </h2>

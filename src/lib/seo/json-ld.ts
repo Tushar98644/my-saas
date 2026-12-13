@@ -163,6 +163,9 @@ export function softwareJsonLd(
 
 export type FaqEntry = { question: string; answer: string };
 
+// FAQPage earns no rich result for a site like this one (Google shows them for government and health sites only),
+// so public pages keep their questions visible and drop this markup. Only the salary amount page still uses it,
+// until its lean page replaces it; delete faqNode and faqJsonLd then.
 export function faqNode(entries: readonly FaqEntry[]): JsonLdData {
   return {
     "@type": "FAQPage",
@@ -176,22 +179,6 @@ export function faqNode(entries: readonly FaqEntry[]): JsonLdData {
 
 export function faqJsonLd(entries: readonly FaqEntry[], language?: string): JsonLdData {
   return { "@context": CONTEXT, ...inLanguage(faqNode(entries), language) };
-}
-
-export function homeJsonLd(
-  offer: BillingOffer,
-  faq: readonly FaqEntry[],
-  base: string,
-  page: JsonLdLocale = ENGLISH_JSON_LD,
-): JsonLdData {
-  const faqId =
-    page.home === "/" ? `${absoluteUrl("/", base)}/#faq` : `${absoluteUrl(page.home, base)}#faq`;
-  return jsonLdGraph([
-    websiteNode(base, page),
-    organizationJsonLd(base),
-    softwareNode(offer, base, page),
-    { ...inLanguage(faqNode(faq), page.language), "@id": faqId },
-  ]);
 }
 
 export type FreeToolInfo = { name: string; path: string; description: string };

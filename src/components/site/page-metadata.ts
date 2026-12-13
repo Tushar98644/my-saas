@@ -12,8 +12,6 @@ export type PageMetadataOptions = {
   // The page's language and every language it is published in (src/i18n/publish.ts); English alone when left out.
   locale?: Locale;
   locales?: readonly Locale[];
-  // The share image's alt text in the page's language.
-  imageAlt?: string;
   // An article's dates, byline and topic, which make its og:type "article".
   article?: { publishedTime: string; modifiedTime: string; authors: string[]; section?: string };
   // Feeds the page points readers to, by MIME type, such as the blog's RSS.
@@ -30,14 +28,9 @@ export function fullTitle({
   return absoluteTitle ? title : `${title}${TITLE_SUFFIX}`;
 }
 
-// A root-level image route (src/app/opengraph-image.tsx) gets no hash suffix in its path.
-const OG_IMAGE = {
-  url: "/opengraph-image",
-  type: "image/png",
-  width: 1200,
-  height: 630,
-  alt: `${BRAND.name}: ${BRAND.tagline}`,
-};
+// A root-level image route (src/app/opengraph-image.tsx) gets no hash suffix in its path. Its size and alt
+// text are left out (docs/page-weight/REPORT.md): the 1200x630 PNG says its own size, and no share card reads alt.
+const OG_IMAGE = { url: "/opengraph-image", type: "image/png" };
 
 // Each published language's address, and English for everyone else (x-default); nothing for a page in one language.
 function languageAlternates(path: string, locales: readonly Locale[]) {
@@ -57,13 +50,11 @@ export function pageMetadata({
   noindex = false,
   locale = DEFAULT_LOCALE,
   locales = [locale],
-  imageAlt = OG_IMAGE.alt,
   article,
   feeds,
 }: PageMetadataOptions): Metadata {
   const shareTitle = fullTitle({ title, absoluteTitle });
   const url = localizedPath(locale, path);
-  const others = locales.filter((other) => other !== locale).map(openGraphLocale);
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -77,17 +68,14 @@ export function pageMetadata({
       ...(article ? { type: "article", ...article } : { type: "website" }),
       siteName: BRAND.name,
       locale: openGraphLocale(locale),
-      ...(others.length ? { alternateLocale: others } : {}),
       url,
       title: shareTitle,
       description,
-      images: [{ ...OG_IMAGE, alt: imageAlt }],
+      images: [{ ...OG_IMAGE }],
     },
-    twitter: {
-      card: "summary_large_image",
-      title: shareTitle,
-      description,
-      images: [{ url: OG_IMAGE.url, alt: imageAlt }],
-    },
+    // X reads og:title, og:description and og:image when its own tags are missing. Next copies the title and
+    // description over anyway; an empty images list (not left out, which Next fills from openGraph) keeps the
+    // twitter:image and twitter:image:alt tags off the page.
+    twitter: { card: "summary_large_image", images: [] },
   };
 }
