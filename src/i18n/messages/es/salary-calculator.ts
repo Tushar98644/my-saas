@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The salary to hourly calculator page in Spanish.
 export default {
   meta: {
-    title: "Calculadora de sueldo a pago por hora, gratis",
+    title: "Calculadora de salario por hora y en 14 pagas",
     description:
-      "Convierte un sueldo anual en pago por hora, día, semana o mes, o un pago por hora en sueldo anual. Con tus propias horas y semanas. Gratis, sin registro.",
+      "Convierte tu salario bruto anual en sueldo por hora, por día o al mes, en 12 o en 14 pagas, o una tarifa por hora en salario. Gratis, sin registro.",
   },
   toolName: "Calculadora de sueldo de {brand}",
   eyebrow: "Gratis, sin registro",
@@ -83,18 +83,24 @@ export default {
     title: "Cantidades frecuentes",
     hourly: "De pago por hora a sueldo anual",
     yearly: "De sueldo anual a pago por hora",
+    monthly: "De sueldo mensual a la hora",
   },
   amount: {
     titleHour: "{amount} la hora, ¿cuánto es al mes?",
-    titleYear: "{amount} al año, ¿cuánto es al mes y por hora?",
+    titleYear: "{amount} brutos al año, ¿cuánto es al mes?",
+    titleMonth: "{amount} al mes, ¿cuánto es la hora?",
     descriptionHour:
       "{amount} la hora son {month} al mes y {answer} al año con 40 horas por semana. Mira cuánto es por día y por semana, y a tiempo parcial, en bruto.",
     descriptionYear:
       "{amount} al año son {month} al mes y {answer} por hora con 40 horas por semana. Mira cuánto es por día y por semana, y a tiempo parcial, en bruto.",
+    descriptionMonth:
+      "{amount} al mes son {answer} la hora, o {year} al año, con 40 horas por semana. Mira cuánto es por día y por semana, y a tiempo parcial, en bruto.",
     labelHour: "{amount} la hora",
     labelYear: "{amount} al año",
+    labelMonth: "{amount} al mes",
     answerHour: "{amount} la hora son {month} al mes, o {answer} al año.",
     answerYear: "{amount} al año son {month} al mes, o {answer} por hora.",
+    answerMonth: "{amount} al mes son {answer} la hora, o {year} al año.",
     basis: "En bruto, con 40 horas por semana durante 52 semanas: 2.080 horas al año.",
     periodsTitle: "Cada periodo de pago",
     hoursTitle: "Con otras horas por semana",
@@ -114,6 +120,7 @@ export default {
       partTime: {
         questionHour: "¿Cuánto son {amount} la hora a tiempo parcial?",
         questionYear: "¿Cuánto por hora son {amount} al año a tiempo parcial?",
+        questionMonth: "¿Cuánto es la hora con {amount} al mes a tiempo parcial?",
         answer:
           "Con {hours} horas por semana durante 52 semanas, son {answer}. La tabla de arriba muestra otras horas.",
       },

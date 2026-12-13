@@ -1,9 +1,7 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
 import { getDb } from "@/db/client";
-import { setRootLang } from "@/i18n/testing";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import type { RawJob } from "@/lib/job-feed/parsers";
@@ -11,10 +9,10 @@ import { reportMonth } from "@/lib/seo-pages/hiring-report";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
-import StartupJobsPage from "../startup-jobs/page";
+import { TEST_ASSETS } from "@/lean/assets";
+import * as hubRoute from "../startup-jobs/route";
 import { GET as reportCsv } from "./data.csv/route";
-import HiringReportLayout from "./layout";
-import HiringReportPage, { generateMetadata } from "./page";
+import * as reportRoute from "./route";
 
 // unstable_cache needs Next's server; here every call reads the database.
 vi.mock("@/lib/job-feed/public-cache", () => ({
@@ -74,31 +72,50 @@ async function seed() {
 }
 
 const jsonLd = (html: string) =>
-  [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+  [...html.matchAll(/<script type=application\/ld\+json>(.*?)<\/script>/g)].map(
     (match) => JSON.parse(match[1]!) as Record<string, unknown>,
   );
 const langParams = (lang: string) => ({ params: Promise.resolve({ lang }) });
+// A lean page from its route handler, with the built asset names next.config.ts inlines at build time.
+async function routePage(
+  GET: (request: Request, context: { params: Promise<{ lang: string }> }) => Promise<Response>,
+  lang = "en",
+) {
+  const before = process.env.LEAN_ASSETS;
+  process.env.LEAN_ASSETS = JSON.stringify(TEST_ASSETS);
+  try {
+    const response = await GET(new Request("http://localhost/"), langParams(lang));
+    return { status: response.status, html: await response.text() };
+  } finally {
+    if (before === undefined) delete process.env.LEAN_ASSETS;
+    else process.env.LEAN_ASSETS = before;
+  }
+}
+const reportPage = async (lang = "en") => (await routePage(reportRoute.GET, lang)).html;
+const hubPage = async (lang = "en") => (await routePage(hubRoute.GET, lang)).html;
+const title = (html: string) => /<title>(.*?)<\/title>/.exec(html)?.[1] ?? "";
+const description = (html: string) =>
+  /<meta name=description content="([^"]*)"/.exec(html)?.[1] ?? "";
 
 describe("the startup hiring report", () => {
   beforeEach(resetDb);
-  afterEach(() => setRootLang("en"));
 
   it("shows the day's startup numbers with their method, a citation and Dataset data", async () => {
     await seed();
     const month = reportMonth(Date.now());
-    const html = renderToStaticMarkup(await HiringReportPage());
+    const html = await reportPage();
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(month);
     expect(html).toContain("Engineering is the largest role family at startups, with 5 open jobs");
     expect(html).toContain("16.7% of startup jobs are remote, against 0% at the other companies");
-    expect(html).toContain('href="/companies/rocket-labs"');
-    expect(html).toContain('href="/startup-jobs/engineering"');
-    expect(html).toContain('href="/startup-jobs/san-francisco"');
+    expect(html).toContain("href=/companies/rocket-labs>");
+    expect(html).toContain("href=/startup-jobs/engineering>");
+    expect(html).toContain("href=/startup-jobs/san-francisco>");
     expect(html).toContain("YC W24");
-    expect(html).toContain('id="method"');
+    expect(html).toContain("id=method");
     expect(html).toContain("The 90-day rule");
     expect(html).toContain(`“Startup hiring report, ${month}”`);
-    expect(html).toContain('href="/startup-hiring-report/data.csv"');
+    expect(html).toContain("href=/startup-hiring-report/data.csv");
     expect(html).not.toContain("Data Analyst");
     const nodes = jsonLd(html);
     expect(nodes.map((node) => node["@type"])).toEqual(
@@ -116,15 +133,14 @@ describe("the startup hiring report", () => {
       ],
     });
     expect(String(dataset?.description).length).toBeGreaterThanOrEqual(50);
-    const metadata = await generateMetadata();
-    expect(metadata.title).toEqual(expect.stringContaining(`Startup hiring report: ${month}`));
-    expect(metadata.alternates?.canonical).toBe("/startup-hiring-report");
-    expect(metadata.description).toMatch(/^6 open jobs at 1 startup on /);
+    expect(title(html)).toEqual(expect.stringContaining(`Startup hiring report: ${month}`));
+    expect(html).toContain(`<link rel=canonical href=${absoluteUrl("/startup-hiring-report")}>`);
+    expect(description(html)).toMatch(/^6 open jobs at 1 startup on /);
   });
 
   it("says so, with no numbers, when there are no startup jobs", async () => {
-    const html = renderToStaticMarkup(await HiringReportPage());
-    expect(html).toContain("can&#x27;t be read right now");
+    const html = await reportPage();
+    expect(html).toContain("can't be read right now");
     expect(jsonLd(html).map((node) => node["@type"])).not.toContain("Dataset");
   });
 
@@ -144,12 +160,17 @@ describe("the startup hiring report", () => {
 
   it("is English only: other languages 404 and their startup jobs page doesn't link it", async () => {
     await seed();
-    expect(renderToStaticMarkup(await StartupJobsPage())).toContain(
-      'href="/startup-hiring-report"',
-    );
-    setRootLang("es");
-    await expect(HiringReportLayout({ children: null })).rejects.toThrow();
-    expect(renderToStaticMarkup(await StartupJobsPage())).not.toContain("startup-hiring-report");
+    expect(await hubPage()).toContain("href=/startup-hiring-report>");
+    for (const lang of ["es", "pt-br", "fr", "de"]) {
+      expect((await routePage(reportRoute.GET, lang)).status).toBe(404);
+      expect(await hubPage(lang)).not.toContain("startup-hiring-report");
+    }
+  });
+
+  it("is kept a day and rendered at build time, in English only", async () => {
+    expect(reportRoute.dynamic).toBe("force-static");
+    expect(reportRoute.revalidate).toBe(86400);
+    expect(await reportRoute.generateStaticParams()).toEqual([{ lang: "en" }]);
   });
 
   it("is in the startup jobs sitemap, in English only", async () => {
@@ -167,12 +188,11 @@ describe("the job pages kept a day", () => {
     await seed();
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      await expect(HiringReportPage()).rejects.toThrow("the read failed");
-      await expect(generateMetadata()).rejects.toThrow("the read failed");
+      await expect(reportPage()).rejects.toThrow("the read failed");
       await expect(reportCsv(new Request("http://localhost/"), langParams("en"))).rejects.toThrow(
         "the read failed",
       );
-      await expect(StartupJobsPage()).rejects.toThrow("the read failed");
+      await expect(hubPage()).rejects.toThrow("the read failed");
       await expect(startupSitemap()).rejects.toThrow("the read failed");
       await expect(companiesSitemap()).rejects.toThrow("the read failed");
     } finally {
@@ -185,17 +205,17 @@ describe("the job pages kept a day", () => {
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      const report = renderToStaticMarkup(await HiringReportPage());
-      expect(report).toContain("can&#x27;t be read right now");
+      const report = await reportPage();
+      expect(report).toContain("can't be read right now");
       expect(report).not.toContain("data.csv");
       expect(jsonLd(report).map((node) => node["@type"])).not.toContain("Dataset");
-      expect((await generateMetadata()).description).toMatch(/^Open startup jobs by role, city/);
+      expect(description(report)).toMatch(/^Open startup jobs by role, city/);
       // A 404 is the one failed status the build keeps; any other would leave the file uncached all deploy.
       const csv = await reportCsv(new Request("http://localhost/"), langParams("en"));
       expect(csv.status).toBe(404);
-      const hub = renderToStaticMarkup(await StartupJobsPage());
+      const hub = await hubPage();
       expect(hub).toContain(
-        "Open jobs at startups, read every day from each startup&#x27;s own job board.",
+        "Open jobs at startups, read every day from each startup's own job board.",
       );
       expect(hub).not.toContain("Senior Software Engineer");
       const startup = await (await startupSitemap()).text();

@@ -9,7 +9,20 @@ export type LeanAssets = {
   font: string;
   // Otto's poses as static drawings, by pose name.
   otto: Record<string, string>;
+  // The pricing page's own files (src/lean/pricing-build.ts): its script in each language, Otto pointing (with his
+  // blink) and his head for the note under the plans.
+  pricing?: PricingAssets;
+  // The guide pages' own scripts (src/lean/client): a resume example's button, a blog article's contents and copy
+  // button, an ATS guide's job link check.
+  guides?: GuideAssets;
+  // The job list pages' own scripts (src/lean/lists-build.ts): the hiring report's copy button and the hiring
+  // signals waitlist.
+  lists?: ListAssets;
 };
+
+export type PricingAssets = { js: Record<string, string>; otto: string; mark: string };
+export type GuideAssets = { example: string; blog: string; jobLink: string };
+export type ListAssets = { copy: string; waitlist: string };
 
 // Stand-ins for tests, which render templates without building the assets: names as long as the real ones, so
 // byte budgets measure what ships.
@@ -18,7 +31,24 @@ export const TEST_ASSETS: LeanAssets = {
   js: "/_l/a/a.00000000.js",
   calc: "/_l/a/calc.00000000.js",
   font: "/_l/a/i.00000000.woff2",
-  otto: { read: "/_l/a/o-read.00000000.svg", worried: "/_l/a/o-worried.00000000.svg" },
+  otto: {
+    read: "/_l/a/o-read.00000000.svg",
+    worried: "/_l/a/o-worried.00000000.svg",
+    point: "/_l/a/o-point.00000000.svg",
+  },
+  pricing: {
+    js: Object.fromEntries(
+      ["en", "es", "pt-BR", "fr", "de"].map((locale) => [locale, `/_l/a/pr-${locale}.00000000.js`]),
+    ),
+    otto: "/_l/a/o-point-b.00000000.svg",
+    mark: "/_l/a/o-mark.00000000.svg",
+  },
+  guides: {
+    example: "/_l/a/example.00000000.js",
+    blog: "/_l/a/blog.00000000.js",
+    jobLink: "/_l/a/job-link.00000000.js",
+  },
+  lists: { copy: "/_l/a/copy.00000000.js", waitlist: "/_l/a/waitlist.00000000.js" },
 };
 
 // Where scripts/lean-build.ts lists the built names (under public/), for pages printed at request time: next.config.ts

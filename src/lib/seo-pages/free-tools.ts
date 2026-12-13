@@ -13,6 +13,7 @@ import {
   RESUME_TEMPLATES_PAGE,
   SALARY_CALCULATOR_PAGE,
   SCAM_CHECK_PAGE,
+  TWO_WEEKS_NOTICE_PAGE,
   type SeoPage,
   isServed,
 } from "./pages";
@@ -38,6 +39,7 @@ export const HUB_TOOLS: readonly HubTool[] = [
   { id: "resumeExamples", page: RESUME_EXAMPLES_PAGE, audience: "seekers", pro: false },
   { id: "salaryCalculator", page: SALARY_CALCULATOR_PAGE, audience: "seekers", pro: false },
   { id: "resignationLetter", page: RESIGNATION_LETTER_PAGE, audience: "seekers", pro: false },
+  { id: "twoWeeksNotice", page: TWO_WEEKS_NOTICE_PAGE, audience: "seekers", pro: false },
   { id: "noticePeriod", page: NOTICE_PERIOD_PAGE, audience: "seekers", pro: false },
   { id: "interviewEmail", page: INTERVIEW_EMAIL_PAGE, audience: "seekers", pro: false },
   { id: "scamCheck", page: SCAM_CHECK_PAGE, audience: "seekers", pro: false },

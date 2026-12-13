@@ -214,10 +214,7 @@ describe("proxy", () => {
       "/auth/callback",
       "/s/abc123def456",
       "/apiary",
-      "/pricing",
       "/privacy",
-      "/en/pricing",
-      "/es/pricing",
       "/guides/jobs-board.mp4",
     ]) {
       expect(runsOn(url), url).toBe(true);
@@ -240,6 +237,13 @@ describe("proxy", () => {
       "/robots.txt",
       "/sitemap.xml",
       "/favicon.ico",
+      // Lean pages: next.config rewrites and redirects do the proxy's work on the CDN.
+      "/pricing",
+      "/en/pricing",
+      "/es/pricing",
+      "/companies/stripe",
+      "/blog",
+      "/pt-br/blog",
     ]) {
       expect(runsOn(url), url).toBe(false);
     }
@@ -469,13 +473,27 @@ describe("proxy", () => {
     it("still runs on look-alike pages and unknown or uppercase prefixes other than /EN, which it sends to the English 404", () => {
       for (const url of [
         "/companies-hiring",
-        "/startup-hiring-report",
-        "/es/startup-hiring-report",
+        "/startup-hiring-reports",
+        "/hiring-signals-x",
         "/xx/companies",
         "/ES/companies",
         "/es/dashboard",
       ]) {
         expect(runsOn(url), url).toBe(true);
+      }
+    });
+
+    // Wave 7: the hiring report (and its CSV) and hiring signals are lean route handlers that next.config's
+    // rewrites and redirects reach, in every language (a language without the page gets its 404 there).
+    it("never runs on the hiring report, its CSV or hiring signals", () => {
+      for (const prefix of prefixes) {
+        for (const page of [
+          "/startup-hiring-report",
+          "/startup-hiring-report/data.csv",
+          "/hiring-signals",
+        ]) {
+          expect(runsOn(`${prefix}${page}`), `${prefix}${page}`).toBe(false);
+        }
       }
     });
 

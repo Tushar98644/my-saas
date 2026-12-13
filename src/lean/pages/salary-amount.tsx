@@ -4,27 +4,31 @@
 import { pageMetadata } from "@/components/site/page-metadata";
 import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
-import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
 import { localizedPath, localizer } from "@/i18n/pages";
 import { publishedLocales, publishedPages } from "@/i18n/publish";
 import {
+  amountFigures,
   amountLabel,
   amountMeta,
   HOURLY_ANSWER,
   LOCALE_CURRENCY,
   money,
   PAY_CURRENCIES,
+  payNumber,
   scheduleFor,
 } from "@/lib/pay/amount-copy";
 import { nearbyAmounts, payAmountPath, WEEKLY_HOURS, type PayAmount } from "@/lib/pay/amounts";
+import { cltHour, cltMonth, CLT_WEEKS, type CltWeek } from "@/lib/pay/clt";
 import { DEFAULT_SCHEDULE, PAY_PERIODS, payIn } from "@/lib/pay/convert";
+import { CLT_WORDS, PAGAS_WORDS } from "@/lib/pay/local-words";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { ROUTES } from "@/components/site/routes";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
+import { CltSelect } from "./salary-parts";
 
 // The App Router route this page replaced, as routeTemplate() named it for analytics.
 export function salaryAmountRoute(locale: Locale): string {
@@ -34,26 +38,74 @@ export function salaryAmountRoute(locale: Locale): string {
 
 const SCHEDULE_KEYS = ["hoursPerWeek", "daysPerWeek", "weeksPerYear"] as const;
 
+// Brazil's table of the CLT's hourly pay on each legal week (src/lib/pay/clt.ts), today's rule marked: an hour's
+// pay by the month, a month's or a year's by the hour, with overtime at the constitution's 50% minimum.
+function CltTable({ item, month, today }: { item: PayAmount; month: number; today: CltWeek }) {
+  const hourPage = item.period === "hour";
+  const words = CLT_WORDS;
+  return (
+    <section class="f g1">
+      <div>
+        <h2>{words.title}</h2>
+        <p>{hourPage ? words.introHour : words.intro}</p>
+        <p>
+          <a href="jornada-42-horas">{words.guide}</a>
+        </p>
+      </div>
+      <table>
+        <tr>
+          <th>{words.week}</th>
+          <th>{words.divisor}</th>
+          <th>{hourPage ? words.month : words.hour}</th>
+          {hourPage ? null : <th>{words.overtime}</th>}
+        </tr>
+        {CLT_WEEKS.map((week) => {
+          const hour = hourPage ? item.amount : cltHour(month, week.divisor);
+          return (
+            <tr>
+              <td>
+                {words.weeks[week.hours]}
+                {week === today ? <small>{words.now}</small> : null}
+              </td>
+              <td>{String(week.divisor)}</td>
+              <td>
+                {hourPage
+                  ? money(cltMonth(item.amount, week.divisor), "pt-BR", false)
+                  : money(hour, "pt-BR", true)}
+              </td>
+              {hourPage ? null : <td>{money(hour * 1.5, "pt-BR", true)}</td>}
+            </tr>
+          );
+        })}
+      </table>
+    </section>
+  );
+}
+
 export async function renderSalaryAmount(
   locale: Locale,
   item: PayAmount,
   assets: LeanAssets,
+  // The day the page is built for: Brazil's legal week, and so its answer, changes on set days.
+  on: Date = new Date(),
 ): Promise<string> {
   const path = payAmountPath(item.slug);
-  const [t, words, locales, published] = await Promise.all([
+  const [t, words, published, publishedIn] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
     shellWords(locale),
-    publishedLocales(path),
     publishedPages(locale),
+    publishedLocales(path),
   ]);
+  // A month's page is in its own language alone (src/lib/pay/amounts.ts payAmountsFor).
+  const locales = item.period === "month" ? [locale] : publishedIn;
   const href = localizer(locale, published);
-  const format = formatFor(locale);
   const amount = t.amount;
-  const meta = amountMeta(amount, item, locale);
+  const meta = amountMeta(amount, item, locale, on);
   const metadata = await withRootMetadata(
     locale,
     pageMetadata({
       title: meta.title,
+      absoluteTitle: meta.absoluteTitle,
       description: meta.description,
       path,
       locale,
@@ -61,7 +113,8 @@ export async function renderSalaryAmount(
     }),
   );
   const schedule = scheduleFor(locale);
-  const pay = payIn(item.amount, item.period, schedule);
+  const figures = amountFigures(item, locale, on);
+  const pay = figures.pay;
   const hourPage = item.period === "hour";
   const payAt = (hours: number) =>
     payIn(item.amount, item.period, { ...schedule, hoursPerWeek: hours });
@@ -71,22 +124,30 @@ export async function renderSalaryAmount(
   const byMonth = hourPage && HOURLY_ANSWER[locale] === "month";
   const partTime = 30;
   const values = { amount: money(item.amount, locale) };
+  const partTimeQuestion = {
+    hour: amount.faq.partTime.questionHour,
+    month: amount.faq.partTime.questionMonth,
+    year: amount.faq.partTime.questionYear,
+  }[item.period];
   const faq = [
     { question: amount.faq.tax.question, answer: amount.faq.tax.answer },
     {
-      question: fmt(
-        hourPage ? amount.faq.partTime.questionHour : amount.faq.partTime.questionYear,
-        values,
-      ),
+      question: fmt(partTimeQuestion, values),
       answer: fmt(amount.faq.partTime.answer, {
-        hours: format.number(partTime),
+        hours: payNumber(partTime, locale),
         answer: atHours(partTime),
       }),
     },
-    {
-      question: amount.faq.month.question,
-      answer: fmt(amount.faq.month.answer, { answer: money(pay.month, locale, false) }),
-    },
+    // A month's page is its own month.
+    ...(item.period === "month"
+      ? []
+      : [
+          {
+            question: amount.faq.month.question,
+            answer: fmt(amount.faq.month.answer, { answer: money(figures.month, locale, false) }),
+          },
+        ]),
+    ...(figures.clt ? [CLT_WORDS.faq] : []),
   ];
   const tool = t.tool;
   const inputs = {
@@ -105,11 +166,12 @@ export async function renderSalaryAmount(
     <Fragment>
       <header class="h">
         <p>{t.eyebrow}</p>
-        <h1>{meta.title}</h1>
+        <h1>{meta.question}</h1>
         <p>{meta.answer}</p>
         <p>{amount.basis}</p>
       </header>
       <div class="w">
+        {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
         <section class="f g1">
           <div>
             <h2>{amount.periodsTitle}</h2>
@@ -118,6 +180,12 @@ export async function renderSalaryAmount(
                 <Fragment>
                   <dt>{tool.result.rows[period]}</dt>
                   <dd>{money(pay[period], locale, period === "hour")}</dd>
+                  {period === "month" && locale === "es" ? (
+                    <Fragment>
+                      <dt data-p>{PAGAS_WORDS.row}</dt>
+                      <dd>{money(pay.year / 14, locale, false)}</dd>
+                    </Fragment>
+                  ) : null}
                 </Fragment>
               ))}
             </dl>
@@ -133,7 +201,7 @@ export async function renderSalaryAmount(
               </tr>
               {WEEKLY_HOURS.map((hours) => (
                 <tr>
-                  <td>{format.number(hours)}</td>
+                  <td>{payNumber(hours, locale)}</td>
                   <td>{byMonth ? money(payAt(hours).month, locale, false) : atHours(hours)}</td>
                 </tr>
               ))}
@@ -143,7 +211,13 @@ export async function renderSalaryAmount(
         <hr />
         <div class="k">
           <div>
-            <form data-e={tool.empty} data-i={tool.invalid} data-n={tool.result.note}>
+            <form
+              data-e={tool.empty}
+              data-i={tool.invalid}
+              data-n={tool.result.note}
+              data-c={figures.clt ? CLT_WORDS.calc.rows : undefined}
+              data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
+            >
               <h2>{amount.calcTitle}</h2>
               <div class="g3">
                 <label>
@@ -151,7 +225,7 @@ export async function renderSalaryAmount(
                   <input
                     name="a"
                     placeholder={tool.amountPlaceholder}
-                    value={format.number(item.amount)}
+                    value={payNumber(item.amount, locale)}
                   />
                 </label>
                 <label>
@@ -171,6 +245,7 @@ export async function renderSalaryAmount(
                   </select>
                 </label>
               </div>
+              {figures.clt ? <CltSelect today={figures.clt} /> : null}
               <div class="g3">
                 {SCHEDULE_KEYS.map((key) => {
                   const field = (
@@ -215,7 +290,7 @@ export async function renderSalaryAmount(
         <section class="f n">
           <h2>{amount.nearbyTitle}</h2>
           <ul>
-            {nearbyAmounts(item).map((other) => (
+            {nearbyAmounts(item, 3, locale).map((other) => (
               <li>
                 <a href={other.slug}>{amountLabel(amount, other, locale)}</a>
               </li>

@@ -3,6 +3,7 @@ import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
+import blogEn from "@/i18n/messages/en/blog";
 import freeToolsEn from "@/i18n/messages/en/free-tools";
 import aiResumeCheckEn from "@/i18n/messages/en/ai-resume-check";
 import interviewEmailEn from "@/i18n/messages/en/interview-email";
@@ -11,13 +12,14 @@ import resignationLetterEn from "@/i18n/messages/en/resignation-letter";
 import salaryCalculatorEn from "@/i18n/messages/en/salary-calculator";
 import scamCheckEn from "@/i18n/messages/en/scam-check";
 import { amountMeta } from "@/lib/pay/amount-copy";
-import { PAY_AMOUNTS, type PayAmount, payAmountPath } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS, type PayAmount, payAmountPath } from "@/lib/pay/amounts";
 import { FREE_TEMPLATES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { pageKey } from "@/i18n/pages";
 import { planPrice, trialPrice } from "@/lib/billing/prices";
 import { TEMPLATE_INFO } from "@/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/lib/resume/schema";
 import { SEO_LIMITS } from "@/lib/seo/limits";
+import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import {
   ATS_GUIDES,
   type AtsGuide,
@@ -310,13 +312,26 @@ export function examplePage(example: RoleExample): SeoPage {
 }
 
 export function payAmountPage(item: PayAmount): SeoPage {
-  const { title, description } = amountMeta(salaryCalculatorEn.amount, item, "en");
+  const { title, absoluteTitle, description } = amountMeta(salaryCalculatorEn.amount, item, "en");
   return {
     path: payAmountPath(item.slug),
     title,
+    ...(absoluteTitle ? { absoluteTitle } : {}),
     description,
     lastModified: FREE_TOOLS_UPDATED,
   };
+}
+
+// The salary pages in one language alone, for the sitemap: the monthly amounts of the languages paid by the
+// month, and Brazil's 42-hour week guide (src/lean/pages/salary-week.tsx). They have no English page.
+export function ownLanguagePayPages(): { locale: Locale; path: string; lastModified: string }[] {
+  if (!isServed(SALARY_CALCULATOR_PAGE)) return [];
+  const months = ENABLED_LOCALES.flatMap((locale) =>
+    monthlyAmountsFor(locale).map((item) => ({ locale, path: payAmountPath(item.slug) })),
+  );
+  return [...months, { locale: "pt-BR" as const, path: payAmountPath("jornada-42-horas") }].map(
+    (page) => ({ ...page, lastModified: FREE_TOOLS_UPDATED }),
+  );
 }
 
 export function atsGuidePage(guide: AtsGuide): SeoPage {
@@ -343,12 +358,26 @@ export function comparePage(competitor: Competitor): SeoPage {
   };
 }
 
+// The blog's index in English; blogIndexPage() words it in another language from the same message.
 export const BLOG_INDEX_PAGE: SeoPage = {
   path: SEO_PATHS.blog,
-  title: "Job search guides, templates and checklists",
-  description: `Practical guides to resumes, applications and interviews from the ${BRAND.name} team. Each starts with a template, checklist or tool to use today.`,
+  title: blogEn.meta.title,
+  description: blogEn.meta.description.replace("{brand}", BRAND.name),
   lastModified: latestBlogUpdate(),
 };
+
+// The index in a language, from its blog words and its own articles.
+export function blogIndexPage(
+  meta: { title: string; description: string },
+  articles: readonly BlogArticle[],
+): SeoPage {
+  return {
+    path: SEO_PATHS.blog,
+    ...fitTitle(meta.title),
+    description: meta.description.replace("{brand}", BRAND.name),
+    lastModified: latestBlogUpdate(articles),
+  };
+}
 
 export function blogArticlePage(article: BlogArticle): SeoPage {
   return {

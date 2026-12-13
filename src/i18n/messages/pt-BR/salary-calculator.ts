@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The salary to hourly calculator page in Brazilian Portuguese.
 export default {
   meta: {
-    title: "Calculadora de salário por hora, grátis",
+    title: "Calculadora de valor da hora (divisor da CLT)",
     description:
-      "Converta um salário anual em valor por hora, dia, semana ou mês, ou um valor por hora em salário. Com as suas horas e semanas. Grátis, sem cadastro.",
+      "Calcule o valor da hora pelo salário com o divisor da CLT: 220 (44 horas), 210 (42 horas, a partir de 16/12/2026) ou 200 (40 horas). Grátis, sem cadastro.",
   },
   toolName: "Calculadora de salário do {brand}",
   eyebrow: "Grátis, sem cadastro",
@@ -51,7 +51,7 @@ export default {
     formula: {
       question: "Como converto um salário em valor por hora?",
       answer:
-        "Divida o salário anual pelas horas que você trabalha no ano. Com 40 horas por semana durante 52 semanas são 2.080 horas, então R$ 52.000 por ano dão R$ 25 por hora.",
+        "Pela CLT, divida o salário mensal pelo divisor da jornada: 220 com 44 horas por semana, 210 com 42 horas (a partir de 16/12/2026) e 200 com 40 horas. R$ 3.000 por mês dão R$ 13,64 por hora com divisor 220 e R$ 14,29 com divisor 210. Se o salário for anual, divida antes por 12.",
     },
     quick: {
       question: "Existe um jeito rápido de fazer a conta de cabeça?",
@@ -83,19 +83,26 @@ export default {
     title: "Valores comuns",
     hourly: "De valor por hora para salário anual",
     yearly: "De salário anual para valor por hora",
+    monthly: "De salário mensal para valor da hora",
   },
   amount: {
     titleHour: "{amount} por hora dá quanto por mês?",
-    titleYear: "{amount} por ano dá quanto por mês e por hora?",
+    titleYear: "{amount} por ano dá quanto por mês?",
+    titleMonth: "{amount} por mês dá quanto por hora?",
     descriptionHour:
       "{amount} por hora dão {month} por mês e {answer} por ano com 40 horas por semana. Veja quanto é por dia e por semana, e em meio período, valores brutos.",
     descriptionYear:
       "{amount} por ano dão {month} por mês e {answer} por hora com 40 horas por semana. Veja quanto é por dia e por semana, e em meio período, valores brutos.",
+    descriptionMonth:
+      "{amount} por mês dão {answer} por hora, ou {year} por ano, com 40 horas por semana. Veja quanto é por dia e por semana, e em meio período, valores brutos.",
     labelHour: "{amount} por hora",
     labelYear: "{amount} por ano",
+    labelMonth: "{amount} por mês",
     answerHour: "{amount} por hora dão {month} por mês, ou {answer} por ano.",
     answerYear: "{amount} por ano dão {month} por mês, ou {answer} por hora.",
-    basis: "Valores brutos, com 40 horas por semana durante 52 semanas: 2.080 horas por ano.",
+    answerMonth: "{amount} por mês dão {answer} por hora, ou {year} por ano.",
+    basis:
+      "Valores brutos. O valor da hora pela CLT usa o divisor da jornada; a lista de períodos e a tabela de horas contam 40 horas por semana durante 52 semanas (2.080 horas por ano), sem o descanso semanal remunerado.",
     periodsTitle: "Cada período de pagamento",
     hoursTitle: "Com outras horas por semana",
     hoursHead: "Horas por semana",
@@ -114,13 +121,14 @@ export default {
       partTime: {
         questionHour: "Quanto dão {amount} por hora em meio período?",
         questionYear: "Quanto por hora dão {amount} por ano em meio período?",
+        questionMonth: "Quanto por hora dá um salário de {amount} por mês em meio período?",
         answer:
           "Com {hours} horas por semana durante 52 semanas, dá {answer}. A tabela acima mostra outras horas.",
       },
       month: {
         question: "Quanto dá por mês?",
         answer:
-          "{answer} por mês, valor bruto. Um ano tem 12 meses e 52 semanas, então um mês tem cerca de 4,33 semanas de pagamento.",
+          "{answer} por mês, valor bruto. Um salário anual é dividido por 12; um valor por hora é multiplicado pelo divisor da jornada da CLT (220, 210 ou 200), que já inclui o descanso semanal remunerado.",
       },
     },
   },

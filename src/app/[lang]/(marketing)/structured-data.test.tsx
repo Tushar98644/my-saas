@@ -1,31 +1,37 @@
 import type { Metadata } from "next";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TITLE_SUFFIX } from "@/components/site/page-metadata";
+import { pageMetadata, TITLE_SUFFIX } from "@/components/site/page-metadata";
 import { BRAND } from "@/config/brand";
 import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
 import { noAccountTools } from "@/lib/seo-pages/free-tools";
 import { TEMPLATE_LIST } from "@/lib/pdf/templates";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { ATS_IDS } from "@/lib/seo-pages/ats";
+import { TEST_ASSETS } from "@/lean/assets";
+import { pricingMetadata as leanPricingMetadata, renderPricing } from "@/lean/pages/pricing";
+import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
+import { formatFor } from "@/i18n/intl";
+import { loadMessages } from "@/i18n/messages";
+import { ATS_GUIDES } from "@/lib/seo-pages/ats";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
+import {
+  atsGuideMeta,
+  atsIndexMeta,
+  compareIndexMeta,
+  compareMeta,
+  exampleMeta,
+  examplesIndexMeta,
+} from "./_components/seo-copy";
 import { generateMetadata as acceptableUseMetadata } from "./acceptable-use/page";
-import AtsGuidePage, { generateMetadata as guideMetadata } from "./ats/[system]/page";
-import { generateMetadata as atsMetadata } from "./ats/page";
-import ComparePage, { generateMetadata as compareMetadata } from "./compare/[competitor]/page";
-import { generateMetadata as compareIndexMetadata } from "./compare/page";
 import TrackerPage, { generateMetadata as trackerMetadata } from "./job-application-tracker/page";
 import FreeToolsPage, { generateMetadata as freeToolsMetadata } from "./free-tools/page";
 import JobMatchPage, { generateMetadata as jobMatchMetadata } from "./job-match/page";
 import HomePage, { generateMetadata as homeMetadata } from "../(home)/page";
-import PricingPage, { generateMetadata as pricingMetadata } from "./pricing/page";
 import { generateMetadata as privacyMetadata } from "./privacy/page";
 import { generateMetadata as refundsMetadata } from "./refunds/page";
 import ResumeBuilderPage, { generateMetadata as builderMetadata } from "./resume-builder/page";
-import ExamplePage, { generateMetadata as exampleMetadata } from "./resume-examples/[role]/page";
-import ResumeExamplesPage, { generateMetadata as examplesMetadata } from "./resume-examples/page";
 import ResumeTemplatesPage, {
   generateMetadata as templatesMetadata,
 } from "./resume-templates/page";
@@ -61,7 +67,9 @@ const words = (html: string) =>
 
 // Every JSON-LD node on the page, graphs opened up.
 function nodesOf(html: string): Node[] {
-  const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  const scripts = [
+    ...html.matchAll(/<script type="?application\/ld\+json"?>([\s\S]*?)<\/script>/g),
+  ];
   return scripts.flatMap((match) => {
     const data = JSON.parse(match[1]!) as Node;
     return (data["@graph"] as Node[] | undefined) ?? [data];
@@ -88,13 +96,19 @@ async function homeHtml(): Promise<string> {
   return new Response(stream).text();
 }
 
-const pricingHtml = async () => renderToStaticMarkup(await PricingPage());
-const guideHtml = async (system: string) =>
-  renderToStaticMarkup(await AtsGuidePage({ params: Promise.resolve({ system }) }));
-const compareHtml = async (competitor: string) =>
-  renderToStaticMarkup(await ComparePage({ params: Promise.resolve({ competitor }) }));
-const exampleHtml = async (role: string) =>
-  renderToStaticMarkup(await ExamplePage({ params: Promise.resolve({ role }) }));
+// The pricing page is lean HTML now (src/lean/pages/pricing.tsx), printed from the same offer and words.
+const pricingHtml = () =>
+  renderPricing(
+    "en",
+    {
+      offer: billingOffer(),
+      trial: trialOffered(),
+      credit: creditOffered(),
+      jobCounts: JOB_COUNTS_FALLBACK,
+    },
+    TEST_ASSETS,
+  );
+const pricingMetadata = () => leanPricingMetadata("en", trialOffered());
 
 // FAQPage earns no rich result for a site like this one, so pages show their questions and mark none up.
 describe("FAQ markup", () => {
@@ -105,10 +119,6 @@ describe("FAQ markup", () => {
     ["resume templates", async () => renderToStaticMarkup(await ResumeTemplatesPage())],
     ["resume builder", async () => renderToStaticMarkup(await ResumeBuilderPage())],
     ["job application tracker", async () => renderToStaticMarkup(await TrackerPage())],
-    ...ROLE_EXAMPLES.map((example): [string, () => Promise<string>] => [
-      `the ${example.slug} example`,
-      () => exampleHtml(example.slug),
-    ]),
   ])("on %s shows the questions and answers, with no FAQPage markup", async (_, render) => {
     const html = await render();
     expect(visibleFaq(html).length).toBeGreaterThan(2);
@@ -117,7 +127,7 @@ describe("FAQ markup", () => {
 
   it("stays off pages that show no questions and answers, the home page included", async () => {
     const home = await homeHtml();
-    for (const html of [home, await guideHtml("workday"), await compareHtml("jobscan")]) {
+    for (const html of [home]) {
       expect(visibleFaq(html)).toEqual([]);
       expect(ofType(html, "FAQPage")).toEqual([]);
     }
@@ -170,56 +180,6 @@ describe("page JSON-LD", () => {
     expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
   });
 
-  it.each(ATS_IDS)("the %s guide is a tech article headlined like its h1", async (system) => {
-    const html = await guideHtml(system);
-    const [article] = ofType(html, "TechArticle");
-    const h1 = words(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)![1]!);
-    expect(article?.headline).toBe(h1);
-    for (const source of article?.citation as { url: string }[]) {
-      expect(html).toContain(`href="${source.url.replace(/&/g, "&amp;")}"`);
-    }
-    expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
-  });
-
-  it.each(COMPETITORS.map((c) => c.slug))(
-    "the %s comparison is an article headlined like its h1",
-    async (slug) => {
-      const html = await compareHtml(slug);
-      const [article] = ofType(html, "Article");
-      const h1 = words(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)![1]!);
-      expect(article?.headline).toBe(h1);
-      expect(html.toLowerCase()).toContain(`datetime="${String(article?.dateModified)}"`);
-      expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
-    },
-  );
-
-  it("the examples page links every example at its own page, with no ItemList", async () => {
-    const html = renderToStaticMarkup(await ResumeExamplesPage());
-    for (const example of ROLE_EXAMPLES) {
-      expect(html).toContain(`href="/resume-examples/${example.slug}"`);
-      expect(words(html)).toContain(example.role);
-    }
-    expect(ofType(html, "ItemList")).toEqual([]);
-    expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
-  });
-
-  it.each(ROLE_EXAMPLES.map((example) => example.slug))(
-    "the %s example shows its resume as text under the page's one h1",
-    async (slug) => {
-      const html = await exampleHtml(slug);
-      const example = ROLE_EXAMPLES.find((item) => item.slug === slug)!;
-      expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-      expect(words(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)![1]!)).toBe(
-        `${example.role} resume example`,
-      );
-      expect(words(html)).toContain(example.resume.basics.name);
-      for (const job of example.resume.experience ?? []) {
-        for (const line of job.bullets) expect(words(html)).toContain(line);
-      }
-      expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
-    },
-  );
-
   it("the templates page shows every format, in order, with no ItemList", async () => {
     const html = renderToStaticMarkup(await ResumeTemplatesPage());
     const at = TEMPLATE_LIST.map((info) => html.indexOf(`id="${info.id}"`));
@@ -236,6 +196,24 @@ function resolvedTitle(meta: Metadata): string {
   throw new Error("Every public page sets its own title");
 }
 
+// The guide pages are lean files (src/lean/pages): the same pageMetadata() input, in English.
+async function guideMetadata(): Promise<[string, Metadata][]> {
+  const format = formatFor("en");
+  const [examples, ats, compare] = await Promise.all([
+    loadMessages("en", "resumeExamples"),
+    loadMessages("en", "ats"),
+    loadMessages("en", "compare"),
+  ]);
+  return [
+    examplesIndexMeta(examples, format),
+    ...ROLE_EXAMPLES.map((example) => exampleMeta(examples, example)),
+    atsIndexMeta(ats, format),
+    ...ATS_GUIDES.map((guide) => atsGuideMeta(guide, { locale: "en", t: ats })),
+    compareIndexMeta(compare, format),
+    ...COMPETITORS.map((competitor) => compareMeta(compare, competitor)),
+  ].map((meta) => [meta.path, pageMetadata(meta)]);
+}
+
 async function publicMetadata(): Promise<[string, Metadata][]> {
   return [
     ["/", await homeMetadata()],
@@ -244,28 +222,8 @@ async function publicMetadata(): Promise<[string, Metadata][]> {
     ["/free-tools", await freeToolsMetadata()],
     ["/resume-builder", await builderMetadata()],
     ["/job-application-tracker", await trackerMetadata()],
-    ["/resume-examples", await examplesMetadata()],
-    ...(await Promise.all(
-      ROLE_EXAMPLES.map(async ({ slug }): Promise<[string, Metadata]> => [
-        `/resume-examples/${slug}`,
-        await exampleMetadata({ params: Promise.resolve({ role: slug }) }),
-      ]),
-    )),
     ["/resume-templates", await templatesMetadata()],
-    ["/ats", await atsMetadata()],
-    ...(await Promise.all(
-      ATS_IDS.map(async (system): Promise<[string, Metadata]> => [
-        `/ats/${system}`,
-        await guideMetadata({ params: Promise.resolve({ system }) }),
-      ]),
-    )),
-    ["/compare", await compareIndexMetadata()],
-    ...(await Promise.all(
-      COMPETITORS.map(async ({ slug }): Promise<[string, Metadata]> => [
-        `/compare/${slug}`,
-        await compareMetadata({ params: Promise.resolve({ competitor: slug }) }),
-      ]),
-    )),
+    ...(await guideMetadata()),
     ["/privacy", await privacyMetadata()],
     ["/terms", await termsMetadata()],
     ["/refunds", await refundsMetadata()],

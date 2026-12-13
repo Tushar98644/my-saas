@@ -83,18 +83,24 @@ export default {
     title: "Montants courants",
     hourly: "Taux horaire en salaire annuel",
     yearly: "Salaire annuel en taux horaire",
+    monthly: "Du salaire mensuel brut au taux horaire",
   },
   amount: {
     titleHour: "{amount} de l'heure, ça fait combien par mois ?",
-    titleYear: "{amount} par an, ça fait combien par mois et de l'heure ?",
+    titleYear: "{amount} brut par an, ça fait combien par mois ?",
+    titleMonth: "{amount} brut par mois, combien de l'heure ?",
     descriptionHour:
       "{amount} de l'heure font {month} par mois et {answer} par an à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel, en brut.",
     descriptionYear:
       "{amount} par an font {month} par mois et {answer} de l'heure à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel, en brut.",
+    descriptionMonth:
+      "{amount} brut par mois font {answer} de l'heure, ou {year} par an, à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel.",
     labelHour: "{amount} de l'heure",
     labelYear: "{amount} par an",
+    labelMonth: "{amount} brut par mois",
     answerHour: "{amount} de l'heure font {month} par mois, ou {answer} par an.",
     answerYear: "{amount} par an font {month} par mois, ou {answer} de l'heure.",
+    answerMonth: "{amount} brut par mois font {answer} de l'heure, ou {year} par an.",
     basis: "En brut, à 35 heures par semaine sur 52 semaines : 1 820 heures par an.",
     periodsTitle: "Chaque période de paie",
     hoursTitle: "À d'autres horaires",
@@ -114,6 +120,7 @@ export default {
       partTime: {
         questionHour: "Combien font {amount} de l'heure à temps partiel ?",
         questionYear: "Combien de l'heure font {amount} par an à temps partiel ?",
+        questionMonth: "Combien de l'heure font {amount} brut par mois à temps partiel ?",
         answer:
           "À {hours} heures par semaine sur 52 semaines, cela fait {answer}. Le tableau ci-dessus montre d'autres horaires.",
       },

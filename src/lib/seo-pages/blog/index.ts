@@ -18,8 +18,11 @@ import { resumeForAiScreening } from "./articles/resume-for-ai-screening";
 import { startupVsBigCompany } from "./articles/startup-vs-big-company";
 import { whyAmINotGettingInterviews } from "./articles/why-am-i-not-getting-interviews";
 import { xyzResumeFormula } from "./articles/xyz-resume-formula";
+import type { Locale } from "@/i18n/config";
+import { SEO_PATHS, blogPath } from "../paths";
 import { inlineText } from "./inline";
 import { blogTool } from "./tools";
+import { BLOG_TRANSLATIONS, translatedArticles } from "./translations";
 import type { BlogArticle, BlogBlock, BlogTop } from "./types";
 
 export type { BlogArticle, BlogBlock, BlogFaq, BlogSection, BlogTop, Inline } from "./types";
@@ -58,21 +61,54 @@ export function blogArticle(slug: string): BlogArticle | undefined {
   return BLOG_ARTICLES.find((article) => article.slug === slug);
 }
 
-// The blog's last change: the newest article's updated day.
-export function latestBlogUpdate(): string {
+// A language's articles, newest first and then in the English order (a translation of an older article sorts with it,
+// not by slug): every English article, or only those translated into the language (./translations.ts).
+export async function blogArticlesIn(locale: Locale): Promise<readonly BlogArticle[]> {
+  if (locale === "en") return BLOG_ARTICLES;
+  const order = (article: BlogArticle) =>
+    BLOG_ARTICLES.findIndex((english) => english.slug === article.slug);
+  return [...(await translatedArticles(locale))].sort(
+    (a, b) => b.published.localeCompare(a.published) || order(a) - order(b),
+  );
+}
+
+// Each translated language's blog days by path (/blog and /blog/<slug>), for the sitemap: a translation carries its
+// own day, not the English article's.
+export async function translatedBlogDays(): Promise<
+  Partial<Record<Locale, ReadonlyMap<string, string>>>
+> {
+  const locales = Object.keys(BLOG_TRANSLATIONS) as Locale[];
+  const lists = await Promise.all(locales.map(blogArticlesIn));
+  return Object.fromEntries(
+    locales.map((locale, index) => {
+      const articles = lists[index] ?? [];
+      const days = new Map(articles.map((article) => [blogPath(article.slug), article.updated]));
+      days.set(SEO_PATHS.blog, latestBlogUpdate(articles));
+      return [locale, days];
+    }),
+  );
+}
+
+// The blog's last change in a language: its newest article's updated day.
+export function latestBlogUpdate(articles: readonly BlogArticle[] = BLOG_ARTICLES): string {
   return (
-    BLOG_ARTICLES.map((article) => article.updated)
+    articles
+      .map((article) => article.updated)
       .sort()
       .at(-1) ?? ""
   );
 }
 
-// The article's own related slugs first, then the newest others.
-export function relatedArticles(article: BlogArticle, count = 3): BlogArticle[] {
-  const named = article.related.flatMap((slug) => blogArticle(slug) ?? []);
-  const rest = BLOG_ARTICLES.filter(
-    (other) => other.slug !== article.slug && !named.includes(other),
+// The article's own related slugs first, then the newest others, from the same language's articles.
+export function relatedArticles(
+  article: BlogArticle,
+  count = 3,
+  articles: readonly BlogArticle[] = BLOG_ARTICLES,
+): BlogArticle[] {
+  const named = article.related.flatMap(
+    (slug) => articles.find((other) => other.slug === slug) ?? [],
   );
+  const rest = articles.filter((other) => other.slug !== article.slug && !named.includes(other));
   return [...named, ...rest].slice(0, count);
 }
 

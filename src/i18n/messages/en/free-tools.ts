@@ -51,6 +51,10 @@ export default {
       name: "Resignation letter generator",
       text: "Fill in your role, company and last day, pick a tone, and copy a short, polite resignation letter.",
     },
+    twoWeeksNotice: {
+      name: "Two weeks notice letter",
+      text: "Your last day is already set two weeks out: pick a tone and a reason, then copy a short, polite notice letter.",
+    },
     noticePeriod: {
       name: "Notice period calculator",
       text: "Enter the day you resign and your notice period to see your last working day and the working days left.",

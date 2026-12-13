@@ -1,4 +1,5 @@
 import { PLANS, planIncludes, type Feature } from "@/config/plans";
+import blogEn from "@/i18n/messages/en/blog";
 import { SEO_PATHS } from "../paths";
 
 type BlogTool = {
@@ -9,39 +10,27 @@ type BlogTool = {
   feature?: Feature;
 };
 
-// Otto's tools an article can point to, each described only by what its own page says it does.
+// Otto's tools an article can point to, each described only by what its own page says it does; the words are the blog
+// namespace's (src/i18n/messages/<locale>/blog.ts), so a translated article's cards read in its language.
 export const BLOG_TOOLS = {
-  resumeChecker: {
-    href: SEO_PATHS.resumeChecker,
-    title: "Resume checker",
-    text: "Upload a PDF or Word resume to see the text hiring software pulls from it and which file checks pass. No account needed.",
-  },
-  jobMatch: {
-    href: SEO_PATHS.jobMatch,
-    title: "Job match check",
-    text: "Paste your resume and a job post to see which skills the post names and which ones your resume shows.",
-  },
-  bulletChecker: {
-    href: SEO_PATHS.bulletChecker,
-    title: "Resume bullet checker",
-    text: "Paste your resume lines to see which start weak, miss a result or lean on stock phrases.",
-  },
-  aiResumeCheck: {
-    href: SEO_PATHS.aiResumeCheck,
-    title: "AI resume check",
-    text: "Paste your resume to see which lines read like stock AI writing and how to make them sound like you.",
-  },
-  scamCheck: {
-    href: SEO_PATHS.scamCheck,
-    title: "Job scam checker",
-    text: "Paste a job post or message to see the warning signs of a fake job before you reply.",
-  },
+  resumeChecker: { href: SEO_PATHS.resumeChecker, ...blogEn.tools.resumeChecker },
+  jobMatch: { href: SEO_PATHS.jobMatch, ...blogEn.tools.jobMatch },
+  bulletChecker: { href: SEO_PATHS.bulletChecker, ...blogEn.tools.bulletChecker },
+  aiResumeCheck: { href: SEO_PATHS.aiResumeCheck, ...blogEn.tools.aiResumeCheck },
+  scamCheck: { href: SEO_PATHS.scamCheck, ...blogEn.tools.scamCheck },
 } as const satisfies Record<string, BlogTool>;
 
 export type BlogToolId = keyof typeof BLOG_TOOLS;
 
 export function blogTool(id: BlogToolId): BlogTool {
   return BLOG_TOOLS[id];
+}
+
+export type BlogToolWords = Record<BlogToolId, { title: string; text: string }>;
+
+// The tool in a language: its page and plan, with that language's title and text.
+export function blogToolIn(id: BlogToolId, words: BlogToolWords): BlogTool {
+  return { ...BLOG_TOOLS[id], ...words[id] };
 }
 
 // "Free", or the plan a tool comes with, from the plan config.

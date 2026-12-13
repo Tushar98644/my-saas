@@ -1,10 +1,10 @@
 import { appUrl } from "@/lib/env";
-import { llmsTxt } from "@/lib/seo-pages/llms";
+import { llmsTxt, translatedBlogs } from "@/lib/seo-pages/llms";
 
 export const dynamic = "force-static";
 
-export function GET(): Response {
-  return new Response(llmsTxt(appUrl()), {
+export async function GET(): Promise<Response> {
+  return new Response(llmsTxt(appUrl(), await translatedBlogs()), {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }

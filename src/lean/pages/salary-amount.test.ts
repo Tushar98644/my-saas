@@ -3,7 +3,19 @@ import { ROUTES } from "@/components/site/routes";
 import { ENABLED_LOCALES, localeSegment, type Locale } from "@/i18n/config";
 import { localizedPath, PAGE_KEYS } from "@/i18n/pages";
 import { resetEnvForTests } from "@/lib/env";
-import { PAY_AMOUNTS, payAmountBySlug, payAmountPath, type PayAmount } from "@/lib/pay/amounts";
+import { fullTitle } from "@/components/site/page-metadata";
+import { amountMeta, money } from "@/lib/pay/amount-copy";
+import {
+  PAY_AMOUNTS,
+  payAmountBySlug,
+  payAmountPath,
+  payAmountsFor,
+  type PayAmount,
+} from "@/lib/pay/amounts";
+import { cltWeekOn } from "@/lib/pay/clt";
+import { DEFAULT_SCHEDULE, payIn } from "@/lib/pay/convert";
+import { loadMessages } from "@/i18n/messages";
+import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import live from "../fixtures/live-salary-amount.json";
 import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../testing";
@@ -18,23 +30,51 @@ afterAll(() => {
   resetEnvForTests();
 });
 
-const item = (slug: string): PayAmount => payAmountBySlug(slug) ?? PAY_AMOUNTS[0]!;
-const render = (locale: Locale, slug: string) =>
-  renderSalaryAmount(locale, item(slug), TEST_ASSETS);
+const item = (slug: string, locale: Locale = "en"): PayAmount =>
+  payAmountBySlug(slug, locale) ?? PAY_AMOUNTS[0]!;
+// After 16/12/2026, when Brazil's legal week is 42 hours (divisor 210).
+const ON = new Date("2026-12-20T12:00:00Z");
+const render = (locale: Locale, slug: string, on = ON) =>
+  renderSalaryAmount(locale, item(slug, locale), TEST_ASSETS, on);
+const titleOf = (html: string) => headTags(html).find(([name]) => name === "title")?.[1];
+const ogTitleOf = (html: string) => headTags(html).find(([name]) => name === "og:title")?.[1];
+
+// The figure a page's title answers, worked out here from the pay sums alone: English asks an hour's pay by the
+// year and a year's by the hour; the others ask both by the month; a month asks the hour. Brazil divides a month
+// by the legal week's divisor and multiplies an hour by it.
+function answerOf(locale: Locale, pay: PayAmount, on: Date): string {
+  if (locale === "pt-BR") {
+    const { divisor } = cltWeekOn(on);
+    if (pay.period === "hour") return money(pay.amount * divisor, locale, false);
+    if (pay.period === "month") return money(pay.amount / divisor, locale, true);
+    return money(pay.amount / 12, locale, false);
+  }
+  const hoursPerWeek = locale === "fr" ? 35 : 40;
+  const sums = payIn(pay.amount, pay.period, { ...DEFAULT_SCHEDULE, hoursPerWeek });
+  if (pay.period === "month") return money(sums.hour, locale, true);
+  if (locale === "en") {
+    return pay.period === "hour" ? money(sums.year, locale, false) : money(sums.hour, locale, true);
+  }
+  return money(sums.month, locale, false);
+}
 
 describe("a lean salary amount page", () => {
-  it("prints the live page's head tags, less the ones the App Router dropped", async () => {
+  it("prints the live page's head tags, less the ones the App Router dropped (titles now answer, below)", async () => {
+    // Since 2026-12-13 the title carries the answer, and Spanish words its amounts and year as Spain does.
+    const rewritten = new Set(["title", "og:title", "description", "og:description"]);
+    const kept = ([name]: (string | undefined)[]) => !rewritten.has(name ?? "");
     for (const locale of ["en", "es"] as const) {
       const expected = live[locale].head.filter(([name]) => !DROPPED.has(name ?? ""));
       const html = await render(locale, "48000-a-year");
-      expect(headTags(html).sort(), locale).toEqual(expected.sort());
+      expect(headTags(html).filter(kept).sort(), locale).toEqual(expected.filter(kept).sort());
       expect(html, locale).not.toContain("FAQPage");
       expect(html, locale).not.toContain("__next_f");
     }
   });
 
   it("keeps every visible word of the live page, no-break spaces included (only the repeated results are left out)", async () => {
-    for (const locale of ["en", "es"] as const) {
+    // Spanish writes its amounts as Spain does since 2026-12-13 (48.000 €, was EUR 48,000), so English alone.
+    for (const locale of ["en"] as const) {
       const lean = words(visibleText(await render(locale, "48000-a-year")));
       const missing = [...words(live[locale].text)].filter((word) => !lean.has(word));
       expect(missing, locale).toEqual([]);
@@ -50,7 +90,7 @@ describe("a lean salary amount page", () => {
     expect(hourly).toContain("$39,000");
     expect(hourly).toContain("$26 an hour");
     const de = await render("de", "60000-a-year");
-    expect(headTags(de)[0]?.[1]).toMatch(/^60\.000\s€ Jahresgehalt: wie viel im Monat/);
+    expect(headTags(de)[0]?.[1]).toMatch(/^60\.000\s€ Jahresgehalt: wie viel im Monat\? 5\.000\s€/);
     expect(de).toContain(
       `hreflang=x-default href=${ORIGIN}/salary-to-hourly-calculator/60000-a-year`,
     );
@@ -60,31 +100,102 @@ describe("a lean salary amount page", () => {
     expect(fr).toContain("Par mois");
   });
 
+  it("answers in its title, after the searched words, in every language, and fits a search result", async () => {
+    expect(titleOf(await render("en", "25-an-hour"))).toBe(
+      "$25 an hour is how much a year? $52,000 · Otto Sensei",
+    );
+    const en = await render("en", "75000-a-year");
+    expect(titleOf(en)).toBe("$75,000 a year is how much an hour? $36.06 · Otto Sensei");
+    expect(ogTitleOf(en)).toBe(titleOf(en));
+    expect(titleOf(await render("pt-BR", "3000-a-month"))).toBe(
+      `R$\u00a03.000 por mês dá quanto por hora? R$\u00a014,29 · Otto Sensei`,
+    );
+    // Before 16/12/2026 the week is 44 hours, divisor 220.
+    expect(titleOf(await render("pt-BR", "3000-a-month", new Date("2026-12-14T12:00:00Z")))).toBe(
+      `R$\u00a03.000 por mês dá quanto por hora? R$\u00a013,64 · Otto Sensei`,
+    );
+    // Too long with the brand, so the brand goes.
+    const es = await render("es", "30000-a-year");
+    expect(titleOf(es)).toBe("30.000\u00a0€ brutos al año, ¿cuánto es al mes? 2.500\u00a0€");
+    expect(ogTitleOf(es)).toBe(titleOf(es));
+    for (const locale of ENABLED_LOCALES) {
+      const t = (await loadMessages(locale, "salaryCalculator")).amount;
+      for (const pay of payAmountsFor(locale)) {
+        const meta = amountMeta(t, pay, locale, ON);
+        expect(meta.title, `${locale} ${pay.slug}`).toBe(
+          `${meta.question} ${answerOf(locale, pay, ON)}`,
+        );
+        expect(fullTitle(meta).length, meta.title).toBeLessThanOrEqual(SEO_LIMITS.title);
+        expect(meta.title.startsWith(money(pay.amount, locale)), meta.title).toBe(true);
+      }
+    }
+  });
+
+  it("gives Brazil the CLT's hourly pay on 44, 42 and 40 hours, today's week marked", async () => {
+    const month = visibleText(await render("pt-BR", "3000-a-month"));
+    for (const hour of ["13,64", "14,29", "15,00", "21,43"])
+      expect(month).toContain(`R$\u00a0${hour}`);
+    expect(month).toContain("42 horas (a partir de 16/12/2026) regra atual");
+    expect(month).toContain(
+      "Um salário de R$\u00a03.000 por mês dá R$\u00a014,29 por hora pela CLT, com jornada de 42 horas semanais (divisor 210).",
+    );
+    // An hour's pay by the month: R$ 25 × 220, 210 and 200.
+    const hour = visibleText(await render("pt-BR", "25-an-hour"));
+    for (const pay of ["5.500", "5.250", "5.000"]) expect(hour).toContain(`R$\u00a0${pay}`);
+    // The existing rows stay, on 40 hours for 52 weeks.
+    expect(hour).toContain("Por mês R$\u00a04.333");
+    const html = await render("pt-BR", "3000-a-month");
+    expect(html).toContain("<option value=210 selected>");
+    expect(html).toMatch(/data-c="[^"]*\{divisor\}[^"]*\|[^"]*\{divisor\}[^"]*"/);
+    expect(html).toContain("<a href=jornada-42-horas>");
+    // A month's page is in its own language alone: its canonical, no hreflang.
+    const tags = headTags(html);
+    expect(tags).toContainEqual([
+      "canonical",
+      `${ORIGIN}/pt-br/salary-to-hourly-calculator/3000-a-month`,
+    ]);
+    expect(tags.some(([name]) => name?.startsWith("alternate:"))).toBe(false);
+    expect(visibleText(await render("es", "25-an-hour"))).not.toContain("CLT");
+  });
+
+  it("writes Spanish amounts as Spain does and splits a year into 14 payments", async () => {
+    const es = visibleText(await render("es", "30000-a-year"));
+    expect(es).toContain("Al mes, en 14 pagas 2.143\u00a0€");
+    expect(es).toContain(
+      "30.000\u00a0€ brutos al año son 2.500\u00a0€ al mes en 12 pagas o 2.143\u00a0€ en 14 pagas, y 14,42\u00a0€ la hora.",
+    );
+    expect(money(1500.5, "es")).toBe("1.500,50\u00a0€");
+    expect(money(20_000, "es")).toBe("20.000\u00a0€");
+    const html = await render("es", "30000-a-year");
+    expect(html).toContain("<input name=a placeholder=30.000 value=30.000>");
+    expect(html).toContain("data-p=");
+  });
+
   it("carries the calculator's words and the analytics route in the HTML", async () => {
     const html = await render("es", "48000-a-year");
     expect(html).toMatch(
       /<body class=site-v2 data-r="\/\[lang\]\/salary-to-hourly-calculator\/\[amount\]">/,
     );
     expect(html).toMatch(
-      /<form data-e="[^"]+" data-i="[^"]+" data-n="[^"]*\{hours\}[^"]*\{weeks\}[^"]*">/,
+      /<form data-e="[^"]+" data-i="[^"]+" data-n="[^"]*\{hours\}[^"]*\{weeks\}[^"]*"( data-p="[^"]+")?>/,
     );
     expect(html).toContain(`<script type=module src=${TEST_ASSETS.calc}></script>`);
     expect(html).toContain('<img src=/brand/otto-sensei-mark.svg alt="" width=28 height=28>');
     expect(html).toMatch(/<html lang=es>/);
   });
 
-  it("stays in its byte budget: English 7.8 KB, Spanish 8.5 KB, the rest 8.6 KB", async () => {
+  it("stays in its byte budget: English 7.8 KB, Spanish 8.5 KB, Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
     const budget: Record<Locale, number> = {
       en: 7800,
       es: 8500,
-      "pt-BR": 8600,
+      "pt-BR": 10200,
       fr: 8600,
       de: 8600,
     };
     for (const locale of ENABLED_LOCALES) {
       let largest = 0;
-      for (const amount of PAY_AMOUNTS) {
-        const html = await renderSalaryAmount(locale, amount, TEST_ASSETS);
+      for (const amount of payAmountsFor(locale)) {
+        const html = await renderSalaryAmount(locale, amount, TEST_ASSETS, ON);
         largest = Math.max(largest, Buffer.byteLength(html));
       }
       expect(largest, locale).toBeLessThanOrEqual(budget[locale]);
@@ -92,11 +203,12 @@ describe("a lean salary amount page", () => {
   });
 
   it("links only to pages that exist, across every page in every language", async () => {
-    const lean = new Set(
-      ENABLED_LOCALES.flatMap((locale) =>
-        PAY_AMOUNTS.map((amount) => localizedPath(locale, payAmountPath(amount.slug))),
+    const lean = new Set([
+      ...ENABLED_LOCALES.flatMap((locale) =>
+        payAmountsFor(locale).map((amount) => localizedPath(locale, payAmountPath(amount.slug))),
       ),
-    );
+      localizedPath("pt-BR", payAmountPath("jornada-42-horas")),
+    ]);
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),
       ROUTES.studio,
@@ -106,9 +218,9 @@ describe("a lean salary amount page", () => {
     const broken = new Set<string>();
     let links = 0;
     for (const locale of ENABLED_LOCALES) {
-      for (const amount of PAY_AMOUNTS) {
+      for (const amount of payAmountsFor(locale)) {
         const page = new URL(localizedPath(locale, payAmountPath(amount.slug)), ORIGIN);
-        const html = await renderSalaryAmount(locale, amount, TEST_ASSETS);
+        const html = await renderSalaryAmount(locale, amount, TEST_ASSETS, ON);
         for (const url of siteLinks(html, page)) {
           links += 1;
           if (url.hash && url.pathname === page.pathname) continue;

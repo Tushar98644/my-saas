@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { LazyUpgradeDialog } from "@/components/account/lazy-dialogs";
 import type { Me } from "@/components/account/use-me";
+import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
 import { buttonClasses } from "@/components/ui/button";
 import { nextPlan } from "@/config/plans";
@@ -51,7 +51,7 @@ export function PlanTab({ me, user }: { me: Me; user: SessionUser }) {
       {user.plan === "pro" && !ending ? (
         <div className="flex flex-col gap-1 rounded-2xl bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 app:border app:border-border">
           <p className="text-sm/6 text-muted">{maxLine(words, format)}</p>
-          <Link
+          <PageLink
             href={ROUTES.pricing}
             className={buttonClasses({
               variant: "link",
@@ -59,7 +59,7 @@ export function PlanTab({ me, user }: { me: Me; user: SessionUser }) {
             })}
           >
             {words.compare}
-          </Link>
+          </PageLink>
         </div>
       ) : null}
       {/* One dialog for Change plan and the near-limit note: it opens on the next plan up, priced before any charge. */}

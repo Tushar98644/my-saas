@@ -146,29 +146,6 @@ export const HERO_BUTTONS_CLASSES =
   "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-center";
 export const HERO_NOTE_CLASSES = "max-w-prose text-sm/6 text-pretty text-subtle";
 
-export function ExternalLink({
-  href,
-  children,
-  newTab = "(opens in a new tab)",
-}: {
-  href: string;
-  children: ReactNode;
-  newTab?: string;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(LINK_CLASSES, "inline-flex items-center gap-0.5 font-normal")}
-    >
-      {children}
-      <Icon name="arrowUpRight" className={k.iSm} />
-      <span className="sr-only">{` ${newTab}`}</span>
-    </a>
-  );
-}
-
 export type CheckCtaProps = {
   title?: string;
   children?: ReactNode;
@@ -196,14 +173,14 @@ export function CheckCta({
   );
 }
 
-export type CheckButtonsProps = {
+type CheckButtonsProps = {
   labels?: { match: string; check: string };
   href?: Localize;
 };
 
 const ENGLISH_CHECK_LABELS = { match: "Match my resume to a job", check: "Check my resume" };
 
-export function CheckButtons({
+function CheckButtons({
   className,
   labels = ENGLISH_CHECK_LABELS,
   href = (path) => path,

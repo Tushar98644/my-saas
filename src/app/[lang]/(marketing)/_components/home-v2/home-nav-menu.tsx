@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { PageLink } from "@/components/site/page-link";
 import { useSignedIn } from "@/components/site/use-account-link";
 import { cn } from "@/lib/utils";
 import { CheckResumeLink, type CheckResumeCopy } from "./check-resume-link";
@@ -44,9 +45,9 @@ function NavAnchor({
     );
   }
   return (
-    <Link href={link.href} prefetch={false} className={className}>
+    <PageLink href={link.href} prefetch={false} className={className}>
       {children}
-    </Link>
+    </PageLink>
   );
 }
 

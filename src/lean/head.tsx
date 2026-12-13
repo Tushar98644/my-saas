@@ -73,7 +73,22 @@ export function headTags({
       (image) => ["og:image", abs(image)] as [string, string],
     ),
     ["og:type", (og.type as string | undefined) ?? "website"],
+    // An article's dates, byline and topic (pageMetadata's article option), after og:type as Next prints them.
+    ...(og.type === "article"
+      ? ([
+          ["article:published_time", og.publishedTime as string | undefined],
+          ["article:modified_time", og.modifiedTime as string | undefined],
+          ...listOf(og.authors as string | string[] | undefined).map(
+            (author) => ["article:author", author] as [string, string],
+          ),
+          ["article:section", og.section as string | undefined],
+        ] as [string, string | undefined][])
+      : []),
   ];
+  // Feeds the page points to (pageMetadata's feeds option), such as the blog's RSS.
+  const feeds = Object.entries(meta.alternates?.types ?? {}).flatMap(([type, href]) =>
+    listOf(href as Url | Url[] | null).map((value) => [type, abs(value)] as const),
+  );
   const twitter = meta.twitter as { card?: string } | null | undefined;
   const robots = meta.robots;
   const noindex = typeof robots === "object" && robots !== null && robots.index === false;
@@ -90,6 +105,9 @@ export function headTags({
       {canonical ? <link rel="canonical" href={abs(canonical as Url)} /> : null}
       {languages.map(([lang, href]) => (
         <link rel="alternate" hreflang={lang} href={href} />
+      ))}
+      {feeds.map(([type, href]) => (
+        <link rel="alternate" type={type} href={href} />
       ))}
       {detection ? (
         <meta

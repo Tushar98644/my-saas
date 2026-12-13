@@ -54,6 +54,10 @@ export default {
       name: "Générateur de lettre de démission",
       text: "Indique ton poste, ton entreprise et ton dernier jour, choisis un ton et copie une lettre de démission courte et polie.",
     },
+    twoWeeksNotice: {
+      name: "Lettre de démission avec préavis",
+      text: "Le dernier jour est déjà réglé à deux semaines : choisis un ton et copie une lettre de démission courte et polie.",
+    },
     noticePeriod: {
       name: "Calculateur de préavis",
       text: "Indique le jour de ta démission et ton préavis pour voir ton dernier jour de travail et les jours ouvrés restants.",

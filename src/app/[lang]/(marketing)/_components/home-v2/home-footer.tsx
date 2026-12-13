@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { MERCHANT } from "@/app/[lang]/(marketing)/_components/merchant";
 import { LanguagePicker } from "@/components/site/language-picker";
 import type { LanguageLinks } from "@/components/site/page-languages";
+import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND, LINKEDIN_URL } from "@/config/brand";
 import type { Locale } from "@/i18n/config";
@@ -128,9 +128,9 @@ export async function HomeFooter({
                   {column.links.map((link) => (
                     <li key={link.href}>
                       {link.href.startsWith("/") ? (
-                        <Link href={link.href} prefetch={false}>
+                        <PageLink href={link.href} prefetch={false}>
                           {link.label}
-                        </Link>
+                        </PageLink>
                       ) : (
                         <a href={link.href}>{link.label}</a>
                       )}

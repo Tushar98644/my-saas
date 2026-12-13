@@ -390,6 +390,44 @@ body {
   @apply font-semibold text-ink tabular-nums;
 }
 
+/* Salary pages' own notes (src/lib/pay/local-words.ts): a sentence under a title, today's CLT week marked, a table
+   across the frame, and the 42-hour week guide's lists (src/lean/pages/salary-week.tsx). */
+.g1 h2 ~ p,
+.gd li {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.g1 h2 ~ p {
+  @apply mt-4;
+}
+.g1 td small {
+  @apply block text-xs text-muted;
+}
+.g1.gw {
+  @apply md:grid-cols-1;
+}
+.gd ul,
+.gd ol {
+  @apply mt-6 grid gap-3 pl-5;
+}
+.gd ul {
+  list-style: disc;
+}
+.gd ol {
+  list-style: decimal;
+}
+.gd > p {
+  @apply mt-6;
+}
+.g1 p a,
+.g1 td a,
+.gd a {
+  @apply rounded-sm font-medium text-ink underline decoration-[var(--line-2,var(--color-border-strong))] underline-offset-4 transition-colors hover:decoration-ink;
+}
+
 /* A tool on the kit's dotted panel (ToolStage: .fr .top, .pnl), and the calculator form. */
 .k {
   border-top: 1px solid var(--line);
@@ -1211,3 +1249,2384 @@ body {
   }
 }
 /* ===== end company pages ===== */
+/* ===== Guide pages (src/lean/pages/guide-parts.tsx, resume-examples.tsx, blog.tsx, compare.tsx, ats.tsx; waves 4-6) ===== */
+/* The App Router guides' classes (ats/_components/guide-parts.tsx and each page), one block per part. */
+:root {
+  --ik: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+/* The page column (PAGE_CLASSES), and the guides' type: h2 (H2_CLASSES), h3 (H3_CLASSES), the intro under an h2
+   (INTRO_CLASSES), prose (TEXT_CLASSES) and text links (LINK_CLASSES). */
+.gu {
+  width: var(--fw);
+  margin-inline: auto;
+  padding-inline: var(--px);
+  @apply pt-8 pb-24 sm:pt-12 sm:pb-32;
+}
+.gu a:focus-visible,
+.gu button:focus-visible,
+.gu summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.gu h2 {
+  @apply text-[28px]/[1.1] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-4xl/[1.08];
+}
+.gu h3 {
+  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink;
+}
+.gu h2 + .i {
+  @apply mt-4 max-w-prose text-[17px]/[1.6] text-pretty text-muted;
+}
+.gu .t {
+  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+}
+.gu p a:not(.b),
+.gu .lk {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+.km,
+.gu .km {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+/* Sections after the first part: 6rem apart, 8rem from sm up. */
+.gu .s {
+  @apply mt-24 sm:mt-32;
+}
+/* The centred title's smaller second line under the lead (PageIntro children). */
+.gu .ph h1 + p + p {
+  @apply mt-3 max-w-160 text-base/7 text-pretty text-subtle;
+}
+/* The hatched band from rail to rail (Band: kit .gap .hatch .xr). */
+.bd {
+  position: relative;
+  height: 64px;
+  margin-inline: calc(var(--px) * -1);
+  border-block: 1px solid var(--line);
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--line) 8px 9px);
+  @apply my-20 sm:my-24;
+}
+.bd.t {
+  @apply mt-12 sm:mt-16;
+}
+.bd::before,
+.bd::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  z-index: 3;
+  width: 11px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cross), var(--cross)) 5px 0 / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 5px / 11px 1px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 5px 100% / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 calc(100% - 5px) / 11px 1px no-repeat;
+}
+.bd::before {
+  left: -6px;
+}
+.bd::after {
+  right: -6px;
+}
+/* Hairline cells from rail to rail (kit .cells .cp): links (LinkCards, .lc) or plain notes (.cn), 1, 2, 3 columns. */
+.lc,
+.cn {
+  display: grid;
+  margin-inline: calc(var(--px) * -1);
+  border-block: 1px solid var(--line);
+  @apply sm:grid-cols-2 lg:grid-cols-3;
+}
+.cn.c2 {
+  @apply lg:grid-cols-2;
+}
+.lc > li,
+.cn > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lc > li::after,
+.cn > li::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: 1;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+}
+.lc a,
+.cn li > div {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 36px var(--px) 40px;
+}
+.lc a {
+  outline: 0;
+  transition: background-color 0.2s var(--ez);
+}
+.lc a:hover {
+  background: var(--surface);
+}
+.gu .lc a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+/* The arrow at the title row's end (mt-1 size-4 text-subtle), nudged and inked on hover. */
+.lc a::after {
+  content: "";
+  position: absolute;
+  top: 40px;
+  right: var(--px);
+  width: 16px;
+  height: 16px;
+  background: var(--color-subtle);
+  mask: var(--ia) center / contain no-repeat;
+  transition:
+    transform 0.15s,
+    background-color 0.15s;
+}
+.lc a:hover::after {
+  transform: translateX(2px);
+  background: var(--ink);
+}
+.lc b,
+.cn li > div > :first-child {
+  max-width: min(30ch, 100% - 32px);
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.cn li > div > :first-child {
+  max-width: 30ch;
+}
+.lc span,
+.cn li > div > :last-child {
+  max-width: 56ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.lc small {
+  margin-top: auto;
+  padding-top: 16px;
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+/* Buttons: large (kit .btnLg), full width on a phone; a primary button ends on its arrow. */
+.b.l {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  @apply w-full sm:w-auto;
+}
+.gu .p::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ia) center / contain no-repeat;
+}
+.cb {
+  @apply mt-8 flex flex-col gap-3 sm:flex-row sm:items-center;
+}
+/* A panel with both checks (CheckCta: kit .cta .ctaStart, px-6 py-12 sm:px-12 sm:py-16). */
+.ck {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 32px;
+  background:
+    radial-gradient(55% 70% at 50% 115%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+  box-shadow: var(--ring), var(--sh-3), var(--hl);
+  @apply px-6 py-12 sm:px-12 sm:py-16;
+}
+.ck::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 100%, #000, transparent 70%);
+}
+.ck > * {
+  position: relative;
+}
+.ck > p {
+  @apply mt-4 max-w-prose text-base/7 text-pretty;
+  color: var(--ink-2);
+}
+.ck .cb {
+  width: 100%;
+}
+/* Related pages (RelatedLinks), as the company pages draw them, here with the guides' title. */
+.gu .rl ul {
+  margin-top: 2rem;
+}
+/* Notes in hairline rows (NoteRows): the title on the left, the text on the right from sm up. */
+.nr {
+  border-top: 1px solid var(--line);
+  @apply mt-8;
+}
+.nr li {
+  border-bottom: 1px solid var(--line);
+  @apply grid gap-2 py-6 sm:grid-cols-2 sm:gap-8;
+}
+.nr h3 {
+  @apply flex items-baseline gap-3;
+}
+.nr p {
+  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+}
+/* Questions that open in place (FaqList: kit .rows .faqQ .faqIcon .faqA). */
+.fq {
+  border-top: 1px solid var(--line);
+}
+.fq details {
+  border-bottom: 1px solid var(--line);
+}
+.fq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 64px;
+  padding-block: 20px;
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.fq summary::-webkit-details-marker {
+  display: none;
+}
+.fq summary::after {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface) var(--ip) center / 13px no-repeat;
+  box-shadow: var(--ring), var(--sh-1);
+  transition: rotate 0.2s var(--ez);
+}
+.fq details[open] summary::after {
+  rotate: 45deg;
+}
+.fq p {
+  max-width: 68ch;
+  padding-bottom: 24px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* A link to another site (ExternalLink): plain weight, the arrow up and right after it. */
+.gu .x {
+  @apply inline-flex items-center gap-0.5 rounded-sm font-normal text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+.gu .x::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  flex: none;
+  background: currentColor;
+  mask: var(--iu) center / contain no-repeat;
+}
+/* Otto's small note (OttoNote size sm): his mark in a ring, his name and the note. */
+.on {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.on img {
+  grid-row: span 2;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.on p {
+  @apply text-sm/5 text-subtle;
+}
+.on p b {
+  @apply font-medium text-ink;
+}
+.on p + p {
+  @apply mt-1 text-sm/6 text-pretty text-ink;
+}
+@media (width <= 640px) {
+  .bd {
+    height: 40px;
+  }
+  .bd::before,
+  .bd::after {
+    display: none;
+  }
+  .lc > li::after,
+  .cn > li::after {
+    border-right: 0;
+  }
+  .lc a,
+  .cn li > div {
+    padding-block: 28px 32px;
+  }
+  .lc a::after {
+    top: 32px;
+  }
+  .lc b,
+  .cn li > div > :first-child {
+    font-size: 18px;
+  }
+  .ck {
+    border-radius: 24px;
+  }
+  .gu .ph h1 + p {
+    font-size: 17px;
+  }
+}
+/* ----- Resume examples (resume-examples.tsx) ----- */
+/* The part right under the hero (mt-12 sm:mt-16), and the hero's button with its note (HERO_ACTIONS_CLASSES). */
+.hl {
+  @apply mt-12 sm:mt-16;
+}
+.ha {
+  @apply mt-8 flex flex-col items-center gap-4 text-center;
+}
+.ha p,
+.ce p + .b + p {
+  @apply max-w-prose text-sm/6 text-pretty text-subtle;
+}
+/* The resume on the kit's dotted panel (.pnl p-3 sm:p-6 lg:p-10), as the share page draws it, and the note under it. */
+.rp {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--bg-2), var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+  @apply p-3 sm:p-6 lg:p-10;
+}
+.rp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(var(--tint-dot) 1px, transparent 1.3px) 0 0 / 14px 14px;
+  mask-image: radial-gradient(72% 82% at 50% 42%, #000 35%, transparent 100%);
+}
+.rv {
+  --pt: 1.45px;
+  overflow-wrap: anywhere;
+  @apply mx-auto max-w-3xl rounded-xl bg-surface px-5 py-8 shadow-page sm:px-12 sm:py-12 sm:[--pt:1.6px];
+}
+.rv .r {
+  @apply sm:text-right;
+}
+.rp > p {
+  @apply mx-auto mt-4 max-w-3xl px-1 text-sm/6 text-pretty text-muted sm:px-0;
+}
+/* Weak and strong lines (kit .rows), Otto's line check under the weak one. */
+.ln,
+.dr {
+  border-top: 1px solid var(--line);
+  @apply mt-8;
+}
+.ln li {
+  border-bottom: 1px solid var(--line);
+  @apply grid gap-6 py-8 sm:grid-cols-2 sm:gap-8;
+}
+.ln li > div {
+  @apply flex flex-col gap-4;
+}
+.ln li > div > p,
+.ln li > p {
+  @apply flex flex-col gap-2 text-base/7 text-pretty text-muted;
+}
+.ln li > p {
+  color: var(--color-ink);
+}
+.ln li > p .km {
+  color: var(--accent-ink);
+}
+/* Skills by group, then the titles to use (kit .rows of H3 and TEXT_CLASSES). */
+.dr > div {
+  border-bottom: 1px solid var(--line);
+  @apply grid gap-2 py-6 sm:grid-cols-2 sm:gap-8;
+}
+.dr dt {
+  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink;
+}
+.dr dd {
+  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+}
+/* Questions beside their title, the list two columns wide from lg up. */
+.qa {
+  @apply grid gap-12 lg:grid-cols-3;
+}
+.qa .fq {
+  @apply lg:col-span-2;
+}
+/* The closing panel (kit .cta, centred): Otto pointing, the title, the button and the blank-resume line. */
+.ce {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 96px 40px;
+  border-radius: 32px;
+  text-align: center;
+  background:
+    radial-gradient(55% 70% at 50% 115%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+  box-shadow: var(--ring), var(--sh-3), var(--hl);
+}
+.ce::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 100%, #000, transparent 70%);
+}
+.ce > * {
+  position: relative;
+}
+.ce img {
+  @apply size-28 sm:size-36;
+}
+.gu .ce h2 {
+  margin-top: 2rem;
+  font-size: clamp(32px, 4.2vw, 52px);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.ce h2 + p {
+  @apply mt-5 max-w-prose;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.ce .b {
+  @apply mt-10;
+}
+.ce .b + p {
+  @apply mt-4;
+}
+@media (width <= 640px) {
+  .ce {
+    padding: 64px 24px;
+    border-radius: 24px;
+  }
+  .ce h2 + p {
+    font-size: 17px;
+  }
+}
+/* ----- Blog (blog.tsx) ----- */
+:root {
+  --iv: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* The eyebrows (kit .eyebrow) and the mono notes (kit .note). */
+.ah > p:first-child,
+.tb > div > div > p:first-child,
+.tp > p,
+.bf a > div > p:first-child {
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+/* The columns above and below the article's frame (container-page pt-8 sm:pt-12, py-24 sm:py-32). */
+.gu.bh {
+  padding-bottom: 0;
+}
+.gu.bt {
+  @apply pt-24 sm:pt-32;
+}
+.gu.bi {
+  @apply pb-16 sm:pb-20;
+}
+/* The article's title block, and its byline. */
+.ah {
+  @apply mx-auto mt-10 flex max-w-3xl flex-col items-center pb-14 text-center sm:mt-16 sm:pb-20;
+}
+.ah > p:first-child {
+  margin-bottom: 1.5rem;
+}
+.ah h1 {
+  @apply text-[34px]/[1.08] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-[52px]/[1.04];
+}
+.ah h1 + p {
+  @apply mt-6 max-w-[60ch];
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.ah h1 + p strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.am {
+  @apply mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm/6 text-muted;
+}
+.am > span:first-child {
+  @apply inline-flex items-center gap-2 font-medium text-ink;
+}
+.am img {
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--color-surface-muted);
+  box-shadow: var(--ring);
+}
+.am > span[aria-hidden] {
+  color: var(--line-2);
+}
+.am > span:nth-child(2) {
+  @apply max-sm:hidden;
+}
+/* The frame from rail to rail (kit .fr .top .xr): contents on the left from lg up, the article beside them. */
+.af,
+.bf,
+.bg {
+  position: relative;
+  width: var(--fw);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.af,
+.bf {
+  border-top: 1px solid var(--line);
+}
+.af::before,
+.af::after,
+.bf::before,
+.bf::after,
+.bg::before,
+.bg::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  z-index: 3;
+  width: 11px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cross), var(--cross)) 5px 0 / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 5px / 11px 1px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 5px 100% / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 calc(100% - 5px) / 11px 1px no-repeat;
+}
+.af::before,
+.bf::before,
+.bg::before {
+  left: -6px;
+}
+.af::after,
+.bf::after,
+.bg::after {
+  right: -6px;
+}
+.af {
+  @apply lg:grid lg:grid-cols-[16rem_minmax(0,1fr)];
+}
+.af > div {
+  @apply hidden border-r border-(--line) lg:block;
+}
+.af > div > nav {
+  @apply sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto py-14 pr-6 pl-(--px);
+}
+.af > div .km {
+  padding-bottom: 1rem;
+}
+.af > article {
+  @apply min-w-0 px-(--px) pt-8 pb-20 sm:pb-24 lg:pt-14;
+}
+.af > article > div {
+  max-width: 68ch;
+}
+.af a:focus-visible,
+.af button:focus-visible,
+.af summary:focus-visible,
+.bf a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The contents (LegalContents): a rule on the left, the section being read marked on it (src/lean/client/blog.ts). */
+.tc {
+  @apply flex flex-col border-l border-(--line);
+}
+.tc a {
+  @apply -ml-px flex min-h-9 items-center border-l border-transparent py-1.5 pl-4 text-[13.5px]/5 text-(--ink-2) transition-colors hover:border-(--line-2) hover:text-(--ink) focus-visible:rounded-sm pointer-coarse:min-h-11;
+}
+.tc a[aria-current] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+/* On a phone and tablet the contents fold into the top of the article. */
+.td {
+  @apply mb-10 border-y border-(--line) lg:hidden;
+}
+.td summary {
+  @apply flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm/6 font-medium text-ink;
+}
+.td summary::-webkit-details-marker {
+  display: none;
+}
+.td summary::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: var(--color-subtle);
+  mask: var(--iv) center / contain no-repeat;
+  transition: transform 0.15s;
+}
+.td[open] summary::after {
+  transform: rotate(180deg);
+}
+.td nav {
+  padding-bottom: 1rem;
+}
+/* The top block on the kit's mint panel (.pnl .tMint): a template or checklist to copy, or a tool. */
+.tb,
+.tp {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--mint), var(--mint-2));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+  --tint-dot: rgba(19, 104, 63, 0.11);
+  @apply p-3 sm:p-4;
+}
+.tb::before,
+.tp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(var(--tint-dot) 1px, transparent 1.3px) 0 0 / 14px 14px;
+  mask-image: radial-gradient(72% 82% at 50% 42%, #000 35%, transparent 100%);
+}
+.tb > div {
+  @apply flex flex-col gap-4 px-3 pt-3 pb-5 sm:flex-row sm:items-start sm:justify-between sm:px-4 sm:pt-4;
+}
+.tb > div > div {
+  min-width: 0;
+}
+.tb > div > div > p:first-child {
+  margin-bottom: 0.75rem;
+}
+.tb h2 {
+  @apply text-[22px]/7 font-semibold tracking-[-0.02em] text-ink;
+}
+.tb h2 + p {
+  @apply mt-2 max-w-[52ch] text-[15px]/[1.6] text-pretty text-muted;
+}
+.tb.tt {
+  @apply p-6 sm:p-8;
+}
+.tb.tt h2 {
+  @apply text-xl/7;
+}
+.tb.tt h2 + p {
+  max-width: none;
+}
+.tb.tt .tk {
+  margin-top: 1.5rem;
+}
+/* The copy button (ghost, small), a check before its word once copied. */
+.tb button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  @apply shrink-0 self-start bg-surface;
+}
+.tb button.ok::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ik) center / contain no-repeat;
+}
+.tb > ol,
+.tb > ul,
+.tp ol {
+  @apply divide-y divide-(--line) rounded-xl bg-surface shadow-(--sh-1) ring-1 ring-(--line);
+}
+.tb > ol li {
+  @apply grid gap-3 p-5 sm:grid-cols-[9.5rem_1fr] sm:gap-6 sm:p-6;
+}
+.tb > ol li > div {
+  @apply flex items-baseline gap-3 sm:flex-col sm:gap-1;
+}
+.tb > ol i {
+  font: 400 12px/1.5 var(--mono);
+  font-style: normal;
+  color: var(--accent-ink);
+}
+.tb > ol b {
+  @apply text-[17px]/6 font-semibold tracking-[-0.015em] text-ink;
+}
+.tb > ol span {
+  @apply text-sm/5 text-subtle;
+}
+.tb > ol p {
+  @apply text-[16px]/[1.75] text-pretty text-ink;
+}
+.tb > ul li {
+  @apply flex gap-3 px-5 py-4 text-[15px]/[1.6] text-ink sm:px-6;
+}
+.tb > ul li::before {
+  content: "";
+  @apply mt-1 size-4 shrink-0;
+  background: var(--accent);
+  mask: var(--ik) center / contain no-repeat;
+}
+/* A template's fill-in [blanks]. */
+.tb mark,
+.tp mark {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--accent-ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* The article's prose (article.module.css .prose). */
+.pr {
+  max-width: 68ch;
+  font-size: 17px;
+  line-height: 1.75;
+  letter-spacing: -0.006em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.pr.pt {
+  @apply mt-16 sm:mt-20;
+}
+.pr > * + * {
+  margin-top: 20px;
+}
+.pr h2 {
+  margin-top: 72px;
+  scroll-margin-top: 96px;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.pr > :first-child {
+  margin-top: 0;
+}
+.pr h2 + * {
+  margin-top: 16px;
+}
+.pr strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pr a {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s;
+}
+.pr a:hover {
+  text-decoration-color: var(--ink);
+}
+.pr ul,
+.pr ol {
+  padding-left: 1.4em;
+}
+.pr ul {
+  list-style: disc;
+}
+.pr ol {
+  list-style: decimal;
+}
+.pr li + li {
+  margin-top: 12px;
+}
+.pr li {
+  padding-left: 6px;
+}
+.pr li::marker {
+  color: var(--ink-3);
+}
+.pr ol > li::marker {
+  font: 500 14px/1 var(--mono);
+  color: var(--accent-ink);
+}
+/* A table that scrolls on its own on a phone instead of the page. */
+.tw {
+  overflow-x: auto;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--ring), var(--sh-1);
+}
+.tw table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: left;
+}
+.tw caption {
+  padding: 14px 20px 0;
+  caption-side: top;
+  text-align: left;
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.tw th,
+.tw td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.tw th {
+  font-weight: 500;
+  color: var(--ink);
+}
+.tw td {
+  vertical-align: top;
+  color: var(--ink-2);
+}
+.tw tr:last-child td {
+  border-bottom: 0;
+}
+.tw td:first-child {
+  font-weight: 500;
+  color: var(--ink);
+}
+/* A sample answer, quoted, with what makes it work. */
+.pr figure {
+  margin-top: 2rem;
+  @apply rounded-2xl bg-surface p-6 shadow-(--sh-1) ring-1 ring-(--line) sm:p-8;
+}
+.pr figure .km + p {
+  @apply mt-2 text-[15px]/6 font-medium text-ink;
+}
+.pr blockquote {
+  position: relative;
+  margin-top: 1.25rem;
+  padding-left: 20px;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.pr blockquote::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--g2), var(--g3));
+}
+.pr figcaption {
+  @apply mt-6 border-t border-(--line) pt-4 text-[15px]/[1.6] text-muted;
+}
+.pr figcaption > b {
+  @apply font-medium text-ink;
+}
+/* A short aside. */
+.pr .nt {
+  @apply rounded-xl bg-(--sand-2) px-5 py-4 text-[15px]/[1.6] text-muted ring-1 ring-(--line);
+}
+/* One of Otto's tools as a card: its name, plan and line, the arrow on the right. */
+a.tk {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  text-decoration: none;
+  @apply rounded-2xl bg-surface p-5 shadow-(--sh-1) ring-1 ring-(--line) transition-shadow hover:ring-(--line-2) sm:p-6;
+}
+a.tk::after {
+  content: "";
+  @apply mt-1 size-4 shrink-0;
+  background: var(--color-subtle);
+  mask: var(--ia) center / contain no-repeat;
+  transition:
+    transform 0.15s,
+    background-color 0.15s;
+}
+a.tk:hover::after {
+  transform: translateX(2px);
+  background: var(--ink);
+}
+.tk > span:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.tk > span > span:first-child {
+  @apply flex flex-wrap items-center gap-2;
+}
+.tk b {
+  @apply text-[17px]/6 font-semibold tracking-[-0.015em] text-ink;
+}
+.tk small {
+  font: 400 12px/1.5 var(--mono);
+  color: var(--ink-2);
+  @apply rounded-full bg-(--bg-2) px-2 py-0.5;
+}
+.tk > span > span + span {
+  @apply text-[15px]/[1.6] font-normal text-pretty text-muted;
+}
+/* The questions and the tools after the prose, under the prose's own heading size. */
+.ax {
+  @apply mt-14 sm:mt-18;
+}
+.ax h2 {
+  @apply scroll-mt-24 text-[26px]/[1.15] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-[30px]/[1.15];
+}
+.ax .fq,
+.ax ul {
+  margin-top: 2rem;
+}
+.ax ul {
+  @apply flex flex-col gap-3;
+}
+/* More articles: the title with a link to all of them, then the cards. */
+.rh {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+.rh .lk {
+  @apply text-sm/6;
+}
+.rh + .lc,
+.ba .lc {
+  margin-top: 2.5rem;
+}
+/* The blog index: the newest article in a frame (kit .fr .top .xr .gc), its top block beside it from lg up. */
+.bf a {
+  outline: 0;
+  transition: background-color 0.2s var(--ez);
+  @apply grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)];
+}
+.bf a:hover {
+  background: var(--surface);
+}
+.bf a > div:first-child {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--py) var(--px);
+}
+.bf h2 {
+  @apply mt-5 text-[28px]/[1.12] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-[36px]/[1.08];
+}
+.bf h2 + p {
+  @apply mt-4 max-w-[52ch] text-base/7 text-pretty;
+  color: var(--ink-2);
+}
+.bf h2 + p + p {
+  margin-top: 1.5rem;
+  font: 400 12px/1.5 var(--mono);
+  color: var(--ink-2);
+}
+.bf a > div > span {
+  @apply mt-8 inline-flex items-center gap-1.5 self-start text-[15px]/6 font-medium text-(--accent-ink);
+}
+.bf a > div > span::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ia) center / contain no-repeat;
+  transition: transform 0.15s;
+}
+.bf a:hover > div > span::after {
+  transform: translateX(2px);
+}
+.bf a > div + div {
+  @apply border-t border-(--line) p-4 sm:p-8 lg:border-t-0 lg:border-l;
+}
+.tp {
+  height: 100%;
+}
+.tp > p {
+  @apply px-2 pt-2 pb-4;
+}
+.tp li {
+  @apply flex flex-col gap-1 px-4 py-3.5 sm:px-5;
+}
+.tp b {
+  @apply text-sm/5 font-semibold text-ink;
+}
+.tp span {
+  @apply line-clamp-2 text-[13.5px]/[1.6] text-muted;
+}
+.bg {
+  height: 64px;
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--line) 8px 9px);
+}
+.ba {
+  @apply mb-24 sm:mb-32;
+}
+.gu .fd {
+  @apply mt-10 text-sm/6 text-subtle;
+}
+.gu .fd a {
+  @apply inline-flex min-h-11 items-center rounded-sm font-normal text-subtle underline decoration-(--line-2) underline-offset-4 transition-colors hover:text-ink hover:decoration-ink;
+}
+@media (width <= 640px) {
+  .af,
+  .bf,
+  .bg {
+    border-inline: 0;
+  }
+  .af::before,
+  .af::after,
+  .bf::before,
+  .bf::after,
+  .bg::before,
+  .bg::after {
+    display: none;
+  }
+  .bg {
+    height: 40px;
+  }
+  .ah h1 + p {
+    font-size: 17px;
+  }
+  .pr h2 {
+    margin-top: 56px;
+    font-size: 26px;
+  }
+}
+/* ----- Comparisons (compare.tsx) ----- */
+.gu h2:not(.sr) + .lc,
+.cn {
+  margin-top: 2.5rem;
+}
+.gu .mo h2 + .lc {
+  margin-top: 2rem;
+}
+.pi {
+  @apply flex max-w-2xl flex-col;
+}
+/* The parts after the hero, 6rem apart (8rem from sm up). */
+.gp {
+  @apply flex flex-col gap-24 sm:gap-32;
+}
+.gp p.i {
+  max-width: 42rem;
+}
+/* Otto and the product side by side; below md each row stacks, each answer under its name (data-name). */
+.vt {
+  margin-inline: calc(var(--px) * -1);
+  border-block: 1px solid var(--line);
+  @apply mt-10;
+}
+.vt table {
+  @apply w-full border-collapse text-left md:table-fixed;
+}
+.vt thead {
+  @apply max-md:sr-only;
+}
+.vt thead tr {
+  border-bottom: 1px solid var(--line);
+}
+.vt thead td {
+  @apply w-[22%] py-4 pr-6 pl-(--px);
+}
+.vt thead th {
+  @apply py-4 pr-(--px) pl-6 text-sm/6 font-semibold text-ink;
+}
+.vt thead th:first-of-type {
+  @apply bg-(--mint-2) px-6;
+}
+.vt thead img {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  vertical-align: -5px;
+}
+.vt tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+.vt tbody tr {
+  @apply max-md:block max-md:px-(--px) max-md:py-4;
+}
+.vt tbody th {
+  @apply py-5 pr-6 pl-(--px) align-top text-[15px]/6 font-semibold tracking-[-0.01em] text-ink max-md:block max-md:px-0 max-md:pt-0 max-md:pb-1;
+}
+.vt td[data-name] {
+  @apply px-6 py-5 align-top text-sm/6 text-pretty text-muted max-md:block max-md:px-0 max-md:py-2 max-md:before:mb-1 max-md:before:block max-md:before:font-mono max-md:before:text-[11.5px]/4 max-md:before:font-medium max-md:before:tracking-[0.08em] max-md:before:text-subtle max-md:before:uppercase max-md:before:content-[attr(data-name)] md:last:pr-(--px);
+}
+.vt th + td {
+  @apply md:bg-(--mint-2);
+}
+.vt td b {
+  @apply block text-[15px]/6 font-medium text-ink;
+}
+.vt td span {
+  @apply mt-1 block;
+}
+/* Which to pick: the title and line, then both checks (kit .cta .ctaStart, gap-8). */
+.ck.pk {
+  gap: 2rem;
+}
+.pk > div:first-child {
+  @apply flex max-w-2xl flex-col gap-4;
+}
+.pk > div:first-child > p {
+  max-width: 65ch;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.ck.pk .cb {
+  margin-top: 0;
+  @apply sm:w-auto;
+}
+/* Where the facts come from: each link with its site and date, then the small print. */
+.so ul {
+  @apply mt-5 grid gap-x-8 gap-y-4 text-sm/6 md:grid-cols-2;
+}
+.so li {
+  @apply flex flex-col;
+}
+.so li > span {
+  @apply text-xs/5 text-subtle;
+}
+.so > p {
+  @apply mt-6 max-w-prose text-xs/5 text-pretty text-subtle;
+}
+/* ----- ATS guides (ats.tsx) ----- */
+.ga {
+  max-width: 48rem;
+}
+/* Hairline rows of notes, tips and sources (kit .rows). */
+.tr {
+  border-top: 1px solid var(--line);
+  @apply mt-8;
+}
+.tr li {
+  border-bottom: 1px solid var(--line);
+  @apply flex flex-col gap-2 py-6;
+}
+.tr.t1 li {
+  gap: 0.25rem;
+}
+.tr .fa {
+  @apply max-w-prose text-[17px]/7 font-medium tracking-[-0.01em] text-pretty text-ink;
+}
+.tr .t b {
+  @apply font-medium text-ink;
+}
+.tr .su {
+  @apply mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]/6 text-subtle;
+}
+.tr.ss li {
+  @apply gap-1 py-4 text-[15px]/6;
+}
+.tr.ss li > span {
+  @apply text-[13px]/5 text-pretty text-subtle;
+}
+/* The guide beside its aside from lg up; the guide's parts 4rem apart (5rem from sm up). */
+.ag {
+  @apply grid gap-16 lg:grid-cols-3 lg:gap-12;
+}
+.ag > div {
+  @apply flex flex-col gap-16 sm:gap-20 lg:col-span-2;
+}
+/* How to tell: the mint panel with the job link check and Otto's answer (kit .pnl .tMint .field .label .input). */
+.sp {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--mint), var(--mint-2));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+  --tint-dot: rgba(19, 104, 63, 0.11);
+  @apply p-6 sm:p-8;
+}
+.sp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(var(--tint-dot) 1px, transparent 1.3px) 0 0 / 14px 14px;
+  mask-image: radial-gradient(72% 82% at 50% 42%, #000 35%, transparent 100%);
+}
+.gu .sp h2 {
+  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink;
+}
+.sp h2 + .t {
+  margin-top: 0.5rem;
+}
+.jl {
+  @apply mt-6 flex min-w-0 flex-col gap-2;
+}
+.jl label {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
+}
+.jl > div {
+  @apply flex flex-col gap-3 sm:flex-row;
+}
+.jl input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  font: 400 15px/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--sh-1);
+  transition: box-shadow 0.15s;
+  @apply max-sm:text-base;
+}
+.jl input::placeholder {
+  color: var(--ink-3);
+}
+.jl input:hover {
+  box-shadow:
+    inset 0 0 0 1px #c4cbc7,
+    var(--sh-1);
+}
+.jl input:focus-visible {
+  outline: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px var(--accent-soft);
+}
+.jl .b {
+  @apply w-full shrink-0 sm:w-auto;
+}
+.jl + .on {
+  margin-top: 1.5rem;
+}
+.on > div {
+  grid-column: 2;
+  @apply mt-3 flex flex-wrap gap-2;
+}
+.on > div a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+/* The aside: a check for this system (lg up), the other guides in two columns, then two more links. */
+.ag aside {
+  @apply lg:sticky lg:top-24 lg:self-start;
+}
+.ag aside section {
+  @apply mb-10 hidden flex-col border-y border-border py-6 lg:flex;
+}
+.gu .ag aside section h2 {
+  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink;
+}
+.ag aside section p {
+  @apply mt-1 text-sm/6 text-pretty text-muted;
+}
+.ag aside .b {
+  @apply mt-5 w-full;
+}
+.ag aside section .lk {
+  @apply mt-3 inline-flex min-h-9 items-center self-start text-sm/6;
+}
+.ag aside .km + ul {
+  @apply mt-3 grid grid-cols-2 gap-x-6;
+}
+.ag aside .km + ul a {
+  @apply inline-flex min-h-11 items-center rounded-sm text-[15px]/6 text-muted transition-colors hover:text-ink lg:min-h-9;
+}
+.ag aside ul + ul {
+  @apply mt-6 flex flex-col gap-2 border-t border-border pt-6 text-sm/6;
+}
+/* ===== end guide pages ===== */
+/* ===== Pricing (src/lean/pages/pricing.tsx, plan-card.tsx; wave 9). Every class starts with y. ===== */
+/* The hero and plans (container-page pb-20 sm:pb-24), and the hero (kit .hero .heroCenter, max-w-3xl pb-12 sm:pb-14). */
+/* container-page as site-v2.css lines it up with the rails. */
+.yw,
+.ys {
+  width: var(--fw);
+  margin-inline: auto;
+  padding-inline: var(--px);
+}
+.yw {
+  @apply pb-20 sm:pb-24;
+}
+.yh {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 72px;
+  text-align: center;
+  @apply mx-auto max-w-3xl pb-12 sm:pb-14;
+}
+.yh h1 {
+  font-size: clamp(40px, 5.2vw, 68px);
+  line-height: 1.03;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.yh h1 + p {
+  max-width: 600px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+/* The promo line (promo-note.tsx). */
+#yp {
+  @apply max-w-xl text-center text-sm/6 font-medium text-pretty text-ink;
+}
+#yp[hidden],
+#yj[hidden],
+.yt [hidden] {
+  display: none;
+}
+/* The plans (pricing-plans.tsx): Otto and the period switch, the cards' panel, the fair-limits line. */
+#yl {
+  @apply mx-auto flex max-w-6xl flex-col gap-6;
+}
+.yt {
+  @apply flex items-end justify-center gap-4;
+}
+.yt img {
+  @apply shrink-0 overflow-visible max-sm:hidden;
+}
+.yt fieldset {
+  @apply self-center;
+}
+.yt fieldset > div {
+  @apply flex gap-1 rounded-xl bg-(--surface-3) p-1 shadow-[inset_0_0_0_1px_var(--line)];
+}
+.yt label {
+  @apply relative;
+}
+.yt label span {
+  @apply flex h-10 cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-medium text-(--ink-2) transition-colors hover:text-(--ink);
+}
+.yt input:checked + span {
+  @apply bg-(--surface) text-(--ink) shadow-[var(--ring),var(--sh-1)];
+}
+.yt input:focus-visible + span {
+  @apply outline-2 outline-offset-2 outline-(--accent);
+}
+.yg {
+  @apply grid gap-px overflow-hidden rounded-3xl bg-(--line) shadow-[var(--ring),var(--sh-3)] lg:grid-cols-3;
+}
+.yg.y4 {
+  @apply lg:grid-cols-2;
+}
+/* One plan (plan-card.tsx); its four rows line up across the cards on a desktop. */
+.yc {
+  @apply relative flex flex-col bg-(--surface) p-6 sm:p-8 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-0 xl:p-10;
+}
+.yl {
+  @apply bg-[radial-gradient(110%_55%_at_50%_0%,var(--mint),transparent_70%),var(--surface)] before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-[linear-gradient(90deg,transparent,var(--accent),transparent)];
+}
+.y1 {
+  @apply lg:order-1;
+}
+.y2 {
+  @apply lg:order-2;
+}
+.y3 {
+  @apply lg:order-3;
+}
+.yc > div:first-child {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+.yc h2 {
+  @apply text-xl/7 font-semibold tracking-[-0.02em] text-(--ink);
+}
+.yb {
+  font-family: var(--mono);
+  font-feature-settings: "zero" 0;
+  @apply inline-flex h-6 w-fit shrink-0 items-center rounded-full bg-(--accent-soft) px-3 text-xs/none font-medium whitespace-nowrap text-(--accent-ink) shadow-[inset_0_0_0_1px_var(--accent-line)];
+}
+.yb.n {
+  @apply bg-(--surface-3) text-(--ink-2) shadow-[inset_0_0_0_1px_var(--line)];
+}
+.yc > p {
+  @apply mt-2 text-sm/6 text-pretty text-(--ink-2);
+}
+.yv {
+  @apply mt-7;
+}
+.yv > p:first-child {
+  @apply flex flex-wrap items-baseline gap-2;
+}
+.yv s {
+  @apply text-base text-(--ink-3) lining-nums tabular-nums;
+}
+.ya {
+  @apply text-5xl/none font-semibold tracking-[-0.045em] text-(--ink) lining-nums tabular-nums;
+}
+.ya + span {
+  @apply text-sm text-(--ink-2);
+}
+.yv .yb {
+  @apply self-center;
+}
+.yv .b {
+  @apply mt-7 w-full;
+}
+.yk {
+  color: #fff;
+  background: linear-gradient(180deg, #145040, #072a1f 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0 0 1px #05201a,
+    0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.yk:hover {
+  transform: translateY(-1px);
+}
+.yk:active {
+  transform: translateY(0);
+}
+.ym {
+  @apply mt-7 flex h-10 items-center justify-center text-sm;
+}
+.yn,
+.yz,
+.yu {
+  font: 400 12px/1.5 var(--mono);
+  color: var(--ink-2);
+}
+.yn {
+  @apply mt-1 text-center text-pretty;
+}
+.yv .b + .yn,
+.ym + .yn {
+  @apply mt-3;
+}
+.yv > p:first-child + .yn {
+  @apply mt-7;
+}
+.ye {
+  @apply mt-8 border-t border-(--line) pt-7;
+}
+.ye > p:first-child {
+  @apply mb-4 text-sm/6 font-medium text-(--ink);
+}
+.ye ul {
+  @apply flex flex-col gap-4;
+}
+.ye li {
+  @apply flex items-start gap-3 text-sm/[1.45] text-(--ink-2);
+}
+/* The check (site-v2 icons, stroke 2.2) in the accent colour. */
+.ye li::before,
+.yi {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  background: var(--accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.yz {
+  @apply mt-5 tabular-nums;
+}
+.yf {
+  @apply mt-2 text-center text-sm text-pretty text-(--ink-2);
+}
+.yf a,
+.ym a,
+.y6 p a {
+  @apply rounded-sm font-medium text-ink underline decoration-[var(--line-2,var(--color-border-strong))] underline-offset-4 transition-colors hover:decoration-ink;
+}
+/* Otto's note under the plans (OttoNote, small, not live). */
+.yo {
+  @apply mx-auto mt-10 flex w-fit max-w-xl items-center gap-3;
+}
+.yo > span {
+  @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-border;
+}
+.yo img {
+  @apply size-5 shrink-0;
+}
+.yo > div {
+  @apply min-w-0 flex-1;
+}
+.yo p {
+  @apply text-sm/5 text-subtle;
+}
+.yo b {
+  @apply font-medium text-ink;
+}
+.yo p + p {
+  @apply mt-1 text-sm/6 text-pretty text-ink;
+}
+.yu {
+  @apply mt-2 text-center text-pretty;
+}
+.yo + .yu {
+  @apply mt-6;
+}
+/* The hatched band between sections (kit .fr .top .gap .hatch .xr), and the sections (container-page py-20 sm:py-24). */
+.yx {
+  position: relative;
+  width: var(--fw);
+  height: 64px;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--line) 8px 9px);
+}
+.yx::before,
+.yx::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 11px;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cross), var(--cross)) 5px 0 / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 5px / 11px 1px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 5px 100% / 1px 11px no-repeat,
+    linear-gradient(var(--cross), var(--cross)) 0 calc(100% - 5px) / 11px 1px no-repeat;
+}
+.yx::before {
+  left: -6px;
+}
+.yx::after {
+  right: -6px;
+}
+.ys {
+  @apply py-20 sm:py-24;
+}
+.ys h2 {
+  @apply text-[32px]/[1.08] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-5xl/[1.05];
+}
+/* Every limit, plan by plan (plan-table.tsx). */
+.y5 {
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  @apply mt-5 max-w-prose;
+}
+.yr {
+  @apply mt-12 overflow-x-auto overscroll-x-contain rounded-[20px] bg-(--surface) px-4 pb-4 shadow-[var(--ring),var(--sh-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) sm:mt-14 sm:px-8 sm:pb-6;
+}
+.yr table {
+  @apply w-full min-w-sm border-collapse;
+}
+.yr thead tr {
+  @apply border-b border-(--line);
+}
+.yr th[scope="col"],
+.yr th[scope="row"] {
+  @apply px-2 py-4 text-center sm:px-4;
+}
+.yr th:first-child:not([colspan]) {
+  @apply sticky left-0 z-10 w-36 bg-(--surface) py-4 pr-3 pl-0 text-left align-top sm:w-2/5 sm:pr-4;
+}
+.yr thead th:first-child:not([colspan]),
+.yr thead th[scope] {
+  @apply py-5 text-base/6 font-semibold tracking-[-0.02em] text-(--ink);
+}
+.yr th[colspan] {
+  display: table-cell;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  @apply pt-10 pb-3 text-left;
+}
+.yr th[colspan] span {
+  @apply sticky left-0 inline-block;
+}
+.yr tbody tr + tr {
+  @apply border-t border-(--line);
+}
+.yr th[scope="row"] span {
+  @apply block text-sm/5 font-normal text-(--ink) sm:text-[15px]/6;
+}
+.yr th[scope="row"] span + span {
+  @apply mt-1 text-sm/5 text-(--ink-3);
+}
+.yr td {
+  @apply px-2 py-4 text-center align-top sm:px-4;
+}
+.yr td > span:only-child {
+  @apply text-sm text-(--ink) lining-nums tabular-nums sm:text-[15px];
+}
+.yi {
+  display: block;
+  width: 16px;
+  height: 16px;
+  @apply mx-auto my-1;
+}
+.yd {
+  @apply mx-auto my-3 block h-px w-3 bg-(--line-2);
+}
+/* Billing questions (the FAQ beside its title: .q with this page's lg:gap-16). */
+.y6 {
+  @apply lg:gap-16;
+}
+/* The closing panel (closing-panel.tsx: kit .cta gap-8 py-16 sm:py-20, .otter, .ctas, large buttons). */
+.yj {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 40px;
+  border-radius: 32px;
+  text-align: center;
+  background:
+    radial-gradient(55% 70% at 50% 115%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--surface), var(--bg-2));
+  box-shadow: var(--ring), var(--sh-3), var(--hl);
+  @apply gap-8 py-16 sm:py-20;
+}
+.yj::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 100%, #000, transparent 70%);
+}
+.yj > * {
+  position: relative;
+}
+.yj > span {
+  width: 76px;
+  height: 76px;
+  padding: 8px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  box-shadow:
+    var(--ring),
+    0 14px 34px -10px rgba(26, 154, 94, 0.5),
+    var(--hl);
+}
+.yj img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+}
+.yj > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.yj .b {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+@media (width <= 640px) {
+  .yh {
+    padding-top: 48px;
+  }
+  .yh h1 + p,
+  .y5 {
+    font-size: 17px;
+  }
+  .yx {
+    height: 40px;
+    border-inline: 0;
+  }
+  .yx::before,
+  .yx::after {
+    display: none;
+  }
+  .yj {
+    padding-inline: 24px;
+    border-radius: 24px;
+  }
+  .yj > div {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .yj .b {
+    width: 100%;
+  }
+}
+/* ===== end pricing ===== */
+/* ===== Job list pages (src/lean/pages/startup-jobs.tsx, companies-hub.tsx, hiring-report.tsx, hiring-signals.tsx,
+   list-parts.tsx; wave 7) ===== */
+/* They sit in the company page's column (.co) and use the guide pages' link cards (.lc) and check panel (.ck). */
+/* The centred title's lead lines (PageIntro children: kit .lead, mt-6 flex max-w-160 flex-col gap-3). */
+.ph > div {
+  @apply mt-6 flex max-w-160 flex-col gap-3;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+/* Its first line is a lead line, not the eyebrow (.ph p:first-child). */
+.ph > div > p:first-child {
+  margin-bottom: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  color: inherit;
+}
+/* The report's date line under its lead. */
+.ph > div .d {
+  @apply text-sm/6 text-subtle;
+}
+.co .lc a:focus-visible {
+  outline-offset: -3px;
+}
+.co .ck {
+  @apply mt-24 sm:mt-32;
+}
+.co .ck .p::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ia) center / contain no-repeat;
+}
+/* A link line under a section's list (mt-6), and the empty or few-jobs line (TEXT_CLASSES). */
+.co section > .m {
+  margin-top: 1.5rem;
+}
+.co > .u,
+.co > .fe {
+  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
+}
+.co > .u {
+  @apply mx-auto mt-12 text-center;
+}
+.co > .fe {
+  margin-top: 2.5rem;
+}
+.co > .u a,
+.co > .fe a,
+.ctb a,
+.rt th a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+.rt th a {
+  font-weight: inherit;
+}
+/* A table that scrolls on its own on a phone instead of the page (.tx: the guides' .tw is a styled card). */
+.tx {
+  overflow-x: auto;
+}
+/* The companies hub's tables (company-table.tsx): name, open jobs, main city, hiring system; phones keep two. */
+.ctb {
+  @apply w-full border-collapse border-t border-border;
+}
+.ctb th,
+.ctb td {
+  @apply border-b border-border py-3 pr-4 align-baseline text-[15px]/6;
+}
+.ctb thead th {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ink-3);
+}
+.ctb tbody th {
+  @apply text-left font-normal;
+}
+.ctb b {
+  margin-left: 8px;
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ctb :is(th, td):nth-child(2) {
+  @apply text-right sm:text-left;
+}
+.ctb td:nth-child(2) {
+  @apply text-ink tabular-nums;
+}
+.ctb td:nth-child(n + 3) {
+  color: var(--color-muted);
+}
+.ctb :is(th, td):nth-child(3) {
+  @apply hidden sm:table-cell;
+}
+.ctb :is(th, td):nth-child(4) {
+  @apply hidden md:table-cell;
+}
+/* The report's tables (report.module.css): label, counts right-aligned, then the share as a bar and its number. */
+.rt {
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--ring), var(--sh-1);
+}
+.rt table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+}
+.rt caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rt thead th {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.rt td,
+.rt tbody th {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  color: var(--ink-2);
+}
+.rt tr:last-child > * {
+  border-bottom: 0;
+}
+.rt tbody th {
+  font-weight: 500;
+  color: var(--ink);
+}
+/* Counts: every head after the label's, and every cell, but a ranked table's first and the share. */
+.rt thead th + th,
+.rt td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rk :is(th, td):first-child {
+  width: 1%;
+  text-align: left;
+  color: var(--ink-3);
+}
+.rk thead th:nth-child(2) {
+  text-align: left;
+}
+.rt table:has(td > span) thead th:last-child {
+  width: 34%;
+  min-width: 160px;
+  text-align: left;
+}
+.rt td:has(> span) {
+  text-align: left;
+}
+.rt b {
+  margin-left: 8px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.rt td > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.rt td > span > i {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+.rt td > span > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand);
+}
+/* The share's number beside its bar: at least 48px, right-aligned. */
+.rt td > span > span {
+  min-width: 48px;
+  text-align: right;
+}
+/* Key findings: numbered rows (ol: the blog's p.fd is another thing). */
+ol.fd {
+  counter-reset: finding;
+  display: grid;
+}
+ol.fd li {
+  counter-increment: finding;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+ol.fd li::before {
+  content: counter(finding, decimal-leading-zero);
+  padding-top: 5px;
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+/* How the numbers are made. */
+.md {
+  display: grid;
+  gap: 20px;
+  max-width: 68ch;
+}
+.md dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+.md dd {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* The citation: its label, the quote, then the copy button, the CSV and its note. */
+.cf {
+  @apply flex max-w-3xl flex-col gap-4;
+}
+.cf figcaption {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+.cf blockquote {
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--ring), var(--sh-1);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cf div {
+  @apply flex flex-wrap items-center gap-3;
+}
+.cf .b {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.cf div > span {
+  @apply text-sm/6 text-subtle;
+}
+.cf .ok::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  mask: var(--ik) center / contain no-repeat;
+}
+/* Hiring signals: framed rows (.w .f) under the tool hero, the first gap with a top line (FrameGap top). */
+.hs {
+  @apply pb-24 sm:pb-32;
+}
+.hs > hr:first-child {
+  border-top: 1px solid var(--line);
+}
+.hs .f > p.l,
+.wl p.l {
+  @apply mt-5 max-w-prose;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.ex {
+  @apply mt-10 flex flex-col gap-12;
+}
+.ex h3 {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.ex h3 + p {
+  @apply mt-4;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.ex .tx {
+  @apply mt-4 rounded-2xl bg-surface shadow-(--sh-1) ring-1 ring-(--line);
+}
+.ex table {
+  @apply w-full min-w-xl text-left text-sm;
+}
+.ex thead {
+  background: var(--bg-2);
+}
+.ex thead th {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ex th,
+.ex td {
+  @apply px-4 py-3;
+}
+.ex th {
+  font-weight: 500;
+}
+.ex thead th:nth-child(2),
+.ex td:nth-child(2) {
+  text-align: right;
+}
+.ex tbody tr {
+  @apply border-t border-border;
+}
+.ex tbody th,
+.ex td:nth-child(2) {
+  color: var(--ink);
+}
+.ex td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+}
+.ex td:nth-child(3) {
+  color: var(--color-muted);
+}
+.ex td a {
+  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+.ex .tx > p {
+  @apply border-t border-border px-4 py-3 text-sm text-subtle;
+}
+.hs .un {
+  @apply mt-10 p-6;
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--bg-2), var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.hs .nt {
+  @apply mt-8 max-w-prose text-sm/6 text-pretty text-subtle;
+}
+/* What it shows: a title row, then three hairline cells (FramedCells, kit .cells .cp .ct .cbd). */
+.hc {
+  position: relative;
+  width: var(--fw);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.hc ul {
+  display: grid;
+  margin-right: -1px;
+  @apply sm:grid-cols-3;
+}
+.hc li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 36px var(--px) 40px;
+}
+.hc li::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: 1;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+}
+.hc h3 {
+  max-width: 30ch;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.hc p {
+  max-width: 56ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* Use it: the address and commands beside an example question. */
+.us {
+  @apply mt-10 grid gap-10 lg:grid-cols-2 lg:gap-12;
+}
+.us > div {
+  @apply flex min-w-0 flex-col gap-4;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.us > div > p:first-child {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
+}
+.us code {
+  @apply block overflow-x-auto rounded-xl bg-surface px-4 py-3 text-[13px]/6 break-all text-ink shadow-(--sh-1) ring-1 ring-(--line);
+  font-family: var(--mono);
+  font-feature-settings: "zero" 0;
+}
+.us blockquote {
+  @apply p-6 text-lg/7 text-pretty text-ink sm:p-8;
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--bg-2), var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--pnl-ring);
+}
+.us blockquote::before,
+.hs .un::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(var(--tint-dot) 1px, transparent 1.3px) 0 0 / 14px 14px;
+  mask-image: radial-gradient(72% 82% at 50% 42%, #000 35%, transparent 100%);
+}
+.us blockquote + p {
+  @apply text-sm/6 text-subtle;
+}
+/* The waitlist: its title beside the form on a card (kit .card .cb). */
+.hs .wl {
+  @apply grid gap-10 lg:grid-cols-2 lg:gap-12;
+}
+.wl > div:last-child {
+  position: relative;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  transition: border-color 0.22s var(--ez);
+}
+.wl > div:last-child:hover {
+  border-color: var(--line-2);
+}
+.wl form,
+.wl .dn {
+  @apply flex flex-col gap-6;
+  padding: 20px 16px 16px;
+}
+.wl form,
+.wl .dn {
+  @apply sm:p-6;
+}
+.wl .dn {
+  @apply text-lg/7 text-ink;
+}
+.wl fieldset {
+  @apply flex flex-col gap-1;
+}
+.wl legend {
+  @apply mb-2 text-sm font-medium text-ink;
+}
+.wl fieldset label {
+  @apply flex min-h-11 cursor-pointer items-start gap-3 text-sm text-ink;
+}
+.wl [type="checkbox"] {
+  @apply mt-0.5 size-5 shrink-0 cursor-pointer accent-ink;
+}
+.wl form > div {
+  @apply flex flex-col gap-2;
+}
+.wl form > div > label {
+  @apply text-sm font-medium text-ink;
+}
+.wl form > div > input {
+  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface px-3.5 text-base text-ink outline-hidden transition-colors placeholder:text-subtle focus-visible:border-ink focus-visible:ring-3 focus-visible:ring-ink/15 aria-invalid:border-fail aria-invalid:focus-visible:ring-fail/15 sm:text-sm;
+}
+.wl form > div > p {
+  @apply text-sm text-muted;
+}
+.wl form > div > .er,
+.wl [role="status"] {
+  @apply text-sm font-medium text-fail-ink;
+}
+.wl form > div:has(.b) {
+  gap: 12px;
+}
+.wl .b {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  @apply sm:self-start;
+}
+.wl .b[aria-busy] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+.wl [role="status"]:empty {
+  display: none;
+}
+.wl form > p {
+  @apply text-sm text-subtle;
+}
+.wl form > p a {
+  @apply rounded-sm underline decoration-(--line-2) underline-offset-4 transition-colors hover:text-ink hover:decoration-ink;
+}
+/* Job rows on lists of many companies (job-rows.tsx listRow, the React .meta .place .when): items with dots
+   between that wrap, the place cut with an ellipsis. */
+.jb a + p.jm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow: visible;
+  white-space: normal;
+}
+.jb p.jm > [title] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jb p.jm > .c {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.jb p.jm > b {
+  margin-left: 4px;
+}
+.jb p.jw {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.jb p > [aria-hidden] {
+  color: var(--color-subtle);
+}
+/* The check panel's text in the company column (.co section > p is the sections' muted prose). */
+.co .ck > p {
+  margin-top: 1rem;
+  font-size: 1rem;
+  line-height: 1.75rem;
+  color: var(--ink-2);
+}
+/* Phones (kit under 640px): 17px leads, tighter cells with 18px titles, a tighter card body; last, so it wins. */
+@media (width <= 640px) {
+  .ph > div,
+  .hs .f > p.l,
+  .wl p.l {
+    font-size: 17px;
+  }
+  .hc li {
+    padding-block: 28px 32px;
+  }
+  .hc h3 {
+    font-size: 18px;
+  }
+  .wl form,
+  .wl .dn {
+    padding: 18px 12px 12px;
+  }
+}
+/* ===== end job list pages ===== */

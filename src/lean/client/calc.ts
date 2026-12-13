@@ -2,8 +2,10 @@
 // scripts/lean-build.ts into public/_l/a/calc.<hash>.js. The sums are src/lib/pay/convert.ts; its words come from
 // the page: the row labels from data-l (the hub) or the pay list (an amount page), the invalid and note sentences
 // from data- attributes, and the empty one from data-e or the result the page prints before the script runs.
+// Brazil's pages add the CLT's hourly and monthly pay on the chosen week's divisor (select j, row labels in data-c,
+// src/lib/pay/clt.ts); Spain's add a year paid in 14 (data-p).
 import { fmt } from "@/i18n/fmt";
-import { intlLocale, isLocale } from "@/i18n/config";
+import { isLocale } from "@/i18n/config";
 import {
   DEFAULT_SCHEDULE,
   PAY_PERIODS,
@@ -13,6 +15,7 @@ import {
   type PayPeriod,
   type WorkSchedule,
 } from "@/lib/pay/convert";
+import { payLocaleTag } from "@/lib/pay/locale-tag";
 import { decimalMarkOf, parseAmount } from "@/lib/pay/parse-amount";
 
 const SCHEDULE_FIELDS = { h: "hoursPerWeek", d: "daysPerWeek", w: "weeksPerYear" } as const;
@@ -30,16 +33,17 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 export function startCalculator(form: HTMLFormElement): void {
   const lang = document.documentElement.lang;
-  const tag = isLocale(lang) ? intlLocale(lang) : "en-US";
+  const tag = isLocale(lang) ? payLocaleTag(lang) : "en-US";
   const decimal = decimalMarkOf(tag);
   const labels =
     form.dataset.l?.split("|") ??
-    [...document.querySelectorAll(".pl dt")].map((node) => node.textContent ?? "");
+    [...document.querySelectorAll(".pl dt:not([data-p])")].map((node) => node.textContent ?? "");
   const output = form.querySelector("output");
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
   const amount = field("a");
   const period = form.elements.namedItem("p") as HTMLSelectElement | null;
   const currency = form.elements.namedItem("c") as HTMLSelectElement | null;
+  const week = form.elements.namedItem("j") as HTMLSelectElement | null;
   if (!output || !amount || !period || !currency) return;
   const empty = form.dataset.e ?? output.textContent ?? "";
   // The page leaves these out of its HTML: a number pad and the limits apply once the sums can run.
@@ -86,11 +90,10 @@ export function startCalculator(form: HTMLFormElement): void {
     }
     const pay = payIn(value, from, schedule);
     const list = element("dl");
-    PAY_PERIODS.forEach((key, index) => {
-      const digits = key === "hour" ? 2 : 0;
-      const row = element("div");
-      row.append(
-        element("dt", labels[index] ?? key),
+    const row = (label: string, amount: number, digits: number) => {
+      const line = element("div");
+      line.append(
+        element("dt", label),
         element(
           "dd",
           formatter({
@@ -98,11 +101,23 @@ export function startCalculator(form: HTMLFormElement): void {
             currency: currency.value,
             minimumFractionDigits: digits,
             maximumFractionDigits: digits,
-          }).format(pay[key]),
+            useGrouping: "always",
+          }).format(amount),
         ),
       );
-      list.append(row);
+      list.append(line);
+    };
+    PAY_PERIODS.forEach((key, index) => {
+      row(labels[index] ?? key, pay[key], key === "hour" ? 2 : 0);
+      if (key === "month" && form.dataset.p) row(form.dataset.p, pay.year / 14, 0);
     });
+    if (week && form.dataset.c) {
+      const divisor = Number(week.value);
+      const month = from === "hour" ? value * divisor : pay.month;
+      const [hourLabel = "", monthLabel = ""] = form.dataset.c.split("|");
+      row(fmt(hourLabel, { divisor }), from === "hour" ? value : month / divisor, 2);
+      row(fmt(monthLabel, { divisor }), month, 0);
+    }
     const plain = formatter({});
     const note = fmt(form.dataset.n ?? "", {
       hours: plain.format(schedule.hoursPerWeek),

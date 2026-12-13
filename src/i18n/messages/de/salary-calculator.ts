@@ -84,18 +84,24 @@ export default {
     title: "Häufige Beträge",
     hourly: "Stundenlohn in Jahresgehalt",
     yearly: "Jahresgehalt in Stundenlohn",
+    monthly: "Vom Monatsgehalt zum Stundenlohn",
   },
   amount: {
     titleHour: "{amount} Stundenlohn: wie viel im Monat?",
-    titleYear: "{amount} Jahresgehalt: wie viel im Monat und pro Stunde?",
+    titleYear: "{amount} Jahresgehalt: wie viel im Monat?",
+    titleMonth: "{amount} brutto im Monat: wie viel pro Stunde?",
     descriptionHour:
       "{amount} pro Stunde sind {month} im Monat und {answer} im Jahr bei 40 Stunden pro Woche. Sieh den Betrag pro Tag und Woche und in Teilzeit, brutto.",
     descriptionYear:
       "{amount} im Jahr sind {month} im Monat und {answer} pro Stunde bei 40 Stunden pro Woche. Sieh den Betrag pro Tag und Woche und in Teilzeit, brutto.",
+    descriptionMonth:
+      "{amount} brutto im Monat sind {answer} pro Stunde oder {year} im Jahr bei 40 Stunden pro Woche. Sieh den Betrag pro Tag und Woche und in Teilzeit.",
     labelHour: "{amount} pro Stunde",
     labelYear: "{amount} im Jahr",
+    labelMonth: "{amount} brutto im Monat",
     answerHour: "{amount} pro Stunde sind {month} im Monat oder {answer} im Jahr.",
     answerYear: "{amount} im Jahr sind {month} im Monat oder {answer} pro Stunde.",
+    answerMonth: "{amount} brutto im Monat sind {answer} pro Stunde oder {year} im Jahr.",
     basis: "Brutto, bei 40 Stunden pro Woche und 52 Wochen: 2.080 Stunden im Jahr.",
     periodsTitle: "Jeder Zeitraum",
     hoursTitle: "Bei anderen Wochenstunden",
@@ -115,6 +121,7 @@ export default {
       partTime: {
         questionHour: "Wie viel sind {amount} pro Stunde in Teilzeit?",
         questionYear: "Wie viel pro Stunde sind {amount} im Jahr in Teilzeit?",
+        questionMonth: "Wie viel pro Stunde sind {amount} brutto im Monat in Teilzeit?",
         answer:
           "Bei {hours} Stunden pro Woche und 52 Wochen sind es {answer}. Die Tabelle oben zeigt andere Stunden.",
       },

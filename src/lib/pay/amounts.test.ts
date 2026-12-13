@@ -3,8 +3,10 @@ import {
   PAY_AMOUNTS,
   amountAnswer,
   nearbyAmounts,
+  monthlyAmountsFor,
   payAmountBySlug,
   payAmountPath,
+  payAmountsFor,
 } from "./amounts";
 
 describe("pay amount pages", () => {
@@ -28,5 +30,26 @@ describe("pay amount pages", () => {
     expect(
       nearbyAmounts(payAmountBySlug("60000-a-year")!).every((item) => item.period === "year"),
     ).toBe(true);
+  });
+
+  it("adds a month's pay where the language is paid by the month, in its own language alone", () => {
+    const brazil = monthlyAmountsFor("pt-BR").map((item) => item.amount);
+    expect(brazil[0]).toBe(1_500);
+    expect(brazil).toContain(1_621);
+    expect(brazil.at(-1)).toBe(20_000);
+    expect(brazil).toEqual([...brazil].sort((a, b) => a - b));
+    expect(monthlyAmountsFor("en")).toEqual([]);
+    expect(monthlyAmountsFor("es")).toEqual([]);
+    expect(monthlyAmountsFor("de").length).toBeGreaterThan(40);
+    expect(payAmountBySlug("3000-a-month")).toBeUndefined();
+    expect(payAmountBySlug("3000-a-month", "pt-BR")).toEqual({
+      slug: "3000-a-month",
+      amount: 3_000,
+      period: "month",
+    });
+    expect(payAmountsFor("pt-BR").length).toBe(PAY_AMOUNTS.length + brazil.length);
+    expect(
+      nearbyAmounts(payAmountBySlug("1621-a-month", "pt-BR")!, 1, "pt-BR").map((item) => item.slug),
+    ).toEqual(["1600-a-month", "1700-a-month"]);
   });
 });

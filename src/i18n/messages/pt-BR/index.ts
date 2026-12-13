@@ -6,6 +6,7 @@ import api from "./api";
 import app from "./app";
 import applications from "./applications";
 import ats from "./ats";
+import blog from "./blog";
 import bulletChecker from "./bullet-checker";
 import common from "./common";
 import compare from "./compare";
@@ -70,6 +71,7 @@ const ptBR: Translations = {
   app,
   applications,
   ats,
+  blog,
   bulletChecker,
   common,
   compare,

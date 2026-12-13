@@ -1,19 +1,23 @@
 # Blog
 
-The blog lives at `/blog` (index) and `/blog/<slug>` (article). It is **English only**: other languages don't list it, don't link it, and `/es/blog` is a 404. Each page has its own canonical and no hreflang alternates, so there is no duplicate content.
+The blog lives at `/blog` (index) and `/blog/<slug>` (article), as lean static pages (`src/lean/pages/blog.tsx`,
+written by `scripts/lean-build.ts`). It is in English and in each language with translated articles (Spanish today):
+`/es/blog` lists the Spanish articles, and each article has hreflang alternates only to the versions that exist.
+Translating: [docs/blog-translation.md](blog-translation.md).
 
 ## Where things are
 
-| What                                                     | Where                                                                                         |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Articles (typed TS, one file each)                       | `src/lib/seo-pages/blog/articles/`                                                            |
-| Article list, related articles, plain text, reading time | `src/lib/seo-pages/blog/index.ts`                                                             |
-| Article shape                                            | `src/lib/seo-pages/blog/types.ts`                                                             |
-| Otto tools an article can link, with their plan          | `src/lib/seo-pages/blog/tools.ts`                                                             |
-| RSS feed                                                 | `src/lib/seo-pages/blog/rss.ts`, served by `src/app/blog/rss.xml/route.ts` at `/blog/rss.xml` |
-| Pages                                                    | `src/app/[lang]/(marketing)/blog/` (`page.tsx`, `[slug]/page.tsx`, `_components/`)            |
-| Page words (eyebrow, byline, "Copy template")            | `src/i18n/messages/en/blog.ts`                                                                |
-| Tests                                                    | `src/lib/seo-pages/blog/blog.test.ts`, `src/app/[lang]/(marketing)/blog/blog-pages.test.tsx`  |
+| What                                                     | Where                                                                                                     |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Articles (typed TS, one file each)                       | `src/lib/seo-pages/blog/articles/`                                                                        |
+| Article list, related articles, plain text, reading time | `src/lib/seo-pages/blog/index.ts`                                                                         |
+| Article shape                                            | `src/lib/seo-pages/blog/types.ts`                                                                         |
+| Otto tools an article can link, with their plan          | `src/lib/seo-pages/blog/tools.ts`                                                                         |
+| RSS feed                                                 | `src/lib/seo-pages/blog/rss.ts`, served by `src/app/blog/rss.xml/route.ts` at `/blog/rss.xml`             |
+| Pages                                                    | `src/lean/pages/blog.tsx` (lean HTML); `LatestArticles` in `src/app/[lang]/(marketing)/blog/_components/` |
+| Translations                                             | `articles/<locale>/`, registry `src/lib/seo-pages/blog/translations.ts`                                   |
+| Page words (eyebrow, byline, "Copy template")            | `src/i18n/messages/en/blog.ts`                                                                            |
+| Tests                                                    | `src/lib/seo-pages/blog/blog.test.ts`, `src/app/[lang]/(marketing)/blog/blog-pages.test.tsx`              |
 
 No MDX: articles are typed objects like the resume examples and ATS guides, so the tests can check every word, and there's no new dependency.
 
@@ -56,6 +60,8 @@ That's all: the sitemap, `llms.txt`, `llms-full.txt`, the RSS feed, the index pa
 - JSON-LD: `Article`, `BreadcrumbList` and `FAQPage`, all from the same data the page shows.
 - Sitemap: every article with its `updated` day; the index takes the newest one.
 
-## Translating later
+## Translating
 
-The blog publishes in a language once the `blog` namespace exists there (`src/i18n/pages.ts`). Don't translate that namespace until the articles themselves have translations, or the language would publish English articles under its prefix.
+See [docs/blog-translation.md](blog-translation.md): one file per article in `articles/<locale>/`, the language's
+`index.ts`, and one registry line. A language's blog publishes only once it has articles, even with the `blog`
+namespace translated. The RSS feed and `llms-full.txt` stay English; `llms.txt` lists translations per language.

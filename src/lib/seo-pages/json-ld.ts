@@ -120,7 +120,13 @@ export function compareJsonLd(
 }
 
 // A blog article as the page shows it: its title, dates, byline and topic; English only.
-export function blogArticleJsonLd(article: BlogArticle, path: string, base: string): JsonLdData {
+// path is the page's own address in its language (/es/blog/<slug>), and language that page's.
+export function blogArticleJsonLd(
+  article: BlogArticle,
+  path: string,
+  base: string,
+  language = "en",
+): JsonLdData {
   const url = absoluteUrl(path, base);
   return {
     "@context": "https://schema.org",
@@ -132,7 +138,7 @@ export function blogArticleJsonLd(article: BlogArticle, path: string, base: stri
     mainEntityOfPage: url,
     datePublished: article.published,
     dateModified: article.updated,
-    inLanguage: "en",
+    inLanguage: language,
     image: shareImageUrl(base),
     author: { "@type": "Organization", name: article.author, url: absoluteUrl("/", base) },
     publisher: publisherJsonLd(base),

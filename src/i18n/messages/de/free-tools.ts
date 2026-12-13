@@ -54,6 +54,10 @@ export default {
       name: "Kündigungsschreiben-Generator",
       text: "Gib Stelle, Firma und letzten Arbeitstag ein, wähle einen Ton und kopiere ein kurzes, höfliches Kündigungsschreiben.",
     },
+    twoWeeksNotice: {
+      name: "Kündigungsschreiben mit Frist",
+      text: "Der letzte Tag steht schon zwei Wochen voraus: wähle einen Ton und kopiere ein kurzes, höfliches Kündigungsschreiben.",
+    },
     noticePeriod: {
       name: "Kündigungsfrist-Rechner",
       text: "Gib den Tag deiner Kündigung und deine Frist ein und sieh deinen letzten Arbeitstag und die verbleibenden Arbeitstage.",

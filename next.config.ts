@@ -4,9 +4,13 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { LEAN_ASSET_MANIFEST } from "./src/lean/assets";
 import {
+  GUIDE_ROUTES,
+  GUIDE_SLUG,
   LEAN_ASSET_DIR,
   LEAN_LANGS,
   LEAN_PAGE_DIR,
+  LIST_ROUTES,
+  PRICING_ROUTE,
   SALARY_AMOUNT_ROUTE,
   SALARY_AMOUNT_SLUG,
 } from "./src/lean/paths";
@@ -88,6 +92,47 @@ const LEAN_REDIRECTS = [
   { source: `/en${SALARY_AMOUNT_ROUTE}`, destination: SALARY_AMOUNT_ROUTE, permanent: true },
   { source: `/en${SALARY_AMOUNT}`, destination: `${SALARY_AMOUNT_ROUTE}/:amount`, permanent: true },
 ];
+
+// The lean pricing page (src/app/[lang]/(marketing)/pricing/route.ts) never goes through src/proxy.ts either: English
+// is served at /pricing from /en, and /en/pricing moves there for good, query and all (its own script reads ?code=).
+const LEAN_PRICING_REWRITES = [{ source: PRICING_ROUTE, destination: `/en${PRICING_ROUTE}` }];
+const LEAN_PRICING_REDIRECTS = [
+  { source: `/en${PRICING_ROUTE}`, destination: PRICING_ROUTE, permanent: true },
+];
+
+// The lean job list pages the proxy still ran on (src/lean/paths.ts LIST_ROUTES: the report, with its CSV, and
+// hiring signals; companies and startup jobs are PROXY_FREE_PATHS already) skip it the same way: English is served
+// from /en, and /en/… moves to the unprefixed address for good, query and all (their own script keeps a ?code=).
+const LEAN_LIST_PATHS = LIST_ROUTES.filter((route) => !PROXY_FREE_PATHS.includes(route)).flatMap(
+  (route) => [route, `${route}/:path+`],
+);
+const LEAN_LIST_REWRITES = LEAN_LIST_PATHS.map((path) => ({
+  source: path,
+  destination: `/en${path}`,
+}));
+const LEAN_LIST_REDIRECTS = LEAN_LIST_PATHS.map((path) => ({
+  source: `/en${path}`,
+  destination: path,
+  permanent: true,
+}));
+
+// The lean guide pages (src/lean/paths.ts GUIDE_ROUTES: resume examples, blog, comparisons, ATS guides), files like
+// the salary pages': each hub is <hub>.html beside the folder of its pages, and /en/… moves to the unprefixed
+// address for good. A page, or a language, with no file is the 404; the blog's feed (rss.xml) is no slug.
+const GUIDE_PAGE = `/:slug(${GUIDE_SLUG})`;
+const LEAN_GUIDE_REWRITES = GUIDE_ROUTES.flatMap((route) => [
+  { source: route, destination: `/${LEAN_PAGE_DIR}/en${route}.html` },
+  { source: `/:lang(${LEAN_LANGS})${route}`, destination: `/${LEAN_PAGE_DIR}/:lang${route}.html` },
+  { source: `${route}${GUIDE_PAGE}`, destination: `/${LEAN_PAGE_DIR}/en${route}/:slug.html` },
+  {
+    source: `/:lang(${LEAN_LANGS})${route}${GUIDE_PAGE}`,
+    destination: `/${LEAN_PAGE_DIR}/:lang${route}/:slug.html`,
+  },
+]);
+const LEAN_GUIDE_REDIRECTS = GUIDE_ROUTES.flatMap((route) => [
+  { source: `/en${route}`, destination: route, permanent: true },
+  { source: `/en${route}${GUIDE_PAGE}`, destination: `${route}/:slug`, permanent: true },
+]);
 
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
 const distDir = process.env.OTTO_NEXT_DIST_DIR?.trim() || undefined;
@@ -185,6 +230,9 @@ const nextConfig: NextConfig = {
         missing: PROMO_LINK,
       })),
       ...LEAN_REDIRECTS,
+      ...LEAN_PRICING_REDIRECTS,
+      ...LEAN_LIST_REDIRECTS,
+      ...LEAN_GUIDE_REDIRECTS,
       ...removedPageRedirects(),
     ];
   },
@@ -193,6 +241,9 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         ...LEAN_REWRITES,
+        ...LEAN_PRICING_REWRITES,
+        ...LEAN_LIST_REWRITES,
+        ...LEAN_GUIDE_REWRITES,
         ...PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
       ],
       afterFiles: [],

@@ -651,6 +651,7 @@ describe("free tools hub", () => {
       "resumeExamples",
       "salaryCalculator",
       "resignationLetter",
+      "twoWeeksNotice",
       "noticePeriod",
       "interviewEmail",
       "scamCheck",

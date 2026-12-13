@@ -5,7 +5,7 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath, PAGE_KEYS } from "@/i18n/pages";
 import { isPublished } from "@/i18n/publish";
 import { resetEnvForTests } from "@/lib/env";
-import { PAY_AMOUNTS, payAmountBySlug } from "@/lib/pay/amounts";
+import { PAY_AMOUNTS, payAmountBySlug, payAmountsFor } from "@/lib/pay/amounts";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { SALARY_CALCULATOR_PAGE } from "@/lib/seo-pages/pages";
 import { TEST_ASSETS } from "../assets";
@@ -14,6 +14,7 @@ import { isLeanPath, LEAN_LANGS } from "../paths";
 import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../testing";
 import { salaryAmountFile } from "./salary-amount";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./salary-hub";
+import { SALARY_WEEK_SLUG, salaryWeekFile } from "./salary-week";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -95,7 +96,7 @@ describe("the lean salary hub", () => {
     }
     const t = await loadMessages("es", "salaryCalculator");
     expect(visibleText(await render("es"))).toContain(t.title);
-    expect(visibleText(await render("es"))).toContain("EUR\u00a07 la hora");
+    expect(visibleText(await render("es"))).toContain("7\u00a0€ la hora");
     expect(visibleText(await render("fr"))).toContain("7\u00a0€ de l'heure");
   });
 
@@ -121,20 +122,21 @@ describe("the lean salary hub", () => {
     expect(fr).toMatch(/<html lang=fr>/);
   });
 
-  it("stays in its byte budget: English 28 KB, Spanish 30.5 KB, the rest 31.3 KB", async () => {
+  it("stays in its byte budget: English 28 KB, Spanish 30.5 KB, the rest 31.3 KB and their monthly amounts", async () => {
+    // Brazil's, France's and Germany's hubs also link their monthly amounts (and Brazil its CLT week).
     const budget: Record<Locale, number> = {
       en: 28_000,
       es: 30_500,
-      "pt-BR": 31_300,
-      fr: 31_300,
-      de: 31_300,
+      "pt-BR": 37_500,
+      fr: 35_500,
+      de: 35_500,
     };
     for (const locale of ENABLED_LOCALES) {
       expect(Buffer.byteLength(await render(locale)), locale).toBeLessThanOrEqual(budget[locale]);
     }
   });
 
-  it("links all 270 amounts to their lean files, and nothing to a page that doesn't exist", async () => {
+  it("links all 270 amounts, its language's months and Brazil's week guide to their lean files, and nothing else", async () => {
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),
       ROUTES.studio,
@@ -148,14 +150,18 @@ describe("the lean salary hub", () => {
       for (const url of siteLinks(await render(locale), page)) {
         if (url.hash && url.pathname === page.pathname) continue;
         const amount = AMOUNT.exec(url.pathname);
-        const item = amount ? payAmountBySlug(amount[2] ?? "") : undefined;
-        if (amount && item && (amount[1] ?? "en") === localeSegment(locale)) {
+        const item = amount ? payAmountBySlug(amount[2] ?? "", locale) : undefined;
+        const own = (amount?.[1] ?? "en") === localeSegment(locale);
+        if (amount && item && own) {
           expect(isLeanPath(url.pathname)).toBe(true);
           files.add(salaryAmountFile(locale, item));
+        } else if (amount?.[2] === SALARY_WEEK_SLUG && own && locale === "pt-BR") {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(salaryWeekFile());
         } else if (!app.has(url.pathname)) broken.push(url.pathname);
       }
       expect(broken, locale).toEqual([]);
-      expect(files.size, locale).toBe(PAY_AMOUNTS.length);
+      expect(files.size, locale).toBe(payAmountsFor(locale).length + (locale === "pt-BR" ? 1 : 0));
       expect(PAY_AMOUNTS).toHaveLength(270);
     }
   });

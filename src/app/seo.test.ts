@@ -6,9 +6,9 @@ import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment } from "@/i18n/config";
-import { PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
 import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/lib/seo-pages/ats";
-import { BLOG_ARTICLES, latestBlogUpdate } from "@/lib/seo-pages/blog";
+import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/lib/seo-pages/blog";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
 import { FREE_TOOL_PAGES, isServed } from "@/lib/seo-pages/pages";
@@ -126,8 +126,19 @@ const FREE_TOOLS = [
   ...FREE_TOOL_PAGES.filter(isServed).map((page) => page.path),
   ...PAY_AMOUNTS.map((item) => payAmountPath(item.slug)),
 ];
-// English only (docs/blog.md), so no other language lists these.
+// Every language lists the blog's index and articles only where they are translated (docs/blog-translation.md).
 const BLOG = ["/blog", ...BLOG_ARTICLES.map((article) => `/blog/${article.slug}`)];
+const BLOG_IN = new Map<string, readonly string[]>(
+  await Promise.all(
+    (["es", "pt-BR", "fr", "de"] as const).map(async (locale) => {
+      const translated = new Set((await blogArticlesIn(locale)).map((article) => article.slug));
+      const paths = translated.size
+        ? BLOG.filter((path) => path === "/blog" || translated.has(path.slice("/blog/".length)))
+        : [];
+      return [`/${localeSegment(locale)}`, paths] as const;
+    }),
+  ),
+);
 const GUIDES = [
   "/resume-builder",
   ...TOOLS,
@@ -220,16 +231,26 @@ describe("sitemap", () => {
   it("lists every indexable page once in each language, the guides (P5) included, and never sign-in", () => {
     const paths = SITEMAP.map((entry) => pathOf(entry.url));
     expect(new Set(paths).size).toBe(paths.length);
+    // Pages in one language alone: the monthly salaries, and Brazil's 42-hour week guide.
+    const ownLanguage = new Map(
+      (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
+        `/${localeSegment(locale)}`,
+        monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 1 : 0),
+      ]),
+    );
     for (const prefix of ["/es", "/pt-br", "/fr", "/de"]) {
       const own = paths.filter((path) => path === prefix || path.startsWith(`${prefix}/`));
-      expect(own, prefix).toHaveLength(entries.length - BLOG.length);
+      const alone = ownLanguage.get(prefix) ?? 0;
+      // The blog only where its articles are translated: the index and each translated article.
+      const blog = BLOG_IN.get(prefix) ?? [];
+      expect(own, prefix).toHaveLength(entries.length - BLOG.length + blog.length + alone);
       expect(
         own.filter((path) => path.includes("/blog")),
         prefix,
-      ).toEqual([]);
+      ).toEqual(blog.map((path) => `${prefix}${path}`));
       expect(own, prefix).toContain(`${prefix}/salary-to-hourly-calculator`);
       expect(under(own, prefix, "salary-to-hourly-calculator/"), prefix).toHaveLength(
-        AMOUNTS.length,
+        AMOUNTS.length + alone,
       );
       const area = (name: string) => own.filter((path) => path.startsWith(`${prefix}/${name}`));
       expect(area("compare/"), prefix).toHaveLength(COMPARISONS.length);
@@ -239,7 +260,19 @@ describe("sitemap", () => {
       expect(area("resume-templates"), prefix).toHaveLength(1);
       expect(own).not.toContain(`${prefix}/login`);
     }
-    expect(SITEMAP).toHaveLength(entries.length * 5 - BLOG.length * 4);
+    expect(SITEMAP).toHaveLength(
+      entries.length * 5 -
+        BLOG.length * 4 +
+        [...BLOG_IN.values()].reduce((sum, paths) => sum + paths.length, 0) +
+        [...ownLanguage.values()].reduce((a, b) => a + b),
+    );
+    const month = SITEMAP.find(
+      (entry) => pathOf(entry.url) === "/pt-br/salary-to-hourly-calculator/1621-a-month",
+    );
+    expect(month).toBeDefined();
+    expect(month?.alternates).toBeUndefined();
+    expect(paths).toContain("/pt-br/salary-to-hourly-calculator/jornada-42-horas");
+    expect(paths).not.toContain("/salary-to-hourly-calculator/3000-a-month");
     const amount = AMOUNTS[0] ?? "";
     expect(
       SITEMAP.find((entry) => pathOf(entry.url) === amount)?.alternates?.languages,
@@ -294,7 +327,7 @@ describe("sitemap", () => {
 
 describe("llms.txt", () => {
   it("serves the site summary as plain text, linking the sitemap's guides", async () => {
-    const response = GET();
+    const response = await GET();
     expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     const text = await response.text();
     expect(text.startsWith("# Otto Sensei\n")).toBe(true);

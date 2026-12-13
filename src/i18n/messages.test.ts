@@ -7,6 +7,7 @@ import { ENABLED_LOCALES, LOCALES, type Locale } from "./config";
 import { englishMessages, loadMessages, NAMESPACES, translationsFor } from "./messages";
 import { PAGE_KEYS, pageNamespaces, type PageKey } from "./pages";
 import { publishedPages } from "./publish";
+import { hasBlogIn } from "@/lib/seo-pages/blog/translations";
 
 const DIR = fileURLToPath(new URL("./messages", import.meta.url));
 
@@ -42,6 +43,9 @@ const filesIn = (locale: Locale) =>
 // Words that read the same in English and this language, by path within their namespace.
 const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
   es: new Set([
+    // blog: "Blog" (and "Checklist") are the words these languages use.
+    "crumb",
+    "index.eyebrow",
     "footer.links.blog",
     // jobPages: brand names, and words these languages borrow from English.
     "familyWords.marketing",
@@ -109,6 +113,10 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "announce.tag",
   ]),
   "pt-BR": new Set([
+    // blog: "Blog" (and "Checklist") are the words these languages use.
+    "crumb",
+    "index.eyebrow",
+    "article.checklist",
     "footer.links.blog",
     // jobPages: brand names, and words these languages borrow from English.
     "familyWords.design",
@@ -198,6 +206,10 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "chrome.steps.links",
   ]),
   fr: new Set([
+    // blog: "Blog" (and "Checklist") are the words these languages use.
+    "crumb",
+    "index.eyebrow",
+    "article.checklist",
     "footer.links.blog",
     // jobPages: brand names, and words these languages borrow from English.
     "familyWords.design",
@@ -348,6 +360,9 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "jobsView.chips.level",
   ]),
   de: new Set([
+    // blog: "Blog" (and "Checklist") are the words these languages use.
+    "crumb",
+    "index.eyebrow",
     "footer.links.blog",
     // jobPages: brand names, and words these languages borrow from English.
     "stats.remote",
@@ -528,8 +543,11 @@ describe.each(TRANSLATED)("%s messages", (locale) => {
     const published = await publishedPages(locale);
     for (const key of PAGE_KEYS) {
       const missing = pageNamespaces(key).filter((namespace) => !(namespace in translated));
+      // The blog also needs translated articles (src/lib/seo-pages/blog/translations.ts).
       expect(published.has(key), `${key} (missing: ${missing.join(", ")})`).toBe(
-        ENABLED_LOCALES.includes(locale) && missing.length === 0,
+        ENABLED_LOCALES.includes(locale) &&
+          missing.length === 0 &&
+          (key !== "/blog" || hasBlogIn(locale)),
       );
     }
   });

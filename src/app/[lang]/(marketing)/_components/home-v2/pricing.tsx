@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/site/intent-link";
+import { PageLink } from "@/components/site/page-link";
 import { ROUTES, upgradeHref } from "@/components/site/routes";
 import {
   FREE_JOB_MATCHES,
@@ -187,10 +187,10 @@ export async function HomePricing() {
                   })}`
                 : null}
             </p>
-            <Link href={href(ROUTES.pricing)} className={s.more}>
+            <PageLink href={href(ROUTES.pricing)} className={s.more}>
               {t.compare}
               <Icon name="arrow" />
-            </Link>
+            </PageLink>
           </div>
         </div>
         <div className={s.plans}>

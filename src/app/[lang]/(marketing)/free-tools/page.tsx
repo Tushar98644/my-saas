@@ -39,6 +39,7 @@ import {
   Frames,
 } from "../_components/section";
 import { Breadcrumbs, CELLS_BLEED, H2_CLASSES, PageIntro } from "../ats/_components/guide-parts";
+import { blogArticlesIn } from "@/lib/seo-pages/blog";
 import { LatestArticles } from "../blog/_components/blog-parts";
 import { freeToolsFaq } from "./faq";
 
@@ -78,8 +79,9 @@ export default async function FreeToolsPage() {
   };
   const text = (template: string) => fmt(template, values);
   const faq = freeToolsFaq(t.faq);
-  // Only where the blog is published (English for now), so no page links to a 404.
+  // Only where the blog is published (a language with translated articles), so no page links to a 404.
   const blog = (await isPublished(locale, SEO_PATHS.blog)) ? await getMessages("blog") : null;
+  const articles = blog ? await blogArticlesIn(locale) : [];
   const seekers = tools.filter((tool) => tool.audience === "seekers");
   const hiring = tools.filter((tool) => tool.audience === "hiring");
   return (
@@ -170,7 +172,7 @@ export default async function FreeToolsPage() {
                 {blog.freeTools.title}
               </h2>
               <p className={LEAD_CLASSES}>{text(blog.freeTools.text)}</p>
-              <LatestArticles t={blog} format={format} />
+              <LatestArticles t={blog} format={format} articles={articles} href={href} />
             </FramedSection>
             <FrameGap />
           </>

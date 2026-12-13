@@ -34,7 +34,8 @@ export const PAGE_NAMESPACES = {
   "/resume-templates": ["product", "seo", "resumeTemplates"],
   "/ats": ["product", "seo", "ats"],
   "/compare": ["product", "seo", "compare"],
-  // English only: the articles aren't translated, so no other language publishes or links the blog.
+  // Also needs translated articles: src/i18n/publish.ts publishes a language's blog, and each article in it, only once
+  // src/lib/seo-pages/blog/translations.ts lists the language (docs/blog-translation.md).
   "/blog": ["product", "blog"],
   // Public job pages: startup jobs by facet, and every company with open jobs.
   "/startup-jobs": ["product", "seo", "jobPages"],

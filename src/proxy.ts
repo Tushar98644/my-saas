@@ -89,10 +89,13 @@ function devSession(request: NextRequest): SessionUpdate {
 // .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here, as before.
 // A promo link (?code=, PROMO_PARAM) still comes here, which keeps the code in a cookie.
 // Lean pages (src/lean/paths.ts: the salary hub and amounts) and their files under /_l/ never come here: they are static
-// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts).
+// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts). The lean
+// pricing page (an ISR route handler) skips it the same way: its script asks /api/me for a signed-in visitor.
+// So do the startup hiring report (and its CSV) and hiring signals (ISR route handlers, src/lean/paths.ts LIST_ROUTES).
+// And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?pricing(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
     {
       source: "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs)/:path*",
       has: [{ type: "query", key: "code" }],

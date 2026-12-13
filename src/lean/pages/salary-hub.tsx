@@ -13,14 +13,18 @@ import { localizedPath, localizer } from "@/i18n/pages";
 import { publishedLocales, publishedPages } from "@/i18n/publish";
 import { appUrl } from "@/lib/env";
 import { amountLabel, LOCALE_CURRENCY, PAY_CURRENCIES } from "@/lib/pay/amount-copy";
-import { PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { cltWeekOn } from "@/lib/pay/clt";
 import { DEFAULT_SCHEDULE, PAY_PERIODS } from "@/lib/pay/convert";
+import { CLT_WORDS, PAGAS_WORDS } from "@/lib/pay/local-words";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
+import { CltSelect } from "./salary-parts";
+import { SALARY_WEEK_SLUG } from "./salary-week";
 
 export const SALARY_HUB_PATH = SEO_PATHS.salaryCalculator;
 
@@ -35,7 +39,12 @@ const FAQ_ORDER = Object.keys(en.faq) as (keyof Faq)[];
 
 const SCHEDULE_KEYS = ["hoursPerWeek", "daysPerWeek", "weeksPerYear"] as const;
 
-export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promise<string> {
+export async function renderSalaryHub(
+  locale: Locale,
+  assets: LeanAssets,
+  // The day the page is built for: Brazil's calculator starts on that day's legal week.
+  on: Date = new Date(),
+): Promise<string> {
   const [t, words, locales, published] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
     shellWords(locale),
@@ -73,6 +82,8 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
     href: localizedPath(other, SALARY_HUB_PATH),
   }));
   const currency = LOCALE_CURRENCY[locale];
+  const brazil = locale === "pt-BR";
+  const monthly = monthlyAmountsFor(locale);
 
   const main = (
     <Fragment>
@@ -91,6 +102,8 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
               data-l={PAY_PERIODS.map((period) => tool.result.rows[period]).join("|")}
               data-i={tool.invalid}
               data-n={tool.result.note}
+              data-c={brazil ? CLT_WORDS.calc.rows : undefined}
+              data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
             >
               <div class="g3">
                 <label>
@@ -114,6 +127,7 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
                   </select>
                 </label>
               </div>
+              {brazil ? <CltSelect today={cltWeekOn(on)} /> : null}
               <div class="g3">
                 {SCHEDULE_KEYS.map((key) => {
                   const field = (
@@ -157,8 +171,34 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
           </div>
         </section>
         <hr />
+        {brazil ? (
+          <Fragment>
+            <section class="f n">
+              <h2>{CLT_WORDS.hub.title}</h2>
+              <p>{CLT_WORDS.hub.text}</p>
+              <p>
+                <a href={href(payAmountPath(SALARY_WEEK_SLUG))}>{CLT_WORDS.guide}</a>
+              </p>
+            </section>
+            <hr />
+          </Fragment>
+        ) : null}
         <section class="f c">
           <h2>{t.common.title}</h2>
+          {monthly.length ? (
+            <Fragment>
+              <h3>{t.common.monthly}</h3>
+              <ul>
+                {monthly.map((item) => (
+                  <li>
+                    <a href={href(payAmountPath(item.slug))}>
+                      {amountLabel(t.amount, item, locale)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
+          ) : null}
           {(["hour", "year"] as const).map((period) => (
             <Fragment>
               <h3>{period === "hour" ? t.common.hourly : t.common.yearly}</h3>

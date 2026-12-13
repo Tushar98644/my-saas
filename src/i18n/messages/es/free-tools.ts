@@ -54,6 +54,10 @@ export default {
       name: "Generador de carta de renuncia",
       text: "Escribe tu puesto, tu empresa y tu último día, elige un tono y copia una carta de renuncia breve y cordial.",
     },
+    twoWeeksNotice: {
+      name: "Carta de renuncia con dos semanas de aviso",
+      text: "El último día ya está puesto dos semanas después: elige un tono y copia una carta de renuncia breve y cordial.",
+    },
     noticePeriod: {
       name: "Calculadora de preaviso",
       text: "Indica el día en que renuncias y tu preaviso para ver tu último día de trabajo y los días laborables que quedan.",

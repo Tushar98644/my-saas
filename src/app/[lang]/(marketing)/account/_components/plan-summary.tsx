@@ -1,11 +1,11 @@
 "use client";
 
 import { CircleCheck, CircleX, CreditCard, TriangleExclamationPoint } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { BillingNote } from "@/components/account/billing-note";
 import { useBillingRedirect } from "@/components/account/use-billing-redirect";
 import type { Me } from "@/components/account/use-me";
+import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
 import { useNow } from "@/components/studio/use-now";
 import { Alert } from "@/components/ui/alert";
@@ -201,12 +201,12 @@ function PlanActions({
 }) {
   const format = useFormat();
   const compare = (
-    <Link
+    <PageLink
       href={ROUTES.pricing}
       className={siteButton({ variant: "quiet", className: "w-full sm:w-auto" })}
     >
       {words.compare}
-    </Link>
+    </PageLink>
   );
   const row = "flex flex-col gap-2 sm:flex-row sm:flex-wrap";
 

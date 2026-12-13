@@ -10,8 +10,9 @@ export const LEAN_ASSET_DIR = "_l/a";
 export const LEAN_LANGS = "es|pt-br|fr|de";
 
 // The salary hub, /salary-to-hourly-calculator, and one amount page under it: /…/25-an-hour or /…/60000-a-year
-// (src/lib/pay/amounts.ts).
-export const SALARY_AMOUNT_SLUG = "\\d+-an-hour|\\d+-a-year";
+// (src/lib/pay/amounts.ts), a month's pay in the languages paid by the month (/pt-br/…/3000-a-month), and
+// Brazil's 42-hour week guide (/pt-br/…/jornada-42-horas, src/lean/pages/salary-week.tsx).
+export const SALARY_AMOUNT_SLUG = "\\d+-an-hour|\\d+-a-year|\\d+-a-month|jornada-42-horas";
 export const SALARY_AMOUNT_ROUTE = "/salary-to-hourly-calculator";
 
 // The salary hub (that route alone) and each amount under it.
@@ -20,10 +21,43 @@ const LEAN_PATH = new RegExp(
 );
 
 // One company page, /companies/<slug>: lean HTML from an ISR route handler (src/app/[lang]/(marketing)/companies/
-// [slug]/route.ts), not a file, so no rewrite here; the proxy already skips it. The companies hub stays App Router.
+// [slug]/route.ts), not a file, so no rewrite here; the proxy already skips it.
 const COMPANY_PATH = new RegExp(`^(?:/(?:en|${LEAN_LANGS}))?/companies/[^/?#]+/?(?:[?#]|$)`);
+
+// The pricing page, /pricing: lean HTML from an ISR route handler (src/app/[lang]/(marketing)/pricing/route.ts);
+// next.config.ts serves English from /en and src/proxy.ts skips it.
+export const PRICING_ROUTE = "/pricing";
+const PRICING_PATH = new RegExp(`^(?:/(?:en|${LEAN_LANGS}))?${PRICING_ROUTE}/?(?:[?#]|$)`);
+
+// The job list pages (wave 7): the companies hub, the startup jobs hub and each facet under it, the startup hiring
+// report and hiring signals, lean HTML from ISR route handlers beside them; next.config.ts serves English from /en
+// and src/proxy.ts skips them. The report's CSV (data.csv) is no page, so not one of them.
+export const LIST_ROUTES = [
+  "/companies",
+  "/startup-jobs",
+  "/startup-hiring-report",
+  "/hiring-signals",
+] as const;
+const LIST_PATH = new RegExp(
+  `^(?:/(?:en|${LEAN_LANGS}))?(?:/companies|/startup-jobs(?:/[^/?#]+)?|/startup-hiring-report|/hiring-signals)/?(?:[?#]|$)`,
+);
+
+// The guide pages (waves 4-6): the resume examples, blog, comparisons and ATS guides, each hub and one page under it
+// (src/lean/guides-build.ts), files like the salary pages'. A slug is lower-case words and digits joined by hyphens,
+// so the blog's feed (/blog/rss.xml) is none of them.
+export const GUIDE_ROUTES = ["/resume-examples", "/blog", "/compare", "/ats"] as const;
+export const GUIDE_SLUG = "[a-z0-9-]+";
+const GUIDE_PATH = new RegExp(
+  `^(?:/(?:en|${LEAN_LANGS}))?(?:${GUIDE_ROUTES.join("|")})(?:/${GUIDE_SLUG})?/?(?:[?#]|$)`,
+);
 
 // True for a same-site link to a lean page, in any language, with or without a query or hash.
 export function isLeanPath(href: string): boolean {
-  return LEAN_PATH.test(href) || COMPANY_PATH.test(href);
+  return (
+    LEAN_PATH.test(href) ||
+    COMPANY_PATH.test(href) ||
+    PRICING_PATH.test(href) ||
+    LIST_PATH.test(href) ||
+    GUIDE_PATH.test(href)
+  );
 }

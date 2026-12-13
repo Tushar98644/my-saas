@@ -80,18 +80,24 @@ export default {
     title: "Common amounts",
     hourly: "Hourly to yearly",
     yearly: "Yearly to hourly",
+    monthly: "Monthly pay to hourly",
   },
   amount: {
     titleHour: "{amount} an hour is how much a year?",
     titleYear: "{amount} a year is how much an hour?",
+    titleMonth: "{amount} a month is how much an hour?",
     descriptionHour:
       "{amount} an hour is {answer} a year, or {month} a month, at 40 hours a week. See it per day, week and two weeks, and at part-time hours, before tax.",
     descriptionYear:
       "{amount} a year is {answer} an hour, or {month} a month, at 40 hours a week. See it per day, week and two weeks, and at part-time hours, before tax.",
+    descriptionMonth:
+      "{amount} a month is {answer} an hour, or {year} a year, at 40 hours a week. See it per day, week and two weeks, and at part-time hours, before tax.",
     labelHour: "{amount} an hour",
     labelYear: "{amount} a year",
+    labelMonth: "{amount} a month",
     answerHour: "{amount} an hour is {answer} a year, or {month} a month.",
     answerYear: "{amount} a year is {answer} an hour, or {month} a month.",
+    answerMonth: "{amount} a month is {answer} an hour, or {year} a year.",
     basis: "Before tax, at 40 hours a week for 52 weeks: 2,080 hours a year.",
     periodsTitle: "Every pay period",
     hoursTitle: "At other hours a week",
@@ -111,6 +117,7 @@ export default {
       partTime: {
         questionHour: "How much is {amount} an hour part time?",
         questionYear: "How much an hour is {amount} a year part time?",
+        questionMonth: "How much an hour is {amount} a month at part-time hours?",
         answer:
           "At {hours} hours a week for 52 weeks, it's {answer}. The table above shows other hours.",
       },

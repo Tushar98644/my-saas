@@ -1,9 +1,7 @@
 import { sql } from "drizzle-orm";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
-import { setRootLang } from "@/i18n/testing";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { buildCompanyPages } from "@/lib/job-feed/company-pages";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
@@ -14,9 +12,9 @@ import { GET as sitemapIndex } from "../../../sitemaps/index.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
 import { TEST_ASSETS } from "@/lean/assets";
 import * as companyRoute from "../companies/[slug]/route";
-import CompaniesPage, { generateMetadata as companiesMetadata } from "../companies/page";
-import FacetPage, { generateMetadata as facetMetadata } from "./[facet]/page";
-import StartupJobsPage, { generateMetadata as hubMetadata } from "./page";
+import * as companiesRoute from "../companies/route";
+import * as facetRoute from "./[facet]/route";
+import * as hubRoute from "./route";
 
 // unstable_cache needs Next's server; here every call reads the database.
 vi.mock("@/lib/job-feed/public-cache", () => ({
@@ -76,109 +74,120 @@ async function seed() {
   );
 }
 
-const params = <K extends string>(key: K, value: string) =>
-  ({ params: Promise.resolve({ [key]: value }) }) as { params: Promise<Record<K, string>> };
-// A company page from its route handler (lean HTML), in a language.
-async function companyPage(slug: string, lang = "en") {
-  // next.config.ts inlines the built names at build time; here they stand in.
+// A lean page from its route handler, as Next calls it: the address's params, the built asset names (next.config.ts
+// inlines them at build time; here they stand in).
+async function routePage<P extends Record<string, string>>(
+  GET: (request: Request, context: { params: Promise<P> }) => Promise<Response>,
+  params: P,
+) {
   const before = process.env.LEAN_ASSETS;
   process.env.LEAN_ASSETS = JSON.stringify(TEST_ASSETS);
   try {
-    const response = await companyRoute.GET(
-      new Request(`https://otto.test/${lang}/companies/${slug}`),
-      {
-        params: Promise.resolve({ lang, slug }),
-      },
-    );
+    const response = await GET(new Request("https://otto.test/"), {
+      params: Promise.resolve(params),
+    });
     return { status: response.status, headers: response.headers, html: await response.text() };
   } finally {
     if (before === undefined) delete process.env.LEAN_ASSETS;
     else process.env.LEAN_ASSETS = before;
   }
 }
+const companyPage = (slug: string, lang = "en") => routePage(companyRoute.GET, { lang, slug });
+const hubPage = (lang = "en") => routePage(hubRoute.GET, { lang });
+const facetPage = (facet: string, lang = "en") => routePage(facetRoute.GET, { lang, facet });
+const companiesPage = (lang = "en") => routePage(companiesRoute.GET, { lang });
+const description = (html: string) =>
+  /<meta name=description content="([^"]*)"/.exec(html)?.[1] ?? "";
 const leanJsonLd = (html: string) =>
   [...html.matchAll(/<script type=application\/ld\+json>(.*?)<\/script>/g)].map(
-    (match) => JSON.parse(match[1]!) as Record<string, unknown>,
-  );
-const jsonLd = (html: string) =>
-  [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
     (match) => JSON.parse(match[1]!) as Record<string, unknown>,
   );
 
 describe("the startup jobs pages", () => {
   beforeEach(resetDb);
-  afterEach(() => setRootLang("en"));
 
   it("lists startup jobs only, linking each original post as a followed link, never its text", async () => {
     await seed();
-    const html = renderToStaticMarkup(await StartupJobsPage());
+    const { status, headers, html } = await hubPage();
+    expect(status).toBe(200);
+    expect(headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(headers.get("x-robots-tag")).toBeNull();
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toMatch(
-      /<a href="https:\/\/jobs\.ashbyhq\.com\/rocket\/1" target="_blank" rel="noopener"[^>]*>Senior Software Engineer/,
+      /<a href=https:\/\/jobs\.ashbyhq\.com\/rocket\/1 target=_blank rel=noopener[^>]*>Senior Software Engineer/,
     );
     expect(html).not.toContain("nofollow");
     expect(html).not.toContain("Data Analyst");
     expect(html).not.toContain(POST_TEXT);
     expect(html).toContain("via Ashby");
     expect(html).toContain("YC W24");
-    expect(html).toContain('href="/companies/rocket-labs"');
-    expect(html).toContain('href="/startup-jobs/engineering"');
-    expect(html).toContain('href="/startup-jobs/san-francisco"');
-    const types = jsonLd(html).map((node) => node["@type"]);
-    expect(types).toContain("BreadcrumbList");
-    expect(types).not.toContain("ItemList");
-    expect(types).not.toContain("JobPosting");
-    const metadata = await hubMetadata();
-    expect(metadata.alternates?.canonical).toBe("/startup-jobs");
-    expect(metadata.description).toMatch(/^6 open jobs at startups/);
-    expect(metadata.robots).toBeUndefined();
+    expect(html).toContain("href=/companies/rocket-labs>");
+    expect(html).toContain("href=/startup-jobs/engineering>");
+    expect(html).toContain("href=/startup-jobs/san-francisco>");
+    const types = leanJsonLd(html).map((node) => node["@type"]);
+    expect(types).toEqual(["BreadcrumbList"]);
+    expect(html).toContain(`<link rel=canonical href=${absoluteUrl("/startup-jobs")}>`);
+    expect(description(html)).toMatch(/^6 open jobs at startups/);
+    expect(html).not.toContain("<meta name=robots");
   });
 
   it("indexes every facet with an open job and keeps an empty one out of search", async () => {
     await seed();
-    const engineering = await facetMetadata(params("facet", "engineering"));
-    expect(engineering.title).toBe("Engineering jobs at startups");
-    expect(engineering.robots).toBeUndefined();
-    const html = renderToStaticMarkup(await FacetPage(params("facet", "engineering")));
-    expect(html).toContain("Backend Engineer");
-    expect(html).not.toContain("Product Designer");
-    const design = await facetMetadata(params("facet", "design"));
-    expect(design.robots).toBeUndefined();
-    const legal = await facetMetadata(params("facet", "legal"));
-    expect(legal.robots).toEqual({ index: false, follow: true });
-    const city = await facetMetadata(params("facet", "san-francisco"));
-    expect(city.title).toBe("Startup jobs in San Francisco");
-    await expect(FacetPage(params("facet", "nowhere"))).rejects.toThrow();
+    const engineering = await facetPage("engineering");
+    expect(engineering.status).toBe(200);
+    expect(engineering.html).toContain("<title>Engineering jobs at startups · Otto Sensei</title>");
+    expect(engineering.html).not.toContain("<meta name=robots");
+    expect(engineering.html).toContain("Backend Engineer");
+    expect(engineering.html).not.toContain("Product Designer");
+    expect((await facetPage("design")).html).not.toContain("<meta name=robots");
+    const legal = await facetPage("legal");
+    expect(legal.status).toBe(200);
+    expect(legal.headers.get("x-robots-tag")).toBe("noindex");
+    expect(legal.html).toContain('<meta name=robots content="noindex, follow">');
+    expect((await facetPage("san-francisco")).html).toContain(
+      "<title>Startup jobs in San Francisco · Otto Sensei</title>",
+    );
+    const nowhere = await facetPage("nowhere");
+    expect(nowhere.status).toBe(404);
+    expect(nowhere.headers.get("x-robots-tag")).toBe("noindex");
   });
 
   it("reads in Spanish under its own canonical and every language's alternate", async () => {
     await seed();
-    setRootLang("es");
-    const metadata = await facetMetadata(params("facet", "engineering"));
-    expect(metadata.title).toBe("Empleos de Ingeniería en startups");
-    expect(metadata.alternates?.canonical).toBe("/es/startup-jobs/engineering");
-    expect(metadata.alternates?.languages).toMatchObject({
-      en: "/startup-jobs/engineering",
-      de: "/de/startup-jobs/engineering",
-      "x-default": "/startup-jobs/engineering",
-    });
-    const html = renderToStaticMarkup(await StartupJobsPage());
-    expect(html).toContain("vía Ashby");
-    expect(html).toContain('href="/es/companies/rocket-labs"');
+    const { html } = await facetPage("engineering", "es");
+    expect(html).toContain("<title>Empleos de Ingeniería en startups · Otto Sensei</title>");
+    expect(html).toMatch(/<link rel=canonical href=\S+\/es\/startup-jobs\/engineering>/);
+    expect(html).toMatch(/hreflang=en href=\S+\/startup-jobs\/engineering>/);
+    expect(html).toMatch(/hreflang=de href=\S+\/de\/startup-jobs\/engineering>/);
+    expect(html).toMatch(/hreflang=x-default href=\S+\/startup-jobs\/engineering>/);
+    const hub = (await hubPage("es")).html;
+    expect(hub).toContain("vía Ashby");
+    expect(hub).toContain("href=/es/companies/rocket-labs>");
+  });
+
+  it("are kept a day, the hubs rendered at build time in each language and facets on their first visit", async () => {
+    for (const route of [hubRoute, facetRoute, companiesRoute]) {
+      expect(route.dynamic).toBe("force-static");
+      expect(route.revalidate).toBe(86400);
+    }
+    expect(facetRoute.generateStaticParams()).toEqual([]);
+    expect(await hubRoute.generateStaticParams()).toEqual(
+      ["en", "es", "pt-br", "fr", "de"].map((lang) => ({ lang })),
+    );
   });
 });
 
 describe("the company pages", () => {
   beforeEach(resetDb);
-  afterEach(() => setRootLang("en"));
 
   it("lists every company with open jobs, startups first, with the hiring system linked to its guide", async () => {
     await seed();
-    const html = renderToStaticMarkup(await CompaniesPage());
+    const { status, html } = await companiesPage();
+    expect(status).toBe(200);
     expect(html).toContain("Startups hiring now");
-    expect(html).toContain('href="/companies/rocket-labs"');
-    expect(html).toContain('href="/companies/bigco"');
-    expect(html).toContain('href="/ats/ashby"');
+    expect(html).toContain("href=/companies/rocket-labs>");
+    expect(html).toContain("href=/companies/bigco>");
+    expect(html).toContain("href=/ats/ashby>");
   });
 
   it("explains how to apply from the day's row, with Organization data, for search in every language", async () => {
@@ -257,8 +266,9 @@ describe("the company pages", () => {
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
       await expect(companyPage("rocket-labs")).rejects.toThrow("the read failed");
-      await expect(FacetPage(params("facet", "engineering"))).rejects.toThrow("the read failed");
-      await expect(CompaniesPage()).rejects.toThrow("the read failed");
+      await expect(hubPage()).rejects.toThrow("the read failed");
+      await expect(facetPage("engineering")).rejects.toThrow("the read failed");
+      await expect(companiesPage()).rejects.toThrow("the read failed");
     } finally {
       down.mockRestore();
     }
@@ -269,13 +279,13 @@ describe("the company pages", () => {
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      const html = renderToStaticMarkup(await CompaniesPage());
+      const { html } = await companiesPage();
       expect(html).toContain(
         "Companies with open jobs on their own careers pages, read every day.",
       );
       expect(html).not.toContain("Rocket Labs");
-      expect((await companiesMetadata()).description).toMatch(/^0 companies with open jobs/);
-      expect((await hubMetadata()).description).toMatch(/^Open jobs at startups, from each/);
+      expect(description(html)).toMatch(/^0 companies with open jobs/);
+      expect(description((await hubPage()).html)).toMatch(/^Open jobs at startups, from each/);
     } finally {
       down.mockRestore();
       vi.unstubAllEnvs();

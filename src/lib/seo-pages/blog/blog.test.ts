@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { fullTitle, pageMetadata } from "@/components/site/page-metadata";
 import { BRAND } from "@/config/brand";
 import { PLANS } from "@/config/plans";
+import type { Locale } from "@/i18n/config";
 import { pageKey } from "@/i18n/pages";
+import { isPublished } from "@/i18n/publish";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { blogArticleJsonLd } from "../json-ld";
 import { BLOG_INDEX_PAGE, blogArticlePage, seoPages } from "../pages";
@@ -14,6 +16,7 @@ import {
   articleWords,
   blockLines,
   blogArticle,
+  blogArticlesIn,
   latestBlogUpdate,
   readingMinutes,
   relatedArticles,
@@ -23,6 +26,7 @@ import {
 import { inlineLinks, inlineParts, inlineText } from "./inline";
 import { blogRss, escapeXml, rssDate } from "./rss";
 import { BLOG_TOOLS, type BlogToolId, toolPlan } from "./tools";
+import { BLOG_TRANSLATIONS, blogSlugOf, hasBlogIn } from "./translations";
 
 const BASE = "https://www.ottosensei.com";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,8 +124,11 @@ describe("blog content", () => {
   it("links only pages the site serves, or https pages elsewhere", () => {
     for (const article of BLOG_ARTICLES) {
       for (const href of inlines(article).flatMap(inlineLinks)) {
-        if (href.startsWith("/")) expect(pageKey(href), href).not.toBeNull();
-        else expect(href, href).toMatch(/^https:\/\//);
+        if (href.startsWith("/")) {
+          expect(pageKey(href), href).not.toBeNull();
+          const slug = blogSlugOf(href);
+          if (slug) expect(blogArticle(slug), href).toBeDefined();
+        } else expect(href, href).toMatch(/^https:\/\//);
       }
     }
   });
@@ -321,4 +328,170 @@ describe("the blog feed", () => {
     expect(rssDate("2026-12-01")).toBe("Tue, 01 Dec 2026 00:00:00 GMT");
     expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;)/);
   });
+});
+
+// Each language's own words for a promise or a statistic without a source (the English ones are above).
+const TRANSLATED_RULES: Partial<Record<Locale, { promises: RegExp; statistics: RegExp }>> = {
+  es: {
+    promises:
+      /garantizad[oa]s?|garantiza(?:mos)?\b|super(?:ar|a|arás) el (?:filtro )?ats|vencer al ats|100 ?% ats|a prueba de ats|conseguirás (?:el|un|ese) (?:trabajo|empleo|puesto)/i,
+    statistics:
+      /\d+(?:[.,]\d+)?\s?%|\bpor ?ciento\b|\b(?:los )?estudios (?:muestran|demuestran|indican)\b|\bseg[uú]n (?:un|una) (?:estudio|encuesta)\b|\b\d+ de cada \d+\b/i,
+  },
+  "pt-BR": {
+    promises:
+      /garantid[oa]s?|garantir|garanta|garantimos|garantia|garante|vencer o ats|burlar o ats|à prova de ats|100 ?% ats|vai conseguir (?:o|um|esse) (?:emprego|trabalho)/i,
+    statistics:
+      /\d+(?:[.,]\d+)?\s?%|\bpor ?cento\b|estudos (?:mostram|demonstram|indicam)|segundo (?:um|uma) (?:estudo|pesquisa)|\b\d+ (?:em|de) cada \d+\b/i,
+  },
+  fr: {
+    promises:
+      /garanti(?:e|s|es|r|ssons|t)?\b|passer (?:le filtre |les filtres )?(?:de l'|l'|les )?ats|battre l'ats|déjouer l'ats|100\s?%\s?ats|à l'épreuve des ats|tu (?:décrocheras|obtiendras) (?:le|un|ce) (?:poste|job|emploi)/i,
+    statistics:
+      /\d+(?:[.,]\d+)?\s?%|\bpour ?cent\b|\b(?:les )?études (?:montrent|prouvent|démontrent|indiquent)\b|\bselon (?:une|un) (?:étude|enquête|sondage)\b|\b\d+ sur \d+\b/i,
+  },
+  de: {
+    promises:
+      /garantiert|garantieren|100 ?% ?ATS|ATS-sicher|(?:überlist|austrick|knack|schlag|besieg)\w* (?:das|den) ATS|das ATS (?:überlisten|austricksen|knacken|schlagen|besiegen)|wirst (?:den|die|diese[nr]?) (?:Job|Stelle) bekommen/i,
+    statistics:
+      /\d+(?:[.,]\d+)?\s?%|\bProzent\b|\bStudien (?:zeigen|belegen|beweisen)\b|\blaut (?:einer|einem) (?:Studie|Umfrage)\b|\b\d+ von \d+\b/i,
+  },
+};
+
+describe("translated articles (docs/blog-translation.md)", () => {
+  const locales = Object.keys(BLOG_TRANSLATIONS) as Locale[];
+
+  it("registers each language that has articles, and only those", async () => {
+    expect(locales).toContain("es");
+    expect(hasBlogIn("en")).toBe(true);
+    for (const locale of ["es", "pt-BR", "fr", "de"] as const) {
+      const articles = await blogArticlesIn(locale);
+      expect(hasBlogIn(locale), locale).toBe(articles.length > 0);
+      expect(await isPublished(locale, SEO_PATHS.blog), locale).toBe(articles.length > 0);
+    }
+    expect(await blogArticlesIn("en")).toBe(BLOG_ARTICLES);
+    // An article or page a language doesn't have is no page there.
+    expect(await isPublished("es", "/blog/no-such-article")).toBe(false);
+    expect(await isPublished("es", SEO_PATHS.hiringReport)).toBe(false);
+    expect(await isPublished("fr", SEO_PATHS.hiringReport)).toBe(false);
+  });
+
+  it("has every Spanish article", async () => {
+    const slugs = (await blogArticlesIn("es")).map((article) => article.slug);
+    expect([...slugs].sort()).toEqual(BLOG_ARTICLES.map((article) => article.slug).sort());
+  });
+
+  for (const locale of locales) {
+    describe(locale, async () => {
+      const articles = await blogArticlesIn(locale);
+      const english = (article: BlogArticle) => blogArticle(article.slug)!;
+
+      it("translates each English article once, newest first then in the English order", () => {
+        const slugs = articles.map((article) => article.slug);
+        expect(new Set(slugs).size).toBe(slugs.length);
+        for (const article of articles)
+          expect(blogArticle(article.slug), article.slug).toBeDefined();
+        const englishOrder = BLOG_ARTICLES.map((article) => article.slug).filter((slug) =>
+          slugs.includes(slug),
+        );
+        const days = articles.map((article) => article.published);
+        expect(days).toEqual([...days].sort().reverse());
+        if (new Set(days).size === 1) expect(slugs).toEqual(englishOrder);
+      });
+
+      it("dates each translation with its own real days, updated on or after published", () => {
+        for (const article of articles) {
+          for (const day of [article.published, article.updated]) {
+            expect(day, article.slug).toMatch(DAY);
+            expect(new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10)).toBe(day);
+          }
+          expect(article.updated >= article.published, article.slug).toBe(true);
+        }
+      });
+
+      it("holds each one to the English bar, with the English article's structure", () => {
+        for (const article of articles) {
+          const source = english(article);
+          expect(article.author, article.slug).toBe(BLOG_AUTHOR);
+          expect(article.lead.length, article.slug).toBeGreaterThan(60);
+          expect(article.sections.length, article.slug).toBeGreaterThanOrEqual(3);
+          expect(article.faq.length, article.slug).toBeGreaterThanOrEqual(3);
+          expect(
+            article.sections.map((section) => section.id),
+            article.slug,
+          ).toEqual(source.sections.map((section) => section.id));
+          for (const section of article.sections) expect(section.blocks.length).toBeGreaterThan(0);
+          expect(article.faq.length, article.slug).toBe(source.faq.length);
+          const questions = article.faq.map((item) => item.question);
+          expect(new Set(questions).size, article.slug).toBe(questions.length);
+          expect(article.top?.kind, article.slug).toBe(source.top?.kind);
+          if (article.top?.kind === "template" && source.top?.kind === "template")
+            expect(article.top.parts.length, article.slug).toBe(source.top.parts.length);
+          expect(article.tools, article.slug).toEqual(source.tools);
+          expect(article.related, article.slug).toEqual(source.related);
+          // Not the English words left in place.
+          expect(article.title, article.slug).not.toBe(source.title);
+          expect(article.description, article.slug).not.toBe(source.description);
+          expect(article.lead, article.slug).not.toBe(source.lead);
+        }
+      });
+
+      it("fits each title and description in a search result", () => {
+        const { min, max } = SEO_LIMITS.description;
+        for (const article of articles) {
+          const page = blogArticlePage(article);
+          expect(article.title.length, article.slug).toBeLessThan(60);
+          expect(article.crumb.length, article.slug).toBeLessThanOrEqual(32);
+          expect(fullTitle(page).length, article.slug).toBeLessThanOrEqual(SEO_LIMITS.title);
+          expect(article.description.length, article.slug).toBeGreaterThanOrEqual(min);
+          expect(article.description.length, article.slug).toBeLessThanOrEqual(max);
+        }
+      });
+
+      it("links only pages published in this language (no 404s), or https pages elsewhere", async () => {
+        for (const article of articles) {
+          for (const href of inlines(article).flatMap(inlineLinks)) {
+            if (href.startsWith("/")) {
+              const path = href.replace(/[?#].*$/, "");
+              expect(await isPublished(locale, path), `${article.slug}: ${href}`).toBe(true);
+            } else expect(href, `${article.slug}: ${href}`).toMatch(/^https:\/\//);
+          }
+          for (const tool of article.tools)
+            expect(await isPublished(locale, BLOG_TOOLS[tool].href), tool).toBe(true);
+        }
+      });
+
+      it("makes no promises and cites no statistics without a source", () => {
+        const rules = TRANSLATED_RULES[locale];
+        expect(rules, `add ${locale} to TRANSLATED_RULES`).toBeDefined();
+        for (const article of articles) {
+          const words = articleWords(article);
+          expect(words, article.slug).not.toMatch(rules!.promises);
+          expect(words, article.slug).not.toMatch(rules!.statistics);
+          expect(words, article.slug).not.toMatch(/\*\*|\]\(/);
+        }
+      });
+
+      it("names a Pro tool as Pro", () => {
+        for (const article of articles) {
+          for (const block of article.sections.flatMap((section) => section.blocks)) {
+            if (block.type === "tool" && block.text && toolPlan(block.tool) === PLANS.pro.name)
+              expect(block.text, block.tool).toContain(PLANS.pro.name);
+          }
+        }
+      });
+
+      it("files each one as an Article in its language at its own address", () => {
+        for (const article of articles) {
+          const path = `/${locale.toLowerCase()}${blogPath(article.slug)}`;
+          expect(blogArticleJsonLd(article, path, BASE, locale)).toMatchObject({
+            headline: article.title,
+            url: `${BASE}${path}`,
+            inLanguage: locale,
+            datePublished: article.published,
+          });
+        }
+      });
+    });
+  }
 });

@@ -13,6 +13,7 @@ import {
   type PageKey,
 } from "./pages";
 import { getLocale } from "./server";
+import { blogSlugOf, hasBlogIn, translatedArticles } from "@/lib/seo-pages/blog/translations";
 
 // The pages a set of translated namespaces publishes: those whose namespaces are all in it.
 export function pagesTranslatedIn(translated: ReadonlySet<Namespace>): ReadonlySet<PageKey> {
@@ -26,12 +27,20 @@ export async function publishedPages(locale: Locale): Promise<ReadonlySet<PageKe
   if (!isEnabledLocale(locale)) return new Set();
   if (locale === "en") return new Set(PAGE_KEYS);
   const translated = await translationsFor(locale);
-  return pagesTranslatedIn(new Set(Object.keys(translated) as Namespace[]));
+  const pages = new Set(pagesTranslatedIn(new Set(Object.keys(translated) as Namespace[])));
+  // The blog's words alone publish nothing: a language needs translated articles too (docs/blog-translation.md).
+  if (!hasBlogIn(locale)) pages.delete("/blog");
+  return pages;
 }
 
 export async function isPublished(locale: Locale, path: string): Promise<boolean> {
   const key = pageKey(path);
-  return key !== null && (await publishedPages(locale)).has(key);
+  if (key === null || !(await publishedPages(locale)).has(key)) return false;
+  // An article is published in another language only once it is translated into it.
+  const slug = key === "/blog" && locale !== "en" ? blogSlugOf(path) : null;
+  return (
+    slug === null || (await translatedArticles(locale)).some((article) => article.slug === slug)
+  );
 }
 
 // The locales a page is published in, English first; none for a path that isn't a public page.

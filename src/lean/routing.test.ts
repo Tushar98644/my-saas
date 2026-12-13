@@ -109,6 +109,16 @@ describe("lean salary amount pages", () => {
     }
   });
 
+  it("serve a month's pay and Brazil's 42-hour week guide from their files the same way", async () => {
+    for (const slug of ["3000-a-month", "jornada-42-horas"]) {
+      expect(await route(`/pt-br/salary-to-hourly-calculator/${slug}`), slug).toEqual({
+        status: 200,
+        to: `/_l/p/pt-br/salary/${slug}.html`,
+        proxy: false,
+      });
+    }
+  });
+
   it("move /en/… to the unprefixed address for good, a promo code with them", async () => {
     expect(await route("/en/salary-to-hourly-calculator/25-an-hour")).toEqual({
       status: 308,
@@ -211,5 +221,93 @@ describe("lean salary amount pages", () => {
     expect(isLeanPath("/it/salary-to-hourly-calculator")).toBe(false);
     expect(isLeanPath("/salary-to-hourly-calculator/abc")).toBe(false);
     expect(isLeanPath("https://example.com/salary-to-hourly-calculator/25-an-hour")).toBe(false);
+  });
+});
+
+describe("the lean pricing page", () => {
+  it("is served by its route handler with no proxy run: English from /en, a promo code or not", async () => {
+    expect(await route("/pricing")).toEqual({ status: 200, to: "/en/pricing", proxy: false });
+    expect(await route("/pricing?code=LAUNCH")).toEqual({
+      status: 200,
+      to: "/en/pricing?code=LAUNCH",
+      proxy: false,
+    });
+    for (const locale of ENABLED_LOCALES.filter((locale) => locale !== "en")) {
+      const segment = localeSegment(locale);
+      expect(await route(`/${segment}/pricing?code=LAUNCH`)).toEqual({
+        status: 200,
+        to: null,
+        proxy: false,
+      });
+    }
+  });
+
+  it("moves /en/pricing to /pricing for good, its query with it", async () => {
+    expect(await route("/en/pricing?code=LAUNCH")).toEqual({
+      status: 308,
+      to: "/pricing?code=LAUNCH",
+      proxy: false,
+    });
+  });
+
+  it("leaves the home page and longer names with the proxy", async () => {
+    expect(runsProxy("/")).toBe(true);
+    expect(runsProxy("/es")).toBe(true);
+    expect(runsProxy("/pricingx")).toBe(true);
+    expect(await route("/pricing/extra")).toMatchObject({ proxy: false });
+  });
+});
+
+describe("the lean guide pages (resume examples, blog, comparisons, ATS guides)", () => {
+  const ROUTES = ["/resume-examples", "/blog", "/compare", "/ats"];
+
+  it("are served from their prebuilt files in each language, hubs and pages, with no proxy run", async () => {
+    for (const hub of ROUTES) {
+      expect(await route(hub), hub).toEqual({
+        status: 200,
+        to: `/_l/p/en${hub}.html`,
+        proxy: false,
+      });
+      expect(await route(`${hub}/some-page-2?utm_source=x`), hub).toEqual({
+        status: 200,
+        to: `/_l/p/en${hub}/some-page-2.html?utm_source=x`,
+        proxy: false,
+      });
+      for (const locale of ENABLED_LOCALES.filter((locale) => locale !== "en")) {
+        const segment = localeSegment(locale);
+        expect(await route(`/${segment}${hub}`)).toEqual({
+          status: 200,
+          to: `/_l/p/${segment}${hub}.html`,
+          proxy: false,
+        });
+        expect((await route(`/${segment}${hub}/workday?code=LAUNCH`)).to).toBe(
+          `/_l/p/${segment}${hub}/workday.html?code=LAUNCH`,
+        );
+      }
+      expect(isLeanPath(`${hub}/workday`)).toBe(true);
+      expect(isLeanPath(`/fr${hub}?ref=x`)).toBe(true);
+    }
+  });
+
+  it("move /en/… to the unprefixed address for good, the query with them", async () => {
+    expect(await route("/en/blog")).toEqual({ status: 308, to: "/blog", proxy: false });
+    expect(await route("/en/ats/workday?code=LAUNCH")).toEqual({
+      status: 308,
+      to: "/ats/workday?code=LAUNCH",
+      proxy: false,
+    });
+  });
+
+  it("leave the feed, other names and deeper addresses alone", async () => {
+    expect(await route("/blog/rss.xml")).toEqual({ status: 200, to: null, proxy: false });
+    expect(await route("/blogx")).toEqual({ status: 200, to: null, proxy: true });
+    expect((await route("/compare/a/b")).to).toBeNull();
+    // Matching ignores case, so a capitalised name asks for a file that isn't there: a 404, as live.
+    expect((await route("/resume-examples/Software-Engineer")).to).toBe(
+      "/_l/p/en/resume-examples/Software-Engineer.html",
+    );
+    expect(isLeanPath("/blog/rss.xml")).toBe(false);
+    expect(isLeanPath("/compare/a/b")).toBe(false);
+    expect(isLeanPath("/atsx")).toBe(false);
   });
 });

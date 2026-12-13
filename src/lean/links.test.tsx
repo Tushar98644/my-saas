@@ -38,6 +38,8 @@ describe("links into lean pages", () => {
     for (const href of [
       "/es/salary-to-hourly-calculator/25-an-hour",
       "/salary-to-hourly-calculator",
+      "/pricing",
+      "/es/pricing",
     ]) {
       for (const html of [
         renderToStaticMarkup(<IntentLink href={href}>x</IntentLink>),
@@ -54,8 +56,8 @@ describe("links into lean pages", () => {
       }
     }
     // Any other page keeps next/link.
-    expect(nextLinks(renderToStaticMarkup(<PageLink href="/pricing">x</PageLink>))).toEqual([
-      "/pricing",
+    expect(nextLinks(renderToStaticMarkup(<PageLink href="/resume-checker">x</PageLink>))).toEqual([
+      "/resume-checker",
     ]);
   });
 

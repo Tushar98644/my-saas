@@ -9,7 +9,10 @@ import { TEMPLATE_INFO } from "@/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/lib/resume/schema";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { ATS_GUIDES, INDEXED_ATS_GUIDES } from "./ats";
-import { BLOG_ARTICLES } from "./blog";
+import { LANGUAGE_NAMES, type Locale } from "@/i18n/config";
+import { localizedPath } from "@/i18n/pages";
+import { BLOG_ARTICLES, blogArticlesIn } from "./blog";
+import { BLOG_TRANSLATIONS } from "./blog/translations";
 import { COMPETITORS } from "./compare";
 import { ROLE_EXAMPLES } from "./examples";
 import { claudeCodeCommand, hubAnchor, noAccountTools } from "./free-tools";
@@ -118,7 +121,25 @@ export function mcpNote(base: string): string {
   ].join(" ");
 }
 
-export function llmsTxt(base: string): string {
+// The blog in another language: its own section, each translated article at its own address.
+export type TranslatedBlog = { title: string; links: readonly Link[] };
+
+export async function translatedBlogs(): Promise<TranslatedBlog[]> {
+  const locales = Object.keys(BLOG_TRANSLATIONS) as Locale[];
+  return Promise.all(
+    locales.map(async (locale) => ({
+      title: `Blog (${LANGUAGE_NAMES[locale]})`,
+      links: (await blogArticlesIn(locale)).map((article) => ({
+        title: article.title,
+        path: localizedPath(locale, blogArticlePage(article).path),
+        note: article.description,
+      })),
+    })),
+  );
+}
+
+// translated: the blog in other languages (translatedBlogs()), listed after the English blog.
+export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []): string {
   const main: Link[] = [
     { title: "Home", path: ROUTES.home, note: BRAND.description },
     {
@@ -227,6 +248,7 @@ export function llmsTxt(base: string): string {
     "",
     section("Blog", blog, base),
     "",
+    ...translated.flatMap((other) => [section(other.title, other.links, base), ""]),
     section("Job market data", data, base),
     "",
     section("Optional", LEGAL_LINKS, base),

@@ -1,11 +1,11 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { setRootLang } from "@/i18n/testing";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { FeedbackRequestSchema } from "@/lib/feedback/validation";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import HiringSignalsPage, { generateMetadata } from "./page";
+import { absoluteUrl } from "@/lib/seo/urls";
+import { TEST_ASSETS } from "@/lean/assets";
+import * as signalsRoute from "./route";
 import { isWaitlistEmail, WAITLIST_TAG, waitlistRequest } from "./waitlist";
 
 // unstable_cache needs Next's server; here every call reads the database.
@@ -44,17 +44,35 @@ async function seed() {
   );
 }
 
-const render = async () => renderToStaticMarkup(await HiringSignalsPage());
+// The page from its route handler, with the built asset names next.config.ts inlines at build time.
+async function render(lang = "en") {
+  const before = process.env.LEAN_ASSETS;
+  process.env.LEAN_ASSETS = JSON.stringify(TEST_ASSETS);
+  try {
+    const response = await signalsRoute.GET(new Request("http://localhost/"), {
+      params: Promise.resolve({ lang }),
+    });
+    return await response.text();
+  } finally {
+    if (before === undefined) delete process.env.LEAN_ASSETS;
+    else process.env.LEAN_ASSETS = before;
+  }
+}
 
 describe("the hiring signals page", () => {
   beforeEach(resetDb);
-  afterEach(() => setRootLang("en"));
 
-  it("has its own title, description and canonical", async () => {
-    const metadata = await generateMetadata();
-    expect(metadata.title).toBe("Hiring signals: which companies are hiring for a role");
-    expect(metadata.description).toMatch(/in the last 30 days.*through Otto Jobs\.$/);
-    expect(metadata.alternates?.canonical).toBe("/hiring-signals");
+  it("has its own title, description and canonical, and is kept a day", async () => {
+    const html = await render();
+    expect(html).toContain(
+      "<title>Hiring signals: which companies are hiring for a role · Otto Sensei</title>",
+    );
+    expect(/<meta name=description content="([^"]*)"/.exec(html)?.[1]).toMatch(
+      /in the last 30 days.*through Otto Jobs\.$/,
+    );
+    expect(html).toContain(`<link rel=canonical href=${absoluteUrl("/hiring-signals")}>`);
+    expect(signalsRoute.dynamic).toBe("force-static");
+    expect(signalsRoute.revalidate).toBe(86400);
   });
 
   it("shows live counts for the sample searches, crediting the source and linking the careers page", async () => {
@@ -66,7 +84,7 @@ describe("the hiring signals page", () => {
     expect(html).toContain("Search: “product designer”");
     expect(html.match(/<table/g)).toHaveLength(2);
     expect(html).toMatch(
-      /<a href="https:\/\/job-boards\.greenhouse\.io\/acme" rel="noopener" target="_blank"[^>]*><span class="sr-only">Acme careers page <\/span>via Greenhouse<\/a>/,
+      /<a href=https:\/\/job-boards\.greenhouse\.io\/acme rel=noopener target=_blank><span class=sr>Acme careers page <\/span>via Greenhouse<\/a>/,
     );
     expect(html).toContain("No company posted a matching opening in the last 30 days.");
     expect(html).not.toContain(POST_TEXT);
@@ -80,16 +98,15 @@ describe("the hiring signals page", () => {
     expect(html).toContain("claude mcp add --transport http otto-jobs ");
     expect(html).toContain("Use companies_hiring.");
     expect(html).toContain("up to 15 companies");
-    expect(html).toContain('type="email"');
+    expect(html).toContain("type=email");
     expect(html).toContain("Join the waitlist");
-    expect(html).toContain('href="/privacy"');
+    expect(html).toContain("href=/privacy>");
     expect(html).not.toMatch(/ATS score|beat the ATS|guarantee/i);
   });
 
   it("reads in German, crediting the source in German too", async () => {
     await seed();
-    setRootLang("de");
-    const html = await render();
+    const html = await render("de");
     expect(html).toContain("Sieh, wer einstellt");
     expect(html).toContain("Auf die Warteliste");
     expect(html).toContain("Karriereseite von Acme </span>über Greenhouse</a>");

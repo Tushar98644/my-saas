@@ -6,11 +6,20 @@ import path from "node:path";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { isPublished } from "@/i18n/publish";
-import { PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
-import { LEAN_ASSET_MANIFEST, type LeanAssets } from "./assets";
+import { payAmountPath, payAmountsFor } from "@/lib/pay/amounts";
+import { LEAN_ASSET_MANIFEST, type GuideAssets, type LeanAssets } from "./assets";
 import { renderSalaryAmount, salaryAmountFile } from "./pages/salary-amount";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./pages/salary-hub";
+import {
+  renderSalaryWeek,
+  SALARY_WEEK_LOCALE,
+  SALARY_WEEK_PATH,
+  salaryWeekFile,
+} from "./pages/salary-week";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "./paths";
+import { writeGuidePages } from "./guides-build";
+import { buildPricingAssets } from "./pricing-build";
+import { buildListScripts } from "./lists-build";
 
 const LEAN = path.join(process.cwd(), "src/lean");
 
@@ -29,7 +38,7 @@ async function writeHashed(
 }
 
 // Otto as a still drawing (no loop; an <img> can't run the page's CSS), in his own colours.
-async function ottoSvg(pose: "read" | "worried"): Promise<string> {
+async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
   const [{ renderToStaticMarkup }, { drawOtto }, { OTTO_VIEWBOX }] = await Promise.all([
     import("react-dom/server"),
     import("@/components/mascot/draw-otto"),
@@ -120,6 +129,32 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
   return { js: served.a, calc: served.calc };
 }
 
+// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts), built apart from the shared
+// script so no chunk of theirs ever lands in a.js's imports.
+async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
+  const result = await bunBuild()({
+    entrypoints: ["example", "blog", "job-link"].map((name) =>
+      path.join(LEAN, `client/${name}.ts`),
+    ),
+    target: "browser",
+    format: "esm",
+    minify: true,
+    naming: { entry: "[name].[hash].[ext]" },
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    tsconfig: path.join(process.cwd(), "tsconfig.json"),
+  });
+  if (!result.success) throw new AggregateError(result.logs, "lean guide scripts failed to build");
+  const served: Record<string, string> = {};
+  for (const output of result.outputs) {
+    const file = path.basename(output.path);
+    await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
+    served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
+  }
+  const { example, blog, "job-link": jobLink } = served;
+  if (!example || !blog || !jobLink) throw new Error("lean guide scripts: missing entry output");
+  return { example, blog, jobLink };
+}
+
 export async function buildAssets(publicDir: string): Promise<LeanAssets> {
   await mkdir(path.join(publicDir, LEAN_ASSET_DIR), { recursive: true });
   const [inter, mono] = await Promise.all(
@@ -137,8 +172,24 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
   const read = await writeHashed(publicDir, "o-read", "svg", await ottoSvg("read"));
   // The lean 404 (src/lean/pages/not-found.tsx), as the App Router's not-found page draws him.
   const worried = await writeHashed(publicDir, "o-worried", "svg", await ottoSvg("worried"));
+  // A resume example's closing panel (src/lean/pages/resume-examples.tsx).
+  const point = await writeHashed(publicDir, "o-point", "svg", await ottoSvg("point"));
   const { js, calc } = await buildScripts(publicDir);
-  const assets = { css, js, calc, font: inter, otto: { read, worried } };
+  const guides = await buildGuideScripts(publicDir);
+  // The pricing page's script in each language and its drawings (src/lean/pricing-build.ts).
+  const pricing = await buildPricingAssets(publicDir);
+  // The hiring report's copy button and the hiring signals waitlist (src/lean/lists-build.ts).
+  const lists = await buildListScripts(publicDir);
+  const assets = {
+    css,
+    js,
+    calc,
+    font: inter,
+    otto: { read, worried, point },
+    guides,
+    pricing,
+    lists,
+  };
   // The names for pages printed at request time (company pages): next.config.ts inlines this file.
   await writeFile(path.join(publicDir, LEAN_ASSET_MANIFEST), JSON.stringify(assets));
   return assets;
@@ -147,23 +198,38 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
 export type LeanPage = { locale: Locale; path: string; file: string };
 
 // Every salary amount page in every language that publishes the salary calculator, and nothing for the rest:
-// a language that doesn't publish it has no file, so its address is a 404.
+// a language that doesn't publish it has no file, so its address is a 404. A language's monthly amounts
+// (src/lib/pay/amounts.ts payAmountsFor) and Brazil's 42-hour week guide are in their own language only.
 export async function writeSalaryPages(
   publicDir: string,
   assets: LeanAssets,
   published: (locale: Locale, path: string) => Promise<boolean> = isPublished,
 ): Promise<LeanPage[]> {
   const pages: LeanPage[] = [];
+  const write = async (
+    locale: Locale,
+    path_: string,
+    file: string,
+    html: () => Promise<string>,
+  ) => {
+    const target = path.join(publicDir, file);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, await html());
+    pages.push({ locale, path: path_, file });
+  };
   for (const locale of ENABLED_LOCALES) {
-    for (const item of PAY_AMOUNTS) {
+    for (const item of payAmountsFor(locale)) {
       const path_ = payAmountPath(item.slug);
       if (!(await published(locale, path_))) continue;
-      const file = salaryAmountFile(locale, item);
-      const target = path.join(publicDir, file);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, await renderSalaryAmount(locale, item, assets));
-      pages.push({ locale, path: path_, file });
+      await write(locale, path_, salaryAmountFile(locale, item), () =>
+        renderSalaryAmount(locale, item, assets),
+      );
     }
+  }
+  if (await published(SALARY_WEEK_LOCALE, SALARY_WEEK_PATH)) {
+    await write(SALARY_WEEK_LOCALE, SALARY_WEEK_PATH, salaryWeekFile(), () =>
+      renderSalaryWeek(assets),
+    );
   }
   return pages;
 }
@@ -192,6 +258,7 @@ export async function buildLean(publicDir = path.join(process.cwd(), "public")) 
   const pages = [
     ...(await writeSalaryHubs(publicDir, assets)),
     ...(await writeSalaryPages(publicDir, assets)),
+    ...(await writeGuidePages(publicDir, assets)),
   ];
   return { assets, pages, pageDir: path.join(publicDir, LEAN_PAGE_DIR) };
 }

@@ -1,6 +1,6 @@
 /** @jsxImportSource @/lean */
-// Job rows as plain HTML (the App Router's JobList in startup-jobs/_components/job-parts.tsx): the company pages
-// use it now, the startup-jobs pages can later (docs/page-weight/REPORT.md, wave 7). Each title links the original
+// Job rows as plain HTML (what the App Router's JobList printed): the company pages, the startup jobs hub and its
+// facet pages (docs/page-weight/REPORT.md, wave 7). Each title links the original
 // post (a followed link, as docs/job-sources.md asks), then where, and when and from which board. Output depends
 // only on the rows, so an unchanged row list prints the same bytes (no "N days ago", no reordering).
 import { fmt } from "@/i18n/fmt";
@@ -47,32 +47,69 @@ function JobRow({
   href: Localize;
   linkCompany: boolean;
 }): Html {
-  // Who (on lists of many companies), where, remote when the place doesn't say so, and the YC batch.
-  const meta: (Html | string)[] = [];
-  if (linkCompany && job.companySlug)
-    meta.push(<a href={href(companyPath(job.companySlug))}>{job.company}</a>);
+  if (linkCompany) return listRow({ job, t, format, href });
+  // Where, and remote when the place doesn't say so, as one line (a company's own page).
+  const meta: string[] = [];
   if (job.location) meta.push(job.location);
   if (job.remote && !/\bremote\b/i.test(job.location)) meta.push(t.card.remote);
-  const yc = job.yc && linkCompany ? <b>{fmt(t.card.yc, { batch: job.yc })}</b> : null;
   return (
     <li>
       <a href={job.url} target="_blank" rel="noopener" aria-describedby={NEW_TAB_NOTE}>
         {job.title}
       </a>
-      {meta.length > 0 || yc ? (
-        <p>
-          {meta.map((part, index) => (
-            <Fragment>
-              {index > 0 ? " · " : null}
-              {part}
-            </Fragment>
-          ))}
-          {yc}
-        </p>
-      ) : null}
+      {meta.length > 0 ? <p>{meta.join(" · ")}</p> : null}
       <p>
         {fmt(t.card.posted, { date: format.date(job.postedAt, DATE) })} ·{" "}
         {fmt(t.card.via, { source: SOURCE_INFO[job.source].name })}
+      </p>
+    </li>
+  );
+}
+
+// A row on a list of many companies (the startup job pages), as the React JobRow drew it: who (linked when it
+// has a page), where (cut with an ellipsis, wrapping under the company when both don't fit), remote and the YC
+// batch as wrapping items with dots between; then when and from which board.
+function listRow({
+  job,
+  t,
+  format,
+  href,
+}: {
+  job: ListedJob;
+  t: JobWords;
+  format: Format;
+  href: Localize;
+}): Html {
+  const dot = <span aria-hidden="true">·</span>;
+  return (
+    <li>
+      <a href={job.url} target="_blank" rel="noopener" aria-describedby={NEW_TAB_NOTE}>
+        {job.title}
+      </a>
+      <p class="jm">
+        {job.companySlug ? (
+          <a href={href(companyPath(job.companySlug))}>{job.company}</a>
+        ) : (
+          <span class="c">{job.company}</span>
+        )}
+        {job.location ? (
+          <Fragment>
+            {dot}
+            <span title={job.location}>{job.location}</span>
+          </Fragment>
+        ) : null}
+        {job.remote && !/\bremote\b/i.test(job.location) ? (
+          <Fragment>
+            {dot}
+            <span>{t.card.remote}</span>
+          </Fragment>
+        ) : null}
+        {job.yc ? <b>{fmt(t.card.yc, { batch: job.yc })}</b> : null}
+      </p>
+      <p class="jw">
+        <span>{fmt(t.card.posted, { date: format.date(job.postedAt, DATE) })}</span>
+        {dot}
+        <span>{fmt(t.card.via, { source: SOURCE_INFO[job.source].name })}</span>
       </p>
     </li>
   );

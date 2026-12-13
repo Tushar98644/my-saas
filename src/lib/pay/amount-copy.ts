@@ -1,9 +1,13 @@
+import { TITLE_SUFFIX } from "@/components/site/page-metadata";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
-import { formatFor } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
+import { SEO_LIMITS } from "@/lib/seo/limits";
 import type { PayAmount } from "./amounts";
-import { DEFAULT_SCHEDULE, payIn, type WorkSchedule } from "./convert";
+import { cltHour, cltMonth, cltWeekOn, type CltWeek } from "./clt";
+import { DEFAULT_SCHEDULE, payIn, type PayPeriod, type WorkSchedule } from "./convert";
+import { LOCAL_AMOUNT_WORDS } from "./local-words";
+import { payLocaleTag } from "./locale-tag";
 
 export const PAY_CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "BRL", "INR"] as const;
 export type PayCurrency = (typeof PAY_CURRENCIES)[number];
@@ -34,36 +38,129 @@ export function scheduleFor(locale: Locale): WorkSchedule {
   return { ...DEFAULT_SCHEDULE, hoursPerWeek: LOCALE_HOURS[locale] };
 }
 
-// Whole amounts without cents; hourly answers keep two places, as people quote them.
+const formats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: Locale, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let made = formats.get(key);
+  if (!made) formats.set(key, (made = new Intl.NumberFormat(payLocaleTag(locale), options)));
+  return made;
+}
+
+// Whole amounts without cents; hourly answers keep two places, as people quote them. Thousands are always grouped,
+// so Spanish writes 1.500 € as Spain does (its CLDR rule leaves four digits ungrouped: 1500 €).
 export function money(value: number, locale: Locale, cents = !Number.isInteger(value)): string {
   const digits = cents ? 2 : 0;
-  return formatFor(locale).currency(value, LOCALE_CURRENCY[locale], {
+  return numberFormat(locale, {
+    style: "currency",
+    currency: LOCALE_CURRENCY[locale],
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  });
+    useGrouping: "always",
+  }).format(value);
+}
+
+// A plain number (hours, an amount in an input) as the pay pages write it, so the calculator reads it back.
+export function payNumber(value: number, locale: Locale): string {
+  return numberFormat(locale, { useGrouping: "always" }).format(value);
 }
 
 export type AmountWords = Messages["salaryCalculator"]["amount"];
 
-export function amountValues(item: PayAmount, locale: Locale) {
+// A page's pay in each period on its language's week, and the hour, month and year its sentences quote: in
+// Brazil the CLT's, the month by the hour on the legal week's divisor (src/lib/pay/clt.ts).
+type AmountFigures = {
+  pay: Record<PayPeriod, number>;
+  hour: number;
+  month: number;
+  year: number;
+  clt?: CltWeek;
+};
+
+export function amountFigures(item: PayAmount, locale: Locale, on?: Date): AmountFigures {
   const pay = payIn(item.amount, item.period, scheduleFor(locale));
+  if (locale !== "pt-BR") return { pay, hour: pay.hour, month: pay.month, year: pay.year };
+  const clt = cltWeekOn(on);
+  const month = item.period === "hour" ? cltMonth(item.amount, clt.divisor) : pay.month;
   return {
-    amount: money(item.amount, locale),
-    answer: item.period === "hour" ? money(pay.year, locale, false) : money(pay.hour, locale, true),
-    month: money(pay.month, locale, false),
+    pay,
+    hour: item.period === "hour" ? item.amount : cltHour(month, clt.divisor),
+    month,
+    year: item.period === "year" ? item.amount : month * 12,
+    clt,
   };
 }
 
-export function amountLabel(t: AmountWords, item: PayAmount, locale: Locale): string {
-  return fmt(item.period === "hour" ? t.labelHour : t.labelYear, amountValues(item, locale));
+// The figure each page's title asks for: English asks an hour's pay by the year and the rest by the hour; the
+// other languages ask an hour's and a year's pay by the month ("20 reais a hora dá quanto no mês").
+function asked(item: PayAmount, locale: Locale): "hour" | "month" | "year" {
+  if (item.period === "month") return "hour";
+  if (locale === "en") return item.period === "hour" ? "year" : "hour";
+  return "month";
 }
 
-export function amountMeta(t: AmountWords, item: PayAmount, locale: Locale) {
-  const values = amountValues(item, locale);
-  const hour = item.period === "hour";
+export function amountValues(item: PayAmount, locale: Locale, on?: Date) {
+  const figures = amountFigures(item, locale, on);
+  const hour = money(figures.hour, locale, true);
+  const month = money(figures.month, locale, false);
+  const year = money(figures.year, locale, false);
   return {
-    title: fmt(hour ? t.titleHour : t.titleYear, values),
-    description: fmt(hour ? t.descriptionHour : t.descriptionYear, values),
-    answer: fmt(hour ? t.answerHour : t.answerYear, values),
+    amount: money(item.amount, locale),
+    answer: item.period === "hour" ? year : hour,
+    hour,
+    month,
+    year,
+    // Spain pays a year in 14: 12 months and two extra payments, in summer and at Christmas.
+    pagas: money(figures.year / 14, locale, false),
+    hours: String(figures.clt?.hours ?? scheduleFor(locale).hoursPerWeek),
+    divisor: String(figures.clt?.divisor ?? ""),
+    asked: { hour, month, year }[asked(item, locale)],
+  };
+}
+
+const KEYS = {
+  hour: {
+    title: "titleHour",
+    description: "descriptionHour",
+    answer: "answerHour",
+    label: "labelHour",
+  },
+  month: {
+    title: "titleMonth",
+    description: "descriptionMonth",
+    answer: "answerMonth",
+    label: "labelMonth",
+  },
+  year: {
+    title: "titleYear",
+    description: "descriptionYear",
+    answer: "answerYear",
+    label: "labelYear",
+  },
+} as const;
+
+// A template from the language's own pay rules (src/lib/pay/local-words.ts) before its translated one.
+function template(t: AmountWords, locale: Locale, key: keyof AmountWords & string): string {
+  const local = LOCAL_AMOUNT_WORDS[locale] as Record<string, string> | undefined;
+  return local?.[key] ?? (t[key] as string);
+}
+
+export function amountLabel(t: AmountWords, item: PayAmount, locale: Locale): string {
+  return fmt(t[KEYS[item.period].label], amountValues(item, locale));
+}
+
+// The question a page asks (its h1), its title with the answer after the searched words ("$25 an hour is how
+// much a year? $52,000"), without the brand where both don't fit a search result, and its sentences.
+export function amountMeta(t: AmountWords, item: PayAmount, locale: Locale, on?: Date) {
+  const values = amountValues(item, locale, on);
+  const keys = KEYS[item.period];
+  const question = fmt(template(t, locale, keys.title), values);
+  const title = `${question} ${values.asked}`;
+  return {
+    question,
+    title,
+    absoluteTitle: `${title}${TITLE_SUFFIX}`.length > SEO_LIMITS.title,
+    description: fmt(template(t, locale, keys.description), values),
+    answer: fmt(template(t, locale, keys.answer), values),
   };
 }

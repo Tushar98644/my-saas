@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PLANS, PRO_TRIAL, RESUME_LIMITS, type Feature } from "@/config/plans";
+import { TEST_ASSETS } from "@/lean/assets";
+import { renderPricing } from "@/lean/pages/pricing";
+import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
 import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
 import { MERCHANT } from "./_components/merchant";
 import AcceptableUsePage from "./acceptable-use/page";
-import PricingPage from "./pricing/page";
 import PrivacyPage from "./privacy/page";
 import RefundsPage, { generateMetadata as refundsMetadataOf } from "./refunds/page";
 import TermsPage from "./terms/page";
@@ -36,15 +38,30 @@ const text = (html: string) =>
   decode(html.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .replace(/ ([.,:;])/g, "$1");
+// Quoted as React prints them, or bare as the lean pages do where a value needs no quotes.
 const hrefs = (html: string) =>
-  [...html.matchAll(/href="([^"]+)"/g)].map((match) => decode(match[1]!));
+  [...html.matchAll(/href=(?:"([^"]+)"|([^\s">]+))/g)].map((match) =>
+    decode(match[1] ?? match[2]!),
+  );
 
 const terms = renderToStaticMarkup(await TermsPage());
 const refunds = renderToStaticMarkup(await RefundsPage());
 const privacy = renderToStaticMarkup(await PrivacyPage());
 const acceptableUse = renderToStaticMarkup(await AcceptableUsePage());
 const refundsMetadata = await refundsMetadataOf();
-const pricingHtml = async () => renderToStaticMarkup(await PricingPage());
+// The pricing page is lean HTML now (src/lean/pages/pricing.tsx), printed from the billing settings in the env.
+const leanPricing = () =>
+  renderPricing(
+    "en",
+    {
+      offer: billingOffer(),
+      trial: trialOffered(),
+      credit: creditOffered(),
+      jobCounts: JOB_COUNTS_FALLBACK,
+    },
+    TEST_ASSETS,
+  );
+const pricingHtml = leanPricing;
 
 const trialFee = `$${PRO_TRIAL.priceUsd}`;
 

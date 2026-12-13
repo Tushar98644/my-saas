@@ -3,27 +3,15 @@
 import { useId, useState, type ReactNode } from "react";
 import { useMe } from "@/components/account/use-me";
 import { TextLink } from "@/components/site/text-link";
-import {
-  isPaidPlan,
-  PRICES_USD,
-  REFERENCE_MONTHLY_USD,
-  referenceDiscountPercent,
-  SHOW_REFERENCE_PRICES,
-  type BillingInterval,
-  type PaidPlanId,
-  type PlanId,
-} from "@/config/plans";
+import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
-import { fmt } from "@/i18n/format";
-import { formatFor, type Format } from "@/i18n/intl";
+import { formatFor } from "@/i18n/intl";
 import { rich } from "@/i18n/rich";
-import { yearlySavingsPercent } from "@/lib/billing/prices";
 import type { JobCounts } from "@/lib/job-feed/counts";
 import { cn } from "@/lib/utils";
-import { PlanCard, plansPanelClasses, type PlanPrice } from "./plan-card";
-import { planCards, type PlanMessages, type PlanViewer } from "./plan-ctas";
+import { PlanCard, plansPanelClasses } from "./plan-card";
+import { planCards, priceOf, type PlanMessages, type PlanViewer } from "./plan-ctas";
 import { planCopy, plansOnSale } from "./plan-features";
-import { usd } from "./price-copy";
 
 export type PricingPlansProps = {
   t: PlanMessages;
@@ -44,7 +32,7 @@ const DESKTOP_ORDER: Record<PlanId, string> = {
   max: "lg:order-3",
 };
 
-export function usePlanViewer(): { viewer: PlanViewer | null; trial: boolean | null } {
+function usePlanViewer(): { viewer: PlanViewer | null; trial: boolean | null } {
   const { me, user } = useMe();
   if (!user) return { viewer: null, trial: me ? me.billing.trial === true : null };
   return {
@@ -56,34 +44,6 @@ export function usePlanViewer(): { viewer: PlanViewer | null; trial: boolean | n
     },
     trial: me?.billing.trial === true,
   };
-}
-
-function priceOf(
-  t: PlanMessages,
-  format: Format,
-  plan: PlanId,
-  interval: BillingInterval,
-): PlanPrice {
-  const period = (of: BillingInterval) => ({
-    period: t.plans.period[of].short,
-    spoken: t.plans.period[of].spoken,
-  });
-  if (!isPaidPlan(plan)) return { amount: usd(format, 0), ...period("month") };
-  const price: PlanPrice = {
-    amount: usd(format, PRICES_USD[plan][interval]),
-    ...period(interval),
-  };
-  if (interval === "month" && SHOW_REFERENCE_PRICES) {
-    price.reference = usd(format, REFERENCE_MONTHLY_USD[plan]);
-    price.badge = fmt(t.plans.discount, {
-      percent: format.number(referenceDiscountPercent(plan)),
-    });
-  }
-  if (interval === "year") {
-    const savings = yearlySavingsPercent(plan);
-    if (savings > 0) price.badge = fmt(t.plans.yearlySavings, { percent: format.number(savings) });
-  }
-  return price;
 }
 
 export function PricingPlans({

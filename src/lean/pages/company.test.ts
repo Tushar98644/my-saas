@@ -195,7 +195,7 @@ describe("the company route's answer", () => {
 });
 
 describe("links into company pages", () => {
-  it("are plain <a>, never next/link, in every language; the companies hub keeps next/link", () => {
+  it("are plain <a>, never next/link, in every language", () => {
     for (const href of [
       "/companies/pwc",
       "/de/companies/pwc",
@@ -206,9 +206,8 @@ describe("links into company pages", () => {
       const html = renderToStaticMarkup(createElement(IntentLink, { href }, "x"));
       expect(html, href).toBe(`<a href="${href}">x</a>`);
     }
-    for (const href of ["/companies", "/de/companies", "/companies/pwc/jobs", "/startup-jobs"]) {
-      expect(isLeanPath(href), href).toBe(false);
-    }
+    // The companies hub is lean too (startup-jobs.test.ts); a deeper address is not a page.
+    expect(isLeanPath("/companies/pwc/jobs")).toBe(false);
   });
 
   it("from a job row on a list of many companies, with the company named and its YC batch", async () => {
@@ -217,7 +216,7 @@ describe("links into company pages", () => {
     const job = { ...ROW.detail.jobs[0]!, remote: true, yc: "W24", location: "Madrid" };
     const html = JobRows({ jobs: [job], t, format: formatFor("es"), href }).value;
     expect(html).toContain(
-      `<a href=/es/companies/pwc>PwC</a> · Madrid · ${t.card.remote}<b>YC W24</b>`,
+      `<p class=jm><a href=/es/companies/pwc>PwC</a><span aria-hidden=true>·</span><span title=Madrid>Madrid</span><span aria-hidden=true>·</span><span>${t.card.remote}</span><b>YC W24</b></p>`,
     );
   });
 });

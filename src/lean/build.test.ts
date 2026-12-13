@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { PAY_AMOUNTS } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS } from "@/lib/pay/amounts";
 import { TEST_ASSETS } from "./assets";
 import { writeSalaryHubs, writeSalaryPages } from "./build";
 import { hintTarget } from "./client/a";
@@ -19,10 +19,17 @@ describe("the lean build", () => {
     dirs.push(dir);
     // As if German hadn't translated the calculator yet.
     const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
-    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4);
+    // Every hour and year in four languages, Brazil's and France's months, and Brazil's 42-hour week guide.
+    const months = monthlyAmountsFor("pt-BR").length + monthlyAmountsFor("fr").length;
+    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 1);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/1621-a-month.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/jornada-42-horas.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/en/salary/3000-a-month.html"))).toBe(false);
+    expect(existsSync(path.join(dir, "_l/p/es/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/de/salary/48000-a-year.html"))).toBe(false);
+    expect(existsSync(path.join(dir, "_l/p/de/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48001-a-year.html"))).toBe(false);
   });
 

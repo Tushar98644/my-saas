@@ -5,14 +5,20 @@ import {
   isTrialing,
   PLAN_ORDER,
   PLANS,
+  PRICES_USD,
   PRO_TRIAL,
+  REFERENCE_MONTHLY_USD,
+  referenceDiscountPercent,
+  SHOW_REFERENCE_PRICES,
   type BillingInterval,
   type PaidPlanId,
   type PlanId,
 } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
-import { priceCopy, type PriceCopy, type PricingMessages } from "./price-copy";
+import { yearlySavingsPercent } from "@/lib/billing/prices";
+import type { PlanPrice } from "./plan-card";
+import { priceCopy, usd, type PriceCopy, type PricingMessages } from "./price-copy";
 
 // What the plan cards read; the pricing page hands these to its client islands.
 export type PlanMessages = Pick<PricingMessages, "prices" | "features" | "plans" | "copy">;
@@ -214,4 +220,33 @@ export function closingCta({
     viewer,
   });
   return cards[0]?.cta ?? null;
+}
+
+// A card's price for the period it sells: the reference price and its discount, or the yearly saving.
+export function priceOf(
+  t: PlanMessages,
+  format: Format,
+  plan: PlanId,
+  interval: BillingInterval,
+): PlanPrice {
+  const period = (of: BillingInterval) => ({
+    period: t.plans.period[of].short,
+    spoken: t.plans.period[of].spoken,
+  });
+  if (!isPaidPlan(plan)) return { amount: usd(format, 0), ...period("month") };
+  const price: PlanPrice = {
+    amount: usd(format, PRICES_USD[plan][interval]),
+    ...period(interval),
+  };
+  if (interval === "month" && SHOW_REFERENCE_PRICES) {
+    price.reference = usd(format, REFERENCE_MONTHLY_USD[plan]);
+    price.badge = fmt(t.plans.discount, {
+      percent: format.number(referenceDiscountPercent(plan)),
+    });
+  }
+  if (interval === "year") {
+    const savings = yearlySavingsPercent(plan);
+    if (savings > 0) price.badge = fmt(t.plans.yearlySavings, { percent: format.number(savings) });
+  }
+  return price;
 }

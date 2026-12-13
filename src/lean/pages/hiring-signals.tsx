@@ -1,0 +1,311 @@
+/** @jsxImportSource @/lean */
+// Hiring signals (/hiring-signals) as plain HTML: the words, live example tables and links of the App Router page
+// it replaced, printed from the day's examples by the ISR route handler in
+// src/app/[lang]/(marketing)/hiring-signals/route.ts (docs/page-weight/architecture.md, "D" pages). The waitlist
+// form is the page's own script (src/lean/client/waitlist.ts). The output depends only on the examples and the
+// language, so unchanged examples print the same bytes.
+import { pageMetadata } from "@/components/site/page-metadata";
+import { ROUTES } from "@/components/site/routes";
+import { BRAND } from "@/config/brand";
+import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
+import { fmt } from "@/i18n/fmt";
+import { formatFor, type Format } from "@/i18n/intl";
+import { loadMessages, type Messages } from "@/i18n/messages";
+import { localizedPath, localizer } from "@/i18n/pages";
+import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { HIRING_SIGNALS_LIMITS } from "@/lib/job-feed/hiring-signals";
+import { SOURCE_INFO } from "@/lib/job-feed/sources";
+import {
+  claudeCodeCommand,
+  COMPANIES_HIRING_TOOL,
+  OTTO_JOBS_PATH,
+  OTTO_JOBS_SERVER,
+} from "@/lib/mcp/server-info";
+import { absoluteUrl } from "@/lib/seo/urls";
+import { EXAMPLE_ROWS, type HiringExample } from "@/app/[lang]/(marketing)/hiring-signals/examples";
+import {
+  WAITLIST_FEATURES,
+  WAITLIST_LIMITS,
+} from "@/app/[lang]/(marketing)/hiring-signals/waitlist";
+import type { LeanAssets } from "../assets";
+import { headTags, withRootMetadata } from "../head";
+import { Fragment, type Html } from "../jsx-runtime";
+import { Document, shellWords } from "../shell";
+import type { LeanPageResult } from "./company";
+import { renderNotFound } from "./not-found";
+
+export const HIRING_SIGNALS_PATH = "/hiring-signals";
+const PATH = HIRING_SIGNALS_PATH;
+const { days, titles: maxTitles, companies: maxCompanies } = HIRING_SIGNALS_LIMITS;
+const HOW_ITEMS = ["count", "titles", "link"] as const;
+
+type Words = Messages["hiringSignals"];
+
+// The App Router route this page replaced, as routeTemplate() names it for analytics.
+export function hiringSignalsRoute(locale: Locale): string {
+  return locale === "en" ? PATH : `/[lang]${PATH}`;
+}
+
+// A message's <link>…</link> as a link to href (src/i18n/rich.tsx's rule: tags are read before values go in).
+function linked(template: string, href: string): Html {
+  const parts: (Html | string)[] = [];
+  let last = 0;
+  for (const match of template.matchAll(/<link>([\s\S]*?)<\/link>/g)) {
+    parts.push(template.slice(last, match.index));
+    parts.push(<a href={href}>{match[1] ?? ""}</a>);
+    last = match.index + match[0].length;
+  }
+  parts.push(template.slice(last));
+  return <Fragment>{parts}</Fragment>;
+}
+
+function ExampleTable({
+  example,
+  t,
+  format,
+}: {
+  example: HiringExample;
+  t: Words["example"];
+  format: Format;
+}): Html {
+  const id = `hiring-${example.query.replace(/\W+/g, "-")}`;
+  const more = example.totalCompanies - example.companies.length;
+  return (
+    <div>
+      <h3 id={id}>{fmt(t.query, { query: example.query })}</h3>
+      {example.companies.length === 0 ? (
+        <p>{fmt(t.none, { days })}</p>
+      ) : (
+        <div class="tx">
+          <table aria-labelledby={id}>
+            <thead>
+              <tr>
+                <th scope="col">{t.company}</th>
+                <th scope="col">{fmt(t.roles, { days })}</th>
+                <th scope="col">{t.titles}</th>
+                <th scope="col">{t.careers}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {example.companies.map((company) => (
+                <tr>
+                  <th scope="row">{company.company}</th>
+                  <td>{format.number(company.roles)}</td>
+                  <td>{format.list(company.titles, { type: "unit", style: "short" })}</td>
+                  <td>
+                    <a href={company.careersUrl} rel="noopener" target="_blank">
+                      <span class="sr">{fmt(t.careersLink, { company: company.company })} </span>
+                      {fmt(t.via, { source: SOURCE_INFO[company.source].name })}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {more > 0 ? <p>{format.plural(t.more, more)}</p> : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The waitlist form as the server printed it before any input (waitlist-form.tsx); the script does the rest.
+// Its messages ride on the form: the bad email line, the thank-you and the failure line.
+function WaitlistForm({
+  t,
+  pagePath,
+  href,
+}: {
+  t: Words["waitlist"];
+  pagePath: string;
+  href: string;
+}) {
+  return (
+    <form novalidate data-p={pagePath} data-e={t.invalidEmail} data-d={t.done} data-f={t.failed}>
+      <fieldset>
+        <legend>{t.pick}</legend>
+        {WAITLIST_FEATURES.map((feature) => (
+          <label>
+            <input type="checkbox" name="features" value={feature} />
+            <span>{t.features[feature]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div>
+        <label for="we">{t.email}</label>
+        <input
+          type="email"
+          name="email"
+          autocomplete="email"
+          required
+          maxlength={WAITLIST_LIMITS.emailChars}
+          id="we"
+          aria-describedby="we-h"
+        />
+        <p id="we-h">{t.emailHint}</p>
+      </div>
+      <div>
+        <label for="wn">{t.note}</label>
+        <input name="note" maxlength={WAITLIST_LIMITS.noteChars} id="wn" aria-describedby="wn-h" />
+        <p id="wn-h">{t.noteHint}</p>
+      </div>
+      <div>
+        <button type="submit" class="b p">
+          {t.submit}
+        </button>
+        <p role="status" aria-live="polite"></p>
+      </div>
+      <p>{linked(t.privacy, href)}</p>
+    </form>
+  );
+}
+
+export async function renderHiringSignals(
+  locale: Locale,
+  examples: readonly HiringExample[] | null,
+  assets: LeanAssets,
+): Promise<string> {
+  const [t, words, locales, published] = await Promise.all([
+    loadMessages(locale, "hiringSignals"),
+    shellWords(locale),
+    publishedLocales(PATH),
+    publishedPages(locale),
+  ]);
+  const href = localizer(locale, published);
+  const format = formatFor(locale);
+  const metadata = await withRootMetadata(
+    locale,
+    pageMetadata({
+      title: t.meta.title,
+      description: fmt(t.meta.description, { days, connector: OTTO_JOBS_SERVER.title }),
+      path: PATH,
+      locale,
+      locales,
+    }),
+  );
+  const mcpUrl = absoluteUrl(OTTO_JOBS_PATH);
+
+  const main = (
+    <Fragment>
+      <header class="h">
+        <p>{t.eyebrow}</p>
+        <h1>
+          {t.title} <em class="display-em">{t.titleEm}</em>
+        </h1>
+        <p class="l">{fmt(t.intro, { days })}</p>
+      </header>
+      <div class="w hs">
+        <hr />
+        <section aria-labelledby="hiring-example-title" class="f">
+          <h2 id="hiring-example-title">{t.example.title}</h2>
+          <p class="l">{fmt(t.example.intro, { rows: EXAMPLE_ROWS, brand: BRAND.name })}</p>
+          {examples ? (
+            <div class="ex">
+              {examples.map((example) => (
+                <ExampleTable example={example} t={t.example} format={format} />
+              ))}
+            </div>
+          ) : (
+            <p class="un">{t.example.unavailable}</p>
+          )}
+          <p class="nt">{fmt(t.example.note, { brand: BRAND.name })}</p>
+        </section>
+        <hr />
+        <section aria-labelledby="hiring-how-title">
+          <div class="f">
+            <h2 id="hiring-how-title">{t.how.title}</h2>
+          </div>
+          <div class="hc">
+            <ul role="list">
+              {HOW_ITEMS.map((key) => (
+                <li>
+                  <h3>{t.how.items[key].title}</h3>
+                  <p>{fmt(t.how.items[key].text, { days, titles: maxTitles })}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+        <hr />
+        <section aria-labelledby="hiring-use-title" class="f">
+          <h2 id="hiring-use-title">{t.use.title}</h2>
+          <p class="l">
+            {fmt(t.use.intro, {
+              tool: COMPANIES_HIRING_TOOL,
+              connector: OTTO_JOBS_SERVER.title,
+              brand: BRAND.name,
+            })}
+          </p>
+          <div class="us">
+            <div>
+              <p>{t.use.url}</p>
+              <code>{mcpUrl}</code>
+              <p>{t.use.claude}</p>
+              <p>{t.use.chatgpt}</p>
+              <p>{t.use.code}</p>
+              <code>{claudeCodeCommand(mcpUrl)}</code>
+            </div>
+            <div>
+              <p>{t.use.ask}</p>
+              <blockquote>{fmt(t.use.prompt, { tool: COMPANIES_HIRING_TOOL })}</blockquote>
+              <p>{fmt(t.use.limit, { companies: maxCompanies })}</p>
+            </div>
+          </div>
+        </section>
+        <hr />
+        <section aria-labelledby="hiring-waitlist-title" class="f wl">
+          <div>
+            <h2 id="hiring-waitlist-title">{t.waitlist.title}</h2>
+            <p class="l">{t.waitlist.intro}</p>
+          </div>
+          <div>
+            <WaitlistForm
+              t={t.waitlist}
+              pagePath={localizedPath(locale, PATH)}
+              href={href(ROUTES.privacy)}
+            />
+          </div>
+        </section>
+        <hr />
+      </div>
+    </Fragment>
+  );
+
+  return Document({
+    locale,
+    head: headTags({
+      meta: metadata,
+      assets,
+      scripts: assets.lists ? [assets.lists.waitlist] : [],
+    }),
+    route: hiringSignalsRoute(locale),
+    words,
+    languages: locales.map((other) => ({ locale: other, href: localizedPath(other, PATH) })),
+    children: main,
+  });
+}
+
+export type ExamplesReader = () => Promise<readonly HiringExample[] | null>;
+
+// What the route handler answers for /<lang>/hiring-signals: a 404 in a language that doesn't publish it (route
+// handlers get no layouts), before the read. The examples read never throws: when the database can't answer,
+// the page says the live example isn't available, as the App Router page did.
+export async function hiringSignalsFor(
+  segment: string,
+  read: ExamplesReader,
+  assets: LeanAssets,
+): Promise<LeanPageResult> {
+  const found = localeFromSegment(segment);
+  const locale = isEnabledLocale(found) ? found : "en";
+  if (!isEnabledLocale(found) || !(await isPublished(found, PATH)))
+    return {
+      status: 404,
+      html: await renderNotFound(locale, hiringSignalsRoute(locale), assets),
+      noindex: true,
+    };
+  return {
+    status: 200,
+    html: await renderHiringSignals(found, await read(), assets),
+    noindex: false,
+  };
+}

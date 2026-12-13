@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { payIn, type PayPeriod } from "./convert";
 
@@ -5,7 +6,7 @@ import { payIn, type PayPeriod } from "./convert";
 export type PayAmount = {
   slug: string;
   amount: number;
-  period: Extract<PayPeriod, "hour" | "year">;
+  period: Extract<PayPeriod, "hour" | "month" | "year">;
 };
 
 const range = (from: number, to: number, step: number) =>
@@ -27,24 +28,61 @@ export const PAY_AMOUNTS: readonly PayAmount[] = [
   ...YEARLY.map((amount) => ({ slug: `${amount}-a-year`, amount, period: "year" as const })),
 ];
 
+// A month's pay, where pay is quoted and searched by the month: Brazil ("salário de 3000 reais quanto é por hora",
+// from the 2026 minimum wage, R$ 1.621, Decreto 12.797/2025), Germany ("3000 brutto Stundenlohn") and France
+// ("2000 brut par mois en taux horaire"). Spain splits a year into 12 or 14 payments, so its month is ambiguous
+// and its searches name the year ("30000 brutos anuales"); English searches name the hour or the year.
+const MONTHLY: Partial<Record<Locale, readonly number[]>> = {
+  "pt-BR": [
+    1_500,
+    1_600,
+    1_621,
+    ...range(1_700, 5_000, 100),
+    ...range(5_500, 10_000, 500),
+    ...range(11_000, 20_000, 1_000),
+  ],
+  fr: [...range(1_500, 5_000, 100), ...range(5_500, 10_000, 500)],
+  de: [...range(1_500, 5_000, 100), ...range(5_500, 10_000, 500)],
+};
+
+const monthly = (amount: number): PayAmount => ({
+  slug: `${amount}-a-month`,
+  amount,
+  period: "month",
+});
+
+// The amounts with a page in a language: every hour and year, and the months it searches for. A month's page is in
+// its own language only (its own amounts, no English page to point to), so it has no hreflang alternates.
+export function payAmountsFor(locale: Locale): readonly PayAmount[] {
+  const months = MONTHLY[locale];
+  return months ? [...PAY_AMOUNTS, ...months.map(monthly)] : PAY_AMOUNTS;
+}
+
+export function monthlyAmountsFor(locale: Locale): readonly PayAmount[] {
+  return (MONTHLY[locale] ?? []).map(monthly);
+}
+
 export function payAmountPath(slug: string): string {
   return `${SEO_PATHS.salaryCalculator}/${slug}`;
 }
 
-export function payAmountBySlug(slug: string): PayAmount | undefined {
-  return PAY_AMOUNTS.find((item) => item.slug === slug);
+export function payAmountBySlug(slug: string, locale: Locale = "en"): PayAmount | undefined {
+  return payAmountsFor(locale).find((item) => item.slug === slug);
 }
 
 // The amounts either side in the same list, for links between pages.
-export function nearbyAmounts(item: PayAmount, each = 3): PayAmount[] {
-  const same = PAY_AMOUNTS.filter((other) => other.period === item.period);
+export function nearbyAmounts(item: PayAmount, each = 3, locale: Locale = "en"): PayAmount[] {
+  const same = payAmountsFor(locale).filter((other) => other.period === item.period);
   const at = same.findIndex((other) => other.slug === item.slug);
-  return same.slice(Math.max(0, at - each), at + each + 1).filter((other) => other !== item);
+  return same
+    .slice(Math.max(0, at - each), at + each + 1)
+    .filter((other) => other.slug !== item.slug);
 }
 
 // Hours a week people ask about, from full time down to part time.
 export const WEEKLY_HOURS = [40, 37.5, 35, 32, 30, 25, 20] as const;
 
+// What a page answers on a 40-hour week: an hour's pay over a year, a year's or a month's pay by the hour.
 export function amountAnswer(item: PayAmount): number {
   const pay = payIn(item.amount, item.period);
   return item.period === "hour" ? pay.year : pay.hour;

@@ -44,7 +44,7 @@ export const SEO_PAGES_UPDATED = "2026-11-21";
 export const PRODUCT_PAGES_UPDATED = "2026-11-24";
 
 // Bump when the free tools hub or the free tool pages change in substance.
-export const FREE_TOOLS_UPDATED = "2026-12-05";
+export const FREE_TOOLS_UPDATED = "2026-12-13";
 
 export function atsPath(id: HiringSystemId): string {
   return `${SEO_PATHS.ats}/${id}`;

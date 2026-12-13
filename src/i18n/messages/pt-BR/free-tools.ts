@@ -54,6 +54,10 @@ export default {
       name: "Gerador de carta de demissão",
       text: "Informe o seu cargo, a empresa e o último dia, escolha um tom e copie uma carta de pedido de demissão curta e educada.",
     },
+    twoWeeksNotice: {
+      name: "Carta de demissão com aviso prévio",
+      text: "O último dia já vem preenchido: escolha um tom e copie uma carta de pedido de demissão com aviso prévio, curta e educada.",
+    },
     noticePeriod: {
       name: "Calculadora de aviso prévio",
       text: "Informe o dia do pedido de demissão e o aviso prévio para ver seu último dia de trabalho e os dias úteis restantes.",
