@@ -12,7 +12,7 @@ export function cachedForDay<Args extends unknown[], Result>(
 }
 
 // Company pages are not dropped here. They read their own rows (company-page-read.ts) and refresh on their
-// own 3-day timer (companies/[slug]/route.ts). Dropped here every day, each one rendered and was saved again
+// own 3-day CDN timer (companies/[slug]/route.ts, no ISR since 2026-12-14). Dropped here every day, each one rendered and was saved again
 // on its next visit: 4.6K of the site's 5.3K cache write units in 6 hours on 2026-12-13 (Vercel's free plan
 // allows 200K in 30 days).
 export function dropJobsCache(): void {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   PAY_AMOUNTS,
   amountAnswer,
+  commonAmounts,
+  otherWayAmount,
   nearbyAmounts,
   monthlyAmountsFor,
   payAmountBySlug,
@@ -41,6 +43,14 @@ describe("pay amount pages", () => {
     expect(monthlyAmountsFor("en")).toEqual([]);
     expect(monthlyAmountsFor("es")).toEqual([]);
     expect(monthlyAmountsFor("de").length).toBeGreaterThan(40);
+    const france = monthlyAmountsFor("fr").map((item) => item.amount);
+    expect(france).toEqual([...france].sort((a, b) => a - b));
+    expect(france).toContain(2_150);
+    expect(france).not.toContain(1_750);
+    expect(france).not.toContain(3_050);
+    expect(
+      nearbyAmounts(payAmountBySlug("2200-a-month", "fr")!, 1, "fr").map((item) => item.slug),
+    ).toEqual(["2150-a-month", "2250-a-month"]);
     expect(payAmountBySlug("3000-a-month")).toBeUndefined();
     expect(payAmountBySlug("3000-a-month", "pt-BR")).toEqual({
       slug: "3000-a-month",
@@ -51,5 +61,67 @@ describe("pay amount pages", () => {
     expect(
       nearbyAmounts(payAmountBySlug("1621-a-month", "pt-BR")!, 1, "pt-BR").map((item) => item.slug),
     ).toEqual(["1600-a-month", "1700-a-month"]);
+  });
+});
+
+describe("links between English pay amount pages", () => {
+  const slugs = (items: readonly { slug: string }[]) => items.map((item) => item.slug);
+
+  it("links an hour's pay to its year and back, or to the nearest page", () => {
+    expect(otherWayAmount(payAmountBySlug("25-an-hour")!)?.slug).toBe("52000-a-year");
+    expect(otherWayAmount(payAmountBySlug("52000-a-year")!)?.slug).toBe("25-an-hour");
+    // $60,000 a year is $28.85 an hour.
+    expect(otherWayAmount(payAmountBySlug("60000-a-year")!)?.slug).toBe("29-an-hour");
+    // $100 an hour is $208,000 a year; the yearly pages run in 5,000s there.
+    expect(otherWayAmount(payAmountBySlug("100-an-hour")!)?.slug).toBe("210000-a-year");
+    expect(otherWayAmount(payAmountBySlug("3000-a-month", "pt-BR")!)).toBeUndefined();
+  });
+
+  it("adds the common round amounts, without the page itself or its neighbours", () => {
+    const item = payAmountBySlug("27-an-hour")!;
+    const near = nearbyAmounts(item, 5);
+    expect(slugs(near)).toEqual([
+      "22-an-hour",
+      "23-an-hour",
+      "24-an-hour",
+      "25-an-hour",
+      "26-an-hour",
+      "28-an-hour",
+      "29-an-hour",
+      "30-an-hour",
+      "31-an-hour",
+      "32-an-hour",
+    ]);
+    expect(slugs(commonAmounts(item, near))).toEqual([
+      "10-an-hour",
+      "15-an-hour",
+      "20-an-hour",
+      "40-an-hour",
+      "50-an-hour",
+      "100-an-hour",
+    ]);
+    expect(slugs(commonAmounts(payAmountBySlug("100000-a-year")!))).not.toContain("100000-a-year");
+    expect(commonAmounts(payAmountBySlug("3000-a-month", "pt-BR")!)).toEqual([]);
+  });
+
+  it("reaches every English page from the hub's common amounts in a few clicks", () => {
+    const next = (slug: string) => {
+      const item = payAmountBySlug(slug)!;
+      const near = nearbyAmounts(item, 5);
+      const other = otherWayAmount(item);
+      return [...near, ...commonAmounts(item, near), ...(other ? [other] : [])].map((o) => o.slug);
+    };
+    const seen = new Map<string, number>([["25-an-hour", 0]]);
+    const queue = ["25-an-hour"];
+    while (queue.length) {
+      const slug = queue.shift()!;
+      for (const to of next(slug)) {
+        if (seen.has(to)) continue;
+        seen.set(to, seen.get(slug)! + 1);
+        queue.push(to);
+      }
+    }
+    expect(seen.size).toBe(PAY_AMOUNTS.length);
+    expect(Math.max(...seen.values())).toBeLessThanOrEqual(12);
   });
 });

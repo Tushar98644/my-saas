@@ -25,6 +25,8 @@ import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 import { CltSelect } from "./salary-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
+import { SALARY_NET_SLUG } from "./salary-net";
+import { BR_NET_WORDS } from "@/lib/pay/br-net-words";
 
 export const SALARY_HUB_PATH = SEO_PATHS.salaryCalculator;
 
@@ -178,6 +180,9 @@ export async function renderSalaryHub(
               <p>{CLT_WORDS.hub.text}</p>
               <p>
                 <a href={href(payAmountPath(SALARY_WEEK_SLUG))}>{CLT_WORDS.guide}</a>
+              </p>
+              <p>
+                <a href={href(payAmountPath(SALARY_NET_SLUG))}>{BR_NET_WORDS.link}</a>
               </p>
             </section>
             <hr />

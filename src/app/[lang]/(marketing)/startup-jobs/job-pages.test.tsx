@@ -254,10 +254,21 @@ describe("the company pages", () => {
     await live();
   });
 
-  it("is kept 3 days as one ISR entry per address, rendered on its first visit", () => {
-    expect(companyRoute.dynamic).toBe("force-static");
-    expect(companyRoute.revalidate).toBe(259200);
-    expect(companyRoute.generateStaticParams()).toEqual([]);
+  it("is kept 3 days by the CDN, not ISR, so a visit after a deploy costs no ISR write", async () => {
+    const config = companyRoute as Record<string, unknown>;
+    expect(config.dynamic).toBeUndefined();
+    expect(config.revalidate).toBeUndefined();
+    expect(config.generateStaticParams).toBeUndefined();
+    await seed();
+    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    const found = await companyPage("rocket-labs");
+    expect(found.status).toBe(200);
+    expect(found.headers.get("cache-control")).toBe(
+      "public, max-age=3600, s-maxage=259200, stale-while-revalidate=86400",
+    );
+    const missing = await companyPage("no-such-company");
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("cache-control")).toBe("public, max-age=3600, s-maxage=86400");
   });
 
   it("throws when a read fails, so the page kept for a day is never an empty one or a 404", async () => {

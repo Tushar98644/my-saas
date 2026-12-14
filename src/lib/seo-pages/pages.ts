@@ -13,6 +13,9 @@ import salaryCalculatorEn from "@/i18n/messages/en/salary-calculator";
 import scamCheckEn from "@/i18n/messages/en/scam-check";
 import { amountMeta } from "@/lib/pay/amount-copy";
 import { monthlyAmountsFor, PAY_AMOUNTS, type PayAmount, payAmountPath } from "@/lib/pay/amounts";
+import { BR_NET_SLUG } from "@/lib/pay/br-net-words";
+import { IN_CHECKED, IN_HAND_HUB_PATH, IN_HUB_META, lpaMeta, lpaPath } from "@/lib/pay/in-copy";
+import { IN_LPAS } from "@/lib/pay/in-tax";
 import { FREE_TEMPLATES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { pageKey } from "@/i18n/pages";
 import { planPrice, trialPrice } from "@/lib/billing/prices";
@@ -323,15 +326,48 @@ export function payAmountPage(item: PayAmount): SeoPage {
 }
 
 // The salary pages in one language alone, for the sitemap: the monthly amounts of the languages paid by the
-// month, and Brazil's 42-hour week guide (src/lean/pages/salary-week.tsx). They have no English page.
+// month, Brazil's 42-hour week guide (src/lean/pages/salary-week.tsx) and its salário líquido calculator
+// (src/lean/pages/salary-net.tsx). They have no English page.
 export function ownLanguagePayPages(): { locale: Locale; path: string; lastModified: string }[] {
   if (!isServed(SALARY_CALCULATOR_PAGE)) return [];
   const months = ENABLED_LOCALES.flatMap((locale) =>
     monthlyAmountsFor(locale).map((item) => ({ locale, path: payAmountPath(item.slug) })),
   );
-  return [...months, { locale: "pt-BR" as const, path: payAmountPath("jornada-42-horas") }].map(
-    (page) => ({ ...page, lastModified: FREE_TOOLS_UPDATED }),
-  );
+  const brazil = ["jornada-42-horas", BR_NET_SLUG].map((slug) => ({
+    locale: "pt-BR" as const,
+    path: payAmountPath(slug),
+  }));
+  const own = [...months, ...brazil].map((page) => ({
+    ...page,
+    lastModified: FREE_TOOLS_UPDATED,
+  }));
+  // India's in-hand salary pages, in English alone: no other language has them, so no alternates.
+  const india = inHandPages().map(({ path, lastModified }) => ({
+    locale: "en" as const,
+    path,
+    lastModified,
+  }));
+  return [...own, ...india];
+}
+
+// India's in-hand salary calculator and one page per CTC (src/lean/pages/salary-lpa.tsx), English only. Not in
+// seoPages(): every language publishes the salary calculator's address, so the sitemap would list 404s.
+export const IN_HAND_HUB_PAGE: SeoPage = {
+  path: IN_HAND_HUB_PATH,
+  title: IN_HUB_META.title,
+  description: IN_HUB_META.description,
+  lastModified: IN_CHECKED,
+};
+
+export function inHandPages(): SeoPage[] {
+  if (!isServed(SALARY_CALCULATOR_PAGE)) return [];
+  return [
+    IN_HAND_HUB_PAGE,
+    ...IN_LPAS.map((lpa) => {
+      const { title, description } = lpaMeta(lpa);
+      return { path: lpaPath(lpa), title, description, lastModified: IN_CHECKED };
+    }),
+  ];
 }
 
 export function atsGuidePage(guide: AtsGuide): SeoPage {

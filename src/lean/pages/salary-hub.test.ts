@@ -15,6 +15,7 @@ import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../tes
 import { salaryAmountFile } from "./salary-amount";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./salary-hub";
 import { SALARY_WEEK_SLUG, salaryWeekFile } from "./salary-week";
+import { SALARY_NET_SLUG, salaryNetFile } from "./salary-net";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -123,12 +124,13 @@ describe("the lean salary hub", () => {
   });
 
   it("stays in its byte budget: English 28 KB, Spanish 30.5 KB, the rest 31.3 KB and their monthly amounts", async () => {
-    // Brazil's, France's and Germany's hubs also link their monthly amounts (and Brazil its CLT week).
+    // Brazil's, France's and Germany's hubs also link their monthly amounts (and Brazil its CLT week); France's run
+    // in 50 € steps from 1 800 to 3 000 €.
     const budget: Record<Locale, number> = {
       en: 28_000,
       es: 30_500,
       "pt-BR": 37_500,
-      fr: 35_500,
+      fr: 36_000,
       de: 35_500,
     };
     for (const locale of ENABLED_LOCALES) {
@@ -136,7 +138,7 @@ describe("the lean salary hub", () => {
     }
   });
 
-  it("links all 270 amounts, its language's months and Brazil's week guide to their lean files, and nothing else", async () => {
+  it("links all 270 amounts, its language's months and Brazil's week guide and net pay calculator to their lean files, and nothing else", async () => {
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),
       ROUTES.studio,
@@ -158,10 +160,13 @@ describe("the lean salary hub", () => {
         } else if (amount?.[2] === SALARY_WEEK_SLUG && own && locale === "pt-BR") {
           expect(isLeanPath(url.pathname)).toBe(true);
           files.add(salaryWeekFile());
+        } else if (amount?.[2] === SALARY_NET_SLUG && own && locale === "pt-BR") {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(salaryNetFile());
         } else if (!app.has(url.pathname)) broken.push(url.pathname);
       }
       expect(broken, locale).toEqual([]);
-      expect(files.size, locale).toBe(payAmountsFor(locale).length + (locale === "pt-BR" ? 1 : 0));
+      expect(files.size, locale).toBe(payAmountsFor(locale).length + (locale === "pt-BR" ? 2 : 0));
       expect(PAY_AMOUNTS).toHaveLength(270);
     }
   });

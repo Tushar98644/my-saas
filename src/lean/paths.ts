@@ -11,8 +11,12 @@ export const LEAN_LANGS = "es|pt-br|fr|de";
 
 // The salary hub, /salary-to-hourly-calculator, and one amount page under it: /…/25-an-hour or /…/60000-a-year
 // (src/lib/pay/amounts.ts), a month's pay in the languages paid by the month (/pt-br/…/3000-a-month), and
-// Brazil's 42-hour week guide (/pt-br/…/jornada-42-horas, src/lean/pages/salary-week.tsx).
-export const SALARY_AMOUNT_SLUG = "\\d+-an-hour|\\d+-a-year|\\d+-a-month|jornada-42-horas";
+// Brazil's 42-hour week guide (/pt-br/…/jornada-42-horas, src/lean/pages/salary-week.tsx) and salário líquido
+// calculator (/pt-br/…/calculadora-salario-liquido, src/lean/pages/salary-net.tsx), and India's in-hand salary
+// pages in English (/…/12-lpa-in-hand-salary, /…/3-5-lpa-in-hand-salary and the hub /…/in-hand-salary-calculator,
+// src/lean/pages/salary-lpa.tsx).
+export const SALARY_AMOUNT_SLUG =
+  "\\d+-an-hour|\\d+-a-year|\\d+-a-month|jornada-42-horas|calculadora-salario-liquido|\\d+-lpa-in-hand-salary|\\d+-5-lpa-in-hand-salary|in-hand-salary-calculator";
 export const SALARY_AMOUNT_ROUTE = "/salary-to-hourly-calculator";
 
 // The salary hub (that route alone) and each amount under it.

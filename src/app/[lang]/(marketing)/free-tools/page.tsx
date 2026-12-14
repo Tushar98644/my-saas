@@ -21,6 +21,8 @@ import { absoluteUrl } from "@/lib/seo/urls";
 import {
   HUB_ANCHORS,
   type HubTool,
+  LOCAL_TOOLS,
+  type LocalTool,
   claudeCodeCommand,
   servedHubTools,
 } from "@/lib/seo-pages/free-tools";
@@ -83,6 +85,11 @@ export default async function FreeToolsPage() {
   const blog = (await isPublished(locale, SEO_PATHS.blog)) ? await getMessages("blog") : null;
   const articles = blog ? await blogArticlesIn(locale) : [];
   const seekers = tools.filter((tool) => tool.audience === "seekers");
+  // This language's own tools (Brazil's salário líquido calculator), where it publishes them.
+  const local: LocalTool[] = [];
+  for (const tool of LOCAL_TOOLS[locale] ?? []) {
+    if (await isPublished(locale, tool.path)) local.push(tool);
+  }
   const hiring = tools.filter((tool) => tool.audience === "hiring");
   return (
     <>
@@ -124,7 +131,7 @@ export default async function FreeToolsPage() {
       <Frames className="pb-24 sm:pb-32">
         <FrameGap top />
         <FramedCells id="seekers-title" title={t.seekersTitle} titleClassName={H2_CLASSES}>
-          <ToolCards tools={seekers} t={t} text={text} href={href} />
+          <ToolCards tools={seekers} local={local} t={t} text={text} href={href} />
         </FramedCells>
         {hiring.length > 0 ? (
           <>
@@ -191,11 +198,13 @@ export default async function FreeToolsPage() {
 
 function ToolCards({
   tools,
+  local = [],
   t,
   text,
   href,
 }: {
   tools: readonly HubTool[];
+  local?: readonly LocalTool[];
   t: FreeToolsMessages;
   text: (template: string) => string;
   href: Localize;
@@ -216,6 +225,20 @@ function ToolCards({
             {tool.pro ? (
               <span className={cn(k.note, "mt-auto pt-4")}>{text(t.comesWith)}</span>
             ) : null}
+          </IntentLink>
+        </li>
+      ))}
+      {local.map((tool) => (
+        <li key={tool.path}>
+          <IntentLink href={href(tool.path)} className={cn(k.cp, k.cl, "group")}>
+            <span className="flex items-start justify-between gap-3">
+              <span className={k.ct}>{tool.name}</span>
+              <Icon
+                name="arrow"
+                className="mt-1 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+              />
+            </span>
+            <span className={k.cbd}>{tool.text}</span>
           </IntentLink>
         </li>
       ))}

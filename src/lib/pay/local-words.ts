@@ -20,6 +20,13 @@ export const LOCAL_AMOUNT_WORDS: Partial<Record<Locale, Record<string, string>>>
     descriptionYear:
       "{amount} por ano dão {month} por mês e {hour} por hora com jornada de {hours} horas (divisor {divisor}). Veja com 44, 42 e 40 horas, valores brutos.",
   },
+  // US: the take-home after federal tax for a single filer (src/lib/pay/us-tax.ts).
+  en: {
+    descriptionHour:
+      "{amount} an hour is {answer} a year, or {month} a month, before tax. After federal taxes a single filer takes home about {usNet} a year ({usNetMonth} a month).",
+    descriptionYear:
+      "{amount} a year is {answer} an hour, or {month} a month, before tax. After federal taxes a single filer takes home about {usNet} a year ({usNetMonth} a month).",
+  },
   es: {
     answerYear:
       "{amount} brutos al año son {month} al mes en 12 pagas o {pagas} en 14 pagas, y {hour} la hora.",

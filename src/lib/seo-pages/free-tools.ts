@@ -1,4 +1,7 @@
+import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
+import { payAmountPath } from "@/lib/pay/amounts";
+import { BR_NET_SLUG, BR_NET_WORDS } from "@/lib/pay/br-net-words";
 import {
   AI_RESUME_CHECK_PAGE,
   BULLET_CHECKER_PAGE,
@@ -46,6 +49,15 @@ export const HUB_TOOLS: readonly HubTool[] = [
   { id: "jobPostChecker", page: JOB_POST_CHECKER_PAGE, audience: "hiring", pro: false },
   { id: "hiringSignals", page: HIRING_SIGNALS_PAGE, audience: "hiring", pro: false },
 ];
+
+// Tools one language has alone, with no English page, in that language's own words: listed after the shared ones.
+export type LocalTool = { name: string; text: string; path: string };
+
+export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
+  "pt-BR": [
+    { name: BR_NET_WORDS.link, text: BR_NET_WORDS.linkText, path: payAmountPath(BR_NET_SLUG) },
+  ],
+};
 
 export function servedHubTools(served: (page: SeoPage) => boolean = isServed): HubTool[] {
   return HUB_TOOLS.filter((tool) => served(tool.page));

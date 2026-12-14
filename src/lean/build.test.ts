@@ -19,13 +19,17 @@ describe("the lean build", () => {
     dirs.push(dir);
     // As if German hadn't translated the calculator yet.
     const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
-    // Every hour and year in four languages, Brazil's and France's months, and Brazil's 42-hour week guide.
+    // Every hour and year in four languages, Brazil's and France's months, and Brazil's 42-hour week guide and net
+    // pay calculator.
     const months = monthlyAmountsFor("pt-BR").length + monthlyAmountsFor("fr").length;
-    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 1);
+    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 2);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/1621-a-month.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/jornada-42-horas.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-salario-liquido.html"))).toBe(
+      true,
+    );
     expect(existsSync(path.join(dir, "_l/p/en/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/es/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/de/salary/48000-a-year.html"))).toBe(false);

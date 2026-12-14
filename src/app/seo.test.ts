@@ -11,7 +11,8 @@ import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/lib/seo-pages/ats";
 import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/lib/seo-pages/blog";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
-import { FREE_TOOL_PAGES, isServed } from "@/lib/seo-pages/pages";
+import { IN_CHECKED } from "@/lib/pay/in-copy";
+import { FREE_TOOL_PAGES, inHandPages, isServed } from "@/lib/seo-pages/pages";
 import {
   FREE_TOOLS_UPDATED,
   PRODUCT_PAGES_UPDATED,
@@ -179,7 +180,21 @@ const SITEMAP = await sitemap();
 const TRANSLATED = /^\/(es|pt-br|fr|de)(\/|$)/;
 
 describe("sitemap", () => {
-  const entries = SITEMAP.filter((entry) => !TRANSLATED.test(pathOf(entry.url)));
+  // India's in-hand salary pages: English alone (Indian searches are English), no other language's twin.
+  const IN_HAND = new Set(inHandPages().map((page) => page.path));
+  const entries = SITEMAP.filter(
+    (entry) => !TRANSLATED.test(pathOf(entry.url)) && !IN_HAND.has(pathOf(entry.url)),
+  );
+
+  it("lists India's in-hand salary pages in English alone, dated the day their rules were checked", () => {
+    expect(IN_HAND.size).toBeGreaterThan(30);
+    for (const path of IN_HAND) {
+      const entry = SITEMAP.find((item) => pathOf(item.url) === path);
+      expect(entry, path).toBeDefined();
+      expect(entry?.alternates, path).toBeUndefined();
+      expect(entry?.lastModified, path).toBe(IN_CHECKED);
+    }
+  });
 
   it("lists the indexable public pages, written as their canonical tags write them", () => {
     expect(entries.map((entry) => entry.url)).toEqual(
@@ -231,11 +246,11 @@ describe("sitemap", () => {
   it("lists every indexable page once in each language, the guides (P5) included, and never sign-in", () => {
     const paths = SITEMAP.map((entry) => pathOf(entry.url));
     expect(new Set(paths).size).toBe(paths.length);
-    // Pages in one language alone: the monthly salaries, and Brazil's 42-hour week guide.
+    // Pages in one language alone: the monthly salaries, and Brazil's 42-hour week guide and net pay calculator.
     const ownLanguage = new Map(
       (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
         `/${localeSegment(locale)}`,
-        monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 1 : 0),
+        monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 2 : 0),
       ]),
     );
     for (const prefix of ["/es", "/pt-br", "/fr", "/de"]) {
@@ -264,7 +279,8 @@ describe("sitemap", () => {
       entries.length * 5 -
         BLOG.length * 4 +
         [...BLOG_IN.values()].reduce((sum, paths) => sum + paths.length, 0) +
-        [...ownLanguage.values()].reduce((a, b) => a + b),
+        [...ownLanguage.values()].reduce((a, b) => a + b) +
+        IN_HAND.size,
     );
     const month = SITEMAP.find(
       (entry) => pathOf(entry.url) === "/pt-br/salary-to-hourly-calculator/1621-a-month",
@@ -272,6 +288,7 @@ describe("sitemap", () => {
     expect(month).toBeDefined();
     expect(month?.alternates).toBeUndefined();
     expect(paths).toContain("/pt-br/salary-to-hourly-calculator/jornada-42-horas");
+    expect(paths).toContain("/pt-br/salary-to-hourly-calculator/calculadora-salario-liquido");
     expect(paths).not.toContain("/salary-to-hourly-calculator/3000-a-month");
     const amount = AMOUNTS[0] ?? "";
     expect(

@@ -122,13 +122,45 @@ describe("a lean salary amount page", () => {
       const t = (await loadMessages(locale, "salaryCalculator")).amount;
       for (const pay of payAmountsFor(locale)) {
         const meta = amountMeta(t, pay, locale, ON);
-        expect(meta.title, `${locale} ${pay.slug}`).toBe(
-          `${meta.question} ${answerOf(locale, pay, ON)}`,
-        );
+        // France's monthly pages answer the net pay (below).
+        if (locale !== "fr" || pay.period !== "month") {
+          expect(meta.title, `${locale} ${pay.slug}`).toBe(
+            `${meta.question} ${answerOf(locale, pay, ON)}`,
+          );
+        }
+        if (locale === "fr" && pay.period === "month") {
+          expect(meta.description.length, meta.description).toBeLessThanOrEqual(
+            SEO_LIMITS.description.max,
+          );
+        }
         expect(fullTitle(meta).length, meta.title).toBeLessThanOrEqual(SEO_LIMITS.title);
         expect(meta.title.startsWith(money(pay.amount, locale)), meta.title).toBe(true);
       }
     }
+  });
+
+  it("answers France's monthly pages in net, for a non-cadre and a cadre, and keeps the hourly pay", async () => {
+    const html = await render("fr", "2200-a-month");
+    expect(titleOf(html)).toBe(
+      "2\u202f200\u00a0€ brut en net : 1\u202f720\u00a0€ net par mois · Otto Sensei",
+    );
+    const description = headTags(html).find(([name]) => name === "description")?.[1] ?? "";
+    expect(description).toContain("1\u202f720\u00a0€ net par mois (20\u202f635\u00a0€ par an)");
+    expect(description).toContain("14,51\u00a0€");
+    const text = visibleText(html);
+    expect(text).toContain("2\u202f200\u00a0€ brut, combien en net ?");
+    expect(text).toContain(
+      "2\u202f200\u00a0€ brut par mois font environ 1\u202f720\u00a0€ net pour un salarié non-cadre du privé et 1\u202f716\u00a0€ pour un cadre, soit 14,51\u00a0€ brut de l'heure.",
+    );
+    // Net after the taux neutre: 1,3 % of 1 802,84 € taxable for a non-cadre.
+    expect(text).toMatch(
+      /Non-cadre 1\u202f720\u00a0€ 20\u202f635\u00a0€ 1\u202f696\u00a0€ \(1,3\u00a0%\)/,
+    );
+    expect(text).toContain("Par heure 14,51\u00a0€");
+    // 50 € steps between 1 800 and 3 000 €, linked to their neighbours.
+    for (const slug of ["2150-a-month", "2250-a-month"]) expect(html).toContain(`<a href=${slug}>`);
+    expect(visibleText(await render("fr", "12-an-hour"))).not.toContain("Non-cadre");
+    expect(visibleText(await render("de", "3000-a-month"))).not.toContain("Non-cadre");
   });
 
   it("gives Brazil the CLT's hourly pay on 44, 42 and 40 hours, today's week marked", async () => {
@@ -148,6 +180,12 @@ describe("a lean salary amount page", () => {
     expect(html).toContain("<option value=210 selected>");
     expect(html).toMatch(/data-c="[^"]*\{divisor\}[^"]*\|[^"]*\{divisor\}[^"]*"/);
     expect(html).toContain("<a href=jornada-42-horas>");
+    // The salário líquido of R$ 3.000 with no dependents: INSS R$ 248,60, no income tax (src/lib/pay/br-net.ts).
+    expect(month).toContain(
+      "Salário bruto R$\u00a03.000,00 INSS R$\u00a0248,60 Imposto de renda (IRRF) R$\u00a00,00 Salário líquido R$\u00a02.751,40",
+    );
+    expect(html).toContain("<a href=calculadora-salario-liquido>");
+    expect(visibleText(await render("pt-BR", "25-an-hour"))).not.toContain("Salário líquido");
     // A month's page is in its own language alone: its canonical, no hreflang.
     const tags = headTags(html);
     expect(tags).toContainEqual([
@@ -184,9 +222,38 @@ describe("a lean salary amount page", () => {
     expect(html).toMatch(/<html lang=es>/);
   });
 
-  it("stays in its byte budget: English 7.8 KB, Spanish 8.5 KB, Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
+  it("adds US take-home pay after federal tax, and wider links, to English pages alone", async () => {
+    const html = await render("en", "25-an-hour");
+    const text = visibleText(html);
+    // $52,000 less $4,060 income tax, $3,224 Social Security and $754 Medicare (src/lib/pay/us-tax.test.ts).
+    expect(text).toContain("Take-home a year $43,962");
+    expect(text).toContain("Take-home a month $3,664");
+    expect(text).toContain("Take-home every two weeks $1,691");
+    expect(text).toContain("State and local tax are not taken off.");
+    expect(text).toContain("Texas, Washington and Wyoming.");
+    expect(headTags(html)).toContainEqual([
+      "description",
+      "$25 an hour is $52,000 a year, or $4,333 a month, before tax. After federal taxes a single filer takes home about $43,962 a year ($3,664 a month).",
+    ]);
+    expect(html).toContain("<a href=52000-a-year>$52,000 a year is how much an hour?</a>");
+    expect(html).toContain("<a href=30-an-hour>");
+    expect(html).toContain("<a href=100-an-hour>");
+    const yearly = await render("en", "52000-a-year");
+    expect(yearly).toContain("<a href=25-an-hour>$25 an hour is how much a year?</a>");
+    // Over the Social Security wage base and the Additional Medicare Tax threshold.
+    const top = visibleText(await render("en", "500000-a-year"));
+    expect(top).toContain("Social Security (6.2% of the first $184,500) $11,439");
+    expect(top).toContain("Medicare (1.45%, and 0.9% over $200,000) $9,950");
+    for (const locale of ["es", "pt-BR", "fr", "de"] as const) {
+      const other = await render(locale, "25-an-hour");
+      expect(other, locale).not.toContain("Take-home");
+      expect(other, locale).not.toContain("<h3>");
+    }
+  });
+
+  it("stays in its byte budget: English 9.4 KB (its take-home section), Spanish 8.5 KB, Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
     const budget: Record<Locale, number> = {
-      en: 7800,
+      en: 9400,
       es: 8500,
       "pt-BR": 10200,
       fr: 8600,
@@ -208,6 +275,7 @@ describe("a lean salary amount page", () => {
         payAmountsFor(locale).map((amount) => localizedPath(locale, payAmountPath(amount.slug))),
       ),
       localizedPath("pt-BR", payAmountPath("jornada-42-horas")),
+      localizedPath("pt-BR", payAmountPath("calculadora-salario-liquido")),
     ]);
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),

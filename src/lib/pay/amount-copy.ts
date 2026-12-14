@@ -8,6 +8,8 @@ import { cltHour, cltMonth, cltWeekOn, type CltWeek } from "./clt";
 import { DEFAULT_SCHEDULE, payIn, type PayPeriod, type WorkSchedule } from "./convert";
 import { LOCAL_AMOUNT_WORDS } from "./local-words";
 import { payLocaleTag } from "./locale-tag";
+import { usTakeHome } from "./us-tax";
+import { frNetMeta } from "./fr-net-copy";
 
 export const PAY_CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "BRL", "INR"] as const;
 export type PayCurrency = (typeof PAY_CURRENCIES)[number];
@@ -149,10 +151,20 @@ export function amountLabel(t: AmountWords, item: PayAmount, locale: Locale): st
   return fmt(t[KEYS[item.period].label], amountValues(item, locale));
 }
 
+// English descriptions quote the take-home after federal tax (src/lib/pay/us-tax.ts), {usNet} and {usNetMonth}.
+function usNetValues(item: PayAmount, locale: Locale): Record<string, string> {
+  if (locale !== "en" || item.period === "month") return {};
+  const net = usTakeHome(payIn(item.amount, item.period, scheduleFor(locale)).year);
+  return { usNet: money(net.takeHome, locale, false), usNetMonth: money(net.month, locale, false) };
+}
+
 // The question a page asks (its h1), its title with the answer after the searched words ("$25 an hour is how
 // much a year? $52,000"), without the brand where both don't fit a search result, and its sentences.
 export function amountMeta(t: AmountWords, item: PayAmount, locale: Locale, on?: Date) {
-  const values = amountValues(item, locale, on);
+  const values = { ...amountValues(item, locale, on), ...usNetValues(item, locale) };
+  // France's monthly pages answer "2200 brut en net" (src/lib/pay/fr-net-copy.ts).
+  if (locale === "fr" && item.period === "month")
+    return frNetMeta(item, values, (value) => money(value, locale, false));
   const keys = KEYS[item.period];
   const question = fmt(template(t, locale, keys.title), values);
   const title = `${question} ${values.asked}`;

@@ -16,8 +16,15 @@ import {
   SALARY_WEEK_PATH,
   salaryWeekFile,
 } from "./pages/salary-week";
+import {
+  renderSalaryNet,
+  SALARY_NET_LOCALE,
+  SALARY_NET_PATH,
+  salaryNetFile,
+} from "./pages/salary-net";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "./paths";
 import { writeGuidePages } from "./guides-build";
+import { writeInHandPages } from "./in-hand-build";
 import { buildPricingAssets } from "./pricing-build";
 import { buildListScripts } from "./lists-build";
 
@@ -129,11 +136,11 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
   return { js: served.a, calc: served.calc };
 }
 
-// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts), built apart from the shared
-// script so no chunk of theirs ever lands in a.js's imports.
+// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts, and Brazil's salário líquido
+// calculator's br-net.ts), built apart from the shared script so no chunk of theirs ever lands in a.js's imports.
 async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
   const result = await bunBuild()({
-    entrypoints: ["example", "blog", "job-link"].map((name) =>
+    entrypoints: ["example", "blog", "job-link", "br-net"].map((name) =>
       path.join(LEAN, `client/${name}.ts`),
     ),
     target: "browser",
@@ -150,9 +157,10 @@ async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
     served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
   }
-  const { example, blog, "job-link": jobLink } = served;
-  if (!example || !blog || !jobLink) throw new Error("lean guide scripts: missing entry output");
-  return { example, blog, jobLink };
+  const { example, blog, "job-link": jobLink, "br-net": brNet } = served;
+  if (!example || !blog || !jobLink || !brNet)
+    throw new Error("lean guide scripts: missing entry output");
+  return { example, blog, jobLink, brNet };
 }
 
 export async function buildAssets(publicDir: string): Promise<LeanAssets> {
@@ -199,7 +207,8 @@ export type LeanPage = { locale: Locale; path: string; file: string };
 
 // Every salary amount page in every language that publishes the salary calculator, and nothing for the rest:
 // a language that doesn't publish it has no file, so its address is a 404. A language's monthly amounts
-// (src/lib/pay/amounts.ts payAmountsFor) and Brazil's 42-hour week guide are in their own language only.
+// (src/lib/pay/amounts.ts payAmountsFor), Brazil's 42-hour week guide and its salário líquido calculator are in
+// their own language only.
 export async function writeSalaryPages(
   publicDir: string,
   assets: LeanAssets,
@@ -231,6 +240,9 @@ export async function writeSalaryPages(
       renderSalaryWeek(assets),
     );
   }
+  if (await published(SALARY_NET_LOCALE, SALARY_NET_PATH)) {
+    await write(SALARY_NET_LOCALE, SALARY_NET_PATH, salaryNetFile(), () => renderSalaryNet(assets));
+  }
   return pages;
 }
 
@@ -259,6 +271,8 @@ export async function buildLean(publicDir = path.join(process.cwd(), "public")) 
     ...(await writeSalaryHubs(publicDir, assets)),
     ...(await writeSalaryPages(publicDir, assets)),
     ...(await writeGuidePages(publicDir, assets)),
+    // India's in-hand salary pages, English only (src/lean/in-hand-build.ts).
+    ...(await writeInHandPages(publicDir, assets)),
   ];
   return { assets, pages, pageDir: path.join(publicDir, LEAN_PAGE_DIR) };
 }

@@ -109,8 +109,8 @@ describe("lean salary amount pages", () => {
     }
   });
 
-  it("serve a month's pay and Brazil's 42-hour week guide from their files the same way", async () => {
-    for (const slug of ["3000-a-month", "jornada-42-horas"]) {
+  it("serve a month's pay and Brazil's 42-hour week guide and net pay calculator from their files the same way", async () => {
+    for (const slug of ["3000-a-month", "jornada-42-horas", "calculadora-salario-liquido"]) {
       expect(await route(`/pt-br/salary-to-hourly-calculator/${slug}`), slug).toEqual({
         status: 200,
         to: `/_l/p/pt-br/salary/${slug}.html`,

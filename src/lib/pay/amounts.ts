@@ -41,7 +41,13 @@ const MONTHLY: Partial<Record<Locale, readonly number[]>> = {
     ...range(5_500, 10_000, 500),
     ...range(11_000, 20_000, 1_000),
   ],
-  fr: [...range(1_500, 5_000, 100), ...range(5_500, 10_000, 500)],
+  // France searches every 50 € between 1 800 and 3 000 € ("2150 brut en net"), so those run in 50s.
+  fr: [
+    ...range(1_500, 1_700, 100),
+    ...range(1_800, 3_000, 50),
+    ...range(3_100, 5_000, 100),
+    ...range(5_500, 10_000, 500),
+  ],
   de: [...range(1_500, 5_000, 100), ...range(5_500, 10_000, 500)],
 };
 
@@ -77,6 +83,38 @@ export function nearbyAmounts(item: PayAmount, each = 3, locale: Locale = "en"):
   return same
     .slice(Math.max(0, at - each), at + each + 1)
     .filter((other) => other.slug !== item.slug);
+}
+
+// Round amounts many people search, linked from every English page beside its neighbours, so the common pages are
+// a click from any other.
+const COMMON: Record<"hour" | "year", readonly number[]> = {
+  hour: [10, 15, 20, 25, 30, 40, 50, 100],
+  year: [30_000, 40_000, 50_000, 60_000, 75_000, 100_000, 150_000, 200_000],
+};
+
+export function commonAmounts(item: PayAmount, skip: readonly PayAmount[] = []): PayAmount[] {
+  if (item.period === "month") return [];
+  const left = new Set([item.slug, ...skip.map((other) => other.slug)]);
+  return COMMON[item.period]
+    .map((amount) =>
+      PAY_AMOUNTS.find((other) => other.period === item.period && other.amount === amount)!,
+    )
+    .filter((other) => !left.has(other.slug));
+}
+
+// The page that asks the other way round: an hour's pay's year ($25 an hour, $52,000 a year) and a year's pay's
+// hour, on a 40-hour week, or the nearest amount with a page.
+export function otherWayAmount(item: PayAmount): PayAmount | undefined {
+  if (item.period === "month") return undefined;
+  const pay = payIn(item.amount, item.period);
+  const [period, target] =
+    item.period === "hour" ? (["year", pay.year] as const) : (["hour", pay.hour] as const);
+  let best: PayAmount | undefined;
+  for (const other of PAY_AMOUNTS) {
+    if (other.period !== period) continue;
+    if (!best || Math.abs(other.amount - target) < Math.abs(best.amount - target)) best = other;
+  }
+  return best;
 }
 
 // Hours a week people ask about, from full time down to part time.

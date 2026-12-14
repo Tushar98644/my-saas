@@ -29,6 +29,9 @@ import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 import { CltSelect } from "./salary-parts";
+import { FrNetTable } from "./salary-fr-net";
+import { NetSection } from "./salary-net-part";
+import { UsLinks, UsTakeHome, usTaxAnswer } from "./salary-us";
 
 // The App Router route this page replaced, as routeTemplate() named it for analytics.
 export function salaryAmountRoute(locale: Locale): string {
@@ -116,6 +119,8 @@ export async function renderSalaryAmount(
   const figures = amountFigures(item, locale, on);
   const pay = figures.pay;
   const hourPage = item.period === "hour";
+  // English pages are US pages: take-home after federal tax, and wider links (./salary-us.tsx).
+  const us = locale === "en";
   const payAt = (hours: number) =>
     payIn(item.amount, item.period, { ...schedule, hoursPerWeek: hours });
   const atHours = (hours: number) =>
@@ -130,7 +135,10 @@ export async function renderSalaryAmount(
     year: amount.faq.partTime.questionYear,
   }[item.period];
   const faq = [
-    { question: amount.faq.tax.question, answer: amount.faq.tax.answer },
+    {
+      question: amount.faq.tax.question,
+      answer: us ? usTaxAnswer(amount.faq.tax.answer, pay.year) : amount.faq.tax.answer,
+    },
     {
       question: fmt(partTimeQuestion, values),
       answer: fmt(amount.faq.partTime.answer, {
@@ -172,6 +180,8 @@ export async function renderSalaryAmount(
       </header>
       <div class="w">
         {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
+        {locale === "fr" && item.period === "month" ? <FrNetTable item={item} /> : null}
+        {locale === "pt-BR" && item.period === "month" ? <NetSection gross={item.amount} /> : null}
         <section class="f g1">
           <div>
             <h2>{amount.periodsTitle}</h2>
@@ -208,6 +218,7 @@ export async function renderSalaryAmount(
             </table>
           </div>
         </section>
+        {us ? <UsTakeHome gross={pay.year} /> : null}
         <hr />
         <div class="k">
           <div>
@@ -289,13 +300,17 @@ export async function renderSalaryAmount(
         <hr />
         <section class="f n">
           <h2>{amount.nearbyTitle}</h2>
-          <ul>
-            {nearbyAmounts(item, 3, locale).map((other) => (
-              <li>
-                <a href={other.slug}>{amountLabel(amount, other, locale)}</a>
-              </li>
-            ))}
-          </ul>
+          {us ? (
+            <UsLinks item={item} amount={amount} />
+          ) : (
+            <ul>
+              {nearbyAmounts(item, 3, locale).map((other) => (
+                <li>
+                  <a href={other.slug}>{amountLabel(amount, other, locale)}</a>
+                </li>
+              ))}
+            </ul>
+          )}
           <p>
             <a href={href(SEO_PATHS.salaryCalculator)}>{amount.back}</a>
           </p>

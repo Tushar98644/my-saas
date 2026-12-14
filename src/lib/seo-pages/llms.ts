@@ -32,11 +32,16 @@ import {
   examplePage,
   isServed,
   payAmountPage,
+  IN_HAND_HUB_PAGE,
   SALARY_CALCULATOR_PAGE,
   TWO_WEEKS_NOTICE_PAGE,
 } from "./pages";
 import { amountMeta } from "@/lib/pay/amount-copy";
-import { PAY_AMOUNTS } from "@/lib/pay/amounts";
+import { PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { brNet2026 } from "@/lib/pay/br-net";
+import { BR_NET_SLUG, BR_NET_WORDS } from "@/lib/pay/br-net-words";
+import { lpaMeta, lpaPath } from "@/lib/pay/in-copy";
+import { IN_LPAS } from "@/lib/pay/in-tax";
 import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
 
 export type Link = { title: string; path: string; note: string };
@@ -176,6 +181,32 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
         };
       })
     : [];
+  // Brazil's salário líquido calculator, in Portuguese alone.
+  const brl = (value: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "BRL" }).format(value);
+  const brazil: Link[] = isServed(SALARY_CALCULATOR_PAGE)
+    ? [
+        {
+          title: BR_NET_WORDS.title,
+          path: localizedPath("pt-BR", payAmountPath(BR_NET_SLUG)),
+          note: `Gross to net monthly pay for a CLT employee in Brazil in 2026, in Portuguese: INSS, income tax (IRRF) with Lei 15.270/2025's relief up to R$5,000 a month, dependents and other deductions. ${brl(3_000)} gross is ${brl(brNet2026({ gross: 3_000 }).net)} net.`,
+        },
+      ]
+    : [];
+  // India's in-hand salary pages, in English: each page's own answer.
+  const india: Link[] = isServed(SALARY_CALCULATOR_PAGE)
+    ? [
+        {
+          title: IN_HAND_HUB_PAGE.title,
+          path: IN_HAND_HUB_PAGE.path,
+          note: IN_HAND_HUB_PAGE.description,
+        },
+        ...IN_LPAS.map((lpa) => {
+          const meta = lpaMeta(lpa);
+          return { title: meta.title, path: lpaPath(lpa), note: meta.answer };
+        }),
+      ]
+    : [];
   const examples: Link[] = [
     {
       title: "Resume examples",
@@ -228,6 +259,8 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
     section("Free tools (no account)", freeToolLinks(), base),
     "",
     ...(payAmounts.length ? [section("Pay amounts", payAmounts, base), ""] : []),
+    ...(brazil.length ? [section("Brazil (Português)", brazil, base), ""] : []),
+    ...(india.length ? [section("In hand salary (India)", india, base), ""] : []),
     section(
       "Otto for Chrome",
       [{ title: "Otto for Chrome", path: hubAnchor("chrome"), note: extensionNote() }],

@@ -55,6 +55,7 @@ import {
   atsGuidePage,
   comparePage,
   freeToolsCopy,
+  inHandPages,
   isServed,
   pricingPage,
   seoPages,
@@ -415,12 +416,19 @@ describe("public SEO pages", () => {
   });
 
   it("uses global copy only", () => {
+    // India's in-hand salary pages are local on purpose (rupees, lakh), so they are left out.
+    const india = inHandPages().map((page) => page.path);
+    const local = (text: string) => india.some((path) => text.includes(path));
     const copy = [
-      ...pages.flatMap((page) => [page.title, page.description]),
+      ...pages
+        .filter((page) => !india.includes(page.path))
+        .flatMap((page) => [page.title, page.description]),
       ...Object.values(RELATED).map((link) => link.text),
       allCompareText(),
       ...ATS_GUIDES.flatMap((guide) => [guide.what, guide.spot]),
-      llmsTxt(BASE),
+      ...llmsTxt(BASE)
+        .split("\n")
+        .filter((line) => !local(line)),
     ].join("\n");
     expect(copy).not.toMatch(LOCAL_ONLY);
   });
