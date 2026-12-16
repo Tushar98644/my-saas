@@ -88,7 +88,6 @@ export default {
     wontStart: "{plan} startet nicht, du zahlst also nichts mehr.",
     thenPrice: "Danach {priceLabel}, außer du kündigst.",
     setToEnd: "Läuft aus, du wirst also nicht erneut belastet.",
-    yourPlan: "Dein Tarif",
     currentPlan: "Aktueller Tarif",
     currentTrial: "Aktueller Tarif · Testphase bis {day}",
     includedIn: "In {plan} enthalten.",

@@ -2788,7 +2788,6 @@ a.tk:hover::after {
   @apply mt-7 flex h-10 items-center justify-center text-sm;
 }
 .yn,
-.yz,
 .yu {
   font: 400 12px/1.5 var(--mono);
   color: var(--ink-2);
@@ -2826,9 +2825,6 @@ a.tk:hover::after {
   background: var(--accent);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / contain no-repeat;
-}
-.yz {
-  @apply mt-5 tabular-nums;
 }
 .yf {
   @apply mt-2 text-center text-sm text-pretty text-(--ink-2);

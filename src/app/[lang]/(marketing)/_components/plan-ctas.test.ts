@@ -76,7 +76,7 @@ describe("plan cards for a visitor", () => {
 describe("plan cards for a signed-in account", () => {
   it("marks a Free account's own card and keeps the upgrade buttons", () => {
     const { free, pro, max } = cardsFor({ plan: "free", interval: null }, { trial: true });
-    expect(free).toMatchObject({ cta: null, badge: { label: "Your plan" }, notes: [] });
+    expect(free).toMatchObject({ cta: null, badge: null, notes: [] });
     expect(pro.cta).toEqual({
       href: upgradeHref("pro", "month"),
       label: "Try Pro for 7 days",

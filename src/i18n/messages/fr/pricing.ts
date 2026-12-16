@@ -88,7 +88,6 @@ export default {
     wontStart: "{plan} ne démarrera pas, tu ne paieras donc rien de plus.",
     thenPrice: "Puis {priceLabel}, sauf si tu annules.",
     setToEnd: "Fin programmée : tu ne paieras plus rien.",
-    yourPlan: "Ton forfait",
     currentPlan: "Forfait actuel",
     currentTrial: "Forfait actuel · essai jusqu'au {day}",
     includedIn: "Inclus dans {plan}.",

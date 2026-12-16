@@ -76,11 +76,47 @@ describe("the lean pricing page", () => {
 
   // Words the live page had that the Free plan's 2026-12 limits (2 tailored versions, tracking like Pro) retired.
   const RETIRED: Record<(typeof ENABLED_LOCALES)[number], ReadonlySet<string>> = {
-    en: new Set(["applications,", "reminder", "reminder.", "tracking", "one),", "Fix", "Resumes,", "counted:"]),
+    en: new Set([
+      "applications,",
+      "reminder",
+      "reminder.",
+      "tracking",
+      "one),",
+      "Fix",
+      "Resumes,",
+      "counted:",
+    ]),
     es: new Set(["recordatorio", "recordatorio.", "una),", "Corrige", "Currículums,"]),
-    "pt-BR": new Set(["lembrete", "acompanhada", "respectivo", "lembrete.", "acompanhar", "um),", "Ajuste", "Currículos,"]),
-    fr: new Set(["rappel", "suivie", "rappel.", "maximum", "une),", "Corrige", "comprises\u00a0:"]),
-    de: new Set(["einer", "Erinnerung", "Bewerbung", "Erinnerung.", "Verfolgen", "eine),", "Verbessere", "Zeile"]),
+    "pt-BR": new Set([
+      "lembrete",
+      "acompanhada",
+      "respectivo",
+      "lembrete.",
+      "acompanhar",
+      "um),",
+      "Ajuste",
+      "Currículos,",
+    ]),
+    fr: new Set([
+      "rappel",
+      "suivie",
+      "rappel.",
+      "maximum",
+      "une),",
+      "Corrige",
+      "comprises\u00a0:",
+      "d'Otto",
+    ]),
+    de: new Set([
+      "einer",
+      "Erinnerung",
+      "Bewerbung",
+      "Erinnerung.",
+      "Verfolgen",
+      "eine),",
+      "Verbessere",
+      "Zeile",
+    ]),
   };
 
   it("keeps every visible word of the live page, in every language (the menu's label is its aria-label now)", async () => {

@@ -144,7 +144,6 @@ export function PlanCard({
             </li>
           ))}
         </ul>
-        <p className={cn(k.note, "mt-5 tabular-nums")}>{copy.quota}</p>
       </div>
     </div>
   );

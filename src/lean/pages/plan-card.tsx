@@ -107,7 +107,6 @@ export function PlanCardView({
             <li>{feature}</li>
           ))}
         </ul>
-        <p class="yz">{copy.quota}</p>
       </div>
     </div>
   );

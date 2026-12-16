@@ -86,7 +86,6 @@ export default {
     wontStart: "{plan} won't start, so you won't pay anything more.",
     thenPrice: "Then {priceLabel}, unless you cancel.",
     setToEnd: "Set to end, so you won't be charged again.",
-    yourPlan: "Your plan",
     currentPlan: "Current plan",
     currentTrial: "Current plan · trial until {day}",
     includedIn: "Included in {plan}.",

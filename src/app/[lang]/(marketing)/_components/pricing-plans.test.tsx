@@ -64,7 +64,7 @@ describe("PricingPlans", () => {
     }
     expect(html).not.toMatch(/Rezi|pizza/);
     expect(html.match(/Popular/g)).toHaveLength(1);
-    expect(html).toContain("1 resume · 3 line fixes · 2 tailored versions a month from Otto");
+    expect(html).not.toContain("a month from Otto");
     expect(html).toContain("Classic or Compact");
     expect(html).toContain("Monthly");
     expect(html).toContain("Yearly");
@@ -104,7 +104,7 @@ describe("PricingPlans", () => {
   it("marks a Free account's card as theirs, without a button", () => {
     account.me = signedIn({ plan: "free" }, true);
     const html = text(renderToStaticMarkup(<PricingPlans {...EN} offer={OFFER} />));
-    expect(html).toContain("Your plan");
+    expect(html).not.toContain("Your plan");
     expect(html).not.toContain("Check my resume, free");
     expect(html).toContain("Try Pro for 7 days");
     expect(html).toContain("Upgrade to Max");
@@ -115,7 +115,6 @@ describe("PricingPlans", () => {
       <PricingPlans {...EN} locale="de" termsHref="/de/terms" offer={OFFER} />,
     );
     expect(text(html)).toMatch(/19\s\$/);
-    expect(text(html)).toContain("2.000 line fixes a month");
     expect(html).toContain('href="/de/terms"');
   });
 });

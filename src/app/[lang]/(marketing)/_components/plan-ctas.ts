@@ -80,8 +80,9 @@ function currentNotes(
   return viewer.cancelScheduled ? [t.plans.setToEnd] : [];
 }
 
-function currentBadge({ t, prices }: Words, viewer: PlanViewer): PlanBadge {
-  if (!isPaidPlan(viewer.plan)) return { label: t.plans.yourPlan, tone: "neutral" };
+// Free's own card shows no badge: it needs no button, and the paid cards beside it say what to do.
+function currentBadge({ t, prices }: Words, viewer: PlanViewer): PlanBadge | null {
+  if (!isPaidPlan(viewer.plan)) return null;
   return {
     label: viewer.trialEndsAt
       ? fmt(t.plans.currentTrial, { day: prices.trialEndDay(viewer.trialEndsAt) })
