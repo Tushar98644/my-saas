@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The home page, in French.
 export default {
   meta: {
-    title: "Des offres pour toi et des candidatures remplies",
+    title: "Trouver un emploi, enfin amusant : swipe, adapte, postule",
     description:
-      "Ajoute ton CV une fois. Otto trouve chaque jour des offres pour toi sur les sites carrières, et son extension Chrome remplit la candidature. Tu cliques sur Envoyer.",
+      "Swipe les offres qui collent à ton CV, nouvelles chaque jour. Dis oui et Otto adapte ton CV et ta lettre, puis remplit la candidature. Gratuit.",
   },
   // The home page's Job Matches row and the two set-up steps.
   focus: {

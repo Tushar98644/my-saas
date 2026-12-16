@@ -73,12 +73,12 @@ function HeroStage({ t, ctx }: { t: HeroMessages; ctx: HomeContext }) {
 
 export async function HomeHero() {
   const [t, ctx] = await Promise.all([getMessages("homeHero"), loadHomeContext()]);
-  const chrome = `#${HOME_ANCHORS.chrome}`;
+  const jobs = `#${HOME_ANCHORS.jobs}`;
   return (
     <section aria-labelledby="hero-title" className={cn(ui.rail, s.hero)}>
       <div className={s.bg} aria-hidden="true" />
       <div className={cn(ui.wrap, s.copy)}>
-        <a className={s.announce} href={chrome}>
+        <a className={s.announce} href={jobs}>
           <span className={s.tag}>{t.announce.tag}</span>
           <span>{rich(t.announce.text)}</span>
           <Icon name="arrow" className={ui.iSm} />

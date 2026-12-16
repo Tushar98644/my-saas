@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The home page, in Brazilian Portuguese.
 export default {
   meta: {
-    title: "Vagas que combinam e candidaturas preenchidas",
+    title: "Achar vaga agora é divertido: arraste, adapte, candidate-se",
     description:
-      "Adicione seu currículo uma vez. O Otto encontra vagas para você todo dia em sites de carreira, e a extensão do Chrome preenche a candidatura. Você clica em Enviar.",
+      "Arraste entre vagas que combinam com seu currículo, novas todo dia. Diga sim e o Otto adapta currículo e carta e preenche a candidatura. Grátis.",
   },
   // The home page's Job Matches row and the two set-up steps.
   focus: {

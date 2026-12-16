@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The home page, in German.
 export default {
   meta: {
-    title: "Passende Jobs und ausgefüllte Bewerbungen",
+    title: "Jobsuche, die Spaß macht: wischen, anpassen, bewerben",
     description:
-      "Lade deinen Lebenslauf einmal hoch. Otto findet täglich passende Jobs auf Karriereseiten, und die Chrome-Erweiterung füllt die Bewerbung aus. Du klickst auf Absenden.",
+      "Wische durch Jobs, die zu deinem Lebenslauf passen, täglich neu. Sag Ja, und Otto passt Lebenslauf und Anschreiben an und füllt die Bewerbung aus.",
   },
   // The home page's Job Matches row and the two set-up steps.
   focus: {

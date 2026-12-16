@@ -5,8 +5,9 @@ import { rich } from "@/i18n/rich";
 import { cn } from "@/lib/utils";
 import type { HomeContext } from "./context";
 import p from "./hero-panes.module.css";
-import { Icon, type IconName, MapBase } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { OTTO_MARK, SAMPLE } from "./sample";
+import { SwipeDemo } from "./swipe-demo";
 import ui from "./ui.module.css";
 
 export type HeroMessages = Messages["homeHero"];
@@ -178,17 +179,7 @@ export function JobList({ t }: { t: HeroMessages }) {
   );
 }
 
-// Numbered pins match the list's ranks; rank 0 is another new match, drawn as a green dot.
-const MAP_PINS = [
-  { left: "82%", top: "16%", rank: 0 },
-  { left: "44%", top: "46%", rank: 1 },
-  { left: "18%", top: "62%", rank: 0 },
-  { left: "70%", top: "64%", rank: 2 },
-  { left: "34%", top: "82%", rank: 3 },
-  { left: "60%", top: "90%", rank: 0 },
-] as const;
-
-// The Jobs page: its header, then the ranked list beside the map.
+// The Jobs page: its header, then the sample deck to swipe (swipe-demo.tsx).
 export function JobsPane({
   t,
   ctx,
@@ -210,41 +201,29 @@ export function JobsPane({
             <div className={p.lede}>{jobsView.lede}</div>
           </div>
           <div className={p.seg}>
-            <span>
-              <Icon name="list" />
-              {jobsView.list}
-            </span>
             <span className={p.on}>
+              <Icon name="layers" />
+              {jobsView.cards}
+            </span>
+            <span>
               <Icon name="map" />
               {jobsView.map}
             </span>
           </div>
         </div>
-        <div className={p.split}>
-          <JobList t={t} />
-          <div className={cn(p.card, p.mapCard)}>
-            <svg className={p.map} viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
-              <MapBase />
-            </svg>
-            {MAP_PINS.map((pin) => (
-              <i
-                key={`${pin.left}${pin.top}`}
-                className={cn(p.hp, pin.rank > 0 ? p.top : p.fresh, pin.rank === 1 && p.best)}
-                style={{ left: pin.left, top: pin.top }}
-              >
-                {pin.rank > 0 ? pin.rank : null}
-              </i>
-            ))}
-            <div className={p.tip} style={{ left: "44%", top: "calc(46% - 22px)" }}>
-              <b>{C.northwind}</b>
-              <span>{jobs.northwind.title}</span>
-            </div>
-            <span className={p.zoom}>
-              <i>+</i>
-              <i>−</i>
-            </span>
-          </div>
-        </div>
+        <SwipeDemo
+          jobs={[
+            { co: C.northwind, ...jobs.northwind, strong: true },
+            { co: C.fabrikam, ...jobs.fabrikam, strong: true },
+            { co: C.tailspin, ...jobs.tailspin, strong: false },
+          ]}
+          words={{
+            ...jobsView.swipe,
+            tailor: jobsView.tailor,
+            strong: t.match.strong,
+            good: t.match.good,
+          }}
+        />
       </AppFrame>
     </>
   );

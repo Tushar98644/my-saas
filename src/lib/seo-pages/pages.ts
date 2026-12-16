@@ -117,9 +117,9 @@ export function fitTitle(title: string): Pick<SeoPage, "title" | "absoluteTitle"
 
 export const HOME_PAGE: SeoPage = {
   path: ROUTES.home,
-  title: `Jobs that fit you, applications filled for you${TITLE_SUFFIX}`,
+  title: `Job matching made fun: swipe, tailor, apply${TITLE_SUFFIX}`,
   absoluteTitle: true,
-  description: `Add your resume once. ${BRAND.mascotName} finds jobs that fit you every day on company career sites, and its Chrome extension fills the application. You press Submit.`,
+  description: `Swipe through jobs that fit your resume, new every day. Say yes and ${BRAND.mascotName} tailors your resume and cover letter, and fills in the application. Free to start.`,
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 

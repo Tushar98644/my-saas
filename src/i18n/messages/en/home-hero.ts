@@ -1,11 +1,11 @@
 // The home page's hero, product window, open-jobs strip and Works-with marquee.
 export default {
   announce: {
-    tag: "Chrome",
-    text: "<b>Fill with Otto</b> on the application form",
+    tag: "New",
+    text: "<b>Swipe</b> through your job matches",
   },
-  title: { line1: "Jobs that fit you.", line2: "Applications filled for you." },
-  sub: "Add your resume once. Otto does the searching and the forms. <b>You just press Submit.</b>",
+  title: { line1: "Job matching,", line2: "made fun." },
+  sub: "Swipe right on jobs that fit your resume. Otto tailors your resume and cover letter for every yes, and fills in the application. <b>Each job takes seconds to decide.</b>",
   cta: {
     add: "Add my resume",
     continueWith: "Continue with {title}",
@@ -59,7 +59,20 @@ export default {
     ranked: "Ranked for your resume",
     title: "Jobs",
     lede: "Open jobs from companies' careers pages, ordered by how closely each one matches your resume.",
-    list: "List",
+    cards: "Cards",
+    swipe: {
+      sr: "Sample deck: three sample jobs to pass or save, one at a time.",
+      hint: "Drag the card, or tap a button.",
+      pass: "Pass",
+      save: "Save",
+      stampYes: "INTERESTED",
+      stampNo: "PASS",
+      picks: "Your picks",
+      picksEmpty: "Swipe right and the job lands here, ready to tailor.",
+      done: "That's the sample. Add your resume to swipe your real matches.",
+      again: "Swipe again",
+      left: "{count} to go",
+    },
     map: "Map",
     found: "<b>I found 6 jobs that match your resume.</b> 6 are new today.",
     looking: "Looking for:",

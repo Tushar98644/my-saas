@@ -4,14 +4,11 @@ import type { Translation } from "../../types";
 // The home page's hero, product window, open-jobs strip and Works-with marquee, in German.
 export default {
   announce: {
-    tag: "Chrome",
-    text: "<b>Mit Otto ausfüllen</b> im Bewerbungsformular",
+    tag: "Neu",
+    text: "<b>Wische</b> durch deine passenden Jobs",
   },
-  title: {
-    line1: "Jobs, die zu dir passen.",
-    line2: "Bewerbungen schon ausgefüllt.",
-  },
-  sub: "Lade deinen Lebenslauf einmal hoch. Otto sucht die Jobs und füllt die Formulare aus. <b>Du klickst nur noch auf Absenden.</b>",
+  title: { line1: "Jobsuche,", line2: "die Spaß macht." },
+  sub: "Wische nach rechts bei Jobs, die zu deinem Lebenslauf passen. Otto passt Lebenslauf und Anschreiben für jedes Ja an und füllt die Bewerbung aus. <b>Jede Entscheidung dauert Sekunden.</b>",
   cta: {
     add: "Lebenslauf hinzufügen",
     continueWith: "Weiter mit {title}",
@@ -73,7 +70,20 @@ export default {
     ranked: "Für deinen Lebenslauf sortiert",
     title: "Jobs",
     lede: "Offene Stellen von Karriereseiten der Firmen, sortiert danach, wie gut jede zu deinem Lebenslauf passt.",
-    list: "Liste",
+    cards: "Karten",
+    swipe: {
+      sr: "Beispiel-Kartenstapel: drei Beispieljobs zum Überspringen oder Speichern, einer nach dem anderen.",
+      hint: "Ziehe die Karte oder tippe auf einen Button.",
+      pass: "Überspringen",
+      save: "Speichern",
+      stampYes: "INTERESSIERT",
+      stampNo: "WEITER",
+      picks: "Deine Auswahl",
+      picksEmpty: "Wische nach rechts, und der Job landet hier, bereit zum Anpassen.",
+      done: "Das war das Beispiel. Lade deinen Lebenslauf hoch und wische durch deine echten Treffer.",
+      again: "Nochmal",
+      left: "Noch {count}",
+    },
     map: "Karte",
     found: "<b>Ich habe 6 Jobs gefunden, die zu deinem Lebenslauf passen.</b> 6 sind heute neu.",
     looking: "Du suchst:",

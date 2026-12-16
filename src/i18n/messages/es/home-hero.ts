@@ -4,14 +4,11 @@ import type { Translation } from "../../types";
 // The home page's hero, product window, open-jobs strip and Works-with marquee, in Spanish.
 export default {
   announce: {
-    tag: "Chrome",
-    text: "<b>Rellenar con Otto</b> en el formulario de solicitud",
+    tag: "Nuevo",
+    text: "<b>Desliza</b> entre tus empleos compatibles",
   },
-  title: {
-    line1: "Empleos a tu medida.",
-    line2: "Solicitudes ya rellenadas.",
-  },
-  sub: "Sube tu currículum una vez. Otto busca las vacantes y rellena los formularios. <b>Tú solo pulsas Enviar.</b>",
+  title: { line1: "Encontrar empleo,", line2: "por fin divertido." },
+  sub: "Desliza a la derecha los empleos que encajan con tu currículum. Otto adapta tu currículum y tu carta de presentación para cada sí, y rellena la solicitud. <b>Decides cada empleo en segundos.</b>",
   cta: {
     add: "Añadir mi currículum",
     continueWith: "Seguir con {title}",
@@ -73,7 +70,20 @@ export default {
     ranked: "Ordenadas según tu currículum",
     title: "Empleos",
     lede: "Ofertas abiertas de las páginas de empleo de las empresas, ordenadas según cuánto encaja cada una con tu currículum.",
-    list: "Lista",
+    cards: "Tarjetas",
+    swipe: {
+      sr: "Tarjetas de ejemplo: tres empleos de ejemplo para pasar o guardar, uno a uno.",
+      hint: "Arrastra la tarjeta o toca un botón.",
+      pass: "Pasar",
+      save: "Guardar",
+      stampYes: "ME INTERESA",
+      stampNo: "PASO",
+      picks: "Tus elegidos",
+      picksEmpty: "Desliza a la derecha y el empleo llega aquí, listo para adaptar.",
+      done: "Ese es el ejemplo. Sube tu currículum para deslizar tus empleos reales.",
+      again: "Volver a empezar",
+      left: "Quedan {count}",
+    },
     map: "Mapa",
     found: "<b>Encontré 6 ofertas que encajan con tu currículum.</b> 6 son nuevas hoy.",
     looking: "Buscas:",

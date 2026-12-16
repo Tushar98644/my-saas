@@ -4,14 +4,11 @@ import type { Translation } from "../../types";
 // The home page's hero, product window, open-jobs strip and Works-with marquee, in French.
 export default {
   announce: {
-    tag: "Chrome",
-    text: "<b>Remplir avec Otto</b> sur le formulaire de candidature",
+    tag: "Nouveau",
+    text: "<b>Swipe</b> tes offres compatibles",
   },
-  title: {
-    line1: "Des offres faites pour toi.",
-    line2: "Des candidatures déjà remplies.",
-  },
-  sub: "Ajoute ton CV une seule fois. Otto cherche les offres et remplit les formulaires. <b>Tu n'as plus qu'à cliquer sur Envoyer.</b>",
+  title: { line1: "Trouver un emploi,", line2: "enfin amusant." },
+  sub: "Swipe à droite les offres qui collent à ton CV. Otto adapte ton CV et ta lettre de motivation pour chaque oui, et remplit la candidature. <b>Chaque offre se décide en quelques secondes.</b>",
   cta: {
     add: "Ajouter mon CV",
     continueWith: "Continuer avec {title}",
@@ -73,7 +70,20 @@ export default {
     ranked: "Classées selon ton CV",
     title: "Emplois",
     lede: "Des offres ouvertes issues des pages carrières des entreprises, classées selon leur correspondance avec ton CV.",
-    list: "Liste",
+    cards: "Cartes",
+    swipe: {
+      sr: "Cartes d'exemple : trois offres d'exemple à passer ou enregistrer, une par une.",
+      hint: "Fais glisser la carte ou touche un bouton.",
+      pass: "Passer",
+      save: "Enregistrer",
+      stampYes: "INTÉRESSÉ",
+      stampNo: "JE PASSE",
+      picks: "Tes choix",
+      picksEmpty: "Swipe à droite et l'offre arrive ici, prête à adapter.",
+      done: "C'était l'exemple. Ajoute ton CV pour swiper tes vraies offres.",
+      again: "Recommencer",
+      left: "Encore {count}",
+    },
     map: "Carte",
     found: "<b>J'ai trouvé 6 offres qui correspondent à ton CV.</b> 6 sont nouvelles aujourd'hui.",
     looking: "Tu cherches :",

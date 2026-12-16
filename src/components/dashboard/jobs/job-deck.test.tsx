@@ -118,4 +118,19 @@ describe("the job deck", () => {
     const html = render({ jobs: [job("a")], free: true });
     expect(html).toContain('aria-label="Pick Engineer a"');
   });
+
+  it("names both round buttons in words, shows progress and links the full post", () => {
+    const html = render({ jobs: [job("a"), job("b", { saved: true })] });
+    expect(html).toContain(">Pass</span>");
+    expect(html).toContain(">Save</span>");
+    expect(html).toContain("width:50%");
+    expect(html).toContain("Read the full post");
+    expect(render({ jobs: [job("a")], free: true })).toContain(">Pick</span>");
+  });
+
+  it("tells Free how many more jobs match once its 5 cards are done, and offers Pro", () => {
+    const html = render({ jobs: [], free: true, hidden: 47 });
+    expect(html).toContain("47 more jobs match you today.");
+    expect(render({ jobs: [], free: true })).toContain("Or come back tomorrow for 5 more.");
+  });
 });

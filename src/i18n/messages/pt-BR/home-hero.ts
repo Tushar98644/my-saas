@@ -4,14 +4,11 @@ import type { Translation } from "../../types";
 // The home page's hero, product window, open-jobs strip and Works-with marquee, in Brazilian Portuguese.
 export default {
   announce: {
-    tag: "Chrome",
-    text: "<b>Preencher com o Otto</b> no formulário de candidatura",
+    tag: "Novo",
+    text: "<b>Arraste</b> suas vagas compatíveis",
   },
-  title: {
-    line1: "Vagas que combinam com você.",
-    line2: "Candidaturas já preenchidas.",
-  },
-  sub: "Adicione seu currículo uma vez. O Otto busca as vagas e preenche os formulários. <b>Você só clica em Enviar.</b>",
+  title: { line1: "Achar vaga,", line2: "agora é divertido." },
+  sub: "Arraste para a direita as vagas que combinam com seu currículo. O Otto adapta seu currículo e sua carta de apresentação para cada sim e preenche a candidatura. <b>Você decide cada vaga em segundos.</b>",
   cta: {
     add: "Adicionar meu currículo",
     continueWith: "Continuar com {title}",
@@ -73,7 +70,20 @@ export default {
     ranked: "Ranqueadas para o seu currículo",
     title: "Vagas",
     lede: "Vagas abertas das páginas de carreira das empresas, ordenadas pelo quanto cada uma combina com seu currículo.",
-    list: "Lista",
+    cards: "Cartões",
+    swipe: {
+      sr: "Cartões de exemplo: três vagas de exemplo para passar ou salvar, uma por vez.",
+      hint: "Arraste o cartão ou toque num botão.",
+      pass: "Passar",
+      save: "Salvar",
+      stampYes: "QUERO",
+      stampNo: "PASSO",
+      picks: "Suas escolhas",
+      picksEmpty: "Arraste para a direita e a vaga vem para cá, pronta para adaptar.",
+      done: "Esse é o exemplo. Envie seu currículo para arrastar suas vagas reais.",
+      again: "Recomeçar",
+      left: "Faltam {count}",
+    },
     map: "Mapa",
     found: "<b>Encontrei 6 vagas que combinam com seu currículo.</b> 6 são novas hoje.",
     looking: "Você procura:",

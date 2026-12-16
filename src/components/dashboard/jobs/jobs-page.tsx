@@ -474,6 +474,7 @@ export function JobsPage() {
         tailoringId={busy?.action === "tailor" ? busy.id : null}
         loggingId={busy?.action === "apply" ? busy.id : null}
         morePages={!locked && data.page < pages}
+        hidden={free ? Math.max(0, data.matching - data.jobs.length) : 0}
         learned={data.learned}
         onNext={() => goTo(data.page + 1)}
         onSave={toggleSave}

@@ -1,9 +1,9 @@
 // The home page (P2). The demo's names, emails, phone, file names and company names stay in code.
 export default {
   meta: {
-    title: "Jobs that fit you, applications filled for you",
+    title: "Job matching made fun: swipe, tailor, apply",
     description:
-      "Add your resume once. Otto finds jobs that fit you every day on company career sites, and its Chrome extension fills the application. You press Submit.",
+      "Swipe through jobs that fit your resume, new every day. Say yes and Otto tailors your resume and cover letter, and fills in the application. Free to start.",
   },
   // The home page's Job Matches row and the two set-up steps.
   focus: {

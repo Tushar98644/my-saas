@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ChevronDown,
-  Layers,
-  List,
-  Map as MapIcon,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ChevronDown, Layers, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +24,7 @@ import { LocationFilter, useRegionName, type PlacePick } from "./near-filter";
 import type { JobView } from "./use-job-matches";
 import { areaLabel, cityLabel } from "./view";
 
-export type JobLayout = "cards" | "list" | "map";
+export type JobLayout = "cards" | "map";
 
 const TYPE_DELAY_MS = 350;
 
@@ -49,7 +41,7 @@ export const TEXT_BUTTON =
 const CHIP =
   "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg bg-(--surface-2) py-0.5 pr-0.5 pl-2.5 text-[length:var(--text-13,0.8125rem)] font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-10";
 
-// Cards, List or Map, in the page header like the home page's Jobs map pane.
+// Cards or Map (the list view went 2026-12-16, owner), in the page header like the home page's Jobs map pane.
 export function LayoutToggle({
   layout,
   onLayout,
@@ -68,15 +60,6 @@ export function LayoutToggle({
       >
         <Layers aria-hidden />
         {t.cards}
-      </button>
-      <button
-        type="button"
-        aria-pressed={layout === "list"}
-        onClick={() => onLayout("list")}
-        className={SEGMENT}
-      >
-        <List aria-hidden />
-        {t.list}
       </button>
       <button
         type="button"

@@ -3,6 +3,8 @@
 import { ArrowUpRight, Check, History, Info, Plane, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useTryProLabel } from "@/components/account/pro-tools";
+import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -10,13 +12,18 @@ import type { JobLike, JobLikeKind } from "@/lib/api/types";
 import type { Application } from "@/lib/applications/schema";
 import { applicationHref } from "@/lib/applications/thread";
 import { readJsonItem, writeItem } from "@/lib/browser-storage";
-import type { LearnedSkips, MatchedJob, NotFitReason } from "@/lib/job-feed/types";
+import {
+  NOT_FIT_REASONS,
+  type LearnedSkips,
+  type MatchedJob,
+  type NotFitReason,
+} from "@/lib/job-feed/types";
 import { keepLikes, readLikes } from "@/lib/job-likes";
 import { cn } from "@/lib/utils";
 import { StatusIcon } from "../applications/status-menu";
 import { MatchBadge, SkillChips } from "./job-card";
+import { TEXT_BUTTON } from "./job-filters";
 import type { JobsMessages } from "../i18n";
-import { NotFitQuestion } from "./not-fit-question";
 import { historyLabel, matchLead, placeParts, postedLabel } from "./view";
 
 type Label = { applied: Application | null; tailoredTitle: string | null };
@@ -31,6 +38,8 @@ export type JobDeckProps = {
   loggingId: string | null;
   // Pro: another page of matches follows this one.
   morePages: boolean;
+  // Free: how many more jobs match than the 5 shown, so the end of the deck can say so.
+  hidden?: number;
   // What the person's passes taught the ranking to leave out.
   learned?: LearnedSkips;
   onNext: () => void;
@@ -93,6 +102,7 @@ export function JobDeck({
   tailoringId,
   loggingId,
   morePages,
+  hidden = 0,
   learned,
   onNext,
   onSave,
@@ -105,6 +115,7 @@ export function JobDeck({
   const t = useMessages("jobs");
   const { deck: d } = t;
   const format = useFormat();
+  const tryPro = useTryProLabel();
   const [picks, setPicks] = useState<string[]>(() => (free ? readPicks(userId) : []));
   const [passed, setPassed] = useState<ReadonlySet<string>>(() => new Set());
   const [asking, setAsking] = useState<MatchedJob | null>(null);
@@ -113,6 +124,8 @@ export function JobDeck({
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState("");
   const [likes, setLikes] = useState<Record<string, JobLike[]>>({});
+  // The last job kept, so one tap can take it back.
+  const [kept, setKept] = useState<string | null>(null);
   const start = useRef<{ x: number; moved: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleId = useId();
@@ -145,6 +158,7 @@ export function JobDeck({
   );
   const job = asking ? null : (deck[0] ?? null);
   const chosen = jobs.filter(picked);
+  const keptJob = kept ? (jobs.find((item) => item.id === kept) ?? null) : null;
 
   function send(direction: "left" | "right") {
     if (!job || leaving) return;
@@ -156,6 +170,7 @@ export function JobDeck({
         setAsking(target);
         return;
       }
+      setKept(target.id);
       if (free) {
         const next = [...picks.filter((id) => id !== target.id), target.id];
         setPicks(next);
@@ -174,8 +189,24 @@ export function JobDeck({
     timer.current = setTimeout(finish, LEAVE_MS);
   }
 
+  function undo() {
+    const id = kept;
+    setKept(null);
+    setStatus("");
+    if (!id) return;
+    if (free) {
+      const next = picks.filter((pick) => pick !== id);
+      setPicks(next);
+      keepPicks(userId, next);
+      return;
+    }
+    const current = jobs.find((item) => item.id === id);
+    if (current?.saved) onSave(current);
+  }
+
   function pass(reason: NotFitReason) {
     if (!asking) return;
+    setKept(null);
     onPass(asking, reason);
     setPassed((current) => new Set(current).add(asking.id));
     setStatus(fmt(d.passed, { company: asking.company }));
@@ -221,6 +252,8 @@ export function JobDeck({
     else setDx(0);
   }
 
+  const total = deck.length + passed.size + chosen.length;
+  const done = total - deck.length;
   const offset = leaving === "right" ? 560 : leaving === "left" ? -560 : dx;
   const lean = Math.max(-1, Math.min(1, offset / THRESHOLD));
 
@@ -237,6 +270,14 @@ export function JobDeck({
             </p>
           ) : null}
         </div>
+        {job && total > 0 ? (
+          <div aria-hidden className="-mt-2 h-1 overflow-hidden rounded-full bg-(--surface-3)">
+            <div
+              className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300"
+              style={{ width: `${Math.round((done / total) * 100)}%` }}
+            />
+          </div>
+        ) : null}
 
         {learned ? (
           <p className="text-[length:var(--text-13,0.8125rem)]/5 text-pretty text-muted">
@@ -251,13 +292,7 @@ export function JobDeck({
         ) : null}
 
         {asking ? (
-          <div className="rounded-2xl border border-border bg-surface px-4 py-4">
-            <p className="mb-1 text-sm/6 font-semibold text-ink">{asking.title}</p>
-            <p className="mb-3 text-[length:var(--text-13,0.8125rem)]/5 text-muted">
-              {asking.company}
-            </p>
-            <NotFitQuestion title={asking.title} onPick={pass} onCancel={() => setAsking(null)} />
-          </div>
+          <PassQuestion job={asking} onPick={pass} onCancel={() => setAsking(null)} />
         ) : job ? (
           <>
             <div className="relative">
@@ -288,31 +323,66 @@ export function JobDeck({
                   titleId={`${titleId}-${job.id}`}
                   liked={new Set(likesOf(job).map((like) => like.kind))}
                   onLike={(like) => toggleLike(job, like)}
+                  onOpen={onOpen}
                 />
               </article>
             </div>
 
-            <div className="flex items-center justify-center gap-6 pt-3">
+            <div className="flex items-start justify-center gap-10 pt-3">
               <button
                 type="button"
                 onClick={() => send("left")}
                 aria-label={fmt(d.passOn, { title: job.title })}
-                className="flex size-15 items-center justify-center rounded-full border border-border bg-surface text-fail transition-colors hover:border-fail hover:bg-fail-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="group flex flex-col items-center gap-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                <X aria-hidden className="size-6" strokeWidth={2.25} />
+                <span className="flex size-15 items-center justify-center rounded-full border border-border bg-surface text-fail transition-colors group-hover:border-fail group-hover:bg-fail-soft">
+                  <X aria-hidden className="size-6" strokeWidth={2.25} />
+                </span>
+                <span className="text-[length:var(--text-13,0.8125rem)] font-medium text-muted group-hover:text-ink">
+                  {d.passButton}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => send("right")}
                 aria-label={fmt(free ? d.pickOf : d.saveOf, { title: job.title })}
-                className="flex size-18 items-center justify-center rounded-full bg-primary text-white transition-transform hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:scale-100"
+                className="group flex flex-col items-center gap-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                <Check aria-hidden className="size-7" strokeWidth={2.5} />
+                <span className="flex size-15 items-center justify-center rounded-full bg-primary text-white transition-transform group-hover:scale-[1.04] motion-reduce:group-hover:scale-100">
+                  <Check aria-hidden className="size-6" strokeWidth={2.5} />
+                </span>
+                <span className="text-[length:var(--text-13,0.8125rem)] font-medium text-ink">
+                  {free ? d.pickButton : d.saveButton}
+                </span>
               </button>
             </div>
-            <p className="text-center text-xs/5 text-subtle">
-              {d.hint} <span className="pointer-coarse:hidden">{d.keys}</span>
-            </p>
+            {status ? (
+              <p className="flex flex-wrap items-center justify-center gap-x-2 text-center text-[length:var(--text-13,0.8125rem)]/5 text-muted">
+                {status}
+                {kept ? (
+                  <button type="button" onClick={undo} className={TEXT_BUTTON}>
+                    {d.undo}
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
+            {keptJob && !labels.get(keptJob.id)?.tailoredTitle ? (
+              <div className="flex justify-center">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={tailoringId === keptJob.id}
+                  onClick={() => onTailor(keptJob)}
+                >
+                  {fmt(d.tailorNow, { company: keptJob.company })}
+                </Button>
+              </div>
+            ) : null}
+            {status ? null : (
+              <p className="text-center text-xs/5 text-subtle">
+                {d.hint} <span className="pointer-coarse:hidden">{d.keys}</span>
+              </p>
+            )}
           </>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface px-5 py-6">
@@ -320,7 +390,14 @@ export function JobDeck({
             <p className="text-lg/7 font-semibold text-pretty text-ink">
               {free ? d.freeDone : morePages ? d.pageDone : d.allDone}
             </p>
-            <p className="text-sm/6 text-muted">{d.tomorrow}</p>
+            <p className="text-sm/6 text-muted">
+              {free ? (hidden > 0 ? format.plural(d.freeHidden, hidden) : d.freeMore) : d.tomorrow}
+            </p>
+            {free ? (
+              <Button size="sm" onClick={() => openUpgradePrompt("jobs")}>
+                {tryPro}
+              </Button>
+            ) : null}
             {!free && morePages ? (
               <Button size="sm" onClick={onNext}>
                 {d.next}
@@ -362,6 +439,60 @@ export function JobDeck({
   );
 }
 
+// Why pass: big tiles, so a reason is one tap; "Just pass" asks nothing (it teaches the ranking nothing).
+function PassQuestion({
+  job,
+  onPick,
+  onCancel,
+}: {
+  job: MatchedJob;
+  onPick: (reason: NotFitReason) => void;
+  onCancel: () => void;
+}) {
+  const t = useMessages("jobs");
+  const { notFit } = t;
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+  }, []);
+  const reasons = NOT_FIT_REASONS.filter((reason) => reason !== "other");
+  return (
+    <div
+      role="group"
+      aria-label={fmt(notFit.label, { title: job.title })}
+      className="flex min-h-96 flex-col gap-4 rounded-2xl border border-border bg-surface px-5 py-5 motion-safe:animate-fade-in"
+    >
+      <div className="flex flex-col gap-1">
+        <p className="font-mono text-xs/5 text-fail-ink">{t.deck.passTitle}</p>
+        <p className="text-base/6 font-semibold text-pretty text-ink">{job.title}</p>
+        <p className="text-[length:var(--text-13,0.8125rem)]/5 text-muted">{job.company}</p>
+      </div>
+      <p className="text-sm/6 font-medium text-ink">{notFit.question}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {reasons.map((reason, index) => (
+          <button
+            key={reason}
+            ref={index === 0 ? first : undefined}
+            type="button"
+            onClick={() => onPick(reason)}
+            className="flex min-h-11 items-center rounded-xl border border-border bg-surface px-3.5 text-left text-sm font-medium text-ink transition-colors hover:border-fail hover:bg-fail-soft hover:text-fail-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {notFit.reasons[reason]}
+          </button>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+        <Button variant="ghost" size="sm" onClick={onCancel} className="text-muted hover:text-ink">
+          {notFit.cancel}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => onPick("other")}>
+          {t.deck.noReason}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Stamp({ shown, label, side }: { shown: number; label: string; side: "left" | "right" }) {
   return (
     <span
@@ -385,12 +516,14 @@ function Card({
   titleId,
   liked,
   onLike,
+  onOpen,
 }: {
   job: MatchedJob;
   now: number;
   titleId: string;
   liked: ReadonlySet<JobLikeKind>;
   onLike: (like: JobLike) => void;
+  onOpen: (job: MatchedJob) => void;
 }) {
   const t = useMessages("jobs");
   const { card } = t;
@@ -405,17 +538,25 @@ function Card({
         <MatchBadge match={job.match} />
         {posted ? <span className="font-mono text-xs/5 text-muted">{posted}</span> : null}
       </div>
-      <div className="flex flex-col gap-1">
-        <h3
-          id={titleId}
-          className="text-xl/7 font-semibold tracking-[-0.01em] text-pretty text-ink"
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-(--surface-3) font-mono text-base font-medium text-ink uppercase shadow-[inset_0_0_0_1px_var(--line)]"
         >
-          {job.title}
-        </h3>
-        <p className="text-sm/6 text-muted">
-          <span className="font-medium text-ink">{job.company}</span>
-          {place ? ` · ${place}` : ""}
-        </p>
+          {Array.from(job.company.trim())[0] ?? "?"}
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3
+            id={titleId}
+            className="text-xl/7 font-semibold tracking-[-0.01em] text-pretty text-ink"
+          >
+            {job.title}
+          </h3>
+          <p className="text-sm/6 text-muted">
+            <span className="font-medium text-ink">{job.company}</span>
+            {place ? ` · ${place}` : ""}
+          </p>
+        </div>
       </div>
       {past ? (
         <p className="flex gap-2 font-mono text-xs/5 text-fail-ink">
@@ -470,6 +611,20 @@ function Card({
           ))}
         </ul>
       ) : null}
+      <a
+        href={job.url}
+        target="_blank"
+        rel="noopener"
+        onClick={() => onOpen(job)}
+        className={cn(
+          "inline-flex items-center gap-1 self-start text-sm font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink",
+          job.visa.length > 0 ? "" : "mt-auto",
+        )}
+      >
+        {t.deck.openPost}
+        <ArrowUpRight aria-hidden className="size-4" />
+        <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
+      </a>
     </>
   );
 }

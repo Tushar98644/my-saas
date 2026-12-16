@@ -46,7 +46,7 @@ describe("home hero", () => {
     const cta = html.match(new RegExp(`<a[^>]*id="${HERO_CTA_ID}"[^>]*>`))?.[0] ?? "";
     expect(cta).toContain('href="/studio"');
     expect(html).toContain(t.cta.add);
-    expect(all(html, /<a[^>]*href="(#[^"]*)"/g)).toEqual(["#chrome"]);
+    expect(all(html, /<a[^>]*href="(#[^"]*)"/g)).toEqual(["#jobs"]);
     expect(html).toContain(`href="${CHROME_STORE_URL}" target="_blank" rel="noopener noreferrer"`);
     expect(html).toContain(t.cta.extension);
     for (const line of Object.values(t.assure)) expect(html).toContain(line);
@@ -104,7 +104,7 @@ describe("home hero", () => {
   it("reads its words in the page's language", async () => {
     setRootLang("de");
     const html = await render();
-    expect(html).toContain("Jobs, die zu dir passen.");
+    expect(html).toContain("Jobsuche,");
     expect(html).toContain("Beispieldaten");
     expect(html).not.toContain(t.title.line1);
   });

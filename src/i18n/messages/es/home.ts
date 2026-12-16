@@ -4,9 +4,9 @@ import type { Translation } from "../../types";
 // The home page, in Spanish.
 export default {
   meta: {
-    title: "Empleos a tu medida y solicitudes rellenadas",
+    title: "Encontrar empleo, por fin divertido: desliza, adapta, postúlate",
     description:
-      "Sube tu currículum una vez. Otto encuentra cada día empleos a tu medida en webs de empresas, y su extensión de Chrome rellena la solicitud. Tú pulsas Enviar.",
+      "Desliza entre empleos que encajan con tu currículum, nuevos cada día. Di que sí y Otto adapta tu currículum y tu carta, y rellena la solicitud. Gratis.",
   },
   // The home page's Job Matches row and the two set-up steps.
   focus: {
