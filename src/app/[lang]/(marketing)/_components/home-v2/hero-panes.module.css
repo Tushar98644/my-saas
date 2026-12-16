@@ -4,7 +4,8 @@
 .app {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
-  height: 560px;
+  /* Tall enough for the Jobs deck's phone at near its real size. */
+  height: 700px;
   font-size: 13px;
   line-height: 1.5;
   text-align: left;
@@ -1559,4 +1560,20 @@
   .ptBody {
     padding-top: 20px;
   }
+}
+
+/* The real Jobs deck at the sample window's scale: zoom shrinks its layout, not just its picture. */
+.deck {
+  zoom: 0.9;
+  margin-top: -12px;
+}
+/* The words beside the phone at the window's own size (1 / 0.9). */
+.unzoom {
+  zoom: 1.1111;
+}
+/* Beside the phone the column is narrow: the Cards and Map switch goes under the words. */
+.unzoom .head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }

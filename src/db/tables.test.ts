@@ -56,6 +56,9 @@ const TABLES: Record<string, Table> = {
   companies: global("employers with public posts, by board"),
   match_cache: accountNotExported("a day's cache of ranked public posts"),
   company_visa: global("public visa registers"),
+  points: accountNotExported(
+    "points for job search steps, counted from applications and job events",
+  ),
   match_events: accountNotExported("which posts were shown and opened, to measure ranking"),
   saved_jobs: account("saved-jobs.json"),
   portfolios: account("portfolio.json"),

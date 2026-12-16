@@ -23,6 +23,7 @@ import { track } from "@/lib/analytics/client";
 import { deviceTimeZone } from "@/lib/eligibility/options";
 import { countryOfTimeZone } from "@/lib/setup/guess";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api/client";
 import type { JobMatchesResponse, MatchedJob } from "@/lib/api/types";
 import { isProfileStarted } from "@/lib/eligibility/profile";
 import {
@@ -84,6 +85,8 @@ import {
 import { LookingForCard } from "./looking-for-card";
 import type { PlacePick } from "./near-filter";
 import { rememberFilters, useFilterMemory } from "./use-filter-memory";
+import { StreakBadge } from "./streak-badge";
+import { usePoints } from "./use-points";
 import { useJobActions } from "./use-job-actions";
 import { pageFilters, useJobMatches, type JobView } from "./use-job-matches";
 import { useAppliedPrompts } from "./use-opened-jobs";
@@ -260,6 +263,7 @@ export function JobsPage() {
     openJob,
     answerApplied,
   } = useJobActions({ data, view, resume, resumes, applications, userId, patch, actions, free });
+  const { points, bump } = usePoints(Boolean(userId));
   const [outreach, setOutreach] = useState<MatchedJob | null>(null);
   // On a new device the resumes arrive from the cloud after hydration, and the link needs one.
   useTailorLink(hydrated && !loadingResumes, (id) => void tailorById(id));
@@ -461,6 +465,69 @@ export function JobsPage() {
       />
     ) : null;
 
+  // Cards: the phone stands alone on the left, and this card, with the filters, sits to its right.
+  const deckShown = Boolean(
+    showDeck && deckCode && userId && data && data.jobs.length > 0 && state.status !== "error",
+  );
+  // From the first paint on wider screens, so the filters and list keep their place; a phone's wraps too unevenly to hold.
+  const panelTop = (
+    <div className={cn("flex gap-5 px-4 py-4 sm:px-5", waiting && "max-sm:hidden")}>
+      <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+        {message || waiting ? (
+          <OttoLine message={message} loading={waiting} busy={refreshing} />
+        ) : null}
+        {placeHint}
+        {lookingForLine ?? (waiting && view === "matches" ? <LookingForSkeleton /> : null)}
+        {locked ? null : (
+          <JobFiltersBar
+            resumes={resumes}
+            resumeId={resumeId}
+            onResume={(id) => changeFilters({ resumeId: id })}
+            view={view}
+            onView={(next) => {
+              setView(next);
+              setPage(1);
+            }}
+            savedCount={data?.savedCount ?? 0}
+            filters={filters}
+            onFilters={changeFilters}
+            memory={memory}
+            point={point}
+            country={pickedCountry}
+            onPlace={changePlace}
+            countries={work.status === "ready"}
+            movedTo={movedTo}
+            onUndoMove={() => changePlace({ ...NO_PLACE, point: null })}
+            onClear={clearFilters}
+            alerts={
+              pro === true && userId ? (
+                <JobAlerts
+                  userId={userId}
+                  filters={filters}
+                  memory={memory}
+                  point={point}
+                  choice={asked}
+                  role={lookingFor?.title ?? null}
+                  resumeId={resumeId}
+                />
+              ) : undefined
+            }
+            onRemote={
+              work.status === "ready"
+                ? (remote) => void changeLookingFor({ ...choice, remote })
+                : null
+            }
+            profileReady={profileReady}
+          />
+        )}
+      </div>
+      {/* The page's one full-body Otto; beside the map the map is the picture. */}
+      {!showMap && !deckShown && (message || waiting) ? (
+        <JobsArt className="h-auto min-h-36 w-72 shrink-0 self-start max-lg:hidden" />
+      ) : null}
+    </div>
+  );
+
   const rows =
     !data || !cards || (showDeck && !deckCode) ? (
       <LoadingRows />
@@ -479,10 +546,22 @@ export function JobsPage() {
         onNext={() => goTo(data.page + 1)}
         onSave={toggleSave}
         onPass={(target, reason) => note(target, "not_fit", { reason })}
-        onTailor={(target) => void tailor(target)}
+        onTailor={(target) => {
+          if (resume) bump("tailor");
+          void tailor(target);
+        }}
         onOpenTailored={openTailored}
-        onMarkApplied={(target) => void markApplied(target)}
+        onMarkApplied={(target) =>
+          void markApplied(target).then((result) => {
+            if (result === "logged") bump("applied");
+          })
+        }
         onOpen={openJob}
+        points={points}
+        onEarn={bump}
+        onPick={(target) => note(target, "save")}
+        onLike={(target) => void api.likeJob(target.id).catch(() => undefined)}
+        side={<div className={JOB_PANEL}>{panelTop}</div>}
       />
     ) : data.jobs.length === 0 ? (
       filtered && view === "matches" ? (
@@ -543,9 +622,12 @@ export function JobsPage() {
           <JobsStatus tab={view === "saved" ? t.page.savedTab : t.page.matchesTab} meta={meta} />
         }
         actions={
-          view === "matches" && (pro === true ? !locked : data?.pins !== undefined) ? (
-            <LayoutToggle layout={layout} onLayout={changeLayout} />
-          ) : null
+          <div className="flex items-center gap-3">
+            {points ? <StreakBadge days={points.streak} label={t.deck.streak} /> : null}
+            {view === "matches" && (pro === true ? !locked : data?.pins !== undefined) ? (
+              <LayoutToggle layout={layout} onLayout={changeLayout} />
+            ) : null}
+          </div>
         }
       />
 
@@ -619,82 +701,31 @@ export function JobsPage() {
                 : ""}
           </p>
 
-          <div className={JOB_PANEL}>
-            {/* From the first paint on wider screens, so the filters and list keep their place; a phone's wraps too unevenly to hold. */}
-            <div className={cn("flex gap-5 px-4 py-4 sm:px-5", waiting && "max-sm:hidden")}>
-              <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-                {message || waiting ? (
-                  <OttoLine message={message} loading={waiting} busy={refreshing} />
-                ) : null}
-                {placeHint}
-                {lookingForLine ?? (waiting && view === "matches" ? <LookingForSkeleton /> : null)}
-                {locked ? null : (
-                  <JobFiltersBar
-                    resumes={resumes}
-                    resumeId={resumeId}
-                    onResume={(id) => changeFilters({ resumeId: id })}
-                    view={view}
-                    onView={(next) => {
-                      setView(next);
-                      setPage(1);
-                    }}
-                    savedCount={data?.savedCount ?? 0}
-                    filters={filters}
-                    onFilters={changeFilters}
-                    memory={memory}
-                    point={point}
-                    country={pickedCountry}
-                    onPlace={changePlace}
-                    countries={work.status === "ready"}
-                    movedTo={movedTo}
-                    onUndoMove={() => changePlace({ ...NO_PLACE, point: null })}
-                    onClear={clearFilters}
-                    alerts={
-                      pro === true && userId ? (
-                        <JobAlerts
-                          userId={userId}
-                          filters={filters}
-                          memory={memory}
-                          point={point}
-                          choice={asked}
-                          role={lookingFor?.title ?? null}
-                          resumeId={resumeId}
-                        />
-                      ) : undefined
+          {deckShown ? (
+            rows
+          ) : (
+            <div className={JOB_PANEL}>
+              {panelTop}
+
+              {state.status === "error" ? (
+                <div className="px-4 py-4 sm:px-5">
+                  <Alert
+                    variant="error"
+                    title={t.page.didntLoad}
+                    action={
+                      <Button variant="secondary" size="sm" onClick={retry}>
+                        {t.page.tryAgain}
+                      </Button>
                     }
-                    onRemote={
-                      work.status === "ready"
-                        ? (remote) => void changeLookingFor({ ...choice, remote })
-                        : null
-                    }
-                    profileReady={profileReady}
-                  />
-                )}
-              </div>
-              {/* The page's one full-body Otto; beside the map the map is the picture. */}
-              {!showMap && (message || waiting) ? (
-                <JobsArt className="h-auto min-h-36 w-72 shrink-0 self-start max-lg:hidden" />
+                  >
+                    {errorMessage(state.error)}
+                  </Alert>
+                </div>
+              ) : rows ? (
+                <div className={cn(showMap && "max-xl:hidden")}>{rows}</div>
               ) : null}
             </div>
-
-            {state.status === "error" ? (
-              <div className="px-4 py-4 sm:px-5">
-                <Alert
-                  variant="error"
-                  title={t.page.didntLoad}
-                  action={
-                    <Button variant="secondary" size="sm" onClick={retry}>
-                      {t.page.tryAgain}
-                    </Button>
-                  }
-                >
-                  {errorMessage(state.error)}
-                </Alert>
-              </div>
-            ) : rows ? (
-              <div className={cn(showMap && "max-xl:hidden")}>{rows}</div>
-            ) : null}
-          </div>
+          )}
 
           {data && locked && data.openJobs > 0 ? (
             <MoreWithPro

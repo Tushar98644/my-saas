@@ -1,10 +1,11 @@
 import { and, count, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import { getDb } from "@/db/client";
+import { type Db, getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { applications } from "@/db/schema";
 import { firstFollowUpAt, snoozedUntil } from "@/lib/applications/follow-up";
 import { linkedJob, linkWritings } from "@/lib/applications/links";
+import { award } from "@/lib/points/points";
 import {
   APPLICATION_LIMITS,
   type Application,
@@ -159,7 +160,7 @@ export async function createApplication(
 ): Promise<CreateResult> {
   const db = await getDb();
   const stage = isStage(input.status) ? input.status : "applied";
-  return db.transaction(async (tx): Promise<CreateResult> => {
+  const result = await db.transaction(async (tx): Promise<CreateResult> => {
     if (!(await lockUser(tx, userId))) return { status: "no_user" };
     const [stored] = await tx
       .select({ n: count() })
@@ -218,6 +219,23 @@ export async function createApplication(
     await linkWritings(tx, userId, id, input);
     return { status: "created", application: toApplication(row) };
   });
+  if (result.status === "created") {
+    const { id, status } = result.application;
+    await award(db, userId, "applied", id, now);
+    if (status === "interview") await award(db, userId, "interview", id, now);
+  }
+  return result;
+}
+
+// An application moved to interview earns its points once, whichever way it got there.
+async function awardInterviews(
+  db: Db,
+  userId: string,
+  moved: readonly { id: string; to: ApplicationStatus }[],
+  now: number,
+) {
+  for (const move of moved)
+    if (move.to === "interview") await award(db, userId, "interview", move.id, now);
 }
 
 function statusChange(
@@ -309,10 +327,9 @@ export async function updateApplication(
   if (patch.jobUrl !== undefined || patch.company !== undefined || patch.role !== undefined) {
     await linkWritings(db, userId, row.id, row);
   }
-  return {
-    application: toApplication(row),
-    moved: patch.status === undefined ? null : moveOf(row, now),
-  };
+  const moved = patch.status === undefined ? null : moveOf(row, now);
+  if (moved) await awardInterviews(db, userId, [{ id: row.id, to: moved.to }], now);
+  return { application: toApplication(row), moved };
 }
 
 export async function setStatusMany(
@@ -333,6 +350,14 @@ export async function setStatusMany(
       ),
     )
     .returning({ ...APPLICATION_COLUMNS, previousStatus: PREVIOUS_STATUS });
+  if (status === "interview") {
+    await awardInterviews(
+      db,
+      userId,
+      rows.map((row) => ({ id: row.id, to: status })),
+      now,
+    );
+  }
   return {
     applications: rows.map(toApplication),
     moves: rows.flatMap((row) => moveOf(row, now) ?? []),

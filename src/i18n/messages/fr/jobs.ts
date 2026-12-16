@@ -231,11 +231,31 @@ export default {
       lead: "les postes de responsable",
       director: "les postes de direction",
     },
-    likeTitle:
-      "Qu'est-ce qui te plaît dans cette offre ? Otto le mettra dans ta lettre de motivation.",
+    likeTitle: "Touche ♥ sur ce qui te plaît. Otto le mettra dans ta lettre de motivation.",
+    likeAria: {
+      role: "J'aime le poste",
+      company: "J'aime l'entreprise",
+      place: "J'aime le lieu",
+      skills: "J'aime les compétences",
+    },
+    streak: { one: "{count} jour d'affilée", other: "{count} jours d'affilée" },
+    topPick: "Le coup de cœur d'Otto",
+    fitTitle: "Ça colle !",
+    fitBody:
+      "Tu as {have} des {total} compétences demandées par {company}. Tu veux un CV fait pour cette offre ?",
+    fitKeep: "Continuer à swiper",
+    keepStreak: {
+      one: "Reviens demain pour garder ta série de {count} jour.",
+      other: "Reviens demain pour garder ta série de {count} jours.",
+    },
+    whyLabel: "Pourquoi ça colle",
+    whereLabel: "Où",
+    skillsHave: "Tu as {have} des {total} compétences demandées.",
+    missingList: "Il manque : {items}.",
     likeRole: "Le poste",
     liked: "Tu as aimé : {parts}",
     title: "Tes offres compatibles, une par une",
+    phoneTitle: "Tes offres",
     left: {
       one: "Encore {count}",
       other: "Encore {count}",

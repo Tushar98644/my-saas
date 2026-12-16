@@ -73,7 +73,11 @@ describe("the job deck", () => {
     expect(html).toContain("Your picks (1)");
     expect(html).toContain("Engineer a");
     expect(html).toContain("Tailor my resume");
-    expect(html).not.toContain("Engineer c</h3>");
+    // The next card waits underneath, inert, and has no buttons of its own.
+    expect(html).toMatch(
+      /<div aria-hidden="true" inert=""[^>]*>(?:(?!<article).)*Engineer c<\/h3>/s,
+    );
+    expect(html).not.toContain('aria-label="Save Engineer c"');
   });
 
   it("skips closed jobs and ones already applied to", () => {
@@ -107,11 +111,12 @@ describe("the job deck", () => {
 
   it("lets the person mark what they like: the role, the company, the place and shared skills", () => {
     const html = render({ jobs: [job("a")] });
-    expect(html).toContain("What do you like about it?");
+    expect(html).toContain("Tap ♥ on what you like.");
     expect(html).toContain('aria-pressed="false"');
-    for (const part of ["The role", "Company a", "Berlin, Germany", "TypeScript, React"]) {
-      expect(html).toContain(part);
+    for (const part of ["Like the role", "Like the company", "Like the place", "Like the skills"]) {
+      expect(html).toContain(`aria-label="${part}"`);
     }
+    expect(html).toContain("You have 2 of the 3 skills they ask for.");
   });
 
   it("asks Free to pick, not save", () => {

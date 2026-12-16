@@ -385,7 +385,8 @@
   left: -50vw;
   right: -50vw;
   bottom: -96px;
-  height: 340px;
+  /* Short, so the deck's Pass and Save stay clear of it. */
+  height: 240px;
   z-index: 5;
   pointer-events: none;
   background: linear-gradient(

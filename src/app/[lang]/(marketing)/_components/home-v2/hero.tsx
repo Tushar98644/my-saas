@@ -1,12 +1,19 @@
 import { HERO_CTA_ID } from "@/components/site/hero-cta-id";
 import { rich } from "@/i18n/rich";
-import { getMessages } from "@/i18n/server";
+import { getLocale, getMessages, pickMessages } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { CheckResumeLink } from "./check-resume-link";
 import { HOME_ANCHORS, type HomeContext, loadHomeContext } from "./context";
 import { ExtensionLink } from "./extension-link";
 import s from "./hero.module.css";
-import { ChromePane, type HeroMessages, JobsPane, OttoMark } from "./hero-panes";
+import {
+  ChromePane,
+  DECK_NAMESPACES,
+  type DeckWords,
+  type HeroMessages,
+  JobsPane,
+  OttoMark,
+} from "./hero-panes";
 import { HeroPhone } from "./hero-phone";
 import { HeroTabList, HeroTabPanel, HeroTabs } from "./hero-tabs";
 import { Icon, type IconName } from "./icons";
@@ -19,7 +26,7 @@ const TAB_ICONS: Record<TabKey, IconName> = {
 };
 
 // The tilted window over 900px: a notch of tabs, a url bar that follows them and the panes.
-function HeroStage({ t, ctx }: { t: HeroMessages; ctx: HomeContext }) {
+function HeroStage({ t, ctx, deck }: { t: HeroMessages; ctx: HomeContext; deck: DeckWords }) {
   const tabs = TAB_KEYS.map((key) => ({
     label: t.tabs.long[key],
     icon: <Icon name={TAB_ICONS[key]} />,
@@ -56,7 +63,7 @@ function HeroStage({ t, ctx }: { t: HeroMessages; ctx: HomeContext }) {
               </div>
               <div className={s.panes}>
                 <HeroTabPanel index={0}>
-                  <JobsPane t={t} ctx={ctx} />
+                  <JobsPane t={t} ctx={ctx} deck={deck} />
                 </HeroTabPanel>
                 <HeroTabPanel index={1}>
                   <ChromePane t={t} />
@@ -72,7 +79,12 @@ function HeroStage({ t, ctx }: { t: HeroMessages; ctx: HomeContext }) {
 }
 
 export async function HomeHero() {
-  const [t, ctx] = await Promise.all([getMessages("homeHero"), loadHomeContext()]);
+  const locale = await getLocale();
+  const [t, ctx, words] = await Promise.all([
+    getMessages("homeHero"),
+    loadHomeContext(),
+    pickMessages(locale, DECK_NAMESPACES),
+  ]);
   const jobs = `#${HOME_ANCHORS.jobs}`;
   return (
     <section aria-labelledby="hero-title" className={cn(ui.rail, s.hero)}>
@@ -106,7 +118,7 @@ export async function HomeHero() {
           ))}
         </ul>
       </div>
-      <HeroStage t={t} ctx={ctx} />
+      <HeroStage t={t} ctx={ctx} deck={{ locale, messages: words }} />
       <HeroPhone t={t} ctx={ctx} />
     </section>
   );

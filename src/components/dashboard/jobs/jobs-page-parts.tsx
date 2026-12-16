@@ -268,15 +268,19 @@ export function MoreWithPro({
 }) {
   return (
     <section aria-labelledby="jobs-more" className="relative flex flex-col">
+      {/* A short glimpse of the rows Pro would show, fading out under the card. */}
       <div
         aria-hidden
-        className={cn(JOB_PANEL, "mask-[linear-gradient(to_bottom,black,transparent)] opacity-70")}
+        className={cn(
+          JOB_PANEL,
+          "max-h-36 overflow-hidden mask-[linear-gradient(to_bottom,black,transparent)] opacity-70",
+        )}
       >
         {[0, 1].map((index) => (
           <CardSkeleton key={index} still />
         ))}
       </div>
-      <div className="-mt-28 flex flex-col items-start gap-4 rounded-[20px] border border-border bg-surface px-4 py-5 shadow-[var(--sh-3)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="-mt-20 flex flex-col items-start gap-4 rounded-[20px] border border-border bg-surface px-4 py-5 shadow-[var(--sh-3)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex min-w-0 gap-3.5">
           <span
             aria-hidden

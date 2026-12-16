@@ -95,6 +95,12 @@ async function main() {
         ? "Every board was read."
         : "Stopped at the time limit; the next run continues."),
   );
+  // What the jobs cost on disk, so the log answers "how big is the database" without a connection to it.
+  if ((stats.jobBytes ?? -1) >= 0)
+    console.log(
+      `Size: jobs ${stats.jobsFileMb} MB (${stats.jobsDeadRows} dead rows), ` +
+        `${stats.jobBytes} bytes a job with indexes, database ${stats.databaseMb} MB.`,
+    );
   if (rebuild)
     await dropSiteCache().catch((error: unknown) =>
       console.log(`Site cache not cleared: ${String(error)}`),

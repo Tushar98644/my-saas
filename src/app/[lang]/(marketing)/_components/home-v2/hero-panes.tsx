@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { fmt } from "@/i18n/format";
+import { MessagesProvider } from "@/i18n/client";
+import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { rich } from "@/i18n/rich";
 import { cn } from "@/lib/utils";
@@ -7,12 +9,15 @@ import type { HomeContext } from "./context";
 import p from "./hero-panes.module.css";
 import { Icon, type IconName } from "./icons";
 import { OTTO_MARK, SAMPLE } from "./sample";
-import { SwipeDemo } from "./swipe-demo";
+import { HeroDeckLazy } from "./hero-deck-lazy";
 import ui from "./ui.module.css";
 
 export type HeroMessages = Messages["homeHero"];
 
 const C = SAMPLE.companies;
+// What the real Jobs deck reads; only these reach the browser.
+export const DECK_NAMESPACES = ["jobs", "jobsShared", "otto", "applications"] as const;
+export type DeckWords = { locale: Locale; messages: Partial<Messages> };
 
 // The mark is a 1 KB SVG drawn several times, so one cached file beats inlining it.
 export function OttoMark({ className }: { className?: string }) {
@@ -179,51 +184,57 @@ export function JobList({ t }: { t: HeroMessages }) {
   );
 }
 
-// The Jobs page: its header, then the sample deck to swipe (swipe-demo.tsx).
+// The Jobs page: the real deck with sample jobs (hero-deck.tsx), its header beside the phone.
 export function JobsPane({
   t,
   ctx,
+  deck,
 }: {
   t: HeroMessages;
   ctx: Pick<HomeContext, "openJobs" | "jobsUpdated">;
+  deck: DeckWords;
 }) {
   const { jobsView, jobs } = t;
   return (
     <>
       <p className="sr-only">{jobsView.sr}</p>
       <AppFrame t={t} on="jobs">
-        <div className={p.head}>
-          <div>
-            <div className={p.eyebrow}>
-              {jobsView.eyebrow} · {jobsLine(t, ctx)}
-            </div>
-            <div className={p.h1}>{jobsView.title}</div>
-            <div className={p.lede}>{jobsView.lede}</div>
+        <MessagesProvider locale={deck.locale} messages={deck.messages}>
+          <div className={p.deck}>
+            <HeroDeckLazy
+              jobs={[
+                { co: C.northwind, ...jobs.northwind, strong: true },
+                { co: C.fabrikam, ...jobs.fabrikam, strong: true },
+                { co: C.tailspin, ...jobs.tailspin, strong: false },
+              ]}
+              done={jobsView.swipe.done}
+              again={jobsView.swipe.again}
+              side={
+                <div className={p.unzoom}>
+                  <div className={p.head}>
+                    <div>
+                      <div className={p.eyebrow}>
+                        {jobsView.eyebrow} · {jobsLine(t, ctx)}
+                      </div>
+                      <div className={p.h1}>{jobsView.title}</div>
+                      <div className={p.lede}>{jobsView.lede}</div>
+                    </div>
+                    <div className={p.seg}>
+                      <span className={p.on}>
+                        <Icon name="layers" />
+                        {jobsView.cards}
+                      </span>
+                      <span>
+                        <Icon name="map" />
+                        {jobsView.map}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              }
+            />
           </div>
-          <div className={p.seg}>
-            <span className={p.on}>
-              <Icon name="layers" />
-              {jobsView.cards}
-            </span>
-            <span>
-              <Icon name="map" />
-              {jobsView.map}
-            </span>
-          </div>
-        </div>
-        <SwipeDemo
-          jobs={[
-            { co: C.northwind, ...jobs.northwind, strong: true },
-            { co: C.fabrikam, ...jobs.fabrikam, strong: true },
-            { co: C.tailspin, ...jobs.tailspin, strong: false },
-          ]}
-          words={{
-            ...jobsView.swipe,
-            tailor: jobsView.tailor,
-            strong: t.match.strong,
-            good: t.match.good,
-          }}
-        />
+        </MessagesProvider>
       </AppFrame>
     </>
   );

@@ -7,6 +7,7 @@ import { readJson } from "@/lib/http";
 import { logAction, logImpressions } from "@/lib/job-feed/events";
 import { ImpressionBatchSchema, MatchActionSchema } from "@/lib/job-feed/validation";
 import { log } from "@/lib/log";
+import { award } from "@/lib/points/points";
 import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
 
@@ -47,6 +48,9 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       await logImpressions(db, { userId: user.id, requestId, variant, resumeHash, now }, jobs);
     } else {
       await logAction(db, user.id, body.data, now);
+      const { kind, jobId } = body.data;
+      if (kind === "save" || kind === "not_fit") await award(db, user.id, "swipe", jobId, now);
+      else if (kind === "tailor") await award(db, user.id, "tailor", jobId, now);
     }
     return ok({}, { headers: NO_STORE });
   } catch (error) {

@@ -43,6 +43,7 @@ import type {
   ReminderSettingsResponse,
   SessionFollowUpActionBody,
 } from "@/lib/notifications/types";
+import type { PointsResponse } from "@/lib/points/types";
 import type { RecapIndexResponse, RecapResponse, RecapSeenResponse } from "@/lib/recap/types";
 import type { EnsureRecapBody, RecapSeenBody } from "@/lib/recap/validation";
 import type { Resume } from "@/lib/resume/schema";
@@ -248,6 +249,9 @@ export const api = {
     }),
   jobEvent: (body: MatchActionInput) =>
     request<EmptyOk>("/api/jobs/events", { ...postJson(body), keepalive: true }),
+  points: () => request<PointsResponse>("/api/points"),
+  likeJob: (jobId: string) =>
+    request<EmptyOk>("/api/points", { ...postJson({ kind: "like", jobId }), keepalive: true }),
   jobImpressions: (body: ImpressionBatchInput) =>
     request<EmptyOk>("/api/jobs/events", { ...postJson(body), keepalive: true }),
   me: accountApi.me,

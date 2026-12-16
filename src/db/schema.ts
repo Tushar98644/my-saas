@@ -471,6 +471,18 @@ export const jobHistory = pgTable("job_history", {
   posts: smallint("posts").notNull().default(1),
 });
 
+// Points for job search steps (src/lib/points/points.ts), one row per step; day is the person's calendar day.
+export const points = pgTable(
+  "points",
+  {
+    userId: uuid("user_id").notNull(),
+    key: text("key").notNull(),
+    day: integer("day").notNull(),
+    points: smallint("points").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] }), index("points_day_idx").on(t.day)],
+);
+
 // Each employer with open jobs, by board and listings.company, rebuilt with the match index (companies.ts).
 export const companies = pgTable(
   "companies",
