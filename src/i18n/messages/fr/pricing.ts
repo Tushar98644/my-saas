@@ -103,11 +103,14 @@ export default {
       note: "Sans carte bancaire",
       outcomes: {
         upload: "Importe un CV et vois ce que lit le logiciel de recrutement",
-        fix: "Corrige chaque ligne à la main, ou avec Otto",
         download: "Télécharge un PDF propre au format {formats}",
         matches: "Tes {count} offres les plus compatibles, trouvées chaque jour",
         extension: "Ta compatibilité sur n'importe quelle offre, avec Otto pour Chrome",
-        track: "Suis {applications}, avec un rappel de relance",
+        tailor: {
+          one: "Otto corrige tes lignes et adapte ton CV à {count} offre par mois",
+          other: "Otto corrige tes lignes et adapte ton CV à {count} offres par mois",
+        },
+        track: "Suis toutes tes candidatures, avec des rappels de relance",
       },
     },
     pro: {
@@ -123,7 +126,7 @@ export default {
         formats: "Les {formats} formats, jusqu'à {resumes} CV et les téléchargements Word",
         jobs: "Toutes tes offres compatibles parmi {open} offres ouvertes, avec filtres et offres enregistrées",
         jobsNoCount: "Des offres ouvertes associées à ton CV, avec filtres et offres enregistrées",
-        track: "Suis jusqu'à {applications} candidatures, avec des rappels de relance",
+        track: "Ton suivi se met à jour tout seul avec tes e-mails de candidature",
         share: "Des liens pour partager ton CV",
       },
     },
@@ -155,7 +158,7 @@ export default {
     },
     limit: "{count} {label} {period}",
     quota: {
-      free: "{resumes} · {fix} {fixLabel} d'Otto {period}",
+      free: "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} d'Otto {period}",
       paid: "{items} {period}",
       item: "{count} {label}",
       letters: "lettres et messages",
@@ -164,7 +167,7 @@ export default {
   table: {
     title: "Chaque limite, forfait par forfait",
     intro:
-      "Les limites de Pro et Max se réinitialisent chaque mois, le jour du mois où ton forfait a commencé. Les corrections de ligne de Free se réinitialisent le 1er du mois.",
+      "Les limites de Pro et Max se réinitialisent chaque mois, le jour du mois où ton forfait a commencé. Les corrections de ligne et les versions adaptées de Free se réinitialisent le 1er du mois.",
     whatYouGet: "Ce que tu obtiens",
     included: "Inclus",
     notIncluded: "Non inclus",
@@ -190,7 +193,7 @@ export default {
     rows: {
       recruiterView: "Vue recruteur et modification à la main",
       resumes: "CV",
-      resumesDetail: "Les versions adaptées comptent comme des CV",
+      resumesDetail: "Les versions adaptées comptent comme des CV avec Pro et Max",
       formats: "Formats de CV",
       allFormats: "Les {count}",
       pdf: "Téléchargements PDF",
@@ -217,7 +220,7 @@ export default {
     free: {
       question: "Qu'est-ce qui reste gratuit ?",
       answer:
-        "Tes {matches} offres les plus compatibles, ta compatibilité sur les offres avec Otto pour Chrome, l'import avec le lecteur de base, la vue recruteur, la modification et la correction à la main, {fix} corrections de ligne par mois avec Otto, {resumes}, les formats Classic et Compact, les téléchargements PDF et {applications} avec son rappel. Sans carte bancaire, sans limite de durée. La liste complète des offres compatibles avec filtres, Remplir avec Otto et Rédiger avec Otto, plus de corrections de ligne et le reste de l'aide IA d'Otto, les autres formats, jusqu'à {proResumes} CV, les téléchargements Word, le suivi d'un maximum de {proApplications} candidatures, les liens de partage et la vérification de l'autorisation de travail sont inclus avec Pro. Si un forfait payant prend fin, tout ce que tu as créé reste : tu peux toujours l'ouvrir, le modifier et le télécharger.",
+        "Tes {matches} offres les plus compatibles, ta compatibilité sur les offres avec Otto pour Chrome, l'import avec le lecteur de base, la vue recruteur, la modification et la correction à la main, {fix} corrections de ligne et {tailor} versions adaptées par mois avec Otto, {resumes}, les formats Classic et Compact, les téléchargements PDF et jusqu'à {applications} avec des rappels de relance. Sans carte bancaire, sans limite de durée. La liste complète des offres compatibles avec filtres, Remplir avec Otto et Rédiger avec Otto, plus de corrections de ligne et de versions adaptées, le reste de l'aide IA d'Otto, les autres formats, jusqu'à {proResumes} CV, les téléchargements Word, les mises à jour depuis tes e-mails de candidature, les liens de partage et la vérification de l'autorisation de travail sont inclus avec Pro. Si un forfait payant prend fin, tout ce que tu as créé reste : tu peux toujours l'ouvrir, le modifier et le télécharger.",
     },
     payments: {
       question: "Qui gère les paiements ?",
@@ -241,14 +244,14 @@ export default {
     },
     limits: {
       question: "Quelles sont les limites ?",
-      free: "Free inclut {fix} {fixLabel} par mois (l'aide sur le résumé de profil compte pour une), réinitialisées au début de chaque mois, et aucune autre aide IA.",
+      free: "Free inclut {fix} {fixLabel} (l'aide sur le résumé de profil compte pour une) et {tailor} {tailorLabel} par mois, réinitialisées au début de chaque mois, et aucune autre aide IA.",
       monthly:
         "Les limites de Pro et Max se réinitialisent chaque mois, au renouvellement de ton forfait (avec un forfait annuel, le jour du mois où il a commencé) : {list}.",
       monthlyItem: "{label} : {pro} avec Pro, {max} avec Max",
       trial:
         "L'essai Pro de {days} jours a son propre quota pour toute la durée de l'essai : {list}.",
       trialItem: "{count} {label}",
-      kept: "CV, versions adaptées comprises : {freeResumes} avec Free, {proResumes} avec Pro et pendant l'essai, {maxResumes} avec Max. Candidatures suivies : {freeApplications} avec Free, {proApplications} avec Pro et pendant l'essai, {maxApplications} avec Max.",
+      kept: "CV, versions adaptées comprises sauf avec Free : {freeResumes} avec Free, {proResumes} avec Pro et pendant l'essai, {maxResumes} avec Max. Candidatures suivies : {freeApplications} avec Free, {proApplications} avec Pro et pendant l'essai, {maxApplications} avec Max.",
       uploads:
         "L'import fonctionne toujours : avec Free, ou une fois les lectures par IA épuisées, c'est le lecteur de base qui lit tes fichiers.",
     },

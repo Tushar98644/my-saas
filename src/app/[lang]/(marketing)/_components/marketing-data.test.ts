@@ -52,11 +52,13 @@ describe("plan copy", () => {
       "Your 5 closest job matches, found every day",
       "Your match on any job post, with Otto for Chrome",
       "Upload a resume and see what hiring software reads",
-      "Fix every line by hand, or with Otto",
+      "Otto fixes lines and tailors your resume to 2 jobs a month",
       "Download a clean PDF in Classic or Compact",
-      "Track 1 application, with a follow-up reminder",
+      "Track every application, with follow-up reminders",
     ]);
-    expect(planCopy("free").quota).toBe("1 resume · 3 line fixes a month from Otto");
+    expect(planCopy("free").quota).toBe(
+      "1 resume · 3 line fixes · 2 tailored versions a month from Otto",
+    );
     expect(planCopy("free").features.join(" ")).not.toMatch(/tracker|share|word|AI help/i);
     expect(planCopy("pro").features).toEqual([
       ...proTools(),
@@ -67,9 +69,7 @@ describe("plan copy", () => {
     );
     expect(proTools().join(" ")).toMatch(/All 6 formats, up to 25 resumes and Word downloads/);
     expect(proTools()[0]).toMatch(/^Every match from [0-9,]+\+ open jobs/);
-    expect(proTools().join(" ")).toMatch(
-      /Track up to 1,000 applications, with follow-up reminders/,
-    );
+    expect(proTools().join(" ")).toMatch(/Your tracker updates itself from your job emails/);
     expect(proTools().join(" ")).not.toMatch(/every application/i);
     expect(proTools().join(" ")).toMatch(/Share links to your resume/);
     expect(planCopy("pro", "month").lead).toBe("Everything in Free, plus:");
@@ -130,9 +130,9 @@ describe("plan copy", () => {
     }
   });
 
-  it("gives each plan more than the one below it, and Free only a taste of line fixes", () => {
+  it("gives each plan more than the one below it, and Free a taste of line fixes and tailoring", () => {
     expect(PLANS.free.limits).toEqual({
-      tailor: 0,
+      tailor: 2,
       letter: 0,
       fix: 3,
       import: 0,

@@ -98,5 +98,8 @@ describe("arrivedFromApp", () => {
     expect(arrivedFromApp({ here, loaded: login("/dashboard/jobs"), referrer: "", param })).toBe(
       true,
     );
+    // A language's sign-in page, as a Spanish company page's tailor button opens it.
+    const spanish = login(carried).replace("/login", "/es/login");
+    expect(arrivedFromApp({ here, loaded: spanish, referrer: "", param })).toBe(false);
   });
 });

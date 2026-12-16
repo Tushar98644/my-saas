@@ -1,4 +1,5 @@
 import { ROUTES } from "@/components/site/routes";
+import { unprefixedPath } from "@/i18n/pages";
 import { normalizeJobUrl } from "@/lib/applications/schema";
 
 export const JOB_PARAM = "job";
@@ -46,8 +47,10 @@ function originOf(link: string): string | null {
 }
 
 // The email code moves /login to its ?next= inside the page, which would pass a crafted sign-in link off as a move in the app.
+// A language's sign-in page (/es/login, as a company page's tailor button opens it) counts too.
 function sentByLogin(first: URL, current: URL, param: string): boolean {
-  const next = first.pathname === ROUTES.login ? first.searchParams.get("next") : null;
+  const next =
+    unprefixedPath(first.pathname) === ROUTES.login ? first.searchParams.get("next") : null;
   if (!next) return false;
   try {
     const target = new URL(next, current);

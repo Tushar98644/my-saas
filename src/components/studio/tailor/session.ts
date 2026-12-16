@@ -6,6 +6,7 @@ import { readJsonItem, removeItem, writeItem, writeJsonItem } from "@/lib/browse
 import type { Resume } from "@/lib/resume/schema";
 import type { ScreeningQuestion } from "@/lib/ats/types";
 import type { RequirementChoice, TailorChoices } from "./apply";
+import { QUEUE_KEY } from "./queued-job";
 
 export type ReadJob = Omit<JobPosting, "text">;
 
@@ -252,7 +253,6 @@ export type QueuedJob = {
   compare?: boolean;
 };
 
-const QUEUE_KEY = "otto-tailor-queued-v1";
 const JOB_REF_KEY = "otto-tailor-job-ref-v1";
 
 let queuedVersion = 0;

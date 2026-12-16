@@ -63,7 +63,7 @@ export default {
     fallback: "Un problème est survenu. Réessaie.",
   },
   invite: {
-    text: "Partage ton lien : quand la personne s'inscrit et vérifie un CV, vous recevez tous les deux {fix} corrections de ligne en plus, et {tailor} versions adaptées sur Pro ou Max.",
+    text: "Partage ton lien : quand la personne s'inscrit et vérifie un CV, vous recevez tous les deux {fix} corrections de ligne et {tailor} versions adaptées en plus.",
     announcement:
       "Invite un ami et vous recevez tous les deux des extras. L'invitation est juste sous le bouton de téléchargement.",
     label: "Inviter un ami",

@@ -22,6 +22,7 @@ import type {
   TailorResult,
 } from "@/lib/ai/types";
 import type { Application } from "@/lib/applications/schema";
+import type { AskAllowance } from "@/lib/ask/types";
 import type { ApplicationThread } from "@/lib/applications/thread";
 import type { ScreeningQuestion } from "@/lib/ats/types";
 import type { AuthMode, SessionUser } from "@/lib/auth/types";
@@ -200,6 +201,8 @@ export type MeResponse = {
   usage: UsageSnapshot | null;
   period: UsagePeriod | null;
   aiBudget?: Usage | null;
+  // Signed in only: Ask Otto's questions used and allowed.
+  ask?: AskAllowance;
   billing: {
     mode: BillingMode;
     offer: Record<PaidPlanId, BillingInterval[]>;
@@ -219,7 +222,8 @@ export type CreditNote = { cents: number; balanceCents: number };
 
 export const PutResumeSchema = ResumeSchema;
 export type ResumesResponse = { ok: true; resumes: Resume[]; deletedIds: string[] };
-export type PutResumeResponse = { ok: true; deleted: boolean };
+// first: this save made the account's first resume of its own (not a sample or a tailored copy).
+export type PutResumeResponse = { ok: true; deleted: boolean; first?: boolean };
 
 export {
   BulkApplicationStatusSchema,

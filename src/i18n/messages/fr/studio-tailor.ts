@@ -37,10 +37,10 @@ export default {
   free: {
     otto: "Voici chaque compétence citée par cette offre, et où ton CV la montre.",
     usage:
-      "Free montre les compétences citées par l’offre et où tu les montres. L’adaptation est incluse dans Pro.",
-    title: "Adapter avec Pro va plus loin",
+      "Sans compte, tu vois les compétences citées par l’offre et où tu les montres. Un compte gratuit a {count} versions adaptées par mois.",
+    title: "Adapter va plus loin",
     note: "Otto lit l’offre pour son sens, pas seulement ses mots. Il place en premier tes meilleures lignes pour ce poste, écrit un résumé pour lui et t’aide à ajouter des lignes pour ce qui manque, à partir des faits que tu lui donnes. Tout va dans un CV adapté, donc ton original ne bouge pas.",
-    already: "Déjà sur Pro ?",
+    already: "Tu as déjà un compte ?",
     signIn: "Connecte-toi",
   },
   left: "Il te reste {left} versions adaptées sur {limit} {period}.",

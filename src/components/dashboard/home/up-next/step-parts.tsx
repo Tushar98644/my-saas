@@ -108,7 +108,7 @@ export function LeadStep({
             </StepTarget>
           </h3>
           {view.detail ? (
-            <p className="text-[0.9375rem]/6 text-pretty text-muted">{view.detail}</p>
+            <p className="text-[length:var(--text-15,0.9375rem)]/6 text-pretty text-muted">{view.detail}</p>
           ) : null}
         </div>
         {/* The whole card is the link above; the key only shows where to press. */}

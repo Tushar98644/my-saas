@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
+import { PLANS } from "@/config/plans";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
@@ -42,6 +43,7 @@ const withRelated = (row: CompanyPageData = ROW): CompanyPageData => ({
   ...copy(row),
   related: RELATED,
   month: "2026-12",
+  built: "2026-12-16",
 });
 // The search title and description since 2026-12-15 (CTR: shaped like "<company> careers" and "<company> workday"
 // searches); the saved live page has the earlier ones. The fixture's row has no month, so the title has none.
@@ -112,6 +114,29 @@ describe("a lean company page", () => {
     expect(html).not.toContain("nofollow");
     expect(html).toMatch(/<body class=site-v2 data-r="\/companies\/\[slug\]">/);
     expect(await render("de")).toMatch(/<html lang=de>.*data-r="\/\[lang\]\/companies\/\[slug\]"/s);
+  });
+
+  it("offers to tailor a resume for each job, and once under the title with Free's allowance", async () => {
+    const html = await render("en");
+    // The slug for analytics, this language's sign-in and the rows' button label, read by src/lean/client/a.ts
+    // tailorButtons, which adds the buttons.
+    expect(html).toContain("<div class=co data-c=pwc data-l=/login data-t=\"Tailor my resume\">");
+    expect(html).toContain('<a class="b p l" href=#jobs-title>Tailor your resume for a PwC job</a>');
+    expect(html.includes("<p>Your first one is free.</p>")).toBe(PLANS.free.limits.tailor > 0);
+    expect(html).not.toContain("<button type=button>");
+    for (const locale of ENABLED_LOCALES) {
+      const t = await loadMessages(locale, "jobPages");
+      const page = decode(await render(locale));
+      expect(page, locale).toContain(`data-l=${localizedPath(locale, ROUTES.login)} `);
+      expect(page, locale).toContain(`data-t="${t.company.tailorJob}"`);
+      expect(page, locale).toContain(`${t.company.tailorCta.replace("{company}", "PwC")}</a>`);
+    }
+    const empty = copy(ROW);
+    empty.jobs = 0;
+    empty.detail = { jobs: [], families: [], cities: [] };
+    const none = await render("en", empty);
+    expect(none).not.toContain("#jobs-title");
+    expect(none).not.toContain("data-t=");
   });
 
   it("prints the same bytes for the same row, so an unchanged company never rewrites its cache entry", async () => {
@@ -205,8 +230,45 @@ describe("a company page's search title and links to other companies", () => {
     const feed = { ...copy(ROW), source: "himalayas" as const };
     const html = await render("en", feed);
     expect(description(html)).toBe(
-      "392 open jobs at PwC, checked daily on its own careers page. Where they are, the hiring system it uses and how to apply.",
+      "392 open jobs at PwC, checked daily on its careers page and public job boards. Where they are, the hiring system it uses and how to apply.",
     );
+  });
+
+  // 2026-12-16: it said "its own careers page" when some or all jobs came from Himalayas, Jobicy or Remote OK.
+  it("says where its jobs come from: its careers page only when every one is from its hiring system", async () => {
+    const from = async (locale: Locale, sources: CompanyPageData["sources"]) => {
+      const html = await render(locale, { ...copy(ROW), sources });
+      return { description: description(html), text: visibleText(html) };
+    };
+    const careers = await from("en", ["workday", "greenhouse"]);
+    expect(careers.text).toContain("392 open jobs at PwC, read every day from its own careers page.");
+    const mixed = await from("en", ["workday", "jobicy"]);
+    expect(mixed.text).toContain(
+      "392 open jobs at PwC, read every day from its careers page and public job boards.",
+    );
+    expect(mixed.description).not.toContain("own careers page");
+    const boards = await from("en", ["himalayas", "remoteok"]);
+    expect(boards.text).toContain("392 open jobs at PwC, read every day from public job boards.");
+    expect(boards.description).toBe(
+      "392 open jobs at PwC, checked daily on public job boards. Where they are and how to apply.",
+    );
+    for (const locale of ENABLED_LOCALES) {
+      const [own, some] = await Promise.all([
+        from(locale, ["workday"]),
+        from(locale, ["workday", "jobicy"]),
+      ]);
+      expect(some.text, locale).not.toBe(own.text);
+      expect(some.description, locale).not.toBe(own.description);
+    }
+  });
+
+  it("dates the page by the day its row was built, in the page's language", async () => {
+    const built = { ...copy(ROW), built: "2026-12-16" };
+    expect(await render("en", built)).toContain(
+      "<p>Updated <time datetime=2026-12-16>Dec 16, 2026</time></p>",
+    );
+    expect(await render("de", built)).toContain("Aktualisiert am <time datetime=2026-12-16>");
+    expect(await render("en")).not.toContain("<time");
   });
 
   it("links its related companies and its letter of the A to Z directory, and works without them", async () => {

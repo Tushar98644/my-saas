@@ -80,6 +80,15 @@ const COMPANIES_HIRING = z.object({
   ),
 });
 
+// The SDK puts these messages in its validation error, so a bad call says what to send instead.
+function queryWords(describe: string) {
+  return z
+    .string()
+    .min(1, "Give at least one word, such as a job title, skill or place.")
+    .max(100, "Use 100 characters or fewer: a few words, not a whole job description.")
+    .describe(describe);
+}
+
 const SENIORITY_LABELS: Record<Seniority, string> = {
   intern: "Intern",
   junior: "Junior",
@@ -201,13 +210,9 @@ export function createOttoJobsServer(): McpServer {
         "Returns up to 10 of the newest matching openings, each with an id, a title naming the role, company, place and source, and the link to the original posting. " +
         "Call fetch with an id for that job's details.",
       inputSchema: z.object({
-        query: z
-          .string()
-          .min(1)
-          .max(100)
-          .describe(
-            'A few words to match, e.g. "react developer remote berlin" or "nurse london".',
-          ),
+        query: queryWords(
+          'A few words to match, e.g. "react developer remote berlin" or "nurse london".',
+        ),
       }),
       outputSchema: SEARCH_RESULTS,
       annotations: { title: "Search Otto jobs", ...READ_ONLY },
@@ -256,7 +261,11 @@ export function createOttoJobsServer(): McpServer {
         "the link to apply on the original posting with its source, and a link to tailor a resume to the job on Otto Sensei. " +
         "The full job description is not included.",
       inputSchema: z.object({
-        id: z.string().min(1).max(100).describe("A job id from search results."),
+        id: z
+          .string()
+          .min(1, "Give a job id from the search tool's results.")
+          .max(100, "That is not an Otto job id. Use an id from the search tool's results.")
+          .describe("A job id from search results."),
       }),
       outputSchema: JOB_DETAILS,
       annotations: { title: "Get job details", ...READ_ONLY },
@@ -312,13 +321,9 @@ export function createOttoJobsServer(): McpServer {
         "A company with boards on two hiring systems is listed once per board. " +
         "Counts and titles only; job descriptions are not included.",
       inputSchema: z.object({
-        query: z
-          .string()
-          .min(1)
-          .max(100)
-          .describe(
-            'A few role or skill words, e.g. "data engineer", "rust" or "product designer".',
-          ),
+        query: queryWords(
+          'A few role or skill words, e.g. "data engineer", "rust" or "product designer".',
+        ),
         remote: z.boolean().optional().describe("True to count remote openings only."),
       }),
       outputSchema: COMPANIES_HIRING,

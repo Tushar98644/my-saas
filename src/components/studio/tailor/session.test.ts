@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TailorResult } from "@/lib/ai/types";
 import { emptyResume } from "@/lib/resume/schema";
+import { jobWaiting } from "./queued-job";
 import {
+  clearQueuedJob,
   EMPTY_DRAFT,
   flushTailorSession,
   loadDraft,
@@ -356,6 +358,15 @@ describe("queued job from the Jobs tab", () => {
     stop();
     queueJobForTailor(job);
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells the upload step a job is waiting until Tailor takes it (a company page's tailor button)", () => {
+    clearQueuedJob();
+    expect(jobWaiting()).toBe(false);
+    queueJobForTailor({ ...job, compare: false });
+    expect(jobWaiting()).toBe(true);
+    clearQueuedJob();
+    expect(jobWaiting()).toBe(false);
   });
 
   it("keeps a link that should wait for the Compare press, and nothing else", () => {

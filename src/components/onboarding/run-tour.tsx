@@ -23,7 +23,8 @@ export type StartTourOptions = {
   onEnd: (end: TourEnd) => void;
 };
 
-const MAX_TIPS = 3;
+// The dashboard shows its three first-run tips and Ask Otto; the studio plans its own three (studio-plan.ts).
+const MAX_TIPS = 4;
 const REVEAL_ATTRIBUTE = "data-otto-tour-reveal";
 const SCREEN_TIMEOUT_MS = 6_000;
 // Bars that stay on screen while the page scrolls; the step bars carry data-tour-edge.

@@ -48,7 +48,7 @@ export default {
     backIn: "You're in. Let's pick up where you left off.",
     reasons: {
       fix: "Sign in to fix lines with me. On Free you get {limit} a month.",
-      tailor: "Sign in, then try {plan} for {days} days to tailor with me.",
+      tailor: "Sign in to tailor with me. On Free you get {limit} a month.",
       letter: "Sign in, then try {plan} for {days} days for letters, messages and answers.",
       import: "Sign in, then try {plan} for {days} days for AI reads.",
       draft: "Sign in, then try {plan} for {days} days to build drafts with me.",

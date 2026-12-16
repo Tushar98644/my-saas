@@ -53,7 +53,7 @@ export default {
     backIn: "C'est bon, tu es connecté. On reprend là où tu en étais.",
     reasons: {
       fix: "Connecte-toi pour corriger des lignes avec moi. Avec Free, tu en as {limit} par mois.",
-      tailor: "Connecte-toi, puis essaie {plan} pendant {days} jours pour adapter avec moi.",
+      tailor: "Connecte-toi pour adapter avec moi. Avec Free, tu en as {limit} par mois.",
       letter:
         "Connecte-toi, puis essaie {plan} pendant {days} jours pour les lettres, les messages et les réponses.",
       import: "Connecte-toi, puis essaie {plan} pendant {days} jours pour les lectures par l'IA.",

@@ -53,5 +53,9 @@ export default {
       title: "Bewerbungen",
       body: "Dein Board füllt sich von selbst aus Jobs und der Erweiterung. Schieb jede Stelle weiter, sobald du etwas hörst.",
     },
+    ask: {
+      title: "Frag Otto",
+      body: "Dein persönlicher Assistent. Frag Otto alles zu Jobs, deinem Lebenslauf oder deinen Bewerbungen.",
+    },
   },
 } satisfies Translation<Messages["onboarding"]>;

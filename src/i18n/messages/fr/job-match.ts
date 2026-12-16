@@ -49,7 +49,7 @@ export default {
     tailoring: {
       question: "Quelle différence avec l'adaptation ?",
       answer:
-        "Ce test montre ce qui est déjà là. L'adaptation avec Pro va plus loin : Otto lit l'offre pour en saisir le sens, place en premier tes meilleures lignes pour ce poste, écrit un résumé de profil sur mesure et t'aide à ajouter des lignes pour ce qui manque, à partir des faits que tu lui donnes, dans une copie adaptée. Vois <link>ce qu'inclut Pro</link>.",
+        "Ce test montre ce qui est déjà là. L'adaptation va plus loin : Otto lit l'offre pour en saisir le sens, place en premier tes meilleures lignes pour ce poste, écrit un résumé de profil sur mesure et t'aide à ajouter des lignes pour ce qui manque, à partir des faits que tu lui donnes, dans une copie adaptée. Vois <link>ce qu'inclut chaque forfait</link>.",
     },
   },
   closing: {

@@ -35,6 +35,15 @@ export function emailConfigured(): boolean {
   return emailConfig() !== null;
 }
 
+// The sender's postal address the footer of every optional email must carry (CAN-SPAM); a PO box or virtual
+// mailbox is fine. MAIL_POSTAL_ADDRESS, or EMAIL_POSTAL_ADDRESS from before; unset, optional emails stay off.
+export function mailPostalAddress(): string | null {
+  const raw =
+    process.env.MAIL_POSTAL_ADDRESS?.trim() || process.env.EMAIL_POSTAL_ADDRESS?.trim() || "";
+  const address = raw.replace(/\s+/g, " ").slice(0, 200);
+  return address || null;
+}
+
 type Attempt =
   | { ok: true; result: BatchResult }
   | { ok: false; retry: boolean; refused: boolean; reason: string };

@@ -71,7 +71,7 @@ export default {
       },
       match: {
         title: "Compare-le à une offre",
-        text: "Colle une offre d'emploi ou son lien pour voir quelles compétences elle cite, lesquelles ton CV montre et lesquelles manquent. Le <link>test de compatibilité</link> fonctionne sans connexion. Avec {pro}, Otto adapte une copie de ton CV à l'offre.",
+        text: "Colle une offre d'emploi ou son lien pour voir quelles compétences elle cite, lesquelles ton CV montre et lesquelles manquent. Le <link>test de compatibilité</link> fonctionne sans connexion. Connecte-toi et Otto adapte une copie de ton CV à l'offre.",
       },
       download: {
         title: "Télécharge un PDF propre",
@@ -138,7 +138,7 @@ export default {
       free: {
         question: "Ce créateur de CV est-il vraiment gratuit ?",
         answer:
-          "Oui. Créer, vérifier et télécharger un CV en PDF est gratuit, aux formats {freeFormats}, sans limite de téléchargement et sans carte bancaire. {free} inclut aussi {fixes} corrections de ligne d'Otto par mois. {pro} coûte {price} par mois pour l'adaptation, les lettres de motivation, tous les formats et les téléchargements Word.",
+          "Oui. Créer, vérifier et télécharger un CV en PDF est gratuit, aux formats {freeFormats}, sans limite de téléchargement et sans carte bancaire. {free} inclut aussi {fixes} corrections de ligne et {tailors} versions adaptées d'Otto par mois. {pro} coûte {price} par mois pour plus d'adaptations, les lettres de motivation, tous les formats et les téléchargements Word.",
       },
       ai: {
         question: "Est-ce un créateur de CV avec IA ?",
@@ -195,7 +195,7 @@ export default {
     titleEm: "qui suit le rythme de ta boîte mail.",
     action: "Suivre mes candidatures",
     planNote:
-      "{free} suit {freeApplications}, {pro} jusqu'à {proApplications} avec mises à jour par e-mail, et {max} jusqu'à {maxApplications}.",
+      "{free} suit jusqu'à {freeApplications}, {pro} ajoute les mises à jour depuis tes e-mails de candidature, et {max} en suit jusqu'à {maxApplications}.",
     applications: { one: "{count} candidature", other: "{count} candidatures" },
     check: {
       title: "Envoie un CV qui se lit bien",
@@ -252,7 +252,7 @@ export default {
       free: {
         question: "Le suivi des candidatures est-il gratuit ?",
         answer:
-          "{free} suit {freeApplications} avec un rappel de relance, pour que tu puisses l'essayer. {pro} en suit jusqu'à {proApplications} et ajoute les mises à jour depuis tes e-mails de candidature, et {max} jusqu'à {maxApplications}. {pro} coûte {price} par mois.",
+          "Oui. {free} suit jusqu'à {freeApplications} avec des rappels de relance. {pro} ajoute les mises à jour depuis tes e-mails de candidature, et {max} jusqu'à {maxApplications}. {pro} coûte {price} par mois.",
       },
       email: {
         question: "Comment se met-il à jour depuis mes e-mails ?",

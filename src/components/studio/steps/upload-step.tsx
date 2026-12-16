@@ -9,7 +9,9 @@ import {
   useProTools,
   useTryProLabel,
 } from "@/components/account/pro-tools";
+import { signedInUserId } from "@/components/account/use-me";
 import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
+import { expectFirstMatches } from "@/components/setup/first-matches";
 import { openFormat } from "@/components/formats/apply-format";
 import { ChosenFormatNote, useChosenFormat } from "@/components/formats/chosen-format-note";
 import type { OttoLines } from "@/components/mascot/lines";
@@ -31,6 +33,7 @@ import { emptyResume, type Resume } from "@/lib/resume/schema";
 import { useResumeList, useStudioStore } from "@/lib/store/resume-store";
 import { noteReadByRules, noteReadWell } from "../import-notes";
 import { uploadFailed } from "../otto";
+import { jobWaiting } from "../tailor/queued-job";
 import { clearGuidedDraft, guidedDraftLoader, guidedDraftRequested } from "../upload/guided-start";
 import { clearHandedUpload, handedUpload, UPLOAD_ACCEPT } from "../upload/upload-handoff";
 import type { LocalImportError } from "../upload/local-import";
@@ -106,8 +109,9 @@ export function UploadStep() {
       if (readWell) noteReadWell(resume.id, file);
       else if (!usedAI) noteReadByRules(resume.id, basicReader === true);
       addResume({ ...resume, title: titleFromFileName(file.name) || resume.title }, report);
+      expectMatchesIfSignedIn(resume.id);
       track("resume_imported", { source: report.kind });
-      setStep("review");
+      setStep(jobWaiting() ? "tailor" : "review");
     } catch (error) {
       if (!mounted.current) return;
       setState({
@@ -134,8 +138,9 @@ export function UploadStep() {
         const resume = await readLocalImport(kind, file);
         if (!mounted.current) return;
         addResume(resume);
+        expectMatchesIfSignedIn(resume.id);
         track("resume_imported", { source: kind });
-        setStep("fix");
+        setStep(jobWaiting() ? "tailor" : "fix");
       } catch (error) {
         if (!mounted.current) return;
         const message =
@@ -152,6 +157,7 @@ export function UploadStep() {
 
   function finishDraft(resume: Resume) {
     addResume(resume);
+    expectMatchesIfSignedIn(resume.id);
     track("resume_imported", { source: "draft" });
     setStep("fix");
   }
@@ -293,4 +299,9 @@ function localImportError(t: Messages["studio"]["upload"], error: LocalImportErr
   if (problem.kind === "empty") return t.fileEmpty;
   if (problem.kind === "tooBig") return fmt(t.fileTooBig, { size: problem.size });
   return error.message;
+}
+
+// Read in while signed in, a first resume may open its matches straight away (first-matches.ts).
+function expectMatchesIfSignedIn(resumeId: string): void {
+  if (signedInUserId()) expectFirstMatches(resumeId);
 }

@@ -53,5 +53,9 @@ export default {
       title: "Postulaciones",
       body: "Tu tablero se llena solo desde Empleos y la extensión. Mueve cada oferta según te respondan.",
     },
+    ask: {
+      title: "Pregunta a Otto",
+      body: "Tu asistente personal. Pregúntale a Otto lo que quieras sobre empleos, tu currículum o tus postulaciones.",
+    },
   },
 } satisfies Translation<Messages["onboarding"]>;

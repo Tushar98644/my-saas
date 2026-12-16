@@ -293,8 +293,9 @@ body {
   font-weight: 400;
   color: var(--ink-2);
 }
-/* An amount page's basis line under its answer. */
-.h h1 + p + p {
+/* An amount page's basis line under its answer, and its "Updated · Source" line. */
+.h h1 + p + p,
+.h .ps {
   @apply text-sm text-muted;
 }
 
@@ -1101,8 +1102,22 @@ body {
   text-overflow: ellipsis;
   color: var(--color-muted);
 }
-.jb p a {
+.jb p a,
+.jb p button {
   @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
+}
+/* A company page's tailor button in each job row (JobRows tailor), drawn as a link. */
+.jb p button {
+  cursor: pointer;
+}
+/* A company page's "Tailor your resume for a <company> job" under the title: a long name wraps. */
+.co .ha .b {
+  height: auto;
+  min-height: 48px;
+  padding-block: 12px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
 }
 .jb b {
   margin-left: 12px;
@@ -1309,8 +1324,9 @@ body {
 .gu .s {
   @apply mt-24 sm:mt-32;
 }
-/* The centred title's smaller second line under the lead (PageIntro children). */
-.gu .ph h1 + p + p {
+/* The centred title's smaller second line under the lead (PageIntro children), and a company's "Updated" line. */
+.gu .ph h1 + p + p,
+.co .ph h1 + p + p {
   @apply mt-3 max-w-160 text-base/7 text-pretty text-subtle;
 }
 /* The hatched band from rail to rail (Band: kit .gap .hatch .xr). */

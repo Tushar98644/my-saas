@@ -32,6 +32,7 @@ import { CltSelect } from "./salary-parts";
 import { FrNetTable } from "./salary-fr-net";
 import { EsNetSection } from "./salary-es-net-part";
 import { NetSection } from "./salary-net-part";
+import { PaySourceLine } from "./salary-source";
 import { UsLinks, UsTakeHome, usTaxAnswer } from "./salary-us";
 
 // The App Router route this page replaced, as routeTemplate() named it for analytics.
@@ -178,6 +179,7 @@ export async function renderSalaryAmount(
         <h1>{meta.question}</h1>
         <p>{meta.answer}</p>
         <p>{amount.basis}</p>
+        <PaySourceLine locale={locale} item={item} />
       </header>
       <div class="w">
         {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}

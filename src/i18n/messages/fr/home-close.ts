@@ -10,7 +10,7 @@ export default {
     eyebrow: "Tarifs",
     title: "Commence gratuitement.",
     dim: "Paie quand la recherche s'intensifie.",
-    lead: "<b>{free} couvre la vérification du CV et tes {matches} offres les plus proches.</b> {pro} ajoute toutes les offres compatibles, Remplir avec Otto et Rédiger avec Otto dans Chrome, et l'adaptation.",
+    lead: "<b>{free} couvre la vérification du CV et tes {matches} offres les plus proches.</b> {pro} ajoute toutes les offres compatibles, Remplir avec Otto et Rédiger avec Otto dans Chrome, et plus d'adaptations.",
     trialLead: "Essaie {pro} {days} jours pour {price}.",
     compare: "Comparer tous les forfaits",
     audience: {

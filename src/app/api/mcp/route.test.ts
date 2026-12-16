@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
@@ -243,6 +244,12 @@ describe("/api/mcp", () => {
     expect(none.content![1]!.text).toMatch(/^No open jobs matched those words\. Try fewer words/);
     const empty = await legacyCall("search", { query: "" });
     expect(empty.isError).toBe(true);
+    expect(empty.content![0]!.text).toContain("Give at least one word");
+    const long = await legacyCall("search", { query: "x".repeat(101) });
+    expect(long.isError).toBe(true);
+    expect(long.content![0]!.text).toContain("Use 100 characters or fewer");
+    const noId = await legacyCall("fetch", { id: "" });
+    expect(noId.content![0]!.text).toContain("Give a job id from the search tool's results");
   });
 
   it("limits tool calls per network, not the handshake", async () => {
@@ -268,6 +275,22 @@ describe("/api/mcp", () => {
     );
     expect(hiring.status).toBe(429);
     expect((await legacyCall("search", { query: "x" })).isError).toBeFalsy();
+  });
+
+  it("gives calls that name an AI platform their own, higher limit per network", async () => {
+    const ip = "203.0.113.10";
+    const db = await getDb();
+    await db.insert(rateLimits).values({
+      key: `mcp:ip:${ip}`,
+      windowStart: Math.floor(NOW / MINUTE_MS) * MINUTE_MS,
+      count: 60,
+    });
+    const claude = { "mcp-protocol-version": LEGACY, "user-agent": "Claude-User/1.0" };
+    const call = { name: "search", arguments: { query: "x" } };
+    expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(200);
+    expect((await legacy("tools/call", call, ip)).status).toBe(429);
+    await db.update(rateLimits).set({ count: 600 }).where(eq(rateLimits.key, `mcp:ai:${ip}`));
+    expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(429);
   });
 
   it("counts companies hiring for a role from company boards, with no job text", async () => {

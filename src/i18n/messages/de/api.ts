@@ -3,6 +3,7 @@ import type { Translation } from "../../types";
 
 export default {
   general: {
+    choiceInvalid: "Diese Auswahl ist nicht gültig.",
     wrong: "Etwas ist schiefgelaufen. Bitte versuch es noch mal.",
     saveFailed: "Konnte nicht gespeichert werden. Bitte versuch es noch mal.",
     changeFailed: "Diese Änderung konnte nicht gespeichert werden. Bitte versuch es noch mal.",
@@ -25,6 +26,8 @@ export default {
     tryMinute: "Versuch es in einer Minute noch mal.",
   },
   signIn: {
+    emails: "Melde dich an, um deine E-Mails zu ändern.",
+    ask: "Melde dich an, um Otto zu fragen.",
     answer: "Melde dich an, damit Otto eine Antwort entwirft.",
     fix: "Melde dich an, damit Otto diese Zeile korrigiert.",
     summary: "Melde dich an, damit Otto dir bei deiner Zusammenfassung hilft.",
@@ -64,6 +67,9 @@ export default {
     upgrade: "Melde dich an, um deinen Tarif zu upgraden.",
   },
   failed: {
+    emailChoiceSave:
+      "Deine E-Mail-Auswahl konnte nicht gespeichert werden. Bitte versuch es noch mal.",
+    emailChoiceLoad: "Deine E-Mail-Auswahl konnte nicht geladen werden. Bitte versuch es noch mal.",
     language: "Die Sprache konnte nicht geändert werden. Bitte versuch es noch mal.",
     promoCode: "Dieser Code konnte nicht geprüft werden. Bitte versuch es noch mal.",
     check: "Konnte nicht geprüft werden. Bitte versuch es noch mal.",
@@ -140,6 +146,7 @@ export default {
     notified: "Diese Benachrichtigungen konnten nicht als gelesen markiert werden.",
   },
   ai: {
+    askRefused: "Darauf kann Otto nicht antworten. Versuch es anders zu fragen.",
     answer: "Otto kann diese Frage nicht beantworten. Formulier sie anders.",
     line: "Otto kann bei dieser Zeile nicht helfen. Formulier sie anders.",
     summary: "Otto kann bei dieser Zusammenfassung nicht helfen. Formulier sie anders.",
@@ -188,8 +195,8 @@ export default {
     resumes: "Kostenlos behält {resumes}.",
     formats: "Dieses Format ist in Pro enthalten. Kostenlos hat Klassisch und Kompakt.",
     word: "Word-Downloads sind in Pro enthalten. PDF-Downloads bleiben kostenlos.",
-    tracker: "Kostenlos verfolgt {applications}.",
-    trackerPro: "{plan} verfolgt bis zu {max}.",
+    tracker: "Kostenlos verfolgt bis zu {count} Bewerbungen.",
+    trackerPro: "{plan} bringt Updates aus deinen Jobmails.",
     jobs: "Filter, gespeicherte Jobs und alle Treffer sind in Pro enthalten.",
     share: "Links zum Teilen sind in Pro enthalten.",
     eligibility: "Die Prüfung der Arbeitserlaubnis ist in Pro enthalten.",
@@ -197,6 +204,7 @@ export default {
     trialOffer: "{plan} {days} Tage testen",
   },
   limits: {
+    askUsed: "Du hast alle deine Fragen an Otto verbraucht.",
     used: "Du hast die {limit} {feature} für {period} genutzt.",
     planHas: "{plan} hat {count} {per}.",
     reset: "Sie werden {when} zurückgesetzt.",

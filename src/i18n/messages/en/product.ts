@@ -69,7 +69,7 @@ export default {
       },
       match: {
         title: "Match it to a job",
-        text: "Paste a job post or its link to see which skills it names, which your resume shows and which are missing. The <link>job match check</link> works without signing in. With {pro}, Otto tailors a copy of your resume to the post.",
+        text: "Paste a job post or its link to see which skills it names, which your resume shows and which are missing. The <link>job match check</link> works without signing in. Sign in and Otto tailors a copy of your resume to the post.",
       },
       download: {
         title: "Download a clean PDF",
@@ -136,7 +136,7 @@ export default {
       free: {
         question: "Is this resume builder really free?",
         answer:
-          "Yes. Building, checking and downloading one resume as a PDF is free, in {freeFormats}, with no cap on downloads and no card. {free} also includes {fixes} line fixes a month from Otto. {pro} is {price} a month for tailoring, cover letters, every format and Word downloads.",
+          "Yes. Building, checking and downloading one resume as a PDF is free, in {freeFormats}, with no cap on downloads and no card. {free} also includes {fixes} line fixes and {tailors} tailored versions a month from Otto. {pro} is {price} a month for more tailoring, cover letters, every format and Word downloads.",
       },
       ai: {
         question: "Is it an AI resume builder?",
@@ -193,7 +193,7 @@ export default {
     titleEm: "that keeps up with your inbox.",
     action: "Track my applications",
     planNote:
-      "{free} tracks {freeApplications}, {pro} up to {proApplications} with email updates, and {max} up to {maxApplications}.",
+      "{free} tracks up to {freeApplications}, {pro} adds updates from your job emails, and {max} tracks up to {maxApplications}.",
     applications: { one: "{count} application", other: "{count} applications" },
     check: {
       title: "Send a resume that reads well",
@@ -250,7 +250,7 @@ export default {
       free: {
         question: "Is the job application tracker free?",
         answer:
-          "{free} tracks {freeApplications} with a follow-up reminder, so you can try it. {pro} tracks up to {proApplications} and adds updates from your job emails, and {max} tracks up to {maxApplications}. {pro} is {price} a month.",
+          "Yes. {free} tracks up to {freeApplications} with follow-up reminders. {pro} adds updates from your job emails, and {max} tracks up to {maxApplications}. {pro} is {price} a month.",
       },
       email: {
         question: "How does it update from my email?",

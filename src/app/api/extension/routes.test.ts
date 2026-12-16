@@ -202,7 +202,7 @@ describe("token routes", () => {
     });
   });
 
-  it("gives Free accounts the badge and Save, not Tailor or Letter", async () => {
+  it("gives Free accounts the badge, Save and Tailor, not Letter or Fill", async () => {
     await signInAs("free@example.com");
     const token = await connectToken();
     const body = (await (
@@ -212,7 +212,7 @@ describe("token routes", () => {
     expect(body.profile.access).toEqual({
       badge: true,
       save: true,
-      tailor: false,
+      tailor: true,
       letter: false,
       fill: false,
     });

@@ -51,7 +51,7 @@ export default {
     backIn: "Ya entraste. Sigamos donde lo dejaste.",
     reasons: {
       fix: "Inicia sesión para corregir líneas conmigo. En Free tienes {limit} al mes.",
-      tailor: "Inicia sesión y prueba {plan} por {days} días para adaptar conmigo.",
+      tailor: "Inicia sesión para adaptar conmigo. En Free tienes {limit} al mes.",
       letter: "Inicia sesión y prueba {plan} por {days} días para cartas, mensajes y respuestas.",
       import: "Inicia sesión y prueba {plan} por {days} días para lecturas con IA.",
       draft: "Inicia sesión y prueba {plan} por {days} días para crear borradores conmigo.",

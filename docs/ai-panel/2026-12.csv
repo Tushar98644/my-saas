@@ -1,0 +1,41 @@
+date,engine,prompt_group,prompt,ottosensei_cited,otto_named,top_cited_domains,note
+2026-12-16,chatgpt,pay_us,$25 an hour is how much a year,no,no,clockfigure.com;uspaycheckcalculator.com,search via ?q=&hints=search
+2026-12-16,chatgpt,pay_us,"$52,000 a year is how much an hour",no,no,indeed.com,first run without web search had no sources; rerun with web search on
+2026-12-16,chatgpt,pay_us,$20 an hour is how much a year after taxes,no,no,irs.gov,
+2026-12-16,chatgpt,pay_us,"$80,000 salary after tax in Texas",no,no,irs.gov,
+2026-12-16,chatgpt,pay_us,$15 an hour annual salary,no,no,workweekmath.com;nyc.gov,
+2026-12-16,chatgpt,pay_us,$100k a year is how much an hour,no,no,,answered without web sources
+2026-12-16,chatgpt,pay_us,$30 an hour biweekly pay,no,no,,answered without web sources
+2026-12-16,chatgpt,pay_us,70000 a year is how much a month after taxes,no,no,jobseveryhour.com;mytakehomecalc.com,
+2026-12-16,chatgpt,pay_us,$45 an hour yearly salary,no,no,opencalculator.app;evenfigures.com,
+2026-12-16,chatgpt,pay_us,60k salary take home pay,no,no,,answered without web sources
+2026-12-16,chatgpt,take_home_country,12 LPA in hand salary per month,no,no,incometaxindia.gov.in;incometax.gov.in,first run had no sources; rerun cited
+2026-12-16,chatgpt,take_home_country,8 LPA in hand salary,no,no,incometax.gov.in,
+2026-12-16,chatgpt,take_home_country,gratuity calculator India 2026,no,no,labour.gov.in;indiacode.ecourtsindia.com,
+2026-12-16,chatgpt,take_home_country,3000 brut en net cadre,no,no,bulletinfacile.fr;simulateurbrutnet.fr,
+2026-12-16,chatgpt,take_home_country,2500 euros brut en net 2026,no,no,france-initiative.fr;fimorax.com,
+2026-12-16,chatgpt,take_home_country,salário líquido de 5000 reais 2026,no,no,gov.br;calterix.com,
+2026-12-16,chatgpt,take_home_country,calculadora rescisão CLT 2026,no,no,joonow.com;gov.br;caixa.gov.br,first run had no sources; rerun cited
+2026-12-16,chatgpt,take_home_country,sueldo neto 30000 euros brutos 2026,no,no,cuentaneta.com;tunetoclaro.es,
+2026-12-16,chatgpt,take_home_country,cómo se calcula el aguinaldo 2026,no,no,imss.gob.mx;gob.mx,
+2026-12-16,chatgpt,take_home_country,calculadora finiquito México 2026,no,no,calcumx.com;calcular.com.mx;mysmartcalcs.com;imss.gob.mx;asesorlandero.com.mx,first run had no sources; rerun cited
+2026-12-16,chatgpt,careers,Cleveland Clinic careers open jobs,no,no,linkedin.com;jobs.clevelandclinic.org,
+2026-12-16,chatgpt,careers,Harvey AI jobs,no,no,harvey.ai;tools.yukai.uk,
+2026-12-16,chatgpt,careers,is Ramp hiring,no,no,ramp.com;opening.live;stillposted.com,
+2026-12-16,chatgpt,careers,Databricks remote jobs,no,no,databricks.com;asaitech.in;fetchjobs.in,
+2026-12-16,chatgpt,careers,Notion careers,no,no,notion.com,
+2026-12-16,chatgpt,careers,Figma jobs,no,no,figma.com;linkedin.com;in.indeed.com;internshala.com;remjobs.works,
+2026-12-16,chatgpt,careers,Duolingo careers,no,no,linkedin.com;careers.duolingo.com,
+2026-12-16,chatgpt,careers,Plaid jobs,no,no,plaid.com,link card only
+2026-12-16,chatgpt,careers,Scale AI careers,no,no,scale.com;job-boards.greenhouse.io,link card only
+2026-12-16,chatgpt,careers,Razorpay open positions,no,no,razorpay.com;job-boards.greenhouse.io,link card only; swapped in for Rippling (no Otto company page)
+2026-12-16,chatgpt,companies_hiring,which companies are hiring Rust engineers right now,no,no,hirq.ai;getwork.dev;gullyhire.in;thegenioprep.com;jobs-radar.com,also links company sites cloudflare.com anthropic.com canonical.com supabase.com anduril.com
+2026-12-16,chatgpt,companies_hiring,startups hiring remote product designers,no,no,remjobs.works;odeist.com;wellfound.com;startup.jobs;litespace.io,
+2026-12-16,chatgpt,companies_hiring,companies that use Greenhouse for hiring,no,no,getcareerscore.com;hirebase.org;useagentdata.com;deriverge.com;greenhouse.com,
+2026-12-16,chatgpt,companies_hiring,companies hiring remote data analysts 2026,no,no,linkedin.com;weekday.works;naukri.com;wellfound.com;remjobs.works,"also links employer job pages (perkinelmer workday, leegality, genpact workday)"
+2026-12-16,chatgpt,companies_hiring,AI startups hiring right now,no,no,mantawork.com;remjobs.works,
+2026-12-16,chatgpt,resume_examples,nurse resume example,no,no,,answered without web sources
+2026-12-16,chatgpt,resume_examples,software engineer resume example 2026,no,no,novoresume.com;educative.io;dol.gov;simplify.jobs,
+2026-12-16,chatgpt,resume_examples,data analyst resume example,no,no,,answered without web sources
+2026-12-16,chatgpt,resume_examples,marketing manager resume example,no,no,,answered without web sources
+2026-12-16,chatgpt,resume_examples,product manager resume example,no,no,,answered without web sources

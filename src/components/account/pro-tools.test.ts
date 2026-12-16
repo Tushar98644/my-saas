@@ -9,6 +9,7 @@ import {
   roomForApplication,
   roomForCopyOf,
   roomForResume,
+  roomForTailoredCopy,
   unlockFeature,
   unlockProTool,
 } from "./pro-tools";
@@ -81,6 +82,22 @@ describe("roomForResume", () => {
     expect(await roomForResume()).toBe(true);
     expect(openUpgradePrompt).not.toHaveBeenCalled();
     expect(ownResumeIds(useStudioStore.getState())).toEqual([]);
+  });
+
+  it("gives Free's tailored copies a slot of their own, and counts them as resumes on Pro", async () => {
+    useStudioStore.getState().addResume(emptyResume(1_000));
+    useStudioStore.getState().addResume({ ...emptyResume(2_000), source: "tailored" });
+    expect(ownResumeIds(useStudioStore.getState())).toHaveLength(1);
+    onPlan("free");
+    expect(await roomForTailoredCopy()).toBe(true);
+    expect(await roomForResume()).toBe(false);
+
+    vi.mocked(openUpgradePrompt).mockClear();
+    for (let i = 0; i < resumeLimit("pro") - 2; i++)
+      useStudioStore.getState().addResume({ ...emptyResume(3_000 + i), source: "tailored" });
+    onPlan("pro");
+    expect(await roomForTailoredCopy()).toBe(false);
+    expect(openFullPrompt).toHaveBeenLastCalledWith("resumes", resumeLimit("pro"));
   });
 
   it("offers to replace the one resume, which moves it to Recently deleted and carries on", async () => {
@@ -213,11 +230,12 @@ describe("each paid plan's resume number", () => {
 });
 
 describe("roomForApplication", () => {
-  it("lets Free's first one in without reading the plan, then offers the trial", async () => {
+  it("lets Free track as many as Pro without reading the plan, then offers the trial", async () => {
     expect(await roomForApplication(0)).toBe(true);
+    expect(await roomForApplication(applicationLimit("free") - 1)).toBe(true);
     expect(currentPlan).not.toHaveBeenCalled();
     onPlan("free");
-    expect(await roomForApplication(1)).toBe(false);
+    expect(await roomForApplication(applicationLimit("free"))).toBe(false);
     expect(openUpgradePrompt).toHaveBeenCalledExactlyOnceWith("tracker");
   });
 

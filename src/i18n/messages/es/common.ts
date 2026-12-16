@@ -14,10 +14,10 @@ export default {
   referral: {
     rewardedTitle: "Tú y tu amigo recibieron extras",
     rewarded:
-      "Cada uno recibe {fix} correcciones de línea más, además de {tailor} versiones adaptadas en Pro o Max.",
+      "Cada uno recibe {fix} correcciones de línea y {tailor} versiones adaptadas más.",
     pendingTitle: "Te uniste con una invitación",
     pending:
-      "Revisa un currículum y los dos reciben {fix} correcciones de línea más, además de {tailor} versiones adaptadas en Pro o Max.",
+      "Revisa un currículum y los dos reciben {fix} correcciones de línea y {tailor} versiones adaptadas más.",
   },
   toast: { region: "Notificaciones", dismiss: "Cerrar" },
 } satisfies Translation<Messages["common"]>;

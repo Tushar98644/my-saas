@@ -1,5 +1,5 @@
-import { isPaidPlan, resumeLimit } from "@/config/plans";
-import { trackTailoredCopy } from "@/lib/analytics/retention";
+import { isPaidPlan, resumeLimit, tailoredHasOwnSlot } from "@/config/plans";
+import { trackResumeSaved, trackTailoredCopy } from "@/lib/analytics/retention";
 import { fail, ok } from "@/lib/api/respond";
 import { PutResumeSchema, type EmptyOk, type PutResumeResponse } from "@/lib/api/types";
 import { rejectNonJson } from "@/lib/auth/route-guards";
@@ -20,6 +20,7 @@ type Context = { params: Promise<{ id: string }> };
 const SIGN_IN = "Sign in to sync your resumes.";
 const EMPTY: Omit<EmptyOk, "ok"> = {};
 const SAVED: Omit<PutResumeResponse, "ok"> = { deleted: false };
+const FIRST: Omit<PutResumeResponse, "ok"> = { deleted: false, first: true };
 const DELETED: Omit<PutResumeResponse, "ok"> = { deleted: true };
 const STALE: Omit<PutResumeResult, "ok"> = { deleted: false, stale: true };
 
@@ -58,12 +59,13 @@ export const PUT = withApiLocale(async function PUT(
     }
 
     const planLimit = resumeLimit(user.plan);
-    const { status, bytes, created } = await saveBackup(
+    const { status, bytes, created, firstOwn } = await saveBackup(
       user.id,
       body.data,
       Date.now(),
       planLimit,
       baseOf(req),
+      { tailoredApart: tailoredHasOwnSlot(user.plan) },
     );
     if (status === "no_user") {
       log.info("resumes.write_after_account_deleted");
@@ -87,8 +89,12 @@ export const PUT = withApiLocale(async function PUT(
       return ok(DELETED);
     }
     if (created && body.data.tailor) trackTailoredCopy(user.id);
+    if (created && !body.data.tailor && body.data.source !== "sample") {
+      trackResumeSaved(user.id, { source: body.data.source, first: firstOwn });
+    }
     if (status === "stale") log.info("resumes.stale_write");
-    return ok(status === "stale" ? STALE : SAVED);
+    // The first one of its own sends the browser on to its matches (first-matches.ts).
+    return ok(status === "stale" ? STALE : firstOwn ? FIRST : SAVED);
   } catch (error) {
     log.error("resumes.save_failed", error);
     return fail("server_error", "Couldn't save your resume. Please try again.", 500);

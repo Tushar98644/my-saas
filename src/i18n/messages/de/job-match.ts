@@ -49,7 +49,7 @@ export default {
     tailoring: {
       question: "Was ist der Unterschied zum Anpassen?",
       answer:
-        "Diese Prüfung zeigt, was schon da ist. Das Anpassen bei Pro geht weiter: Otto liest die Anzeige auf ihre Bedeutung hin, stellt deine besten Zeilen für den Job nach vorn, schreibt eine Zusammenfassung dafür und hilft dir, Zeilen für das Fehlende zu ergänzen, aus Fakten, die du ihm gibst, in einer angepassten Kopie. Sieh dir an, <link>was Pro bietet</link>.",
+        "Diese Prüfung zeigt, was schon da ist. Das Anpassen geht weiter: Otto liest die Anzeige auf ihre Bedeutung hin, stellt deine besten Zeilen für den Job nach vorn, schreibt eine Zusammenfassung dafür und hilft dir, Zeilen für das Fehlende zu ergänzen, aus Fakten, die du ihm gibst, in einer angepassten Kopie. Sieh dir an, <link>was jeder Tarif bietet</link>.",
     },
   },
   closing: {

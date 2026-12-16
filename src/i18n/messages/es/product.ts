@@ -71,7 +71,7 @@ export default {
       },
       match: {
         title: "Compáralo con un empleo",
-        text: "Pega una oferta de empleo o su enlace para ver qué habilidades menciona, cuáles muestra tu currículum y cuáles faltan. La <link>verificación de compatibilidad</link> funciona sin iniciar sesión. Con {pro}, Otto adapta una copia de tu currículum a la oferta.",
+        text: "Pega una oferta de empleo o su enlace para ver qué habilidades menciona, cuáles muestra tu currículum y cuáles faltan. La <link>verificación de compatibilidad</link> funciona sin iniciar sesión. Inicia sesión y Otto adapta una copia de tu currículum a la oferta.",
       },
       download: {
         title: "Descarga un PDF limpio",
@@ -138,7 +138,7 @@ export default {
       free: {
         question: "¿Este creador de currículum es realmente gratis?",
         answer:
-          "Sí. Crear, revisar y descargar un currículum en PDF es gratis, en {freeFormats}, sin límite de descargas y sin tarjeta. {free} también incluye {fixes} correcciones de línea de Otto al mes. {pro} cuesta {price} al mes con adaptación, cartas de presentación, todos los formatos y descargas en Word.",
+          "Sí. Crear, revisar y descargar un currículum en PDF es gratis, en {freeFormats}, sin límite de descargas y sin tarjeta. {free} también incluye {fixes} correcciones de línea y {tailors} versiones adaptadas de Otto al mes. {pro} cuesta {price} al mes con más adaptaciones, cartas de presentación, todos los formatos y descargas en Word.",
       },
       ai: {
         question: "¿Es un creador de currículum con IA?",
@@ -195,7 +195,7 @@ export default {
     titleEm: "que se mantiene al día con tu correo.",
     action: "Organizar mis postulaciones",
     planNote:
-      "{free} sigue {freeApplications}, {pro} hasta {proApplications} con avisos por correo, y {max} hasta {maxApplications}.",
+      "{free} sigue hasta {freeApplications}, {pro} suma avisos desde tus correos de empleo, y {max} sigue hasta {maxApplications}.",
     applications: { one: "{count} postulación", other: "{count} postulaciones" },
     check: {
       title: "Envía un currículum que se lea bien",
@@ -252,7 +252,7 @@ export default {
       free: {
         question: "¿El seguimiento de postulaciones es gratis?",
         answer:
-          "{free} sigue {freeApplications} con un recordatorio de seguimiento, para que lo pruebes. {pro} sigue hasta {proApplications} y suma avisos desde tus correos de empleo, y {max} sigue hasta {maxApplications}. {pro} cuesta {price} al mes.",
+          "Sí. {free} sigue hasta {freeApplications} con recordatorios de seguimiento. {pro} suma avisos desde tus correos de empleo, y {max} sigue hasta {maxApplications}. {pro} cuesta {price} al mes.",
       },
       email: {
         question: "¿Cómo se actualiza desde mi correo?",

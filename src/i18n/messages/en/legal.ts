@@ -47,7 +47,7 @@ export default {
         reminders:
           "<b>Reminders.</b> When you mark a job applied, we store a follow-up date (7 days later unless you pick another number). When it comes, we add a note to the bell on your dashboard; Otto doesn't email reminders. We store the note, whether you've read it, the date, and your reminder settings. Read notes are deleted after 90 days, unread ones after a year.",
         matches:
-          "<b>New matches.</b> Once a week Otto looks for new jobs that match your resume and adds a note to the bell saying how many there are. We store when the last note went out and when we last looked; it uses your resume and work profile the way the Jobs tab does, and leaves out jobs you saved or applied to. Otto no longer sends the weekly jobs email, tips or views emails. We keep the email choices you made before and the record of which tips we sent you and when (never the email's text), but they no longer do anything. Emails sent before still have a working one-click unsubscribe link.",
+          "<b>New matches.</b> Once a week Otto looks for new jobs that match your resume and adds a note to the bell saying how many there are. We store when the last note went out and when we last looked; it uses your resume and work profile the way the Jobs tab does, and leaves out jobs you saved or applied to. Otto emails you about matches only if you turn it on with one tap in the app; it's off for everyone until then. Once on, you get new matches by email on Mondays and the odd tip, like in the first week of January: at most one of these every three days. We store when you turned them on and where (the dashboard card or your account), when the last one went out, and which ones we sent (the week or the campaign), never the email's text. Turn them off in your account settings or with the one-click unsubscribe link in every one. Otto no longer sends the old tips or views emails. We keep the email choices you made before and the record of which tips we sent you and when (never the email's text), but they no longer do anything. Emails sent before still have a working one-click unsubscribe link.",
         careerLog:
           "<b>Your career log.</b> If you kept one before we removed it, we still store the text you wrote for each month (what you shipped, any numbers, what you learned or led, or that nothing was new) and your old check-in settings: the day, your time zone, and whether it was on or paused. Otto no longer adds check-in notes or sends check-in emails. It's in your data download, and it's deleted with your account.",
         portfolio:
@@ -150,6 +150,8 @@ export default {
           "<b>A launch-code cookie</b> holds a discount code for {promoDays} days after you open a link with one, so the code can go on your checkout. It holds only the code.",
         language:
           "<b>A language cookie</b> remembers which language you chose for the app. It holds only that choice and lasts a year.",
+        signupSource:
+          "<b>A sign-up source cookie</b> notes which page you first opened and the site or campaign that sent you (the site name only, never the full address). It lasts 30 days, is saved with your account once if you sign up, and isn't set when your browser sends Do Not Track or Global Privacy Control.",
         localStorage:
           "<b>Local storage</b> (not a cookie) keeps your resumes, your progress and which tours you've seen on your device until you delete them or clear your browser data.",
         checkout:
@@ -304,8 +306,8 @@ export default {
       title: "Plans and their limits",
       includes: {
         title: "What each plan includes",
-        free: "<b>Free:</b> the basic reader for uploads, the recruiter view, editing by hand, {fixes} line fixes a month with Otto (summary help counts as one), {resumes}, the Classic and Compact formats, PDF downloads, the {matches} closest job matches, your match on job posts with Otto for Chrome, and {applications} with its reminder.",
-        paid: "<b>Pro and Max</b> add every job match with filters and saved jobs, Fill with Otto and Draft with Otto on application forms, more line fixes and the rest of Otto's AI help (tailoring, letters, answers, Build with Otto, GitHub drafts and AI reading of uploads), the other formats, Word downloads, share links and the work-rights check. {pro} and the trial keep up to {proResumes} resumes and track up to {proApplications} applications; {max} keeps up to {maxResumes} and tracks up to {maxApplications}. Tailored versions count as resumes.",
+        free: "<b>Free:</b> the basic reader for uploads, the recruiter view, editing by hand, {fixes} line fixes (summary help counts as one) and {tailors} tailored versions a month with Otto, {resumes} plus your tailored versions, the Classic and Compact formats, PDF downloads, the {matches} closest job matches, your match on job posts with Otto for Chrome, and up to {applications} with follow-up reminders.",
+        paid: "<b>Pro and Max</b> add every job match with filters and saved jobs, Fill with Otto and Draft with Otto on application forms, more line fixes and tailored versions, the rest of Otto's AI help (letters, answers, Build with Otto, GitHub drafts and AI reading of uploads), the other formats, Word downloads, share links and the work-rights check. {pro} and the trial keep up to {proResumes} resumes and track up to {proApplications} applications; {max} keeps up to {maxResumes} and tracks up to {maxApplications}. Tailored versions count as resumes.",
         ends: "<b>If a paid plan ends,</b> nothing you made is deleted. You can still open, edit and download it, and links you shared stay up, but you can't add more until you upgrade again. Moving to a smaller plan works the same way: resumes and applications past its limits stay, and you can add more once you're under them.",
       },
       resumes: { one: "{count} resume", other: "{count} resumes" },
@@ -317,7 +319,7 @@ export default {
         title: "When limits reset",
         intro: "Each plan has a limit for each thing Otto does with AI, shown in the table below.",
         items: {
-          free: "<b>Free:</b> line fixes reset at the start of each calendar month (UTC).",
+          free: "<b>Free:</b> line fixes and tailored versions reset at the start of each calendar month (UTC).",
           monthly:
             "<b>Monthly plans:</b> the limits run from one renewal to the next and reset when your plan renews.",
           yearly:
@@ -325,7 +327,7 @@ export default {
           trial: "<b>The Pro trial:</b> its own smaller limits for the whole trial.",
           unused: "Unused limits don't carry over.",
           invites:
-            "<b>Invite extras</b> add to the current month or trial. On Free, the extra line fixes count that calendar month; the extra tailored versions count once you start a trial or upgrade that month, and extras you haven't used move with you when you do.",
+            "<b>Invite extras</b> add to the current month or trial. On Free, they count that calendar month, and extras you haven't used move with you when you start a trial or upgrade that month.",
         },
         next: "Your account page shows the date your limits next reset.",
       },

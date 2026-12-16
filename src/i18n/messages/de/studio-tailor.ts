@@ -37,10 +37,10 @@ export default {
   free: {
     otto: "Hier ist jede Kenntnis, die diese Anzeige nennt, und wo dein Lebenslauf sie zeigt.",
     usage:
-      "Free zeigt, welche Kenntnisse die Anzeige nennt und wo du sie zeigst. Anpassen gibt es mit Pro.",
-    title: "Anpassen mit Pro geht weiter",
+      "Ohne Konto siehst du, welche Kenntnisse die Anzeige nennt und wo du sie zeigst. Ein kostenloses Konto hat {count} angepasste Versionen pro Monat.",
+    title: "Anpassen geht weiter",
     note: "Otto liest die Anzeige nach ihrer Bedeutung, nicht nur nach Wörtern. Er stellt deine besten Zeilen für diesen Job nach vorn, schreibt ein Profil dafür und hilft dir, Zeilen für Fehlendes hinzuzufügen, aus Fakten, die du ihm gibst. Alles landet in einem angepassten Lebenslauf, dein Original bleibt also gleich.",
-    already: "Schon bei Pro?",
+    already: "Schon ein Konto?",
     signIn: "Anmelden",
   },
   left: "Noch {left} von {limit} angepassten Fassungen {period}.",

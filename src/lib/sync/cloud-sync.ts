@@ -48,6 +48,8 @@ export type CloudSyncOptions = {
   onSessionExpired?: () => void;
   onDeletedElsewhere?: (detail: DeletedElsewhere) => void;
   onConflict?: (ids: string[]) => void;
+  // The account's first resume of its own was just saved (PutResumeResponse.first).
+  onFirstResume?: (resume: Resume) => void;
   // Something backupOf() reads may have changed.
   onBackupChange?: () => void;
   warn?: (message: string, error?: unknown) => void;
@@ -428,6 +430,7 @@ export function startCloudSync(options: CloudSyncOptions): CloudSync {
     else {
       remote.set(resume.id, resume.updatedAt);
       ledger.markSynced([[resume.id, resume.updatedAt]]);
+      if (saved.first) options.onFirstResume?.(resume);
     }
   }
 

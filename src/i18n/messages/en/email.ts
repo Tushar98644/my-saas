@@ -50,7 +50,7 @@ export default {
     title: "Let job emails move your cards",
     body: "A thank-you email adds the card. A rejection closes it. An interview invite moves it to Interviewing. Anything {name} isn't sure about waits for you. You can undo every change.",
     getAddress: "Get my address",
-    freeNote: "Free tracks one application, so tracking from email comes with Pro.",
+    freeNote: "Updates from your job emails come with Pro.",
     yourAddress: "Your Otto address",
     yourHandle: "Your handle is <b>{handle}</b>. You can change it in the ⋯ menu.",
     stepAdd: "Add your Otto address to Gmail",

@@ -33,6 +33,8 @@ import type {
   GitHubLookupResponse,
 } from "@/lib/github/types";
 import type {
+  EmailUpdatesBody,
+  EmailUpdatesResponse,
   FollowUpActionResponse,
   MarkNotificationsReadBody,
   MarkNotificationsReadResponse,
@@ -396,6 +398,10 @@ export const api = {
     ),
   saveReminderSettings: (body: ReminderSettingsBody) =>
     request<ReminderSettingsResponse>("/api/notifications/settings", postJson(body, "PUT")),
+  emailUpdates: () =>
+    request<EmailUpdatesResponse>("/api/notifications/updates", { cache: "no-store" }),
+  saveEmailUpdates: (body: EmailUpdatesBody) =>
+    request<EmailUpdatesResponse>("/api/notifications/updates", postJson(body, "PUT")),
   interviewOutcome: (id: string, body: InterviewOutcomeBody) =>
     request<InterviewOutcomeResponse>(
       `/api/applications/${encodeURIComponent(id)}/outcome`,

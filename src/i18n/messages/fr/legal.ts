@@ -50,7 +50,7 @@ export default {
         reminders:
           "<b>Les rappels.</b> Quand tu indiques avoir postulé à une offre, nous stockons une date de relance (7 jours plus tard, sauf si tu choisis un autre nombre). À cette date, nous ajoutons une notification à la cloche de ton tableau de bord ; Otto n'envoie pas de rappels par e-mail. Nous stockons la notification, si tu l'as lue, la date et tes réglages de rappel. Les notifications lues sont supprimées au bout de 90 jours, les non lues au bout d'un an.",
         matches:
-          "<b>Les nouvelles offres compatibles.</b> Une fois par semaine, Otto cherche de nouvelles offres qui correspondent à ton CV et ajoute à la cloche une notification indiquant combien il y en a. Nous stockons la date de la dernière notification et celle de notre dernière recherche ; cette recherche utilise ton CV et ton profil professionnel comme le fait l'onglet Emplois, et exclut les offres que tu as enregistrées ou auxquelles tu as postulé. Otto n'envoie plus l'e-mail hebdomadaire d'offres, ni les e-mails de conseils ou de vues. Nous gardons les choix d'e-mails que tu as faits auparavant et la trace des conseils que nous t'avons envoyés et de leur date (jamais le texte de l'e-mail), mais ils n'ont plus aucun effet. Les e-mails envoyés auparavant contiennent toujours un lien de désinscription en un clic qui fonctionne.",
+          "<b>Les nouvelles offres compatibles.</b> Une fois par semaine, Otto cherche de nouvelles offres qui correspondent à ton CV et ajoute à la cloche une notification indiquant combien il y en a. Nous stockons la date de la dernière notification et celle de notre dernière recherche ; cette recherche utilise ton CV et ton profil professionnel comme le fait l'onglet Emplois, et exclut les offres que tu as enregistrées ou auxquelles tu as postulé. Otto ne t'envoie d'e-mails sur tes offres compatibles que si tu les actives d'un geste dans l'app ; jusque-là, ils sont désactivés pour tout le monde. Une fois activés, tu reçois tes nouvelles offres compatibles par e-mail le lundi, et un conseil de temps en temps, comme la première semaine de janvier : au plus un de ces e-mails tous les trois jours. Nous stockons quand tu les as activés et où (la carte du tableau de bord ou ton compte), quand le dernier est parti et lesquels nous t'avons envoyés (la semaine ou la campagne), jamais le texte de l'e-mail. Désactive-les dans les réglages de ton compte ou avec le lien de désinscription en un clic présent dans chacun. Otto n'envoie plus les anciens e-mails de conseils ou de vues. Nous gardons les choix d'e-mails que tu as faits auparavant et la trace des conseils que nous t'avons envoyés et de leur date (jamais le texte de l'e-mail), mais ils n'ont plus aucun effet. Les e-mails envoyés auparavant contiennent toujours un lien de désinscription en un clic qui fonctionne.",
         careerLog:
           "<b>Ton journal de carrière.</b> Si tu en tenais un avant que nous le retirions, nous stockons toujours le texte que tu as écrit pour chaque mois (ce que tu as livré, les chiffres éventuels, ce que tu as appris ou dirigé, ou le fait que rien n'était nouveau) et tes anciens réglages de point mensuel : le jour, ton fuseau horaire, et s'il était activé ou en pause. Otto n'ajoute plus de notifications de point mensuel et n'envoie plus d'e-mails du journal. Le journal figure dans ton export de données et il est supprimé avec ton compte.",
         portfolio:
@@ -153,6 +153,8 @@ export default {
           "<b>Un cookie de code promo</b> conserve un code de réduction pendant {promoDays} jours après l'ouverture d'un lien qui en contient un, pour qu'il s'applique à ton paiement. Il ne contient que le code.",
         language:
           "<b>Un cookie de langue</b> mémorise la langue que tu as choisie pour l'application. Il ne contient que ce choix et dure un an.",
+        signupSource:
+          "<b>Un cookie d'origine d'inscription</b> note la première page que tu as ouverte et le site ou la campagne qui t'a amené (seulement le nom du site, jamais l'adresse complète). Il dure 30 jours, est enregistré une fois avec ton compte si tu t'inscris et n'est pas créé si ton navigateur envoie Do Not Track ou Global Privacy Control.",
         localStorage:
           "<b>Le stockage local</b> (qui n'est pas un cookie) garde sur ton appareil tes CV, ta progression et les visites guidées que tu as vues, jusqu'à ce que tu les supprimes ou effaces les données de ton navigateur.",
         checkout:
@@ -312,8 +314,8 @@ export default {
       title: "Les forfaits et leurs limites",
       includes: {
         title: "Ce que comprend chaque forfait",
-        free: "<b>Free :</b> le lecteur de base pour les imports, la vue recruteur, la modification à la main, {fixes} corrections de ligne par mois avec Otto (l'aide sur le résumé de profil compte pour une), {resumes}, les formats Classic et Compact, les téléchargements PDF, les {matches} offres les plus compatibles, ta compatibilité sur les offres avec Otto pour Chrome et {applications} avec son rappel.",
-        paid: "<b>Pro et Max</b> ajoutent toutes les offres compatibles avec filtres et offres enregistrées, Remplir avec Otto et Rédiger avec Otto sur les formulaires de candidature, plus de corrections de ligne et le reste de l'aide IA d'Otto (adaptation, lettres, réponses, Créer avec Otto, brouillons GitHub et lecture des imports par IA), les autres formats, les téléchargements Word, les liens de partage et la vérification de l'autorisation de travail. {pro} et l'essai permettent de garder jusqu'à {proResumes} CV et de suivre jusqu'à {proApplications} candidatures ; {max} permet d'en garder jusqu'à {maxResumes} et d'en suivre jusqu'à {maxApplications}. Les versions adaptées comptent comme des CV.",
+        free: "<b>Free :</b> le lecteur de base pour les imports, la vue recruteur, la modification à la main, {fixes} corrections de ligne (l'aide sur le résumé de profil compte pour une) et {tailors} versions adaptées par mois avec Otto, {resumes} plus tes versions adaptées, les formats Classic et Compact, les téléchargements PDF, les {matches} offres les plus compatibles, ta compatibilité sur les offres avec Otto pour Chrome et jusqu'à {applications} avec des rappels de relance.",
+        paid: "<b>Pro et Max</b> ajoutent toutes les offres compatibles avec filtres et offres enregistrées, Remplir avec Otto et Rédiger avec Otto sur les formulaires de candidature, plus de corrections de ligne et de versions adaptées, le reste de l'aide IA d'Otto (lettres, réponses, Créer avec Otto, brouillons GitHub et lecture des imports par IA), les autres formats, les téléchargements Word, les liens de partage et la vérification de l'autorisation de travail. {pro} et l'essai permettent de garder jusqu'à {proResumes} CV et de suivre jusqu'à {proApplications} candidatures ; {max} permet d'en garder jusqu'à {maxResumes} et d'en suivre jusqu'à {maxApplications}. Les versions adaptées comptent comme des CV.",
         ends: "<b>Si un forfait payant prend fin,</b> rien de ce que tu as créé n'est supprimé. Tu peux toujours l'ouvrir, le modifier et le télécharger, et les liens que tu as partagés restent en ligne, mais tu ne peux rien ajouter de plus tant que tu ne reprends pas un forfait supérieur. Passer à un forfait inférieur fonctionne de la même façon : les CV et candidatures au-delà de ses limites restent, et tu peux en ajouter d'autres dès que tu repasses sous ces limites.",
       },
       resumes: { one: "{count} CV", other: "{count} CV" },
@@ -326,7 +328,7 @@ export default {
         intro:
           "Chaque forfait a une limite pour chaque action qu'Otto effectue avec l'IA, indiquée dans le tableau ci-dessous.",
         items: {
-          free: "<b>Free :</b> les corrections de ligne se réinitialisent au début de chaque mois civil (UTC).",
+          free: "<b>Free :</b> les corrections de ligne et les versions adaptées se réinitialisent au début de chaque mois civil (UTC).",
           monthly:
             "<b>Forfaits mensuels :</b> les limites courent d'un renouvellement au suivant et se réinitialisent au renouvellement de ton forfait.",
           yearly:
@@ -335,7 +337,7 @@ export default {
             "<b>L'essai Pro :</b> ses propres limites, plus basses, pour toute la durée de l'essai.",
           unused: "Les limites non utilisées ne sont pas reportées.",
           invites:
-            "<b>Les bonus d'invitation</b> s'ajoutent au mois en cours ou à l'essai. Avec Free, les corrections de ligne supplémentaires comptent pour ce mois civil ; les versions adaptées supplémentaires comptent dès que tu démarres un essai ou passes à un forfait payant ce mois-là, et les bonus non utilisés te suivent quand tu le fais.",
+            "<b>Les bonus d'invitation</b> s'ajoutent au mois en cours ou à l'essai. Avec Free, ils comptent pour ce mois civil, et les bonus non utilisés te suivent quand tu démarres un essai ou passes à un forfait payant ce mois-là.",
         },
         next: "La page de ton compte indique la date de la prochaine réinitialisation de tes limites.",
       },

@@ -149,6 +149,7 @@ export function nextStep(words: PlanWords, format: Format, view: PlanView): stri
       const free = applicationLimit("free");
       const base = fmt(words.free, {
         fixes: PLANS.free.limits.fix,
+        tailors: PLANS.free.limits.tailor,
         tracked: format.plural(words.tracked, free),
       });
       return view.trialOffered

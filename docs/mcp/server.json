@@ -4,7 +4,19 @@
   "title": "Otto Jobs",
   "description": "Search open jobs and see which companies are hiring for a role or skill, with links to postings.",
   "version": "1.1.0",
-  "websiteUrl": "https://www.ottosensei.com",
+  "websiteUrl": "https://www.ottosensei.com/free-tools#mcp",
+  "repository": {
+    "url": "https://github.com/Tushar98644/otto-sensei",
+    "source": "github",
+    "id": "1450010533"
+  },
+  "icons": [
+    {
+      "src": "https://www.ottosensei.com/brand/otto-sensei-icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",

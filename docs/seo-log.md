@@ -56,3 +56,27 @@ By page type, 7 days to 2026-12-13: English pay pages 3,853 impressions at 27.7;
 5. Spanish pay pages: "20.000 €" and a 14-payments row.
 6. Links from other sites (only 7 so far): a data story from the startup hiring report, then launch sites and communities.
 7. Pay pages in new languages first: Spanish for Mexico, Japanese, Italian, Polish, Swiss German.
+
+## 2026-12-16: Bing Webmaster Tools
+- Site ottosensei.com was already verified. Bing knew 2 sitemaps (sitemap.xml 2.1K URLs; the old /p/sitemap.xml, a redirect, warns with 0).
+- Submitted sitemaps/companies.xml (24.4K URLs) and sitemaps/startup-jobs.xml (271); both read the same day. Bing now knows 26.8K URLs.
+- Baseline: Bing search 0 clicks, 12 impressions (last ~3 weeks); AI Performance (Copilot and partners) 0 citations, Nov 26 to Dec 14.
+- Bing's top recommendation: avoid IndexNow batch mode; send only changed URLs.
+
+## 2026-12-16: AI panel, round 1
+- Raw rows: docs/ai-panel/2026-12.csv (40 prompts, one row each). Run logged out in Chrome, web search turned on per message.
+- Score (answers citing ottosensei.com / answers run):
+
+| Engine | Score | Note |
+|---|---|---|
+| ChatGPT (logged out, web search on) | 0/40 | 33 of 40 answers had web sources; 7 answered from the model alone (3 pay, 4 resume) |
+| Perplexity | skipped | sign-in wall on the first query |
+| Microsoft Copilot | skipped | copilot.microsoft.com redirects to a sign-in page |
+| Google AI Mode | skipped | Claude in Chrome is not allowed on google.com |
+| Claude | skipped | claude.ai is signed in (owner's account), not run: 40 chats would land in the owner's history; decide for round 2 |
+| **Total** | **0/40** | |
+
+- Prompt groups we appear in: none (pay US 0/10, take-home by country 0/10, careers 0/10, companies hiring 0/5, resume examples 0/5). Otto Sensei is never named without a link either.
+- Domains cited most often (answers citing them): linkedin.com 4, remjobs.works 4, irs.gov 2, incometax.gov.in 2, gov.br 2, imss.gob.mx 2, job-boards.greenhouse.io 2, wellfound.com 2; everything else once (e.g. clockfigure.com, uspaycheckcalculator.com, mytakehomecalc.com, simulateurbrutnet.fr, calcumx.com, novoresume.com, hirebase.org, getcareerscore.com).
+- What wins: pay and take-home answers cite small single-purpose calculator sites (clockfigure, workweekmath, opencalculator.app, evenfigures, bulletinfacile.fr, cuentaneta.com, calcular.com.mx) next to tax authorities; careers answers cite the company's own careers page (plus LinkedIn and small aggregators); "companies hiring" answers cite small job-list sites (remjobs.works, hirebase.org, getwork.dev, jobs-radar.com), i.e. sites like ours can win there.
+- Caveats: logged-out ChatGPT answers vary run to run (3 prompts gave no sources on the first try and cited on a rerun; the rerun is recorded). Results lean to India (naukri, internshala, Bengaluru roles), so the panel reflects an Indian IP. Rippling has no company page, so Razorpay replaced it.

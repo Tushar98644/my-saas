@@ -102,11 +102,14 @@ export default {
       note: "Sin tarjeta",
       outcomes: {
         upload: "Sube un currículum y mira lo que lee el software de selección",
-        fix: "Corrige cada línea a mano o con Otto",
         download: "Descarga un PDF limpio en {formats}",
         matches: "Tus {count} empleos más compatibles, buscados cada día",
         extension: "Tu compatibilidad en cualquier oferta de empleo, con Otto para Chrome",
-        track: "Sigue {applications}, con un recordatorio de seguimiento",
+        tailor: {
+          one: "Otto corrige líneas y adapta tu currículum a {count} empleo al mes",
+          other: "Otto corrige líneas y adapta tu currículum a {count} empleos al mes",
+        },
+        track: "Sigue todas tus postulaciones, con recordatorios de seguimiento",
       },
     },
     pro: {
@@ -122,7 +125,7 @@ export default {
         formats: "Los {formats} formatos, hasta {resumes} currículums y descargas en Word",
         jobs: "Todos los empleos compatibles entre {open} vacantes, con filtros y empleos guardados",
         jobsNoCount: "Vacantes que encajan con tu currículum, con filtros y empleos guardados",
-        track: "Sigue hasta {applications} postulaciones, con recordatorios de seguimiento",
+        track: "Tu seguimiento se actualiza solo con tus correos de empleo",
         share: "Enlaces para compartir tu currículum",
       },
     },
@@ -154,7 +157,7 @@ export default {
     },
     limit: "{count} {label} {period}",
     quota: {
-      free: "{resumes} · {fix} {fixLabel} {period} con Otto",
+      free: "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} con Otto",
       paid: "{items} {period}",
       item: "{count} {label}",
       letters: "cartas y mensajes",
@@ -163,7 +166,7 @@ export default {
   table: {
     title: "Cada límite, plan por plan",
     intro:
-      "Los límites de Pro y Max se reinician cada mes, el mismo día del mes en que empezó tu plan. Las correcciones de línea de Free se reinician el día 1.",
+      "Los límites de Pro y Max se reinician cada mes, el mismo día del mes en que empezó tu plan. Las correcciones de línea y las versiones adaptadas de Free se reinician el día 1.",
     whatYouGet: "Lo que obtienes",
     included: "Incluido",
     notIncluded: "No incluido",
@@ -189,7 +192,7 @@ export default {
     rows: {
       recruiterView: "Vista del reclutador y edición a mano",
       resumes: "Currículums",
-      resumesDetail: "Las versiones adaptadas cuentan como currículums",
+      resumesDetail: "Las versiones adaptadas cuentan como currículums en Pro y Max",
       formats: "Formatos",
       allFormats: "Los {count}",
       pdf: "Descargas en PDF",
@@ -216,7 +219,7 @@ export default {
     free: {
       question: "¿Qué sigue siendo gratis?",
       answer:
-        "Tus {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome, subir archivos con el lector básico, la vista del reclutador, editar y corregir a mano, {fix} correcciones de línea al mes con Otto, {resumes}, los formatos Classic y Compact, las descargas en PDF y {applications} con su recordatorio. Sin tarjeta y sin límite de tiempo. La lista completa de empleos compatibles con filtros, Rellenar con Otto y Redactar con Otto, más correcciones de línea y el resto de la ayuda con IA de Otto, los demás formatos, hasta {proResumes} currículums, las descargas en Word, el seguimiento de hasta {proApplications} postulaciones, los enlaces para compartir y la verificación del permiso de trabajo vienen con Pro. Si termina un plan de pago, todo lo que creaste se queda: puedes seguir abriéndolo, editándolo y descargándolo.",
+        "Tus {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome, subir archivos con el lector básico, la vista del reclutador, editar y corregir a mano, {fix} correcciones de línea y {tailor} versiones adaptadas al mes con Otto, {resumes}, los formatos Classic y Compact, las descargas en PDF y hasta {applications} con recordatorios de seguimiento. Sin tarjeta y sin límite de tiempo. La lista completa de empleos compatibles con filtros, Rellenar con Otto y Redactar con Otto, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto, los demás formatos, hasta {proResumes} currículums, las descargas en Word, los avisos desde tus correos de empleo, los enlaces para compartir y la verificación del permiso de trabajo vienen con Pro. Si termina un plan de pago, todo lo que creaste se queda: puedes seguir abriéndolo, editándolo y descargándolo.",
     },
     payments: {
       question: "¿Quién gestiona los pagos?",
@@ -240,14 +243,14 @@ export default {
     },
     limits: {
       question: "¿Cuáles son los límites?",
-      free: "Free tiene {fix} {fixLabel} al mes (la ayuda con el resumen profesional cuenta como una), que se reinician al inicio de cada mes, y ninguna otra ayuda con IA.",
+      free: "Free tiene {fix} {fixLabel} (la ayuda con el resumen profesional cuenta como una) y {tailor} {tailorLabel} al mes, que se reinician al inicio de cada mes, y ninguna otra ayuda con IA.",
       monthly:
         "Los límites de Pro y Max se reinician cada mes, cuando se renueva tu plan (en un plan anual, el día del mes en que empezó): {list}.",
       monthlyItem: "{label}: {pro} en Pro, {max} en Max",
       trial:
         "La prueba de Pro de {days} días tiene su propia asignación para toda la prueba: {list}.",
       trialItem: "{count} {label}",
-      kept: "Currículums, contando las versiones adaptadas: {freeResumes} en Free, {proResumes} en Pro y en la prueba, {maxResumes} en Max. Postulaciones en seguimiento: {freeApplications} en Free, {proApplications} en Pro y en la prueba, {maxApplications} en Max.",
+      kept: "Currículums: {freeResumes} en Free, más tus versiones adaptadas; {proResumes} en Pro y en la prueba y {maxResumes} en Max, contando las versiones adaptadas. Postulaciones en seguimiento: {freeApplications} en Free, {proApplications} en Pro y en la prueba, {maxApplications} en Max.",
       uploads:
         "Subir archivos siempre funciona: en Free, o pasadas las lecturas con IA, los lee el lector básico.",
     },

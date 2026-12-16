@@ -63,7 +63,7 @@ export default {
       one: "una postulación con seguimiento",
       other: "{count} postulaciones con seguimiento",
     },
-    free: "Free incluye {fixes} correcciones de línea al mes, además de la vista del reclutador, la edición, las descargas en PDF, algunas coincidencias de empleo y {tracked}.",
+    free: "Free incluye {fixes} correcciones de línea y {tailors} versiones adaptadas al mes, además de la vista del reclutador, la edición, las descargas en PDF, algunas coincidencias de empleo y hasta {tracked}.",
     tryPro: "{base} Prueba {pro}: {trial}",
     trialSentence: {
       month:
@@ -130,6 +130,8 @@ export default {
       draft: "Borradores con Otto",
       github: "Borradores de proyectos de GitHub",
     },
+    askMeter: "Preguntas a Otto",
+    askTotal: "En total, no se renuevan",
     trialEnds: "Esta prueba · termina el {day}",
     trial: "Esta prueba",
     monthResets: "Este mes · se reinicia el {day}",
@@ -139,7 +141,7 @@ export default {
     allUsedOn: "Todo usado. Tendrás más el {day}.",
     used: "{used} de {limit} usados",
     of: "de {limit}",
-    proOnly: "Las adaptaciones, las cartas y las lecturas de currículum con IA vienen con {pro}.",
+    proOnly: "Las cartas, las lecturas de currículum con IA y más adaptaciones vienen con {pro}.",
     hideRest: "Ocultar los demás límites",
     showRest: "Mostrar todos los límites",
     basicReader:
@@ -285,6 +287,13 @@ export default {
     change: "Toca una parte para cambiarla. Se guarda solo.",
     pick: "Toca una parte para elegir un puesto y un nivel. Se guarda solo.",
   },
+  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  emailUpdates: {
+    label: "Envíame coincidencias nuevas cada semana",
+    hint: "Coincidencias nuevas los lunes y algún consejo ocasional, como el de enero. Puedes darte de baja aquí o desde cualquier correo.",
+    on: "Los correos de coincidencias están activados.",
+    off: "Los correos de coincidencias están desactivados.",
+  },
   reminders: {
     saved: "Ahora los recordatorios llegan {days} días después de postular.",
     title: "Recordatorios de seguimiento",
@@ -329,7 +338,7 @@ export default {
       "Durante tu prueba tienes {fix} correcciones de línea y {tailor} versiones adaptadas más gracias a tus invitaciones.",
     extrasMonth:
       "Este mes tienes {fix} correcciones de línea y {tailor} versiones adaptadas más gracias a tus invitaciones.",
-    free: "En Free, cada amigo suma {fix} correcciones de línea a las {limit} de ese mes. Las adaptaciones vienen con Pro, así que las {tailor} versiones adaptadas esperan: empieza una prueba o mejora tu plan ese mes y cada extra que no hayas usado se va contigo.",
+    free: "En Free, cada amigo suma {fix} correcciones de línea y {tailor} versiones adaptadas a los límites de ese mes. Empieza una prueba o mejora tu plan ese mes y cada extra que no hayas usado se va contigo.",
     trial:
       "Los extras se suman a los límites de tu prueba, y los que no uses pasan a tu primer mes pagado.",
     paid: "Los extras se suman a los límites de tu plan {plan}.",

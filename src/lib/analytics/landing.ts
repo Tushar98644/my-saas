@@ -58,6 +58,7 @@ export const EMAIL_CAMPAIGNS = [
   "trial_ending",
   "views",
   "career_checkin",
+  "january",
 ] as const;
 export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];
 

@@ -37,7 +37,7 @@ export const PLANS = {
     id: "free",
     name: "Free",
     priceUsd: 0,
-    limits: { tailor: 0, letter: 0, fix: 3, import: 0, draft: 0, github: 0 },
+    limits: { tailor: 2, letter: 0, fix: 3, import: 0, draft: 0, github: 0 },
   },
   pro: {
     id: "pro",
@@ -69,6 +69,14 @@ export const PRO_TRIAL = {
 
 // Abuse guard: heavy real use is ~3.1M a month on Pro and ~7.3M on Max.
 export const AI_TOKEN_BUDGETS = { pro: 5_000_000, max: 10_000_000, trial: 500_000 } as const;
+
+// Ask Otto, the dashboard assistant: Free's questions are in total and never reset; paid plans' renew each period.
+export const ASK_LIMITS = { free: 5, pro: 300, max: 600, trial: 30 } as const;
+
+export function askLimit(plan: PlanId, period: AllowancePeriod): number {
+  if (!isPaidPlan(plan)) return ASK_LIMITS.free;
+  return period === "month" ? ASK_LIMITS[plan] : ASK_LIMITS[period];
+}
 
 export const PLAN_ORDER: readonly PlanId[] = ["free", "pro", "max"];
 export const PAID_PLANS: readonly PaidPlanId[] = ["pro", "max"];
@@ -126,7 +134,8 @@ export type ProTool = "resumes" | "formats" | "word" | "tracker" | "jobs" | "sha
 
 // Tailored copies count as resumes; the trial is a Pro plan, so it has Pro's numbers.
 export const RESUME_LIMITS: Record<PlanId, number> = { free: 1, pro: 25, max: 50 };
-export const TRACKER_LIMITS: Record<PlanId, number> = { free: 1, pro: 1_000, max: 2_000 };
+// Free tracks as much as Pro: tracking is how a new account sees Otto work.
+export const TRACKER_LIMITS: Record<PlanId, number> = { free: 1_000, pro: 1_000, max: 2_000 };
 // The largest plan's numbers bound every read and response, so an account past its plan's number still fits.
 export const MAX_RESUMES_PER_USER = Math.max(...Object.values(RESUME_LIMITS));
 export const MAX_APPLICATIONS_PER_USER = Math.max(...Object.values(TRACKER_LIMITS));
@@ -140,6 +149,19 @@ export function hasProTools(plan: PlanId): boolean {
 // Past its number an account keeps everything and can change it; only adding one more is refused.
 export function resumeLimit(plan: PlanId): number {
   return RESUME_LIMITS[plan];
+}
+
+// On Free a tailored copy doesn't take the one resume: the tailor allowance already meters how many are made.
+export function tailoredHasOwnSlot(plan: PlanId): boolean {
+  return !isPaidPlan(plan);
+}
+
+export type ResumeSlot = "own" | "sample" | "tailored";
+
+// Samples have a count of their own on every plan, tailored copies on Free; the rest count against resumeLimit.
+export function resumeSlot(plan: PlanId, source: string | null | undefined): ResumeSlot {
+  if (source === "sample") return "sample";
+  return source === "tailored" && tailoredHasOwnSlot(plan) ? "tailored" : "own";
 }
 
 export function applicationLimit(plan: PlanId): number {

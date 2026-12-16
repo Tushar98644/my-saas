@@ -63,7 +63,7 @@ export default {
     fallback: "Algo deu errado. Tente de novo.",
   },
   invite: {
-    text: "Compartilhe seu link: quando a pessoa se cadastrar e verificar um currículo, vocês dois ganham {fix} ajustes de linha a mais, além de {tailor} versões personalizadas no Pro ou no Max.",
+    text: "Compartilhe seu link: quando a pessoa se cadastrar e verificar um currículo, vocês dois ganham {fix} ajustes de linha e {tailor} versões personalizadas a mais.",
     announcement:
       "Convide um amigo e vocês dois ganham extras. O convite está logo abaixo do botão de download.",
     label: "Convide um amigo",

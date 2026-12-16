@@ -3,10 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { applications, resumes, usage, users, userSettings } from "@/db/schema";
 import { execSql } from "@/db/testing";
+import { formatSourceCookie, SOURCE_COOKIE } from "@/lib/analytics/signup-source";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
 import { deleteUserData, ensureUser, findUserById, toSessionUser } from "./users";
 
 const NOW = Date.UTC(2026, 10, 6, 12);
+
+// The visitor's cookies; empty unless a test sets one, as outside a request.
+const jar = vi.hoisted(() => new Map<string, string>());
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+  }),
+}));
 
 async function authUser(email: string): Promise<{ id: string; email: string }> {
   const id = crypto.randomUUID();
@@ -62,6 +71,7 @@ beforeEach(resetDb);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  jar.clear();
 });
 
 describe("ensureUser", () => {
@@ -76,6 +86,39 @@ describe("ensureUser", () => {
     });
     const again = await ensureUser({ ...identity, email: "ada@EXAMPLE.com" }, NOW + 1);
     expect(again).toEqual(created);
+  });
+
+  it("saves where a new account came from, cleaned again, and never overwrites it", async () => {
+    jar.set(
+      SOURCE_COOKIE,
+      formatSourceCookie({
+        path: "/salary/25-an-hour",
+        referrer: "www.google.com",
+        utmSource: "reddit",
+        utmMedium: "social",
+        utmCampaign: "launch week!",
+        ref: "ABC123",
+      }),
+    );
+    const identity = await authUser("ada@example.com");
+    const created = await ensureUser(identity, NOW);
+    expect(created).toMatchObject({
+      signupPath: "/salary/25-an-hour",
+      signupReferrer: "www.google.com",
+      signupUtmSource: "reddit",
+      signupUtmMedium: "social",
+      signupUtmCampaign: "launch_week_",
+      signupRef: "ABC123",
+    });
+
+    jar.set(SOURCE_COOKIE, formatSourceCookie({ path: "/pricing", utmSource: "x" }));
+    const moved = await ensureUser({ ...identity, email: "ada@new.example" }, NOW + 1);
+    expect(moved).toMatchObject({ signupPath: "/salary/25-an-hour", signupUtmSource: "reddit" });
+  });
+
+  it("leaves the source empty when the browser kept none", async () => {
+    const created = await ensureUser(await authUser("ada@example.com"), NOW);
+    expect(created).toMatchObject({ signupPath: null, signupReferrer: null, signupRef: null });
   });
 
   it("takes on a changed address without touching the plan", async () => {

@@ -24,6 +24,7 @@ import {
   type StudioStep,
 } from "@/lib/store/resume-store";
 import { useCloudSync, useFirstLoadPending } from "@/lib/sync/use-cloud-sync";
+import { FirstMatchesRedirect } from "@/components/setup/first-matches-redirect";
 import { createStepLoader, type StepLoader } from "./step-loader";
 import {
   adjacentStep,
@@ -75,6 +76,7 @@ export function StudioShell() {
       {gate.dialogs}
       <UpgradePromptHost />
       <PauseOffscreenLoops />
+      <FirstMatchesRedirect note={t.firstMatches} />
     </div>
   );
 }

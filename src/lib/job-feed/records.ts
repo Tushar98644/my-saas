@@ -17,6 +17,7 @@ import {
 } from "./codes";
 import { searchWords } from "./normalize";
 import { readTitle } from "./occupations";
+import { unpackPost } from "./post-bytes";
 import { minYearsOf } from "./roles";
 import { titleCodeFrom, type TitleCode } from "./title-code";
 import {
@@ -140,6 +141,7 @@ const ROW_COLUMNS = {
   facts: listings.facts,
   skills: listings.skills,
   post: listings.post,
+  postBr: listings.postBr,
   city: listings.city,
   source: jobBoards.source,
   token: jobBoards.token,
@@ -188,7 +190,7 @@ function candidateOf(row: Stored, names: ReadonlyMap<number, string>): Candidate
     firstSeenAt: fromMinutes(row.seen),
     validThrough: row.valid ? fromMinutes(row.valid) : null,
     code: titleCodeFrom(row.code),
-    post: row.post,
+    post: unpackPost(row.postBr, row.post),
     city: row.city,
     ...(row.startup ? { startup: true as const, ...(row.yc ? { yc: row.yc } : {}) } : {}),
   };

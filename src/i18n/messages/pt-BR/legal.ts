@@ -50,7 +50,7 @@ export default {
         reminders:
           "<b>Lembretes.</b> Quando você marca uma vaga como candidatura enviada, armazenamos uma data de retorno (7 dias depois, a menos que você escolha outro número). Quando ela chega, adicionamos um aviso ao sino do seu painel; o Otto não envia lembretes por e-mail. Armazenamos o aviso, se você o leu, a data e suas configurações de lembrete. Avisos lidos são excluídos depois de 90 dias, e os não lidos depois de um ano.",
         matches:
-          "<b>Novas vagas compatíveis.</b> Uma vez por semana, o Otto procura novas vagas compatíveis com o seu currículo e adiciona um aviso ao sino dizendo quantas são. Armazenamos quando o último aviso foi enviado e quando procuramos pela última vez; isso usa seu currículo e seu perfil profissional da mesma forma que a aba Vagas, e deixa de fora vagas que você salvou ou às quais se candidatou. O Otto não envia mais o e-mail semanal de vagas nem os e-mails de dicas ou de visualizações. Guardamos as escolhas de e-mail que você fez antes e o registro de quais dicas enviamos a você e quando (nunca o texto do e-mail), mas elas não têm mais efeito. E-mails enviados antes ainda têm um link funcional para cancelar a inscrição com um clique.",
+          "<b>Novas vagas compatíveis.</b> Uma vez por semana, o Otto procura novas vagas compatíveis com o seu currículo e adiciona um aviso ao sino dizendo quantas são. Armazenamos quando o último aviso foi enviado e quando procuramos pela última vez; isso usa seu currículo e seu perfil profissional da mesma forma que a aba Vagas, e deixa de fora vagas que você salvou ou às quais se candidatou. O Otto só envia e-mails sobre vagas compatíveis se você ativar com um toque no app; até lá, ficam desativados para todos. Depois de ativar, você recebe as novas vagas compatíveis por e-mail às segundas e uma dica de vez em quando, como na primeira semana de janeiro: no máximo um desses a cada três dias. Armazenamos quando você ativou e onde (o cartão do painel ou sua conta), quando o último foi enviado e quais enviamos (a semana ou a campanha), nunca o texto do e-mail. Desative nas configurações da sua conta ou pelo link de cancelamento com um clique que vem em cada um. O Otto não envia mais os antigos e-mails de dicas ou de visualizações. Guardamos as escolhas de e-mail que você fez antes e o registro de quais dicas enviamos a você e quando (nunca o texto do e-mail), mas elas não têm mais efeito. E-mails enviados antes ainda têm um link funcional para cancelar a inscrição com um clique.",
         careerLog:
           "<b>Seu diário de carreira.</b> Se você manteve um antes de o removermos, ainda armazenamos o texto que você escreveu para cada mês (o que você entregou, números, o que aprendeu ou liderou, ou que nada mudou) e suas antigas configurações de check-in: o dia, seu fuso horário e se ele estava ativo ou pausado. O Otto não adiciona mais avisos de check-in nem envia e-mails de check-in. Ele aparece no download dos seus dados e é excluído com a sua conta.",
         portfolio:
@@ -153,6 +153,8 @@ export default {
           "<b>Um cookie de código de desconto</b> guarda um código por {promoDays} dias depois que você abre um link com ele, para que ele valha no pagamento. Ele guarda só o código.",
         language:
           "<b>Um cookie de idioma</b> lembra qual idioma você escolheu para o app. Ele guarda só essa escolha e dura um ano.",
+        signupSource:
+          "<b>Um cookie de origem do cadastro</b> anota a primeira página que você abriu e o site ou a campanha que trouxe você (só o nome do site, nunca o endereço completo). Ele dura 30 dias, é salvo uma vez com sua conta se você se cadastrar e não é criado quando seu navegador envia Do Not Track ou Global Privacy Control.",
         localStorage:
           "<b>O armazenamento local</b> (não é um cookie) guarda seus currículos, seu progresso e quais tours você já viu, no seu dispositivo, até você excluí-los ou limpar os dados do navegador.",
         checkout:
@@ -306,8 +308,8 @@ export default {
       title: "Planos e limites",
       includes: {
         title: "O que cada plano inclui",
-        free: "<b>Free:</b> o leitor básico para arquivos enviados, a visão do recrutador, edição à mão, {fixes} ajustes de linha por mês com o Otto (a ajuda com o resumo profissional conta como um), {resumes}, os formatos Classic e Compact, downloads em PDF, as {matches} vagas mais compatíveis, sua compatibilidade nas vagas com o Otto para Chrome e {applications} com o respectivo lembrete.",
-        paid: "<b>Pro e Max</b> adicionam todas as vagas compatíveis com filtros e vagas salvas, o Preencher com o Otto e o Escrever com o Otto nos formulários de candidatura, mais ajustes de linha e o resto da ajuda de IA do Otto (personalização, cartas, respostas, Criar com o Otto, rascunhos do GitHub e leitura de arquivos enviados por IA), os outros formatos, downloads em Word, links de compartilhamento e a verificação de direito de trabalho. O {pro} e o teste guardam até {proResumes} currículos e acompanham até {proApplications} candidaturas; o {max} guarda até {maxResumes} e acompanha até {maxApplications}. Versões personalizadas contam como currículos.",
+        free: "<b>Free:</b> o leitor básico para arquivos enviados, a visão do recrutador, edição à mão, {fixes} ajustes de linha (a ajuda com o resumo profissional conta como um) e {tailors} versões personalizadas por mês com o Otto, {resumes} mais suas versões personalizadas, os formatos Classic e Compact, downloads em PDF, as {matches} vagas mais compatíveis, sua compatibilidade nas vagas com o Otto para Chrome e até {applications} com lembretes de retorno.",
+        paid: "<b>Pro e Max</b> adicionam todas as vagas compatíveis com filtros e vagas salvas, o Preencher com o Otto e o Escrever com o Otto nos formulários de candidatura, mais ajustes de linha e versões personalizadas, o resto da ajuda de IA do Otto (cartas, respostas, Criar com o Otto, rascunhos do GitHub e leitura de arquivos enviados por IA), os outros formatos, downloads em Word, links de compartilhamento e a verificação de direito de trabalho. O {pro} e o teste guardam até {proResumes} currículos e acompanham até {proApplications} candidaturas; o {max} guarda até {maxResumes} e acompanha até {maxApplications}. Versões personalizadas contam como currículos.",
         ends: "<b>Se um plano pago terminar,</b> nada do que você criou é excluído. Você ainda pode abrir, editar e baixar tudo, e os links que você compartilhou continuam no ar, mas não pode adicionar mais até fazer upgrade de novo. Mudar para um plano menor funciona do mesmo jeito: currículos e candidaturas acima dos limites dele continuam lá, e você pode adicionar mais quando estiver abaixo deles.",
       },
       resumes: { one: "{count} currículo", other: "{count} currículos" },
@@ -320,7 +322,7 @@ export default {
         intro:
           "Cada plano tem um limite para cada coisa que o Otto faz com IA, mostrado na tabela abaixo.",
         items: {
-          free: "<b>Free:</b> os ajustes de linha são renovados no início de cada mês do calendário (UTC).",
+          free: "<b>Free:</b> os ajustes de linha e as versões personalizadas são renovados no início de cada mês do calendário (UTC).",
           monthly:
             "<b>Planos mensais:</b> os limites valem de uma renovação até a seguinte e são renovados quando seu plano renova.",
           yearly:
@@ -328,7 +330,7 @@ export default {
           trial: "<b>O teste do Pro:</b> limites próprios, menores, para o teste inteiro.",
           unused: "Limites não usados não são acumulados.",
           invites:
-            "<b>Extras de convite</b> são somados ao mês atual ou ao teste. No Free, os ajustes de linha extras contam naquele mês do calendário; as versões personalizadas extras contam quando você começa um teste ou faz upgrade naquele mês, e os extras que você não usou vão junto com você quando fizer isso.",
+            "<b>Extras de convite</b> são somados ao mês atual ou ao teste. No Free, eles contam naquele mês do calendário, e os extras que você não usou vão junto com você quando começar um teste ou fizer upgrade naquele mês.",
         },
         next: "A página da sua conta mostra a data da próxima renovação dos seus limites.",
       },

@@ -64,7 +64,7 @@ describe("PricingPlans", () => {
     }
     expect(html).not.toMatch(/Rezi|pizza/);
     expect(html.match(/Popular/g)).toHaveLength(1);
-    expect(html).toContain("1 resume · 3 line fixes a month from Otto");
+    expect(html).toContain("1 resume · 3 line fixes · 2 tailored versions a month from Otto");
     expect(html).toContain("Classic or Compact");
     expect(html).toContain("Monthly");
     expect(html).toContain("Yearly");

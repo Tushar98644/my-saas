@@ -8,7 +8,7 @@ export default {
     eyebrow: "Pricing",
     title: "Start free.",
     dim: "Pay when the hunt gets busy.",
-    lead: "<b>{free} covers the resume check and your {matches} closest jobs.</b> {pro} adds every job match, Fill with Otto and Draft with Otto in Chrome, and tailoring.",
+    lead: "<b>{free} covers the resume check and your {matches} closest jobs.</b> {pro} adds every job match, Fill with Otto and Draft with Otto in Chrome, and more tailoring.",
     trialLead: "Try {pro} for {days} days for {price}.",
     compare: "Compare every plan",
     audience: {

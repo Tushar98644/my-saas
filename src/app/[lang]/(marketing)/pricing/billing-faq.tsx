@@ -35,7 +35,12 @@ function limitsAnswer(t: PricingMessages, format: Format): string {
   const labels = t.features;
   const count = format.number;
   return [
-    fmt(words.free, { fix: count(PLANS.free.limits.fix), fixLabel: labels.fix }),
+    fmt(words.free, {
+      fix: count(PLANS.free.limits.fix),
+      fixLabel: labels.fix,
+      tailor: count(PLANS.free.limits.tailor),
+      tailorLabel: labels.tailor,
+    }),
     fmt(words.monthly, {
       list: FEATURES.map((feature) =>
         fmt(words.monthlyItem, {
@@ -97,11 +102,11 @@ export function billingFaq(
     }),
     free: fmt(faq.free.answer, {
       fix: count(PLANS.free.limits.fix),
+      tailor: count(PLANS.free.limits.tailor),
       resumes: format.plural(t.copy.resumes, resumeLimit("free")),
       matches: count(FREE_JOB_MATCHES),
       applications: format.plural(t.copy.trackedApplications, applicationLimit("free")),
       proResumes: count(resumeLimit("pro")),
-      proApplications: count(applicationLimit("pro")),
     }),
     payments: fmt(faq.payments.answer, {
       merchant: MERCHANT.name,

@@ -26,6 +26,10 @@ const MCP_LIMITS = {
   callsPerMinute: 60,
   // Every request, counted in memory first so a flood never reaches the database.
   burstPerMinute: 240,
+  // Calls that name an AI platform (Claude, ChatGPT): many people's calls share one of its addresses. The name can be
+  // faked, so the ceiling stays per address and the database search's own cost bounds it.
+  platformCallsPerMinute: 600,
+  platformBurstPerMinute: 1200,
   maxBodyBytes: 64 * 1024,
 } as const;
 
@@ -76,13 +80,25 @@ function noteOrigin(req: Request): void {
 }
 
 // The key holds the IP address, so only the error goes to the log, and a broken limiter never blocks a call.
-async function callAllowed(bucket: string): Promise<{ allowed: boolean; retryAfterMs: number }> {
+async function callAllowed(
+  bucket: string,
+  platform: boolean,
+): Promise<{ allowed: boolean; retryAfterMs: number }> {
   try {
-    return await rateLimit(`mcp:ip:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);
+    return platform
+      ? await rateLimit(`mcp:ai:${bucket}`, MCP_LIMITS.platformCallsPerMinute, MINUTE_MS)
+      : await rateLimit(`mcp:ip:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);
   } catch (error) {
     log.warn("mcp.rate_limit_unavailable", {}, error);
     return { allowed: true, retryAfterMs: 0 };
   }
+}
+
+// Claude's and ChatGPT's connector calls name themselves in the user agent.
+const AI_PLATFORM = /\b(?:Claude-User|ClaudeBot-MCP|anthropic|ChatGPT-User|OpenAI|openai-mcp)\b/i;
+
+function fromPlatform(req: Request): boolean {
+  return AI_PLATFORM.test(req.headers.get("user-agent") ?? "");
 }
 
 const SLOW_DOWN = "Too many requests from this network. Try again in a minute.";
@@ -90,7 +106,9 @@ const SLOW_DOWN = "Too many requests from this network. Try again in a minute.";
 export async function POST(req: Request): Promise<Response> {
   noteOrigin(req);
   const bucket = ipBucket(clientIp(req));
-  if (!burstAllowed(`mcp:${bucket}`, MCP_LIMITS.burstPerMinute, MINUTE_MS))
+  const platform = fromPlatform(req);
+  const burst = platform ? MCP_LIMITS.platformBurstPerMinute : MCP_LIMITS.burstPerMinute;
+  if (!burstAllowed(`mcp:${platform ? "ai:" : ""}${bucket}`, burst, MINUTE_MS))
     return rpcError(null, -32000, SLOW_DOWN, 429, retryAfterHeader(MINUTE_MS));
   if (Number(req.headers.get("content-length") ?? "0") > MCP_LIMITS.maxBodyBytes)
     return rpcError(null, -32600, "Request is too large.", 413);
@@ -112,7 +130,7 @@ export async function POST(req: Request): Promise<Response> {
       );
     const message = (parsed.value ?? {}) as { id?: unknown; method?: unknown };
     if (message.method === "tools/call") {
-      const limit = await callAllowed(bucket);
+      const limit = await callAllowed(bucket, platform);
       if (!limit.allowed)
         return rpcError(message.id, -32000, SLOW_DOWN, 429, retryAfterHeader(limit.retryAfterMs));
     }

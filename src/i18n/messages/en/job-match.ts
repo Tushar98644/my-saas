@@ -46,7 +46,7 @@ export default {
     tailoring: {
       question: "How is this different from tailoring?",
       answer:
-        "This check shows what's already there. Tailoring on Pro goes further: Otto reads the post for meaning, puts your best lines for the job first, writes a summary for it and helps you add lines for what's missing, from facts you give him, in a tailored copy. See <link>what Pro includes</link>.",
+        "This check shows what's already there. Tailoring goes further: Otto reads the post for meaning, puts your best lines for the job first, writes a summary for it and helps you add lines for what's missing, from facts you give him, in a tailored copy. See <link>what each plan includes</link>.",
     },
   },
   closing: {

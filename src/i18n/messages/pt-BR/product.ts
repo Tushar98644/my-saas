@@ -71,7 +71,7 @@ export default {
       },
       match: {
         title: "Compare com uma vaga",
-        text: "Cole uma vaga ou o link dela para ver quais habilidades ela cita, quais seu currículo mostra e quais faltam. A <link>verificação de compatibilidade</link> funciona sem login. Com o {pro}, o Otto personaliza uma cópia do seu currículo para a vaga.",
+        text: "Cole uma vaga ou o link dela para ver quais habilidades ela cita, quais seu currículo mostra e quais faltam. A <link>verificação de compatibilidade</link> funciona sem login. Entre e o Otto personaliza uma cópia do seu currículo para a vaga.",
       },
       download: {
         title: "Baixe um PDF limpo",
@@ -138,7 +138,7 @@ export default {
       free: {
         question: "Este criador de currículo é grátis mesmo?",
         answer:
-          "Sim. Criar, revisar e baixar um currículo em PDF é grátis, em {freeFormats}, sem limite de downloads e sem cartão. O {free} também inclui {fixes} ajustes de linha por mês do Otto. O {pro} custa {price} por mês, com personalização, cartas de apresentação, todos os formatos e downloads em Word.",
+          "Sim. Criar, revisar e baixar um currículo em PDF é grátis, em {freeFormats}, sem limite de downloads e sem cartão. O {free} também inclui {fixes} ajustes de linha e {tailors} versões personalizadas por mês do Otto. O {pro} custa {price} por mês, com mais personalização, cartas de apresentação, todos os formatos e downloads em Word.",
       },
       ai: {
         question: "É um criador de currículo com IA?",
@@ -195,7 +195,7 @@ export default {
     titleEm: "que acompanha sua caixa de entrada.",
     action: "Acompanhar minhas candidaturas",
     planNote:
-      "O {free} acompanha {freeApplications}, o {pro}, até {proApplications}, com atualizações por e-mail, e o {max}, até {maxApplications}.",
+      "O {free} acompanha até {freeApplications}, o {pro} adiciona atualizações pelos seus e-mails de vagas, e o {max} acompanha até {maxApplications}.",
     applications: { one: "{count} candidatura", other: "{count} candidaturas" },
     check: {
       title: "Envie um currículo fácil de ler",
@@ -252,7 +252,7 @@ export default {
       free: {
         question: "O controle de candidaturas é grátis?",
         answer:
-          "O {free} acompanha {freeApplications} com um lembrete de retorno, para você experimentar. O {pro} acompanha até {proApplications} e adiciona atualizações pelos seus e-mails de vagas, e o {max} acompanha até {maxApplications}. O {pro} custa {price} por mês.",
+          "Sim. O {free} acompanha até {freeApplications} com lembretes de retorno. O {pro} adiciona atualizações pelos seus e-mails de vagas, e o {max} acompanha até {maxApplications}. O {pro} custa {price} por mês.",
       },
       email: {
         question: "Como ele se atualiza pelo meu e-mail?",

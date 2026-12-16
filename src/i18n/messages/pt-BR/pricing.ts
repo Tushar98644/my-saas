@@ -102,11 +102,14 @@ export default {
       note: "Sem cartão",
       outcomes: {
         upload: "Envie um currículo e veja o que o software de recrutamento lê",
-        fix: "Ajuste cada linha à mão ou com o Otto",
         download: "Baixe um PDF limpo em {formats}",
         matches: "As suas {count} vagas mais compatíveis, buscadas todo dia",
         extension: "Sua compatibilidade em qualquer vaga, com o Otto para Chrome",
-        track: "Acompanhe {applications}, com um lembrete de retorno",
+        tailor: {
+          one: "O Otto ajusta linhas e personaliza seu currículo para {count} vaga por mês",
+          other: "O Otto ajusta linhas e personaliza seu currículo para {count} vagas por mês",
+        },
+        track: "Acompanhe todas as suas candidaturas, com lembretes de retorno",
       },
     },
     pro: {
@@ -122,7 +125,7 @@ export default {
         formats: "Todos os {formats} formatos, até {resumes} currículos e downloads em Word",
         jobs: "Todas as vagas compatíveis entre {open} abertas, com filtros e vagas salvas",
         jobsNoCount: "Vagas abertas compatíveis com seu currículo, com filtros e vagas salvas",
-        track: "Acompanhe até {applications} candidaturas, com lembretes de retorno",
+        track: "Seu acompanhamento se atualiza sozinho com seus e-mails de vagas",
         share: "Links para compartilhar seu currículo",
       },
     },
@@ -154,7 +157,7 @@ export default {
     },
     limit: "{count} {label} {period}",
     quota: {
-      free: "{resumes} · {fix} {fixLabel} {period} com o Otto",
+      free: "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} com o Otto",
       paid: "{items} {period}",
       item: "{count} {label}",
       letters: "cartas e mensagens",
@@ -163,7 +166,7 @@ export default {
   table: {
     title: "Cada limite, plano por plano",
     intro:
-      "Os limites do Pro e do Max são renovados todo mês, no mesmo dia do mês em que seu plano começou. Os ajustes de linha do Free são renovados no dia 1º.",
+      "Os limites do Pro e do Max são renovados todo mês, no mesmo dia do mês em que seu plano começou. Os ajustes de linha e as versões personalizadas do Free são renovados no dia 1º.",
     whatYouGet: "O que você recebe",
     included: "Incluído",
     notIncluded: "Não incluído",
@@ -189,7 +192,7 @@ export default {
     rows: {
       recruiterView: "Visão do recrutador e edição à mão",
       resumes: "Currículos",
-      resumesDetail: "Versões personalizadas contam como currículos",
+      resumesDetail: "Versões personalizadas contam como currículos no Pro e no Max",
       formats: "Formatos",
       allFormats: "Todos os {count}",
       pdf: "Downloads em PDF",
@@ -216,7 +219,7 @@ export default {
     free: {
       question: "O que continua grátis?",
       answer:
-        "Suas {matches} vagas mais compatíveis, sua compatibilidade nas vagas com o Otto para Chrome, enviar arquivos com o leitor básico, a visão do recrutador, editar e corrigir à mão, {fix} ajustes de linha por mês com o Otto, {resumes}, os formatos Classic e Compact, downloads em PDF e {applications} com o respectivo lembrete. Sem cartão, sem limite de tempo. A lista completa de vagas compatíveis com filtros, o Preencher com o Otto e o Escrever com o Otto, mais ajustes de linha e o resto da ajuda de IA do Otto, os outros formatos, até {proResumes} currículos, downloads em Word, acompanhar até {proApplications} candidaturas, links de compartilhamento e a verificação de direito de trabalho vêm com o Pro. Se um plano pago terminar, tudo o que você criou continua lá: você ainda pode abrir, editar e baixar.",
+        "Suas {matches} vagas mais compatíveis, sua compatibilidade nas vagas com o Otto para Chrome, enviar arquivos com o leitor básico, a visão do recrutador, editar e corrigir à mão, {fix} ajustes de linha e {tailor} versões personalizadas por mês com o Otto, {resumes}, os formatos Classic e Compact, downloads em PDF e até {applications} com lembretes de retorno. Sem cartão, sem limite de tempo. A lista completa de vagas compatíveis com filtros, o Preencher com o Otto e o Escrever com o Otto, mais ajustes de linha e versões personalizadas, o resto da ajuda de IA do Otto, os outros formatos, até {proResumes} currículos, downloads em Word, atualizações pelos seus e-mails de vagas, links de compartilhamento e a verificação de direito de trabalho vêm com o Pro. Se um plano pago terminar, tudo o que você criou continua lá: você ainda pode abrir, editar e baixar.",
     },
     payments: {
       question: "Quem cuida dos pagamentos?",
@@ -240,13 +243,13 @@ export default {
     },
     limits: {
       question: "Quais são os limites?",
-      free: "O Free tem {fix} {fixLabel} por mês (a ajuda com o resumo profissional conta como um), renovados no início de cada mês, e nenhuma outra ajuda de IA.",
+      free: "O Free tem {fix} {fixLabel} (a ajuda com o resumo profissional conta como um) e {tailor} {tailorLabel} por mês, renovados no início de cada mês, e nenhuma outra ajuda de IA.",
       monthly:
         "Os limites do Pro e do Max são renovados todo mês, quando seu plano renova (num plano anual, no dia do mês em que ele começou): {list}.",
       monthlyItem: "{label}: {pro} no Pro, {max} no Max",
       trial: "O teste de {days} dias do Pro tem uma cota própria para o teste inteiro: {list}.",
       trialItem: "{count} {label}",
-      kept: "Currículos, contando as versões personalizadas: {freeResumes} no Free, {proResumes} no Pro e no teste, {maxResumes} no Max. Candidaturas acompanhadas: {freeApplications} no Free, {proApplications} no Pro e no teste, {maxApplications} no Max.",
+      kept: "Currículos: {freeResumes} no Free, mais suas versões personalizadas; {proResumes} no Pro e no teste e {maxResumes} no Max, contando as versões personalizadas. Candidaturas acompanhadas: {freeApplications} no Free, {proApplications} no Pro e no teste, {maxApplications} no Max.",
       uploads:
         "Enviar arquivos sempre funciona: no Free, ou depois que as leituras por IA acabam, o leitor básico lê os arquivos.",
     },

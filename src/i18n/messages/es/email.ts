@@ -52,7 +52,7 @@ export default {
     title: "Deja que los correos de empleo muevan tus tarjetas",
     body: "Un correo de agradecimiento agrega la tarjeta. Un rechazo la cierra. Una invitación a entrevista la pasa a En entrevistas. Lo que {name} no tenga claro te espera a ti. Puedes deshacer cada cambio.",
     getAddress: "Obtener mi dirección",
-    freeNote: "Gratis sigue una postulación, así que el seguimiento desde el correo viene con Pro.",
+    freeNote: "Los avisos desde tus correos de empleo vienen con Pro.",
     yourAddress: "Tu dirección de Otto",
     yourHandle: "Tu nombre es <b>{handle}</b>. Puedes cambiarlo en el menú ⋯.",
     stepAdd: "Agrega tu dirección de Otto a Gmail",

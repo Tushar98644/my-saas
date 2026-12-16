@@ -144,14 +144,18 @@ describe("searchPublicJobs", () => {
     expect(await titles("platform")).toEqual(["Platform Engineer"]);
   });
 
-  it("narrows the search with the trigram index", async () => {
+  it("narrows the search with the word index", async () => {
     const db = await seed([raw("1"), raw("2", { title: "Data Analyst" })]);
     const plan = await db.transaction(async (tx) => {
       await tx.execute(sql`set local enable_seqscan = off`);
-      const query = openingsQuery({ q: "data analyst", remote: true }, { limit: 10, offset: 0 }, NOW);
+      const query = openingsQuery(
+        { q: "data analyst", remote: true },
+        { limit: 10, offset: 0 },
+        NOW,
+      );
       return rowsOf<{ "QUERY PLAN": string }>(await tx.execute(sql`explain ${query}`));
     });
-    expect(plan.map((row) => row["QUERY PLAN"]).join("\n")).toContain("listings_search_idx");
+    expect(plan.map((row) => row["QUERY PLAN"]).join("\n")).toContain("listings_words_idx");
   });
 
   it("hands out only the public fields, never the post's text", async () => {

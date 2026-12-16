@@ -128,6 +128,17 @@ export default {
     account: "Cuenta",
   },
   home: {
+    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    emailUpdates: {
+      title: "Envíame coincidencias nuevas cada semana",
+      body: "Coincidencias nuevas cada lunes y algún consejo ocasional, como cuando se reactiva la contratación en enero. Puedes darte de baja cuando quieras.",
+      yes: "Sí, envíamelas",
+      notNow: "Ahora no",
+      on: "Listo. Las coincidencias nuevas te llegarán por correo los lunes.",
+      off: "De acuerdo, sin correos.",
+      change: "Cámbialo en los ajustes de tu cuenta",
+      failed: "No se pudo guardar",
+    },
     welcome: "Te damos la bienvenida",
     welcomeBack: "Hola de nuevo",
     first: "Sube tu currículum y cada día te busco ofertas que encajen con él.",
@@ -331,6 +342,40 @@ export default {
     kept: {
       one: "{count} currículum, guardado en este navegador por {days} días",
       other: "{count} currículums, guardados en este navegador por {days} días",
+    },
+  },
+  ask: {
+    button: "Pregunta a Otto",
+    title: "Pregunta a Otto",
+    intro:
+      "Pregúntame sobre empleos, tu currículum o tus postulaciones. Solo leo tu propia cuenta.",
+    placeholder: "Escribe una pregunta",
+    send: "Enviar",
+    close: "Cerrar",
+    thinking: "Otto está pensando",
+    you: "Tú",
+    suggestions: {
+      sent: "¿Cuántas postulaciones he enviado?",
+      fit: "¿Qué empleos encajan conmigo?",
+      improve: "¿Qué debería mejorar en mi currículum?",
+    },
+    left: {
+      one: "Te queda {count} pregunta",
+      other: "Te quedan {count} preguntas",
+    },
+    freeTotal: "Free incluye {limit} preguntas en total.",
+    proPrompt: "Ya usaste tus {limit} preguntas gratis. Pro te da {pro} al mes.",
+    upgrade: "Ver Pro",
+    usedUp: "Ya usaste tus {limit} preguntas por ahora. Vuelven con tu próximo mes.",
+    failed: "Otto no pudo responder ahora. Inténtalo de nuevo en un minuto.",
+    busy: "Son muchas a la vez. Inténtalo de nuevo en un minuto.",
+    refused: "Otto no puede responder eso. Prueba a preguntarlo de otra forma.",
+    budget: "Ya usaste la asignación de IA de este mes.",
+    links: {
+      jobs: "Abrir Empleos",
+      applications: "Abrir Postulaciones",
+      resumes: "Abrir Currículums",
+      studio: "Abrir el editor",
     },
   },
 } satisfies Translation<Messages["dashboard"]>;

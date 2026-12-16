@@ -66,6 +66,8 @@ export function quotaLine(
       resumes: format.plural(t.copy.resumes, resumeLimit("free")),
       fix: format.number(PLANS.free.limits.fix),
       fixLabel: t.features.fix,
+      tailor: format.number(PLANS.free.limits.tailor),
+      tailorLabel: t.features.tailor,
       period: t.prices.perPeriod[kind],
     });
   }
@@ -86,11 +88,9 @@ function freeOutcomes(t: PlanCopyMessages, format: Format): string[] {
     fmt(outcomes.matches, { count: format.number(FREE_JOB_MATCHES) }),
     outcomes.extension,
     outcomes.upload,
-    outcomes.fix,
+    format.plural(outcomes.tailor, PLANS.free.limits.tailor),
     fmt(outcomes.download, { formats: joinList(format, formats, "or") }),
-    fmt(outcomes.track, {
-      applications: format.plural(t.copy.applications, applicationLimit("free")),
-    }),
+    outcomes.track,
   ];
 }
 
@@ -108,7 +108,7 @@ export function proTools(
       formats: format.number(TEMPLATE_IDS.length),
       resumes: format.number(resumeLimit("pro")),
     }),
-    fmt(tools.track, { applications: format.number(applicationLimit("pro")) }),
+    tools.track,
     tools.share,
   ];
 }

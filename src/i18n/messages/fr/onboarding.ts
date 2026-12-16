@@ -53,5 +53,9 @@ export default {
       title: "Candidatures",
       body: "Ton tableau se remplit tout seul depuis Offres et l'extension. Fais avancer chaque offre au fil des réponses.",
     },
+    ask: {
+      title: "Demande à Otto",
+      body: "Ton assistant personnel. Demande à Otto ce que tu veux sur les emplois, ton CV ou tes candidatures.",
+    },
   },
 } satisfies Translation<Messages["onboarding"]>;

@@ -9,6 +9,7 @@ import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
 import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";
 import { DashboardTour } from "@/components/onboarding/dashboard-tour";
 import { RecapWarmup } from "@/components/recap/recap-warmup";
+import { FirstMatchesRedirect } from "@/components/setup/first-matches-redirect";
 import { ROUTES } from "@/components/site/routes";
 import { lazyModule, useLazy, whenIdle } from "@/components/ui/lazy";
 import { useMessages } from "@/i18n/client";
@@ -18,6 +19,7 @@ import { getQueryClient } from "@/lib/queries/client";
 import { recallMatches } from "@/lib/queries/matches-memory";
 import { useCloudSync, useFirstLoadPending } from "@/lib/sync/use-cloud-sync";
 import { cn } from "@/lib/utils";
+import { AskOtto } from "./ask-otto/ask-otto";
 import { CommandPaletteHost } from "./command-palette-host";
 import { FileDropOverlay } from "./file-drop-overlay";
 import { MobileBar } from "./mobile-bar";
@@ -81,8 +83,10 @@ export function AppShell({
             {children}
           </main>
         </div>
+        <AskOtto />
         <DashboardTour />
         <RecapWarmup userId={initialUser.id} />
+        <FirstMatchesRedirect userId={initialUser.id} />
         {setup ? <setup.SetupDefaults /> : null}
         <CommandPaletteHost actions={actions} />
         <FileDropOverlay />

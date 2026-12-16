@@ -4,13 +4,23 @@ export const INDEXNOW_KEY = "6130424be228dbe493dedb6573677d0a";
 
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
-// The protocol takes up to 10,000 URLs in one post.
+// The protocol takes up to 10,000 URLs in one post, but Bing Webmaster Tools warns against batch mode (2026-12-16:
+// "Avoid IndexNow Batch Mode to prevent excessive server load"), so each post is small.
 export const INDEXNOW_BATCH = 10_000;
+export const INDEXNOW_POST = 100;
 
 export type SitemapEntry = { url: string; lastmod: string };
 
-// What was last sent: each URL with the lastmod it had then.
-export type IndexNowState = Record<string, string>;
+// What was last seen, by sitemap path: each URL with the lastmod it had then. A file from before 2026-12-16 is
+// one flat map of /sitemap.xml's URLs (LegacyState).
+export type IndexNowState = { sitemaps: Record<string, Record<string, string>> };
+type LegacyState = Record<string, string>;
+
+export function stateOf(saved: unknown): IndexNowState | null {
+  if (!saved || typeof saved !== "object") return null;
+  if ("sitemaps" in saved) return saved as IndexNowState;
+  return { sitemaps: { "/sitemap.xml": saved as LegacyState } };
+}
 
 export function keyFilePath(key: string = INDEXNOW_KEY): string {
   return `/${key}.txt`;
@@ -37,19 +47,47 @@ export function parseSitemap(xml: string): SitemapEntry[] {
   });
 }
 
-// New pages and pages whose lastmod moved; with nothing sent before, every page.
+// The sitemaps a sitemap index names (/sitemaps/index.xml), each once.
+export function parseSitemapIndex(xml: string): string[] {
+  const locs = [...xml.matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/g)].flatMap(([, body = ""]) => {
+    const loc = /<loc>([\s\S]*?)<\/loc>/.exec(body)?.[1];
+    return loc ? [decode(loc)] : [];
+  });
+  return [...new Set(locs)];
+}
+
+// Only what changed since the last run, sitemap by sitemap: new pages, pages whose lastmod moved and pages gone
+// from it (a removed company page, now a 404). Search engines already know every page from the sitemaps, so with no
+// state, and for a sitemap seen for the first time, nothing is sent: the run only remembers what it saw.
 export function changedUrls(
-  entries: readonly SitemapEntry[],
-  sent: IndexNowState | null,
+  sitemaps: Readonly<Record<string, readonly SitemapEntry[]>>,
+  state: IndexNowState | null,
 ): string[] {
-  const urls = entries
-    .filter((entry) => !sent || sent[entry.url] !== entry.lastmod)
-    .map((entry) => entry.url);
+  const urls: string[] = [];
+  for (const [path, entries] of Object.entries(sitemaps)) {
+    const seen = state?.sitemaps[path];
+    if (!seen) continue;
+    const now = new Set<string>();
+    for (const entry of entries) {
+      now.add(entry.url);
+      if (seen[entry.url] !== entry.lastmod) urls.push(entry.url);
+    }
+    for (const url of Object.keys(seen)) if (!now.has(url)) urls.push(url);
+  }
   return [...new Set(urls)];
 }
 
-export function nextState(entries: readonly SitemapEntry[]): IndexNowState {
-  return Object.fromEntries(entries.map((entry) => [entry.url, entry.lastmod]));
+export function nextState(
+  sitemaps: Readonly<Record<string, readonly SitemapEntry[]>>,
+): IndexNowState {
+  return {
+    sitemaps: Object.fromEntries(
+      Object.entries(sitemaps).map(([path, entries]) => [
+        path,
+        Object.fromEntries(entries.map((entry) => [entry.url, entry.lastmod])),
+      ]),
+    ),
+  };
 }
 
 export type IndexNowPayload = {
@@ -64,7 +102,9 @@ export function indexNowPayloads(
   site: string,
   urls: readonly string[],
   key: string = INDEXNOW_KEY,
+  size: number = INDEXNOW_POST,
 ): IndexNowPayload[] {
+  const per = Math.min(Math.max(1, size), INDEXNOW_BATCH);
   const origin = new URL(site);
   const own = urls.filter((url) => {
     try {
@@ -74,12 +114,12 @@ export function indexNowPayloads(
     }
   });
   const payloads: IndexNowPayload[] = [];
-  for (let start = 0; start < own.length; start += INDEXNOW_BATCH) {
+  for (let start = 0; start < own.length; start += per) {
     payloads.push({
       host: origin.host,
       key,
       keyLocation: new URL(keyFilePath(key), origin).toString(),
-      urlList: own.slice(start, start + INDEXNOW_BATCH),
+      urlList: own.slice(start, start + per),
     });
   }
   return payloads;

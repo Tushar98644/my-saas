@@ -207,7 +207,7 @@ export function BoardCardView({
             {text.secondary ? (
               <p
                 id={roleId}
-                className="mt-0.5 line-clamp-3 text-[13px]/[18px] text-pretty [overflow-wrap:anywhere] text-muted"
+                className="mt-0.5 line-clamp-3 text-[length:var(--text-13,13px)]/[18px] text-pretty [overflow-wrap:anywhere] text-muted"
               >
                 {text.secondary}
               </p>
@@ -334,7 +334,7 @@ export function CardGhost({ card }: { card: BoardCard }) {
           {text.primary}
         </p>
         {text.secondary ? (
-          <p className="mt-0.5 line-clamp-2 text-[13px]/[18px] text-pretty [overflow-wrap:anywhere] text-muted">
+          <p className="mt-0.5 line-clamp-2 text-[length:var(--text-13,13px)]/[18px] text-pretty [overflow-wrap:anywhere] text-muted">
             {text.secondary}
           </p>
         ) : null}

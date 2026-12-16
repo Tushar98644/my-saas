@@ -11,7 +11,7 @@ export const PRO_TOOL_MESSAGES: Record<ProTool, string> = {
   resumes: `Free keeps ${pluralize(resumeLimit("free"), "resume")}.`,
   formats: "That format comes with Pro. Free has Classic and Compact.",
   word: "Word downloads come with Pro. PDF downloads stay free.",
-  tracker: `Free tracks ${pluralize(applicationLimit("free"), "application")}. ${PLANS.pro.name} tracks up to ${count.format(applicationLimit("pro"))}.`,
+  tracker: `Free tracks up to ${count.format(applicationLimit("free"))} applications. ${PLANS.pro.name} adds updates from your job emails.`,
   jobs: "Filters, saved jobs and every match come with Pro.",
   share: "Share links come with Pro.",
   eligibility: "The work-rights check comes with Pro.",

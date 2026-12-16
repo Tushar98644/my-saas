@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSampleResume } from "@/lib/resume/sample";
 import { EN, EN_FORMAT } from "@/components/studio/testing";
 import { dashboardStops, setupStopCopy, studioStops } from "./stops";
@@ -56,16 +56,43 @@ describe("studioStops", () => {
 });
 
 describe("dashboardStops", () => {
-  it("covers the first-run steps, matches, the extension, Jobs and Applications on one screen", () => {
+  it("covers the first-run steps, matches, the extension, Ask Otto, Jobs and Applications on one screen", () => {
     const stops = dashboardStops({ copy, format: EN_FORMAT });
     expect(stops.map((stop) => stop.id)).toEqual([
       "setup",
       "matches",
       "extension",
+      "ask",
       "jobs",
       "applications",
     ]);
     expect(new Set(stops.map((stop) => stop.screen)).size).toBe(1);
+  });
+
+  it("points Ask Otto's stop at the round button, within the four tips the tour shows", () => {
+    const stops = dashboardStops({ copy, format: EN_FORMAT });
+    const index = stops.findIndex((stop) => stop.id === "ask");
+    const ask = stops[index];
+    expect(index).toBeLessThan(4);
+    expect(ask).toMatchObject({
+      title: "Ask Otto",
+      body: "Your personal assistant. Ask Otto anything about jobs, your resume or your applications.",
+      shape: "control",
+    });
+    const button = { getClientRects: () => [{}] };
+    const asked: string[] = [];
+    vi.stubGlobal("document", {
+      querySelectorAll: (selector: string) => {
+        asked.push(selector);
+        return [button];
+      },
+    });
+    try {
+      expect(ask?.target()).toBe(button);
+      expect(asked).toEqual(['[data-tour="dashboard-ask"]']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("counts the setup steps the card really shows", () => {

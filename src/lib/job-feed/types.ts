@@ -275,6 +275,8 @@ export type JobMatchesResponse = {
   checkedAt: number | null;
   profileReady: boolean;
   locked?: boolean;
+  // The Free plan's map: pins for just the jobs it shows (map.ts pinsForJobs).
+  pins?: MapPin[];
   lookingFor: LookingFor | null;
   occupation?: OccupationOption | null;
   roles?: { title: string; family: RoleFamily | null; occupation: OccupationOption | null }[];

@@ -40,6 +40,7 @@ export function PricingTeaser({ t, format, href, prices }: HomeProps & { prices:
               plan: free.name,
               resumes: format.plural(words.resumes, resumeLimit("free")),
               fixes: format.number(free.limits.fix),
+              tailors: format.number(free.limits.tailor),
             },
           )}
         </li>

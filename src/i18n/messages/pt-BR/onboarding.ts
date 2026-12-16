@@ -53,5 +53,9 @@ export default {
       title: "Candidaturas",
       body: "Seu quadro se preenche sozinho a partir de Vagas e da extensão. Avance cada vaga conforme você recebe respostas.",
     },
+    ask: {
+      title: "Pergunte ao Otto",
+      body: "Seu assistente pessoal. Pergunte ao Otto o que quiser sobre vagas, seu currículo ou suas candidaturas.",
+    },
   },
 } satisfies Translation<Messages["onboarding"]>;

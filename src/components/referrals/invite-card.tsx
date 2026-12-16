@@ -28,7 +28,6 @@ export function extrasNote(
   if (plan === "free") {
     return fmt(words.free, {
       fix: REFERRAL_BONUS.fix,
-      limit: PLANS.free.limits.fix,
       tailor: REFERRAL_BONUS.tailor,
     });
   }

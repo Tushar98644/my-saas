@@ -51,7 +51,7 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
   - If the limiter's database write fails, the call goes through.
 - **Search limits:**
   - One SQL query per search or `companies_hiring` call, with an 8-second `statement_timeout`; search answers are cached per query until the next job ingest.
-  - Both read each job's stored search words (`listings.search`) through a trigram index, `listings_search_idx`, so a query costs about its matches, not all 150,000 jobs: 3 to 70 ms per query on a synthetic copy of that size, against 0.5 to 2.3 s for the old scan.
+  - Both read each job's stored search words (`listings.search`) through a GIN word index, `listings_words_idx` (each query word a word start, `'word':*`; a trigram index before 2026-12-16), so a query costs about its matches, not all 150,000 jobs: 3 to 70 ms per query on a synthetic copy of that size, against 0.5 to 2.3 s for the old scan.
   - `companies_hiring` returns at most 15 companies and 3 titles each, counting openings first posted in the last 30 days (`HIRING_SIGNALS_LIMITS`). An opening listed in several cities counts once.
   - At most 10 results; the code also caps paging at 100 skipped.
   - Request bodies over 64 KB are refused.
@@ -83,20 +83,71 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 - `/free-tools#mcp` shows the URL and these steps for Claude, Claude Code and ChatGPT, in every language.
 - `llms.txt` and `llms-full.txt` have an "Otto Jobs MCP" section with the same URL and steps.
 - The words live in `src/i18n/messages/*/free-tools.ts`; the URL comes from `OTTO_JOBS_MCP_PATH` in `src/lib/seo-pages/paths.ts`. Change them with this page.
+- **Server Card:** `/api/mcp/server-card` serves the [SEP-2127](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) card (`application/mcp-server-card+json`, the place the extension reserves beside a streamable HTTP endpoint).
+  - Built from [mcp/server.json](mcp/server.json) by `src/lib/mcp/server-card.ts`: name, title, description, version, website, icon, and the `/api/mcp` remote with the protocol versions the SDK accepts. Change `server.json` and the card follows.
+  - No tools: the extension leaves them to `tools/list` on a live connection.
+  - CORS `*`; the CDN keeps it a day (`s-maxage=86400`), browsers an hour. No database read.
 
-## Directory listings (not done yet)
+## Listing
 
-- **Official MCP Registry:** [mcp/server.json](mcp/server.json) names the server `com.ottosensei/jobs`.
-  1. Prove the domain with DNS auth: a TXT record on `ottosensei.com`. HTTP auth would need the bare domain to answer without a redirect.
-  2. Run `mcp-publisher login dns --domain ottosensei.com …`, then `mcp-publisher publish`.
-  3. Bump `version` on every later publish.
-  - PulseMCP and Glama import from this registry.
-- **Claude directory:**
-  - Submit at claude.ai/directory/manage → Submit new → MCP connector, with no authentication.
-  - It asks for this page, the privacy policy and a support contact.
-- **ChatGPT plugins:**
-  - Upload at platform.openai.com/plugins: a plugin ZIP with `plugin.json`, `mcp.json`, a skill and icons.
-  - It also needs domain verification at `https://www.ottosensei.com/.well-known/openai-apps-challenge`.
+Checked 2026-12-16 against the registry docs (mcp-publisher v1.8.33, schema 2025-12-11), Claude's [submission](https://claude.com/docs/connectors/building/submission) and [review criteria](https://claude.com/docs/connectors/building/review-criteria) pages, and OpenAI's [plugin submission](https://developers.openai.com/apps-sdk/deploy/submission) page. Nothing is submitted yet.
+
+### Official MCP Registry
+
+- **Published 2026-12-16** as `com.ottosensei/jobs@1.1.0` (DNS proof: one TXT record at `@` in Cloudflare; key in `~/Desktop/Development/Backups/server/mcp-registry-key.pem` on the owner's Mac, outside the repo). The steps below are kept for the next version.
+
+- [mcp/server.json](mcp/server.json) passes the 2025-12-11 schema: name `com.ottosensei/jobs`, version `1.1.0` (same as `OTTO_JOBS_SERVER.version`), one `streamable-http` remote, the public GitHub repo and the 512 px icon.
+- **DNS proves the domain, not HTTP.** HTTP auth reads `https://ottosensei.com/.well-known/mcp-registry-auth` and fails on any redirect, and the bare domain 308s to www in Vercel's domain settings, before the app runs. One TXT record in Cloudflare changes nothing else.
+- Steps, in a terminal at the repo root (`openssl version` must say OpenSSL 3 or later, not LibreSSL):
+  1. `brew install mcp-publisher`
+  2. Make a key outside the repo: `openssl genpkey -algorithm Ed25519 -out ~/Desktop/Development/Backups/server/mcp-registry-key.pem`
+  3. Print the record: `echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/Desktop/Development/Backups/server/mcp-registry-key.pem -pubout -outform DER | tail -c 32 | base64)"`
+  4. Cloudflare → ottosensei.com → DNS → Add record: Type `TXT`, Name `@`, Content = the line from step 3, TTL Auto. Keep the other TXT records.
+  5. Wait until `dig +short TXT ottosensei.com` shows it.
+  6. Log in: `MCP_PRIVATE_KEY="$(openssl pkey -in ~/Desktop/Development/Backups/server/mcp-registry-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" mcp-publisher login dns --domain ottosensei.com`
+  7. `mcp-publisher validate docs/mcp/server.json`, then `mcp-publisher publish docs/mcp/server.json`
+  8. Check: `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.ottosensei/jobs"` shows `"name":"com.ottosensei/jobs"`.
+- Keep the key file private and backed up; never commit it. Each later publish needs a new `version`, in `server.json` and `server-info.ts` together.
+- PulseMCP and Glama import from the registry.
+
+### Claude Connectors Directory
+
+- **Ready:** every tool has a `title`, `readOnlyHint: true` and `destructiveHint: false`; names are short; Streamable HTTP; no sign-in; a bad input gets an error naming what to send; our own data on our own domain.
+- **Needs** a paid Claude plan. Steps:
+  1. Test first: add the URL as a custom connector (see "Add it to a client") and run the three prompts below.
+  2. Open claude.ai/directory/manage → Submit new → MCP connector.
+  3. Connection: `https://www.ottosensei.com/api/mcp`, one URL for everyone.
+  4. Tools: they sync; expect 3 read-only tools and no flags.
+  5. Listing:
+     - Name: `Otto Jobs`
+     - One-liner: `Search open jobs from employer career sites and see which companies are hiring for a role or skill.`
+     - Description: the paragraph below.
+     - Categories: job search or career, if offered.
+     - Documentation URL: `https://www.ottosensei.com/free-tools#mcp`
+     - Privacy policy URL: `https://www.ottosensei.com/privacy`
+     - Support contact: `hello@ottosensei.com`
+     - Icon: `public/brand/otto-sensei-icon-512.png`
+     - Slug: `otto-jobs` (permanent).
+  6. Use cases: the three prompts below; users need no account; reads data only.
+  7. Company: Otto Sensei, `https://www.ottosensei.com`, your email.
+  8. Authentication: none.
+  9. Data handling: our own API; no health data; no sponsored content.
+  10. Test & launch: confirm you ran every tool. Compliance: tick the 7 acknowledgments. Then submit.
+- After the automatic scan it is listed as a Community connector; status shows in the same portal. Escalations: `mcp-review@anthropic.com`.
+- **Prompts:**
+  - "Find remote data analyst jobs, then show me details for the newest one." (`search`, `fetch`)
+  - "Which companies are hiring Rust engineers right now?" (`companies_hiring`)
+  - "Show me nurse jobs in London." (`search`)
+- **Description:** Otto Jobs searches open jobs that Otto Sensei collects from employers' own career sites (Greenhouse, Lever, Ashby, Workday and others) and public job boards. Ask for a role, skill, company or place, add "remote" for remote jobs only, and get up to 10 of the newest matching openings, each with a link to the original posting. Ask for one job's details to see its location, job type, level, posting date, skills and apply link. Or ask which companies are hiring for a role or skill: it counts openings first posted in the last 30 days on employers' career sites and returns up to 15 companies with example titles and careers pages. Read-only, no account needed, and no conversation data is stored. Full job descriptions are not included; the apply link opens the original posting.
+- **Watch after listing:** Claude's calls come from a few shared addresses, and the limit is 60 tool calls a minute per network. If 429s show up for real use, raise `MCP_LIMITS.callsPerMinute` in `src/app/api/mcp/route.ts`.
+- **Optional:** the privacy page has no MCP line (its abuse-counter line covers the per-network counter). A short "Otto Jobs MCP" line would help if it goes to Verified review.
+
+### ChatGPT plugins (note only)
+
+- A server with no sign-in is accepted (`auth.type: "none"`); public servers may not use API keys or fixed headers.
+- Submit at platform.openai.com/plugins → Upload new or existing plugin, as an organization owner (or with Apps Management Write), after individual or business verification in the organization settings.
+- Needs a plugin ZIP with one MCP server, `websiteURL`, `supportURL`, `privacyPolicyURL`, `termsOfServiceURL` (`https://www.ottosensei.com/terms`), a square logo of at least 48 px, 5 positive and 3 negative test prompts, and a demo video link.
+- Domain verification: OpenAI gives a token, served alone as plain text at `https://www.ottosensei.com/.well-known/openai-apps-challenge`. Not built yet; a small route returning an env var would do.
 
 ## Hiring signals page
 

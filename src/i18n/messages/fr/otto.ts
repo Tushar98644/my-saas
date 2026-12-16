@@ -15,7 +15,7 @@ export default {
     resumes: "Free garde {free}. {pro} en garde {proCount}, {max} {maxCount}.",
     formats: "Ce format est inclus dans Pro. Free a Classic et Compact.",
     word: "Les téléchargements Word sont inclus dans Pro. Ton téléchargement PDF reste gratuit.",
-    tracker: "Free suit {free}. {pro} en suit {proCount}, {max} {maxCount}.",
+    tracker: "Free suit jusqu'à {free}. {pro} ajoute les mises à jour par e-mail, {max} en suit {maxCount}.",
     jobs: "Les filtres, les offres enregistrées et toutes les correspondances sont inclus dans Pro.",
     share: "Les liens de partage sont inclus dans Pro.",
     eligibility: "Vérifier d'où une offre peut recruter est inclus dans Pro.",

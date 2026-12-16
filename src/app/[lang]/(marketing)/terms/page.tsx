@@ -127,6 +127,7 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
   const includes = {
     ...values,
     fixes: count(PLANS.free.limits.fix),
+    tailors: count(PLANS.free.limits.tailor),
     resumes: format.plural(plans.resumes, resumeLimit("free")),
     matches: count(FREE_JOB_MATCHES),
     applications: format.plural(plans.trackedApplications, applicationLimit("free")),

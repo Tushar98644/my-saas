@@ -18,8 +18,10 @@ import type {
   JobMapResponse,
   LookingFor,
   MapPin,
+  MatchedJob,
   MatchProfile,
 } from "./types";
+import { jobCity } from "./job-city";
 import { companyKey } from "./visa";
 
 type MapRequest = {
@@ -77,6 +79,35 @@ export async function mapCompanies(
     });
   }
   return { pins: [...pins.values()], openings: pool.openings, placed };
+}
+
+// The Free plan's map (owner, 2026-12-16: "show the map for whatever 5 jobs are open"): a pin per company and city
+// for just the jobs it shows, from each job's first named city, so it costs no second search.
+export function pinsForJobs(
+  jobs: readonly Pick<MatchedJob, "company" | "location" | "employer">[],
+): MapPin[] {
+  const pins = new Map<string, MapPin>();
+  for (const job of jobs) {
+    const city = cityById(jobCity(job.location, ""));
+    if (!city) continue;
+    const key = `${companyKey(job.company)}\u0000${city.id}`;
+    const pin = pins.get(key);
+    if (pin) {
+      pin.roles += 1;
+      pin.total = Math.max(pin.total, pin.roles);
+      continue;
+    }
+    pins.set(key, {
+      name: job.company,
+      lat: city.lat,
+      lng: city.lng,
+      city: { name: city.name, country: city.country, admin: city.admin },
+      roles: 1,
+      total: Math.max(1, job.employer?.roles ?? 1),
+      hiring: job.employer?.hiring ?? true,
+    });
+  }
+  return [...pins.values()];
 }
 
 const COMPANY_JOBS_SHOWN = 50;

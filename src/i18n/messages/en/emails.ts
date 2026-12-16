@@ -80,6 +80,12 @@ export default {
         press: "Stop career log emails",
         done: "Done. You won't get career log emails. The notes you wrote stay in your account.",
       },
+      updates: {
+        name: "Job match emails",
+        ask: "Stop the weekly matches email and Otto's occasional notes? Your matches stay on the Jobs tab.",
+        press: "Stop these emails",
+        done: "Done. You won't get these emails any more. You can turn them back on in your account settings.",
+      },
     },
   },
   followUp: {
@@ -117,6 +123,34 @@ export default {
     resumeLink: "Your resume link",
     thisWeek: "this week",
     since: "since {day}",
+  },
+  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  updates: {
+    reason: "You get this because you asked {brand} to email you new matches.",
+    trial: "Try Pro for {price} for {days} days",
+    weekly: {
+      subject: {
+        one: "A new job matches you this week",
+        other: "{count} new jobs match you this week",
+      },
+      lead: {
+        one: "One job posted this past week fits your resume.",
+        other: "{count} jobs posted this past week fit your resume.",
+      },
+      closest: { one: "Here's the closest one.", other: "Here are the closest {count}." },
+      more: { one: "+{count} more match on Pro.", other: "+{count} more matches on Pro." },
+      tailor: "Tailor your resume",
+      post: "View the post",
+      remote: "Remote",
+      button: "See your matches",
+    },
+    january: {
+      subject: "January is the busiest week for job searches",
+      lead: "Hiring picks up after the holidays, and this is the week most people start looking.",
+      here: "Here are your closest matches right now.",
+      none: "Open Jobs to see what fits your resume today.",
+      button: "See your matches",
+    },
   },
   jobs: {
     title: { one: "{count} new match this week", other: "{count} new matches this week" },

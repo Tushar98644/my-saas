@@ -10,7 +10,7 @@ export default {
     eyebrow: "Preise",
     title: "Starte kostenlos.",
     dim: "Zahle erst, wenn die Jobsuche Fahrt aufnimmt.",
-    lead: "<b>{free} umfasst den Lebenslauf-Check und deine {matches} passendsten Jobs.</b> {pro} bringt jeden passenden Job, Mit Otto ausfüllen und Mit Otto entwerfen in Chrome sowie Anpassungen.",
+    lead: "<b>{free} umfasst den Lebenslauf-Check und deine {matches} passendsten Jobs.</b> {pro} bringt jeden passenden Job, Mit Otto ausfüllen und Mit Otto entwerfen in Chrome sowie mehr Anpassungen.",
     trialLead: "Teste {pro} {days} Tage lang für {price}.",
     compare: "Alle Pläne vergleichen",
     audience: {

@@ -235,7 +235,7 @@ export default {
       },
       tailor: {
         title: "Tailor and Letter from the post",
-        text: "On {plans}, Tailor opens Otto with your resume tailored to that job, and Letter with a cover letter for it.",
+        text: "On {plans}, Tailor opens Otto with your resume tailored to that job. On {letterPlans}, Letter opens a cover letter for it.",
       },
       fill: {
         title: "Fill with Otto on application forms",
@@ -314,8 +314,8 @@ export default {
     eyebrow: "Pricing",
     title: "Free for the basics.",
     titleEm: "More when the hunt gets busy.",
-    free: "<b>{plan}:</b> check, fix and download {resumes} as a PDF, with {fixes} line fixes a month from Otto.",
-    pro: "<b>{plan}, {price} a month:</b> tailoring, cover letters, every job match, up to {resumes} and {applications}. {close}",
+    free: "<b>{plan}:</b> check, fix and download {resumes} as a PDF, with {fixes} line fixes and {tailors} tailored versions a month from Otto.",
+    pro: "<b>{plan}, {price} a month:</b> more tailoring, cover letters, every job match, up to {resumes} and {applications}. {close}",
     resumes: { one: "{count} resume", other: "{count} resumes" },
     trackedApplications: {
       one: "{count} tracked application",
@@ -331,7 +331,7 @@ export default {
       free: {
         question: "Is it really free to download?",
         answer:
-          "Yes. Editing, recruiter checks and PDF downloads are free, with no paywall at the last step, and Free includes {fixes} line fixes a month with Otto. Pro and Max add the rest of Otto's AI help, more formats, more resumes and Word downloads on top.",
+          "Yes. Editing, recruiter checks and PDF downloads are free, with no paywall at the last step, and Free includes {fixes} line fixes and {tailors} tailored versions a month with Otto. Pro and Max add the rest of Otto's AI help, more formats, more resumes and Word downloads on top.",
       },
       ats: {
         question: "What is an ATS?",
@@ -351,7 +351,7 @@ export default {
       account: {
         question: "Do I need an account?",
         answer:
-          "Not to check, edit or download. Backups and Otto's {fixes} line fixes a month need a free account: sign in with Google or an emailed 6-digit code, no password. The rest of Otto's AI help, the full list of job matches (Free shows your closest {matches}) and tracking more than {applications} come with {pro}. {trialHeadline}: {trialSentence}",
+          "Not to check, edit or download. Backups, Otto's {fixes} line fixes and {tailors} tailored versions a month need a free account: sign in with Google or an emailed 6-digit code, no password. The rest of Otto's AI help and the full list of job matches (Free shows your closest {matches}) come with {pro}. {trialHeadline}: {trialSentence}",
       },
       data: {
         question: "Where is my data stored?",

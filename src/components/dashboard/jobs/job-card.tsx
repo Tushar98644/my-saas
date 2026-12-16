@@ -84,7 +84,7 @@ const PILL_TONE = {
 } as const;
 
 // The row's actions: the site's buttons a step smaller, so they sit on one line beside the map.
-const ROW_BUTTON = "h-8 px-2.5 text-[0.8125rem]";
+const ROW_BUTTON = "h-8 px-2.5 text-[length:var(--text-13,0.8125rem)]";
 
 // How much of the ring each match fills.
 const FILL = { strong: 1, good: 0.7, stretch: 0.35 } as const;
@@ -156,7 +156,7 @@ function SkillChips({
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
       <p className="shrink-0 font-mono text-[11px]/6 tracking-[0.02em] text-subtle">{label}</p>
-      <ul className="flex flex-wrap items-baseline gap-x-1 text-[0.8125rem]/6">
+      <ul className="flex flex-wrap items-baseline gap-x-1 text-[length:var(--text-13,0.8125rem)]/6">
         {shown.map((skill) => (
           <li
             key={skill}
@@ -266,7 +266,7 @@ export function JobCard({
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
           <span
             aria-hidden
-            className="flex size-9 items-center justify-center rounded-[10px] bg-(--surface-2) text-[0.8125rem] font-semibold text-muted shadow-(--ring)"
+            className="flex size-9 items-center justify-center rounded-[10px] bg-(--surface-2) text-[length:var(--text-13,0.8125rem)] font-semibold text-muted shadow-(--ring)"
           >
             {companyInitial(job.company)}
           </span>
@@ -275,7 +275,7 @@ export function JobCard({
               ref={titleRef}
               id={titleId}
               tabIndex={-1}
-              className="pt-px text-[0.9375rem]/6 font-semibold tracking-[-0.01em] text-pretty text-ink outline-none sm:text-base/6"
+              className="pt-px text-[length:var(--text-15,0.9375rem)]/6 font-semibold tracking-[-0.01em] text-pretty text-ink outline-none sm:text-base/6"
             >
               {job.title}
             </h3>

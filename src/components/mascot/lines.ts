@@ -48,7 +48,7 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
   return {
     signIn: {
       reason: (feature: Feature) =>
-        fmt(signIn.gate.reasons[feature], { limit: PLANS.free.limits.fix, ...trial }),
+        fmt(signIn.gate.reasons[feature], { limit: PLANS.free.limits[feature], ...trial }),
       done: signIn.gate.backIn,
     },
     limit: {

@@ -11,6 +11,7 @@ import { rebuildMatchIndex } from "./match-index";
 import type { RawJob } from "./parsers";
 import { jobCounts, keptJob, listingRows, listSavedJobs, saveJob, skillWeights } from "./records";
 import { JOB_LIMITS } from "./normalize";
+import { unpackPost } from "./post-bytes";
 import {
   boardFailed,
   boardOf,
@@ -344,12 +345,29 @@ describe("job store", () => {
       snapshot: false,
     });
     const stored = await db
-      .select({ ext: listings.ext, post: listings.post })
+      .select({ ext: listings.ext, post: listings.post, postBr: listings.postBr })
       .from(listings)
       .orderBy(listings.ext);
     expect(stored[0]).toMatchObject({ ext: "board", post: "" });
-    expect(stored[1]!.post.length).toBeGreaterThan(5_000);
-    expect(stored[1]!.post.length).toBeLessThanOrEqual(JOB_LIMITS.feedDescriptionChars);
+    expect(stored[0]!.postBr.length).toBe(0);
+    // Brotli bytes, not text: this repetitive post packs to a sliver of its length.
+    expect(stored[1]!.post).toBe("");
+    expect(stored[1]!.postBr.length).toBeLessThan(500);
+    const post = unpackPost(stored[1]!.postBr, stored[1]!.post);
+    expect(post.length).toBeGreaterThan(5_000);
+    expect(post.length).toBeLessThanOrEqual(JOB_LIMITS.feedDescriptionChars);
+    expect(post).toContain("Run the warehouse floor and train new pickers every week.");
+    const [feed] = await db
+      .select({ id: listings.id })
+      .from(listings)
+      .where(eq(listings.ext, "feed"));
+    const [read] = await listingRows(db, [feed!.id]);
+    expect(read!.post).toBe(post);
+
+    // A row the app before post_br stored keeps its text in post, and reads it from there.
+    await db.update(listings).set({ post: "Old text" }).where(eq(listings.ext, "feed"));
+    const [old] = await listingRows(db, [read!.listing]);
+    expect(old!.post).toBe("Old text");
   });
 
   it("keeps work-rights facts and places from the post instead of its text", async () => {

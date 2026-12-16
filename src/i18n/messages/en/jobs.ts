@@ -1,5 +1,14 @@
 // Jobs: matches, saved jobs, the job card and outreach messages (P3, P6).
 export default {
+  // The place line on the first visit to Jobs, after the first resume (first-matches-place.tsx).
+  firstRun: {
+    lead: "These jobs match your resume. Where do you want to work?",
+    country: "Country",
+    anyCountry: "Anywhere",
+    work: "Work type",
+    save: "Save",
+    later: "Not now",
+  },
   page: {
     title: "Jobs",
     intro:

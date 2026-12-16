@@ -145,9 +145,9 @@ const PRO_ONLY = CALLS.filter((call) => !planIncludes("free", call.feature));
 const ON_FREE = CALLS.filter((call) => planIncludes("free", call.feature));
 
 describe("AI features by plan", () => {
-  it("leaves Free only line fixes, which summaries share", () => {
-    expect(ON_FREE.map((call) => call.feature)).toEqual(["fix", "fix"]);
-    expect(PRO_ONLY).toHaveLength(CALLS.length - 2);
+  it("leaves Free line fixes, which summaries share, and tailoring", () => {
+    expect(ON_FREE.map((call) => call.feature)).toEqual(["fix", "fix", "tailor"]);
+    expect(PRO_ONLY).toHaveLength(CALLS.length - 3);
   });
 
   it.each(ON_FREE.map((call, index) => [index, call.feature, call] as const))(

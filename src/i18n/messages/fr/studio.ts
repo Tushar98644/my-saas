@@ -10,6 +10,12 @@ export default {
   },
   signInReason: "Sauvegarde tes CV et laisse Otto t’aider avec tes lignes.",
   accountEmailAdded: "E-mail de ton compte ajouté",
+  // After a sign-in in the middle of an action, the first resume's matches wait behind this note.
+  firstMatches: {
+    title: "Enregistré dans ton compte",
+    body: "Les offres qui correspondent à ton CV sont prêtes.",
+    action: "Voir mes offres",
+  },
   justNow: "à l’instant",
   uploadResume: "Importer un CV",
   noResumeOpen: "Aucun CV ouvert",

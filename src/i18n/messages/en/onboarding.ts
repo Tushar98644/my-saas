@@ -51,5 +51,9 @@ export default {
       title: "Applications",
       body: "Your board fills itself from Jobs and the extension. Move each job along as you hear back.",
     },
+    ask: {
+      title: "Ask Otto",
+      body: "Your personal assistant. Ask Otto anything about jobs, your resume or your applications.",
+    },
   },
 } as const;

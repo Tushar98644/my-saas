@@ -49,7 +49,7 @@ export default {
     tailoring: {
       question: "Qual é a diferença disso para a personalização?",
       answer:
-        "Esta verificação mostra o que já está lá. A personalização no Pro vai além: o Otto lê a vaga pelo significado, coloca suas melhores linhas para a vaga primeiro, escreve um resumo para ela e ajuda você a adicionar linhas para o que falta, a partir de fatos que você der, numa cópia personalizada. Veja <link>o que o Pro inclui</link>.",
+        "Esta verificação mostra o que já está lá. A personalização vai além: o Otto lê a vaga pelo significado, coloca suas melhores linhas para a vaga primeiro, escreve um resumo para ela e ajuda você a adicionar linhas para o que falta, a partir de fatos que você der, numa cópia personalizada. Veja <link>o que cada plano inclui</link>.",
     },
   },
   closing: {

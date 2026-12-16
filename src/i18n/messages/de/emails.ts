@@ -83,6 +83,12 @@ export default {
         press: "Tagebuch-E-Mails stoppen",
         done: "Erledigt. Du bekommst keine E-Mails zum Karrieretagebuch. Deine Notizen bleiben in deinem Konto.",
       },
+      updates: {
+        name: "E-Mails mit passenden Jobs",
+        ask: "Die wöchentliche E-Mail mit passenden Jobs und Ottos gelegentliche Hinweise stoppen? Deine Treffer bleiben unter Jobs.",
+        press: "Diese E-Mails stoppen",
+        done: "Erledigt. Du bekommst diese E-Mails nicht mehr. In deinen Kontoeinstellungen kannst du sie wieder einschalten.",
+      },
     },
   },
   followUp: {
@@ -121,6 +127,37 @@ export default {
     resumeLink: "Dein Lebenslauf-Link",
     thisWeek: "diese Woche",
     since: "seit dem {day}",
+  },
+  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  updates: {
+    reason: "Du bekommst diese E-Mail, weil du {brand} gebeten hast, dir neue Treffer zu schicken.",
+    trial: "Teste Pro {days} Tage für {price}",
+    weekly: {
+      subject: {
+        one: "Ein neuer Job passt diese Woche zu dir",
+        other: "{count} neue Jobs passen diese Woche zu dir",
+      },
+      lead: {
+        one: "Ein Job, der diese Woche ausgeschrieben wurde, passt zu deinem Lebenslauf.",
+        other: "{count} Jobs, die diese Woche ausgeschrieben wurden, passen zu deinem Lebenslauf.",
+      },
+      closest: { one: "Hier ist der beste Treffer.", other: "Hier sind die {count} besten." },
+      more: {
+        one: "+{count} weiterer Treffer mit Pro.",
+        other: "+{count} weitere Treffer mit Pro.",
+      },
+      tailor: "Lebenslauf anpassen",
+      post: "Zur Stellenanzeige",
+      remote: "Remote",
+      button: "Deine Treffer ansehen",
+    },
+    january: {
+      subject: "Im Januar wird so viel nach Jobs gesucht wie sonst nie",
+      lead: "Nach den Feiertagen wird wieder eingestellt, und in dieser Woche fangen die meisten mit der Suche an.",
+      here: "Hier sind gerade deine besten Treffer.",
+      none: "Öffne Jobs und sieh dir an, was heute zu deinem Lebenslauf passt.",
+      button: "Deine Treffer ansehen",
+    },
   },
   jobs: {
     title: {

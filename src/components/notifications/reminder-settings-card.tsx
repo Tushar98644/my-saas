@@ -15,6 +15,7 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { FOLLOW_UP_DAY_CHOICES, SNOOZE_DAYS } from "@/lib/applications/follow-up";
 import type { ReminderSettings } from "@/lib/notifications/types";
+import { EmailUpdatesSwitch } from "./email-updates";
 import { saveReminderSettings, useReminderSettings } from "./use-reminder-settings";
 
 // Account's "Reminders" group.
@@ -57,6 +58,7 @@ export function ReminderSettingsCard() {
       </CardHeader>
       {settings ? (
         <div className="flex flex-col gap-5">
+          <EmailUpdatesSwitch />
           <DelayChoice
             value={settings.followUpDays}
             onChange={(followUpDays) => void save({ followUpDays })}

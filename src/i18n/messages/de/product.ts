@@ -71,7 +71,7 @@ export default {
       },
       match: {
         title: "Mit einem Job abgleichen",
-        text: "Füge eine Stellenanzeige oder ihren Link ein und sieh, welche Fähigkeiten sie nennt, welche dein Lebenslauf zeigt und welche fehlen. Der <link>Job-Abgleich</link> funktioniert ohne Anmeldung. Mit {pro} passt Otto eine Kopie deines Lebenslaufs an die Anzeige an.",
+        text: "Füge eine Stellenanzeige oder ihren Link ein und sieh, welche Fähigkeiten sie nennt, welche dein Lebenslauf zeigt und welche fehlen. Der <link>Job-Abgleich</link> funktioniert ohne Anmeldung. Melde dich an, und Otto passt eine Kopie deines Lebenslaufs an die Anzeige an.",
       },
       download: {
         title: "Ein sauberes PDF herunterladen",
@@ -138,7 +138,7 @@ export default {
       free: {
         question: "Ist dieser Lebenslauf-Generator wirklich kostenlos?",
         answer:
-          "Ja. Einen Lebenslauf zu erstellen, zu prüfen und als PDF herunterzuladen ist kostenlos, in den Formaten {freeFormats}, ohne Download-Limit und ohne Karte. {free} enthält außerdem {fixes} Zeilenkorrekturen pro Monat von Otto. {pro} kostet {price} pro Monat für Anpassen, Anschreiben, alle Formate und Word-Downloads.",
+          "Ja. Einen Lebenslauf zu erstellen, zu prüfen und als PDF herunterzuladen ist kostenlos, in den Formaten {freeFormats}, ohne Download-Limit und ohne Karte. {free} enthält außerdem {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat von Otto. {pro} kostet {price} pro Monat für mehr Anpassungen, Anschreiben, alle Formate und Word-Downloads.",
       },
       ai: {
         question: "Ist das ein KI-Lebenslauf-Generator?",
@@ -195,7 +195,7 @@ export default {
     titleEm: "der mit deinem Postfach Schritt hält.",
     action: "Bewerbungen verfolgen",
     planNote:
-      "{free} verfolgt {freeApplications}, {pro} bis zu {proApplications} mit Updates per E-Mail und {max} bis zu {maxApplications}.",
+      "{free} verfolgt bis zu {freeApplications}, {pro} bringt Updates aus deinen Jobmails, und {max} verfolgt bis zu {maxApplications}.",
     applications: { one: "{count} Bewerbung", other: "{count} Bewerbungen" },
     check: {
       title: "Schick einen Lebenslauf, der gut lesbar ist",
@@ -252,7 +252,7 @@ export default {
       free: {
         question: "Ist der Bewerbungstracker kostenlos?",
         answer:
-          "{free} verfolgt {freeApplications} mit einer Erinnerung zum Nachfassen, damit du ihn ausprobieren kannst. {pro} verfolgt bis zu {proApplications} und bringt Updates aus deinen Jobmails, und {max} verfolgt bis zu {maxApplications}. {pro} kostet {price} pro Monat.",
+          "Ja. {free} verfolgt bis zu {freeApplications} mit Erinnerungen zum Nachfassen. {pro} bringt Updates aus deinen Jobmails, und {max} verfolgt bis zu {maxApplications}. {pro} kostet {price} pro Monat.",
       },
       email: {
         question: "Wie aktualisiert er sich aus meinen E-Mails?",

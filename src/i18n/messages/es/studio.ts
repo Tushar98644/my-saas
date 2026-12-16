@@ -10,6 +10,12 @@ export default {
   },
   signInReason: "Guarda una copia de tus currículums y deja que Otto te ayude con tus líneas.",
   accountEmailAdded: "Se agregó el correo de tu cuenta",
+  // After a sign-in in the middle of an action, the first resume's matches wait behind this note.
+  firstMatches: {
+    title: "Guardado en tu cuenta",
+    body: "Ya están listas las ofertas que encajan con tu currículum.",
+    action: "Ver mis ofertas",
+  },
   justNow: "justo ahora",
   uploadResume: "Subir un currículum",
   noResumeOpen: "No hay ningún currículum abierto",

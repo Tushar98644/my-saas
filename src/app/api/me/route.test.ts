@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
+import { AI_TOKEN_BUDGETS, ASK_LIMITS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
 import { clearSession } from "@/lib/auth/session";
@@ -80,6 +80,7 @@ describe("GET /api/me", () => {
       usage: usageOf(PLANS.free.limits),
       period: { kind: "month", resetsAt: expect.any(Number) },
       aiBudget: null,
+      ask: { used: 0, limit: ASK_LIMITS.free, period: null },
       billing: {
         mode: "mock",
         offer: { pro: ["month", "year"], max: ["month", "year"] },
@@ -104,6 +105,7 @@ describe("GET /api/me", () => {
     expect(body.usage).toEqual(usageOf(PRO_TRIAL.limits, { fix: 1 }));
     expect(body.period).toEqual({ kind: "trial", resetsAt: trialEnd });
     expect(body.aiBudget).toEqual({ used: 0, limit: AI_TOKEN_BUDGETS.trial });
+    expect(body.ask).toEqual({ used: 0, limit: ASK_LIMITS.trial, period: body.period });
     expect(body.billing.trial).toBe(false);
   });
 

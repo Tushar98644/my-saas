@@ -241,7 +241,7 @@ export default {
       },
       tailor: {
         title: "Adapter et Lettre depuis l'offre",
-        text: "Avec {plans}, Adapter ouvre Otto avec ton CV adapté à cette offre, et Lettre avec une lettre de motivation pour elle.",
+        text: "Avec {plans}, Adapter ouvre Otto avec ton CV adapté à cette offre. Avec {letterPlans}, Lettre l'ouvre avec une lettre de motivation pour elle.",
       },
       fill: {
         title: "Remplir avec Otto sur les formulaires de candidature",
@@ -323,8 +323,8 @@ export default {
     eyebrow: "Tarifs",
     title: "Gratuit pour l'essentiel.",
     titleEm: "Plus d'aide quand la recherche s'intensifie.",
-    free: "<b>{plan} :</b> vérifie, corrige et télécharge {resumes} en PDF, avec {fixes} corrections de ligne d'Otto par mois.",
-    pro: "<b>{plan}, {price} par mois :</b> adaptation, lettres de motivation, toutes les offres compatibles, jusqu'à {resumes} et {applications}. {close}",
+    free: "<b>{plan} :</b> vérifie, corrige et télécharge {resumes} en PDF, avec {fixes} corrections de ligne et {tailors} versions adaptées d'Otto par mois.",
+    pro: "<b>{plan}, {price} par mois :</b> plus d'adaptations, lettres de motivation, toutes les offres compatibles, jusqu'à {resumes} et {applications}. {close}",
     resumes: { one: "{count} CV", other: "{count} CV" },
     trackedApplications: {
       one: "{count} candidature suivie",
@@ -340,7 +340,7 @@ export default {
       free: {
         question: "Le téléchargement est-il vraiment gratuit ?",
         answer:
-          "Oui. La modification, les vérifications de la vue recruteur et les téléchargements PDF sont gratuits, sans mur payant à la dernière étape, et Free inclut {fixes} corrections de ligne par mois avec Otto. Pro et Max ajoutent le reste de l'aide IA d'Otto, plus de formats, plus de CV et les téléchargements Word.",
+          "Oui. La modification, les vérifications de la vue recruteur et les téléchargements PDF sont gratuits, sans mur payant à la dernière étape, et Free inclut {fixes} corrections de ligne et {tailors} versions adaptées par mois avec Otto. Pro et Max ajoutent le reste de l'aide IA d'Otto, plus de formats, plus de CV et les téléchargements Word.",
       },
       ats: {
         question: "Qu'est-ce qu'un ATS ?",
@@ -360,7 +360,7 @@ export default {
       account: {
         question: "Ai-je besoin d'un compte ?",
         answer:
-          "Pas pour vérifier, modifier ou télécharger. Les sauvegardes et les {fixes} corrections de ligne d'Otto par mois demandent un compte gratuit : connecte-toi avec Google ou avec un code à 6 chiffres reçu par e-mail, sans mot de passe. Le reste de l'aide IA d'Otto, la liste complète des offres compatibles (Free affiche tes {matches} plus proches) et le suivi de plus de {applications} sont inclus avec {pro}. {trialHeadline} : {trialSentence}",
+          "Pas pour vérifier, modifier ou télécharger. Les sauvegardes, les {fixes} corrections de ligne et les {tailors} versions adaptées d'Otto par mois demandent un compte gratuit : connecte-toi avec Google ou avec un code à 6 chiffres reçu par e-mail, sans mot de passe. Le reste de l'aide IA d'Otto et la liste complète des offres compatibles (Free affiche tes {matches} plus proches) sont inclus avec {pro}. {trialHeadline} : {trialSentence}",
       },
       data: {
         question: "Où sont stockées mes données ?",

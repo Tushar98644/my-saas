@@ -4,6 +4,7 @@ import { userSettings } from "@/db/schema";
 import { stopCheckinEmails } from "@/lib/career-log/records";
 import { setEmailReminders } from "./records";
 import type { EmailList } from "./types";
+import { stopEmailUpdates } from "./updates";
 
 // The lists of emails no longer sent keep their choice, so links in emails already sent still work and an opt-out is never lost.
 const OLD_LISTS = {
@@ -33,5 +34,6 @@ async function stopOldList(
 export async function stopEmails(userId: string, list: EmailList): Promise<boolean> {
   if (list === "reminders") return (await setEmailReminders(userId, false)) !== null;
   if (list === "career") return stopCheckinEmails(userId);
+  if (list === "updates") return stopEmailUpdates(userId);
   return stopOldList(userId, list);
 }

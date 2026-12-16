@@ -166,10 +166,10 @@ describe("the pricing teaser", () => {
     const html = renderToStaticMarkup(<PricingTeaser {...HOME} prices={PRICES} />);
     expect(html.match(/<li/g)).toHaveLength(2);
     expect(text(html)).toContain(
-      "Free: check, fix and download 1 resume as a PDF, with 3 line fixes a month from Otto.",
+      "Free: check, fix and download 1 resume as a PDF, with 3 line fixes and 2 tailored versions a month from Otto.",
     );
     expect(text(html)).toContain(
-      "Pro, $15 a month: tailoring, cover letters, every job match, up to 25 resumes and 1,000 tracked applications.",
+      "Pro, $15 a month: more tailoring, cover letters, every job match, up to 25 resumes and 1,000 tracked applications.",
     );
     expect(text(html)).toContain("Try 7 days for $1.");
     expect(html).toContain('href="/pricing"');
@@ -263,10 +263,14 @@ describe("the home page's copy", () => {
 
 const STORE_URL =
   "https://chromewebstore.google.com/detail/otto-for-chrome/abcdefghijklmnopabcdefghijklmnop";
-const plansWith = (tool: "tailor" | "fill") =>
-  new Intl.ListFormat("en-US", { type: "conjunction" }).format(
-    PLAN_ORDER.filter((plan) => extensionAccess(plan)[tool]).map((plan) => PLANS[plan].name),
+// The page's own English list: no comma before "and".
+const plansWith = (tool: "tailor" | "letter" | "fill") => {
+  const names = PLAN_ORDER.filter((plan) => extensionAccess(plan)[tool]).map(
+    (plan) => PLANS[plan].name,
   );
+  const last = names.pop() ?? "";
+  return names.length ? `${names.join(", ")} and ${last}` : last;
+};
 
 describe("Otto for Chrome on the home page", () => {
   it("sits after Job Matches, in the focused section order", () => {
@@ -292,9 +296,10 @@ describe("Otto for Chrome on the home page", () => {
     expect(copy).toContain(
       "Save puts the job in To apply on your Applications board, with a copy of the post in case it's taken down.",
     );
-    expect(plansWith("tailor")).toBe("Pro and Max");
+    expect(plansWith("tailor")).toBe("Free, Pro and Max");
+    expect(plansWith("letter")).toBe("Pro and Max");
     expect(copy).toContain(
-      `On ${plansWith("tailor")}, Tailor opens Otto with your resume tailored to that job, and Letter with a cover letter for it.`,
+      `On ${plansWith("tailor")}, Tailor opens Otto with your resume tailored to that job. On ${plansWith("letter")}, Letter opens a cover letter for it.`,
     );
     expect(copy).toContain(
       `On ${plansWith("fill")}, Otto fills Greenhouse, Lever, Ashby and Workday forms from your resume and saved answers. You check it and press Submit. Otto never fills self-identification or consent questions.`,

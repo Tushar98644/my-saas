@@ -9,6 +9,7 @@ import {
   unlockFeature,
   usePlan,
 } from "@/components/account/pro-tools";
+import { expectFirstMatches } from "@/components/setup/first-matches";
 import { ROUTES } from "@/components/site/routes";
 import { requestGuidedDraft } from "@/components/studio/upload/guided-start";
 import { openSample } from "@/components/studio/upload/sample-start";
@@ -83,6 +84,8 @@ export function useStudioActions() {
           try {
             const resume = await readLocalImport(kind, file);
             addResume(resume);
+            // Signed in already, so its first save may open the matches straight away.
+            expectFirstMatches(resume.id);
             track("resume_imported", { source: kind });
             go("fix");
           } catch (error) {
@@ -109,7 +112,7 @@ export function useStudioActions() {
           void roomForResume();
           return;
         }
-        if (plan === "free" && noRoomForResume()) {
+        if (plan === "free" && noRoomForResume("free")) {
           // "Replace it" opens the picker in its own click; the old resume goes once a file is chosen.
           askForResumeRoom((replaceOld) =>
             chooseFile(UPLOAD_ACCEPT, (file) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { refreshMe, signedInUserId, useMe } from "@/components/account/use-me";
+import { noteFirstResume } from "@/components/setup/first-matches";
 import { toast } from "@/components/ui/toast";
 import { resetUser } from "@/lib/analytics/client";
 import { api } from "@/lib/api/client";
@@ -117,6 +118,9 @@ const session = createSyncSession(
           description: "We kept both. The other copy is in its saved versions.",
         }),
       onBackupChange: backupChanged,
+      onFirstResume: (resume) => {
+        if (userId) void noteFirstResume(userId, resume).catch(() => {});
+      },
     }),
   REREAD_AFTER_MS,
 );

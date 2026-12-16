@@ -57,6 +57,16 @@ export default {
       other:
         "{count} ofertas abiertas en {company}, revisadas cada día en su propia página de empleo. Postúlate en {system}: dónde están y cómo hacer que lean tu currículum.",
     },
+    companyDescriptionMixed: {
+      one: "{count} oferta abierta en {company}, desde su página de empleo y bolsas de empleo públicas, revisada cada día. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
+      other:
+        "{count} ofertas abiertas en {company}, desde su página de empleo y bolsas de empleo públicas, revisadas cada día. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
+    },
+    companyDescriptionBoards: {
+      one: "{count} oferta abierta en {company}, desde bolsas de empleo públicas y revisada cada día. Dónde están las ofertas y cómo postularte.",
+      other:
+        "{count} ofertas abiertas en {company}, desde bolsas de empleo públicas y revisadas cada día. Dónde están las ofertas y cómo postularte.",
+    },
     directoryTitle: "Empresas que contratan, de la A a la Z: {letter}",
     directoryDescription: {
       one: "{count} empresa que empieza por {letter} tiene ofertas abiertas en su propia página de empleo. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
@@ -183,6 +193,17 @@ export default {
       other:
         "{count} ofertas abiertas en {company}, leídas cada día desde su propia página de empleo.",
     },
+    introMixed: {
+      one: "{count} oferta abierta en {company}, leída cada día desde su página de empleo y bolsas de empleo públicas.",
+      other:
+        "{count} ofertas abiertas en {company}, leídas cada día desde su página de empleo y bolsas de empleo públicas.",
+    },
+    introBoards: {
+      one: "{count} oferta abierta en {company}, leída cada día desde bolsas de empleo públicas.",
+      other:
+        "{count} ofertas abiertas en {company}, leídas cada día desde bolsas de empleo públicas.",
+    },
+    updated: "Actualizado el {date}",
     applyTitle: "Cómo postularte a los empleos de {company}",
     applySystem:
       "{company} recibe las postulaciones a través de {system}, su sistema de contratación.",
@@ -205,6 +226,11 @@ export default {
         "Las {shown} más nuevas de {count} ofertas abiertas. Míralas todas en su página de empleo.",
     },
     none: "No hay ofertas abiertas ahora. Llegan nuevas cada día.",
+    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
+    // includes tailored versions (src/config/plans.ts).
+    tailorCta: "Adapta tu currículum a un empleo de {company}",
+    tailorFree: "La primera adaptación es gratis.",
+    tailorJob: "Adaptar mi currículum",
   },
   directory: {
     crumb: "De la A a la Z",

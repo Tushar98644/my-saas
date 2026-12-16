@@ -10,7 +10,7 @@ import type {
   BulkApplicationsResponse,
   CreateApplicationBody,
 } from "@/lib/api/types";
-import { applicationLimit, MAX_APPLICATIONS_PER_USER } from "@/config/plans";
+import { applicationLimit } from "@/config/plans";
 import { APPLICATION_LIMITS } from "@/lib/applications/schema";
 import { CreateApplicationSchema } from "@/lib/applications/validation";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
@@ -285,37 +285,32 @@ describe("/api/applications", () => {
 });
 
 describe("the tracker on Free", () => {
-  it("tracks one application, changes it freely, and offers the trial for a second", async () => {
-    await signInAs("ada@example.com");
+  it("tracks as many as Pro, changes them freely, and offers the trial only at the cap", async () => {
+    const ada = await signInAs("ada@example.com");
     const first = await created(await create(body()));
     expect((await updated(await patch(first.id, { status: "interview" }))).status).toBe(
       "interview",
     );
     expect((await bulk({ ids: [first.id], status: "no_reply" })).status).toBe(200);
+    expect(applicationLimit("free")).toBe(applicationLimit("pro"));
+    expect((await create(body({ company: "Linear" }))).status).toBe(201);
 
-    const second = await create(body({ company: "Linear" }));
-    expect(second.status).toBe(402);
-    expect(await errorOf(second)).toEqual({
+    await seed(ada.id, applicationLimit("free") - 2);
+    const past = await create(body({ company: "Vercel" }));
+    expect(past.status).toBe(402);
+    expect(await errorOf(past)).toEqual({
       code: "upgrade_required",
-      message: "Free tracks 1 application. Pro tracks up to 1,000. Try Pro for 7 days.",
+      message:
+        "Free tracks up to 1,000 applications. Pro adds updates from your job emails. Try Pro for 7 days.",
     });
-    expect(await listed()).toHaveLength(1);
 
     expect((await remove(first.id)).status).toBe(200);
-    expect((await create(body({ company: "Linear" }))).status).toBe(201);
+    expect((await create(body({ company: "Vercel" }))).status).toBe(201);
   });
 
   it("keeps everything logged on a paid plan changeable after it ends", async () => {
     const free = await signInAs("ada@example.com");
-    for (const company of ["Stripe", "Linear"]) {
-      const made = await createApplication(
-        free.id,
-        CreateApplicationSchema.parse(body({ company })),
-        Date.now(),
-        MAX_APPLICATIONS_PER_USER,
-      );
-      if (made.status !== "created") throw new Error("seed failed");
-    }
+    await seed(free.id, applicationLimit("free") + 1);
     const [kept] = await listed();
     if (!kept) throw new Error("seed failed");
     expect((await updated(await patch(kept.id, { status: "offer" }))).status).toBe("offer");

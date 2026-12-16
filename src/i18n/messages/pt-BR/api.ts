@@ -3,6 +3,7 @@ import type { Translation } from "../../types";
 
 export default {
   general: {
+    choiceInvalid: "Essa opção não é válida.",
     wrong: "Algo deu errado. Tente de novo.",
     saveFailed: "Não foi possível salvar. Tente de novo.",
     changeFailed: "Não foi possível salvar essa mudança. Tente de novo.",
@@ -24,6 +25,8 @@ export default {
     tryMinute: "Tente de novo em um minuto.",
   },
   signIn: {
+    emails: "Entre para mudar seus e-mails.",
+    ask: "Entre para perguntar ao Otto.",
     answer: "Entre para o Otto redigir uma resposta.",
     fix: "Entre para o Otto ajustar esta linha.",
     summary: "Entre para o Otto ajudar com seu resumo.",
@@ -63,6 +66,8 @@ export default {
     upgrade: "Entre para mudar de plano.",
   },
   failed: {
+    emailChoiceSave: "Não foi possível salvar sua escolha de e-mails. Tente de novo.",
+    emailChoiceLoad: "Não foi possível carregar sua escolha de e-mails. Tente de novo.",
     language: "Não foi possível mudar o idioma. Tente de novo.",
     promoCode: "Não foi possível verificar esse código. Tente de novo.",
     check: "Não foi possível verificar. Tente de novo.",
@@ -129,6 +134,7 @@ export default {
     notified: "Não foi possível marcar essas notificações como lidas.",
   },
   ai: {
+    askRefused: "O Otto não consegue responder isso. Tente perguntar de outro jeito.",
     answer: "O Otto não consegue responder essa pergunta. Tente escrever de outro jeito.",
     line: "O Otto não consegue ajudar com essa linha. Tente escrever de outro jeito.",
     summary: "O Otto não consegue ajudar com esse resumo. Tente escrever de outro jeito.",
@@ -174,8 +180,8 @@ export default {
     resumes: "O Grátis guarda {resumes}.",
     formats: "Esse formato vem com o Pro. O Grátis tem Clássico e Compacto.",
     word: "Downloads em Word vêm com o Pro. Downloads em PDF continuam grátis.",
-    tracker: "O Grátis acompanha {applications}.",
-    trackerPro: "O {plan} acompanha até {max}.",
+    tracker: "O Grátis acompanha até {count} candidaturas.",
+    trackerPro: "O {plan} adiciona atualizações pelos seus e-mails de vagas.",
     jobs: "Filtros, vagas salvas e todas as combinações vêm com o Pro.",
     share: "Links de compartilhamento vêm com o Pro.",
     eligibility: "A verificação de permissão de trabalho vem com o Pro.",
@@ -183,6 +189,7 @@ export default {
     trialOffer: "Teste o {plan} por {days} dias",
   },
   limits: {
+    askUsed: "Você já usou todas as suas perguntas para o Otto.",
     used: "Você já usou {limit} {feature} de {period}.",
     planHas: "O {plan} tem {count} {per}.",
     reset: "Eles reiniciam {when}.",

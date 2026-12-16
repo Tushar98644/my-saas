@@ -83,6 +83,12 @@ export default {
         press: "Parar e-mails do diário",
         done: "Pronto. Você não vai receber e-mails do diário de carreira. As anotações que você escreveu continuam na sua conta.",
       },
+      updates: {
+        name: "E-mails de vagas compatíveis",
+        ask: "Parar o e-mail semanal de vagas e os avisos ocasionais do Otto? Suas vagas continuam na aba Vagas.",
+        press: "Parar esses e-mails",
+        done: "Pronto. Você não vai mais receber esses e-mails. Dá para ativar de novo nas configurações da sua conta.",
+      },
     },
   },
   followUp: {
@@ -122,6 +128,37 @@ export default {
     resumeLink: "O link do seu currículo",
     thisWeek: "esta semana",
     since: "desde {day}",
+  },
+  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  updates: {
+    reason: "Você recebe isto porque pediu ao {brand} para enviar vagas novas por e-mail.",
+    trial: "Teste o Pro por {price} durante {days} dias",
+    weekly: {
+      subject: {
+        one: "Uma vaga nova combina com você esta semana",
+        other: "{count} vagas novas combinam com você esta semana",
+      },
+      lead: {
+        one: "Uma vaga publicada nesta semana combina com seu currículo.",
+        other: "{count} vagas publicadas nesta semana combinam com seu currículo.",
+      },
+      closest: { one: "Esta é a mais próxima.", other: "Estas são as {count} mais próximas." },
+      more: {
+        one: "+{count} vaga compatível no Pro.",
+        other: "+{count} vagas compatíveis no Pro.",
+      },
+      tailor: "Adaptar seu currículo",
+      post: "Ver a vaga",
+      remote: "Remoto",
+      button: "Ver suas vagas",
+    },
+    january: {
+      subject: "Janeiro é a semana com mais buscas por emprego",
+      lead: "Depois das festas as contratações voltam, e esta é a semana em que mais gente começa a procurar.",
+      here: "Estas são as vagas mais próximas de você agora.",
+      none: "Abra Vagas para ver o que combina com seu currículo hoje.",
+      button: "Ver suas vagas",
+    },
   },
   jobs: {
     title: {

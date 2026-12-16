@@ -7,6 +7,7 @@ import { useProTools, useTryProLabel } from "@/components/account/pro-tools";
 import { openFeaturePrompt } from "@/components/account/upgrade-prompt";
 import { useSessionUserId } from "@/components/account/session-user";
 import { saveLookingForChoice, useWorkProfile } from "@/components/eligibility/use-work-profile";
+import { finishFirstMatches, useFirstMatchesVisit } from "@/components/setup/first-matches";
 import { JobsWorkPrompt } from "@/components/setup/jobs-work-prompt";
 import { useSetupGuess } from "@/components/setup/use-account-setup";
 import { useNow } from "@/components/studio/use-now";
@@ -18,6 +19,9 @@ import { toast } from "@/components/ui/toast";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
+import { track } from "@/lib/analytics/client";
+import { deviceTimeZone } from "@/lib/eligibility/options";
+import { countryOfTimeZone } from "@/lib/setup/guess";
 import { cn } from "@/lib/utils";
 import type { JobMatchesResponse, MatchedJob } from "@/lib/api/types";
 import { isProfileStarted } from "@/lib/eligibility/profile";
@@ -52,6 +56,12 @@ import {
   type PlaceMove,
   type Point,
 } from "./filter-memory";
+import {
+  FirstMatchesPlace,
+  firstPlaceChoice,
+  firstPlaceGuess,
+  type FirstPlace,
+} from "./first-matches-place";
 import { JobAlerts } from "./job-alerts";
 import { JobFiltersBar, LayoutToggle, TEXT_BUTTON, type JobLayout } from "./job-filters";
 import { keepLayout, usePreferredLayout } from "./layout-memory";
@@ -181,6 +191,14 @@ export function JobsPage() {
     workProfile,
   });
   const savedPlace: PlaceChoice = choice.place ?? placeFromProfile(workProfile);
+  const firstVisit = useFirstMatchesVisit(userId);
+  const firstPlace = firstPlaceGuess({
+    choice,
+    savedPlace,
+    profile: workProfile,
+    guess,
+    timeZoneCountry: firstVisit ? countryOfTimeZone(deviceTimeZone()) : null,
+  });
   // A place move counts while the Looking for place is still the one it moved to.
   const moved = memory.moved && savedPlace === memory.moved.to ? memory.moved : null;
   const pickedCountry =
@@ -305,6 +323,18 @@ export function JobsPage() {
     }
   }
 
+  // The first visit's place line: saved as the Looking for place, and it never shows again.
+  function saveFirstPlace(next: FirstPlace) {
+    if (!userId) return;
+    track("jobs_place_set", {
+      changed: next.country !== firstPlace.country || next.remote !== firstPlace.remote,
+      remote: next.remote,
+    });
+    finishFirstMatches(userId);
+    const changed = firstPlaceChoice(choice, savedPlace, next);
+    if (changed) void changeLookingFor(changed);
+  }
+
   function goTo(next: number) {
     setPage(next);
     listRef.current?.scrollIntoView({ block: "start" });
@@ -399,7 +429,9 @@ export function JobsPage() {
     moved.to.startsWith("c:")
       ? moved.to.slice(2)
       : null;
-  const showMap = layout === "map" && view === "matches" && !locked && !free;
+  // Free users get the map too, pinned for just their 5 matches (owner, 2026-12-16).
+  const freePins = free ? (data?.pins ?? null) : null;
+  const showMap = layout === "map" && view === "matches" && (free ? freePins !== null : !locked);
   const firstRank = data ? (data.page - 1) * data.pageSize + 1 : 1;
   const lookingForLine =
     lookingFor && profile && view === "matches" ? (
@@ -487,11 +519,23 @@ export function JobsPage() {
           <JobsStatus tab={view === "saved" ? t.page.savedTab : t.page.matchesTab} meta={meta} />
         }
         actions={
-          view === "matches" && pro === true && !locked ? (
+          view === "matches" && (pro === true ? !locked : data?.pins !== undefined) ? (
             <LayoutToggle layout={layout} onLayout={changeLayout} />
           ) : null
         }
       />
+
+      {firstVisit && userId && work.status === "ready" && view === "matches" && data ? (
+        <FirstMatchesPlace
+          key={`${firstPlace.country}:${String(firstPlace.remote)}`}
+          initial={firstPlace}
+          saving={savingChoice}
+          words={t.firstRun}
+          card={shared.card}
+          onSave={saveFirstPlace}
+          onLater={() => finishFirstMatches(userId)}
+        />
+      ) : null}
 
       {work.status === "ready" && pro === true && data && !locked ? (
         <JobsWorkPrompt
@@ -649,7 +693,8 @@ export function JobsPage() {
           <JobsMap
             userId={userId}
             body={mapBody}
-            onCompany={setCompany}
+            onCompany={free ? undefined : setCompany}
+            pins={freePins ?? undefined}
             jobs={mapJobs}
             firstRank={firstRank}
             focus={focus}

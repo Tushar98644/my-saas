@@ -360,6 +360,8 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "jobsView.chips.level",
   ]),
   de: new Set([
+    // emails: "Remote" is the word German job posts use.
+    "updates.weekly.remote",
     // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
     "index.eyebrow",

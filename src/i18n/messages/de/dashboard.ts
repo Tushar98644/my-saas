@@ -128,6 +128,17 @@ export default {
     account: "Konto",
   },
   home: {
+    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    emailUpdates: {
+      title: "Schick mir jede Woche neue Treffer",
+      body: "Neue Treffer jeden Montag und ab und zu ein Tipp, etwa wenn im Januar wieder eingestellt wird. Du kannst jederzeit abbestellen.",
+      yes: "Ja, schick sie mir",
+      notNow: "Nicht jetzt",
+      on: "Erledigt. Neue Treffer kommen montags per E-Mail.",
+      off: "Okay, keine E-Mails.",
+      change: "In deinen Kontoeinstellungen ändern",
+      failed: "Konnte nicht gespeichert werden",
+    },
     welcome: "Willkommen",
     welcomeBack: "Willkommen zurück",
     first: "Lade deinen Lebenslauf hoch, und ich finde jeden Tag Stellen, die dazu passen.",
@@ -328,6 +339,41 @@ export default {
     kept: {
       one: "{count} Lebenslauf, {days} Tage in diesem Browser aufbewahrt",
       other: "{count} Lebensläufe, {days} Tage in diesem Browser aufbewahrt",
+    },
+  },
+  ask: {
+    button: "Frag Otto",
+    title: "Frag Otto",
+    intro:
+      "Frag mich zu Jobs, deinem Lebenslauf oder deinen Bewerbungen. Ich lese nur dein eigenes Konto.",
+    placeholder: "Stell eine Frage",
+    send: "Senden",
+    close: "Schließen",
+    thinking: "Otto denkt nach",
+    you: "Du",
+    suggestions: {
+      sent: "Wie viele Bewerbungen habe ich verschickt?",
+      fit: "Welche Jobs passen zu mir?",
+      improve: "Was sollte ich an meinem Lebenslauf verbessern?",
+    },
+    left: {
+      one: "Noch {count} Frage",
+      other: "Noch {count} Fragen",
+    },
+    freeTotal: "Free enthält insgesamt {limit} Fragen.",
+    proPrompt: "Du hast deine {limit} kostenlosen Fragen genutzt. Pro gibt dir {pro} im Monat.",
+    upgrade: "Pro ansehen",
+    usedUp:
+      "Du hast deine {limit} Fragen vorerst genutzt. Mit deinem nächsten Monat kommen sie wieder.",
+    failed: "Otto konnte gerade nicht antworten. Versuch es in einer Minute noch mal.",
+    busy: "Das ist viel auf einmal. Versuch es in einer Minute noch mal.",
+    refused: "Darauf kann Otto nicht antworten. Frag es anders.",
+    budget: "Du hast das KI-Kontingent dieses Monats genutzt.",
+    links: {
+      jobs: "Jobs öffnen",
+      applications: "Bewerbungen öffnen",
+      resumes: "Lebensläufe öffnen",
+      studio: "Editor öffnen",
     },
   },
 } satisfies Translation<Messages["dashboard"]>;

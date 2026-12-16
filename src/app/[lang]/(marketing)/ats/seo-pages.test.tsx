@@ -65,8 +65,8 @@ const TOOLS = [
     keyword: "job application tracker",
     app: ROUTES.dashboardApplications,
     facts: [
-      `tracks ${applicationLimit("free")} application,`,
-      `up to ${count.format(applicationLimit("pro"))}`,
+      `tracks up to ${count.format(applicationLimit("free"))} applications,`,
+      "adds updates from your job emails",
       `up to ${count.format(applicationLimit("max"))}`,
     ],
   },

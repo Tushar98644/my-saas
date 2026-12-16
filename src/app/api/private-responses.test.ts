@@ -19,6 +19,8 @@ const PUBLIC = new Set([
   "./billing/return/route.ts",
   "./billing/promo/route.ts",
   "./notifications/unsubscribe/route.ts",
+  // The MCP Server Card: public metadata, kept by the CDN.
+  "./mcp/server-card/route.ts",
 ]);
 
 const modules = import.meta.glob<RouteModule>("./**/route.ts");

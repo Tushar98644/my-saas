@@ -53,7 +53,7 @@ export default {
     body: "Eine Dankes-E-Mail legt die Karte an. Eine Absage schließt sie. Eine Intervieweinladung schiebt sie zu Im Interview. Alles, wobei sich {name} nicht sicher ist, wartet auf dich. Jede Änderung lässt sich rückgängig machen.",
     getAddress: "Meine Adresse holen",
     freeNote:
-      "Kostenlos verfolgt eine Bewerbung, daher ist das Tracking per E-Mail in Pro enthalten.",
+      "Updates aus deinen Jobmails sind in Pro enthalten.",
     yourAddress: "Deine Otto-Adresse",
     yourHandle: "Dein Name ist <b>{handle}</b>. Du kannst ihn im ⋯-Menü ändern.",
     stepAdd: "Otto-Adresse in Gmail hinzufügen",

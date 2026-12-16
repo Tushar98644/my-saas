@@ -73,6 +73,13 @@ export const users = pgTable(
     billingEventAt: epochMs("billing_event_at"),
     // Prepaid credit, spent only on a paid plan once the month's allowance is used.
     creditCents: integer("credit_cents").notNull().default(0),
+    // Where the account first came from (src/lib/analytics/signup-source.ts), written once at signup.
+    signupPath: text("signup_path"),
+    signupReferrer: text("signup_referrer"),
+    signupUtmSource: text("signup_utm_source"),
+    signupUtmMedium: text("signup_utm_medium"),
+    signupUtmCampaign: text("signup_utm_campaign"),
+    signupRef: text("signup_ref"),
     createdAt: epochMs("created_at").notNull(),
     updatedAt: epochMs("updated_at").notNull(),
   },
@@ -179,6 +186,13 @@ export const userSettings = pgTable(
     jobLangs: text("job_langs", { enum: CONTENT_LANGS }).array(),
     // Saved searches the bell watches (src/lib/job-feed/alerts.ts), at most five.
     jobAlerts: jsonb("job_alerts").$type<unknown[]>(),
+    // Optional emails, opt-in only (src/lib/notifications/updates.ts): null until the account says yes.
+    marketingOptInAt: epochMs("marketing_opt_in_at"),
+    marketingOptInSource: text("marketing_opt_in_source", { enum: ["card", "account"] }),
+    marketingPromptClosedAt: epochMs("marketing_prompt_closed_at"),
+    marketingEmailedAt: epochMs("marketing_emailed_at"),
+    marketingWeeklyFor: text("marketing_weekly_for"),
+    campaignEmailed: text("campaign_emailed"),
   },
   (t) => [
     index("user_settings_career_due_idx")
@@ -199,6 +213,12 @@ export const userSettings = pgTable(
     index("user_settings_notice_sent_idx")
       .on(t.noticeSentAt)
       .where(sql`notice_sent_at is not null`),
+    index("user_settings_marketing_opt_in_idx")
+      .on(t.marketingOptInAt)
+      .where(sql`marketing_opt_in_at is not null`),
+    index("user_settings_marketing_emailed_idx")
+      .on(t.marketingEmailedAt)
+      .where(sql`marketing_emailed_at is not null`),
   ],
 );
 
@@ -415,18 +435,23 @@ export const listings = pgTable(
     url: text("url").notNull().default(""),
     facts: text("facts").notNull().default(""),
     skills: smallint("skills").array().notNull().default([]),
+    // Only jobs stored before 2026-12-16 (20261216120020_listings_post_br.sql); the app writes post_br.
     post: text("post").notNull().default(""),
     // The GeoNames id of the first city its location names (src/lib/geo), 0 for none.
     city: integer("city").notNull().default(0),
     // The words of its title, company, place, skills and its copies' places (normalize.ts, searchText).
     search: text("search").notNull().default(""),
+    // A feed's post as Brotli bytes (post-bytes.ts), empty for none.
+    postBr: bytea("post_br")
+      .notNull()
+      .default(sql`''::bytea`),
   },
   (t) => [
     index("listings_copies_idx")
       .on(t.board, t.grp)
       .where(sql`(flags & 16) <> 0`),
-    index("listings_search_idx")
-      .using("gin", sql`${t.search} gin_trgm_ops`)
+    index("listings_words_idx")
+      .using("gin", sql`array_to_tsvector(array_remove(string_to_array(${t.search}, ' '), ''))`)
       .where(sql`(flags & 18) = 0`),
     index("listings_valid_idx")
       .on(t.valid)

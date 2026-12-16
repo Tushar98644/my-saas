@@ -42,6 +42,13 @@ export function unsubscribeUrl(userId: string, list: EmailList = "reminders"): s
   return url.toString();
 }
 
+// RFC 2369 and RFC 8058: mail apps show their own unsubscribe button and post to the link with no cookies.
+export function listUnsubscribeHeaders(url: string | null): Record<string, string> {
+  return url
+    ? { "List-Unsubscribe": `<${url}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    : {};
+}
+
 export const EMAIL_ACTION_PATH = "/reminder";
 
 function signAction(

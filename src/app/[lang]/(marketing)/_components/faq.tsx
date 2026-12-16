@@ -1,6 +1,6 @@
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
-import { applicationLimit, FREE_JOB_MATCHES, PLANS } from "@/config/plans";
+import { FREE_JOB_MATCHES, PLANS } from "@/config/plans";
 import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { rich } from "@/i18n/rich";
@@ -34,12 +34,13 @@ export function homeFaq(
 ): FaqItem[] {
   const words = t.faq;
   const fixes = format.number(PLANS.free.limits.fix);
+  const tailors = format.number(PLANS.free.limits.tailor);
   const values: Partial<Record<FaqKey, Record<string, MessageValue>>> = {
-    free: { fixes },
+    free: { fixes, tailors },
     account: {
       fixes,
+      tailors,
       matches: format.number(FREE_JOB_MATCHES),
-      applications: format.plural(words.applications, applicationLimit("free")),
       pro: PLANS.pro.name,
       trialHeadline: prices.trialHeadline(),
       trialSentence: prices.trialSentence(),

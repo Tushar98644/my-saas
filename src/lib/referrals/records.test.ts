@@ -92,7 +92,7 @@ describe("claimReferral", () => {
     }
     expect(await getUsage(maya, NOV)).toMatchObject({
       fix: { used: 0, limit: PLANS.free.limits.fix + REFERRAL_BONUS.fix },
-      tailor: { used: 0, limit: 0 },
+      tailor: { used: 0, limit: PLANS.free.limits.tailor + REFERRAL_BONUS.tailor },
       letter: { used: 0, limit: 0 },
     });
     expect((await getUsage(onPro(owner), DEC)).fix.limit).toBe(PLANS.pro.limits.fix);
@@ -123,7 +123,7 @@ describe("claimReferral", () => {
     expect((await getUsage(onPro(maya), NOV)).tailor).toEqual({ used: limit, limit });
   });
 
-  it("lets a Free friend and a Free inviter spend the line fix extras, while tailoring stays with Pro", async () => {
+  it("lets a Free friend and a Free inviter spend the fix and tailor extras on top of Free's own", async () => {
     const maya = await friend();
     await claimReferral({ userId: maya.id, code, deviceId: device(), checked: true }, NOV);
     const fixes = PLANS.free.limits.fix + REFERRAL_BONUS.fix;
@@ -133,6 +133,9 @@ describe("claimReferral", () => {
       const spent = await consumeUsage(person, "fix", NOV);
       expect(spent.allowed).toBe(false);
       expect(spent.usage.fix).toEqual({ used: fixes, limit: fixes });
+      const tailors = PLANS.free.limits.tailor + REFERRAL_BONUS.tailor;
+      for (let i = 0; i < tailors; i++)
+        expect((await consumeUsage(person, "tailor", NOV)).allowed).toBe(true);
       expect((await consumeUsage(person, "tailor", NOV)).allowed).toBe(false);
     }
   });

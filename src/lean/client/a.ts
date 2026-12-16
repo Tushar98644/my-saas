@@ -1,11 +1,15 @@
 // The lean pages' one shared script (docs/page-weight/REPORT.md 5 B5), bundled by scripts/lean-build.ts into
-// public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?ref= and ?code=.
+// public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?ref=, ?code=,
+// where the visitor first came from (signup-source.ts) and a company page's tailor buttons.
 // It does what the App Router frame's islands do (site-nav-menu.tsx, language-hint.tsx, analytics.tsx,
-// referral-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
+// referral-tracker.tsx, signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
+import { loginHref } from "@/components/account/next-path";
 import { SESSION_HINT_COOKIE } from "@/components/account/session-hint";
 import { ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, matchLocale } from "@/i18n/config";
-import { analyticsEnabled, setPageRoute, trackPageView } from "@/lib/analytics/client";
+import { analyticsEnabled, setPageRoute, track, trackPageView } from "@/lib/analytics/client";
+import { trackingRefused } from "@/lib/analytics/privacy";
+import { captureSignupSource } from "@/lib/analytics/signup-source";
 import { startVitals } from "@/lib/analytics/vitals";
 import {
   PROMO_COOKIE,
@@ -194,6 +198,44 @@ function analytics(): void {
   startVitals(route);
 }
 
+// The studio's address for a job: ?job= opens Tailor with the job read (studio/tailor/job-link-param.tsx).
+// Signed out, sign-in comes first (`login`, this language's page) and its ?next= brings the visitor there.
+export function tailorHref(job: string, signedIn: boolean, login: string = ROUTES.login): string {
+  const studio = `${ROUTES.studio}?${new URLSearchParams({ job })}`;
+  return signedIn ? studio : `${login}${loginHref(studio).slice(ROUTES.login.length)}`;
+}
+
+// A company page's tailor actions (src/lean/pages/company.tsx: data-c the slug, data-l the sign-in page, data-t
+// the label): each job row gets a button, before its posted line, that takes the row's job link to the studio;
+// the call to action under the title scrolls to the rows. Both are counted with the slug (the beacon takes 40
+// characters).
+export function tailorButtons(root: Document = document): void {
+  const page = root.querySelector<HTMLElement>(".co[data-c]");
+  if (!page) return;
+  const company = (page.dataset.c ?? "").slice(0, 40);
+  const label = page.dataset.t;
+  if (label) {
+    for (const row of page.querySelectorAll(".jb li")) {
+      const p = root.createElement("p");
+      const button = p.appendChild(root.createElement("button"));
+      button.type = "button";
+      button.textContent = label;
+      // Twenty buttons of one name: each says its job to a screen reader.
+      button.setAttribute("aria-label", `${label}: ${row.querySelector("a")?.textContent ?? ""}`);
+      row.lastElementChild?.before(p);
+    }
+  }
+  page.addEventListener("click", (event) => {
+    const action = event.target instanceof Element ? event.target.closest(".ha a, .jb button") : null;
+    if (!action) return;
+    const job = action.closest("li")?.querySelector("a")?.href;
+    track("company_tailor_clicked", { company, place: job ? "job" : "top" });
+    if (!job) return;
+    action.setAttribute("aria-busy", "true");
+    location.assign(tailorHref(job, readCookie(SESSION_HINT_COOKIE) !== null, page.dataset.l));
+  });
+}
+
 function run(step: () => void): void {
   try {
     step();
@@ -204,10 +246,19 @@ function run(step: () => void): void {
 
 if (typeof document !== "undefined") {
   const url = new URL(location.href);
+  // Before ?ref= and the email tags are taken off the address.
+  run(() =>
+    captureSignupSource(
+      document,
+      location.href,
+      trackingRefused(navigator, (window as Window & { doNotTrack?: string | null }).doNotTrack),
+    ),
+  );
   run(menu);
   run(signedInSwap);
   run(() => keepPromo(url));
   run(() => captureInvite(url));
   run(analytics);
   run(languageHint);
+  run(() => tailorButtons());
 }

@@ -31,7 +31,7 @@ export function InterviewTicket({ at, now }: { at: number; now: number }) {
       <p className="min-w-0">
         <span
           className={cn(
-            "block text-[13px]/[18px] font-semibold",
+            "block text-[length:var(--text-13,13px)]/[18px] font-semibold",
             when.past ? "text-muted" : "text-ink",
           )}
         >

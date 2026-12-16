@@ -22,6 +22,7 @@ import {
   type NormalizedJob,
 } from "./normalize";
 import type { RawJob } from "./parsers";
+import { packPost } from "./post-bytes";
 import { rowsOf } from "./records";
 import { SOURCE_INFO } from "./sources";
 import { titleId, today } from "./title-vectors";
@@ -257,7 +258,8 @@ function rowOf(
     url: template && template.replaceAll("{id}", ext) === job.url ? "" : job.url,
     facts: job.facts,
     skills: job.keywords.flatMap((skill) => sids.get(skill) ?? []),
-    post: job.description,
+    post: "",
+    postBr: packPost(job.description),
     city: jobCity(job.location, job.places),
     // Its own words only: the rebuild that ends the run adds its copies' places to an opening's.
     search: searchText([job.title, job.company || board.company, job.location, ...named]),
@@ -285,6 +287,7 @@ const REWRITE_TYPES = {
   facts: "text",
   skills: "smallint[]",
   post: "text",
+  postBr: "bytea",
   city: "integer",
   search: "text",
 } as const satisfies Record<keyof Row, string>;

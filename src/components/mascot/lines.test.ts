@@ -120,10 +120,12 @@ describe("OTTO lines", () => {
       `this month's ${PLANS.pro.limits.tailor} tailored versions`,
     );
     expect(OTTO.limit.reached("fix", 1000)).toContain("this month's 1000 line fixes");
-    expect(OTTO.limit.reached("tailor", PLANS.free.limits.tailor)).toBe(
-      "Tailoring comes with Pro. Try Pro for 7 days.",
+    expect(OTTO.limit.reached("letter", PLANS.free.limits.letter)).toBe(
+      "Letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
     );
-    expect(OTTO.limit.none("tailor")).toBe("Tailoring comes with Pro. Try Pro for 7 days.");
+    expect(OTTO.limit.none("letter")).toBe(
+      "Letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
+    );
   });
 
   it("lets Free fix lines after sign-in, and points to Pro once its 3 are used", () => {
@@ -134,7 +136,13 @@ describe("OTTO lines", () => {
       `You've used this month's 3 line fixes. Pro has ${PLANS.pro.limits.fix} a month.`,
     );
     expect(OTTO.signIn.reason("tailor")).toBe(
-      "Sign in, then try Pro for 7 days to tailor with me.",
+      "Sign in to tailor with me. On Free you get 2 a month.",
+    );
+    expect(OTTO.limit.freeUsed("tailor")).toBe(
+      `You've used this month's 2 tailored versions. Pro has ${PLANS.pro.limits.tailor} a month.`,
+    );
+    expect(OTTO.signIn.reason("letter")).toBe(
+      "Sign in, then try Pro for 7 days for letters, messages and answers.",
     );
     expect(OTTO.upgrade.trial).not.toMatch(/free/i);
   });
@@ -161,7 +169,7 @@ describe("OTTO lines", () => {
   it("gives Free both paid plans' numbers of resumes and applications, never every one", () => {
     expect(OTTO.limit.tool("resumes", false)).toBe("Free keeps 1 resume. Pro keeps 25, Max 50.");
     expect(OTTO.limit.tool("tracker", false)).toBe(
-      "Free tracks 1 application. Pro tracks 1,000, Max 2,000.",
+      "Free tracks up to 1,000 applications. Pro adds email updates, Max tracks 2,000.",
     );
     expect(OTTO.limit.tool("tracker")).not.toMatch(/every one/);
   });

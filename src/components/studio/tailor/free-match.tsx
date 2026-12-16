@@ -9,7 +9,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { matchCheck } from "@/lib/match-check/check";
 import type { Resume } from "@/lib/resume/schema";
 
-// `onSignIn`: for a signed-out visitor, who may already have Pro.
+// `onSignIn`: for a signed-out visitor, who may already have an account (and its tailored versions).
 export type FreeMatchProps = { source: Resume; jobText: string; onSignIn?: () => void };
 
 export function FreeMatch({ source, jobText, onSignIn }: FreeMatchProps) {

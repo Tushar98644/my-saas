@@ -103,9 +103,12 @@ export default {
         matches: "Your {count} closest job matches, found every day",
         extension: "Your match on any job post, with Otto for Chrome",
         upload: "Upload a resume and see what hiring software reads",
-        fix: "Fix every line by hand, or with Otto",
         download: "Download a clean PDF in {formats}",
-        track: "Track {applications}, with a follow-up reminder",
+        tailor: {
+          one: "Otto fixes lines and tailors your resume to {count} job a month",
+          other: "Otto fixes lines and tailors your resume to {count} jobs a month",
+        },
+        track: "Track every application, with follow-up reminders",
       },
     },
     pro: {
@@ -120,7 +123,7 @@ export default {
         formats: "All {formats} formats, up to {resumes} resumes and Word downloads",
         jobs: "Every match from {open} open jobs, with filters and saved jobs",
         jobsNoCount: "Open jobs matched to your resume, with filters and saved jobs",
-        track: "Track up to {applications} applications, with follow-up reminders",
+        track: "Your tracker updates itself from your job emails",
         share: "Share links to your resume",
       },
     },
@@ -153,7 +156,7 @@ export default {
     limit: "{count} {label} {period}",
     // The line under a card's features: "150 tailored versions · 150 letters and messages · 750 line fixes a month".
     quota: {
-      free: "{resumes} · {fix} {fixLabel} {period} from Otto",
+      free: "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} from Otto",
       paid: "{items} {period}",
       item: "{count} {label}",
       letters: "letters and messages",
@@ -162,7 +165,7 @@ export default {
   table: {
     title: "Every limit, plan by plan",
     intro:
-      "Pro and Max limits reset each month, on the day of the month your plan started. Free's line fixes reset on the 1st.",
+      "Pro and Max limits reset each month, on the day of the month your plan started. Free's line fixes and tailored versions reset on the 1st.",
     whatYouGet: "What you get",
     included: "Included",
     notIncluded: "Not included",
@@ -188,7 +191,7 @@ export default {
     rows: {
       recruiterView: "Recruiter view and editing by hand",
       resumes: "Resumes",
-      resumesDetail: "Tailored versions count as resumes",
+      resumesDetail: "Tailored versions count as resumes on Pro and Max",
       formats: "Formats",
       allFormats: "All {count}",
       pdf: "PDF downloads",
@@ -215,7 +218,7 @@ export default {
     free: {
       question: "What stays free?",
       answer:
-        "Your {matches} closest job matches, your match on job posts with Otto for Chrome, uploading with the basic reader, the recruiter view, editing and fixing by hand, {fix} line fixes a month with Otto, {resumes}, the Classic and Compact formats, PDF downloads and {applications} with its reminder. No card, no time limit. The full list of job matches with filters, Fill with Otto and Draft with Otto, more line fixes and the rest of Otto's AI help, the other formats, up to {proResumes} resumes, Word downloads, tracking up to {proApplications} applications, share links and the work-rights check come with Pro. If a paid plan ends, everything you made stays: you can still open, edit and download it.",
+        "Your {matches} closest job matches, your match on job posts with Otto for Chrome, uploading with the basic reader, the recruiter view, editing and fixing by hand, {fix} line fixes and {tailor} tailored versions a month with Otto, {resumes}, the Classic and Compact formats, PDF downloads and up to {applications} with follow-up reminders. No card, no time limit. The full list of job matches with filters, Fill with Otto and Draft with Otto, more line fixes and tailored versions, the rest of Otto's AI help, the other formats, up to {proResumes} resumes, Word downloads, updates from your job emails, share links and the work-rights check come with Pro. If a paid plan ends, everything you made stays: you can still open, edit and download it.",
     },
     payments: {
       question: "Who handles payments?",
@@ -239,13 +242,13 @@ export default {
     },
     limits: {
       question: "What are the limits?",
-      free: "Free has {fix} {fixLabel} a month (summary help counts as one), reset at the start of each month, and no other AI help.",
+      free: "Free has {fix} {fixLabel} (summary help counts as one) and {tailor} {tailorLabel} a month, reset at the start of each month, and no other AI help.",
       monthly:
         "Pro and Max limits reset each month, when your plan renews (on a yearly plan, on the day of the month it started): {list}.",
       monthlyItem: "{label}: {pro} on Pro, {max} on Max",
       trial: "The {days}-day Pro trial has its own allowance for the whole trial: {list}.",
       trialItem: "{count} {label}",
-      kept: "Resumes, with tailored versions counted: {freeResumes} on Free, {proResumes} on Pro and the trial, {maxResumes} on Max. Tracked applications: {freeApplications} on Free, {proApplications} on Pro and the trial, {maxApplications} on Max.",
+      kept: "Resumes: {freeResumes} on Free, plus your tailored versions; {proResumes} on Pro and the trial and {maxResumes} on Max, tailored versions counted. Tracked applications: {freeApplications} on Free, {proApplications} on Pro and the trial, {maxApplications} on Max.",
       uploads:
         "Uploads always work: on Free, or past the AI reads, the basic reader reads them instead.",
     },

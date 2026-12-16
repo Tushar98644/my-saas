@@ -55,7 +55,7 @@ export default {
     backIn: "Du bist drin. Machen wir da weiter, wo du warst.",
     reasons: {
       fix: "Melde dich an, um mit mir Zeilen zu korrigieren. Mit Free hast du {limit} pro Monat.",
-      tailor: "Melde dich an und teste {plan} {days} Tage lang, um mit mir anzupassen.",
+      tailor: "Melde dich an, um mit mir anzupassen. Mit Free hast du {limit} pro Monat.",
       letter:
         "Melde dich an und teste {plan} {days} Tage lang für Anschreiben, Nachrichten und Antworten.",
       import: "Melde dich an und teste {plan} {days} Tage lang für KI-Lesungen.",

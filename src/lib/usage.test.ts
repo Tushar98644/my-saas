@@ -84,19 +84,19 @@ describe("periods", () => {
 });
 
 describe("getUsage", () => {
-  it("starts at zero with the plan's limits: only line fixes on Free", async () => {
+  it("starts at zero with the plan's limits: only tailored versions and line fixes on Free", async () => {
     const zero = (limits: Record<Feature, number>) =>
       Object.fromEntries(FEATURES.map((feature) => [feature, { used: 0, limit: limits[feature] }]));
     expect(await getUsage(free, NOV)).toEqual(zero(PLANS.free.limits));
-    expect(FEATURES.filter((feature) => PLANS.free.limits[feature] > 0)).toEqual(["fix"]);
+    expect(FEATURES.filter((feature) => PLANS.free.limits[feature] > 0)).toEqual(["tailor", "fix"]);
     expect(await getUsage(pro, NOV)).toEqual(zero(PLANS.pro.limits));
     expect(await getUsage(trial, NOV)).toEqual(zero(PRO_TRIAL.limits));
   });
 });
 
 describe("Free", () => {
-  it("takes no unit for anything but line fixes, and leaves no row behind", async () => {
-    for (const feature of FEATURES.filter((candidate) => candidate !== "fix")) {
+  it("takes no unit for anything but tailored versions and line fixes, and leaves no row behind", async () => {
+    for (const feature of FEATURES.filter((candidate) => candidate !== "fix" && candidate !== "tailor")) {
       const result = await consumeUsage(free, feature, NOV);
       expect(result.allowed).toBe(false);
       expect(result.usage[feature]).toEqual({ used: 0, limit: 0 });
@@ -104,14 +104,26 @@ describe("Free", () => {
     }
   });
 
-  it("keeps tailoring shut on Free even with invite extras, which wait to move up", async () => {
+  it("takes 2 tailored versions a calendar month, then refuses until the next one", async () => {
+    expect(PLANS.free.limits.tailor).toBe(2);
+    await consumeTimes(free, "tailor", PLANS.free.limits.tailor);
+    const blocked = await consumeUsage(free, "tailor", NOV);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.usage.tailor).toEqual({ used: 2, limit: 2 });
+    expect(blocked.period).toEqual({ kind: "month", resetsAt: Date.UTC(2026, 11, 1) });
+    expect(await storedCount(free, "tailor")).toBe(2);
+
+    expect((await consumeUsage(free, "tailor", DEC)).allowed).toBe(true);
+    expect((await getUsage(free, DEC)).tailor).toEqual({ used: 1, limit: 2 });
+  });
+
+  it("adds invite extras to Free's tailored versions", async () => {
     const db = await getDb();
     await db.insert(usage).values({ subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 });
-    expect((await getUsage(free, NOV)).tailor).toEqual({ used: 0, limit: 0 });
-    const result = await consumeUsage(free, "tailor", NOV);
-    expect(result.allowed).toBe(false);
-    expect(result.usage.tailor).toEqual({ used: 0, limit: 0 });
-    expect(await storedCount(free, "tailor")).toBe(0);
+    expect((await getUsage(free, NOV)).tailor).toEqual({ used: 0, limit: 4 });
+    await consumeTimes(free, "tailor", 4);
+    expect((await consumeUsage(free, "tailor", NOV)).allowed).toBe(false);
+    expect(await storedCount(free, "tailor")).toBe(4);
   });
 
   it("takes 3 line fixes a calendar month, plus invite extras on top", async () => {
@@ -199,10 +211,10 @@ describe("consumeUsage", () => {
     expect((await consumeUsage(trial, "tailor", NOV)).allowed).toBe(true);
   });
 
-  it("applies the plan the user has now: a drop to Free stops AI and keeps the old count", async () => {
+  it("applies the plan the user has now: a drop to Free caps the month at Free's limit and keeps the old count", async () => {
     await consumeTimes(pro, "tailor", 5);
     const downgraded: SessionUser = { ...pro, plan: "free" };
-    expect((await getUsage(downgraded, NOV)).tailor).toEqual({ used: 0, limit: 0 });
+    expect((await getUsage(downgraded, NOV)).tailor).toEqual({ used: 2, limit: 2 });
     expect((await consumeUsage(downgraded, "tailor", NOV)).allowed).toBe(false);
     expect(await storedCount(pro, "tailor")).toBe(5);
   });

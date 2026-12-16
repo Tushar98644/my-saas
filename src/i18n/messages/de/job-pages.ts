@@ -57,6 +57,16 @@ export default {
       other:
         "{count} offene Stellen bei {company}, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über {system}: wo sie sind und wie dein Lebenslauf gelesen wird.",
     },
+    companyDescriptionMixed: {
+      one: "{count} offene Stelle bei {company}, von der Karriereseite und öffentlichen Jobbörsen, täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
+      other:
+        "{count} offene Stellen bei {company}, von der Karriereseite und öffentlichen Jobbörsen, täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
+    },
+    companyDescriptionBoards: {
+      one: "{count} offene Stelle bei {company}, von öffentlichen Jobbörsen und täglich geprüft. Wo die Stellen sind und wie du dich bewirbst.",
+      other:
+        "{count} offene Stellen bei {company}, von öffentlichen Jobbörsen und täglich geprüft. Wo die Stellen sind und wie du dich bewirbst.",
+    },
     directoryTitle: "Unternehmen, die einstellen, von A bis Z: {letter}",
     directoryDescription: {
       one: "{count} Unternehmen mit dem Buchstaben {letter} hat offene Stellen auf der eigenen Karriereseite. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
@@ -180,6 +190,16 @@ export default {
       one: "{count} offene Stelle bei {company}, täglich von der eigenen Karriereseite gelesen.",
       other: "{count} offene Stellen bei {company}, täglich von der eigenen Karriereseite gelesen.",
     },
+    introMixed: {
+      one: "{count} offene Stelle bei {company}, täglich von der Karriereseite und öffentlichen Jobbörsen gelesen.",
+      other:
+        "{count} offene Stellen bei {company}, täglich von der Karriereseite und öffentlichen Jobbörsen gelesen.",
+    },
+    introBoards: {
+      one: "{count} offene Stelle bei {company}, täglich von öffentlichen Jobbörsen gelesen.",
+      other: "{count} offene Stellen bei {company}, täglich von öffentlichen Jobbörsen gelesen.",
+    },
+    updated: "Aktualisiert am {date}",
     applyTitle: "So bewirbst du dich bei {company}",
     applySystem: "{company} nimmt Bewerbungen über {system} an, sein Bewerbersystem.",
     applyFeed:
@@ -201,6 +221,11 @@ export default {
         "Die neuesten {shown} von {count} offenen Stellen. Alle findest du auf der Karriereseite.",
     },
     none: "Gerade keine offenen Stellen. Jeden Tag kommen neue dazu.",
+    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
+    // includes tailored versions (src/config/plans.ts).
+    tailorCta: "Lebenslauf für eine Stelle bei {company} anpassen",
+    tailorFree: "Die erste Anpassung ist kostenlos.",
+    tailorJob: "Lebenslauf anpassen",
   },
   directory: {
     crumb: "A bis Z",

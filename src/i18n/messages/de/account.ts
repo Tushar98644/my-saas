@@ -64,7 +64,7 @@ export default {
       one: "eine verfolgte Bewerbung",
       other: "{count} verfolgte Bewerbungen",
     },
-    free: "Free hat {fixes} Zeilenkorrekturen im Monat, dazu die Recruiter-Ansicht, Bearbeiten, PDF-Downloads, ein paar passende Jobs und {tracked}.",
+    free: "Free hat {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen im Monat, dazu die Recruiter-Ansicht, Bearbeiten, PDF-Downloads, ein paar passende Jobs und bis zu {tracked}.",
     tryPro: "{base} Teste {pro}: {trial}",
     trialSentence: {
       month:
@@ -132,6 +132,8 @@ export default {
       draft: "Entwürfe mit Otto",
       github: "GitHub-Projektentwürfe",
     },
+    askMeter: "Fragen an Otto",
+    askTotal: "Insgesamt, ohne Zurücksetzen",
     trialEnds: "Diese Testphase · endet am {day}",
     trial: "Diese Testphase",
     monthResets: "Dieser Monat · zurückgesetzt am {day}",
@@ -141,7 +143,7 @@ export default {
     allUsedOn: "Alles aufgebraucht. Mehr gibt es am {day}.",
     used: "{used} von {limit} genutzt",
     of: "von {limit}",
-    proOnly: "Anpassen, Anschreiben und KI-Lebenslaufanalysen gibt es mit {pro}.",
+    proOnly: "Anschreiben, KI-Lebenslaufanalysen und mehr Anpassungen gibt es mit {pro}.",
     hideRest: "Andere Limits ausblenden",
     showRest: "Alle Limits zeigen",
     basicReader:
@@ -289,6 +291,13 @@ export default {
     change: "Tipp auf einen Teil, um ihn zu ändern. Wird automatisch gespeichert.",
     pick: "Tipp auf einen Teil, um Rolle und Level zu wählen. Wird automatisch gespeichert.",
   },
+  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  emailUpdates: {
+    label: "Schick mir jede Woche neue Treffer",
+    hint: "Neue Treffer montags und selten ein Tipp, etwa im Januar. Abbestellen geht hier oder in jeder E-Mail.",
+    on: "E-Mails mit Treffern sind an.",
+    off: "E-Mails mit Treffern sind aus.",
+  },
   reminders: {
     saved: "Erinnerungen kommen jetzt {days} Tage nach deiner Bewerbung.",
     title: "Erinnerungen zum Nachfassen",
@@ -333,7 +342,7 @@ export default {
       "In deiner Testphase hast du dank Einladungen {fix} Zeilenkorrekturen und {tailor} angepasste Versionen extra.",
     extrasMonth:
       "Diesen Monat hast du dank Einladungen {fix} Zeilenkorrekturen und {tailor} angepasste Versionen extra.",
-    free: "Bei Free bringt jede eingeladene Person {fix} Zeilenkorrekturen zu den {limit} des Monats dazu. Anpassen gibt es mit Pro, deshalb warten die {tailor} angepassten Versionen: Starte in dem Monat eine Testphase oder mach ein Upgrade, dann nimmst du jedes ungenutzte Extra mit.",
+    free: "Bei Free bringt jede eingeladene Person {fix} Zeilenkorrekturen und {tailor} angepasste Versionen zu den Limits des Monats dazu. Starte in dem Monat eine Testphase oder mach ein Upgrade, dann nimmst du jedes ungenutzte Extra mit.",
     trial:
       "Extras kommen zu den Limits deiner Testphase dazu, und ungenutzte gehen in deinen ersten bezahlten Monat über.",
     paid: "Extras kommen zu deinen {plan}-Limits dazu.",

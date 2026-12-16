@@ -68,10 +68,16 @@ describe("listings search migrations", { timeout: MIGRATIONS_TIMEOUT_MS }, () =>
     expect(await searches()).toEqual(
       Object.fromEntries(Object.entries(EXPECTED).filter(([id]) => id !== "105")),
     );
-    const index = await client.query<{ valid: boolean }>(
-      "select i.indisvalid as valid from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'listings_search_idx'",
+    // The trigram index of 20261128120020 is replaced by the word index of 20261216120000.
+    const index = await client.query<{ name: string; valid: boolean }>(
+      "select c.relname as name, i.indisvalid as valid from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname in ('listings_search_idx', 'listings_words_idx')",
     );
-    expect(index.rows).toEqual([{ valid: true }]);
+    expect(index.rows).toEqual([{ name: "listings_words_idx", valid: true }]);
+    const words = await client.query<{ id: number }>(
+      "select id::int as id from public.listings where (flags & 18) = 0 and array_to_tsvector(array_remove(string_to_array(search, ' '), '')) @@ $1::tsquery order by id",
+      ["'eng':* & 'sao':*"],
+    );
+    expect(words.rows).toEqual([{ id: 101 }]);
     const home = await client.query<{ schema: string }>(
       "select n.nspname as schema from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pg_trgm'",
     );

@@ -32,14 +32,14 @@ const TYPE_DELAY_MS = 350;
 const TRACK =
   "flex w-max shrink-0 gap-0.5 rounded-[10px] bg-(--surface-3) p-0.5 shadow-[inset_0_0_0_1px_var(--line)]";
 const SEGMENT =
-  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--ring),var(--sh-1)] pointer-coarse:h-10 [&>svg]:size-3.5";
+  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[length:var(--text-13,0.8125rem)] font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--ring),var(--sh-1)] pointer-coarse:h-10 [&>svg]:size-3.5";
 const CHECKBOX = "flex min-h-11 items-center gap-2 text-sm text-ink";
 // A short way back inside a line of text ("Undo", "Back to India").
 export const TEXT_BUTTON =
   "rounded-md px-1 font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:bg-ink/5";
 // The Looking for line's chips (looking-for-card.tsx), each with its own way out.
 const CHIP =
-  "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg bg-(--surface-2) py-0.5 pr-0.5 pl-2.5 text-[0.8125rem] font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-10";
+  "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg bg-(--surface-2) py-0.5 pr-0.5 pl-2.5 text-[length:var(--text-13,0.8125rem)] font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-10";
 
 // List or Map, in the page header like the home page's Jobs map pane.
 export function LayoutToggle({
@@ -233,7 +233,7 @@ function ActiveFilters({
       <button
         type="button"
         onClick={onClear}
-        className="inline-flex min-h-8 items-center rounded-lg px-2 text-[0.8125rem] font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:bg-ink/5 pointer-coarse:min-h-10"
+        className="inline-flex min-h-8 items-center rounded-lg px-2 text-[length:var(--text-13,0.8125rem)] font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:bg-ink/5 pointer-coarse:min-h-10"
       >
         {page.clearFilters}
       </button>

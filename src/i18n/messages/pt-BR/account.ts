@@ -63,7 +63,7 @@ export default {
       one: "uma candidatura acompanhada",
       other: "{count} candidaturas acompanhadas",
     },
-    free: "O Free tem {fixes} ajustes de linha por mês, além da visão do recrutador, edição, downloads em PDF, algumas vagas compatíveis e {tracked}.",
+    free: "O Free tem {fixes} ajustes de linha e {tailors} versões personalizadas por mês, além da visão do recrutador, edição, downloads em PDF, algumas vagas compatíveis e até {tracked}.",
     tryPro: "{base} Experimente o {pro}: {trial}",
     trialSentence: {
       month:
@@ -130,6 +130,8 @@ export default {
       draft: "Rascunhos com o Otto",
       github: "Rascunhos de projetos do GitHub",
     },
+    askMeter: "Perguntas ao Otto",
+    askTotal: "No total, não renovam",
     trialEnds: "Este teste · termina em {day}",
     trial: "Este teste",
     monthResets: "Este mês · reinicia em {day}",
@@ -139,7 +141,7 @@ export default {
     allUsedOn: "Tudo usado. Você terá mais em {day}.",
     used: "{used} de {limit} usados",
     of: "de {limit}",
-    proOnly: "Personalização, cartas e leituras de currículo com IA vêm com o {pro}.",
+    proOnly: "Cartas, leituras de currículo com IA e mais personalização vêm com o {pro}.",
     hideRest: "Esconder os outros limites",
     showRest: "Mostrar todos os limites",
     basicReader: "Uploads depois das leituras com IA continuam funcionando, com o leitor básico.",
@@ -287,6 +289,13 @@ export default {
     change: "Toque em uma parte para mudar. Salva automaticamente.",
     pick: "Toque em uma parte para escolher um cargo e um nível. Salva automaticamente.",
   },
+  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  emailUpdates: {
+    label: "Me envie vagas novas toda semana",
+    hint: "Vagas novas às segundas e uma dica de vez em quando, como a de janeiro. Dá para parar aqui ou em qualquer e-mail.",
+    on: "Os e-mails de vagas estão ativados.",
+    off: "Os e-mails de vagas estão desativados.",
+  },
   reminders: {
     saved: "Agora os lembretes chegam {days} dias depois da candidatura.",
     title: "Lembretes de follow-up",
@@ -331,7 +340,7 @@ export default {
       "Durante o seu teste você tem {fix} ajustes de linha e {tailor} versões personalizadas a mais graças aos convites.",
     extrasMonth:
       "Este mês você tem {fix} ajustes de linha e {tailor} versões personalizadas a mais graças aos convites.",
-    free: "No Free, cada amigo soma {fix} ajustes de linha aos {limit} daquele mês. Personalização vem com o Pro, então as {tailor} versões personalizadas ficam esperando: comece um teste ou faça upgrade naquele mês e cada extra que você não usou vai junto.",
+    free: "No Free, cada amigo soma {fix} ajustes de linha e {tailor} versões personalizadas aos limites daquele mês. Comece um teste ou faça upgrade naquele mês e cada extra que você não usou vai junto.",
     trial:
       "Os extras somam aos limites do seu teste, e os que você não usar passam para o seu primeiro mês pago.",
     paid: "Os extras somam aos limites do seu {plan}.",

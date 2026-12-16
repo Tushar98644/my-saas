@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useMemo } from "react";
 import { useExtensionStatus } from "@/components/extension/use-extension-connection";
+import { EmailUpdatesCard } from "@/components/notifications/email-updates";
 import { RecapHome } from "@/components/recap/recap-home";
 import { OttoMark } from "@/components/site/otto-mark";
 import { ROUTES } from "@/components/site/routes";
@@ -63,6 +64,7 @@ export function DashboardHome() {
   const extension = useExtensionStatus();
   // Matches need a resume: until there is one, the first-run steps lead the page.
   const matching = !loading && own.length > 0;
+  const matchesShown = matches.status === "ready" && (matches.data?.jobs.length ?? 0) > 0;
 
   return (
     <div className="flex flex-col gap-8 sm:gap-10">
@@ -100,6 +102,8 @@ export function DashboardHome() {
           <ExtensionStatus status={extension} />
         </div>
       ) : null}
+
+      {loading ? null : <EmailUpdatesCard matchesShown={matchesShown} />}
 
       {/* Until the steps are known nothing is drawn below them, so the page only grows downward. */}
       {upNext && !loading ? (

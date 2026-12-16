@@ -57,6 +57,16 @@ export default {
       other:
         "{count} vagas abertas na {company}, verificadas todo dia na própria página de carreiras. Candidate-se pelo {system}: onde estão e como fazer seu currículo ser lido.",
     },
+    companyDescriptionMixed: {
+      one: "{count} vaga aberta na {company}, da página de carreiras e de sites de vagas públicos, verificada todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
+      other:
+        "{count} vagas abertas na {company}, da página de carreiras e de sites de vagas públicos, verificadas todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
+    },
+    companyDescriptionBoards: {
+      one: "{count} vaga aberta na {company}, de sites de vagas públicos e verificada todo dia. Onde estão as vagas e como se candidatar.",
+      other:
+        "{count} vagas abertas na {company}, de sites de vagas públicos e verificadas todo dia. Onde estão as vagas e como se candidatar.",
+    },
     directoryTitle: "Empresas contratando, de A a Z: {letter}",
     directoryDescription: {
       one: "{count} empresa que começa com {letter} tem vagas abertas na própria página de carreiras. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
@@ -180,6 +190,16 @@ export default {
       one: "{count} vaga aberta na {company}, lida todo dia na própria página de carreiras.",
       other: "{count} vagas abertas na {company}, lidas todo dia na própria página de carreiras.",
     },
+    introMixed: {
+      one: "{count} vaga aberta na {company}, lida todo dia na página de carreiras e em sites de vagas públicos.",
+      other:
+        "{count} vagas abertas na {company}, lidas todo dia na página de carreiras e em sites de vagas públicos.",
+    },
+    introBoards: {
+      one: "{count} vaga aberta na {company}, lida todo dia em sites de vagas públicos.",
+      other: "{count} vagas abertas na {company}, lidas todo dia em sites de vagas públicos.",
+    },
+    updated: "Atualizado em {date}",
     applyTitle: "Como se candidatar às vagas da {company}",
     applySystem: "A {company} recebe candidaturas pelo {system}, seu sistema de recrutamento.",
     applyFeed: "As vagas da {company} aqui vêm do {system}, um site de vagas remotas.",
@@ -199,6 +219,11 @@ export default {
       other: "As {shown} mais novas de {count} vagas abertas. Veja todas na página de carreiras.",
     },
     none: "Nenhuma vaga aberta agora. Chegam novas todo dia.",
+    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
+    // includes tailored versions (src/config/plans.ts).
+    tailorCta: "Personalize seu currículo para uma vaga da {company}",
+    tailorFree: "A primeira personalização é grátis.",
+    tailorJob: "Personalizar meu currículo",
   },
   directory: {
     crumb: "De A a Z",

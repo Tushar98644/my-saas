@@ -83,6 +83,12 @@ export default {
         press: "Arrêter les e-mails du journal",
         done: "C'est fait. Tu ne recevras pas d'e-mails du journal de carrière. Les notes que tu as écrites restent dans ton compte.",
       },
+      updates: {
+        name: "E-mails de correspondances",
+        ask: "Arrêter l'e-mail hebdomadaire de correspondances et les messages occasionnels d'Otto ? Tes correspondances restent dans Emplois.",
+        press: "Arrêter ces e-mails",
+        done: "C'est fait. Tu ne recevras plus ces e-mails. Tu peux les réactiver dans les réglages de ton compte.",
+      },
     },
   },
   followUp: {
@@ -120,6 +126,38 @@ export default {
     resumeLink: "Le lien de ton CV",
     thisWeek: "cette semaine",
     since: "depuis le {day}",
+  },
+  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  updates: {
+    reason:
+      "Tu reçois cet e-mail parce que tu as demandé à {brand} de t'envoyer tes nouvelles correspondances.",
+    trial: "Essaie Pro pour {price} pendant {days} jours",
+    weekly: {
+      subject: {
+        one: "Une nouvelle offre te correspond cette semaine",
+        other: "{count} nouvelles offres te correspondent cette semaine",
+      },
+      lead: {
+        one: "Une offre publiée cette semaine correspond à ton CV.",
+        other: "{count} offres publiées cette semaine correspondent à ton CV.",
+      },
+      closest: { one: "Voici la plus proche.", other: "Voici les {count} plus proches." },
+      more: {
+        one: "+{count} autre correspondance avec Pro.",
+        other: "+{count} autres correspondances avec Pro.",
+      },
+      tailor: "Adapter ton CV",
+      post: "Voir l'offre",
+      remote: "Télétravail",
+      button: "Voir tes correspondances",
+    },
+    january: {
+      subject: "Janvier, la semaine où l'on cherche le plus un emploi",
+      lead: "Les recrutements reprennent après les fêtes, et c'est la semaine où le plus de gens se mettent à chercher.",
+      here: "Voici tes correspondances les plus proches en ce moment.",
+      none: "Ouvre Emplois pour voir ce qui correspond à ton CV aujourd'hui.",
+      button: "Voir tes correspondances",
+    },
   },
   jobs: {
     title: {

@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MeState } from "@/components/account/use-me";
-import { PLANS } from "@/config/plans";
 import en from "@/i18n/messages/en";
 import {
   MAX_REWARDED_REFERRALS,
@@ -108,7 +107,7 @@ describe("InviteOffer", () => {
       html.startsWith(`<p class="sr-only" aria-live="polite">${INVITE_ANNOUNCEMENT}</p><section`),
     ).toBe(true);
     expect(INVITE_PROMPT_TEXT).toBe(
-      `Share your link: when they sign up and check a resume, you both get ${REFERRAL_BONUS.fix} more line fixes, plus ${REFERRAL_BONUS.tailor} tailored versions on Pro or Max.`,
+      `Share your link: when they sign up and check a resume, you both get ${REFERRAL_BONUS.fix} more line fixes and ${REFERRAL_BONUS.tailor} more tailored versions.`,
     );
     expect(html).toContain("Know someone job hunting?");
     expect(html).toContain("Copy invite link");
@@ -117,12 +116,11 @@ describe("InviteOffer", () => {
 });
 
 describe("extrasNote", () => {
-  it("tells Free its line fixes count now and its tailored versions wait for Pro", () => {
+  it("tells Free its line fixes and tailored versions count now", () => {
     const free = extrasNote(en.account.invite, "free", "month");
     expect(free).toContain(
-      `each friend adds ${REFERRAL_BONUS.fix} line fixes to that month's ${PLANS.free.limits.fix}`,
+      `each friend adds ${REFERRAL_BONUS.fix} line fixes and ${REFERRAL_BONUS.tailor} tailored versions to that month's limits`,
     );
-    expect(free).toContain(`the ${REFERRAL_BONUS.tailor} tailored versions wait`);
     expect(extrasNote(en.account.invite, "pro", "trial")).toContain(
       "carry into your first paid month",
     );

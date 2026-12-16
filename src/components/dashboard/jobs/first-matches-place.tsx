@@ -1,0 +1,125 @@
+"use client";
+
+import { MapPin } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { useLocale } from "@/i18n/client";
+import { countryOptions } from "@/lib/eligibility/options";
+import type { WorkProfile } from "@/lib/eligibility/profile";
+import type { JobsSharedWords } from "@/lib/job-feed/looking-for";
+import type { LookingForChoice, PlaceChoice } from "@/lib/job-feed/types";
+import type { SetupGuess } from "@/lib/setup/types";
+import type { JobsMessages } from "../i18n";
+
+export type FirstPlace = { country: string; remote: boolean };
+
+// The saved country first, then the settings', Otto's guess and the device's time zone; "" is anywhere.
+export function firstPlaceGuess({
+  choice,
+  savedPlace,
+  profile,
+  guess,
+  timeZoneCountry,
+}: {
+  choice: LookingForChoice;
+  savedPlace: PlaceChoice;
+  profile: WorkProfile | null;
+  guess: SetupGuess | null;
+  timeZoneCountry: string | null;
+}): FirstPlace {
+  const country = savedPlace.startsWith("c:")
+    ? savedPlace.slice(2)
+    : choice.place === "anywhere"
+      ? ""
+      : profile?.country || guess?.country || timeZoneCountry || "";
+  return { country, remote: choice.remote };
+}
+
+// Null when the saved search already is this place and work type.
+export function firstPlaceChoice(
+  choice: LookingForChoice,
+  savedPlace: PlaceChoice,
+  next: FirstPlace,
+): LookingForChoice | null {
+  const place: PlaceChoice = next.country ? `c:${next.country}` : "anywhere";
+  if (place === savedPlace && next.remote === choice.remote) return null;
+  return { ...choice, place, remote: next.remote };
+}
+
+export type FirstMatchesPlaceProps = {
+  // Otto's guess (saved place, settings, resume or time zone); "" when there is none.
+  initial: FirstPlace;
+  saving: boolean;
+  words: JobsMessages["firstRun"];
+  card: JobsSharedWords["card"];
+  onSave: (place: FirstPlace) => void;
+  onLater: () => void;
+};
+
+// The only question matching needs on the first visit, asked beside the matches it changes.
+export function FirstMatchesPlace({
+  initial,
+  saving,
+  words,
+  card,
+  onSave,
+  onLater,
+}: FirstMatchesPlaceProps) {
+  const locale = useLocale();
+  const countries = useMemo(() => countryOptions(locale), [locale]);
+  const [country, setCountry] = useState(initial.country);
+  const [remote, setRemote] = useState(initial.remote);
+  const countryId = useId();
+  const workId = useId();
+  return (
+    <section
+      aria-label={words.lead}
+      className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-3 sm:px-6"
+    >
+      <p className="flex w-full items-center gap-2 text-sm/6 text-muted">
+        <MapPin aria-hidden className="size-4 shrink-0 text-subtle" />
+        <span>{words.lead}</span>
+      </p>
+      <div className="flex min-w-0 grow basis-48 flex-col gap-1">
+        <label htmlFor={countryId} className="text-xs font-medium text-muted">
+          {words.country}
+        </label>
+        <Select id={countryId} value={country} onChange={(event) => setCountry(event.target.value)}>
+          <option value="">{words.anyCountry}</option>
+          {countries.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="flex min-w-0 grow basis-40 flex-col gap-1">
+        <label htmlFor={workId} className="text-xs font-medium text-muted">
+          {words.work}
+        </label>
+        <Select
+          id={workId}
+          value={remote ? "remote" : "any"}
+          onChange={(event) => setRemote(event.target.value === "remote")}
+        >
+          <option value="any">{card.remoteOrOnsite}</option>
+          <option value="remote">{card.remoteOnly}</option>
+        </Select>
+      </div>
+      <div className="flex items-center gap-1">
+        <Button
+          size="md"
+          disabled={saving}
+          aria-busy={saving || undefined}
+          onClick={() => onSave({ country, remote })}
+        >
+          {words.save}
+        </Button>
+        <Button variant="ghost" size="md" disabled={saving} onClick={onLater}>
+          {words.later}
+        </Button>
+      </div>
+    </section>
+  );
+}

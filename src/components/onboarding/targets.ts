@@ -84,6 +84,10 @@ export function setupStepCount(): number | null {
   return Number.isInteger(steps) && steps > 0 ? steps : null;
 }
 
+export function askButton(): Element | null {
+  return tagged("dashboard-ask");
+}
+
 export function sectionLink(id: "jobs" | "applications"): Element | null {
   return tagged(`dashboard-${id}`);
 }

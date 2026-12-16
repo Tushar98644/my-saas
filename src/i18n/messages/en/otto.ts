@@ -12,7 +12,7 @@ export default {
     resumes: "Free keeps {free}. {pro} keeps {proCount}, {max} {maxCount}.",
     formats: "This format comes with Pro. Free has Classic and Compact.",
     word: "Word downloads come with Pro. Your PDF download stays free.",
-    tracker: "Free tracks {free}. {pro} tracks {proCount}, {max} {maxCount}.",
+    tracker: "Free tracks up to {free}. {pro} adds email updates, {max} tracks {maxCount}.",
     jobs: "Filters, saved jobs and every match come with Pro.",
     share: "Share links come with Pro.",
     eligibility: "Checking where a job can hire from comes with Pro.",

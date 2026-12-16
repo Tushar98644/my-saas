@@ -10,7 +10,7 @@ export default {
     eyebrow: "Preços",
     title: "Comece grátis.",
     dim: "Pague quando a busca apertar.",
-    lead: "<b>O {free} inclui a revisão do currículo e as suas {matches} vagas mais compatíveis.</b> O {pro} adiciona todas as vagas compatíveis, Preencher com o Otto e Escrever com o Otto no Chrome, e personalização.",
+    lead: "<b>O {free} inclui a revisão do currículo e as suas {matches} vagas mais compatíveis.</b> O {pro} adiciona todas as vagas compatíveis, Preencher com o Otto e Escrever com o Otto no Chrome, e mais personalização.",
     trialLead: "Teste o {pro} por {days} dias por {price}.",
     compare: "Comparar todos os planos",
     audience: {

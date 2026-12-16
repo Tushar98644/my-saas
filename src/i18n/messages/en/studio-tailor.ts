@@ -30,10 +30,10 @@ export default {
   free: {
     otto: "Here's each skill this post names, and where your resume shows it.",
     usage:
-      "Free shows which skills the post names and where you show them. Tailoring comes with Pro.",
-    title: "Tailoring on Pro goes further",
+      "Without an account, you see which skills the post names and where you show them. A free account gets {count} tailored versions a month.",
+    title: "Tailoring goes further",
     note: "Otto reads the post for meaning, not only words. He puts your best lines for this job first, writes a summary for it and helps you add lines for what's missing, from facts you give him. It all goes in a tailored copy, so your original stays the same.",
-    already: "Already on Pro?",
+    already: "Have an account?",
     signIn: "Sign in",
   },
   left: "{left} of {limit} tailored versions left {period}.",

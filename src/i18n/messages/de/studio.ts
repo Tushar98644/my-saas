@@ -10,6 +10,12 @@ export default {
   },
   signInReason: "Sichere deine Lebensläufe und lass dir von Otto bei deinen Zeilen helfen.",
   accountEmailAdded: "E-Mail-Adresse deines Kontos hinzugefügt",
+  // After a sign-in in the middle of an action, the first resume's matches wait behind this note.
+  firstMatches: {
+    title: "In deinem Konto gespeichert",
+    body: "Jobs, die zu deinem Lebenslauf passen, sind bereit.",
+    action: "Meine Treffer ansehen",
+  },
   justNow: "gerade eben",
   uploadResume: "Lebenslauf hochladen",
   noResumeOpen: "Kein Lebenslauf geöffnet",

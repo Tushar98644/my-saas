@@ -121,8 +121,8 @@ describe("mePayload with the session's billing fields", () => {
     const read = await mePayload(user);
     const select = vi.spyOn(await getDb(), "select");
     expect(await mePayload(user, held)).toEqual(read);
-    // Only the allowance counts: an account with a billing status can't start a trial.
-    expect(select).toHaveBeenCalledTimes(1);
+    // Only the allowance counts and Ask Otto's: an account with a billing status can't start a trial.
+    expect(select).toHaveBeenCalledTimes(2);
     select.mockRestore();
 
     await resetDb();
@@ -131,7 +131,7 @@ describe("mePayload with the session's billing fields", () => {
     const fresh = await mePayload(plain);
     const again = vi.spyOn(await getDb(), "select");
     expect(await mePayload(plain, none)).toEqual(fresh);
-    // The allowance counts and the one-trial-per-email check.
-    expect(again).toHaveBeenCalledTimes(2);
+    // The allowance counts, Ask Otto's and the one-trial-per-email check.
+    expect(again).toHaveBeenCalledTimes(3);
   });
 });

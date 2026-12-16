@@ -3,6 +3,7 @@ import type { Translation } from "../../types";
 
 export default {
   general: {
+    choiceInvalid: "Ce choix n'est pas valide.",
     wrong: "Un problème est survenu. Réessaie.",
     saveFailed: "Impossible d'enregistrer. Réessaie.",
     changeFailed: "Impossible d'enregistrer ce changement. Réessaie.",
@@ -25,6 +26,8 @@ export default {
     tryMinute: "Réessaie dans une minute.",
   },
   signIn: {
+    emails: "Connecte-toi pour modifier tes e-mails.",
+    ask: "Connecte-toi pour poser une question à Otto.",
     answer: "Connecte-toi pour qu'Otto rédige une réponse.",
     fix: "Connecte-toi pour qu'Otto corrige cette ligne.",
     summary: "Connecte-toi pour qu'Otto t'aide avec ton résumé.",
@@ -64,6 +67,8 @@ export default {
     upgrade: "Connecte-toi pour changer de forfait.",
   },
   failed: {
+    emailChoiceSave: "Impossible d'enregistrer ton choix d'e-mails. Réessaie.",
+    emailChoiceLoad: "Impossible de charger ton choix d'e-mails. Réessaie.",
     language: "Impossible de changer la langue. Réessaie.",
     promoCode: "Impossible de vérifier ce code. Réessaie.",
     check: "Impossible de vérifier. Réessaie.",
@@ -130,6 +135,7 @@ export default {
     notified: "Impossible de marquer ces notifications comme lues.",
   },
   ai: {
+    askRefused: "Otto ne peut pas répondre à celle-là. Essaie de la poser autrement.",
     answer: "Otto ne peut pas répondre à cette question. Essaie de la reformuler.",
     line: "Otto ne peut pas t'aider avec cette ligne. Essaie de la reformuler.",
     summary: "Otto ne peut pas t'aider avec ce résumé. Essaie de le reformuler.",
@@ -176,8 +182,8 @@ export default {
     resumes: "Gratuit garde {resumes}.",
     formats: "Ce format est inclus dans Pro. Gratuit propose Classique et Compact.",
     word: "Les téléchargements Word sont inclus dans Pro. Les téléchargements PDF restent gratuits.",
-    tracker: "Gratuit suit {applications}.",
-    trackerPro: "{plan} en suit jusqu'à {max}.",
+    tracker: "Gratuit suit jusqu'à {count} candidatures.",
+    trackerPro: "{plan} ajoute les mises à jour depuis tes e-mails de candidature.",
     jobs: "Les filtres, les offres enregistrées et toutes les correspondances sont inclus dans Pro.",
     share: "Les liens de partage sont inclus dans Pro.",
     eligibility: "La vérification du droit de travailler est incluse dans Pro.",
@@ -185,6 +191,7 @@ export default {
     trialOffer: "Essaie {plan} pendant {days} jours",
   },
   limits: {
+    askUsed: "Tu as utilisé toutes tes questions pour Otto.",
     used: "Tu as utilisé tes {limit} {feature} de {period}.",
     planHas: "{plan} en a {count} {per}.",
     reset: "Ils se renouvellent {when}.",

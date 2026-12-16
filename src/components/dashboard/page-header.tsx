@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export const PAGE_TITLE =
   "text-[2rem]/[1.08] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-5xl/[1.04]";
 const PHRASE = "text-subtle";
-const LEAD = "mt-4 max-w-[38rem] text-base/7 text-pretty text-muted sm:text-[1.0625rem]/7";
+const LEAD = "mt-4 max-w-[38rem] text-base/7 text-pretty text-muted sm:text-[length:var(--text-17,1.0625rem)]/7";
 
 // A small mono label, as on the home page's cards (kit .km).
 export const CARD_LABEL =

@@ -113,30 +113,35 @@ export async function saveBackup(
   now: number,
   planLimit: number,
   base?: number,
-): Promise<{ status: SaveStatus; bytes: number; created: boolean }> {
+  { tailoredApart = false }: { tailoredApart?: boolean } = {},
+): Promise<{ status: SaveStatus; bytes: number; created: boolean; firstOwn: boolean }> {
   const data = JSON.stringify(resume, storableText);
   const bytes = Buffer.byteLength(data, "utf8");
-  if (bytes > MAX_RESUME_BYTES) return { status: "too_large", bytes, created: false };
+  if (bytes > MAX_RESUME_BYTES)
+    return { status: "too_large", bytes, created: false, firstOwn: false };
 
   const db = await getDb();
   let created = false;
+  let ownBefore = -1;
   const status = await db.transaction(async (tx): Promise<SaveStatus> => {
     if (!(await lockUser(tx, userId))) return "no_user";
     // After the lock, in its own statement: one taken with it would read from before the wait.
     const [checks] = rowsOf<{
       buried: boolean;
       stored: number | null;
-      storedSample: boolean | null;
+      storedSource: string | null;
       total: number;
       samples: number;
+      tailored: number;
     }>(
       await tx.execute(sql`
         select
           coalesce((select s.deleted_resumes ? ${resume.id} from ${userSettings} s where s.user_id = ${userId}), false) as buried,
           (select r.updated_at::float8 from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as stored,
-          (select coalesce(r.data->>'source' = 'sample', false) from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as "storedSample",
+          (select r.data->>'source' from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as "storedSource",
           (select count(*)::int from ${resumes} r where r.user_id = ${userId}) as total,
-          (select count(*)::int from ${resumes} r where r.user_id = ${userId} and r.data->>'source' = 'sample') as samples
+          (select count(*)::int from ${resumes} r where r.user_id = ${userId} and r.data->>'source' = 'sample') as samples,
+          (select count(*)::int from ${resumes} r where r.user_id = ${userId} and r.data->>'source' = 'tailored') as tailored
       `),
     );
     if (checks?.buried) return "deleted";
@@ -145,11 +150,19 @@ export async function saveBackup(
     if (stored === resume.updatedAt) return "saved";
     const total = checks?.total ?? 0;
     if (stored === null && total >= MAX_RESUMES_PER_USER) return "limit_reached";
-    // Samples get a count of their own, so one never takes Free's slot; a copy changing kind counts as new.
-    const sample = resume.source === "sample";
-    if (stored === null || checks?.storedSample !== sample) {
-      const samples = checks?.samples ?? 0;
-      if ((sample ? samples : total - samples) >= planLimit) return "plan_limit";
+    // Samples get a count of their own, so one never takes Free's slot, and so do Free's tailored copies,
+    // which only the ceiling above bounds; a copy changing kind counts as new.
+    const slotOf = (source: string | null | undefined) =>
+      source === "sample" ? "sample" : tailoredApart && source === "tailored" ? "tailored" : "own";
+    const slot = slotOf(resume.source);
+    const samples = checks?.samples ?? 0;
+    const tailored = checks?.tailored ?? 0;
+    // Own resumes before this one: not samples and not tailored copies, whatever the plan.
+    ownBefore = total - samples - tailored;
+    if (stored === null || slotOf(checks?.storedSource) !== slot) {
+      const apart = samples + (tailoredApart ? tailored : 0);
+      if (slot === "sample" && samples >= planLimit) return "plan_limit";
+      if (slot === "own" && total - apart >= planLimit) return "plan_limit";
     }
     const newer = sql`excluded.updated_at >= ${resumes.updatedAt}`;
     const written = await tx
@@ -171,7 +184,8 @@ export async function saveBackup(
     created = stored === null && written.length > 0;
     return written.length > 0 ? "saved" : "stale";
   });
-  return { status, bytes, created };
+  const own = resume.source !== "sample" && resume.source !== "tailored" && resume.tailor === null;
+  return { status, bytes, created, firstOwn: created && own && ownBefore === 0 };
 }
 
 // Tombstones past their age or past the newest MAX_TOMBSTONES_PER_USER go whenever the map is written.

@@ -15,7 +15,7 @@ export default {
     resumes: "Free speichert {free}. {pro} speichert {proCount}, {max} {maxCount}.",
     formats: "Dieses Format gibt es mit Pro. Free hat Classic und Compact.",
     word: "Word-Downloads gibt es mit Pro. Dein PDF-Download bleibt kostenlos.",
-    tracker: "Free verfolgt {free}. {pro} verfolgt {proCount}, {max} {maxCount}.",
+    tracker: "Free verfolgt bis zu {free}. {pro} bringt Updates per E-Mail, {max} verfolgt {maxCount}.",
     jobs: "Filter, gespeicherte Jobs und alle Treffer gibt es mit Pro.",
     share: "Teilen-Links gibt es mit Pro.",
     eligibility: "Prüfen, von wo ein Job einstellen kann, gibt es mit Pro.",

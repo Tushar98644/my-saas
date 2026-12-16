@@ -38,6 +38,12 @@ export type CompanyPageData = Pick<
   related?: RelatedCompany[];
   // The month the row was built ("2026-12"), for the title. Missing on a row from before 2026-12-15.
   month?: string;
+  // Every system its jobs come from, its first first: the page names its careers page alone only when none is a
+  // public job board. Missing on a row from before 2026-12-16.
+  sources?: JobSourceId[];
+  // The day the row was built ("2026-12-16"), for the page's "Updated" line. readCompanyPage takes it from
+  // built_at, so a row from before 2026-12-16 has it too.
+  built?: string;
 };
 
 // 8 reads at once keep the pooled database well inside its connection limit.
@@ -48,6 +54,7 @@ const AT_ONCE = 8;
 const BATCH = 100;
 
 const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
+const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
 
 export function companyPageData(
   entry: CompanyEntry,
@@ -76,6 +83,8 @@ export function companyPageData(
       }),
     },
     month: monthOf(now),
+    sources: [...entry.sources],
+    built: dayOf(now),
   };
 }
 
@@ -233,9 +242,9 @@ export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPag
 // One row by its primary key; null when no company has that slug.
 export async function readCompanyPage(db: Db, slug: string): Promise<CompanyPageData | null> {
   const [row] = await db
-    .select({ data: publicCompanyPages.data })
+    .select({ data: publicCompanyPages.data, builtAt: publicCompanyPages.builtAt })
     .from(publicCompanyPages)
     .where(eq(publicCompanyPages.slug, slug))
     .limit(1);
-  return row?.data ?? null;
+  return row ? { ...row.data, built: dayOf(row.builtAt.getTime()) } : null;
 }

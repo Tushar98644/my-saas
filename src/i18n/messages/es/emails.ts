@@ -83,6 +83,12 @@ export default {
         press: "Detener los correos del diario",
         done: "Listo. No recibirás correos del diario de carrera. Las notas que escribiste siguen en tu cuenta.",
       },
+      updates: {
+        name: "Correos de coincidencias",
+        ask: "¿Dejar de recibir el correo semanal de coincidencias y los avisos ocasionales de Otto? Tus coincidencias siguen en Empleos.",
+        press: "Dejar de recibirlos",
+        done: "Listo. Ya no recibirás estos correos. Puedes volver a activarlos en los ajustes de tu cuenta.",
+      },
     },
   },
   followUp: {
@@ -124,6 +130,37 @@ export default {
     resumeLink: "El enlace de tu currículum",
     thisWeek: "esta semana",
     since: "desde el {day}",
+  },
+  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  updates: {
+    reason: "Te llega porque pediste a {brand} que te enviara coincidencias nuevas.",
+    trial: "Prueba Pro por {price} durante {days} días",
+    weekly: {
+      subject: {
+        one: "Un empleo nuevo encaja contigo esta semana",
+        other: "{count} empleos nuevos encajan contigo esta semana",
+      },
+      lead: {
+        one: "Un empleo publicado esta semana encaja con tu currículum.",
+        other: "{count} empleos publicados esta semana encajan con tu currículum.",
+      },
+      closest: { one: "Este es el más cercano.", other: "Estos son los {count} más cercanos." },
+      more: {
+        one: "+{count} coincidencia más en Pro.",
+        other: "+{count} coincidencias más en Pro.",
+      },
+      tailor: "Adapta tu currículum",
+      post: "Ver la oferta",
+      remote: "Remoto",
+      button: "Ver tus coincidencias",
+    },
+    january: {
+      subject: "Enero es la semana con más búsquedas de empleo",
+      lead: "Después de las fiestas se reactiva la contratación, y esta es la semana en que más gente empieza a buscar.",
+      here: "Estas son tus coincidencias más cercanas ahora mismo.",
+      none: "Abre Empleos para ver qué encaja hoy con tu currículum.",
+      button: "Ver tus coincidencias",
+    },
   },
   jobs: {
     title: {

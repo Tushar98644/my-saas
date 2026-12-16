@@ -102,14 +102,24 @@ export async function appliedTo(db: Db, userId: string): Promise<(job: MatchedJo
   return (job) => ids.has(job.id) || urls.has(normalizeJobUrl(job.url));
 }
 
-async function newMatchesFor(
+export type NewMatches = {
+  // New since `since`, not applied to, in rank order (Free: among its closest few).
+  jobs: MatchedJob[];
+  free: boolean;
+  // Matches past Free's closest few, which only Pro shows; 0 on Pro.
+  more: number;
+};
+
+// The Jobs tab's ranking among jobs posted in the past week, keeping those Otto first read after `since`; null without a resume. The bell note and the opt-in weekly email share it.
+export async function rankNewMatches(
   db: Db,
-  due: Due,
+  due: { userId: string; plan: PlanId },
+  since: number,
   now: number,
   counts: StoredCounts | null,
-): Promise<Check> {
+): Promise<NewMatches | null> {
   const resume = await defaultResume(db, due.userId);
-  if (!resume) return { kind: "no_resume" };
+  if (!resume) return null;
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
   const work = await readWorkProfile(due.userId);
   const free = !hasProTools(due.plan);
@@ -140,11 +150,24 @@ async function newMatchesFor(
     firstSeenAfter(
       db,
       shown.map((job) => job.id),
-      due.notedAt ?? 0,
+      since,
     ),
     appliedTo(db, due.userId),
   ]);
-  const listed = shown.filter((job) => fresh.has(job.id) && !applied(job));
+  const jobs = shown.filter((job) => fresh.has(job.id) && !applied(job));
+  const more = free ? Math.max(0, ranked.matching - FREE_JOB_MATCHES) : 0;
+  return { jobs, free, more };
+}
+
+async function newMatchesFor(
+  db: Db,
+  due: Due,
+  now: number,
+  counts: StoredCounts | null,
+): Promise<Check> {
+  const found = await rankNewMatches(db, due, due.notedAt ?? 0, now, counts);
+  if (!found) return { kind: "no_resume" };
+  const { jobs: listed, free } = found;
   if (listed.length === 0) return { kind: "nothing_new" };
   const names = listed.slice(0, WEEKLY_JOBS.named).map((job) => jobName(job, due.locale));
   return { kind: "found", found: { fresh: listed.length, names, free } };

@@ -103,11 +103,14 @@ export default {
       note: "Keine Karte nötig",
       outcomes: {
         upload: "Lade einen Lebenslauf hoch und sieh, was Bewerbermanagementsysteme lesen",
-        fix: "Verbessere jede Zeile selbst oder mit Otto",
         download: "Lade ein sauberes PDF im Format {formats} herunter",
         matches: "Deine {count} passendsten Jobs, jeden Tag neu gesucht",
         extension: "Dein Abgleich auf jeder Stellenanzeige, mit Otto für Chrome",
-        track: "Verfolge {applications}, mit einer Erinnerung zum Nachfassen",
+        tailor: {
+          one: "Otto verbessert Zeilen und passt deinen Lebenslauf an {count} Job pro Monat an",
+          other: "Otto verbessert Zeilen und passt deinen Lebenslauf an {count} Jobs pro Monat an",
+        },
+        track: "Verfolge jede Bewerbung, mit Erinnerungen zum Nachfassen",
       },
     },
     pro: {
@@ -123,7 +126,7 @@ export default {
         formats: "Alle {formats} Formate, bis zu {resumes} Lebensläufe und Word-Downloads",
         jobs: "Alle passenden Jobs aus {open} offenen Stellen, mit Filtern und gespeicherten Jobs",
         jobsNoCount: "Offene Jobs passend zu deinem Lebenslauf, mit Filtern und gespeicherten Jobs",
-        track: "Verfolge bis zu {applications} Bewerbungen, mit Erinnerungen zum Nachfassen",
+        track: "Dein Tracker aktualisiert sich selbst aus deinen Jobmails",
         share: "Freigabelinks für deinen Lebenslauf",
       },
     },
@@ -155,7 +158,7 @@ export default {
     },
     limit: "{count} {label} {period}",
     quota: {
-      free: "{resumes} · {fix} {fixLabel} {period} von Otto",
+      free: "{resumes} · {fix} {fixLabel} · {tailor} {tailorLabel} {period} von Otto",
       paid: "{items} {period}",
       item: "{count} {label}",
       letters: "Anschreiben und Nachrichten",
@@ -164,7 +167,7 @@ export default {
   table: {
     title: "Alle Limits, Tarif für Tarif",
     intro:
-      "Die Limits von Pro und Max werden jeden Monat zurückgesetzt, an dem Tag im Monat, an dem dein Tarif begonnen hat. Die Zeilenkorrekturen von Free werden am 1. des Monats zurückgesetzt.",
+      "Die Limits von Pro und Max werden jeden Monat zurückgesetzt, an dem Tag im Monat, an dem dein Tarif begonnen hat. Die Zeilenkorrekturen und angepassten Versionen von Free werden am 1. des Monats zurückgesetzt.",
     whatYouGet: "Was du bekommst",
     included: "Enthalten",
     notIncluded: "Nicht enthalten",
@@ -193,7 +196,7 @@ export default {
     rows: {
       recruiterView: "Recruiter-Ansicht und Bearbeiten von Hand",
       resumes: "Lebensläufe",
-      resumesDetail: "Angepasste Versionen zählen als Lebensläufe",
+      resumesDetail: "Angepasste Versionen zählen bei Pro und Max als Lebensläufe",
       formats: "Formate",
       allFormats: "Alle {count}",
       pdf: "PDF-Downloads",
@@ -220,7 +223,7 @@ export default {
     free: {
       question: "Was bleibt kostenlos?",
       answer:
-        "Deine {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome, Hochladen mit dem einfachen Einlesen ohne KI, die Recruiter-Ansicht, Bearbeiten und Verbessern von Hand, {fix} Zeilenkorrekturen pro Monat mit Otto, {resumes}, die Formate Classic und Compact, PDF-Downloads und {applications} mit Erinnerung. Keine Karte, kein Zeitlimit. Die volle Liste passender Jobs mit Filtern, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“, mehr Zeilenkorrekturen und der Rest von Ottos KI-Hilfe, die anderen Formate, bis zu {proResumes} Lebensläufe, Word-Downloads, das Verfolgen von bis zu {proApplications} Bewerbungen, Freigabelinks und die Prüfung der Arbeitserlaubnis gibt es mit Pro. Wenn ein bezahlter Tarif endet, bleibt alles, was du erstellt hast: Du kannst es weiter öffnen, bearbeiten und herunterladen.",
+        "Deine {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome, Hochladen mit dem einfachen Einlesen ohne KI, die Recruiter-Ansicht, Bearbeiten und Verbessern von Hand, {fix} Zeilenkorrekturen und {tailor} angepasste Versionen pro Monat mit Otto, {resumes}, die Formate Classic und Compact, PDF-Downloads und bis zu {applications} mit Erinnerungen zum Nachfassen. Keine Karte, kein Zeitlimit. Die volle Liste passender Jobs mit Filtern, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“, mehr Zeilenkorrekturen und angepasste Versionen, der Rest von Ottos KI-Hilfe, die anderen Formate, bis zu {proResumes} Lebensläufe, Word-Downloads, Updates aus deinen Jobmails, Freigabelinks und die Prüfung der Arbeitserlaubnis gibt es mit Pro. Wenn ein bezahlter Tarif endet, bleibt alles, was du erstellt hast: Du kannst es weiter öffnen, bearbeiten und herunterladen.",
     },
     payments: {
       question: "Wer wickelt die Zahlungen ab?",
@@ -244,14 +247,14 @@ export default {
     },
     limits: {
       question: "Welche Limits gibt es?",
-      free: "Free hat {fix} {fixLabel} pro Monat (Hilfe bei der Zusammenfassung zählt als eine), zurückgesetzt zu Beginn jedes Monats, und keine andere KI-Hilfe.",
+      free: "Free hat {fix} {fixLabel} (Hilfe bei der Zusammenfassung zählt als eine) und {tailor} {tailorLabel} pro Monat, zurückgesetzt zu Beginn jedes Monats, und keine andere KI-Hilfe.",
       monthly:
         "Die Limits von Pro und Max werden jeden Monat zurückgesetzt, wenn sich dein Tarif verlängert (bei einem Jahrestarif an dem Tag im Monat, an dem er begonnen hat): {list}.",
       monthlyItem: "{label}: {pro} bei Pro, {max} bei Max",
       trial:
         "Die {days}-tägige Pro-Testphase hat ein eigenes Kontingent für die ganze Testphase: {list}.",
       trialItem: "{count} {label}",
-      kept: "Lebensläufe, angepasste Versionen mitgezählt: {freeResumes} bei Free, {proResumes} bei Pro und in der Testphase, {maxResumes} bei Max. Verfolgte Bewerbungen: {freeApplications} bei Free, {proApplications} bei Pro und in der Testphase, {maxApplications} bei Max.",
+      kept: "Lebensläufe, angepasste Versionen außer bei Free mitgezählt: {freeResumes} bei Free, {proResumes} bei Pro und in der Testphase, {maxResumes} bei Max. Verfolgte Bewerbungen: {freeApplications} bei Free, {proApplications} bei Pro und in der Testphase, {maxApplications} bei Max.",
       uploads:
         "Uploads funktionieren immer: Bei Free oder nach den KI-Auswertungen werden sie stattdessen ohne KI eingelesen.",
     },

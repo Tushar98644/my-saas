@@ -35,10 +35,10 @@ export default {
   free: {
     otto: "Aqui está cada habilidade que esta vaga pede e onde seu currículo mostra.",
     usage:
-      "O Free mostra quais habilidades a vaga pede e onde você as mostra. Personalizar vem com o Pro.",
-    title: "Personalizar no Pro vai além",
+      "Sem conta, você vê quais habilidades a vaga pede e onde você as mostra. Uma conta grátis tem {count} versões personalizadas por mês.",
+    title: "Personalizar vai além",
     note: "O Otto lê a vaga pelo sentido, não só pelas palavras. Ele coloca suas melhores linhas para esta vaga primeiro, escreve um resumo para ela e ajuda você a adicionar linhas para o que falta, com fatos que você dá. Tudo vai para um currículo personalizado, então o original continua igual.",
-    already: "Já tem o Pro?",
+    already: "Já tem conta?",
     signIn: "Entrar",
   },
   left: "{left} de {limit} versões personalizadas restantes {period}.",

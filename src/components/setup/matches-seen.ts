@@ -33,3 +33,7 @@ export function useMatchesSeen(userId: string | null): boolean {
     () => false,
   );
 }
+
+export function matchesSeenBefore(userId: string): boolean {
+  return readItem(keyOf(userId)) !== null;
+}

@@ -127,6 +127,17 @@ export default {
     account: "Compte",
   },
   home: {
+    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    emailUpdates: {
+      title: "M'envoyer mes nouvelles correspondances chaque semaine",
+      body: "Tes nouvelles correspondances chaque lundi, et un conseil de temps en temps, comme quand les recrutements reprennent en janvier. Tu peux arrêter quand tu veux.",
+      yes: "Oui, envoie-les-moi",
+      notNow: "Pas maintenant",
+      on: "C'est fait. Tes nouvelles correspondances arrivent par e-mail le lundi.",
+      off: "D'accord, pas d'e-mails.",
+      change: "Modifier dans les réglages de ton compte",
+      failed: "Impossible d'enregistrer",
+    },
     welcome: "Bienvenue",
     welcomeBack: "Bon retour",
     first: "Ajoute ton CV et je te trouve chaque jour des offres qui lui correspondent.",
@@ -335,6 +346,41 @@ export default {
     kept: {
       one: "{count} CV, conservé dans ce navigateur pendant {days} jours",
       other: "{count} CV, conservés dans ce navigateur pendant {days} jours",
+    },
+  },
+  ask: {
+    button: "Demande à Otto",
+    title: "Demande à Otto",
+    intro:
+      "Pose-moi tes questions sur les emplois, ton CV ou tes candidatures. Je ne lis que ton propre compte.",
+    placeholder: "Pose une question",
+    send: "Envoyer",
+    close: "Fermer",
+    thinking: "Otto réfléchit",
+    you: "Toi",
+    suggestions: {
+      sent: "Combien de candidatures ai-je envoyées ?",
+      fit: "Quels emplois me correspondent ?",
+      improve: "Que devrais-je améliorer dans mon CV ?",
+    },
+    left: {
+      one: "{count} question restante",
+      other: "{count} questions restantes",
+    },
+    freeTotal: "Free inclut {limit} questions au total.",
+    proPrompt: "Tu as utilisé tes {limit} questions gratuites. Pro t'en donne {pro} par mois.",
+    upgrade: "Voir Pro",
+    usedUp:
+      "Tu as utilisé tes {limit} questions pour l'instant. Elles reviennent avec ton prochain mois.",
+    failed: "Otto n'a pas pu répondre pour l'instant. Réessaie dans une minute.",
+    busy: "Ça fait beaucoup d'un coup. Réessaie dans une minute.",
+    refused: "Otto ne peut pas répondre à ça. Essaie de reformuler.",
+    budget: "Tu as utilisé l'allocation IA de ce mois.",
+    links: {
+      jobs: "Ouvrir Emplois",
+      applications: "Ouvrir Candidatures",
+      resumes: "Ouvrir CV",
+      studio: "Ouvrir l'éditeur",
     },
   },
 } satisfies Translation<Messages["dashboard"]>;

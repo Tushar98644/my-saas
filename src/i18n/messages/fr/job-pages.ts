@@ -57,6 +57,16 @@ export default {
       other:
         "{count} offres ouvertes chez {company}, vérifiées chaque jour sur sa propre page carrières. Postule sur {system} : où elles se trouvent et comment faire lire ton CV.",
     },
+    companyDescriptionMixed: {
+      one: "{count} offre ouverte chez {company}, tirée de sa page carrières et de sites d'emploi publics, vérifiée chaque jour. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
+      other:
+        "{count} offres ouvertes chez {company}, tirées de sa page carrières et de sites d'emploi publics, vérifiées chaque jour. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
+    },
+    companyDescriptionBoards: {
+      one: "{count} offre ouverte chez {company}, tirée de sites d'emploi publics et vérifiée chaque jour. Où sont les offres et comment postuler.",
+      other:
+        "{count} offres ouvertes chez {company}, tirées de sites d'emploi publics et vérifiées chaque jour. Où sont les offres et comment postuler.",
+    },
     directoryTitle: "Entreprises qui recrutent, de A à Z : {letter}",
     directoryDescription: {
       one: "{count} entreprise commençant par {letter} a des offres ouvertes sur sa propre page carrières. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
@@ -184,6 +194,17 @@ export default {
       other:
         "{count} offres ouvertes chez {company}, lues chaque jour sur sa propre page carrières.",
     },
+    introMixed: {
+      one: "{count} offre ouverte chez {company}, lue chaque jour sur sa page carrières et des sites d'emploi publics.",
+      other:
+        "{count} offres ouvertes chez {company}, lues chaque jour sur sa page carrières et des sites d'emploi publics.",
+    },
+    introBoards: {
+      one: "{count} offre ouverte chez {company}, lue chaque jour sur des sites d'emploi publics.",
+      other:
+        "{count} offres ouvertes chez {company}, lues chaque jour sur des sites d'emploi publics.",
+    },
+    updated: "Mis à jour le {date}",
     applyTitle: "Comment postuler chez {company}",
     applySystem: "{company} reçoit les candidatures via {system}, son logiciel de recrutement.",
     applyFeed:
@@ -205,6 +226,11 @@ export default {
         "Les {shown} plus récentes sur {count} offres ouvertes. Retrouve-les toutes sur la page carrières.",
     },
     none: "Aucune offre ouverte en ce moment. De nouvelles arrivent chaque jour.",
+    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
+    // includes tailored versions (src/config/plans.ts).
+    tailorCta: "Adapte ton CV à une offre chez {company}",
+    tailorFree: "La première adaptation est gratuite.",
+    tailorJob: "Adapter mon CV",
   },
   directory: {
     crumb: "De A à Z",

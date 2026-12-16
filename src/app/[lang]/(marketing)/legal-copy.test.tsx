@@ -249,7 +249,8 @@ describe("legal pages you can scan", () => {
         .join(" ");
     expect(row("Line fixes")).toBe(`Line fixes ${limits("fix")}`);
     expect(row("Tailored versions")).toBe(`Tailored versions ${limits("tailor")}`);
-    expect(row("Tailored versions")).toContain("– None");
+    expect(row("Line fixes")).not.toContain("– None");
+    expect(row("Build with Otto drafts")).toContain("– None");
   });
 
   it("list what each plan includes as bullets, not one long paragraph", () => {
@@ -259,7 +260,7 @@ describe("legal pages you can scan", () => {
     );
     const body = text(plans);
     expect(body).toContain(
-      `(summary help counts as one), ${RESUME_LIMITS.free} resume, the Classic and Compact formats`,
+      `(summary help counts as one) and ${PLANS.free.limits.tailor} tailored versions a month with Otto, ${RESUME_LIMITS.free} resume plus your tailored versions, the Classic and Compact formats`,
     );
     expect(body).toContain(
       "Pro and the trial keep up to 25 resumes and track up to 1,000 applications; Max keeps up to 50 and tracks up to 2,000. Tailored versions count as resumes.",
@@ -268,7 +269,10 @@ describe("legal pages you can scan", () => {
       "Moving to a smaller plan works the same way: resumes and applications past its limits stay, and you can add more once you're under them.",
     );
     expect(body).not.toMatch(/tracking more than one|every application/);
-    expect(body).toContain("Free: line fixes reset at the start of each calendar month (UTC).");
+    expect(body).toContain("and up to 1,000 tracked applications with follow-up reminders.");
+    expect(body).toContain(
+      "Free: line fixes and tailored versions reset at the start of each calendar month (UTC).",
+    );
     expect(bullets(plans)).toBeGreaterThanOrEqual(8);
   });
 });
@@ -334,10 +338,10 @@ describe("pricing billing questions", () => {
   it("give each plan's resumes and tracked applications, and keep what's past them after a move to Pro", async () => {
     const body = text(await pricingHtml());
     expect(body).toContain(
-      "Resumes, with tailored versions counted: 1 on Free, 25 on Pro and the trial, 50 on Max. Tracked applications: 1 on Free, 1,000 on Pro and the trial, 2,000 on Max.",
+      "Resumes: 1 on Free, plus your tailored versions; 25 on Pro and the trial and 50 on Max, tailored versions counted. Tracked applications: 1,000 on Free, 1,000 on Pro and the trial, 2,000 on Max.",
     );
     expect(body).toContain("up to 25 resumes, Word downloads");
-    expect(body).toContain("tracking up to 1,000 applications, share links");
+    expect(body).toContain("Word downloads, updates from your job emails, share links");
     expect(body).toContain(
       "Moving to Pro keeps every resume and application you have; past Pro's limits, you can add more once you're under them.",
     );

@@ -242,7 +242,7 @@ export default {
       },
       tailor: {
         title: "„Anpassen“ und „Anschreiben“ aus der Anzeige",
-        text: "Bei {plans} öffnet „Anpassen“ Otto mit deinem Lebenslauf, angepasst an diesen Job, und „Anschreiben“ mit einem Anschreiben dafür.",
+        text: "Bei {plans} öffnet „Anpassen“ Otto mit deinem Lebenslauf, angepasst an diesen Job. Bei {letterPlans} öffnet „Anschreiben“ ihn mit einem Anschreiben dafür.",
       },
       fill: {
         title: "„Mit Otto ausfüllen“ in Bewerbungsformularen",
@@ -324,8 +324,8 @@ export default {
     eyebrow: "Preise",
     title: "Die Grundlagen sind kostenlos.",
     titleEm: "Mehr, wenn die Jobsuche Fahrt aufnimmt.",
-    free: "<b>{plan}:</b> Prüfe, verbessere und lade {resumes} als PDF herunter, mit {fixes} Zeilenkorrekturen pro Monat von Otto.",
-    pro: "<b>{plan}, {price} pro Monat:</b> Anpassen, Anschreiben, alle passenden Jobs, bis zu {resumes} und {applications}. {close}",
+    free: "<b>{plan}:</b> Prüfe, verbessere und lade {resumes} als PDF herunter, mit {fixes} Zeilenkorrekturen und {tailors} angepassten Versionen pro Monat von Otto.",
+    pro: "<b>{plan}, {price} pro Monat:</b> mehr Anpassungen, Anschreiben, alle passenden Jobs, bis zu {resumes} und {applications}. {close}",
     resumes: { one: "{count} Lebenslauf", other: "{count} Lebensläufe" },
     trackedApplications: {
       one: "{count} verfolgte Bewerbung",
@@ -341,7 +341,7 @@ export default {
       free: {
         question: "Ist der Download wirklich kostenlos?",
         answer:
-          "Ja. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads sind kostenlos, ohne Bezahlschranke beim letzten Schritt, und Free enthält {fixes} Zeilenkorrekturen pro Monat mit Otto. Pro und Max bringen den Rest von Ottos KI-Hilfe, mehr Formate, mehr Lebensläufe und zusätzlich Word-Downloads.",
+          "Ja. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads sind kostenlos, ohne Bezahlschranke beim letzten Schritt, und Free enthält {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat mit Otto. Pro und Max bringen den Rest von Ottos KI-Hilfe, mehr Formate, mehr Lebensläufe und zusätzlich Word-Downloads.",
       },
       ats: {
         question: "Was ist ein ATS?",
@@ -361,7 +361,7 @@ export default {
       account: {
         question: "Brauche ich ein Konto?",
         answer:
-          "Nicht zum Prüfen, Bearbeiten oder Herunterladen. Backups und Ottos {fixes} Zeilenkorrekturen pro Monat brauchen ein kostenloses Konto: Melde dich mit Google oder einem 6-stelligen Code per E-Mail an, ohne Passwort. Der Rest von Ottos KI-Hilfe, die volle Liste passender Jobs (Free zeigt deine {matches} besten) und das Verfolgen von mehr als {applications} gibt es mit {pro}. {trialHeadline}: {trialSentence}",
+          "Nicht zum Prüfen, Bearbeiten oder Herunterladen. Backups, Ottos {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen pro Monat brauchen ein kostenloses Konto: Melde dich mit Google oder einem 6-stelligen Code per E-Mail an, ohne Passwort. Der Rest von Ottos KI-Hilfe und die volle Liste passender Jobs (Free zeigt deine {matches} besten) gibt es mit {pro}. {trialHeadline}: {trialSentence}",
       },
       data: {
         question: "Wo werden meine Daten gespeichert?",

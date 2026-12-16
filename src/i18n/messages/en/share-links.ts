@@ -59,7 +59,7 @@ export default {
     fallback: "Something went wrong. Please try again.",
   },
   invite: {
-    text: "Share your link: when they sign up and check a resume, you both get {fix} more line fixes, plus {tailor} tailored versions on Pro or Max.",
+    text: "Share your link: when they sign up and check a resume, you both get {fix} more line fixes and {tailor} more tailored versions.",
     announcement:
       "Invite a friend and you both get extras. The invite is just below the download button.",
     label: "Invite a friend",

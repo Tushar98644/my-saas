@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ReferralTracker } from "@/components/referrals/referral-tracker";
+import { SignupSourceTracker } from "@/components/referrals/signup-source-tracker";
 import { TITLE_SUFFIX } from "@/components/site/page-metadata";
 import { Toaster } from "@/components/ui/toast";
 import { BRAND } from "@/config/brand";
@@ -84,6 +85,7 @@ export function RootFrame({
         </a>
         {children}
         <Toaster words={toast} />
+        <SignupSourceTracker />
         <Analytics />
         <ReferralTracker words={referral} />
       </body>

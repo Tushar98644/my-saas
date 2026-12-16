@@ -132,14 +132,28 @@
   background: var(--canvas);
 }
 
-/* The signed-in app at 14px to the rem instead of 16 (owner, 2026-12-16: "decrease our sizes for everything by
-   maybe 2 pixels"): text, spacing, icons and controls in rem all shrink together, about 2px at body size. Set on the
-   root so dialogs and menus drawn outside the shell shrink too. */
-:root:has(.site-v2[data-app-shell]) {
-  font-size: 14px;
+/* The signed-in app's text, smaller than the site's (owner, 2026-12-16: "don't shrink the things, just reduce the
+   text"). Spacing, icons and controls keep the 16px rem; only Tailwind's text sizes change, each about 1.5px under
+   its default (the 14px-rem size plus 0.5px). Set on the root too, so dialogs and menus drawn outside the shell
+   match. Line heights given with a size (text-sm/6) stay as they were. */
+:root:has(.site-v2[data-app-shell]),
+.site-v2[data-app-shell] {
+  --text-xs: 11px;
+  --text-sm: 12.75px;
+  --text-base: 14.5px;
+  --text-lg: 16.25px;
+  --text-xl: 18px;
+  --text-2xl: 21.5px;
+  --text-3xl: 26.75px;
+  --text-4xl: 32px;
+  --text-5xl: 42.5px;
+  /* The dashboard's in-between sizes (text-[length:var(--text-13,…)]), at their own full size outside the app. */
+  --text-13: 11.875px;
+  --text-15: 13.625px;
+  --text-17: 15.375px;
 }
 .site-v2[data-app-shell] {
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 /* Defaults below Tailwind's utilities, so a heading's own classes still win. */

@@ -15,6 +15,7 @@ import {
   FEATURES,
   nextPlan,
   PLANS,
+  planIncludes,
   type Feature,
   type PlanId,
   type Usage,
@@ -31,6 +32,8 @@ type UsageWords = Messages["account"]["usage"];
 
 const MAIN: readonly Feature[] = ["tailor", "letter", "fix"];
 const REST: readonly Feature[] = FEATURES.filter((feature) => !MAIN.includes(feature));
+// Free's meters: only what the plan includes (tailored versions and line fixes).
+const FREE_MAIN: readonly Feature[] = MAIN.filter((feature) => planIncludes("free", feature));
 
 // As lib/usage-copy's resetDay, in the reader's language.
 function resetDay(format: Format, period: UsagePeriod | null): string | null {
@@ -104,9 +107,9 @@ export function UsageMeters({
   const format = useFormat();
   const otto = useOtto();
   const [all, setAll] = useState(false);
-  const { usage, period, aiBudget } = me;
+  const { usage, period, aiBudget, ask } = me;
   const free = plan === "free";
-  const main: readonly Feature[] = free ? ["fix"] : MAIN;
+  const main: readonly Feature[] = free ? FREE_MAIN : MAIN;
   const near = nearestLimit(usage, free ? main : FEATURES);
   const next = nextPlan(plan);
   const budgetUsed =
@@ -121,18 +124,30 @@ export function UsageMeters({
         <p className="text-sm text-subtle">{usageWindow(words, format, period)}</p>
       </div>
       {usage ? (
-        <div className={cn("grid gap-6", free ? "sm:max-w-xs" : "sm:grid-cols-3")}>
+        <div className={cn("grid gap-6", free ? "sm:max-w-xl sm:grid-cols-2" : "sm:grid-cols-3")}>
           {main.map((feature) => (
             <Meter key={feature} feature={feature} usage={usage[feature]} period={period} />
           ))}
         </div>
       ) : (
-        <div aria-hidden className={cn("grid gap-6", free ? "sm:max-w-xs" : "sm:grid-cols-3")}>
+        <div aria-hidden className={cn("grid gap-6", free ? "sm:max-w-xl sm:grid-cols-2" : "sm:grid-cols-3")}>
           {main.map((feature) => (
             <Skeleton key={feature} className="h-24 w-full" />
           ))}
         </div>
       )}
+      {ask ? (
+        <div className={cn("flex flex-col gap-1.5", free ? "sm:max-w-xl" : undefined)}>
+          <Progress
+            size="sm"
+            label={words.askMeter}
+            value={ask.used}
+            max={ask.limit}
+            valueText={usedText(words, format, ask)}
+          />
+          {free ? <p className="text-xs/5 text-muted">{words.askTotal}</p> : null}
+        </div>
+      ) : null}
       {near ? (
         <OttoNote
           size="sm"

@@ -10,9 +10,11 @@ import {
   PLANS,
   PRO_TRIAL,
   resumeLimit,
+  tailoredHasOwnSlot,
   type Feature,
   type PlanId,
   type ProTool,
+  type ResumeSlot,
 } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -61,35 +63,51 @@ export async function unlockFeature(feature: Feature): Promise<boolean> {
 }
 
 const isSample = (resume: Resume | undefined) => resume?.source === "sample";
+const isTailored = (resume: Resume | undefined) => resume?.source === "tailored";
 
-// Samples have a slot of their own (the backup route agrees), so trying one never uses up Free's resume.
+// Free's own resumes: samples and tailored copies have slots of their own (the backup route agrees),
+// so trying a sample or tailoring never uses up Free's resume.
 export function ownResumeIds({ resumes, order }: Library): string[] {
-  return order.filter((id) => resumes[id] !== undefined && !isSample(resumes[id]));
+  return order.filter(
+    (id) => resumes[id] !== undefined && !isSample(resumes[id]) && !isTailored(resumes[id]),
+  );
 }
 
 export function useOwnResumeCount(): number {
   return useStudioStore((s) => ownResumeIds(s).length);
 }
 
-// The backup route's count: samples apart from the rest against the plan's number, and all of them against the ceiling.
-function resumeCounts({ resumes, order }: Library): { own: number; samples: number } {
+// The backup route's count: samples (and Free's tailored copies) apart from the rest against the plan's number,
+// and all of them against the ceiling. With no plan read, tailored copies count as resumes, the strictest count.
+function resumeCounts(
+  { resumes, order }: Library,
+  plan: PlanId | null,
+): { own: number; samples: number; total: number } {
   const live = order.filter((id) => resumes[id] !== undefined);
   const samples = live.filter((id) => isSample(resumes[id])).length;
-  return { own: live.length - samples, samples };
+  const apart = plan !== null && tailoredHasOwnSlot(plan);
+  const tailored = apart ? live.filter((id) => isTailored(resumes[id])).length : 0;
+  return { own: live.length - samples - tailored, samples, total: live.length };
 }
 
-export function hasResumeRoom(library: Library, plan: PlanId, sample = false): boolean {
-  const { own, samples } = resumeCounts(library);
-  return (sample ? samples : own) < resumeLimit(plan) && own + samples < MAX_RESUMES_PER_USER;
+// `plan` null: Free's number, counted strictly, so room there is room on every plan and the plan needn't be read.
+export function hasResumeRoom(
+  library: Library,
+  plan: PlanId | null,
+  slot: ResumeSlot = "own",
+): boolean {
+  const { own, samples, total } = resumeCounts(library, plan);
+  if (total >= MAX_RESUMES_PER_USER) return false;
+  if (slot === "tailored" && plan !== null && tailoredHasOwnSlot(plan)) return true;
+  return (slot === "sample" ? samples : own) < resumeLimit(plan ?? "free");
 }
 
-// Free's number is the smallest, so room there is room on every plan and the plan needn't be read.
-export function noRoomForResume(plan: PlanId = "free"): boolean {
+export function noRoomForResume(plan: PlanId | null = null): boolean {
   return !hasResumeRoom(useStudioStore.getState(), plan);
 }
 
-function askPaidForRoom(sample: boolean): void {
-  const { own, samples } = resumeCounts(useStudioStore.getState());
+function askPaidForRoom(plan: PlanId, sample: boolean): void {
+  const { own, samples } = resumeCounts(useStudioStore.getState(), plan);
   openFullPrompt("resumes", sample ? samples : own);
 }
 
@@ -117,7 +135,7 @@ export async function roomForResume(retry?: () => void): Promise<boolean> {
   const plan = await currentPlan();
   if (plan === null || !noRoomForResume(plan)) return true;
   if (isPaidPlan(plan)) {
-    askPaidForRoom(false);
+    askPaidForRoom(plan, false);
     return false;
   }
   askForResumeRoom(
@@ -129,13 +147,21 @@ export async function roomForResume(retry?: () => void): Promise<boolean> {
   return false;
 }
 
+// On Free a tailored copy has a slot of its own; on a paid plan it counts as a resume.
+export async function roomForTailoredCopy(): Promise<boolean> {
+  const plan = await currentPlan();
+  if (plan !== null && hasResumeRoom(useStudioStore.getState(), plan, "tailored")) return true;
+  return roomForResume();
+}
+
 // A copy of the sample stays a sample, so it needs the sample's slot, not Free's resume.
 export async function roomForCopyOf(resume: Resume): Promise<boolean> {
+  if (isTailored(resume)) return roomForTailoredCopy();
   if (!isSample(resume)) return roomForResume();
-  if (hasResumeRoom(useStudioStore.getState(), "free", true)) return true;
+  if (hasResumeRoom(useStudioStore.getState(), null, "sample")) return true;
   const plan = await currentPlan();
-  if (plan === null || hasResumeRoom(useStudioStore.getState(), plan, true)) return true;
-  if (isPaidPlan(plan)) askPaidForRoom(true);
+  if (plan === null || hasResumeRoom(useStudioStore.getState(), plan, "sample")) return true;
+  if (isPaidPlan(plan)) askPaidForRoom(plan, true);
   else openUpgradePrompt("resumes");
   return false;
 }

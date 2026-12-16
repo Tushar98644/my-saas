@@ -64,7 +64,7 @@ export default {
     fallback: "Algo salió mal. Inténtalo de nuevo.",
   },
   invite: {
-    text: "Comparte tu enlace: cuando se registren y revisen un currículum, los dos reciben {fix} correcciones de línea más, además de {tailor} versiones adaptadas en Pro o Max.",
+    text: "Comparte tu enlace: cuando se registren y revisen un currículum, los dos reciben {fix} correcciones de línea y {tailor} versiones adaptadas más.",
     announcement:
       "Invita a un amigo y los dos reciben extras. La invitación está justo debajo del botón de descarga.",
     label: "Invita a un amigo",

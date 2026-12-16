@@ -66,14 +66,21 @@ function publicJob(row: CandidateRow): PublicJob {
   };
 }
 
-// listings_search_idx covers just these rows; the planner uses it only for this literal.
+// listings_words_idx covers just these rows; the planner uses it only for this literal.
 export const OPENINGS = sql`(${listings.flags} & ${sql.raw(String(FLAG.evergreen | FLAG.copy))}) = 0`;
 
-// Words hold only letters and digits (queryWords), so nothing in them is a LIKE wildcard.
-const wordCondition = (word: string): SQL => sql`${listings.search} like ${`% ${word}%`}`;
+// Each job's search words as the GIN index listings_words_idx holds them; it must stay the same expression as
+// 20261216120000_listings_words_index.sql, or the planner reads every job instead.
+export const SEARCH_WORDS = sql`array_to_tsvector(array_remove(string_to_array(${listings.search}, ' '), ''))`;
 
-// One condition per query word, matched against each job's stored search words.
-export const wordConditions = (words: readonly string[]): SQL[] => words.map(wordCondition);
+// Every query word starts one of the job's words ('word':*), as `like '% word%'` on the stored text did. Words hold
+// only letters and digits (queryWords), so none needs escaping inside its quotes.
+export const wordsQuery = (words: readonly string[]): string =>
+  words.map((word) => `'${word}':*`).join(" & ");
+
+// One condition for all the query words, matched against each job's stored search words; none without words.
+export const wordConditions = (words: readonly string[]): SQL[] =>
+  words.length === 0 ? [] : [sql`${SEARCH_WORDS} @@ ${wordsQuery(words)}::tsquery`];
 
 export const remoteOnly = (): SQL =>
   sql`(${listings.flags} & ${FLAG.remote | FLAG.openingRemote}) <> 0`;

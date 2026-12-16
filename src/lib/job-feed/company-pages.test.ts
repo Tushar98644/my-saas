@@ -84,6 +84,9 @@ describe("the company page rows", () => {
       expect.objectContaining({ name: "Berlin", n: 1 }),
     ]);
     expect(rocket?.month).toBe(new Date(NOW).toISOString().slice(0, 7));
+    // The day for the "Updated" line comes from built_at, and every system its jobs come from is kept.
+    expect(rocket?.built).toBe(new Date(NOW).toISOString().slice(0, 10));
+    expect(rocket?.sources?.[0]).toBe(rocket?.source);
     expect(rocket?.related).toEqual([{ slug: "bigco", name: "BigCo", jobs: 1 }]);
     // The directory's light columns, beside the page's data.
     const columns = await db

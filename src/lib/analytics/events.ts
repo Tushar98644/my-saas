@@ -3,6 +3,7 @@
 import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
 import type { ApplicationStatus } from "@/lib/applications/status";
 import type { PortfolioTemplateId } from "@/lib/portfolio/types";
+import type { ResumeSource } from "@/lib/resume/schema";
 import type { DashboardSection, EmailCampaign } from "./landing";
 
 export type ImportSource =
@@ -20,6 +21,12 @@ export type ClientEventProps = {
   upgrade_clicked: NoProps;
   // Sign-in and sign-up are one flow, so this is anyone asking for a code or going to Google.
   signup_started: { method: "email" | "google" };
+  // The first-run funnel (retention.ts has the server's steps): sent on to Jobs, then the place confirmed there.
+  jobs_opened: { from: "first_resume"; auto: boolean };
+  jobs_place_set: { changed: boolean; remote: boolean };
+  // "Tailor my resume" on a company page (src/lean/client/a.ts): the company's slug, cut to 40 characters; top is
+  // the call to action under the title, job a job row's button.
+  company_tailor_clicked: { company: string; place: "top" | "job" };
 };
 
 export type AICallOutcome =
@@ -33,7 +40,15 @@ export type AICallOutcome =
   | "error";
 
 export type ServerEventProps = {
-  signed_up: NoProps;
+  // Where the account first came from (signup-source.ts), when the browser kept it.
+  signed_up: {
+    landing_path?: string;
+    referrer_host?: string;
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    ref?: string;
+  };
   // The first page this browser opens signed in, once its visitor id is linked to the account.
   signed_in: { plan: PlanId };
   checkout_started: { plan: PaidPlanId; interval: BillingInterval };
@@ -70,6 +85,8 @@ export type ServerEventProps = {
   tailor_run: { demo: boolean };
   letter_written: { demo: boolean };
   application_logged: { status: ApplicationStatus };
+  resume_saved: { source: Exclude<ResumeSource, "sample">; first: boolean };
+  jobs_viewed: { jobs: number; locked: boolean };
   dashboard_viewed: { section: DashboardSection };
   // The first app page of the person's calendar day; days_away is missing on their first day.
   returned: { section: DashboardSection; days_away?: number };

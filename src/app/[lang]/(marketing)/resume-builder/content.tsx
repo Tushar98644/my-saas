@@ -36,6 +36,7 @@ export function builderContent(
     ...PLAN_NAMES,
     price: prices.planPrice("pro", "month"),
     fixes: format.number(PLANS.free.limits.fix),
+    tailors: format.number(PLANS.free.limits.tailor),
     freeFormats: freeFormats(format),
     proFormats: format.number(TEMPLATE_IDS.length - FREE_TEMPLATES.length),
     tracked: format.number(applicationLimit("pro")),

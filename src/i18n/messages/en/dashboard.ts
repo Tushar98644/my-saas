@@ -125,6 +125,17 @@ export default {
     account: "Account",
   },
   home: {
+    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    emailUpdates: {
+      title: "Email me new matches each week",
+      body: "New matches every Monday, and a rare tip, like when hiring picks up in January. Stop any time.",
+      yes: "Yes, email me",
+      notNow: "Not now",
+      on: "Done. New matches come by email on Mondays.",
+      off: "Okay, no emails.",
+      change: "Change it in your account settings",
+      failed: "Couldn't save that",
+    },
     welcome: "Welcome",
     welcomeBack: "Welcome back",
     first: "Add your resume and I'll find jobs that fit it, every day.",
@@ -315,6 +326,39 @@ export default {
     kept: {
       one: "{count} resume, kept in this browser for {days} days",
       other: "{count} resumes, kept in this browser for {days} days",
+    },
+  },
+  ask: {
+    button: "Ask Otto",
+    title: "Ask Otto",
+    intro: "Ask me about jobs, your resume or your applications. I only read your own account.",
+    placeholder: "Ask a question",
+    send: "Send",
+    close: "Close",
+    thinking: "Otto is thinking",
+    you: "You",
+    suggestions: {
+      sent: "How many applications have I sent?",
+      fit: "Which jobs fit me?",
+      improve: "What should I improve on my resume?",
+    },
+    left: {
+      one: "{count} question left",
+      other: "{count} questions left",
+    },
+    freeTotal: "Free includes {limit} questions in total.",
+    proPrompt: "You've used your {limit} free questions. Pro gives you {pro} a month.",
+    upgrade: "See Pro",
+    usedUp: "You've used all {limit} questions for now. They come back with your next month.",
+    failed: "Otto couldn't answer right now. Try again in a minute.",
+    busy: "That's a lot at once. Try again in a minute.",
+    refused: "Otto can't answer that one. Try asking another way.",
+    budget: "You've used this month's AI allowance.",
+    links: {
+      jobs: "Open Jobs",
+      applications: "Open Applications",
+      resumes: "Open Resumes",
+      studio: "Open the editor",
     },
   },
 } as const;

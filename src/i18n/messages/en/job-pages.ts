@@ -54,6 +54,18 @@ export default {
       other:
         "{count} open jobs at {company}, checked daily on its own careers page. Apply on {system}: where they are and how to get your resume read.",
     },
+    // Some jobs from the company's careers page, some from public job boards (Himalayas, Remote OK…).
+    companyDescriptionMixed: {
+      one: "{count} open job at {company}, checked daily on its careers page and public job boards. Where it is, the hiring system it uses and how to apply.",
+      other:
+        "{count} open jobs at {company}, checked daily on its careers page and public job boards. Where they are, the hiring system it uses and how to apply.",
+    },
+    // Every job from public job boards.
+    companyDescriptionBoards: {
+      one: "{count} open job at {company}, checked daily on public job boards. Where it is and how to apply.",
+      other:
+        "{count} open jobs at {company}, checked daily on public job boards. Where they are and how to apply.",
+    },
     directoryTitle: "Companies hiring, A to Z: {letter}",
     directoryDescription: {
       one: "{count} company starting with {letter} has open jobs on its own careers page. See where the jobs are, its hiring system and how to apply.",
@@ -175,6 +187,16 @@ export default {
       one: "{count} open job at {company}, read every day from its own careers page.",
       other: "{count} open jobs at {company}, read every day from its own careers page.",
     },
+    introMixed: {
+      one: "{count} open job at {company}, read every day from its careers page and public job boards.",
+      other:
+        "{count} open jobs at {company}, read every day from its careers page and public job boards.",
+    },
+    introBoards: {
+      one: "{count} open job at {company}, read every day from public job boards.",
+      other: "{count} open jobs at {company}, read every day from public job boards.",
+    },
+    updated: "Updated {date}",
     applyTitle: "How to apply to {company} jobs",
     applySystem: "{company} takes applications through {system}, its hiring system.",
     applyFeed: "{company}'s jobs here come from {system}, a remote job board.",
@@ -194,6 +216,11 @@ export default {
       other: "The newest {shown} of {count} open jobs. See them all on the careers page.",
     },
     none: "No open jobs right now. New ones come in every day.",
+    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
+    // includes tailored versions (src/config/plans.ts).
+    tailorCta: "Tailor your resume for a {company} job",
+    tailorFree: "Your first one is free.",
+    tailorJob: "Tailor my resume",
   },
   directory: {
     crumb: "A to Z",

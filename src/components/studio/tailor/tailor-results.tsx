@@ -2,7 +2,7 @@
 
 import { Lightbulb } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
-import { roomForResume } from "@/components/account/pro-tools";
+import { roomForTailoredCopy } from "@/components/account/pro-tools";
 import { toast } from "@/components/ui/toast";
 import type { Resume } from "@/lib/resume/schema";
 import { resumeTitle } from "@/lib/resume/ops";
@@ -134,7 +134,7 @@ export function TailorResults({
   }
 
   async function create() {
-    if (!(await roomForResume())) return;
+    if (!(await roomForTailoredCopy())) return;
     const meta = tailorMeta(
       result,
       { ...job, jobId: queuedJobIdFor(job.link) },

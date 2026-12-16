@@ -2,8 +2,14 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { applications, resumes, usage, users, type UserRow } from "@/db/schema";
 import { captureServerEvent } from "@/lib/analytics/server";
+import {
+  readSignupSource,
+  signupSourceColumns,
+  signupSourceFields,
+} from "@/lib/analytics/signup-source-server";
 import { normalizeEmail } from "@/lib/auth/policy";
 import type { SessionUser } from "@/lib/auth/types";
+import { log } from "@/lib/log";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,14 +36,27 @@ export async function ensureUser(
   const email = normalizeEmail(identity.email);
   const existing = known === undefined ? await findUserById(identity.id) : known;
   if (existing?.email === email) return existing;
+  // Only a new row takes the signup source; an existing one keeps what it had (the conflict sets email only).
+  const source = existing ? null : await readSignupSource();
   const db = await getDb();
   const [row] = await db
     .insert(users)
-    .values({ id: identity.id, email, plan: "free", createdAt: now, updatedAt: now })
+    .values({
+      id: identity.id,
+      email,
+      plan: "free",
+      ...signupSourceColumns(source),
+      createdAt: now,
+      updatedAt: now,
+    })
     .onConflictDoUpdate({ target: users.id, set: { email, updatedAt: now } })
     .returning();
   if (!row) throw new Error("ensureUser: upsert returned no row");
-  if (!existing && row.createdAt === now) captureServerEvent(row.id, "signed_up", {});
+  if (!existing && row.createdAt === now) {
+    const fields = signupSourceFields(source);
+    captureServerEvent(row.id, "signed_up", fields);
+    log.info("user.signed_up", { ...fields, sourced: source !== null });
+  }
   return row;
 }
 

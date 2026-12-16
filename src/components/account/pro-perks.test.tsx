@@ -14,7 +14,7 @@ describe("PlanPerks", () => {
       expect(html).toContain("A portfolio page from your resume");
       expect(html).toContain("All 6 formats, up to 25 resumes and Word downloads");
       expect(html).toContain("Free has 1 resume, Classic and Compact, and PDFs.");
-      expect(html).toContain("Every job match, up to 1,000 tracked applications, share links");
+      expect(html).toContain("Every job match, tracking updates from your job emails, share links");
       expect(html).not.toMatch(/every application|unlimited/i);
       expect(html).toContain(
         interval === "year"

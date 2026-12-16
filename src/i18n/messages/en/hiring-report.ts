@@ -75,8 +75,10 @@ export default {
   },
   companies: {
     title: { one: "The startup hiring the most", other: "The {count} startups hiring the most" },
+    // The company page counts every board and feed under the name, so it can show a few more (Harvey: 225 there, 221
+    // here, 2026-12-16).
     intro:
-      "Open jobs at each startup, counted once per role. Each name links to the startup's open jobs and how it hires.",
+      "Open jobs at each startup, from its own careers page, counted once per role. Each name links to the startup's company page, which also counts its jobs on public job boards, so it can show a few more.",
   },
   families: {
     title: "Startup jobs by role",

@@ -63,7 +63,7 @@ export default {
       one: "une candidature suivie",
       other: "{count} candidatures suivies",
     },
-    free: "Free comprend {fixes} corrections de ligne par mois, plus la vue recruteur, l'édition, les téléchargements PDF, quelques offres correspondantes et {tracked}.",
+    free: "Free comprend {fixes} corrections de ligne et {tailors} versions adaptées par mois, plus la vue recruteur, l'édition, les téléchargements PDF, quelques offres correspondantes et jusqu'à {tracked}.",
     tryPro: "{base} Essaie {pro} : {trial}",
     trialSentence: {
       month:
@@ -131,6 +131,8 @@ export default {
       draft: "Brouillons avec Otto",
       github: "Brouillons de projets GitHub",
     },
+    askMeter: "Questions à Otto",
+    askTotal: "Au total, sans remise à zéro",
     trialEnds: "Cet essai · se termine le {day}",
     trial: "Cet essai",
     monthResets: "Ce mois-ci · remis à zéro le {day}",
@@ -140,7 +142,8 @@ export default {
     allUsedOn: "Tout est utilisé. Tu en auras plus le {day}.",
     used: "{used} sur {limit} utilisés",
     of: "sur {limit}",
-    proOnly: "L'adaptation, les lettres et les lectures de CV par l'IA sont inclus dans {pro}.",
+    proOnly:
+      "Les lettres, les lectures de CV par l'IA et plus d'adaptations sont inclus dans {pro}.",
     hideRest: "Masquer les autres limites",
     showRest: "Afficher toutes les limites",
     basicReader:
@@ -291,6 +294,13 @@ export default {
     change: "Touche une partie pour la modifier. Tout s'enregistre au fur et à mesure.",
     pick: "Touche une partie pour choisir un poste et un niveau. Tout s'enregistre au fur et à mesure.",
   },
+  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  emailUpdates: {
+    label: "M'envoyer mes nouvelles correspondances chaque semaine",
+    hint: "Tes nouvelles correspondances le lundi, et de rares conseils, comme celui de janvier. Tu peux arrêter ici ou depuis n'importe quel e-mail.",
+    on: "Les e-mails de correspondances sont activés.",
+    off: "Les e-mails de correspondances sont désactivés.",
+  },
   reminders: {
     saved: "Les rappels arrivent maintenant {days} jours après ta candidature.",
     title: "Rappels de relance",
@@ -335,7 +345,7 @@ export default {
       "Pendant ton essai, tu as {fix} corrections de ligne et {tailor} versions adaptées de plus grâce à tes invitations.",
     extrasMonth:
       "Ce mois-ci, tu as {fix} corrections de ligne et {tailor} versions adaptées de plus grâce à tes invitations.",
-    free: "Sur Free, chaque ami ajoute {fix} corrections de ligne aux {limit} du mois. L'adaptation est incluse dans Pro, donc les {tailor} versions adaptées attendent : commence un essai ou passe à un forfait supérieur ce mois-là et chaque bonus non utilisé te suit.",
+    free: "Sur Free, chaque ami ajoute {fix} corrections de ligne et {tailor} versions adaptées aux limites du mois. Si tu commences un essai ou passes à un forfait supérieur ce mois-là, chaque bonus non utilisé te suit.",
     trial:
       "Les bonus s'ajoutent aux limites de ton essai, et ceux que tu n'as pas utilisés passent à ton premier mois payant.",
     paid: "Les bonus s'ajoutent aux limites de ton forfait {plan}.",

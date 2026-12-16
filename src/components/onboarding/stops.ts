@@ -5,6 +5,7 @@ import { countText } from "@/components/studio/count";
 import type { StudioStep } from "@/lib/store/resume-store";
 import { planStudioTour, type StudioStopId } from "./studio-plan";
 import {
+  askButton,
   downloadControl,
   extensionCard,
   fixStepShown,
@@ -22,7 +23,7 @@ type Copy = Pick<TourStop, "title" | "body">;
 
 export type TourCopy = Messages["onboarding"];
 
-export type DashboardStopId = "setup" | "matches" | "extension" | "jobs" | "applications";
+export type DashboardStopId = "setup" | "matches" | "extension" | "jobs" | "applications" | "ask";
 
 // The count comes from the setup rows the Up next card really shows (3 on Free, more on Pro).
 export function setupStopCopy(copy: TourCopy, format: Format, steps: number | null): Copy {
@@ -111,7 +112,7 @@ export function dashboardStops({
     shape: "control",
     screen: "home",
   });
-  // The first-run steps, then the two features, then where both lead.
+  // The first-run steps, the two features and the assistant (the tour shows four at most), then where they lead.
   return [
     {
       id: "setup",
@@ -132,6 +133,13 @@ export function dashboardStops({
       ...DASHBOARD_COPY.extension,
       target: extensionCard,
       shape: "card",
+      screen: "home",
+    },
+    {
+      id: "ask",
+      ...DASHBOARD_COPY.ask,
+      target: askButton,
+      shape: "control",
       screen: "home",
     },
     section("jobs"),

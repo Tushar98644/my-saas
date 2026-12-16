@@ -34,10 +34,10 @@ export default {
   free: {
     otto: "Aquí está cada habilidad que pide esta oferta y dónde la muestra tu currículum.",
     usage:
-      "Free muestra qué habilidades pide la oferta y dónde las muestras. Adaptar viene con Pro.",
-    title: "Adaptar con Pro va más allá",
+      "Sin cuenta, ves qué habilidades pide la oferta y dónde las muestras. Una cuenta gratis tiene {count} versiones adaptadas al mes.",
+    title: "Adaptar va más allá",
     note: "Otto lee la oferta por su sentido, no solo por las palabras. Pone primero tus mejores líneas para este empleo, escribe un resumen para él y te ayuda a agregar líneas para lo que falta, con datos que tú le das. Todo va en un currículum adaptado, así que el original no cambia.",
-    already: "¿Ya tienes Pro?",
+    already: "¿Ya tienes cuenta?",
     signIn: "Inicia sesión",
   },
   left: "Te quedan {left} de {limit} versiones adaptadas {period}.",

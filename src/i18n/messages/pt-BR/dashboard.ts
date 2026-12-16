@@ -128,6 +128,17 @@ export default {
     account: "Conta",
   },
   home: {
+    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    emailUpdates: {
+      title: "Me envie vagas novas toda semana",
+      body: "Vagas novas toda segunda e uma dica de vez em quando, como quando as contratações voltam em janeiro. Dá para parar quando quiser.",
+      yes: "Sim, pode enviar",
+      notNow: "Agora não",
+      on: "Pronto. As vagas novas chegam por e-mail às segundas.",
+      off: "Tudo bem, sem e-mails.",
+      change: "Mude nas configurações da sua conta",
+      failed: "Não foi possível salvar",
+    },
     welcome: "Boas-vindas",
     welcomeBack: "Que bom te ver de novo",
     first: "Envie seu currículo e eu busco vagas que combinam com ele, todos os dias.",
@@ -324,6 +335,40 @@ export default {
     kept: {
       one: "{count} currículo, guardado neste navegador por {days} dias",
       other: "{count} currículos, guardados neste navegador por {days} dias",
+    },
+  },
+  ask: {
+    button: "Pergunte ao Otto",
+    title: "Pergunte ao Otto",
+    intro:
+      "Pergunte sobre vagas, seu currículo ou suas candidaturas. Eu só leio a sua própria conta.",
+    placeholder: "Escreva uma pergunta",
+    send: "Enviar",
+    close: "Fechar",
+    thinking: "O Otto está pensando",
+    you: "Você",
+    suggestions: {
+      sent: "Quantas candidaturas eu já enviei?",
+      fit: "Quais vagas combinam comigo?",
+      improve: "O que devo melhorar no meu currículo?",
+    },
+    left: {
+      one: "Resta {count} pergunta",
+      other: "Restam {count} perguntas",
+    },
+    freeTotal: "O Free inclui {limit} perguntas no total.",
+    proPrompt: "Você já usou suas {limit} perguntas grátis. O Pro dá {pro} por mês.",
+    upgrade: "Ver o Pro",
+    usedUp: "Você já usou suas {limit} perguntas por enquanto. Elas voltam no seu próximo mês.",
+    failed: "O Otto não conseguiu responder agora. Tente de novo em um minuto.",
+    busy: "São muitas de uma vez. Tente de novo em um minuto.",
+    refused: "O Otto não pode responder isso. Tente perguntar de outro jeito.",
+    budget: "Você já usou a cota de IA deste mês.",
+    links: {
+      jobs: "Abrir Vagas",
+      applications: "Abrir Candidaturas",
+      resumes: "Abrir Currículos",
+      studio: "Abrir o editor",
     },
   },
 } satisfies Translation<Messages["dashboard"]>;

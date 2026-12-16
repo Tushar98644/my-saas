@@ -9,7 +9,10 @@ import type { PlanId } from "@/config/plans";
 import type { MeResponse } from "@/lib/api/types";
 import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
 
-export type Me = Pick<MeResponse, "user" | "usage" | "period" | "aiBudget" | "billing" | "auth">;
+export type Me = Pick<
+  MeResponse,
+  "user" | "usage" | "period" | "aiBudget" | "ask" | "billing" | "auth"
+>;
 
 // `guessed`: a sales page found no session hint and took the visitor as signed out, unasked.
 export type MeState = {
@@ -77,6 +80,7 @@ export function refreshMe(): Promise<void> {
           usage: res.usage,
           period: res.period ?? null,
           aiBudget: res.aiBudget ?? null,
+          ...(res.ask ? { ask: res.ask } : {}),
           billing: res.billing,
           auth: res.auth,
         },

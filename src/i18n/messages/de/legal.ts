@@ -49,7 +49,7 @@ export default {
         reminders:
           "<b>Erinnerungen.</b> Wenn du einen Job als beworben markierst, speichern wir ein Datum zum Nachfassen (7 Tage später, außer du wählst eine andere Zahl). Wenn es so weit ist, fügen wir der Glocke auf deinem Dashboard eine Benachrichtigung hinzu; Otto verschickt keine Erinnerungen per E-Mail. Wir speichern die Benachrichtigung, ob du sie gelesen hast, das Datum und deine Erinnerungseinstellungen. Gelesene Benachrichtigungen werden nach 90 Tagen gelöscht, ungelesene nach einem Jahr.",
         matches:
-          "<b>Neue passende Jobs.</b> Einmal pro Woche sucht Otto nach neuen Jobs, die zu deinem Lebenslauf passen, und fügt der Glocke eine Benachrichtigung hinzu, wie viele es sind. Wir speichern, wann die letzte Benachrichtigung rausging und wann wir zuletzt gesucht haben; dabei werden dein Lebenslauf und dein Arbeitsprofil so genutzt wie im Tab „Jobs“, und Jobs, die du gespeichert hast oder auf die du dich beworben hast, werden ausgelassen. Otto verschickt die wöchentliche Job-E-Mail, Tipp-E-Mails und E-Mails zu Aufrufen nicht mehr. Wir behalten die E-Mail-Einstellungen, die du früher getroffen hast, und den Eintrag, welche Tipps wir dir wann geschickt haben (nie den Text der E-Mail), aber sie bewirken nichts mehr. Früher verschickte E-Mails haben weiterhin einen funktionierenden Abmeldelink mit einem Klick.",
+          "<b>Neue passende Jobs.</b> Einmal pro Woche sucht Otto nach neuen Jobs, die zu deinem Lebenslauf passen, und fügt der Glocke eine Benachrichtigung hinzu, wie viele es sind. Wir speichern, wann die letzte Benachrichtigung rausging und wann wir zuletzt gesucht haben; dabei werden dein Lebenslauf und dein Arbeitsprofil so genutzt wie im Tab „Jobs“, und Jobs, die du gespeichert hast oder auf die du dich beworben hast, werden ausgelassen. Otto schickt dir E-Mails zu passenden Jobs nur, wenn du sie in der App mit einem Tipp einschaltest; bis dahin sind sie für alle aus. Danach bekommst du montags neue passende Jobs per E-Mail und selten einen Tipp, etwa in der ersten Januarwoche: höchstens eine dieser E-Mails alle drei Tage. Wir speichern, wann und wo du sie eingeschaltet hast (die Karte im Dashboard oder dein Konto), wann die letzte rausging und welche wir dir geschickt haben (die Woche oder die Aktion), nie den Text der E-Mail. Ausschalten kannst du sie in deinen Kontoeinstellungen oder mit dem Abmeldelink mit einem Klick in jeder davon. Die alten Tipp-E-Mails und E-Mails zu Aufrufen verschickt Otto nicht mehr. Wir behalten die E-Mail-Einstellungen, die du früher getroffen hast, und den Eintrag, welche Tipps wir dir wann geschickt haben (nie den Text der E-Mail), aber sie bewirken nichts mehr. Früher verschickte E-Mails haben weiterhin einen funktionierenden Abmeldelink mit einem Klick.",
         careerLog:
           "<b>Dein Karrieretagebuch.</b> Wenn du eines geführt hast, bevor wir es entfernt haben, speichern wir weiter den Text, den du für jeden Monat geschrieben hast (was du abgeschlossen hast, Zahlen, was du gelernt oder geleitet hast oder dass nichts neu war), und deine alten Check-in-Einstellungen: den Tag, deine Zeitzone und ob es aktiv oder pausiert war. Otto fügt keine Check-in-Benachrichtigungen mehr hinzu und schickt keine Check-in-E-Mails mehr. Es ist in deinem Datendownload enthalten und wird mit deinem Konto gelöscht.",
         portfolio:
@@ -153,6 +153,8 @@ export default {
           "<b>Ein Rabattcode-Cookie</b> speichert einen Rabattcode {promoDays} Tage lang, nachdem du einen Link mit Code geöffnet hast, damit er beim Bezahlen gilt. Es enthält nur den Code.",
         language:
           "<b>Ein Sprach-Cookie</b> merkt sich, welche Sprache du für die App gewählt hast. Es enthält nur diese Wahl und gilt ein Jahr.",
+        signupSource:
+          "<b>Ein Herkunfts-Cookie</b> merkt sich, welche Seite du zuerst geöffnet hast und welche Website oder Kampagne dich geschickt hat (nur der Name der Website, nie die volle Adresse). Es gilt 30 Tage, wird bei der Registrierung einmal mit deinem Konto gespeichert und wird nicht gesetzt, wenn dein Browser Do Not Track oder Global Privacy Control sendet.",
         localStorage:
           "<b>Der lokale Speicher</b> (kein Cookie) bewahrt deine Lebensläufe, deinen Fortschritt und welche Touren du gesehen hast auf deinem Gerät auf, bis du sie löschst oder deine Browserdaten löschst.",
         checkout:
@@ -309,8 +311,8 @@ export default {
       title: "Tarife und ihre Limits",
       includes: {
         title: "Was jeder Tarif enthält",
-        free: "<b>Free:</b> das einfache Einlesen von Uploads ohne KI, die Recruiter-Ansicht, Bearbeiten von Hand, {fixes} Zeilenkorrekturen pro Monat mit Otto (Hilfe bei der Zusammenfassung zählt als eine), {resumes}, die Formate Classic und Compact, PDF-Downloads, die {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome und {applications} mit Erinnerung.",
-        paid: "<b>Pro und Max</b> bringen alle passenden Jobs mit Filtern und gespeicherten Jobs, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“ in Bewerbungsformularen, mehr Zeilenkorrekturen und den Rest von Ottos KI-Hilfe (Anpassen, Anschreiben, Antworten, „Mit Otto erstellen“, GitHub-Entwürfe und KI-Auswertung von Uploads), die anderen Formate, Word-Downloads, Freigabelinks und die Prüfung der Arbeitserlaubnis. {pro} und die Testphase speichern bis zu {proResumes} Lebensläufe und verfolgen bis zu {proApplications} Bewerbungen; {max} speichert bis zu {maxResumes} und verfolgt bis zu {maxApplications}. Angepasste Versionen zählen als Lebensläufe.",
+        free: "<b>Free:</b> das einfache Einlesen von Uploads ohne KI, die Recruiter-Ansicht, Bearbeiten von Hand, {fixes} Zeilenkorrekturen (Hilfe bei der Zusammenfassung zählt als eine) und {tailors} angepasste Versionen pro Monat mit Otto, {resumes} plus deine angepassten Versionen, die Formate Classic und Compact, PDF-Downloads, die {matches} passendsten Jobs, dein Abgleich auf Stellenanzeigen mit Otto für Chrome und bis zu {applications} mit Erinnerungen zum Nachfassen.",
+        paid: "<b>Pro und Max</b> bringen alle passenden Jobs mit Filtern und gespeicherten Jobs, „Mit Otto ausfüllen“ und „Mit Otto entwerfen“ in Bewerbungsformularen, mehr Zeilenkorrekturen und angepasste Versionen, den Rest von Ottos KI-Hilfe (Anschreiben, Antworten, „Mit Otto erstellen“, GitHub-Entwürfe und KI-Auswertung von Uploads), die anderen Formate, Word-Downloads, Freigabelinks und die Prüfung der Arbeitserlaubnis. {pro} und die Testphase speichern bis zu {proResumes} Lebensläufe und verfolgen bis zu {proApplications} Bewerbungen; {max} speichert bis zu {maxResumes} und verfolgt bis zu {maxApplications}. Angepasste Versionen zählen als Lebensläufe.",
         ends: "<b>Wenn ein bezahlter Tarif endet,</b> wird nichts gelöscht, was du erstellt hast. Du kannst es weiter öffnen, bearbeiten und herunterladen, und geteilte Links bleiben online, aber du kannst nichts mehr hinzufügen, bis du wieder upgradest. Ein Wechsel zu einem kleineren Tarif funktioniert genauso: Lebensläufe und Bewerbungen über seinen Limits bleiben, und du kannst mehr hinzufügen, sobald du darunter bist.",
       },
       resumes: { one: "{count} Lebenslauf", other: "{count} Lebensläufe" },
@@ -323,7 +325,7 @@ export default {
         intro:
           "Jeder Tarif hat ein Limit für alles, was Otto mit KI macht, aufgeführt in der Tabelle unten.",
         items: {
-          free: "<b>Free:</b> Zeilenkorrekturen werden zu Beginn jedes Kalendermonats (UTC) zurückgesetzt.",
+          free: "<b>Free:</b> Zeilenkorrekturen und angepasste Versionen werden zu Beginn jedes Kalendermonats (UTC) zurückgesetzt.",
           monthly:
             "<b>Monatliche Tarife:</b> Die Limits gelten von einer Verlängerung bis zur nächsten und werden zurückgesetzt, wenn sich dein Tarif verlängert.",
           yearly:
@@ -331,7 +333,7 @@ export default {
           trial: "<b>Die Pro-Testphase:</b> eigene, kleinere Limits für die ganze Testphase.",
           unused: "Nicht genutzte Limits werden nicht übertragen.",
           invites:
-            "<b>Einladungs-Extras</b> kommen zum aktuellen Monat oder zur Testphase hinzu. Bei Free zählen die zusätzlichen Zeilenkorrekturen in diesem Kalendermonat; die zusätzlichen angepassten Versionen zählen, sobald du in diesem Monat eine Testphase startest oder upgradest, und Extras, die du noch nicht genutzt hast, nimmst du dann mit.",
+            "<b>Einladungs-Extras</b> kommen zum aktuellen Monat oder zur Testphase hinzu. Bei Free zählen sie in diesem Kalendermonat, und Extras, die du noch nicht genutzt hast, nimmst du mit, wenn du in diesem Monat eine Testphase startest oder upgradest.",
         },
         next: "Deine Kontoseite zeigt das Datum, an dem deine Limits als Nächstes zurückgesetzt werden.",
       },

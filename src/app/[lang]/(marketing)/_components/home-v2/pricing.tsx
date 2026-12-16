@@ -100,6 +100,7 @@ export function planViews(
       features: [
         rich(words.check, { b: bold }),
         count(words.fixes, PLANS.free.limits.fix),
+        count(words.tailored, PLANS.free.limits.tailor),
         rich(words.matches, { b: bold }, { count: format.number(FREE_JOB_MATCHES) }),
         fmt(words.freeFiles, {
           resumes: format.plural(words.resumes, RESUME_LIMITS.free),

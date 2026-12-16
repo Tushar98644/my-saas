@@ -8,6 +8,12 @@ export default {
   },
   signInReason: "Back up your resumes and let Otto help with your lines.",
   accountEmailAdded: "Added your account email",
+  // After a sign-in in the middle of an action, the first resume's matches wait behind this note.
+  firstMatches: {
+    title: "Saved to your account",
+    body: "Jobs that match your resume are ready.",
+    action: "See my matches",
+  },
   justNow: "just now",
   uploadResume: "Upload a resume",
   noResumeOpen: "No resume open",

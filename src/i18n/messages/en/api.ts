@@ -2,6 +2,7 @@
 // lib/api/localize.ts finds a message here by that text, a sentence at a time, and swaps in the reader's language.
 export default {
   general: {
+    choiceInvalid: "That choice isn't valid.",
     wrong: "Something went wrong. Please try again.",
     saveFailed: "Couldn't save that. Please try again.",
     changeFailed: "Couldn't save that change. Please try again.",
@@ -23,6 +24,8 @@ export default {
     tryMinute: "Try again in a minute.",
   },
   signIn: {
+    emails: "Sign in to change your emails.",
+    ask: "Sign in to ask Otto.",
     answer: "Sign in to let Otto draft an answer.",
     fix: "Sign in to let Otto fix this line.",
     summary: "Sign in to let Otto help with your summary.",
@@ -62,6 +65,8 @@ export default {
     upgrade: "Sign in to upgrade.",
   },
   failed: {
+    emailChoiceSave: "Couldn't save your email choice. Please try again.",
+    emailChoiceLoad: "Couldn't load your email choice. Please try again.",
     language: "Couldn't change the language. Please try again.",
     promoCode: "Couldn't check that code. Please try again.",
     check: "Couldn't check that. Please try again.",
@@ -128,6 +133,7 @@ export default {
     notified: "Those notifications couldn't be marked as read.",
   },
   ai: {
+    askRefused: "Otto can't answer that one. Try asking another way.",
     answer: "Otto can't answer that question. Try rewording it.",
     line: "Otto can't help with that line. Try rewording it.",
     summary: "Otto can't help with that summary. Try rewording it.",
@@ -170,8 +176,8 @@ export default {
     resumes: "Free keeps {resumes}.",
     formats: "That format comes with Pro. Free has Classic and Compact.",
     word: "Word downloads come with Pro. PDF downloads stay free.",
-    tracker: "Free tracks {applications}.",
-    trackerPro: "{plan} tracks up to {max}.",
+    tracker: "Free tracks up to {count} applications.",
+    trackerPro: "{plan} adds updates from your job emails.",
     jobs: "Filters, saved jobs and every match come with Pro.",
     share: "Share links come with Pro.",
     eligibility: "The work-rights check comes with Pro.",
@@ -179,6 +185,7 @@ export default {
     trialOffer: "Try {plan} for {days} days",
   },
   limits: {
+    askUsed: "You've used all your questions for Otto.",
     used: "You've used {period}'s {limit} {feature}.",
     planHas: "{plan} has {count} {per}.",
     reset: "They reset {when}.",

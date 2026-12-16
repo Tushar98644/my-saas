@@ -241,7 +241,7 @@ export default {
       },
       tailor: {
         title: "Adaptar y Carta desde la oferta",
-        text: "En {plans}, Adaptar abre Otto con tu currículum adaptado a ese empleo, y Carta, con una carta de presentación para él.",
+        text: "En {plans}, Adaptar abre Otto con tu currículum adaptado a ese empleo. En {letterPlans}, Carta lo abre con una carta de presentación para él.",
       },
       fill: {
         title: "Llenar con Otto en formularios de postulación",
@@ -321,8 +321,8 @@ export default {
     eyebrow: "Precios",
     title: "Gratis para lo básico.",
     titleEm: "Más cuando la búsqueda se intensifica.",
-    free: "<b>{plan}:</b> revisa, corrige y descarga {resumes} en PDF, con {fixes} correcciones de línea de Otto al mes.",
-    pro: "<b>{plan}, {price} al mes:</b> adaptación, cartas de presentación, todos los empleos compatibles, hasta {resumes} y {applications}. {close}",
+    free: "<b>{plan}:</b> revisa, corrige y descarga {resumes} en PDF, con {fixes} correcciones de línea y {tailors} versiones adaptadas de Otto al mes.",
+    pro: "<b>{plan}, {price} al mes:</b> más adaptaciones, cartas de presentación, todos los empleos compatibles, hasta {resumes} y {applications}. {close}",
     resumes: { one: "{count} currículum", other: "{count} currículums" },
     trackedApplications: {
       one: "{count} postulación en seguimiento",
@@ -338,7 +338,7 @@ export default {
       free: {
         question: "¿De verdad es gratis descargar?",
         answer:
-          "Sí. La edición, las revisiones del reclutador y las descargas en PDF son gratis, sin muro de pago en el último paso, y Free incluye {fixes} correcciones de línea al mes con Otto. Pro y Max suman el resto de la ayuda con IA de Otto, más formatos, más currículums y descargas en Word.",
+          "Sí. La edición, las revisiones del reclutador y las descargas en PDF son gratis, sin muro de pago en el último paso, y Free incluye {fixes} correcciones de línea y {tailors} versiones adaptadas al mes con Otto. Pro y Max suman el resto de la ayuda con IA de Otto, más formatos, más currículums y descargas en Word.",
       },
       ats: {
         question: "¿Qué es un ATS?",
@@ -358,7 +358,7 @@ export default {
       account: {
         question: "¿Necesito una cuenta?",
         answer:
-          "No para revisar, editar o descargar. Los respaldos y las {fixes} correcciones de línea de Otto al mes necesitan una cuenta gratis: inicia sesión con Google o con un código de 6 dígitos que te llega por correo, sin contraseña. El resto de la ayuda con IA de Otto, la lista completa de empleos compatibles (Free muestra tus {matches} más cercanos) y el seguimiento de más de {applications} vienen con {pro}. {trialHeadline}: {trialSentence}",
+          "No para revisar, editar o descargar. Los respaldos, las {fixes} correcciones de línea y las {tailors} versiones adaptadas de Otto al mes necesitan una cuenta gratis: inicia sesión con Google o con un código de 6 dígitos que te llega por correo, sin contraseña. El resto de la ayuda con IA de Otto y la lista completa de empleos compatibles (Free muestra tus {matches} más cercanos) vienen con {pro}. {trialHeadline}: {trialSentence}",
       },
       data: {
         question: "¿Dónde se guardan mis datos?",

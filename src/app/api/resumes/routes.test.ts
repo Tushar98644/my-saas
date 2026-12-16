@@ -293,7 +293,7 @@ describe("Free's resume limit", () => {
   it(`refuses a new resume past ${RESUME_LIMITS.free} on Free with the trial prompt`, async () => {
     await signIn("ada@example.com", "free");
     const first = own({ title: "First" });
-    expect(await saved(await save(first))).toEqual({ ok: true, deleted: false });
+    expect(await saved(await save(first))).toEqual({ ok: true, deleted: false, first: true });
 
     const second = await save(own({ title: "Second" }));
     expect(second.status).toBe(402);
@@ -311,6 +311,23 @@ describe("Free's resume limit", () => {
     expect((await save(own({ title: "Another" }))).status).toBe(200);
   });
 
+  it("marks only the account's first resume of its own as first, never a sample or a tailored copy", async () => {
+    await signIn("ada@example.com", "pro");
+    expect(await saved(await save(resume({ updatedAt: 2_000 })))).toEqual({
+      ok: true,
+      deleted: false,
+    });
+    const tailored = own({ source: "tailored", title: "PM at Stripe" });
+    expect(await saved(await save(tailored))).toEqual({ ok: true, deleted: false });
+
+    const mine = own({ title: "Mine" });
+    expect(await saved(await save(mine))).toEqual({ ok: true, deleted: false, first: true });
+    // Saving it again, or another one, is not the first any more.
+    const edited = { ...mine, title: "Mine, edited", updatedAt: 9_000 };
+    expect(await saved(await save(edited))).toEqual({ ok: true, deleted: false });
+    expect(await saved(await save(own({ title: "Second" })))).toEqual({ ok: true, deleted: false });
+  });
+
   it("keeps a sample beside Free's one resume, in a slot of its own", async () => {
     await signIn("ada@example.com", "free");
     const sample = resume({ updatedAt: 2_000 });
@@ -322,6 +339,25 @@ describe("Free's resume limit", () => {
     expect((await save(own({ title: "Another of mine" }))).status).toBe(402);
     expect((await save(resume({ title: "Second sample" }))).status).toBe(402);
     expect(await list()).toHaveLength(2);
+  });
+
+  it("keeps Free's tailored copies beside its one resume, and counts them as resumes on a paid plan", async () => {
+    const user = await signIn("ada@example.com", "free");
+    const mine = own({ title: "Mine" });
+    const first = own({ source: "tailored", title: "PM at Stripe" });
+    const second = own({ source: "tailored", title: "PM at Linear" });
+    expect((await save(mine)).status).toBe(200);
+    expect((await save(first)).status).toBe(200);
+    expect((await save(second)).status).toBe(200);
+    expect(await list()).toHaveLength(3);
+    expect((await save(own({ title: "Another of mine" }))).status).toBe(402);
+    // A tailored copy can't turn into a resume of Free's own past its one.
+    expect((await save({ ...first, source: "import", updatedAt: 9_000 })).status).toBe(402);
+
+    await setPlan(user, "pro");
+    for (let i = 0; i < resumeLimit("pro") - 3; i++)
+      expect((await save(own({ updatedAt: 10_000 + i }))).status).toBe(200);
+    expect((await save(own({ source: "tailored", title: "One more" }))).status).toBe(429);
   });
 
   it("checks a copy that changes kind like a new one, so it can't slip past either count", async () => {

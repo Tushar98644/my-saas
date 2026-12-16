@@ -5,6 +5,7 @@
 // depends only on the row and the language: the same row prints the same bytes, so an unchanged company never
 // rewrites its cache entry.
 import { pageMetadata } from "@/components/site/page-metadata";
+import { PLANS } from "@/config/plans";
 import { ROUTES } from "@/components/site/routes";
 import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
@@ -72,17 +73,64 @@ function companyTitle(company: CompanyPageData, t: JobWords, format: Format): st
     : format.plural(t.meta.companyTitleShort, company.jobs, values);
 }
 
+// Where the page says its jobs come from: "careers" only when every job is from the company's own hiring system,
+// "boards" when every one is from a public job board (Himalayas, Remote OK, Jobicy, USAJOBS), else "mixed". A row
+// from before 2026-12-16 has no sources list: its first system and its listed jobs' stand in for it.
+export function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
+  const sources =
+    company.sources ??
+    [company.source, ...company.detail.jobs.map((job) => job.source)].filter(
+      (source): source is JobSourceId => source !== null,
+    );
+  const boards = sources.filter(isBoard).length;
+  if (boards === sources.length) return "careers";
+  return boards === 0 ? "boards" : "mixed";
+}
+
 // The search description: a company on a hiring system says "Apply on Workday", as people search
-// "<company> workday".
+// "<company> workday". One with jobs from public job boards says so.
 function companyDescription(company: CompanyPageData, t: JobWords, format: Format): string {
-  const values = { company: searchName(company.name) };
+  const name = searchName(company.name);
   const source = company.source;
-  return source && isBoard(source)
+  return jobsFrom(company) === "careers" && source && isBoard(source)
     ? format.plural(t.meta.companyDescriptionSystem, company.jobs, {
-        ...values,
+        company: name,
         system: SOURCE_INFO[source].name,
       })
-    : format.plural(t.meta.companyDescription, company.jobs, values);
+    : plainDescription(company, t, format, name);
+}
+
+// The description without the hiring system, as the JSON-LD gives it.
+function plainDescription(
+  company: CompanyPageData,
+  t: JobWords,
+  format: Format,
+  name: string,
+): string {
+  const from = jobsFrom(company);
+  const template =
+    from === "careers"
+      ? t.meta.companyDescription
+      : from === "mixed"
+        ? t.meta.companyDescriptionMixed
+        : t.meta.companyDescriptionBoards;
+  return format.plural(template, company.jobs, { company: name });
+}
+
+// "Updated <date>": the day the row was built, as a <time> a reader and a crawler can both read.
+function Updated({ day, t, format }: { day: string; t: JobWords; format: Format }) {
+  const at = Date.parse(`${day}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(at)) return null;
+  const [before = "", after = ""] = t.company.updated.split("{date}");
+  return (
+    <p>
+      {before}
+      <time datetime={day}>
+        {format.date(at, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+      </time>
+      {after}
+    </p>
+  );
 }
 
 const shareText = (t: JobWords, format: Format, part: number, whole: number) =>
@@ -230,7 +278,7 @@ export async function renderCompany(
       {
         name,
         path,
-        description: format.plural(t.meta.companyDescription, company.jobs, { company: name }),
+        description: plainDescription(company, t, format, name),
         careers: company.careers,
         city: company.city,
       },
@@ -263,8 +311,15 @@ export async function renderCompany(
     href: localizedPath(other, path),
   }));
 
+  // The tailor actions (src/lean/client/a.ts tailorButtons) read the slug for analytics, this language's sign-in and
+  // the label of the button the script adds to each job row (none in the HTML: 20 of them cost about 2 KB).
   const main = (
-    <div class="co">
+    <div
+      class="co"
+      data-c={company.slug}
+      data-l={href(ROUTES.login)}
+      data-t={jobs.length > 0 ? t.company.tailorJob : undefined}
+    >
       <nav aria-label={product.common.breadcrumb}>
         <ol class="bc">
           {crumbs.map((crumb, index) =>
@@ -283,8 +338,27 @@ export async function renderCompany(
       <header class="ph">
         <p>{eyebrow}</p>
         <h1>{fmt(t.company.title, { company: name })}</h1>
-        <p>{format.plural(t.company.intro, company.jobs, { company: name })}</p>
+        <p>
+          {format.plural(
+            {
+              careers: t.company.intro,
+              mixed: t.company.introMixed,
+              boards: t.company.introBoards,
+            }[jobsFrom(company)],
+            company.jobs,
+            { company: name },
+          )}
+        </p>
+        {company.built ? <Updated day={company.built} t={t} format={format} /> : null}
       </header>
+      {jobs.length > 0 ? (
+        <div class="ha">
+          <a class="b p l" href="#jobs-title">
+            {fmt(t.company.tailorCta, { company: searchName(name) })}
+          </a>
+          {PLANS.free.limits.tailor > 0 ? <p>{t.company.tailorFree}</p> : null}
+        </div>
+      ) : null}
       <dl aria-label={t.stats.label} class="st">
         {stats.map((stat) => (
           <div>

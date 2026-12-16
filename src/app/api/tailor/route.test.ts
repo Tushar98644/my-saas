@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PRO_TRIAL } from "@/config/plans";
+import { PLANS, PRO_TRIAL } from "@/config/plans";
 import { tailorResume } from "@/lib/ai/tailor";
 import { AIError, type TailorResult } from "@/lib/ai/types";
 import type { ApiErrorBody, TailorRequestBody, TailorResponse } from "@/lib/api/types";
@@ -178,18 +178,33 @@ describe("POST /api/tailor", () => {
     expect((await getUsage(user)).tailor.used).toBe(0);
   });
 
-  it("points Free to Pro even with invite extras, which wait for the trial or an upgrade", async () => {
+  it("lets Free tailor 2 times a month, then points to Pro without calling the AI", async () => {
+    const user = await signInAs("free@example.com");
+    for (let run = 1; run <= PLANS.free.limits.tailor; run += 1) {
+      const res = await tailor();
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as TailorResponse).usage.tailor).toEqual({ used: run, limit: 2 });
+    }
+    const calls = vi.mocked(tailorResume).mock.calls.length;
+    const res = await tailor();
+    expect(res.status).toBe(429);
+    expect(await errorOf(res)).toMatchObject({
+      code: "limit_reached",
+      message: "You've used this month's 2 tailored versions. Pro has 150 a month.",
+    });
+    expect(vi.mocked(tailorResume).mock.calls).toHaveLength(calls);
+    expect((await getUsage(user)).tailor).toEqual({ used: 2, limit: 2 });
+  });
+
+  it("adds invite extras to Free's tailored versions", async () => {
     const user = await signInAs("free@example.com");
     const db = await getDb();
     await db
       .insert(usage)
       .values({ subject: user.id, feature: "tailor", period: monthKey(NOW), bonus: 2 });
-    const calls = vi.mocked(tailorResume).mock.calls.length;
-    const res = await tailor();
-    expect(res.status).toBe(402);
-    expect((await errorOf(res)).code).toBe("upgrade_required");
-    expect(vi.mocked(tailorResume).mock.calls).toHaveLength(calls);
-    expect((await getUsage(user)).tailor).toEqual({ used: 0, limit: 0 });
+    expect((await getUsage(user)).tailor).toEqual({ used: 0, limit: 4 });
+    expect((await tailor()).status).toBe(200);
+    expect((await getUsage(user)).tailor).toEqual({ used: 1, limit: 4 });
   });
 });
 

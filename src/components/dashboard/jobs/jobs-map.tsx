@@ -66,7 +66,10 @@ export type MapJob = {
 type JobsMapProps = {
   userId: string;
   body: Omit<JobMatchesRequestBody, "view" | "page"> | null;
-  onCompany: (name: string) => void;
+  // No company panel on the Free plan: its pins open nothing.
+  onCompany?: (name: string) => void;
+  // The Free plan's pins, sent with its 5 matches (map.ts pinsForJobs): the map asks for no others.
+  pins?: readonly MapPin[];
   // The list's jobs in order, the first at rank `firstRank`; their companies get numbered pins.
   jobs?: readonly MapJob[];
   firstRank?: number;
@@ -162,6 +165,7 @@ export default function JobsMap({
   userId,
   body,
   onCompany,
+  pins,
   jobs = [],
   firstRank = 1,
   focus,
@@ -195,12 +199,23 @@ export default function JobsMap({
   const query = useQuery(
     {
       queryKey: ["job-map", userId, body],
-      queryFn: body ? ({ signal }) => api.jobMap(body, signal) : skipToken,
+      queryFn: body && !pins ? ({ signal }) => api.jobMap(body, signal) : skipToken,
       staleTime: MAP_STALE_MS,
     },
     client,
   );
-  const data = query.data ?? null;
+  const given = useMemo(
+    () =>
+      pins
+        ? {
+            pins: [...pins],
+            openings: jobs.length,
+            placed: pins.reduce((sum, pin) => sum + pin.roles, 0),
+          }
+        : null,
+    [pins, jobs.length],
+  );
+  const data = given ?? query.data ?? null;
   const geojson = useMemo(
     () => featuresOf(data?.pins ?? [], (pin) => cityLabel(pin.city, regionName)),
     [data, regionName],
@@ -327,7 +342,7 @@ export default function JobsMap({
     });
     map.on("click", "company", (event: MapLayerMouseEvent) => {
       const name = event.features?.[0]?.properties?.name;
-      if (typeof name === "string") pick.current(name);
+      if (typeof name === "string") pick.current?.(name);
     });
     map.on("mouseenter", "company", (event: MapLayerMouseEvent) => {
       map.getCanvas().style.cursor = "pointer";
@@ -519,7 +534,7 @@ export default function JobsMap({
               size="sm"
               onClick={showAll}
               disabled={geojson.features.length === 0}
-              className="h-8 px-2.5 text-[0.8125rem] shadow-(--sh-2)"
+              className="h-8 px-2.5 text-[length:var(--text-13,0.8125rem)] shadow-(--sh-2)"
             >
               <Maximize2 aria-hidden />
               {t.map.showAll}
@@ -529,7 +544,7 @@ export default function JobsMap({
               size="sm"
               loading={locating}
               onClick={goToMe}
-              className="h-8 px-2.5 text-[0.8125rem] shadow-(--sh-2)"
+              className="h-8 px-2.5 text-[length:var(--text-13,0.8125rem)] shadow-(--sh-2)"
             >
               <LocateFixed aria-hidden />
               {t.map.myLocation}
@@ -546,7 +561,7 @@ export default function JobsMap({
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-border px-4 py-2.5">
           <p className="text-xs/5 text-muted" aria-live="polite">
-            {query.isPending && body ? (
+            {query.isPending && body && !pins ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner className="size-3.5" />
                 {t.map.loading}
@@ -580,7 +595,7 @@ export default function JobsMap({
               <li key={`${pin.name}-${pin.lat}-${pin.lng}`}>
                 <button
                   type="button"
-                  onClick={() => onCompany(pin.name)}
+                  onClick={() => onCompany?.(pin.name)}
                   className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-ink/5 focus-visible:bg-ink/5 focus-visible:outline-hidden"
                 >
                   <span className="flex min-w-0 flex-col">

@@ -58,7 +58,7 @@ export default {
     heldDetail: "You're on Free for now. Update your card to get your plan back.",
     held: "{title}. {detail}",
     tracked: { one: "one tracked application", other: "{count} tracked applications" },
-    free: "Free has {fixes} line fixes a month, plus the recruiter view, editing, PDF downloads, a few job matches and {tracked}.",
+    free: "Free has {fixes} line fixes and {tailors} tailored versions a month, plus the recruiter view, editing, PDF downloads, a few job matches and up to {tracked}.",
     tryPro: "{base} Try {pro}: {trial}",
     trialSentence: {
       month: "{price} for {days} days, then {plan} a month. Cancel anytime before the trial ends.",
@@ -121,6 +121,8 @@ export default {
       draft: "Build with Otto drafts",
       github: "GitHub project drafts",
     },
+    askMeter: "Questions for Otto",
+    askTotal: "In total, never resets",
     trialEnds: "This trial · ends {day}",
     trial: "This trial",
     monthResets: "This month · resets {day}",
@@ -130,7 +132,7 @@ export default {
     allUsedOn: "All used. More on {day}.",
     used: "{used} of {limit} used",
     of: "of {limit}",
-    proOnly: "Tailoring, letters and AI resume reads come with {pro}.",
+    proOnly: "Letters, AI resume reads and more tailoring come with {pro}.",
     hideRest: "Hide other limits",
     showRest: "Show all limits",
     basicReader: "Uploads past the AI reads still work, read by the basic reader.",
@@ -265,6 +267,13 @@ export default {
     change: "Tap a part to change it. Saves as you go.",
     pick: "Tap a part to pick a role and level. Saves as you go.",
   },
+  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  emailUpdates: {
+    label: "Email me new matches each week",
+    hint: "New matches on Mondays and rare tips, like the January push. Stop any time, here or from any email.",
+    on: "Match emails are on.",
+    off: "Match emails are off.",
+  },
   reminders: {
     saved: "Reminders now come {days} days after you apply.",
     title: "Follow-up reminders",
@@ -308,7 +317,7 @@ export default {
       "During your trial you have {fix} more line fixes and {tailor} more tailored versions from invites.",
     extrasMonth:
       "This month you have {fix} more line fixes and {tailor} more tailored versions from invites.",
-    free: "On Free, each friend adds {fix} line fixes to that month's {limit}. Tailoring comes with Pro, so the {tailor} tailored versions wait: start a trial or upgrade that month and every extra you haven't used moves with you.",
+    free: "On Free, each friend adds {fix} line fixes and {tailor} tailored versions to that month's limits. Start a trial or upgrade that month and every extra you haven't used moves with you.",
     trial:
       "Extras add to your trial's limits, and the ones you haven't used carry into your first paid month.",
     paid: "Extras add to your {plan} limits.",

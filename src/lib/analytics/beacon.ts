@@ -14,6 +14,9 @@ const CLIENT_EVENTS = [
   "docx_downloaded",
   "upgrade_clicked",
   "signup_started",
+  "jobs_opened",
+  "jobs_place_set",
+  "company_tailor_clicked",
 ] as const satisfies readonly ClientEvent[];
 
 export const VITALS = ["LCP", "INP", "CLS", "TTFB"] as const;
@@ -89,7 +92,8 @@ const Leave = z.strictObject({
 
 type Scroll = NonNullable<z.output<typeof Leave>["scroll"]>;
 
-const share = (part: number, whole: number) => (whole <= 1 ? 1 : Math.min(Math.max(part / whole, 0), 1));
+const share = (part: number, whole: number) =>
+  whole <= 1 ? 1 : Math.min(Math.max(part / whole, 0), 1);
 
 // posthog-js's scroll properties (shares from 0 to 1), which the scroll depth report reads.
 function scrollProps(scroll: Scroll | undefined): Record<string, number> {

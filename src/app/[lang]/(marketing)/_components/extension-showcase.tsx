@@ -269,7 +269,10 @@ export function ExtensionShowcase({ t, format }: Pick<HomeProps, "t" | "format">
             </h3>
             <p className="max-w-prose text-base/7 text-muted">
               {key === "tailor" || key === "fill"
-                ? fmt(words.points[key].text, { plans: plansWith(format, key) })
+                ? fmt(words.points[key].text, {
+                    plans: plansWith(format, key),
+                    letterPlans: plansWith(format, "letter"),
+                  })
                 : words.points[key].text}
             </p>
           </li>

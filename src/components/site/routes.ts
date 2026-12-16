@@ -85,4 +85,4 @@ export const FOOTER_HREFS: readonly string[] = FOOTER_GROUPS.flatMap((group) =>
 );
 
 export const LEGAL_LAST_UPDATED = "2026-12-09";
-export const PRIVACY_LAST_UPDATED = "2026-12-09";
+export const PRIVACY_LAST_UPDATED = "2026-12-16";

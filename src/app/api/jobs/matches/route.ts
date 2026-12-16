@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { FREE_JOB_MATCHES, hasProTools } from "@/config/plans";
 import { getDb } from "@/db/client";
+import { trackJobsViewed } from "@/lib/analytics/retention";
 import { loadMessages } from "@/i18n/messages";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
@@ -10,6 +11,7 @@ import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/lib/i18n/request";
 import { logImpressions, shownJobs } from "@/lib/job-feed/events";
 import { jobLangsFor } from "@/lib/job-feed/job-langs";
+import { pinsForJobs } from "@/lib/job-feed/map";
 import { readStoredCounts } from "@/lib/job-feed/match-index";
 import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
 import { profileHash, rankJobs } from "@/lib/job-feed/rank";
@@ -102,6 +104,10 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         : null;
     // A hover prefetch may never be shown: the Jobs tab logs it when it is (/api/jobs/events).
     if (ids && req.headers.get(JOBS_PREFETCH_HEADER) !== "1") {
+      // The funnel's last step: matches the person was shown, the first page only.
+      if (free || body.data.page === 1) {
+        trackJobsViewed(user.id, { jobs: shown.length, locked: free });
+      }
       const context = { userId: user.id, variant: ranked.variant, now, ...ids };
       writes.push(() =>
         logImpressions(db, context, shownJobs(shown)).catch((error: unknown) =>
@@ -112,7 +118,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const result: Omit<JobMatchesResponse, "ok"> = {
       ...ranked,
       jobs: shown,
-      ...(free ? { locked: true } : {}),
+      ...(free ? { locked: true, pins: pinsForJobs(shown) } : {}),
       requestId: ids?.requestId ?? null,
       resumeHash: ids?.resumeHash ?? null,
     };

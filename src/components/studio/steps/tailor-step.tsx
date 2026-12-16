@@ -47,6 +47,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { PLANS } from "@/config/plans";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
@@ -74,10 +75,11 @@ function useUsageNote(t: Tailor): string | null {
   const { user, me, loading } = useMe();
   const usageWords = useMessages("studio").usage;
   if (loading) return null;
-  if (!user) return t.free.usage;
+  const signedOut = fmt(t.free.usage, { count: PLANS.free.limits.tailor });
+  if (!user) return signedOut;
   const usage = me?.usage?.tailor;
   if (!usage) return null;
-  if (usage.limit === 0) return t.free.usage;
+  if (usage.limit === 0) return signedOut;
   const left = Math.max(0, usage.limit - usage.used);
   return fmt(t.left, { left, limit: usage.limit, period: thisPeriodIn(usageWords, me?.period) });
 }

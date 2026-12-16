@@ -49,7 +49,7 @@ export default {
     tailoring: {
       question: "¿En qué se diferencia de la adaptación?",
       answer:
-        "Esta verificación muestra lo que ya está. La adaptación en Pro va más allá: Otto lee la oferta por su significado, pone primero tus mejores líneas para el empleo, escribe un resumen para él y te ayuda a agregar líneas para lo que falta, a partir de datos que le das, en una copia adaptada. Mira <link>lo que incluye Pro</link>.",
+        "Esta verificación muestra lo que ya está. La adaptación va más allá: Otto lee la oferta por su significado, pone primero tus mejores líneas para el empleo, escribe un resumen para él y te ayuda a agregar líneas para lo que falta, a partir de datos que le das, en una copia adaptada. Mira <link>lo que incluye cada plan</link>.",
     },
   },
   closing: {

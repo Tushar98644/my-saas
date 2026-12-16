@@ -72,7 +72,7 @@ export function OttoLine({
       </span>
       <div aria-live="polite" aria-atomic className="min-w-0 flex-1">
         {message ? (
-          <p className="text-[0.9375rem]/7 font-semibold tracking-[-0.01em] text-pretty text-ink">
+          <p className="text-[length:var(--text-15,0.9375rem)]/7 font-semibold tracking-[-0.01em] text-pretty text-ink">
             {busy ? <Spinner className="mr-2 inline-block size-4 align-[-0.125em]" /> : null}
             <Figures text={lead} />
             {rest ? (
@@ -199,7 +199,7 @@ export function NoFilterMatches({ onClear }: { onClear: () => void }) {
         <SearchX className="size-4.5" />
       </span>
       <div className="flex flex-col gap-1">
-        <p className="text-[0.9375rem]/6 font-medium text-ink">{page.noFilterMatches}</p>
+        <p className="text-[length:var(--text-15,0.9375rem)]/6 font-medium text-ink">{page.noFilterMatches}</p>
         <p className="text-sm/6 text-muted">{page.noFilterHint}</p>
       </div>
       <Button variant="secondary" size="sm" onClick={onClear}>

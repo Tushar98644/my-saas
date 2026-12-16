@@ -12,7 +12,8 @@ name: Daily
 #    are left alone and show the new rows when their own 3 days run out (companies/[slug]/page.tsx).
 # The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
 # 3. The light daily jobs, one call each to the site: cleanup, job matches, career check-ins, view alerts,
-#    trial reminders, follow-ups and the interview briefs' safety net (the Cloudflare worker runs those hourly).
+#    trial reminders, the opt-in optional emails, follow-ups and the interview briefs' safety net (the Cloudflare
+#    worker runs that last one hourly).
 # 4. IndexNow: tells Bing and the other IndexNow engines which sitemap URLs changed.
 # Each step goes on after a failure, and the run's summary lists every step's result. docs/setup.md 10e.
 #
@@ -164,6 +165,12 @@ jobs:
         id: trial_reminders
         continue-on-error: true
         run: bash .github/scripts/cron-call.sh trial-reminders
+      # After trial reminders, so an account that just got its trial notice is skipped today. Opt-in only; the
+      # weekly matches email goes on Mondays (Tuesday catches up) and the January push on 2027-01-04; idempotent.
+      - name: Optional emails
+        id: optional_emails
+        continue-on-error: true
+        run: bash .github/scripts/cron-call.sh optional-emails
       - name: Follow-ups
         id: follow_ups
         continue-on-error: true
@@ -205,6 +212,7 @@ jobs:
             Job matches|${{ steps.job_matches.outcome }}
             Job alerts|${{ steps.job_alerts.outcome }}
             Trial reminders|${{ steps.trial_reminders.outcome }}
+            Optional emails|${{ steps.optional_emails.outcome }}
             Follow-ups|${{ steps.follow_ups.outcome }}
             Interview briefs|${{ steps.interview_briefs.outcome }}
             IndexNow|${{ steps.indexnow.outcome }}

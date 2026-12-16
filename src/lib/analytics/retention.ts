@@ -1,5 +1,7 @@
 import type { ApplicationStatus } from "@/lib/applications/status";
+import { log } from "@/lib/log";
 import type { PortfolioTemplateId } from "@/lib/portfolio/types";
+import type { ResumeSource } from "@/lib/resume/schema";
 import type { JobSaveSource } from "./events";
 import type { DashboardSection, EmailLanding } from "./landing";
 import { captureServerEvent } from "./server";
@@ -50,6 +52,20 @@ export function trackStatusChanges(userId: string, changes: readonly StatusChang
   for (const move of moves.values()) {
     captureServerEvent(userId, "application_status_changed", move);
   }
+}
+
+// The first-run funnel: resume_saved, then jobs_viewed (the client adds jobs_opened and jobs_place_set).
+export function trackResumeSaved(
+  userId: string,
+  props: { source: Exclude<ResumeSource, "sample">; first: boolean },
+): void {
+  log.info("funnel.resume_saved", props);
+  captureServerEvent(userId, "resume_saved", props);
+}
+
+export function trackJobsViewed(userId: string, props: { jobs: number; locked: boolean }): void {
+  log.info("funnel.jobs_viewed", props);
+  captureServerEvent(userId, "jobs_viewed", props);
 }
 
 export function trackTailoredCopy(userId: string): void {

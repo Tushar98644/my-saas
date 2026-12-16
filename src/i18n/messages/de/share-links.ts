@@ -64,7 +64,7 @@ export default {
     fallback: "Etwas ist schiefgelaufen. Bitte versuch es noch mal.",
   },
   invite: {
-    text: "Teile deinen Link: Wenn sich jemand registriert und einen Lebenslauf prüft, bekommt ihr beide {fix} Zeilenkorrekturen mehr, dazu {tailor} angepasste Versionen mit Pro oder Max.",
+    text: "Teile deinen Link: Wenn sich jemand registriert und einen Lebenslauf prüft, bekommt ihr beide {fix} Zeilenkorrekturen und {tailor} angepasste Versionen mehr.",
     announcement:
       "Lade jemanden ein, und ihr bekommt beide Extras. Die Einladung steht direkt unter dem Download-Button.",
     label: "Jemanden einladen",

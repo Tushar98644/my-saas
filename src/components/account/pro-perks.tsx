@@ -70,8 +70,8 @@ export function PlanPerks({ plan, interval = "month", trial = false, className }
               detail={`Free has ${pluralize(resumeLimit("free"), "resume")}, Classic and Compact, and PDFs.`}
             />
             <Perk
-              title={`Every job match, up to ${count.format(applicationLimit(plan))} tracked applications, share links and the work-rights check`}
-              detail={`Free has your ${FREE_JOB_MATCHES} closest matches and ${pluralize(applicationLimit("free"), "tracked application")}.`}
+              title="Every job match, tracking updates from your job emails, share links and the work-rights check"
+              detail={`Free has your ${FREE_JOB_MATCHES} closest matches.`}
             />
             <Perk
               title="A portfolio page from your resume"

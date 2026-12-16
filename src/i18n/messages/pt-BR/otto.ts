@@ -15,7 +15,7 @@ export default {
     resumes: "O Free guarda {free}. O {pro} guarda {proCount}, o {max}, {maxCount}.",
     formats: "Este formato vem com o Pro. O Free tem Classic e Compact.",
     word: "Downloads em Word vêm com o Pro. Seu download em PDF continua grátis.",
-    tracker: "O Free acompanha {free}. O {pro} acompanha {proCount}, o {max}, {maxCount}.",
+    tracker: "O Free acompanha até {free}. O {pro} adiciona atualizações por e-mail, o {max} acompanha {maxCount}.",
     jobs: "Filtros, vagas salvas e todas as compatíveis vêm com o Pro.",
     share: "Links de compartilhamento vêm com o Pro.",
     eligibility: "Verificar de onde uma vaga pode contratar vem com o Pro.",

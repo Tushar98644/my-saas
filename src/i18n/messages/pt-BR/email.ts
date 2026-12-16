@@ -53,7 +53,7 @@ export default {
     body: "Um e-mail de agradecimento adiciona o cartão. Uma recusa fecha o cartão. Um convite para entrevista leva o cartão para Em entrevistas. O que o {name} não tiver certeza espera por você. Dá para desfazer cada mudança.",
     getAddress: "Pegar meu endereço",
     freeNote:
-      "O Grátis acompanha uma candidatura, então o acompanhamento pelo e-mail vem com o Pro.",
+      "As atualizações pelos seus e-mails de vagas vêm com o Pro.",
     yourAddress: "Seu endereço do Otto",
     yourHandle: "Seu nome é <b>{handle}</b>. Você pode mudar no menu ⋯.",
     stepAdd: "Adicione seu endereço do Otto ao Gmail",

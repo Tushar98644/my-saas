@@ -2,6 +2,15 @@ import type { Messages } from "..";
 import type { Translation } from "../../types";
 
 export default {
+  // The place line on the first visit to Jobs, after the first resume (first-matches-place.tsx).
+  firstRun: {
+    lead: "Ces offres correspondent à ton CV. Où veux-tu travailler ?",
+    country: "Pays",
+    anyCountry: "N'importe où",
+    work: "Mode de travail",
+    save: "Enregistrer",
+    later: "Plus tard",
+  },
   page: {
     title: "Emplois",
     intro:

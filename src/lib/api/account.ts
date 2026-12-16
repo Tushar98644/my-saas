@@ -41,6 +41,7 @@ const READ_ONLY_POSTS: ReadonlySet<string> = new Set([
   "/api/resumes",
   "/api/jobs/matches",
   "/api/recap",
+  "/api/ask",
 ]);
 
 function isWrite(path: string, init?: RequestInit): boolean {
