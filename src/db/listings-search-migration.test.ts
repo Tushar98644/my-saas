@@ -89,6 +89,7 @@ describe("listings search migrations", { timeout: MIGRATIONS_TIMEOUT_MS }, () =>
       values (105, 11, 5, ${day}, ${day}, 5, 0, 1, 0, 0, 'e', 'Łódź, Poland');
     `);
     expect(await rebuildMatchIndex(db, NOW)).toBe(4);
-    expect(await searches()).toEqual(EXPECTED);
+    // The rebuild clears a copy's words: copies are never searched (match-index.ts).
+    expect(await searches()).toEqual({ ...EXPECTED, 104: "" });
   });
 });

@@ -422,7 +422,7 @@ Jobs tab and its matching, and the application tracker. On AI it has only 3 line
 (summaries count as fixes; `PLANS.free.limits.fix`). Every other AI feature (more line fixes,
 tailoring, letters, answers, interview prep, Build with Otto, GitHub drafts, AI reading of uploads)
 and the portfolio need Pro or Max. New accounts start Pro with a **7-day trial for $1 (charged at
-checkout), card required**, then $15/month; one trial per person (by email, kept even after the
+checkout), card required**, then $19/month; one trial per person (by email, kept even after the
 account is deleted). A trial has its own small allowance (`PRO_TRIAL` in `src/config/plans.ts`).
 Plans are monthly or yearly; there are no weekly plans.
 
@@ -451,7 +451,7 @@ prints the same list.
 | **Settings** → **Subscriptions** (customer portal)                 | **Allow Cancellation at Next Billing Date** on. **Allow Immediate Cancellation**, **Allow Subscription Updates** and **Allow Subscription Pause** off                                        | The terms promise the plan lasts to the end of the paid period. Plan changes happen in the app, and the app can't resume a pause.                                                                                                                                                    |
 | **Settings** → **Subscriptions**                                   | **Allow Multiple Subscriptions** off                                                                                                                                                         | A second subscription fails with `CUSTOMER_HAS_EXISTING_SUBSCRIPTION` instead of charging twice. Checkout links can't be cancelled and stay payable for 24 hours.                                                                                                                    |
 | **Settings** → **Subscriptions**                                   | **Subscription Grace Period** on, **3 days**, ending in **on hold**; **Payment Retries** on                                                                                                  | A failed renewal keeps the plan for 3 days (`past_due`) while Dodo retries. After that the subscription is on hold and the account is on Free until the card is fixed.                                                                                                               |
-| **Settings** → **Subscriptions**                                   | **Prevent Trial Misuse** off                                                                                                                                                                 | The app alone decides who gets the trial (one per person, by email). Dodo's check also strips plus-aliases, so it could charge $15 to someone the app offered $1.                                                                                                                    |
+| **Settings** → **Subscriptions**                                   | **Prevent Trial Misuse** off                                                                                                                                                                 | The app alone decides who gets the trial (one per person, by email). Dodo's check also strips plus-aliases, so it could charge $19 to someone the app offered $1.                                                                                                                    |
 | **Settings** → **Communication** → **Email** → **Customer Emails** | **Subscription Trial Ending** off. Keep Payment Succeeded, Subscription Plan Changed, Refund Successful, Subscription Cancelled, Subscription Set to Cancel and Upcoming Renewal Reminder on | For a trial under 7 days Dodo sends "trial ending" the moment the trial starts. The app sends its own reminder 12 to 36 hours before the end (step 10e).                                                                                                                             |
 | Disputes                                                           | **Visa RDR** on (the default, $100 threshold)                                                                                                                                                | Visa disputes of $100 or less (every price we have) are refunded automatically: an $18 fee instead of a $30 chargeback, and the chargeback rate stays under the 0.5% at which Dodo can end the account. They arrive as `dispute.lost` with `is_resolved_by_rdr`, which the app logs. |
 
@@ -514,14 +514,14 @@ subscription when its period runs out, so it gets the longest one):
 
 | Variable                                 | Product                                | Price   | Bills every | Trial                                                      |
 | ---------------------------------------- | -------------------------------------- | ------- | ----------- | ---------------------------------------------------------- |
-| `DODO_PRO_MONTHLY_PRODUCT_ID` (required) | Otto Sensei Pro (monthly)              | $15.00  | 1 month     | none                                                       |
-| `DODO_PRO_TRIAL_PRODUCT_ID`              | Otto Sensei Pro (monthly, 7-day trial) | $15.00  | 1 month     | **7 days, $1.00 charged at checkout** (`trial_amount` 100) |
-| `DODO_PRO_YEARLY_PRODUCT_ID`             | Otto Sensei Pro (yearly)               | $144.00 | 1 year      | none                                                       |
-| `DODO_MAX_MONTHLY_PRODUCT_ID`            | Otto Sensei Max (monthly)              | $29.00  | 1 month     | none                                                       |
-| `DODO_MAX_YEARLY_PRODUCT_ID`             | Otto Sensei Max (yearly)               | $278.00 | 1 year      | none                                                       |
+| `DODO_PRO_MONTHLY_PRODUCT_ID` (required) | Otto Sensei Pro (monthly)              | $19.00  | 1 month     | none                                                       |
+| `DODO_PRO_TRIAL_PRODUCT_ID`              | Otto Sensei Pro (monthly, 7-day trial) | $19.00  | 1 month     | **7 days, $1.00 charged at checkout** (`trial_amount` 100) |
+| `DODO_PRO_YEARLY_PRODUCT_ID`             | Otto Sensei Pro (yearly)               | $180.00 | 1 year      | none                                                       |
+| `DODO_MAX_MONTHLY_PRODUCT_ID`            | Otto Sensei Max (monthly)              | $39.00  | 1 month     | none                                                       |
+| `DODO_MAX_YEARLY_PRODUCT_ID`             | Otto Sensei Max (yearly)               | $372.00 | 1 year      | none                                                       |
 
 - The trial product is the one new accounts check out on. A paid trial always needs a card: Dodo
-  charges $1 plus tax at checkout and $15 when the 3 days end, unless the person cancels first.
+  charges $1 plus tax at checkout and $19 when the 3 days end, unless the person cancels first.
   Everyone who has trialed or paid before gets Pro monthly instead, so the trial is once per
   person. Without the trial product there is simply no trial.
 - Dodo sets a paid trial on a product, not per checkout, which is why the trial is its own product.
@@ -833,7 +833,7 @@ Creem ran in test mode only, before Paddle; its plans were reset by
 **11. Test it end to end** (test mode, on the production domain, right after step 10). Keep this phase
 short: until going live, anyone with a public test card can get Pro (the go-live reset clears it).
 
-- A new account → **Try Pro for 3 days** → the checkout says $1 plus tax today, then $15/month. Back
+- A new account → **Try Pro for 3 days** → the checkout says $1 plus tax today, then $19/month. Back
   on the account page it shows "Pro trial until <date>" within a few seconds; that date is Dodo's
   next billing date, and the trial reminder goes out the day before.
 - Start a checkout and leave Dodo's page without paying: the account page says the checkout was
@@ -846,7 +846,7 @@ short: until going live, anyone with a public test card can get Pro (the go-live
   period ends, with no renewal date shown, then the account is on Free. Until then the upgrade card
   asks to resume it in **Manage billing** and offers no charge.
 - Delete the account from the account page: its subscription shows cancelled in Dodo at once. Sign up
-  again with the same email: checkout now shows $15/month and no trial.
+  again with the same email: checkout now shows $19/month and no trial.
 - A refused second trial: open a trial checkout and leave it unpaid; in another window pay a trial
   with the same email, then cancel that subscription at once from the Dodo dashboard; now pay the
   first checkout. The app cancels the new trial and refunds its $1 exactly once.
@@ -965,8 +965,8 @@ quietly; the rest of the app runs the same.
 | Variable                                                                                                      | Turns on                                                                                                                                                                                                                                       | Step             |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `DODO_PRO_TRIAL_PRODUCT_ID`                                                                                   | The $1, 3-day Pro trial for new accounts                                                                                                                                                                                                       | 10               |
-| `DODO_PRO_YEARLY_PRODUCT_ID`                                                                                  | Yearly Pro ($144)                                                                                                                                                                                                                              | 10               |
-| `DODO_MAX_MONTHLY_PRODUCT_ID`, `DODO_MAX_YEARLY_PRODUCT_ID`                                                   | The Max plan ($29/month, $278/year)                                                                                                                                                                                                            | 10               |
+| `DODO_PRO_YEARLY_PRODUCT_ID`                                                                                  | Yearly Pro ($180)                                                                                                                                                                                                                              | 10               |
+| `DODO_MAX_MONTHLY_PRODUCT_ID`, `DODO_MAX_YEARLY_PRODUCT_ID`                                                   | The Max plan ($39/month, $372/year)                                                                                                                                                                                                            | 10               |
 | `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b              |
 | `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c              |
 | `GITHUB_TOKEN`                                                                                                | Higher GitHub limits for Import from GitHub and portfolio GitHub numbers                                                                                                                                                                       | 10d              |
@@ -1272,7 +1272,7 @@ scripts/check-dodo-catalog.ts` prints no `problem` line (step 10.8).
       account shows the Pro trial and its end date within a few seconds (proves the webhook).
 - [ ] Delete that test account from the account page; it disappears from Supabase
       **Authentication** → **Users**, and its Dodo test subscription shows cancelled. Sign up again
-      with the same email: checkout shows $15, no trial.
+      with the same email: checkout shows $19, no trial.
 - [ ] Supabase **Project Settings** → **API Keys**: the secret key exists only in Vercel and your
       `.env.local`.
 - [ ] GitHub **Actions** → **Daily** → **Run workflow**: the run's summary shows every step as

@@ -17,7 +17,9 @@ import { SKILL_LABELS } from "@/lib/job-feed/skills";
 const AFTER = "20261216120000";
 const JOBS = Number(process.argv[2] ?? 20_000);
 const BOARDS = 300;
-const CHURN_ROUNDS = 3;
+// Production's turnover is about 4% of jobs a day, with autovacuum in between (2026-12-16): 25 such days.
+const CHURN_ROUNDS = 25;
+const CHURN_SHARE = 25; // 1 in 25 jobs closes and as many open each round
 
 // A fixed seed, so both schemas get the same rows.
 let state = 1;
@@ -163,14 +165,18 @@ function makeJobs(
           ? { post: "", post_br: `\\x${packPost(i === 0 ? post : "").toString("hex")}` }
           : { post: i === 0 ? post : "" }),
         city: int(1e7),
-        search: searchText(i === 0 && copies > 0 ? [...own, ...places.slice(1)] : own),
+        // With every migration, copies and general applications keep no words, as the rebuild writes them.
+        search:
+          br && (i > 0 || evergreen !== 0)
+            ? ""
+            : searchText(i === 0 && copies > 0 ? [...own, ...places.slice(1)] : own),
       });
     }
   }
   return jobs;
 }
 
-async function report(client: PGlite, label: string, table: string) {
+async function report(client: PGlite, label: string, table: string): Promise<number> {
   const { rows: count } = await client.query<{ n: number }>(
     `select count(*)::int as n from ${table}`,
   );
@@ -189,6 +195,7 @@ async function report(client: PGlite, label: string, table: string) {
   );
   for (const row of rows)
     console.log(`  ${row.name.padEnd(22)} ${(row.bytes / n).toFixed(1).padStart(7)} B/row`);
+  return total / n;
 }
 
 async function insert(client: PGlite, table: string, rows: readonly object[]) {
@@ -231,17 +238,19 @@ async function run(all: boolean) {
     );
   }
   await report(client, `${name}, fresh`, "public.listings");
-  // Each round a quarter of the jobs close and as many open, then a plain vacuum runs, as autovacuum would.
+  // Each round 4% of the jobs close, a plain vacuum runs (as autovacuum would between reads), and as many open,
+  // so new jobs reuse the space closed ones left, as they do in production.
   for (let round = 0; round < CHURN_ROUNDS; round++) {
     await client.exec(
-      "delete from public.listings where id in (select id from public.listings order by md5(id::text || ext) limit (select count(*) / 4 from public.listings))",
+      `delete from public.listings where id in (select id from public.listings order by md5(id::text || ext || ${round}) limit (select count(*) / ${CHURN_SHARE} from public.listings))`,
     );
-    await insert(client, "public.listings", makeJobs(JOBS / 4, boards, titles, all));
     await client.exec("vacuum analyze public.listings");
+    await insert(client, "public.listings", makeJobs(JOBS / CHURN_SHARE, boards, titles, all));
   }
-  await report(
+  await client.exec("vacuum analyze public.listings");
+  const churned = await report(
     client,
-    `${name}, after ${CHURN_ROUNDS} rounds of a quarter closing and opening`,
+    `${name}, after ${CHURN_ROUNDS} days of 4% closing and opening`,
     "public.listings",
   );
   if (all) {
@@ -258,7 +267,14 @@ async function run(all: boolean) {
       })),
     );
     await client.exec("vacuum analyze public.titles");
-    await report(client, "titles", "public.titles");
+    const titleBytes = await report(client, "titles", "public.titles");
+    const perJob = titles.size / JOBS;
+    // What a job costs in all: its row with indexes, plus its share of titles (production had 0.33-0.66 titles a job).
+    console.log(
+      `\nper job after churn, with ${perJob.toFixed(2)} titles a job: ${(churned + titleBytes * perJob).toFixed(0)} B; ` +
+        `at 0.66 titles a job: ${(churned + titleBytes * 0.66).toFixed(0)} B; ` +
+        `jobs in 150 MiB: ${Math.floor((150 * 1024 * 1024) / (churned + titleBytes * perJob)).toLocaleString("en-US")}`,
+    );
     const { rows } = await client.query(
       "select avg(pg_column_size(t.*))::int as row, avg(pg_column_size(text))::int as text, avg(pg_column_size(code))::int as code from public.titles t",
     );

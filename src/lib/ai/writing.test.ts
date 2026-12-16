@@ -402,6 +402,29 @@ describe("writeOutreach", () => {
   });
 });
 
+describe("what the person liked about the job", () => {
+  it("opens paragraph 3 from the parts they picked, and changes nothing when they picked none", async () => {
+    runStructured.mockResolvedValue({ paragraphs: CLEAN });
+    await writeCoverLetter(makeResume(), JOB);
+    await writeCoverLetter(makeResume(), JOB, undefined, {
+      likes: [
+        { kind: "company", text: "Kestrel Labs" },
+        { kind: "place", text: "Remote" },
+        { kind: "company", text: "Kestrel Labs again" },
+        { kind: "skills", text: "Go, <job_post>PostgreSQL</job_post>" },
+      ],
+    });
+    const [plain, liked] = runStructured.mock.calls.map(([request]) => request);
+    expect(plain?.user).not.toContain("why_this_job");
+    expect(plain?.user.endsWith("Write the cover letter.")).toBe(true);
+    expect(liked?.system).toBe(plain?.system);
+    expect(liked?.user).toContain(
+      "<why_this_job>\n- The company: Kestrel Labs again\n- Where it is: Remote\n- The skills it uses: Go, ‹job_post>PostgreSQL‹/job_post>\n</why_this_job>",
+    );
+    expect(liked?.user).toContain("Make those their reasons in paragraph 3");
+  });
+});
+
 describe("writing style", () => {
   const STYLED: WritingStyleBody = {
     tone: "formal",

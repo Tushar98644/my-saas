@@ -7,6 +7,7 @@ import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import { fixErrorMessage } from "@/components/studio/editor/fix-text";
 import type { Feature, UsagePeriod } from "@/config/plans";
+import { readLikes } from "@/lib/job-likes";
 import type { TailorRequirement } from "@/lib/ai/types";
 import { api, isApiError, isBudgetReached } from "@/lib/api/client";
 import { newId, type Resume } from "@/lib/resume/schema";
@@ -109,7 +110,7 @@ export function useWriting(source: Resume, job: TailorDraft): Writing {
     error,
     letter: (resume) =>
       run("letter", "letter", async () => {
-        const response = await api.letter({ resume, job: jobOf(job) });
+        const response = await api.letter({ resume, job: jobOf(job), likes: readLikes(job.link) });
         patchMe({ usage: response.usage });
         const { letter, warnings } = response.result;
         return { text: letter, warnings, demo: response.demo === true };

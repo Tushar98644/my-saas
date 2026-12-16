@@ -12,7 +12,7 @@
     "description": "The badge's name for screen readers."
   },
   "extDescription": {
-    "message": "See how your resume matches a job post, and whether you can take the job, right on the page where you read it.",
+    "message": "See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.",
     "description": "At most 132 characters."
   },
   "actionTitle": {

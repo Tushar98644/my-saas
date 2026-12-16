@@ -898,7 +898,7 @@ const DOCUMENTED_TRIAL_PRODUCT = {
   price: {
     type: "recurring_price",
     currency: "USD",
-    price: 1500,
+    price: 1900,
     discount: 0,
     discount_bps: 0,
     payment_frequency_count: 1,
@@ -932,7 +932,7 @@ describe("readDodoProduct", () => {
         price: {
           type: "recurring_price",
           currency: "USD",
-          price: 1500,
+          price: 1900,
           payment_frequency_count: 1,
           payment_frequency_interval: "Month",
           subscription_period_count: 20,

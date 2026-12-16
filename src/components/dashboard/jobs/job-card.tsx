@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Bookmark,
   Ellipsis,
+  History,
   Info,
   Plane,
   ScanSearch,
@@ -34,7 +35,7 @@ import { midSentence } from "../i18n";
 import { CardAppliedQuestion } from "./applied-question";
 import { EmployerLine } from "./employer";
 import { NotFitQuestion } from "./not-fit-question";
-import { matchLead, placeParts, postedLabel, skillList } from "./view";
+import { historyLabel, matchLead, placeParts, postedLabel, skillList } from "./view";
 
 export type JobCardProps = {
   job: MatchedJob;
@@ -138,7 +139,7 @@ export function MatchBadge({ match }: { match: JobMatch }) {
   );
 }
 
-function SkillChips({
+export function SkillChips({
   label,
   items,
   max,
@@ -214,6 +215,7 @@ export function JobCard({
     Boolean,
   );
   const lead = matchLead(job.match, card.notFound);
+  const past = historyLabel(job.history, now, t, format);
   const more: MenuEntry[] = [];
   if (onOutreach && !job.closed) {
     more.push({
@@ -301,6 +303,12 @@ export function JobCard({
                 </li>
               </ul>
             </div>
+            {past ? (
+              <p className="mt-1 flex gap-1.5 font-mono text-xs/5 text-fail-ink">
+                <History aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {past}
+              </p>
+            ) : null}
             {job.employer ? (
               <EmployerLine
                 employer={job.employer}

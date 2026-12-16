@@ -188,7 +188,7 @@ describe("runTrialReminders", () => {
     expect(notice).toMatchObject({
       kind: "trial_ending",
       title: "Your Pro trial ends on November 17",
-      body: "It ends on Tuesday, November 17 at 14:00 UTC. After that, Pro costs $15/month. You can cancel anytime before then from your account page.",
+      body: "It ends on Tuesday, November 17 at 14:00 UTC. After that, Pro costs $19/month. You can cancel anytime before then from your account page.",
       link: "/dashboard/account",
       readAt: null,
       createdAt: NOW,
@@ -213,7 +213,7 @@ describe("runTrialReminders", () => {
     expect(email!.headers).toBeUndefined();
     for (const body of [email!.text, email!.html]) {
       expect(body).toContain("Tuesday, November 17 at 14:00 UTC");
-      expect(body).toContain("Pro costs $15/month");
+      expect(body).toContain("Pro costs $19/month");
       expect(body).toContain("https://otto.test/account");
       expect(body).toContain("cancel anytime before then");
     }

@@ -35,7 +35,7 @@ describe("trial-ending notice", () => {
       locale: "en",
     });
     expect(email.subject).toBe("Your Max trial ends on November 17");
-    expect(email.text).toContain("Max costs $278/year");
+    expect(email.text).toContain("Max costs $372/year");
     expect(email.text).toContain("Your account: https://otto.test/account?a=1&b=2");
     expect(email.html).toContain('href="https://otto.test/account?a=1&amp;b=2"');
     expect(email.html).toContain("If you&#39;d like to keep Max");
@@ -56,7 +56,7 @@ describe("trial-ending notice", () => {
       locale: "es",
     });
     expect(email.subject).toBe("Tu prueba de Max termina el 17 de noviembre");
-    expect(email.text).toMatch(/Max cuesta USD\s278 al año \(en dólares estadounidenses/);
+    expect(email.text).toMatch(/Max cuesta USD\s372 al año \(en dólares estadounidenses/);
     expect(email.text).toContain("Tu cuenta: https://otto.test/account");
     expect(email.html).toContain(">Ir a tu cuenta</a>");
     expect(email.text).toContain("Otto, de Otto Sensei");

@@ -1,0 +1,756 @@
+{
+  "lang": {
+    "message": "it"
+  },
+  "extName": {
+    "message": "Otto: confronta il tuo CV con gli annunci"
+  },
+  "panelLabel": {
+    "message": "Otto"
+  },
+  "extDescription": {
+    "message": "Scopri quanto il tuo CV corrisponde a un annuncio e se puoi accettare il lavoro. Salva offerte e compila candidature con Otto Pro."
+  },
+  "actionTitle": {
+    "message": "Otto: controlla questo annuncio"
+  },
+  "showLess": {
+    "message": "Mostra meno"
+  },
+  "tuckAway": {
+    "message": "Metti via Otto"
+  },
+  "savedOpenBoard": {
+    "message": "Salvato. Apri la tua bacheca"
+  },
+  "saved": {
+    "message": "Salvato"
+  },
+  "save": {
+    "message": "Salva"
+  },
+  "missing": {
+    "message": "Mancano: $TERMS$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      }
+    }
+  },
+  "missingMore": {
+    "message": "Mancano: $TERMS$ e altre $COUNT$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "allSkillsFound": {
+    "message": "Ogni competenza citata nell'annuncio è nel tuo CV."
+  },
+  "skillsOfOne": {
+    "message": "su $TOTAL$ competenza trovata",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsOfOther": {
+    "message": "su $TOTAL$ competenze trovate",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsFoundOne": {
+    "message": "$FOUND$ su $TOTAL$ competenza trovata",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "skillsFoundOther": {
+    "message": "$FOUND$ su $TOTAL$ competenze trovate",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "noSkills": {
+    "message": "Nessuna competenza nota a Otto in questo annuncio"
+  },
+  "mustHave": {
+    "message": "indispensabile"
+  },
+  "niceToHave": {
+    "message": "gradita"
+  },
+  "statusShown": {
+    "message": "In una riga"
+  },
+  "statusListed": {
+    "message": "Elencata, non mostrata"
+  },
+  "statusMissing": {
+    "message": "Non trovata"
+  },
+  "quote": {
+    "message": "$PLACE$: «$TEXT$»",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "text": {
+        "content": "$2"
+      }
+    }
+  },
+  "verdictOk": {
+    "message": "OK"
+  },
+  "verdictCheck": {
+    "message": "Da verificare"
+  },
+  "verdictBlocked": {
+    "message": "Probabilmente bloccato"
+  },
+  "ruleLocation": {
+    "message": "Dove vivi"
+  },
+  "ruleAuthorization": {
+    "message": "Permesso di lavoro"
+  },
+  "ruleSponsorship": {
+    "message": "Sponsorizzazione del visto"
+  },
+  "ruleTimeZone": {
+    "message": "Fuso orario"
+  },
+  "ruleWorkType": {
+    "message": "Tipo di lavoro"
+  },
+  "checkedAgainst": {
+    "message": "Confrontato con"
+  },
+  "checkedAgainstResume": {
+    "message": "confrontato con $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsHeading": {
+    "message": "Competenze citate nell'annuncio"
+  },
+  "canYouTakeIt": {
+    "message": "Puoi accettarlo?"
+  },
+  "openOtto": {
+    "message": "Apri Otto"
+  },
+  "disconnect": {
+    "message": "Disconnetti"
+  },
+  "seeEverything": {
+    "message": "Vedi ogni competenza e regola"
+  },
+  "savedLine": {
+    "message": "Nella colonna Da candidarti della tua bacheca."
+  },
+  "rateAsk": {
+    "message": "Ti piace Otto?"
+  },
+  "rateLink": {
+    "message": "Valutalo sul Chrome Web Store"
+  },
+  "openIt": {
+    "message": "Aprilo"
+  },
+  "savedAnswersRegion": {
+    "message": "Otto: le tue risposte salvate"
+  },
+  "savedAnswersMeta": {
+    "message": "le tue risposte salvate"
+  },
+  "miniLabel": {
+    "message": "Otto: $LINE$",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectMessage": {
+    "message": "Collegami al tuo account e confronterò ogni annuncio con il tuo CV, proprio qui."
+  },
+  "connectButton": {
+    "message": "Collega Otto"
+  },
+  "readingResume": {
+    "message": "Leggo il tuo CV…"
+  },
+  "needResume": {
+    "message": "Mi serve un CV con cui fare il confronto. Aggiungine uno in Otto, poi torna a questo annuncio."
+  },
+  "addResume": {
+    "message": "Aggiungi un CV"
+  },
+  "cantFindPost": {
+    "message": "Non trovo l'annuncio in questa pagina. Seleziona il suo testo, poi premi Usa la selezione."
+  },
+  "useSelection": {
+    "message": "Usa la selezione"
+  },
+  "notNow": {
+    "message": "Non ora"
+  },
+  "selectMore": {
+    "message": "Seleziona qualche riga dell'annuncio, almeno i requisiti, poi premi Usa la selezione."
+  },
+  "groupNorthAmerica": {
+    "message": "Nord America"
+  },
+  "groupLatam": {
+    "message": "America Latina"
+  },
+  "groupEurope": {
+    "message": "Europa"
+  },
+  "groupEu": {
+    "message": "UE"
+  },
+  "groupEmea": {
+    "message": "EMEA"
+  },
+  "groupApac": {
+    "message": "APAC"
+  },
+  "groupAnz": {
+    "message": "Australia e Nuova Zelanda"
+  },
+  "groupAmericas": {
+    "message": "le Americhe"
+  },
+  "groupWorldwide": {
+    "message": "tutto il mondo"
+  },
+  "placeAnywhere": {
+    "message": "ovunque"
+  },
+  "placeNorthAmerica": {
+    "message": "Nord America"
+  },
+  "placeLatam": {
+    "message": "America Latina"
+  },
+  "placeEurope": {
+    "message": "Europa"
+  },
+  "placeEu": {
+    "message": "UE"
+  },
+  "placeEmea": {
+    "message": "Europa, Medio Oriente e Africa"
+  },
+  "placeApac": {
+    "message": "Asia-Pacifico"
+  },
+  "placeAnz": {
+    "message": "Australia e Nuova Zelanda"
+  },
+  "authUs": {
+    "message": "Serve il permesso di lavoro negli Stati Uniti"
+  },
+  "authUk": {
+    "message": "Serve il permesso di lavoro nel Regno Unito"
+  },
+  "authEu": {
+    "message": "Serve il permesso di lavoro nell'UE"
+  },
+  "authCa": {
+    "message": "Serve il permesso di lavoro in Canada"
+  },
+  "visaUs": {
+    "message": "Nessuna sponsorizzazione del visto per gli Stati Uniti"
+  },
+  "visaUk": {
+    "message": "Nessuna sponsorizzazione del visto per il Regno Unito"
+  },
+  "visaEu": {
+    "message": "Nessuna sponsorizzazione del visto per l'UE"
+  },
+  "visaCa": {
+    "message": "Nessuna sponsorizzazione del visto per il Canada"
+  },
+  "onlyFor": {
+    "message": "Solo per chi vive qui: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "onSite": {
+    "message": "In sede: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openTo": {
+    "message": "Nella tua zona: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openToDetails": {
+    "message": "Nella tua zona: $PLACE$ ($DETAILS$)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "details": {
+        "content": "$2"
+      }
+    }
+  },
+  "remoteWord": {
+    "message": "da remoto"
+  },
+  "postedFor": {
+    "message": "Pubblicato per $WHERE$",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "postedForNot": {
+    "message": "Pubblicato per $WHERE$, fuori dalla tua zona ($PLACE$)",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "place": {
+        "content": "$2"
+      }
+    }
+  },
+  "remotePlace": {
+    "message": "$PLACE$ (da remoto)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "noRules": {
+    "message": "Nessuna regola di luogo o di lavoro nell'annuncio"
+  },
+  "perYear": {
+    "message": "all'anno"
+  },
+  "perMonth": {
+    "message": "al mese"
+  },
+  "perHour": {
+    "message": "all'ora"
+  },
+  "rightsEu": {
+    "message": "l'UE"
+  },
+  "rightsUs": {
+    "message": "gli Stati Uniti"
+  },
+  "rightsGb": {
+    "message": "il Regno Unito"
+  },
+  "choose": {
+    "message": "Scegli"
+  },
+  "yes": {
+    "message": "Sì"
+  },
+  "no": {
+    "message": "No"
+  },
+  "payHint": {
+    "message": "Per esempio 18 LPA"
+  },
+  "payAmount": {
+    "message": "$LABEL$: importo",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payCurrency": {
+    "message": "$LABEL$: valuta",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payPer": {
+    "message": "$LABEL$: periodo",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "yourAnswer": {
+    "message": "La tua risposta"
+  },
+  "asksRegion": {
+    "message": "Risposte che servono a Otto"
+  },
+  "asksOne": {
+    "message": "A Otto serve una risposta"
+  },
+  "asksOther": {
+    "message": "A Otto servono $COUNT$ risposte",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveAndFill": {
+    "message": "Salva e compila"
+  },
+  "savedToAccount": {
+    "message": "Salvato nel tuo account, così il prossimo modulo non te lo chiede."
+  },
+  "drafting": {
+    "message": "Otto sta scrivendo una bozza dal tuo CV e da questo annuncio…"
+  },
+  "draftAria": {
+    "message": "La bozza di Otto"
+  },
+  "cancel": {
+    "message": "Annulla"
+  },
+  "close": {
+    "message": "Chiudi"
+  },
+  "useDraft": {
+    "message": "Inseriscila nel modulo"
+  },
+  "discard": {
+    "message": "Scarta"
+  },
+  "draftWithOtto": {
+    "message": "Scrivi con Otto"
+  },
+  "draftingShort": {
+    "message": "Scrivo…"
+  },
+  "draftNote": {
+    "message": "Prima modificala qui. Nel modulo non entra nulla finché non premi il pulsante."
+  },
+  "fieldsOne": {
+    "message": "$COUNT$ campo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fieldsOther": {
+    "message": "$COUNT$ campi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "filled": {
+    "message": "Ho compilato $FIELDS$.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      }
+    }
+  },
+  "filledAttached": {
+    "message": "Ho compilato $FIELDS$ e allegato $FILE$.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      },
+      "file": {
+        "content": "$2"
+      }
+    }
+  },
+  "fromTailored": {
+    "message": "La tua copia adattata a questo lavoro."
+  },
+  "fromResume": {
+    "message": "Da $TITLE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOne": {
+    "message": "Lasciata a te: $COUNT$ domanda di autoidentificazione o di consenso. Otto non risponde mai a queste domande.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOther": {
+    "message": "Lasciate a te: $COUNT$ domande di autoidentificazione o di consenso. Otto non risponde mai a queste domande.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourself": {
+    "message": "Compila tu questi campi: $NAMES$.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourselfMore": {
+    "message": "Compila tu questi campi: $NAMES$ e altri $COUNT$.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "draftsOne": {
+    "message": "$COUNT$ domanda da scrivere: premi Scrivi con Otto lì accanto.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "draftsOther": {
+    "message": "$COUNT$ domande da scrivere: premi Scrivi con Otto accanto a ciascuna.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSubmit": {
+    "message": "Controlla ogni risposta, poi premi tu Invia. Otto non invia mai un modulo."
+  },
+  "fillWithOtto": {
+    "message": "Compila con Otto"
+  },
+  "fillIntro": {
+    "message": "Otto compila questo modulo dal tuo CV e dalle risposte salvate. Tu controlli e premi Invia."
+  },
+  "fillFailed": {
+    "message": "Otto non è riuscito a compilare questo modulo."
+  },
+  "fillFailedReload": {
+    "message": "Otto non è riuscito a compilare questo modulo. Ricarica la pagina e riprova."
+  },
+  "tryAgain": {
+    "message": "Riprova"
+  },
+  "yourSavedAnswers": {
+    "message": "Le tue risposte salvate"
+  },
+  "fillAgain": {
+    "message": "Compila di nuovo"
+  },
+  "canWorkIn": {
+    "message": "Permesso di lavoro: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "canWorkAsk": {
+    "message": "Puoi lavorarci?"
+  },
+  "canWork": {
+    "message": "Posso lavorarci"
+  },
+  "cantYet": {
+    "message": "Non ancora"
+  },
+  "visaIn": {
+    "message": "Serve la sponsorizzazione del visto: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "visaAsk": {
+    "message": "Visto?"
+  },
+  "noVisa": {
+    "message": "Non mi serve un visto"
+  },
+  "needsVisa": {
+    "message": "Mi serve un visto"
+  },
+  "readingAnswers": {
+    "message": "Leggo le tue risposte…"
+  },
+  "answersFailed": {
+    "message": "Otto non è riuscito a leggere le tue risposte."
+  },
+  "answersIntro": {
+    "message": "Otto inserisce queste risposte nei moduli che le chiedono. Sono salvate nel tuo account, così le hai su ogni browser."
+  },
+  "noticePeriod": {
+    "message": "Preavviso"
+  },
+  "noticeHint": {
+    "message": "Per esempio 30 giorni, o subito"
+  },
+  "currentPay": {
+    "message": "Retribuzione attuale"
+  },
+  "expectedPay": {
+    "message": "Retribuzione desiderata"
+  },
+  "whereYouCanWork": {
+    "message": "Dove puoi lavorare"
+  },
+  "relocate": {
+    "message": "Disponibile a trasferirti"
+  },
+  "startDate": {
+    "message": "Prima data di inizio possibile"
+  },
+  "startHint": {
+    "message": "Per esempio 1 marzo 2027, o 30 giorni dopo un'offerta"
+  },
+  "heardFrom": {
+    "message": "Come hai saputo di questo lavoro"
+  },
+  "heardHint": {
+    "message": "Sito dell'azienda"
+  },
+  "forgetHint": {
+    "message": "Lascia vuoto per dimenticarlo"
+  },
+  "otherQuestions": {
+    "message": "Altre domande a cui hai risposto"
+  },
+  "saveAnswers": {
+    "message": "Salva le risposte"
+  },
+  "back": {
+    "message": "Indietro"
+  },
+  "removedFromApplications": {
+    "message": "Rimosso da Candidature."
+  },
+  "addedToApplications": {
+    "message": "Aggiunto a Candidature"
+  },
+  "roleAtCompany": {
+    "message": "$ROLE$ presso $COMPANY$",
+    "placeholders": {
+      "role": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "appliedToday": {
+    "message": "$WHAT$, candidatura inviata oggi.",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "Annulla"
+  },
+  "open": {
+    "message": "Apri"
+  },
+  "offline": {
+    "message": "Otto non riesce a raggiungere il suo server. Controlla la connessione e riprova."
+  },
+  "signedOut": {
+    "message": "Otto non è più collegato al tuo account. Collegalo di nuovo."
+  },
+  "somethingWrong": {
+    "message": "Qualcosa è andato storto. Riprova tra un momento."
+  },
+  "pdfFailed": {
+    "message": "Otto non è riuscito a creare il PDF del tuo CV. Riprova tra un momento."
+  },
+  "connectFromPage": {
+    "message": "Collegati dalla pagina di collegamento di Otto."
+  },
+  "accountUnreadable": {
+    "message": "Otto non è riuscito a leggere il tuo account. Riprova."
+  },
+  "noFilledForm": {
+    "message": "Otto non ha nessun modulo compilato in attesa in questa scheda."
+  },
+  "noPost": {
+    "message": "A Otto serve l'annuncio di questo lavoro per scrivere una risposta. Apri una volta la pagina dell'annuncio, poi torna al modulo."
+  },
+  "undoFailed": {
+    "message": "Otto non è riuscito ad annullare."
+  },
+  "allSitesButton": {
+    "message": "Fai aprire Otto su ogni sito di lavoro"
+  },
+  "allSitesOffer": {
+    "message": "Otto può aprirsi da solo sugli annunci di lavoro e sui moduli di candidatura di qualsiasi sito."
+  },
+  "allSitesTitle": {
+    "message": "Apri Otto su ogni sito di lavoro"
+  },
+  "allSitesBody": {
+    "message": "Otto si aprirà da solo sugli annunci di lavoro e sui moduli di candidatura di qualsiasi sito, non solo sui grandi portali di lavoro. Legge una pagina solo per capire se è un annuncio di lavoro. Nulla lascia il tuo computer, a meno che tu non prema Salva o Compila con Otto."
+  },
+  "allSitesAsk": {
+    "message": "Il tuo browser ti chiederà di permettere a Otto di leggere i siti. Puoi disattivarlo quando vuoi nelle impostazioni dell'estensione."
+  },
+  "allSitesDone": {
+    "message": "Fatto. D'ora in poi Otto si aprirà da solo sugli annunci di lavoro."
+  },
+  "allSitesDenied": {
+    "message": "Non è cambiato nulla: Otto si apre ancora sui grandi portali di lavoro. Puoi consentire tutti i siti qui quando vuoi."
+  }
+}

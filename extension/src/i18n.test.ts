@@ -40,6 +40,10 @@ const SAME: Record<string, ReadonlySet<string>> = {
     "remoteWord",
     "remotePlace",
   ]),
+  it: new Set(["panelLabel", "verdictOk", "miniLabel", "groupEmea", "groupApac", "no"]),
+  ja: new Set(["panelLabel", "miniLabel", "groupEu", "groupEmea", "groupApac", "placeEu"]),
+  ko: new Set(["panelLabel", "quote", "miniLabel", "groupEu", "groupEmea", "groupApac", "placeEu"]),
+  nl: new Set(["panelLabel", "verdictOk", "miniLabel", "groupEu", "groupEmea", "groupApac"]),
 };
 
 const named = (entry: Entry) =>
@@ -69,7 +73,7 @@ afterEach(() => {
 
 describe("the extension's _locales", () => {
   it("has English and the four languages Otto speaks", () => {
-    expect(FOLDERS).toEqual(["de", "en", "es", "fr", "pt_BR"]);
+    expect(FOLDERS).toEqual(["de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt_BR"]);
   });
 
   it("keeps every key Chrome can read, with its placeholders defined", () => {
@@ -139,6 +143,10 @@ describe("the extension's _locales", () => {
       en: "en",
       es: "es",
       fr: "fr",
+      it: "it",
+      ja: "ja",
+      ko: "ko",
+      nl: "nl",
       pt_BR: "pt-BR",
     });
   });

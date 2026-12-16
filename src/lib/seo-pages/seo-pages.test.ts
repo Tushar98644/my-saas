@@ -62,6 +62,7 @@ import {
 } from "./pages";
 import { BLOG_ARTICLES } from "./blog";
 import { ROLE_EXAMPLES } from "./examples";
+import { competitorsIn } from "./locales";
 import {
   FREE_TOOLS_UPDATED,
   OTTO_JOBS_MCP_PATH,
@@ -313,10 +314,20 @@ describe("comparisons", () => {
     for (const competitor of COMPETITORS) {
       const page = comparePage(competitor);
       expect(page.title).toBe(
-        `${competitor.name} alternative: ${BRAND.name} vs ${competitor.name} compared`,
+        competitor.search?.title ??
+          `${competitor.name} alternative: ${BRAND.name} vs ${competitor.name} compared`,
       );
       expect(page.absoluteTitle).toBe(true);
     }
+  });
+
+  it("answers Kickresume's buyer searches in English only", async () => {
+    const kickresume = competitorBySlug("kickresume");
+    expect(comparePage(kickresume!).title).toBe(
+      "Kickresume free plan and pricing, compared with Otto Sensei",
+    );
+    const german = (await competitorsIn("de")).find((c) => c.slug === "kickresume");
+    expect(german?.search).toBeUndefined();
   });
 
   it("writes Otto's prices from the plan config and Rezi's from the same check as pricing", () => {

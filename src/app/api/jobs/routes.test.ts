@@ -226,6 +226,39 @@ describe("the Jobs tab on Free", () => {
     expect(preview.jobs).toHaveLength(FREE_JOB_MATCHES);
     expect(preview.jobs.map((job) => job.position)).toEqual([1, 2, 3, 4, 5]);
   });
+
+  it("counts a pass as one of the day's cards, and never shows the passed job again", async () => {
+    await signInFree();
+    const db = await getDb();
+    await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+    await saveJobs(
+      db,
+      { source: "greenhouse", board: "acme" },
+      Array.from({ length: 8 }, (_, i) =>
+        raw(String(i), { title: `Backend Engineer, Team ${i}`, company: `Company ${i}` }),
+      ),
+      Date.now(),
+      { snapshot: true },
+    );
+    const first = await ranked();
+    expect(first).toMatchObject({ passedToday: 0 });
+    const gone = first.jobs[0]!;
+    const passed = await sendEvent({
+      kind: "not_fit",
+      reason: "level",
+      jobId: gone.id,
+      requestId: first.requestId,
+      position: gone.position,
+      label: gone.match.label,
+      variant: first.variant,
+      resumeHash: first.resumeHash,
+    });
+    expect(passed.status).toBe(200);
+    const after = await ranked();
+    expect(after).toMatchObject({ locked: true, passedToday: 1 });
+    expect(after.jobs).toHaveLength(FREE_JOB_MATCHES - 1);
+    expect(after.jobs.map((job) => job.id)).not.toContain(gone.id);
+  });
 });
 
 describe("POST /api/jobs/matches", () => {
@@ -323,6 +356,65 @@ describe("POST /api/jobs/matches", () => {
     );
     expect((await del.json()) as SavedJobResponse).toMatchObject({ saved: false, savedCount: 0 });
     expect((await ranked({ view: "saved" })).jobs).toEqual([]);
+  });
+
+  it("leaves a passed job out of the matches for good, cached page or not", async () => {
+    await signInAs();
+    await seedJobs();
+    const first = await ranked();
+    const gone = first.jobs[0]!;
+    await sendEvent({
+      kind: "not_fit",
+      reason: "role",
+      jobId: gone.id,
+      requestId: first.requestId,
+      position: gone.position,
+      label: gone.match.label,
+      variant: first.variant,
+      resumeHash: first.resumeHash,
+    });
+    const after = await ranked();
+    expect(after.jobs.map((job) => job.id)).toEqual(first.jobs.slice(1).map((job) => job.id));
+    expect(after.passedToday).toBeUndefined();
+  });
+
+  it("learns from 3 passes for the same reason, and says what it now leaves out", async () => {
+    await signInAs();
+    const db = await getDb();
+    await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+    await saveJobs(
+      db,
+      { source: "greenhouse", board: "acme" },
+      [
+        ...Array.from({ length: 5 }, (_, i) =>
+          raw(`s${i}`, { title: `Senior Backend Engineer, Team ${i}`, company: `Senior Co ${i}` }),
+        ),
+        ...Array.from({ length: 2 }, (_, i) =>
+          raw(`m${i}`, { title: `Backend Engineer, Team ${i}`, company: `Mid Co ${i}` }),
+        ),
+      ],
+      Date.now(),
+      { snapshot: true },
+    );
+    const first = await ranked();
+    expect(first.learned).toBeUndefined();
+    const seniors = first.jobs.filter((job) => job.seniority === "senior");
+    expect(seniors.length).toBe(5);
+    for (const job of seniors.slice(0, 3)) {
+      await sendEvent({
+        kind: "not_fit",
+        reason: "level",
+        jobId: job.id,
+        requestId: first.requestId,
+        position: job.position,
+        label: job.match.label,
+        variant: first.variant,
+        resumeHash: first.resumeHash,
+      });
+    }
+    const after = await ranked();
+    expect(after.learned).toEqual({ levels: ["senior"], places: [], roles: [] });
+    expect(after.jobs.map((job) => job.seniority)).toEqual(["mid", "mid"]);
   });
 
   it("logs what it showed and what was done with it, never the resume", async () => {

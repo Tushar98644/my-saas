@@ -44,7 +44,7 @@ import { useResumeList, useStudioHydrated } from "@/lib/store/resume-store";
 import { useFirstLoadPending } from "@/lib/sync/use-cloud-sync";
 import { useApplications } from "../applications/use-applications";
 import type { JobsMessages } from "../i18n";
-import { jobCards } from "../page-code";
+import { jobCards, jobDeck } from "../page-code";
 import { LazyOutreachDialog } from "./lazy-outreach-dialog";
 import { useStudioActions } from "../use-studio-actions";
 import { AppliedAnnouncer, AppliedStrip } from "./applied-question";
@@ -149,6 +149,7 @@ export function JobsPage() {
   const [picked, setPicked] = useState<JobLayout | null>(null);
   const preferred = usePreferredLayout();
   const layout = picked ?? preferred;
+  const deckCode = useLazy(jobDeck, layout === "cards");
   const [page, setPage] = useState(1);
   // The person's own location, rounded; it stays in this page and is never stored.
   const [point, setPoint] = useState<Point | null>(null);
@@ -432,6 +433,8 @@ export function JobsPage() {
   // Free users get the map too, pinned for just their 5 matches (owner, 2026-12-16).
   const freePins = free ? (data?.pins ?? null) : null;
   const showMap = layout === "map" && view === "matches" && (free ? freePins !== null : !locked);
+  // Cards: the matches one at a time, a swipe to keep or pass each (job-deck.tsx).
+  const showDeck = layout === "cards" && view === "matches";
   const firstRank = data ? (data.page - 1) * data.pageSize + 1 : 1;
   const lookingForLine =
     lookingFor && profile && view === "matches" ? (
@@ -459,8 +462,27 @@ export function JobsPage() {
     ) : null;
 
   const rows =
-    !data || !cards ? (
+    !data || !cards || (showDeck && !deckCode) ? (
       <LoadingRows />
+    ) : showDeck && deckCode && userId && data.jobs.length > 0 ? (
+      <deckCode.JobDeck
+        jobs={data.jobs}
+        now={now}
+        free={free}
+        userId={userId}
+        labels={labels}
+        tailoringId={busy?.action === "tailor" ? busy.id : null}
+        loggingId={busy?.action === "apply" ? busy.id : null}
+        morePages={!locked && data.page < pages}
+        learned={data.learned}
+        onNext={() => goTo(data.page + 1)}
+        onSave={toggleSave}
+        onPass={(target, reason) => note(target, "not_fit", { reason })}
+        onTailor={(target) => void tailor(target)}
+        onOpenTailored={openTailored}
+        onMarkApplied={(target) => void markApplied(target)}
+        onOpen={openJob}
+      />
     ) : data.jobs.length === 0 ? (
       filtered && view === "matches" ? (
         <NoFilterMatches onClear={clearFilters} />
@@ -680,7 +702,7 @@ export function JobsPage() {
             />
           ) : null}
 
-          {data && pages > 1 && view === "matches" && !locked ? (
+          {data && pages > 1 && view === "matches" && !locked && !showDeck ? (
             <JobsPager
               page={page}
               pages={pages}

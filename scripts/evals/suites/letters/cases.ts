@@ -116,6 +116,7 @@ function inputOf(kind: LettersInput["kind"], spec: CaseSpec): LettersInput {
     kind,
     resume: spec.resume,
     job: spec.job,
+    likes: [],
     ...(spec.style ? { style: styleOf(spec.style) } : {}),
   };
 }

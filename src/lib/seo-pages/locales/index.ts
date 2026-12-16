@@ -34,9 +34,11 @@ const ATS: Record<Translated, Load<AtsTranslation>> = {
 export async function competitorsIn(locale: Locale): Promise<readonly Competitor[]> {
   if (locale === "en") return COMPETITORS;
   const words = (await COMPARE[locale]()).default(compareValues(formatFor(locale)));
-  return COMPETITORS.map((competitor) =>
-    withWords(competitor, words[competitor.slug as CompetitorSlug]),
-  );
+  // search is English wording: a translated page keeps its own language's title pattern.
+  return COMPETITORS.map((english) => {
+    const competitor: Competitor = { ...english, search: undefined };
+    return withWords(competitor, words[competitor.slug as CompetitorSlug]);
+  });
 }
 
 export async function atsTranslation(locale: Locale): Promise<AtsTranslation | undefined> {

@@ -243,14 +243,14 @@ describe("AccountView plan section", () => {
   it("on a Pro trial that will convert, says what it costs after and how to stop it", () => {
     const body = page({ plan: "pro", planInterval: "month", trialEndsAt: TRIAL_END });
     expect(body).toContain("Trial");
-    expect(body).toContain("$15 /month from Nov 23");
+    expect(body).toContain("$19 /month from Nov 23");
     expect(body).toContain(
-      "You paid $1 for the trial. On Nov 23 Pro starts at $15 a month. We remind you the day before.",
+      "You paid $1 for the trial. On Nov 23 Pro starts at $19 a month. We remind you the day before.",
     );
     expect(body).toContain("Change plan");
     expect(body).toContain("Cancel trial");
-    expect(body).toContain("Pay yearly instead: $144 a year");
-    expect(body).toContain("Need more? Max has at least double every Pro limit, for $29 a month.");
+    expect(body).toContain("Pay yearly instead: $180 a year");
+    expect(body).toContain("Need more? Max has at least double every Pro limit, for $39 a month.");
     expect(body).toContain("Billed by Dodo Payments, our merchant of record.");
   });
 

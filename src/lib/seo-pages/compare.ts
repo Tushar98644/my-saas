@@ -43,6 +43,9 @@ export type Competitor = {
   pricedByCountry?: boolean;
   // Set when the facts are as the product's own pages listed them that month, not read on the day in checked.
   asListed?: boolean;
+  // English search title and description shaped like what buyers search ("<name> free plan and pricing");
+  // without them, or in another language, the page uses the "<name> alternative" pattern.
+  search?: { title: string; description: string };
 };
 
 const freeFormats = FREE_TEMPLATES.map((id) => TEMPLATE_INFO[id].name).join(" and ");
@@ -355,6 +358,12 @@ const kickresume = {
   ],
   checked: "2026-11-22",
   pricedByCountry: true,
+  // Search Console, 2026-12-16: the page shows for "kickresume" at about 11 with no clicks; the searches
+  // that decide a purchase ask whether it is free and what it costs.
+  search: {
+    title: "Kickresume free plan and pricing, compared with Otto Sensei",
+    description: `Is Kickresume free? Free has 4 basic templates; its AI writer and ATS checker need Premium. Otto Sensei's Free has a resume check and ${fixes} AI fixes a month.`,
+  },
 } as const satisfies Competitor;
 
 const resumeio = {
@@ -1083,9 +1092,19 @@ export const COMPETITORS: readonly Competitor[] = LIST;
 type Entry = (typeof LIST)[number];
 export type CompetitorSlug = Entry["slug"];
 
-// A translated page shows the table, the reasons and the sources; the summary, strengths and picks feed only llms-full.txt, which stays English.
+// A translated page shows the table, the reasons and the sources; the summary, strengths and picks feed only llms-full.txt,
+// which stays English, and search is English-only wording that translated pages drop.
 type CompareFixed =
-  "slug" | "name" | "site" | "url" | "checked" | "summary" | "strengths" | "pickThem" | "pickOtto";
+  | "slug"
+  | "name"
+  | "site"
+  | "url"
+  | "checked"
+  | "summary"
+  | "strengths"
+  | "pickThem"
+  | "pickOtto"
+  | "search";
 
 export type CompetitorWords<S extends CompetitorSlug> = Words<
   Extract<Entry, { slug: S }>,

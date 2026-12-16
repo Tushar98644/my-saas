@@ -47,6 +47,7 @@ const TABLES: Record<string, Table> = {
   shares: account("share-links.json"),
   feedback: account("feedback.json"),
   listings: global("public job posts, one compact row each"),
+  job_history: global("when public jobs were first seen and how often they were posted again"),
   job_boards: global("public job boards"),
   public_company_pages: global("public company pages, one row per company, rebuilt daily"),
   skills: global("ids and weights of the skills public posts name"),

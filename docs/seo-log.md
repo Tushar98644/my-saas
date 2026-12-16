@@ -80,3 +80,16 @@ By page type, 7 days to 2026-12-13: English pay pages 3,853 impressions at 27.7;
 - Domains cited most often across all engines (answers citing them): linkedin.com 13, wellfound.com 10, job-boards.greenhouse.io 9, novoresume.com 9, indeed.com 8, in.indeed.com 7, figuremoney.com 7, builtin.com 7, fourweekmba.com 6, jobs.ashbyhq.com 6 (then remjobs.works, paybrackets.com, resumeworded.com 5 each).
 - What wins: pay and take-home answers cite small single-purpose calculator sites (figuremoney, paybrackets, calculatorinstitute, fedratecalc, salaryinhand.in, salairebrut-en-net.fr, salario.com.br, finiquitojusto.com) next to tax offices, many of them thin new sites (several on pages.dev), so this is winnable. Careers answers cite the company's own careers page, its ATS board (Greenhouse, Ashby), LinkedIn, Indeed and Built In. "Companies hiring" answers cite small job-list sites (remjobs.works, wellfound, jobsinrust.com, getarustjob.com, remoterocketship.com). Resume answers cite novoresume, resumeworded, resumetemplates and enhancv.
 - Caveats: answers change between runs (three ChatGPT prompts cited sources only on a rerun; the rerun is recorded). Results lean to India (naukri, internshala, in.indeed), so the IP looks Indian. Claude ran with the owner's memory on.
+
+## 2026-12-16: Buyer-intent read (Search Console, 28 days to ~12-14)
+- Totals: 45 clicks, 21.7K impressions, position 29.5.
+- Tool and competitor searches (generator, builder, tracker, competitor names): 16 queries, 426 impressions, 0 clicks. "kickresume" and "kick resume" 232 impressions at 11-13; English cover letter generator searches at 80-96.
+- Buyer pages: /compare/kickresume 236 impressions at 11.8; /pt-br/cover-letter-generator 69 at 25.5; /blog/tailor-resume-with-chatgpt 33 at 17.5; /ats/workable 11 at 16.1; /cover-letter-generator 220 at 81.5; /compare/enhancv 18 at 57.2; /pricing 1 click, 26 at 11.7; / 2 clicks, 32 at 5.8.
+- By page type: pay calculators 6,985 impressions, 3 clicks at 22.9; company pages 5,676 impressions, 29 clicks at 24.4 (Cleveland Clinic careers at 3.6, TJ Maxx careers at 1.4); resume examples 2,510 impressions, 1 click at 57.3.
+- Reading: company pages bring most clicks, from people looking for a job; competitor compare pages are the nearest buyer win (Kickresume just off page 1); English tool and example searches are too crowded for now.
+
+## 2026-12-16: Kickresume comparison title
+- Queries on /compare/* over 90 days: 291 impressions, 0 clicks; "kickresume" 114 at 10.8, "kick resume" 111 at 10.9, "kickresume login" 2 at 11. All brand searches: people looking for Kickresume's own site.
+- No impressions yet for the buying searches ("kickresume free", "kickresume pricing", "kickresume alternative").
+- Change: the English page's title is now "Kickresume free plan and pricing, compared with Otto Sensei" (was "Kickresume alternative: Otto Sensei vs Kickresume compared"), and the description answers "Is Kickresume free?" in its first words. Other languages keep their own titles. A per-competitor `search` field, so other comparison pages can follow if this works.
+- Check in 2-3 weeks: impressions for "kickresume free" / "pricing" queries and the page's CTR.

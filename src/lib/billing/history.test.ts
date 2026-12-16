@@ -54,7 +54,7 @@ const entity = (payment: Payment) => ({
   customer: { customer_id: payment.customer, email: "x@example.com", name: "X" },
   subscription_id: payment.customer === MINE ? MY_SUB : dodoId("sub", "theirs"),
   subscription_ids: [],
-  total_amount: payment.total_amount ?? 1500,
+  total_amount: payment.total_amount ?? 1900,
   currency: "USD",
   created_at: payment.created_at,
   charge_type: payment.charge_type ?? "renewal",
@@ -96,7 +96,7 @@ function installDodo() {
           previous_billing_date: "2026-11-21T12:00:00Z",
           next_billing_date: "2026-12-21T12:00:00",
           cancel_at_next_billing_date: false,
-          recurring_pre_tax_amount: 1500,
+          recurring_pre_tax_amount: 1900,
           currency: "usd",
           tax_inclusive: false,
         });
@@ -217,7 +217,7 @@ describe("billingHistory with Dodo", () => {
     expect(history.upcoming).toEqual({
       at: Date.UTC(2026, 11, 21, 12),
       item: "Pro, monthly",
-      amountMinor: 1500,
+      amountMinor: 1900,
       currency: "USD",
       taxIncluded: false,
     });
@@ -292,7 +292,7 @@ describe("billing history in test mode", () => {
       amountMinor: PRO_TRIAL.priceUsd * 100,
       status: "paid",
     });
-    expect(history.upcoming).toMatchObject({ at: endsAt, item: "Pro, monthly", amountMinor: 1500 });
+    expect(history.upcoming).toMatchObject({ at: endsAt, item: "Pro, monthly", amountMinor: 1900 });
     expect(history.card?.last4).toBe("4242");
   });
 

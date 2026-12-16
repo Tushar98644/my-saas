@@ -52,15 +52,15 @@ describe("PricingPlans", () => {
   it("shows monthly prices (struck-through references only when switched on) and no price comparisons", () => {
     const html = text(renderToStaticMarkup(<PricingPlans {...EN} offer={OFFER} />));
     if (SHOW_REFERENCE_PRICES) {
-      expect(html).toContain("Reference price $30 $15 /month");
+      expect(html).toContain("Reference price $30 $19 /month");
       expect(html).toContain("50% off");
-      expect(html).toContain("Reference price $60 $29 /month");
+      expect(html).toContain("Reference price $60 $39 /month");
       expect(html).toContain("52% off");
     } else {
       expect(html).not.toContain("Reference price");
       expect(html).not.toMatch(/\d+% off/);
-      expect(html).toContain("$15 /month");
-      expect(html).toContain("$29 /month");
+      expect(html).toContain("$19 /month");
+      expect(html).toContain("$39 /month");
     }
     expect(html).not.toMatch(/Rezi|pizza/);
     expect(html.match(/Popular/g)).toHaveLength(1);
@@ -114,7 +114,7 @@ describe("PricingPlans", () => {
     const html = renderToStaticMarkup(
       <PricingPlans {...EN} locale="de" termsHref="/de/terms" offer={OFFER} />,
     );
-    expect(text(html)).toMatch(/15\s\$/);
+    expect(text(html)).toMatch(/19\s\$/);
     expect(text(html)).toContain("2.000 line fixes a month");
     expect(html).toContain('href="/de/terms"');
   });

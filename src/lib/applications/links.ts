@@ -58,7 +58,14 @@ export async function linkedJob(
   const stored = await db
     .select({ id: listings.id })
     .from(listings)
-    .where(and(sql`${listings.url} <> ''`, eq(listings.url, jobUrl)))
+    // hashtext first, so listings_url_hash_idx (4-byte keys, not the whole link) finds it.
+    .where(
+      and(
+        sql`${listings.url} <> ''`,
+        sql`hashtext(${listings.url}) = hashtext(${jobUrl})`,
+        eq(listings.url, jobUrl),
+      ),
+    )
     .limit(2);
   for (const row of stored) ids.add(row.id);
   const rows = (await listingRows(db, [...ids])).filter((row) => row.url === jobUrl);

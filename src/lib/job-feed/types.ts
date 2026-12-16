@@ -199,9 +199,21 @@ export type CityOption = CityLabel & { id: number };
 export type AreaOption = { country: string; admin: string; name: string };
 export type CitySearchResponse = { ok: true; cities: CityOption[]; areas: AreaOption[] };
 
+// Kinds of job left out after 3+ passes for the same reason in 60 days (events.ts learnedSkips).
+export type LearnedSkips = {
+  levels: Seniority[];
+  places: string[];
+  roles: { code: string; name: string }[];
+};
+
+// A job's past (history.ts): new posts 7+ days apart, and when it was first seen.
+export type JobHistory = { posts: number; firstAt: number };
+
 export type MatchedJob = FeedJob & {
   match: JobMatch;
   saved: boolean;
+  // Only when there's something to say: reposted, or open 60+ days.
+  history?: JobHistory | null;
   employer?: CompanySnapshot | null;
   otherPlaces: string[];
   morePlaces: number;
@@ -277,6 +289,10 @@ export type JobMatchesResponse = {
   locked?: boolean;
   // The Free plan's map: pins for just the jobs it shows (map.ts pinsForJobs).
   pins?: MapPin[];
+  // Free only: jobs passed today, each one of the day's 5 cards (route.ts).
+  passedToday?: number;
+  // What the person's passes taught the ranking to leave out (events.ts learnedSkips), when anything.
+  learned?: LearnedSkips;
   lookingFor: LookingFor | null;
   occupation?: OccupationOption | null;
   roles?: { title: string; family: RoleFamily | null; occupation: OccupationOption | null }[];

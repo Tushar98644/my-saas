@@ -453,14 +453,23 @@ export const listings = pgTable(
     index("listings_words_idx")
       .using("gin", sql`array_to_tsvector(array_remove(string_to_array(${t.search}, ' '), ''))`)
       .where(sql`(flags & 18) = 0`),
-    index("listings_valid_idx")
-      .on(t.valid)
-      .where(sql`valid > 0`),
-    index("listings_url_idx")
-      .on(t.url)
+    // A link's hash, not the link: 16 bytes an entry on the few jobs with their own link (applications/links.ts).
+    // No index on valid: tidyJobs reads it once a day (2026-12-16, to fit more jobs).
+    index("listings_url_hash_idx")
+      .on(sql`hashtext(${t.url})`)
       .where(sql`url <> ''`),
   ],
 );
+
+// Each job key's history, kept after the job closes (history.ts): its last post, first seen and when the last
+// new post appeared (minutes since 1970), and how many new posts it has had, 7+ days apart.
+export const jobHistory = pgTable("job_history", {
+  dedupe: bigint("dedupe", { mode: "number" }).primaryKey(),
+  listing: bigint("listing", { mode: "number" }).notNull(),
+  first: integer("first").notNull(),
+  last: integer("last").notNull(),
+  posts: smallint("posts").notNull().default(1),
+});
 
 // Each employer with open jobs, by board and listings.company, rebuilt with the match index (companies.ts).
 export const companies = pgTable(

@@ -1,0 +1,121 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { MatchedJob } from "@/lib/job-feed/types";
+import { inEnglish } from "../messages-testing";
+import { JobDeck, type JobDeckProps } from "./job-deck";
+
+const NOW = Date.UTC(2026, 11, 16, 12);
+
+function job(id: string, overrides: Partial<MatchedJob> = {}): MatchedJob {
+  return {
+    id,
+    source: "greenhouse",
+    company: `Company ${id}`,
+    title: `Engineer ${id}`,
+    location: "Berlin, Germany",
+    remote: false,
+    employmentType: "full_time",
+    seniority: "mid",
+    postedAt: NOW - 3 * 60 * 60 * 1000,
+    url: `https://example.com/jobs/${id}`,
+    keywords: ["TypeScript"],
+    closed: false,
+    match: {
+      label: "strong",
+      found: ["TypeScript", "React"],
+      missing: ["GraphQL"],
+      reason: "Shares TypeScript and React.",
+      notes: [],
+      blocked: false,
+    },
+    saved: false,
+    otherPlaces: [],
+    morePlaces: 0,
+    visa: [],
+    position: 1,
+    ...overrides,
+  };
+}
+
+function render(props: Partial<JobDeckProps>): string {
+  const all: JobDeckProps = {
+    jobs: [],
+    now: NOW,
+    free: false,
+    userId: "user-1",
+    labels: new Map(),
+    tailoringId: null,
+    loggingId: null,
+    morePages: false,
+    onNext: vi.fn(),
+    onSave: vi.fn(),
+    onPass: vi.fn(),
+    onTailor: vi.fn(),
+    onOpenTailored: vi.fn(),
+    onMarkApplied: vi.fn(),
+    onOpen: vi.fn(),
+    ...props,
+  };
+  return renderToStaticMarkup(inEnglish(<JobDeck {...all} />));
+}
+
+describe("the job deck", () => {
+  it("shows the first job not yet saved as a card, and the saved ones as picks", () => {
+    const html = render({
+      jobs: [job("a", { saved: true }), job("b"), job("c", { visa: ["Sponsored H-1B visas"] })],
+    });
+    expect(html).toContain("Engineer b");
+    expect(html).toContain("2 to go");
+    expect(html).toContain("Strong match");
+    expect(html).toContain("GraphQL");
+    expect(html).toContain('aria-label="Save Engineer b"');
+    expect(html).toContain('aria-label="Pass on Engineer b"');
+    expect(html).toContain("Your picks (1)");
+    expect(html).toContain("Engineer a");
+    expect(html).toContain("Tailor my resume");
+    expect(html).not.toContain("Engineer c</h3>");
+  });
+
+  it("skips closed jobs and ones already applied to", () => {
+    const html = render({
+      jobs: [job("a", { closed: true }), job("b"), job("c")],
+      labels: new Map([
+        ["b", { applied: null, tailoredTitle: null }],
+        [
+          "c",
+          {
+            applied: { id: "app-c", status: "applied" } as never,
+            tailoredTitle: null,
+          },
+        ],
+      ]),
+    });
+    expect(html).toContain("Engineer b</h3>");
+    expect(html).toContain("1 to go");
+  });
+
+  it("says what comes next when the cards run out", () => {
+    expect(render({ jobs: [job("a", { saved: true })], morePages: true })).toContain(
+      "Show more matches",
+    );
+    expect(render({ jobs: [job("a", { saved: true })] })).toContain("been through every match.");
+    const free = render({ jobs: [], free: true });
+    expect(free).toContain("your 5 cards for today.");
+    expect(free).toContain("waits here on this device");
+    expect(free).not.toContain("Show more matches");
+  });
+
+  it("lets the person mark what they like: the role, the company, the place and shared skills", () => {
+    const html = render({ jobs: [job("a")] });
+    expect(html).toContain("What do you like about it?");
+    expect(html).toContain('aria-pressed="false"');
+    for (const part of ["The role", "Company a", "Berlin, Germany", "TypeScript, React"]) {
+      expect(html).toContain(part);
+    }
+  });
+
+  it("asks Free to pick, not save", () => {
+    const html = render({ jobs: [job("a")], free: true });
+    expect(html).toContain('aria-label="Pick Engineer a"');
+  });
+});

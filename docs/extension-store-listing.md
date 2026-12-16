@@ -4,7 +4,9 @@
 
 The name says what Otto does with free features only: no "autofill" (Fill with Otto is Pro), no site names (see the 2026-11-24 rejection below) and no keyword lists. It replaced "Otto for Chrome" in 0.2.4, which named no task, so store search rarely showed it. Keep it: every rename goes back through review. Otto for Chrome stays the product's name on the site.
 
-**Summary** (132 characters at most): See how your resume matches a job post, and whether you can take the job, right on the page where you read it.
+**Summary** (132 characters at most): See how your resume matches a job post and whether you can take the job. Save jobs, and fill applications with Otto Pro.
+
+The extension has no tailoring of its own (tailoring is on the site; Fill attaches the tailored copy), so the name and summary never promise it. Changed 2026-12-16 for 0.2.8: the summary names Save and Fill, and the description lists every feature, free and Pro.
 
 **Category:** Productivity › Workflow & Planning. **Language:** English. Translated listings: [Spanish](extension-store-listing.es.md), [Portuguese–Brazil](extension-store-listing.pt-BR.md), [French](extension-store-listing.fr.md), [German](extension-store-listing.de.md); the name and summary in each come from `extension/_locales`. The same text fills the Microsoft Edge Add-ons listing.
 
@@ -14,7 +16,7 @@ The name says what Otto does with free features only: no "autofill" (Fill with O
 
 No lists of job site or company names: the first version listed hiring systems by name and the store rejected it as keyword spam (2026-11-24).
 
-Otto checks every job post against your resume, right on the page where you read it.
+Otto checks every job post against your resume, right on the page where you read it, and with Otto Pro it fills in the application for you.
 
 Open a job post on a job site or a company's careers page. A small Otto badge appears in the corner, with no click:
 
@@ -24,13 +26,13 @@ Open a job post on a job site or a company's careers page. A small Otto badge ap
 
 Then one click: Save adds the job to your Otto board, with a copy of the post, because posts get taken down.
 
+Fill with Otto (Pro and Max) fills in application forms from your resume and the answers you saved, and attaches your resume: the copy you tailored for that job in Otto, if you made one. Draft with Otto writes a first answer to each written question from your resume and the post, for you to edit. Your saved answers live in your account, so every browser has them. You check everything and press Submit yourself: Otto never sends an application and never answers self-identification or consent questions. When the company's page thanks you, Otto adds the application to your board.
+
 To have Otto open by itself on job posts and application forms on any site, press "Let Otto open on every job site" once and allow it. Otto reads a page only to see whether it's a job post. On a page where Otto doesn't open, press its button in the toolbar and select the job post's text.
 
-The match runs on your computer. Checking a post sends nothing anywhere; only Save sends the job to your Otto account.
+The match runs on your computer. Checking a post sends nothing anywhere; only Save and Fill talk to your Otto account.
 
-On supported application forms, Fill with Otto fills in the form from your resume and the answers you saved, attaches your resume, and can draft answers to written questions. You check everything and press Submit yourself: Otto never sends an application and never answers self-identification or consent questions. When the company's page thanks you, Otto adds the application to your board.
-
-The badge, the match and Save are free. The work-rights check and Fill with Otto come with Otto Pro and Max.
+Free: the badge, the match, the work-rights line and Save. Otto Pro and Max add Fill with Otto, Draft with Otto and saved answers.
 
 Needs a free Otto Sensei account: the extension opens the connect page when you add it.
 

@@ -7,6 +7,7 @@ import { lazyComponent, lazyModule } from "@/components/ui/lazy";
 // Each page's split-out parts, in one place so the shell can fetch them before a visit.
 export const resumeSections = lazyModule(() => import("./resume-sections"));
 export const jobCards = lazyModule(() => import("./jobs/job-card"));
+export const jobDeck = lazyModule(() => import("./jobs/job-deck"));
 export const skillGapsPanel = lazyComponent(() =>
   import("./applications/skill-gaps").then((m) => m.SkillGapsPanel),
 );

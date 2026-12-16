@@ -166,6 +166,8 @@ describe("runJobsIngest", () => {
     expect(gone).toMatchObject({ lastStatus: "not_found", failures: 1 });
     expect(outcome.stats.jobsFileMb).toBeGreaterThanOrEqual(0);
     expect(outcome.stats.jobsDeadRows).toBeGreaterThanOrEqual(0);
+    expect(outcome.stats.jobBytes).toBeGreaterThan(0);
+    expect(outcome.stats.databaseMb).toBeGreaterThan(0);
   });
 
   it("refreshes due visa registers before any board, so the same call's match index has them", async () => {

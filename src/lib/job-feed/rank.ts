@@ -29,6 +29,8 @@ import {
   type MatchableJob,
 } from "./match";
 import { companyIndex, snapshotOf } from "./companies";
+import { hasSkips, learnedSkips, NO_SKIPS, passedIds, skipsJob } from "./events";
+import { historyFor } from "./history";
 import { MAJOR_GROUPS, OCCUPATIONS, occupationOf, readTitle } from "./occupations";
 import { matchCacheKey, readMatchCache, writeMatchCache } from "./match-cache";
 import {
@@ -256,7 +258,11 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     };
   }
 
-  const counts = await storedCounts(db, request);
+  const [counts, skips] = await Promise.all([
+    storedCounts(db, request),
+    learnedSkips(db, request.userId, now).catch(() => NO_SKIPS),
+  ]);
+  const learned = hasSkips(skips);
   const keyFor = (page: number) =>
     request.cache && counts && !nearsPoint(filters)
       ? matchCacheKey({
@@ -274,6 +280,8 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
             // Only a list of fewer post languages, or in another language, has a key of its own.
             ...(langs ? [{ langs }] : []),
             ...(copy.locale === "en" ? [] : [{ locale: copy.locale }]),
+            // Only someone whose passes taught the ranking something has a key of its own.
+            ...(learned ? [{ skips }] : []),
           ],
         })
       : null;
@@ -311,6 +319,16 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     if (fit === "miss") continue;
     const { row } = opening;
     const read = factsOf(row, opening.kind);
+    if (
+      learned &&
+      skipsJob(
+        skips,
+        { seniority: row.seniority, location: row.location, occupation: read.occupation ?? null },
+        { seniority: person.seniority, occupation: lookingFor.occupation },
+      )
+    ) {
+      continue;
+    }
     if (!gateAllows(gate ?? null, read) || (!interns && row.seniority === "intern")) continue;
     // A job the gate let in stays at least a neighbouring kind; its title then orders it.
     const floor = gate && kindOf(person, read).weight >= KIND.same ? KIND.same : 0;
@@ -391,6 +409,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     checkedAt: stats.checkedAt,
     profileReady,
     ...shown,
+    ...(learned ? { learned: skips } : {}),
     variant: MATCH_VARIANT,
   });
   const result = pageOf(request.page);
@@ -464,7 +483,7 @@ async function withCompanies(
   });
 }
 
-// Saved jobs change between visits, so the cached page never holds them.
+// Saved and passed jobs change between visits, so the cached page never holds them.
 async function withSaved(
   db: Db,
   userId: string,
@@ -472,18 +491,19 @@ async function withSaved(
   counts: StoredCounts | null,
   now: number,
 ): Promise<RankResult> {
-  const [saved, total, jobs] = await Promise.all([
-    savedIds(
-      db,
-      userId,
-      result.jobs.map((job) => job.id),
-    ),
+  const ids = result.jobs.map((job) => job.id);
+  const [saved, passed, history, total, jobs] = await Promise.all([
+    savedIds(db, userId, ids),
+    passedIds(db, userId, ids),
+    historyFor(db, ids, now),
     savedCount(db, userId),
     withCompanies(db, counts, now, result.jobs),
   ]);
   return {
     ...result,
-    jobs: jobs.map((job) => ({ ...job, saved: saved.has(job.id) })),
+    jobs: jobs
+      .filter((job) => !passed.has(job.id))
+      .map((job) => ({ ...job, saved: saved.has(job.id), history: history.get(job.id) ?? null })),
     savedCount: total,
   };
 }

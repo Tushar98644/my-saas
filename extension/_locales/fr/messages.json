@@ -9,7 +9,7 @@
     "message": "Otto"
   },
   "extDescription": {
-    "message": "Vois comment ton CV correspond à une offre d'emploi, et si tu peux prendre le poste, sur la page même où tu la lis."
+    "message": "Compare ton CV à une offre et vois si tu peux prendre le poste. Enregistre des offres et remplis tes candidatures avec Otto Pro."
   },
   "actionTitle": {
     "message": "Otto : vérifier cette offre"
@@ -742,10 +742,10 @@
     "message": "Ouvrir Otto sur tous les sites d’emploi"
   },
   "allSitesBody": {
-    "message": "Otto s’ouvrira tout seul sur les offres d’emploi et les formulaires de candidature de n’importe quel site, pas seulement sur les grands sites d’emploi. Il ne lit une page que pour voir si c’est une offre d’emploi. Rien ne quitte votre ordinateur, sauf si vous appuyez sur Enregistrer ou Remplir avec Otto."
+    "message": "Otto s’ouvrira tout seul sur les offres d’emploi et les formulaires de candidature de n’importe quel site, pas seulement sur les grands sites d’emploi. Il ne lit une page que pour voir si c’est une offre d’emploi. Rien ne quitte ton ordinateur, sauf si tu appuies sur Enregistrer ou Remplir avec Otto."
   },
   "allSitesAsk": {
-    "message": "Votre navigateur vous demandera de laisser Otto lire les sites. Vous pouvez le désactiver à tout moment dans les réglages de l’extension."
+    "message": "Ton navigateur te demandera de laisser Otto lire les sites. Tu peux le désactiver à tout moment dans les réglages de l’extension."
   },
   "allSitesDone": {
     "message": "C’est fait. Désormais, Otto s’ouvrira tout seul sur les offres d’emploi."

@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { readWorkProfile } from "@/lib/eligibility/records";
 import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/lib/i18n/request";
-import { logImpressions, shownJobs } from "@/lib/job-feed/events";
+import { logImpressions, passedSince, shownJobs } from "@/lib/job-feed/events";
 import { jobLangsFor } from "@/lib/job-feed/job-langs";
 import { pinsForJobs } from "@/lib/job-feed/map";
 import { readStoredCounts } from "@/lib/job-feed/match-index";
@@ -18,6 +18,7 @@ import { profileHash, rankJobs } from "@/lib/job-feed/rank";
 import { DEFAULT_FILTERS, type JobMatchesResponse } from "@/lib/job-feed/types";
 import { JobMatchesRequestSchema } from "@/lib/job-feed/validation";
 import { log } from "@/lib/log";
+import { dayIn, knownTimeZone, startOfDay } from "@/lib/recap/week";
 import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
 
@@ -97,7 +98,14 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       langs: jobLangsFor(lookingFor?.langs, locale),
       copy,
     });
-    const shown = free ? ranked.jobs.slice(0, FREE_JOB_MATCHES) : ranked.jobs;
+    // Free sees 5 cards a day: a job passed today still counts, so passing never shows more.
+    const zone = knownTimeZone(body.data.deviceTimeZone);
+    const passedToday = free
+      ? await passedSince(db, user.id, startOfDay(dayIn(now, zone), zone))
+      : 0;
+    const shown = free
+      ? ranked.jobs.slice(0, Math.max(0, FREE_JOB_MATCHES - passedToday))
+      : ranked.jobs;
     const ids =
       free || body.data.view === "matches"
         ? { requestId: crypto.randomUUID(), resumeHash: profileHash(body.data.profile) }
@@ -118,7 +126,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const result: Omit<JobMatchesResponse, "ok"> = {
       ...ranked,
       jobs: shown,
-      ...(free ? { locked: true, pins: pinsForJobs(shown) } : {}),
+      ...(free ? { locked: true, pins: pinsForJobs(shown), passedToday } : {}),
       requestId: ids?.requestId ?? null,
       resumeHash: ids?.resumeHash ?? null,
     };

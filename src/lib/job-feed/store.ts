@@ -12,6 +12,7 @@ import {
   REBUILD_FLAGS,
   toMinutes,
 } from "./codes";
+import { noteNewPosts, pruneHistory } from "./history";
 import { jobCity } from "./job-city";
 import {
   boilerplateLines,
@@ -543,6 +544,18 @@ export async function saveJobs(
         .returning({ id: listings.id });
       stats.added += added.length;
       for (const row of added) seenIds.push(row.id);
+      const kept = new Set(added.map((row) => row.id));
+      await noteNewPosts(
+        tx,
+        part
+          .filter((row) => kept.has(row.id))
+          .map((row) => ({
+            dedupe: row.dedupe,
+            listing: row.id,
+            posted: row.posted,
+            seen: row.seen,
+          })),
+      );
     }
 
     for (const part of chunks(overCap, 500)) {
@@ -673,7 +686,7 @@ export async function boardFailed(
   return 0;
 }
 
-export type TidyStats = { expired: number; aged: number; trimmed: number };
+export type TidyStats = { expired: number; aged: number; trimmed: number; history: number };
 
 export async function tidyJobs(db: Db, now: number): Promise<TidyStats> {
   const expired = await db
@@ -713,22 +726,35 @@ export async function tidyJobs(db: Db, now: number): Promise<TidyStats> {
       .returning({ id: listings.id });
     trimmed = cut.length;
   }
-  return { expired: expired.length, aged, trimmed };
+  return { expired: expired.length, aged, trimmed, history: await pruneHistory(db, now) };
 }
 
-export type JobsFileStats = { jobsFileMb: number; jobsDeadRows: number };
+export type JobsFileStats = {
+  jobsFileMb: number;
+  jobsDeadRows: number;
+  // Everything a job costs (listings and titles with their indexes and TOAST), per job, and the whole database:
+  // read from the daily run's log before raising STORE_LIMITS.maxRows (scripts/listings-size.ts measures locally).
+  jobBytes: number;
+  databaseMb: number;
+};
+
+const NO_STATS: JobsFileStats = { jobsFileMb: -1, jobsDeadRows: -1, jobBytes: -1, databaseMb: -1 };
 
 // Rewritten rows leave space the file keeps until a vacuum full, and the 500 MB database cap counts it.
 export async function jobsFileStats(db: Db): Promise<JobsFileStats> {
   try {
-    const [row] = rowsOf<{ mb: number; dead: number }>(
+    const [row] = rowsOf<{ mb: number; dead: number; bytes: number; db: number }>(
       await db.execute(sql`
         select round(pg_table_size('public.listings'::regclass) / 1048576.0, 1)::float8 as mb,
-          coalesce((select n_dead_tup from pg_stat_user_tables where relid = 'public.listings'::regclass), 0)::int as dead`),
+          coalesce((select n_dead_tup from pg_stat_user_tables where relid = 'public.listings'::regclass), 0)::int as dead,
+          round((pg_total_relation_size('public.listings'::regclass) + pg_total_relation_size('public.titles'::regclass))
+            / greatest((select reltuples from pg_class where oid = 'public.listings'::regclass), 1))::float8 as bytes,
+          round(pg_database_size(current_database()) / 1048576.0, 1)::float8 as db`),
     );
-    return { jobsFileMb: row?.mb ?? -1, jobsDeadRows: row?.dead ?? -1 };
+    if (!row) return NO_STATS;
+    return { jobsFileMb: row.mb, jobsDeadRows: row.dead, jobBytes: row.bytes, databaseMb: row.db };
   } catch {
-    return { jobsFileMb: -1, jobsDeadRows: -1 };
+    return NO_STATS;
   }
 }
 

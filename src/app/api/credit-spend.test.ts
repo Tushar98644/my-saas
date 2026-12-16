@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_TOKEN_BUDGETS, PLANS } from "@/config/plans";
+import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
 import type { ApiErrorBody, FixRequestBody } from "@/lib/api/types";
@@ -19,6 +20,9 @@ vi.mock("@/lib/ai/moderation", async (importOriginal) => ({
 }));
 
 const NOW = Date.UTC(2026, 10, 7, 12);
+const FIX = creditCents("fix") ?? 0;
+const DRAFT = creditCents("draft") ?? 0;
+const IMPORT = creditCents("import") ?? 0;
 const BODY: FixRequestBody = {
   bullet: "Responsible for managing the company blog",
   role: { title: "Marketing Manager", company: "Northwind" },
@@ -81,9 +85,9 @@ describe("a metered call past the allowance", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       ok: true,
-      creditSpent: { cents: 2, balanceCents: 8 },
+      creditSpent: { cents: FIX, balanceCents: 10 - FIX },
     });
-    expect(await balanceOf(user)).toBe(8);
+    expect(await balanceOf(user)).toBe(10 - FIX);
   });
 
   it("answers limit_reached as before when the balance doesn't cover it", async () => {
@@ -99,7 +103,7 @@ describe("a metered call past the allowance", () => {
   it("runs on credit once the AI budget is spent, and without credit says so as before", async () => {
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
     await spendAllowance(user, AI_TOKENS, AI_TOKEN_BUDGETS.pro);
-    await setBalance(user, 2);
+    await setBalance(user, FIX);
     expect((await fix()).status).toBe(200);
     expect(await balanceOf(user)).toBe(0);
     const res = await fix();
@@ -134,7 +138,7 @@ describe("other metered work", () => {
     await setBalance(user, 100);
     const unit = await takeAccountUnit(user, "draft", NOW);
     if (unit instanceof Response) throw new Error("refused");
-    expect(unit.credit).toEqual({ cents: 30, balanceCents: 70 });
+    expect(unit.credit).toEqual({ cents: DRAFT, balanceCents: 100 - DRAFT });
     await unit.giveBack();
     expect(await balanceOf(user)).toBe(100);
   });
@@ -148,7 +152,10 @@ describe("other metered work", () => {
     expect(await claimAiRead(user, NOW)).toMatchObject({ useAI: false, limited: true });
     expect(await balanceOf(user)).toBe(100);
     const asked = await claimAiRead(user, NOW, { credit: true });
-    expect(asked).toMatchObject({ useAI: true, credit: { cents: 15, balanceCents: 85 } });
+    expect(asked).toMatchObject({
+      useAI: true,
+      credit: { cents: IMPORT, balanceCents: 100 - IMPORT },
+    });
   });
 });
 

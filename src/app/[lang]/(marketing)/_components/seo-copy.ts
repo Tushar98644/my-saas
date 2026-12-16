@@ -55,13 +55,14 @@ export function compareIndexMeta(t: CompareMessages, format: Format): Meta {
   };
 }
 
+// A translated competitor carries no English search wording, so other languages keep the pattern.
 export function compareMeta(t: CompareMessages, competitor: Competitor): Meta {
   const values = { name: competitor.name, compare: compareTitleIn(t, competitor) };
   return {
     path: comparePath(competitor.slug),
-    title: fmt(t.meta.page.title, values),
+    title: competitor.search?.title ?? fmt(t.meta.page.title, values),
     absoluteTitle: true,
-    description: fmt(t.meta.page.description, values),
+    description: competitor.search?.description ?? fmt(t.meta.page.description, values),
   };
 }
 

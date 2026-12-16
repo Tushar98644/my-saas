@@ -68,7 +68,7 @@ describe("credit copy on the public pages", () => {
     expect(terms).toContain("is removed when your account is deleted.");
     const pricing = text(await leanPricing());
     expect(pricing).toContain(
-      "Run out? Add credit from $5: $1 = 10 tailored versions, 10 letters or 50 line fixes.",
+      "Run out? Add credit from $5: $1 = 7 tailored versions, 7 letters or 33 line fixes.",
     );
     expect(pricing).toContain(
       "or once the AI budget runs out, at the prices shown at the time it's used.",

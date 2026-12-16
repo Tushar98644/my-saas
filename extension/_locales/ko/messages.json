@@ -1,0 +1,756 @@
+{
+  "lang": {
+    "message": "ko"
+  },
+  "extName": {
+    "message": "Otto: 채용 공고와 이력서 매칭"
+  },
+  "panelLabel": {
+    "message": "Otto"
+  },
+  "extDescription": {
+    "message": "이력서가 채용 공고와 얼마나 맞는지, 그 일을 할 수 있는지 확인하세요. 공고를 저장하고, Otto Pro로 지원서를 채워요."
+  },
+  "actionTitle": {
+    "message": "Otto: 이 공고 확인하기"
+  },
+  "showLess": {
+    "message": "간단히 보기"
+  },
+  "tuckAway": {
+    "message": "Otto 숨기기"
+  },
+  "savedOpenBoard": {
+    "message": "저장했어요. 보드 열기"
+  },
+  "saved": {
+    "message": "저장됨"
+  },
+  "save": {
+    "message": "저장"
+  },
+  "missing": {
+    "message": "없는 스킬: $TERMS$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      }
+    }
+  },
+  "missingMore": {
+    "message": "없는 스킬: $TERMS$ 외 $COUNT$개",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "allSkillsFound": {
+    "message": "공고에 나온 스킬이 모두 이력서에 있어요."
+  },
+  "skillsOfOne": {
+    "message": "/ $TOTAL$개 스킬 찾음",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsOfOther": {
+    "message": "/ $TOTAL$개 스킬 찾음",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsFoundOne": {
+    "message": "$TOTAL$개 중 $FOUND$개 스킬 찾음",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "skillsFoundOther": {
+    "message": "$TOTAL$개 중 $FOUND$개 스킬 찾음",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "noSkills": {
+    "message": "이 공고에는 Otto가 아는 스킬이 없어요"
+  },
+  "mustHave": {
+    "message": "필수"
+  },
+  "niceToHave": {
+    "message": "우대"
+  },
+  "statusShown": {
+    "message": "경력 문장에 있음"
+  },
+  "statusListed": {
+    "message": "스킬 목록에만 있음"
+  },
+  "statusMissing": {
+    "message": "찾지 못함"
+  },
+  "quote": {
+    "message": "$PLACE$: “$TEXT$”",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "text": {
+        "content": "$2"
+      }
+    }
+  },
+  "verdictOk": {
+    "message": "문제없음"
+  },
+  "verdictCheck": {
+    "message": "확인 필요"
+  },
+  "verdictBlocked": {
+    "message": "어려울 수 있음"
+  },
+  "ruleLocation": {
+    "message": "거주지"
+  },
+  "ruleAuthorization": {
+    "message": "취업 자격"
+  },
+  "ruleSponsorship": {
+    "message": "비자 스폰서십"
+  },
+  "ruleTimeZone": {
+    "message": "시간대"
+  },
+  "ruleWorkType": {
+    "message": "근무 형태"
+  },
+  "checkedAgainst": {
+    "message": "비교한 이력서"
+  },
+  "checkedAgainstResume": {
+    "message": "비교한 이력서: $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsHeading": {
+    "message": "공고에 나온 스킬"
+  },
+  "canYouTakeIt": {
+    "message": "지원 가능 여부"
+  },
+  "openOtto": {
+    "message": "Otto 열기"
+  },
+  "disconnect": {
+    "message": "연결 해제"
+  },
+  "seeEverything": {
+    "message": "모든 스킬과 조건 보기"
+  },
+  "savedLine": {
+    "message": "보드의 지원 예정에 있어요."
+  },
+  "rateAsk": {
+    "message": "Otto가 마음에 드세요?"
+  },
+  "rateLink": {
+    "message": "Chrome 웹 스토어에서 평가하기"
+  },
+  "openIt": {
+    "message": "열기"
+  },
+  "savedAnswersRegion": {
+    "message": "Otto: 저장한 답변"
+  },
+  "savedAnswersMeta": {
+    "message": "저장한 답변"
+  },
+  "miniLabel": {
+    "message": "Otto: $LINE$",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectMessage": {
+    "message": "계정에 연결해 주시면 모든 채용 공고를 바로 여기서 이력서와 비교해 드릴게요."
+  },
+  "connectButton": {
+    "message": "Otto 연결하기"
+  },
+  "readingResume": {
+    "message": "이력서를 읽는 중…"
+  },
+  "needResume": {
+    "message": "비교할 이력서가 필요해요. Otto에서 이력서를 추가한 다음 이 공고로 돌아와 주세요."
+  },
+  "addResume": {
+    "message": "이력서 추가"
+  },
+  "cantFindPost": {
+    "message": "이 페이지에서 채용 공고를 찾을 수 없어요. 공고 텍스트를 선택한 다음 선택 영역 사용을 누르세요."
+  },
+  "useSelection": {
+    "message": "선택 영역 사용"
+  },
+  "notNow": {
+    "message": "나중에"
+  },
+  "selectMore": {
+    "message": "공고에서 자격 요건을 포함해 몇 줄을 선택한 다음 선택 영역 사용을 누르세요."
+  },
+  "groupNorthAmerica": {
+    "message": "북미"
+  },
+  "groupLatam": {
+    "message": "중남미"
+  },
+  "groupEurope": {
+    "message": "유럽"
+  },
+  "groupEu": {
+    "message": "EU"
+  },
+  "groupEmea": {
+    "message": "EMEA"
+  },
+  "groupApac": {
+    "message": "APAC"
+  },
+  "groupAnz": {
+    "message": "호주·뉴질랜드"
+  },
+  "groupAmericas": {
+    "message": "미주"
+  },
+  "groupWorldwide": {
+    "message": "전 세계"
+  },
+  "placeAnywhere": {
+    "message": "어디서나"
+  },
+  "placeNorthAmerica": {
+    "message": "북미"
+  },
+  "placeLatam": {
+    "message": "중남미"
+  },
+  "placeEurope": {
+    "message": "유럽"
+  },
+  "placeEu": {
+    "message": "EU"
+  },
+  "placeEmea": {
+    "message": "유럽·중동·아프리카"
+  },
+  "placeApac": {
+    "message": "아시아태평양"
+  },
+  "placeAnz": {
+    "message": "호주·뉴질랜드"
+  },
+  "authUs": {
+    "message": "미국 취업 자격 필요"
+  },
+  "authUk": {
+    "message": "영국 취업 자격 필요"
+  },
+  "authEu": {
+    "message": "EU 취업 자격 필요"
+  },
+  "authCa": {
+    "message": "캐나다 취업 자격 필요"
+  },
+  "visaUs": {
+    "message": "미국 비자 스폰서십 없음"
+  },
+  "visaUk": {
+    "message": "영국 비자 스폰서십 없음"
+  },
+  "visaEu": {
+    "message": "EU 비자 스폰서십 없음"
+  },
+  "visaCa": {
+    "message": "캐나다 비자 스폰서십 없음"
+  },
+  "onlyFor": {
+    "message": "$PLACE$ 거주자만 지원 가능",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "onSite": {
+    "message": "$PLACE$ 현장 근무",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openTo": {
+    "message": "희망 지역: $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openToDetails": {
+    "message": "희망 지역: $PLACE$ ($DETAILS$)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "details": {
+        "content": "$2"
+      }
+    }
+  },
+  "remoteWord": {
+    "message": "원격"
+  },
+  "postedFor": {
+    "message": "공고 지역: $WHERE$",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "postedForNot": {
+    "message": "공고 지역: $WHERE$ ($PLACE$ 아님)",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "place": {
+        "content": "$2"
+      }
+    }
+  },
+  "remotePlace": {
+    "message": "$PLACE$ (원격)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "noRules": {
+    "message": "공고에 지역이나 근무 조건이 없어요"
+  },
+  "perYear": {
+    "message": "연간"
+  },
+  "perMonth": {
+    "message": "월간"
+  },
+  "perHour": {
+    "message": "시간당"
+  },
+  "rightsEu": {
+    "message": "EU"
+  },
+  "rightsUs": {
+    "message": "미국"
+  },
+  "rightsGb": {
+    "message": "영국"
+  },
+  "choose": {
+    "message": "선택"
+  },
+  "yes": {
+    "message": "예"
+  },
+  "no": {
+    "message": "아니요"
+  },
+  "payHint": {
+    "message": "예: 18 LPA"
+  },
+  "payAmount": {
+    "message": "$LABEL$: 금액",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payCurrency": {
+    "message": "$LABEL$: 통화",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payPer": {
+    "message": "$LABEL$: 기준",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "yourAnswer": {
+    "message": "내 답변"
+  },
+  "asksRegion": {
+    "message": "Otto에게 필요한 답변"
+  },
+  "asksOne": {
+    "message": "Otto에게 답변 1개가 필요해요"
+  },
+  "asksOther": {
+    "message": "Otto에게 답변 $COUNT$개가 필요해요",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveAndFill": {
+    "message": "저장하고 채우기"
+  },
+  "savedToAccount": {
+    "message": "계정에 저장했어요. 다음 양식에서는 다시 묻지 않아요."
+  },
+  "drafting": {
+    "message": "Otto가 이력서와 이 공고로 초안을 쓰는 중…"
+  },
+  "draftAria": {
+    "message": "Otto의 초안"
+  },
+  "cancel": {
+    "message": "취소"
+  },
+  "close": {
+    "message": "닫기"
+  },
+  "useDraft": {
+    "message": "양식에 넣기"
+  },
+  "discard": {
+    "message": "버리기"
+  },
+  "draftWithOtto": {
+    "message": "Otto로 초안 쓰기"
+  },
+  "draftingShort": {
+    "message": "작성 중…"
+  },
+  "draftNote": {
+    "message": "여기서 먼저 수정하세요. 버튼을 누르기 전에는 아무것도 들어가지 않아요."
+  },
+  "fieldsOne": {
+    "message": "$COUNT$개 항목",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fieldsOther": {
+    "message": "$COUNT$개 항목",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "filled": {
+    "message": "$FIELDS$을 채웠어요.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      }
+    }
+  },
+  "filledAttached": {
+    "message": "$FIELDS$을 채우고 파일을 첨부했어요: $FILE$.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      },
+      "file": {
+        "content": "$2"
+      }
+    }
+  },
+  "fromTailored": {
+    "message": "이 일자리에 맞춰 수정한 이력서예요."
+  },
+  "fromResume": {
+    "message": "사용한 이력서: $TITLE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOne": {
+    "message": "직접 답해 주세요: 자기 식별 또는 동의 질문 $COUNT$개. Otto는 이런 질문에 절대 답하지 않아요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOther": {
+    "message": "직접 답해 주세요: 자기 식별 또는 동의 질문 $COUNT$개. Otto는 이런 질문에 절대 답하지 않아요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourself": {
+    "message": "직접 채워 주세요: $NAMES$.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourselfMore": {
+    "message": "직접 채워 주세요: $NAMES$ 외 $COUNT$개.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "draftsOne": {
+    "message": "작성할 질문 $COUNT$개: 옆에 있는 Otto로 초안 쓰기를 누르세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "draftsOther": {
+    "message": "작성할 질문 $COUNT$개: 각 질문 옆에 있는 Otto로 초안 쓰기를 누르세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSubmit": {
+    "message": "모든 답변을 확인한 다음 제출은 직접 누르세요. Otto는 양식을 절대 보내지 않아요."
+  },
+  "fillWithOtto": {
+    "message": "Otto로 채우기"
+  },
+  "fillIntro": {
+    "message": "Otto가 이력서와 저장한 답변으로 이 양식을 채워요. 내용을 확인한 다음 제출은 직접 누르세요."
+  },
+  "fillFailed": {
+    "message": "Otto가 이 양식을 채우지 못했어요."
+  },
+  "fillFailedReload": {
+    "message": "Otto가 이 양식을 채우지 못했어요. 페이지를 새로고침하고 다시 시도하세요."
+  },
+  "tryAgain": {
+    "message": "다시 시도"
+  },
+  "yourSavedAnswers": {
+    "message": "저장한 답변"
+  },
+  "fillAgain": {
+    "message": "다시 채우기"
+  },
+  "canWorkIn": {
+    "message": "$PLACE$ 취업 가능",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "canWorkAsk": {
+    "message": "취업 가능 여부"
+  },
+  "canWork": {
+    "message": "가능해요"
+  },
+  "cantYet": {
+    "message": "아직 안 돼요"
+  },
+  "visaIn": {
+    "message": "$PLACE$ 비자 스폰서십 필요",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "visaAsk": {
+    "message": "비자 필요 여부"
+  },
+  "noVisa": {
+    "message": "비자 필요 없음"
+  },
+  "needsVisa": {
+    "message": "비자 필요"
+  },
+  "readingAnswers": {
+    "message": "답변을 읽는 중…"
+  },
+  "answersFailed": {
+    "message": "Otto가 답변을 읽지 못했어요."
+  },
+  "answersIntro": {
+    "message": "Otto는 이 답변을 묻는 양식에 넣어요. 계정에 저장되어 어느 브라우저에서나 쓸 수 있어요."
+  },
+  "noticePeriod": {
+    "message": "퇴사 통보 기간"
+  },
+  "noticeHint": {
+    "message": "예: 30일 또는 즉시"
+  },
+  "currentPay": {
+    "message": "현재 급여"
+  },
+  "expectedPay": {
+    "message": "희망 급여"
+  },
+  "whereYouCanWork": {
+    "message": "일할 수 있는 곳"
+  },
+  "relocate": {
+    "message": "이주 가능"
+  },
+  "startDate": {
+    "message": "가장 빠른 입사 가능일"
+  },
+  "startHint": {
+    "message": "예: 2027년 3월 1일 또는 합격 후 30일"
+  },
+  "heardFrom": {
+    "message": "채용 정보를 알게 된 경로"
+  },
+  "heardHint": {
+    "message": "회사 웹사이트"
+  },
+  "forgetHint": {
+    "message": "지우려면 비워 두세요"
+  },
+  "otherQuestions": {
+    "message": "답한 다른 질문"
+  },
+  "saveAnswers": {
+    "message": "답변 저장"
+  },
+  "back": {
+    "message": "뒤로"
+  },
+  "removedFromApplications": {
+    "message": "지원 내역에서 삭제했어요."
+  },
+  "addedToApplications": {
+    "message": "지원 내역에 추가했어요"
+  },
+  "roleAtCompany": {
+    "message": "$COMPANY$ $ROLE$",
+    "placeholders": {
+      "role": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "appliedToday": {
+    "message": "$WHAT$, 오늘 지원함.",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "실행 취소"
+  },
+  "open": {
+    "message": "열기"
+  },
+  "offline": {
+    "message": "Otto가 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 시도하세요."
+  },
+  "signedOut": {
+    "message": "Otto가 더 이상 계정에 연결되어 있지 않아요. 다시 연결해 주세요."
+  },
+  "somethingWrong": {
+    "message": "문제가 생겼어요. 잠시 후 다시 시도하세요."
+  },
+  "pdfFailed": {
+    "message": "Otto가 이력서 PDF를 만들지 못했어요. 잠시 후 다시 시도하세요."
+  },
+  "connectFromPage": {
+    "message": "Otto의 연결 페이지에서 연결하세요."
+  },
+  "accountUnreadable": {
+    "message": "Otto가 계정 정보를 읽지 못했어요. 다시 시도하세요."
+  },
+  "noFilledForm": {
+    "message": "이 탭에는 Otto가 채운 양식이 없어요."
+  },
+  "noPost": {
+    "message": "답변 초안을 쓰려면 이 일자리의 공고가 필요해요. 공고 페이지를 한 번 연 다음 양식으로 돌아오세요."
+  },
+  "undoFailed": {
+    "message": "Otto가 실행을 취소하지 못했어요."
+  },
+  "allSitesButton": {
+    "message": "모든 채용 사이트에서 Otto가 열리게 하기"
+  },
+  "allSitesOffer": {
+    "message": "Otto는 어느 사이트에서든 채용 공고와 지원서 양식에서 저절로 열릴 수 있어요."
+  },
+  "allSitesTitle": {
+    "message": "모든 채용 사이트에서 Otto 열기"
+  },
+  "allSitesBody": {
+    "message": "Otto는 큰 채용 사이트뿐 아니라 어느 사이트에서든 채용 공고와 지원서 양식에서 저절로 열려요. 페이지는 채용 공고인지 확인할 때만 읽어요. 저장이나 Otto로 채우기를 누르기 전에는 아무것도 컴퓨터 밖으로 나가지 않아요."
+  },
+  "allSitesAsk": {
+    "message": "브라우저가 Otto에게 사이트를 읽도록 허용할지 물어봐요. 확장 프로그램 설정에서 언제든지 끌 수 있어요."
+  },
+  "allSitesDone": {
+    "message": "완료했어요. 이제부터 Otto가 채용 공고에서 저절로 열려요."
+  },
+  "allSitesDenied": {
+    "message": "바뀐 것은 없어요. Otto는 계속 큰 채용 사이트에서 열려요. 언제든지 여기서 모든 사이트를 허용할 수 있어요."
+  }
+}

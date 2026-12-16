@@ -409,8 +409,12 @@ async function buildMatchIndex(
   for (const row of fresh) {
     const target = next.get(row.id) ?? { flags: 0, oplaces: "", copyPlaces: [] };
     const flags = (row.flags & ~REBUILD_FLAGS) | target.flags;
-    // An opening is found by its copies' places too (public-search.ts).
-    const search = searchText([...row.words, ...target.copyPlaces]);
+    // An opening is found by its copies' places too (public-search.ts). Copies and general applications are never
+    // searched (listings_words_idx leaves them out), so they keep no words: about 38 bytes a job (2026-12-16).
+    const search =
+      (flags & (FLAG.copy | FLAG.evergreen)) !== 0
+        ? ""
+        : searchText([...row.words, ...target.copyPlaces]);
     // The city is read here too, so a job stored before cities (or before a better reading) gets one once.
     if (
       flags !== row.flags ||

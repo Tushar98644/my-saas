@@ -42,13 +42,13 @@ export const PLANS = {
   pro: {
     id: "pro",
     name: "Pro",
-    priceUsd: 15,
+    priceUsd: 19,
     limits: { tailor: 150, letter: 150, fix: 750, import: 100, draft: 50, github: 50 },
   },
   max: {
     id: "max",
     name: "Max",
-    priceUsd: 29,
+    priceUsd: 39,
     limits: { tailor: 300, letter: 300, fix: 2000, import: 300, draft: 150, github: 150 },
   },
 } as const satisfies Record<PlanId, Plan>;
@@ -99,8 +99,8 @@ export function nextPlan(plan: PlanId): PaidPlanId | null {
 export type BillingInterval = "month" | "year";
 export const BILLING_INTERVALS = ["month", "year"] as const satisfies readonly BillingInterval[];
 export const PRICES_USD: Record<PaidPlanId, Record<BillingInterval, number>> = {
-  pro: { month: PLANS.pro.priceUsd, year: 144 },
-  max: { month: PLANS.max.priceUsd, year: 278 },
+  pro: { month: PLANS.pro.priceUsd, year: 180 },
+  max: { month: PLANS.max.priceUsd, year: 372 },
 };
 
 // Off: never-charged reference prices can count as a misleading discount (EU/UK/US rules).

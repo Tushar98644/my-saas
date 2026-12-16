@@ -72,6 +72,7 @@ const DATA_TAGS = [
   "interviewer",
   "plan",
   "account",
+  "why_this_job",
 ] as const;
 export type DataTag = (typeof DATA_TAGS)[number];
 // <languages> is ours too: data can't set the languages Otto writes in.

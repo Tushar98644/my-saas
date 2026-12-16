@@ -21,12 +21,12 @@ describe("credit prices", () => {
 
   it("come to today's prices with today's Pro", () => {
     expect(Object.fromEntries(FEATURES.map((feature) => [feature, creditCents(feature)]))).toEqual({
-      tailor: 10,
-      letter: 10,
-      fix: 2,
-      import: 15,
-      draft: 30,
-      github: 30,
+      tailor: 13,
+      letter: 13,
+      fix: 3,
+      import: 19,
+      draft: 38,
+      github: 38,
     });
   });
 
@@ -39,14 +39,14 @@ describe("credit prices", () => {
   });
 
   it("say what a dollar and an amount buy", () => {
-    expect(buysSentence(1)).toBe("$1 = 10 tailored versions, 10 letters or 50 line fixes");
-    expect(buysSentence(20)).toBe("$20 = 200 tailored versions, 200 letters or 1,000 line fixes");
-    expect(creditBuys(430, "tailor")).toBe(43);
+    expect(buysSentence(1)).toBe("$1 = 7 tailored versions, 7 letters or 33 line fixes");
+    expect(buysSentence(20)).toBe("$20 = 153 tailored versions, 153 letters or 666 line fixes");
+    expect(creditBuys(430, "tailor")).toBe(33);
     expect(creditBuys(-5, "fix")).toBe(0);
     expect(creditPricingLine()).toBe(
-      "Run out? Add credit from $5: $1 = 10 tailored versions, 10 letters or 50 line fixes.",
+      "Run out? Add credit from $5: $1 = 7 tailored versions, 7 letters or 33 line fixes.",
     );
-    expect(creditPriceList()).toContain("2¢ per line fix");
+    expect(creditPriceList()).toContain("3¢ per line fix");
   });
 
   it("write cents and dollars the way the app shows them", () => {

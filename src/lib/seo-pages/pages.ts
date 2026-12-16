@@ -415,9 +415,13 @@ export function atsGuidePage(guide: AtsGuide): SeoPage {
 export function comparePage(competitor: Competitor): SeoPage {
   return {
     path: comparePath(competitor.slug),
-    title: `${competitor.name} alternative: ${compareTitle(competitor)} compared`,
+    title:
+      competitor.search?.title ??
+      `${competitor.name} alternative: ${compareTitle(competitor)} compared`,
     absoluteTitle: true,
-    description: `${compareTitle(competitor)}: what each does well, what the free and paid plans include, and where they differ. Sourced from each product's own pages.`,
+    description:
+      competitor.search?.description ??
+      `${compareTitle(competitor)}: what each does well, what the free and paid plans include, and where they differ. Sourced from each product's own pages.`,
     lastModified: competitor.checked,
   };
 }

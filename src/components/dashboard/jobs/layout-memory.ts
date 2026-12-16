@@ -3,23 +3,19 @@ import { readItem, writeItem } from "@/lib/browser-storage";
 import type { JobLayout } from "./job-filters";
 
 export const JOBS_LAYOUT_KEY = "otto-jobs-layout-v1";
-const WIDE = "(min-width: 80rem)";
 
-// Wide screens open on the list beside the map, like the home page; the person's own pick wins.
+// Matches open as cards, one at a time (owner, 2026-12-16); the person's own pick wins.
 function preferredLayout(): JobLayout {
   const saved = readItem(JOBS_LAYOUT_KEY);
-  if (saved === "list" || saved === "map") return saved;
-  return window.matchMedia(WIDE).matches ? "map" : "list";
+  if (saved === "cards" || saved === "list" || saved === "map") return saved;
+  return "cards";
 }
 
-function onWidthChange(callback: () => void): () => void {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-}
+// The pick is read once; it changes only through keepLayout, on this page.
+const noChange = () => () => {};
 
 export function usePreferredLayout(): JobLayout {
-  return useSyncExternalStore(onWidthChange, preferredLayout, () => "list");
+  return useSyncExternalStore(noChange, preferredLayout, () => "cards");
 }
 
 export function keepLayout(layout: JobLayout): void {

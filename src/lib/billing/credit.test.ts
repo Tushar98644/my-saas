@@ -241,7 +241,10 @@ describe("spending credit", () => {
       .set({ count: PLANS.pro.limits.tailor })
       .where(and(eq(usage.subject, pro.id), eq(usage.feature, "tailor")));
     const paid = await takeUnitOrCredit(pro, "tailor", NOW, { budgetAllowed: true });
-    expect(paid).toMatchObject({ allowed: true, credit: { cents: TAILOR, balanceCents: 90 } });
+    expect(paid).toMatchObject({
+      allowed: true,
+      credit: { cents: TAILOR, balanceCents: 100 - TAILOR },
+    });
     expect(await balanceOf(pro.id)).toBe(100 - TAILOR);
     if (!paid.allowed) throw new Error("not allowed");
     await paid.giveBack();
@@ -306,7 +309,13 @@ describe("spending credit", () => {
       await takeUnitOrCredit(pro, feature, at, { budgetAllowed: true });
     }
     expect(await creditActivity(pro.id)).toEqual([
-      { at: NOW + 1_003, kind: "spent", cents: 6, feature: "fix", count: 3 },
+      {
+        at: NOW + 1_003,
+        kind: "spent",
+        cents: 3 * (creditCents("fix") ?? 0),
+        feature: "fix",
+        count: 3,
+      },
       { at: NOW + 1_001, kind: "spent", cents: TAILOR, feature: "tailor", count: 1 },
       { at: NOW, kind: "added", cents: 500, feature: null, count: 1 },
     ]);

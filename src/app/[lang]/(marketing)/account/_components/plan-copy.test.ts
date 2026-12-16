@@ -29,10 +29,10 @@ const trial: PlanView = {
 describe("the plan card's words in English", () => {
   it("reads as it always has", () => {
     expect(nextStep(W, EN, paid)).toBe(
-      "Your plan renews on Nov 23 at $15 a month. Cancel anytime before then.",
+      "Your plan renews on Nov 23 at $19 a month. Cancel anytime before then.",
     );
     expect(nextStep(W, EN, trial)).toBe(
-      "You paid $1 for the trial. On Nov 23 Pro starts at $15 a month. We remind you the day before.",
+      "You paid $1 for the trial. On Nov 23 Pro starts at $19 a month. We remind you the day before.",
     );
     expect(nextStep(W, EN, { ...paid, ending: true })).toBe(
       "Your plan ends on Nov 23, and your account moves to Free then. You won't be charged again.",
@@ -42,7 +42,7 @@ describe("the plan card's words in English", () => {
       tone: "live",
     });
     expect(priceParts(W, EN, paid)).toEqual({
-      amount: "$15",
+      amount: "$19",
       per: "/month",
       note: "renews Nov 23",
     });
@@ -57,7 +57,7 @@ describe("the plan card's words in English", () => {
   it("offers the trial in one short line, and names Free's allowance without it", () => {
     // The usage card under it shows Free's counts, so with a trial on offer the line is the trial alone.
     expect(nextStep(W, EN, { kind: "free", trialOffered: true })).toBe(
-      "Try Pro: $1 for 7 days, then $15 a month.",
+      "Try Pro: $1 for 7 days, then $19 a month.",
     );
     expect(nextStep(W, EN, { kind: "free", trialOffered: false })).toMatch(
       /^Free has \d+ line fixes and \d+ tailored versions a month\.$/,
@@ -71,11 +71,11 @@ describe("the plan card's words in German", () => {
     const de = formatFor("de");
     const spaced = (text: string | undefined) => text?.replace(/\u00a0/g, " ");
     expect(spaced(nextStep(plan, de, paid))).toBe(
-      "Dein Tarif verlängert sich am 23. Nov. für 15 $ pro Monat. Du kannst bis dahin jederzeit kündigen.",
+      "Dein Tarif verlängert sich am 23. Nov. für 19 $ pro Monat. Du kannst bis dahin jederzeit kündigen.",
     );
     const parts = priceParts(plan, de, paid);
     expect([spaced(parts?.amount), parts?.per, parts?.note]).toEqual([
-      "15 $",
+      "19 $",
       "/Monat",
       "verlängert sich am 23. Nov.",
     ]);

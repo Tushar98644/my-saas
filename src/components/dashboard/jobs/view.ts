@@ -5,7 +5,7 @@ import { applicationForJob, copyForJob } from "@/lib/applications/thread";
 import { countryName } from "@/lib/eligibility/places";
 import type { RegionName } from "@/lib/job-feed/looking-for";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
-import type { AreaOption, CityLabel, FeedJob, JobMatch } from "@/lib/job-feed/types";
+import type { AreaOption, CityLabel, FeedJob, JobHistory, JobMatch } from "@/lib/job-feed/types";
 import type { Resume } from "@/lib/resume/schema";
 import { DAY_MS } from "@/lib/time";
 import type { JobsMessages } from "../i18n";
@@ -53,6 +53,25 @@ export function appliedFor(applications: readonly Application[], job: JobKey): A
 
 export function readsLink(job: Pick<FeedJob, "source">): boolean {
   return SOURCE_INFO[job.source].liveText;
+}
+
+// A job's past, as its card says it: "Posted 3 times since Sep 4", or "Open since Jul 2".
+export function historyLabel(
+  history: JobHistory | null | undefined,
+  now: number,
+  { card }: JobsMessages,
+  format: Format,
+): string {
+  if (!history || now === 0) return "";
+  const sameYear = new Date(history.firstAt).getFullYear() === new Date(now).getFullYear();
+  const date = format.date(history.firstAt, {
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+  return history.posts >= 2
+    ? fmt(card.reposted, { count: format.number(history.posts), date })
+    : fmt(card.openSince, { date });
 }
 
 export function postedLabel(

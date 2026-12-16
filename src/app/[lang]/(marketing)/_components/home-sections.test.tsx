@@ -169,7 +169,7 @@ describe("the pricing teaser", () => {
       "Free: check, fix and download 1 resume as a PDF, with 3 line fixes and 2 tailored versions a month from Otto.",
     );
     expect(text(html)).toContain(
-      "Pro, $15 a month: more tailoring, cover letters, every job match, up to 25 resumes and 1,000 tracked applications.",
+      "Pro, $19 a month: more tailoring, cover letters, every job match, up to 25 resumes and 1,000 tracked applications.",
     );
     expect(text(html)).toContain("Try 7 days for $1.");
     expect(html).toContain('href="/pricing"');

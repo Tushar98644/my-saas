@@ -105,7 +105,18 @@ export type TailorResponse = {
   demo: boolean;
 };
 
-export const LetterRequestSchema = TailorRequestSchema;
+// What the person liked about the job on its card (job-deck.tsx): the letter's "why this job" starts there.
+export const JOB_LIKE_KINDS = ["role", "company", "place", "skills"] as const;
+export type JobLikeKind = (typeof JOB_LIKE_KINDS)[number];
+export const JobLikeSchema = z.object({
+  kind: z.enum(JOB_LIKE_KINDS),
+  text: z.string().trim().min(1).max(200),
+});
+export type JobLike = z.infer<typeof JobLikeSchema>;
+
+export const LetterRequestSchema = TailorRequestSchema.extend({
+  likes: z.array(JobLikeSchema).max(JOB_LIKE_KINDS.length).default([]),
+});
 export type LetterRequestBody = z.input<typeof LetterRequestSchema>;
 export type LetterResponse = {
   ok: true;

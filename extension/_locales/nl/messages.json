@@ -1,0 +1,756 @@
+{
+  "lang": {
+    "message": "nl"
+  },
+  "extName": {
+    "message": "Otto: cv vergelijken met vacatures"
+  },
+  "panelLabel": {
+    "message": "Otto"
+  },
+  "extDescription": {
+    "message": "Zie hoe je cv bij een vacature past en of je de baan kunt aannemen. Bewaar vacatures en vul sollicitaties in met Otto Pro."
+  },
+  "actionTitle": {
+    "message": "Otto: deze vacature checken"
+  },
+  "showLess": {
+    "message": "Minder tonen"
+  },
+  "tuckAway": {
+    "message": "Otto wegzetten"
+  },
+  "savedOpenBoard": {
+    "message": "Bewaard. Open je bord"
+  },
+  "saved": {
+    "message": "Bewaard"
+  },
+  "save": {
+    "message": "Bewaren"
+  },
+  "missing": {
+    "message": "Ontbreekt: $TERMS$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      }
+    }
+  },
+  "missingMore": {
+    "message": "Ontbreekt: $TERMS$ en nog $COUNT$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "allSkillsFound": {
+    "message": "Elke vaardigheid uit de vacature staat in je cv."
+  },
+  "skillsOfOne": {
+    "message": "van $TOTAL$ vaardigheid gevonden",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsOfOther": {
+    "message": "van $TOTAL$ vaardigheden gevonden",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsFoundOne": {
+    "message": "$FOUND$ van $TOTAL$ vaardigheid gevonden",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "skillsFoundOther": {
+    "message": "$FOUND$ van $TOTAL$ vaardigheden gevonden",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "noSkills": {
+    "message": "Geen vaardigheden in deze vacature die Otto kent"
+  },
+  "mustHave": {
+    "message": "vereist"
+  },
+  "niceToHave": {
+    "message": "pluspunt"
+  },
+  "statusShown": {
+    "message": "In een regel"
+  },
+  "statusListed": {
+    "message": "In de lijst, niet in een regel"
+  },
+  "statusMissing": {
+    "message": "Niet gevonden"
+  },
+  "quote": {
+    "message": "$PLACE$: ‘$TEXT$’",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "text": {
+        "content": "$2"
+      }
+    }
+  },
+  "verdictOk": {
+    "message": "OK"
+  },
+  "verdictCheck": {
+    "message": "Controleren"
+  },
+  "verdictBlocked": {
+    "message": "Waarschijnlijk geblokkeerd"
+  },
+  "ruleLocation": {
+    "message": "Waar je woont"
+  },
+  "ruleAuthorization": {
+    "message": "Werkvergunning"
+  },
+  "ruleSponsorship": {
+    "message": "Visumsponsoring"
+  },
+  "ruleTimeZone": {
+    "message": "Tijdzone"
+  },
+  "ruleWorkType": {
+    "message": "Soort baan"
+  },
+  "checkedAgainst": {
+    "message": "Vergeleken met"
+  },
+  "checkedAgainstResume": {
+    "message": "vergeleken met $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsHeading": {
+    "message": "Vaardigheden uit de vacature"
+  },
+  "canYouTakeIt": {
+    "message": "Kun je de baan aannemen"
+  },
+  "openOtto": {
+    "message": "Otto openen"
+  },
+  "disconnect": {
+    "message": "Ontkoppelen"
+  },
+  "seeEverything": {
+    "message": "Bekijk elke vaardigheid en regel"
+  },
+  "savedLine": {
+    "message": "In de kolom Te solliciteren op je bord."
+  },
+  "rateAsk": {
+    "message": "Blij met Otto?"
+  },
+  "rateLink": {
+    "message": "Beoordeel hem in de Chrome Web Store"
+  },
+  "openIt": {
+    "message": "Openen"
+  },
+  "savedAnswersRegion": {
+    "message": "Otto: je bewaarde antwoorden"
+  },
+  "savedAnswersMeta": {
+    "message": "je bewaarde antwoorden"
+  },
+  "miniLabel": {
+    "message": "Otto: $LINE$",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectMessage": {
+    "message": "Koppel me aan je account en ik vergelijk elke vacature met je cv, gewoon hier."
+  },
+  "connectButton": {
+    "message": "Otto koppelen"
+  },
+  "readingResume": {
+    "message": "Je cv lezen…"
+  },
+  "needResume": {
+    "message": "Ik heb een cv nodig om mee te vergelijken. Voeg er een toe in Otto en kom dan terug naar deze vacature."
+  },
+  "addResume": {
+    "message": "Cv toevoegen"
+  },
+  "cantFindPost": {
+    "message": "Ik kan de vacature op deze pagina niet vinden. Selecteer de tekst en druk dan op Selectie gebruiken."
+  },
+  "useSelection": {
+    "message": "Selectie gebruiken"
+  },
+  "notNow": {
+    "message": "Niet nu"
+  },
+  "selectMore": {
+    "message": "Selecteer een paar regels van de vacature, in elk geval de eisen, en druk dan op Selectie gebruiken."
+  },
+  "groupNorthAmerica": {
+    "message": "Noord-Amerika"
+  },
+  "groupLatam": {
+    "message": "Latijns-Amerika"
+  },
+  "groupEurope": {
+    "message": "Europa"
+  },
+  "groupEu": {
+    "message": "EU"
+  },
+  "groupEmea": {
+    "message": "EMEA"
+  },
+  "groupApac": {
+    "message": "APAC"
+  },
+  "groupAnz": {
+    "message": "Australië en Nieuw-Zeeland"
+  },
+  "groupAmericas": {
+    "message": "Noord- en Zuid-Amerika"
+  },
+  "groupWorldwide": {
+    "message": "wereldwijd"
+  },
+  "placeAnywhere": {
+    "message": "overal"
+  },
+  "placeNorthAmerica": {
+    "message": "Noord-Amerika"
+  },
+  "placeLatam": {
+    "message": "Latijns-Amerika"
+  },
+  "placeEurope": {
+    "message": "Europa"
+  },
+  "placeEu": {
+    "message": "de EU"
+  },
+  "placeEmea": {
+    "message": "Europa, het Midden-Oosten en Afrika"
+  },
+  "placeApac": {
+    "message": "Azië-Pacific"
+  },
+  "placeAnz": {
+    "message": "Australië en Nieuw-Zeeland"
+  },
+  "authUs": {
+    "message": "Vereist werkvergunning voor de VS"
+  },
+  "authUk": {
+    "message": "Vereist werkvergunning voor het VK"
+  },
+  "authEu": {
+    "message": "Vereist werkvergunning voor de EU"
+  },
+  "authCa": {
+    "message": "Vereist werkvergunning voor Canada"
+  },
+  "visaUs": {
+    "message": "Geen visumsponsoring voor de VS"
+  },
+  "visaUk": {
+    "message": "Geen visumsponsoring voor het VK"
+  },
+  "visaEu": {
+    "message": "Geen visumsponsoring voor de EU"
+  },
+  "visaCa": {
+    "message": "Geen visumsponsoring voor Canada"
+  },
+  "onlyFor": {
+    "message": "Alleen voor mensen in $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "onSite": {
+    "message": "Op locatie in $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openTo": {
+    "message": "Open voor $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openToDetails": {
+    "message": "Open voor $PLACE$ ($DETAILS$)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "details": {
+        "content": "$2"
+      }
+    }
+  },
+  "remoteWord": {
+    "message": "op afstand"
+  },
+  "postedFor": {
+    "message": "Geplaatst voor $WHERE$",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "postedForNot": {
+    "message": "Geplaatst voor $WHERE$, niet voor $PLACE$",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "place": {
+        "content": "$2"
+      }
+    }
+  },
+  "remotePlace": {
+    "message": "$PLACE$ (op afstand)",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "noRules": {
+    "message": "Geen regels over locatie of werk in de vacature"
+  },
+  "perYear": {
+    "message": "per jaar"
+  },
+  "perMonth": {
+    "message": "per maand"
+  },
+  "perHour": {
+    "message": "per uur"
+  },
+  "rightsEu": {
+    "message": "de EU"
+  },
+  "rightsUs": {
+    "message": "de VS"
+  },
+  "rightsGb": {
+    "message": "het VK"
+  },
+  "choose": {
+    "message": "Kiezen"
+  },
+  "yes": {
+    "message": "Ja"
+  },
+  "no": {
+    "message": "Nee"
+  },
+  "payHint": {
+    "message": "Bijv. 18 LPA"
+  },
+  "payAmount": {
+    "message": "$LABEL$: bedrag",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payCurrency": {
+    "message": "$LABEL$: valuta",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payPer": {
+    "message": "$LABEL$: periode",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "yourAnswer": {
+    "message": "Je antwoord"
+  },
+  "asksRegion": {
+    "message": "Antwoorden die Otto nodig heeft"
+  },
+  "asksOne": {
+    "message": "Otto heeft één antwoord nodig"
+  },
+  "asksOther": {
+    "message": "Otto heeft $COUNT$ antwoorden nodig",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveAndFill": {
+    "message": "Bewaren en invullen"
+  },
+  "savedToAccount": {
+    "message": "Bewaard in je account, dus het volgende formulier vraagt het niet meer."
+  },
+  "drafting": {
+    "message": "Otto schrijft een concept op basis van je cv en deze vacature…"
+  },
+  "draftAria": {
+    "message": "Otto's concept"
+  },
+  "cancel": {
+    "message": "Annuleren"
+  },
+  "close": {
+    "message": "Sluiten"
+  },
+  "useDraft": {
+    "message": "Zet het in het formulier"
+  },
+  "discard": {
+    "message": "Weggooien"
+  },
+  "draftWithOtto": {
+    "message": "Schrijf met Otto"
+  },
+  "draftingShort": {
+    "message": "Schrijven…"
+  },
+  "draftNote": {
+    "message": "Pas het hier eerst aan. Er komt niets in het formulier tot je op de knop drukt."
+  },
+  "fieldsOne": {
+    "message": "$COUNT$ veld",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fieldsOther": {
+    "message": "$COUNT$ velden",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "filled": {
+    "message": "$FIELDS$ ingevuld.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      }
+    }
+  },
+  "filledAttached": {
+    "message": "$FIELDS$ ingevuld en $FILE$ bijgevoegd.",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      },
+      "file": {
+        "content": "$2"
+      }
+    }
+  },
+  "fromTailored": {
+    "message": "Je kopie, afgestemd op deze baan."
+  },
+  "fromResume": {
+    "message": "Uit $TITLE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOne": {
+    "message": "Voor jou overgelaten: $COUNT$ vraag over zelfidentificatie of toestemming. Otto beantwoordt die nooit.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOther": {
+    "message": "Voor jou overgelaten: $COUNT$ vragen over zelfidentificatie of toestemming. Otto beantwoordt die nooit.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourself": {
+    "message": "Vul deze zelf in: $NAMES$.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourselfMore": {
+    "message": "Vul deze zelf in: $NAMES$ en nog $COUNT$.",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "draftsOne": {
+    "message": "$COUNT$ vraag om te schrijven: druk op Schrijf met Otto ernaast.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "draftsOther": {
+    "message": "$COUNT$ vragen om te schrijven: druk op Schrijf met Otto naast elke vraag.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSubmit": {
+    "message": "Controleer elk antwoord en druk dan zelf op Verzenden. Otto verstuurt nooit een formulier."
+  },
+  "fillWithOtto": {
+    "message": "Invullen met Otto"
+  },
+  "fillIntro": {
+    "message": "Otto vult dit formulier in met je cv en bewaarde antwoorden. Jij controleert het en drukt op Verzenden."
+  },
+  "fillFailed": {
+    "message": "Otto kon dit formulier niet invullen."
+  },
+  "fillFailedReload": {
+    "message": "Otto kon dit formulier niet invullen. Laad de pagina opnieuw en probeer het nog eens."
+  },
+  "tryAgain": {
+    "message": "Opnieuw proberen"
+  },
+  "yourSavedAnswers": {
+    "message": "Je bewaarde antwoorden"
+  },
+  "fillAgain": {
+    "message": "Opnieuw invullen"
+  },
+  "canWorkIn": {
+    "message": "Mag werken in $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "canWorkAsk": {
+    "message": "Mag je werken?"
+  },
+  "canWork": {
+    "message": "Mag werken"
+  },
+  "cantYet": {
+    "message": "Nog niet"
+  },
+  "visaIn": {
+    "message": "Heeft visumsponsoring nodig in $PLACE$",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "visaAsk": {
+    "message": "Visum?"
+  },
+  "noVisa": {
+    "message": "Geen visum nodig"
+  },
+  "needsVisa": {
+    "message": "Heeft een visum nodig"
+  },
+  "readingAnswers": {
+    "message": "Je antwoorden lezen…"
+  },
+  "answersFailed": {
+    "message": "Otto kon je antwoorden niet lezen."
+  },
+  "answersIntro": {
+    "message": "Otto zet deze in formulieren die erom vragen. Ze staan in je account, dus elke browser heeft ze."
+  },
+  "noticePeriod": {
+    "message": "Opzegtermijn"
+  },
+  "noticeHint": {
+    "message": "Bijv. 30 dagen, of Direct"
+  },
+  "currentPay": {
+    "message": "Huidig salaris"
+  },
+  "expectedPay": {
+    "message": "Gewenst salaris"
+  },
+  "whereYouCanWork": {
+    "message": "Waar je mag werken"
+  },
+  "relocate": {
+    "message": "Bereid om te verhuizen"
+  },
+  "startDate": {
+    "message": "Vroegste startdatum"
+  },
+  "startHint": {
+    "message": "Bijv. 1 maart 2027, of 30 dagen na een aanbod"
+  },
+  "heardFrom": {
+    "message": "Hoe je over de baan hoorde"
+  },
+  "heardHint": {
+    "message": "Website van het bedrijf"
+  },
+  "forgetHint": {
+    "message": "Laat leeg om het te vergeten"
+  },
+  "otherQuestions": {
+    "message": "Andere vragen die je hebt beantwoord"
+  },
+  "saveAnswers": {
+    "message": "Antwoorden bewaren"
+  },
+  "back": {
+    "message": "Terug"
+  },
+  "removedFromApplications": {
+    "message": "Verwijderd uit Sollicitaties."
+  },
+  "addedToApplications": {
+    "message": "Toegevoegd aan Sollicitaties"
+  },
+  "roleAtCompany": {
+    "message": "$ROLE$ bij $COMPANY$",
+    "placeholders": {
+      "role": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "appliedToday": {
+    "message": "$WHAT$, vandaag gesolliciteerd.",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "Ongedaan maken"
+  },
+  "open": {
+    "message": "Openen"
+  },
+  "offline": {
+    "message": "Otto kan zijn server niet bereiken. Controleer je verbinding en probeer het opnieuw."
+  },
+  "signedOut": {
+    "message": "Otto is niet meer gekoppeld aan je account. Koppel hem opnieuw."
+  },
+  "somethingWrong": {
+    "message": "Er ging iets mis. Probeer het zo opnieuw."
+  },
+  "pdfFailed": {
+    "message": "Otto kon de pdf van je cv niet maken. Probeer het zo opnieuw."
+  },
+  "connectFromPage": {
+    "message": "Koppel via Otto's eigen koppelpagina."
+  },
+  "accountUnreadable": {
+    "message": "Otto kon je account niet lezen. Probeer het opnieuw."
+  },
+  "noFilledForm": {
+    "message": "Otto heeft geen ingevuld formulier dat in dit tabblad wacht."
+  },
+  "noPost": {
+    "message": "Otto heeft de vacature nodig om een antwoord te schrijven. Open één keer de eigen pagina van de vacature en kom dan terug naar het formulier."
+  },
+  "undoFailed": {
+    "message": "Otto kon dat niet ongedaan maken."
+  },
+  "allSitesButton": {
+    "message": "Laat Otto openen op elke vacaturesite"
+  },
+  "allSitesOffer": {
+    "message": "Otto kan vanzelf openen op vacatures en sollicitatieformulieren op elke site."
+  },
+  "allSitesTitle": {
+    "message": "Otto openen op elke vacaturesite"
+  },
+  "allSitesBody": {
+    "message": "Otto opent dan vanzelf op vacatures en sollicitatieformulieren op elke site, niet alleen op de grote vacaturebanken. Hij leest een pagina alleen om te zien of het een vacature is. Er verlaat niets je computer, tenzij je op Bewaren of Invullen met Otto drukt."
+  },
+  "allSitesAsk": {
+    "message": "Je browser vraagt je om Otto sites te laten lezen. Je kunt het altijd uitzetten in de instellingen van de extensie."
+  },
+  "allSitesDone": {
+    "message": "Klaar. Otto opent vanaf nu vanzelf op vacatures."
+  },
+  "allSitesDenied": {
+    "message": "Er is niets veranderd: Otto opent nog steeds op de grote vacaturebanken. Je kunt hier altijd elke site toestaan."
+  }
+}

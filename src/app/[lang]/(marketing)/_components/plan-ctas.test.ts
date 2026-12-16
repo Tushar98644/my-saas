@@ -95,13 +95,13 @@ describe("plan cards for a signed-in account", () => {
       label: `Current plan · trial until ${trialEndDay(TRIAL_ENDS)}`,
       tone: "neutral",
     });
-    expect(pro.notes).toEqual(["Then $15/month, unless you cancel.", TRIAL_EMAIL_NOTE]);
+    expect(pro.notes).toEqual(["Then $19/month, unless you cancel.", TRIAL_EMAIL_NOTE]);
     expect(max.cta).toEqual({
       href: upgradeHref("max", "month"),
       label: "Start Max now",
       primary: true,
     });
-    expect(max.notes[0]).toBe("Ends your Pro trial today and starts Max at $29/month.");
+    expect(max.notes[0]).toBe("Ends your Pro trial today and starts Max at $39/month.");
     expect(free).toMatchObject({ cta: null, badge: null, notes: ["Included in Pro."] });
     expect(first).toBe("pro");
     expect(intervals).toEqual(["month", "year"]);

@@ -27,12 +27,12 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     feature: "letter",
     schema: LetterRequestSchema,
     copy: COPY,
-    run: async ({ resume, job }, user, { ui }) =>
+    run: async ({ resume, job, likes }, user, { ui }) =>
       writeCoverLetter(
         resume,
         { jobText: job.text, jobTitle: job.title, company: job.company },
         await readWritingStyle(user.id),
-        { ui },
+        { ui, likes },
       ),
   });
 });

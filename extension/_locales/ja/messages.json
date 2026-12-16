@@ -1,0 +1,756 @@
+{
+  "lang": {
+    "message": "ja"
+  },
+  "extName": {
+    "message": "Otto: 履歴書と求人のマッチ度をチェック"
+  },
+  "panelLabel": {
+    "message": "Otto"
+  },
+  "extDescription": {
+    "message": "履歴書が求人にどれだけ合うか、その仕事に応募できるかがわかります。求人を保存でき、Otto Proなら応募フォームも入力できます。"
+  },
+  "actionTitle": {
+    "message": "Otto: この求人をチェック"
+  },
+  "showLess": {
+    "message": "表示を減らす"
+  },
+  "tuckAway": {
+    "message": "Ottoをしまう"
+  },
+  "savedOpenBoard": {
+    "message": "保存しました。ボードを開く"
+  },
+  "saved": {
+    "message": "保存済み"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "missing": {
+    "message": "不足: $TERMS$",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      }
+    }
+  },
+  "missingMore": {
+    "message": "不足: $TERMS$ ほか$COUNT$件",
+    "placeholders": {
+      "terms": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "allSkillsFound": {
+    "message": "求人に書かれたスキルはすべて履歴書にあります。"
+  },
+  "skillsOfOne": {
+    "message": "/ $TOTAL$ スキル一致",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsOfOther": {
+    "message": "/ $TOTAL$ スキル一致",
+    "placeholders": {
+      "total": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsFoundOne": {
+    "message": "$TOTAL$件中$FOUND$件のスキルが一致",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "skillsFoundOther": {
+    "message": "$TOTAL$件中$FOUND$件のスキルが一致",
+    "placeholders": {
+      "found": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "noSkills": {
+    "message": "この求人にはOttoが知っているスキルがありません"
+  },
+  "mustHave": {
+    "message": "必須"
+  },
+  "niceToHave": {
+    "message": "歓迎"
+  },
+  "statusShown": {
+    "message": "本文に記載"
+  },
+  "statusListed": {
+    "message": "スキル欄のみ"
+  },
+  "statusMissing": {
+    "message": "見つかりません"
+  },
+  "quote": {
+    "message": "$PLACE$:「$TEXT$」",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "text": {
+        "content": "$2"
+      }
+    }
+  },
+  "verdictOk": {
+    "message": "問題なし"
+  },
+  "verdictCheck": {
+    "message": "要確認"
+  },
+  "verdictBlocked": {
+    "message": "応募できない可能性"
+  },
+  "ruleLocation": {
+    "message": "居住地"
+  },
+  "ruleAuthorization": {
+    "message": "就労資格"
+  },
+  "ruleSponsorship": {
+    "message": "ビザのスポンサー"
+  },
+  "ruleTimeZone": {
+    "message": "タイムゾーン"
+  },
+  "ruleWorkType": {
+    "message": "勤務形態"
+  },
+  "checkedAgainst": {
+    "message": "照合する履歴書"
+  },
+  "checkedAgainstResume": {
+    "message": "$TITLE$ と照合",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "skillsHeading": {
+    "message": "求人に書かれたスキル"
+  },
+  "canYouTakeIt": {
+    "message": "応募できるか"
+  },
+  "openOtto": {
+    "message": "Ottoを開く"
+  },
+  "disconnect": {
+    "message": "接続を解除"
+  },
+  "seeEverything": {
+    "message": "すべてのスキルと条件を見る"
+  },
+  "savedLine": {
+    "message": "ボードの「応募予定」に追加しました。"
+  },
+  "rateAsk": {
+    "message": "Ottoは気に入りましたか？"
+  },
+  "rateLink": {
+    "message": "Chrome ウェブストアで評価する"
+  },
+  "openIt": {
+    "message": "開く"
+  },
+  "savedAnswersRegion": {
+    "message": "Otto: 保存した回答"
+  },
+  "savedAnswersMeta": {
+    "message": "保存した回答"
+  },
+  "miniLabel": {
+    "message": "Otto: $LINE$",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectMessage": {
+    "message": "アカウントに接続すると、この場で求人をひとつずつ履歴書と照合します。"
+  },
+  "connectButton": {
+    "message": "Ottoを接続"
+  },
+  "readingResume": {
+    "message": "履歴書を読み込んでいます…"
+  },
+  "needResume": {
+    "message": "比べる履歴書が必要です。Ottoで履歴書を追加してから、この求人に戻ってきてください。"
+  },
+  "addResume": {
+    "message": "履歴書を追加"
+  },
+  "cantFindPost": {
+    "message": "このページで求人が見つかりません。求人の文章を選択して、「選択範囲を使う」を押してください。"
+  },
+  "useSelection": {
+    "message": "選択範囲を使う"
+  },
+  "notNow": {
+    "message": "今はしない"
+  },
+  "selectMore": {
+    "message": "求人の文章を数行（少なくとも応募条件の部分）選択して、「選択範囲を使う」を押してください。"
+  },
+  "groupNorthAmerica": {
+    "message": "北米"
+  },
+  "groupLatam": {
+    "message": "中南米"
+  },
+  "groupEurope": {
+    "message": "ヨーロッパ"
+  },
+  "groupEu": {
+    "message": "EU"
+  },
+  "groupEmea": {
+    "message": "EMEA"
+  },
+  "groupApac": {
+    "message": "APAC"
+  },
+  "groupAnz": {
+    "message": "オーストラリア・ニュージーランド"
+  },
+  "groupAmericas": {
+    "message": "南北アメリカ"
+  },
+  "groupWorldwide": {
+    "message": "全世界"
+  },
+  "placeAnywhere": {
+    "message": "どこでも"
+  },
+  "placeNorthAmerica": {
+    "message": "北米"
+  },
+  "placeLatam": {
+    "message": "中南米"
+  },
+  "placeEurope": {
+    "message": "ヨーロッパ"
+  },
+  "placeEu": {
+    "message": "EU"
+  },
+  "placeEmea": {
+    "message": "ヨーロッパ・中東・アフリカ"
+  },
+  "placeApac": {
+    "message": "アジア太平洋"
+  },
+  "placeAnz": {
+    "message": "オーストラリア・ニュージーランド"
+  },
+  "authUs": {
+    "message": "米国の就労資格が必要"
+  },
+  "authUk": {
+    "message": "英国の就労資格が必要"
+  },
+  "authEu": {
+    "message": "EUの就労資格が必要"
+  },
+  "authCa": {
+    "message": "カナダの就労資格が必要"
+  },
+  "visaUs": {
+    "message": "米国のビザスポンサーなし"
+  },
+  "visaUk": {
+    "message": "英国のビザスポンサーなし"
+  },
+  "visaEu": {
+    "message": "EUのビザスポンサーなし"
+  },
+  "visaCa": {
+    "message": "カナダのビザスポンサーなし"
+  },
+  "onlyFor": {
+    "message": "$PLACE$在住者のみ",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "onSite": {
+    "message": "$PLACE$で出社勤務",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openTo": {
+    "message": "$PLACE$から応募可",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "openToDetails": {
+    "message": "$PLACE$から応募可（$DETAILS$）",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      },
+      "details": {
+        "content": "$2"
+      }
+    }
+  },
+  "remoteWord": {
+    "message": "リモート"
+  },
+  "postedFor": {
+    "message": "対象: $WHERE$",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "postedForNot": {
+    "message": "対象は$WHERE$で、$PLACE$ではありません",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "place": {
+        "content": "$2"
+      }
+    }
+  },
+  "remotePlace": {
+    "message": "$PLACE$（リモート）",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "noRules": {
+    "message": "求人に勤務地や就労の条件はありません"
+  },
+  "perYear": {
+    "message": "年額"
+  },
+  "perMonth": {
+    "message": "月額"
+  },
+  "perHour": {
+    "message": "時給"
+  },
+  "rightsEu": {
+    "message": "EU"
+  },
+  "rightsUs": {
+    "message": "米国"
+  },
+  "rightsGb": {
+    "message": "英国"
+  },
+  "choose": {
+    "message": "選択"
+  },
+  "yes": {
+    "message": "はい"
+  },
+  "no": {
+    "message": "いいえ"
+  },
+  "payHint": {
+    "message": "例: 18 LPA"
+  },
+  "payAmount": {
+    "message": "$LABEL$: 金額",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payCurrency": {
+    "message": "$LABEL$: 通貨",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "payPer": {
+    "message": "$LABEL$: 単位",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "yourAnswer": {
+    "message": "回答"
+  },
+  "asksRegion": {
+    "message": "Ottoが必要な回答"
+  },
+  "asksOne": {
+    "message": "回答が1件必要です"
+  },
+  "asksOther": {
+    "message": "回答が$COUNT$件必要です",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "saveAndFill": {
+    "message": "保存して入力"
+  },
+  "savedToAccount": {
+    "message": "アカウントに保存しました。次のフォームでは聞かれません。"
+  },
+  "drafting": {
+    "message": "Ottoが履歴書とこの求人から下書きしています…"
+  },
+  "draftAria": {
+    "message": "Ottoの下書き"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "close": {
+    "message": "閉じる"
+  },
+  "useDraft": {
+    "message": "フォームに入れる"
+  },
+  "discard": {
+    "message": "破棄"
+  },
+  "draftWithOtto": {
+    "message": "Ottoで下書き"
+  },
+  "draftingShort": {
+    "message": "下書き中…"
+  },
+  "draftNote": {
+    "message": "まずここで編集してください。ボタンを押すまでフォームには何も入りません。"
+  },
+  "fieldsOne": {
+    "message": "$COUNT$件の項目",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fieldsOther": {
+    "message": "$COUNT$件の項目",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "filled": {
+    "message": "$FIELDS$を入力しました。",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      }
+    }
+  },
+  "filledAttached": {
+    "message": "$FIELDS$を入力し、$FILE$を添付しました。",
+    "placeholders": {
+      "fields": {
+        "content": "$1"
+      },
+      "file": {
+        "content": "$2"
+      }
+    }
+  },
+  "fromTailored": {
+    "message": "この求人向けに調整した履歴書です。"
+  },
+  "fromResume": {
+    "message": "$TITLE$ から。",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOne": {
+    "message": "自己申告または同意に関する質問が$COUNT$件残っています。Ottoはこうした質問には答えません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "protectedOther": {
+    "message": "自己申告または同意に関する質問が$COUNT$件残っています。Ottoはこうした質問には答えません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourself": {
+    "message": "次の項目はご自身で入力してください: $NAMES$。",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillYourselfMore": {
+    "message": "次の項目はご自身で入力してください: $NAMES$ ほか$COUNT$件。",
+    "placeholders": {
+      "names": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "draftsOne": {
+    "message": "記述式の質問が$COUNT$件あります。横の「Ottoで下書き」を押してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "draftsOther": {
+    "message": "記述式の質問が$COUNT$件あります。それぞれの横の「Ottoで下書き」を押してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSubmit": {
+    "message": "すべての回答を確認してから、ご自身で送信を押してください。Ottoがフォームを送信することはありません。"
+  },
+  "fillWithOtto": {
+    "message": "Ottoで入力"
+  },
+  "fillIntro": {
+    "message": "Ottoが履歴書と保存した回答からこのフォームを入力します。内容を確認して、送信を押してください。"
+  },
+  "fillFailed": {
+    "message": "Ottoはこのフォームを入力できませんでした。"
+  },
+  "fillFailedReload": {
+    "message": "Ottoはこのフォームを入力できませんでした。ページを再読み込みして、もう一度お試しください。"
+  },
+  "tryAgain": {
+    "message": "もう一度試す"
+  },
+  "yourSavedAnswers": {
+    "message": "保存した回答"
+  },
+  "fillAgain": {
+    "message": "もう一度入力"
+  },
+  "canWorkIn": {
+    "message": "$PLACE$で就労可能",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "canWorkAsk": {
+    "message": "就労できますか？"
+  },
+  "canWork": {
+    "message": "就労可能"
+  },
+  "cantYet": {
+    "message": "まだできない"
+  },
+  "visaIn": {
+    "message": "$PLACE$でのビザのスポンサーが必要",
+    "placeholders": {
+      "place": {
+        "content": "$1"
+      }
+    }
+  },
+  "visaAsk": {
+    "message": "ビザは？"
+  },
+  "noVisa": {
+    "message": "ビザ不要"
+  },
+  "needsVisa": {
+    "message": "ビザが必要"
+  },
+  "readingAnswers": {
+    "message": "回答を読み込んでいます…"
+  },
+  "answersFailed": {
+    "message": "Ottoは回答を読み込めませんでした。"
+  },
+  "answersIntro": {
+    "message": "フォームで聞かれたとき、Ottoがこれらを入力します。回答はアカウントに保存されるので、どのブラウザでも使えます。"
+  },
+  "noticePeriod": {
+    "message": "退職までの予告期間"
+  },
+  "noticeHint": {
+    "message": "例: 30日、または即日"
+  },
+  "currentPay": {
+    "message": "現在の給与"
+  },
+  "expectedPay": {
+    "message": "希望給与"
+  },
+  "whereYouCanWork": {
+    "message": "就労できる国・地域"
+  },
+  "relocate": {
+    "message": "転居も可能"
+  },
+  "startDate": {
+    "message": "最短の入社可能日"
+  },
+  "startHint": {
+    "message": "例: 2027年3月1日、または内定から30日後"
+  },
+  "heardFrom": {
+    "message": "この求人を知ったきっかけ"
+  },
+  "heardHint": {
+    "message": "企業のウェブサイト"
+  },
+  "forgetHint": {
+    "message": "空欄にすると削除されます"
+  },
+  "otherQuestions": {
+    "message": "これまでに答えたその他の質問"
+  },
+  "saveAnswers": {
+    "message": "回答を保存"
+  },
+  "back": {
+    "message": "戻る"
+  },
+  "removedFromApplications": {
+    "message": "応募一覧から削除しました。"
+  },
+  "addedToApplications": {
+    "message": "応募一覧に追加しました"
+  },
+  "roleAtCompany": {
+    "message": "$COMPANY$の$ROLE$",
+    "placeholders": {
+      "role": {
+        "content": "$1"
+      },
+      "company": {
+        "content": "$2"
+      }
+    }
+  },
+  "appliedToday": {
+    "message": "$WHAT$に本日応募しました。",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "元に戻す"
+  },
+  "open": {
+    "message": "開く"
+  },
+  "offline": {
+    "message": "Ottoがサーバーに接続できません。接続を確認して、もう一度お試しください。"
+  },
+  "signedOut": {
+    "message": "Ottoがアカウントに接続されていません。もう一度接続してください。"
+  },
+  "somethingWrong": {
+    "message": "問題が発生しました。しばらくしてからもう一度お試しください。"
+  },
+  "pdfFailed": {
+    "message": "Ottoは履歴書のPDFを作成できませんでした。しばらくしてからもう一度お試しください。"
+  },
+  "connectFromPage": {
+    "message": "Otto専用の接続ページから接続してください。"
+  },
+  "accountUnreadable": {
+    "message": "Ottoはアカウントを読み込めませんでした。もう一度お試しください。"
+  },
+  "noFilledForm": {
+    "message": "このタブには、Ottoが入力したフォームがありません。"
+  },
+  "noPost": {
+    "message": "回答を下書きするには、この求人の募集内容が必要です。一度求人のページを開いてから、フォームに戻ってきてください。"
+  },
+  "undoFailed": {
+    "message": "Ottoは元に戻せませんでした。"
+  },
+  "allSitesButton": {
+    "message": "すべての求人サイトでOttoを開く"
+  },
+  "allSitesOffer": {
+    "message": "Ottoは、どのサイトの求人や応募フォームでも自動で開けます。"
+  },
+  "allSitesTitle": {
+    "message": "すべての求人サイトでOttoを開く"
+  },
+  "allSitesBody": {
+    "message": "大手の求人サイトだけでなく、どのサイトの求人や応募フォームでもOttoが自動で開きます。ページを読むのは、それが求人かどうかを確かめるときだけです。「保存」か「Ottoで入力」を押さない限り、何もパソコンの外に送られません。"
+  },
+  "allSitesAsk": {
+    "message": "ブラウザから、Ottoにサイトの読み取りを許可するか確認されます。拡張機能の設定からいつでもオフにできます。"
+  },
+  "allSitesDone": {
+    "message": "完了しました。これからは求人でOttoが自動で開きます。"
+  },
+  "allSitesDenied": {
+    "message": "変更はありません。Ottoはこれまでどおり大手の求人サイトで開きます。すべてのサイトはここからいつでも許可できます。"
+  }
+}

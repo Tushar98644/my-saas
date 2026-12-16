@@ -26,6 +26,7 @@ import {
   outreachThankYouRules,
 } from "./prompts";
 import { redactResume, redactorFor, type Redactor } from "./redact";
+import type { JobLike, JobLikeKind } from "@/lib/api/types";
 import { clip, clipWords, MAX_RESUME_CHARS, oneLine, tag, type DataTag } from "./text";
 import {
   AIError,
@@ -333,13 +334,32 @@ function polish(check: ProseCheck, range: Range, floor: number, prepared: Prepar
   return clipped;
 }
 
-function letterMessage(prepared: Prepared, style: string): string {
+const LIKE_LABELS: Record<JobLikeKind, string> = {
+  role: "The role",
+  company: "The company",
+  place: "Where it is",
+  skills: "The skills it uses",
+};
+
+// The parts of the job the person picked it for, one line each; empty when they picked none.
+function likesTag(likes: readonly JobLike[]): string {
+  const lines = [...new Map(likes.map((like) => [like.kind, like])).values()].map(
+    (like) => `- ${LIKE_LABELS[like.kind]}: ${clip(oneLine(like.text), JOB_FIELD_CHARS)}`,
+  );
+  return lines.length > 0 ? dataTag("why_this_job", lines.join("\n")) : "";
+}
+
+function letterMessage(prepared: Prepared, style: string, likes: readonly JobLike[]): string {
+  const why = likesTag(likes);
   return userMessage([
     languagesTag(prepared.languages),
     dataTag("resume", prepared.shownText),
     dataTag("job_post", postText(prepared.job)),
+    why,
     style,
-    "Write the cover letter.",
+    why
+      ? "The person picked this job for the parts inside <why_this_job> tags. Make those their reasons in paragraph 3, in plain words, saying only what the job post and resume support. Write the cover letter."
+      : "Write the cover letter.",
   ]);
 }
 
@@ -356,13 +376,13 @@ export function assembleLetter(
   return [greeting, ...paragraphs, name ? `${closing}\n${name}` : closing].join("\n\n");
 }
 
-export type WritingOptions = { ui?: Locale };
+export type WritingOptions = { ui?: Locale; likes?: readonly JobLike[] };
 
 export async function writeCoverLetter(
   resume: Resume,
   input: WritingInput,
   style: WritingStyleBody = DEFAULT_WRITING_STYLE,
-  { ui }: WritingOptions = {},
+  { ui, likes = [] }: WritingOptions = {},
 ): Promise<CoverLetterResult> {
   const prepared = prepare(resume, input, style, ui);
   const { range, floor } = lengthsFor("letter", style.length);
@@ -374,7 +394,7 @@ export async function writeCoverLetter(
           {
             task: "letter",
             system: LETTER_SYSTEM_PROMPT,
-            user: letterMessage(prepared, styleBlock(style, "letter", prepared)),
+            user: letterMessage(prepared, styleBlock(style, "letter", prepared), likes),
             schema: LetterOutputSchema,
             paragraphs: (output) => output.paragraphs,
             range,
