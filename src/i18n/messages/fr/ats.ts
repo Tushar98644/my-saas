@@ -106,6 +106,7 @@ export default {
     moreTitle: "Autres guides ATS",
     templatesLink: "Modèles de CV sur une seule colonne de vrai texte",
     compareLink: "Comment Otto se compare aux autres outils",
+    companiesLink: "Entreprises qui recrutent avec {name}",
   },
   jobLink: {
     label: "Lien de l'offre",

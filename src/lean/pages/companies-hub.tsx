@@ -12,18 +12,20 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath, localizer, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { appUrl } from "@/lib/env";
+import { lettersOf } from "@/lib/job-feed/company-directory";
 import type { CompanyEntry } from "@/lib/job-feed/public-pages";
 import { cityName } from "@/lib/job-feed/public-pages-load";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/lib/job-feed/types";
-import { isAtsId } from "@/lib/seo-pages/ats";
 import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
+import { isAtsId } from "@/lib/seo-pages/ats";
 import { SEO_PATHS, atsPath, companyPath } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
 import type { LeanPageResult } from "./company";
+import { LetterLinks } from "./company-directory";
 import type { JobWords } from "./job-rows";
 import { Crumbs, Related } from "./guide-parts";
 import { Intro, Section, Tallies, jobRelated } from "./list-parts";
@@ -164,6 +166,13 @@ export async function renderCompaniesHub(
               format={format}
               href={href}
               caption={t.companies.most}
+            />
+          </Section>
+          <Section id="az-title" title={t.directory.all}>
+            <LetterLinks
+              t={t}
+              href={href}
+              letters={new Set(lettersOf(companies.map((company) => company.slug)))}
             />
           </Section>
           <Section id="systems-title" title={t.companies.systems}>

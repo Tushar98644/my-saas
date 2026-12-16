@@ -35,11 +35,36 @@ export default {
       other:
         "{count} companies with open jobs on their own careers pages, startups first. See which hiring system each one uses, where its jobs are and how to apply.",
     },
-    companyTitle: "{company} jobs: how to apply",
+    companyTitle: {
+      one: "{company} careers: {count} open job ({month})",
+      other: "{company} careers: {count} open jobs ({month})",
+    },
+    companyTitleShort: {
+      one: "{company} careers: {count} open job",
+      other: "{company} careers: {count} open jobs",
+    },
+    companyTitleNone: "{company} careers and open jobs",
     companyDescription: {
       one: "{count} open job at {company}, checked daily on its own careers page. Where it is, the hiring system it uses and how to apply.",
       other:
         "{count} open jobs at {company}, checked daily on its own careers page. Where they are, the hiring system it uses and how to apply.",
+    },
+    companyDescriptionSystem: {
+      one: "{count} open job at {company}, checked daily on its own careers page. Apply on {system}: where it is and how to get your resume read.",
+      other:
+        "{count} open jobs at {company}, checked daily on its own careers page. Apply on {system}: where they are and how to get your resume read.",
+    },
+    directoryTitle: "Companies hiring, A to Z: {letter}",
+    directoryDescription: {
+      one: "{count} company starting with {letter} has open jobs on its own careers page. See where the jobs are, its hiring system and how to apply.",
+      other:
+        "{count} companies starting with {letter} have open jobs on their own careers pages. See where the jobs are, each hiring system and how to apply.",
+    },
+    systemCompaniesTitle: "Companies that hire with {system}",
+    systemCompaniesDescription: {
+      one: "{count} company takes applications through {system}, read daily from its own job board. See its open jobs and how {system} reads your resume.",
+      other:
+        "{count} companies take applications through {system}, read daily from their own job boards. See their open jobs and how {system} reads your resume.",
     },
   },
   titles: {
@@ -169,6 +194,34 @@ export default {
       other: "The newest {shown} of {count} open jobs. See them all on the careers page.",
     },
     none: "No open jobs right now. New ones come in every day.",
+  },
+  directory: {
+    crumb: "A to Z",
+    title: "Companies starting with {letter}",
+    digits: "0–9",
+    intro: {
+      one: "{count} company starting with {letter} has open jobs, read every day from its own careers page.",
+      other:
+        "{count} companies starting with {letter} have open jobs, read every day from their own careers pages.",
+    },
+    none: "No company starting with {letter} has open jobs right now. New ones come in every day.",
+    letters: "Companies by letter",
+    all: "All companies, A to Z",
+    companyLetter: "Every company starting with {letter}",
+    related: "Other companies hiring",
+    systemTitle: "Companies that hire with {system}",
+    systemIntro: {
+      one: "{count} company takes applications through {system}, read every day from its own job board.",
+      other:
+        "{count} companies take applications through {system}, read every day from their own job boards.",
+    },
+    systemShown: "The {shown} with the most open jobs. Every company is in the A to Z list.",
+    systemNone:
+      "No company that hires with {system} has open jobs right now. New ones come in every day.",
+    jobs: {
+      one: "{count} job",
+      other: "{count} jobs",
+    },
   },
   related: {
     title: "Keep looking",

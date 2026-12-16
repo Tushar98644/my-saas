@@ -32,13 +32,49 @@ const ROW = live.row as CompanyPageData;
 const copy = (row: CompanyPageData): CompanyPageData => JSON.parse(JSON.stringify(row));
 const render = (locale: Locale, row: CompanyPageData = ROW) =>
   renderCompany(locale, row, TEST_ASSETS);
+// Eight related companies, as the daily build stores them (relatedCompanies).
+const RELATED = Array.from({ length: 8 }, (_, index) => ({
+  slug: `pacific-company-${index}`,
+  name: `Pacific Company ${index}`,
+  jobs: 10 + index,
+}));
+const withRelated = (row: CompanyPageData = ROW): CompanyPageData => ({
+  ...copy(row),
+  related: RELATED,
+  month: "2026-12",
+});
+// The search title and description since 2026-12-15 (CTR: shaped like "<company> careers" and "<company> workday"
+// searches); the saved live page has the earlier ones. The fixture's row has no month, so the title has none.
+const NEW_HEAD = {
+  en: {
+    title: "PwC careers: 392 open jobs · Otto Sensei",
+    description:
+      "392 open jobs at PwC, checked daily on its own careers page. Apply on Workday: where they are and how to get your resume read.",
+  },
+  de: {
+    title: "PwC Karriere: 392 offene Stellen · Otto Sensei",
+    description:
+      "392 offene Stellen bei PwC, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über Workday: wo sie sind und wie dein Lebenslauf gelesen wird.",
+  },
+} as const;
+const TITLE_TAGS = new Set(["title", "og:title", "twitter:title"]);
+const DESCRIPTION_TAGS = new Set(["description", "og:description", "twitter:description"]);
 const reader = (row: CompanyPageData | null = ROW) =>
   vi.fn<CompanyReader>(async (slug) => (row && slug === row.slug ? row : null));
 
 describe("a lean company page", () => {
   it("prints the live page's head tags, less the ones the App Router dropped", async () => {
     for (const locale of ["en", "de"] as const) {
-      const expected = live[locale].head.filter(([name]) => !DROPPED.has(name ?? ""));
+      const expected = live[locale].head
+        .filter(([name]) => !DROPPED.has(name ?? ""))
+        .map(([name, value]) => [
+          name,
+          TITLE_TAGS.has(name ?? "")
+            ? NEW_HEAD[locale].title
+            : DESCRIPTION_TAGS.has(name ?? "")
+              ? NEW_HEAD[locale].description
+              : value,
+        ]);
       const html = await render(locale);
       expect(headTags(html).sort(), locale).toEqual(expected.sort());
       expect(html, locale).not.toContain('"ItemList"');
@@ -85,11 +121,12 @@ describe("a lean company page", () => {
     }
   });
 
-  it("stays in its byte budget with 20 jobs: English 14 KB, the other languages 15 KB", async () => {
+  // 8 related companies and the A to Z link (2026-12-15) added about 0.7 KB raw.
+  it("stays in its byte budget with 20 jobs and 8 related companies: English 15 KB, the others 16 KB", async () => {
     for (const locale of ENABLED_LOCALES) {
-      const html = await render(locale);
+      const html = await render(locale, withRelated());
       const raw = Buffer.byteLength(html);
-      expect(raw, locale).toBeLessThanOrEqual(locale === "en" ? 14 * 1024 : 15 * 1024);
+      expect(raw, locale).toBeLessThanOrEqual(locale === "en" ? 15 * 1024 : 16 * 1024);
       expect(gzipSync(html).length, locale).toBeLessThanOrEqual(4.5 * 1024);
     }
   });
@@ -114,16 +151,80 @@ describe("a lean company page", () => {
       ...ENABLED_LOCALES.map((locale) => localizedPath(locale, "/ats/workday")),
       // The language picker: this page in each language.
       ...ENABLED_LOCALES.map((locale) => localizedPath(locale, "/companies/pwc")),
+      // The A to Z directory's page for its letter, and the related companies' pages.
+      ...ENABLED_LOCALES.map((locale) => localizedPath(locale, "/companies/a-z/p")),
+      ...ENABLED_LOCALES.flatMap((locale) =>
+        RELATED.map((other) => localizedPath(locale, `/companies/${other.slug}`)),
+      ),
       ROUTES.studio,
     ]);
     for (const locale of ENABLED_LOCALES) {
       const page = new URL(localizedPath(locale, "/companies/pwc"), ORIGIN);
-      const html = await render(locale);
+      const html = await render(locale, withRelated());
       const broken = siteLinks(html, page)
         .map((url) => url.pathname)
         .filter((path) => !app.has(path) && path !== page.pathname);
       expect(broken, locale).toEqual([]);
     }
+  });
+});
+
+describe("a company page's search title and links to other companies", () => {
+  const title = (html: string) => decode(/<title>(.*?)<\/title>/.exec(html)?.[1] ?? "");
+  const description = (html: string) =>
+    decode(/<meta name=description content="?([^">]*)/.exec(html)?.[1] ?? "");
+
+  it("names the open-job count and the row's month, shaped like the searches it answers", async () => {
+    expect(title(await render("en", withRelated()))).toBe(
+      "PwC careers: 392 open jobs (Dec 2026) · Otto Sensei",
+    );
+    const one = { ...withRelated(), jobs: 1 };
+    expect(title(await render("en", one))).toBe("PwC careers: 1 open job (Dec 2026) · Otto Sensei");
+    for (const locale of ENABLED_LOCALES) {
+      const shown = title(await render(locale, withRelated()));
+      expect(shown, locale).toContain("392");
+      expect(shown, locale).toContain("2026");
+      expect(shown.length, locale).toBeLessThanOrEqual(65);
+    }
+  });
+
+  it("drops the month from a long name's title, and the number when there is no open job", async () => {
+    const long = { ...withRelated(), name: "Cleveland Clinic Foundation Health System" };
+    expect(title(await render("en", long))).toBe(
+      "Cleveland Clinic Foundation Health System careers: 392 open jobs · Otto Sensei",
+    );
+    const empty = { ...withRelated(), jobs: 0 };
+    expect(title(await render("en", empty))).toBe("PwC careers and open jobs · Otto Sensei");
+    expect(title(await render("fr", empty))).toBe(
+      "PwC recrutement et offres d'emploi · Otto Sensei",
+    );
+  });
+
+  it("says which hiring system to apply on, and not for a remote job feed", async () => {
+    expect(description(await render("en"))).toContain("Apply on Workday:");
+    const feed = { ...copy(ROW), source: "himalayas" as const };
+    const html = await render("en", feed);
+    expect(description(html)).toBe(
+      "392 open jobs at PwC, checked daily on its own careers page. Where they are, the hiring system it uses and how to apply.",
+    );
+  });
+
+  it("links its related companies and its letter of the A to Z directory, and works without them", async () => {
+    const html = await render("en", withRelated());
+    expect(html).toContain(
+      "<h2 id=more-title>Other companies hiring</h2><ul role=list class=tl><li><a href=/companies/pacific-company-0>Pacific Company 0</a><span>10 jobs</span>",
+    );
+    expect(html).toContain("<p><a href=/companies/a-z/p>Every company starting with P</a></p>");
+    expect(await render("es", withRelated())).toContain(
+      "<a href=/es/companies/a-z/p>Todas las empresas que empiezan por P</a>",
+    );
+    const old = await render("en");
+    expect(old).not.toContain("class=tl><li><a href=/companies/");
+    expect(old).toContain("<a href=/companies/a-z/p>");
+    const digits = { ...copy(ROW), slug: "3m" };
+    expect(await render("en", digits)).toContain(
+      "<a href=/companies/a-z/0-9>Every company starting with 0–9</a>",
+    );
   });
 });
 

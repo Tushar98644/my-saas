@@ -103,6 +103,7 @@ export default {
     moreTitle: "More ATS guides",
     templatesLink: "Resume templates in one column of real text",
     compareLink: "How Otto compares with other tools",
+    companiesLink: "Companies that hire with {name}",
   },
   jobLink: {
     label: "Job link",

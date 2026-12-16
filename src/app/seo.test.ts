@@ -11,7 +11,7 @@ import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/lib/seo-pages/ats";
 import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/lib/seo-pages/blog";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
-import { IN_CHECKED } from "@/lib/pay/in-copy";
+import { IN_CHECKED, IN_LABOUR_CHECKED } from "@/lib/pay/in-copy";
 import { FREE_TOOL_PAGES, inHandPages, isServed } from "@/lib/seo-pages/pages";
 import {
   FREE_TOOLS_UPDATED,
@@ -188,12 +188,21 @@ describe("sitemap", () => {
 
   it("lists India's in-hand salary pages in English alone, dated the day their rules were checked", () => {
     expect(IN_HAND.size).toBeGreaterThan(30);
-    for (const path of IN_HAND) {
-      const entry = SITEMAP.find((item) => pathOf(item.url) === path);
-      expect(entry, path).toBeDefined();
-      expect(entry?.alternates, path).toBeUndefined();
-      expect(entry?.lastModified, path).toBe(IN_CHECKED);
+    for (const page of inHandPages()) {
+      const entry = SITEMAP.find((item) => pathOf(item.url) === page.path);
+      expect(entry, page.path).toBeDefined();
+      expect(entry?.alternates, page.path).toBeUndefined();
+      expect(entry?.lastModified, page.path).toBe(page.lastModified);
     }
+    // The in-hand pages on the day their tax rules were checked, the gratuity, hike and leave calculators on theirs.
+    expect(inHandPages().filter((page) => page.lastModified === IN_CHECKED).length).toBeGreaterThan(
+      30,
+    );
+    expect(
+      inHandPages()
+        .filter((page) => page.lastModified === IN_LABOUR_CHECKED)
+        .map((page) => page.path.split("/").pop()),
+    ).toEqual(["gratuity-calculator", "salary-hike-calculator", "leave-encashment-calculator"]);
   });
 
   it("lists the indexable public pages, written as their canonical tags write them", () => {
@@ -246,11 +255,13 @@ describe("sitemap", () => {
   it("lists every indexable page once in each language, the guides (P5) included, and never sign-in", () => {
     const paths = SITEMAP.map((entry) => pathOf(entry.url));
     expect(new Set(paths).size).toBe(paths.length);
-    // Pages in one language alone: the monthly salaries, and Brazil's 42-hour week guide and net pay calculator.
+    // Pages in one language alone: the monthly salaries, Brazil's 42-hour week guide, net pay calculator and five
+    // labour calculators, and
+    // Spain's and Mexico's net pay calculators and Mexico's finiquito and aguinaldo calculators in Spanish.
     const ownLanguage = new Map(
       (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
         `/${localeSegment(locale)}`,
-        monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 2 : 0),
+        monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 7 : locale === "es" ? 4 : 0),
       ]),
     );
     for (const prefix of ["/es", "/pt-br", "/fr", "/de"]) {
@@ -289,6 +300,13 @@ describe("sitemap", () => {
     expect(month?.alternates).toBeUndefined();
     expect(paths).toContain("/pt-br/salary-to-hourly-calculator/jornada-42-horas");
     expect(paths).toContain("/pt-br/salary-to-hourly-calculator/calculadora-salario-liquido");
+    expect(paths).toContain("/pt-br/salary-to-hourly-calculator/calculadora-rescisao");
+    expect(paths).toContain("/pt-br/salary-to-hourly-calculator/calculadora-decimo-terceiro");
+    expect(paths).toContain("/es/salary-to-hourly-calculator/calculadora-sueldo-neto");
+    expect(paths).toContain("/es/salary-to-hourly-calculator/calculadora-sueldo-neto-mexico");
+    expect(paths).toContain("/es/salary-to-hourly-calculator/calculadora-finiquito-mexico");
+    expect(paths).toContain("/es/salary-to-hourly-calculator/calculadora-aguinaldo-mexico");
+    expect(paths).not.toContain("/pt-br/salary-to-hourly-calculator/calculadora-sueldo-neto");
     expect(paths).not.toContain("/salary-to-hourly-calculator/3000-a-month");
     const amount = AMOUNTS[0] ?? "";
     expect(

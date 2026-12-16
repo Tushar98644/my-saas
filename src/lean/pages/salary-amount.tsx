@@ -30,6 +30,7 @@ import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 import { CltSelect } from "./salary-parts";
 import { FrNetTable } from "./salary-fr-net";
+import { EsNetSection } from "./salary-es-net-part";
 import { NetSection } from "./salary-net-part";
 import { UsLinks, UsTakeHome, usTaxAnswer } from "./salary-us";
 
@@ -182,6 +183,7 @@ export async function renderSalaryAmount(
         {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
         {locale === "fr" && item.period === "month" ? <FrNetTable item={item} /> : null}
         {locale === "pt-BR" && item.period === "month" ? <NetSection gross={item.amount} /> : null}
+        {locale === "es" && item.period === "year" ? <EsNetSection gross={item.amount} /> : null}
         <section class="f g1">
           <div>
             <h2>{amount.periodsTitle}</h2>

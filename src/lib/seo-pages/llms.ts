@@ -40,7 +40,26 @@ import { amountMeta } from "@/lib/pay/amount-copy";
 import { PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
 import { brNet2026 } from "@/lib/pay/br-net";
 import { BR_NET_SLUG, BR_NET_WORDS } from "@/lib/pay/br-net-words";
-import { lpaMeta, lpaPath } from "@/lib/pay/in-copy";
+import { decimo2026, ferias2026, fgts2026 } from "@/lib/pay/br-labor";
+import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
+import { esNet2026 } from "@/lib/pay/es-net";
+import { ES_NET_SLUG, ES_NET_WORDS } from "@/lib/pay/es-net-words";
+import {
+  AGUINALDO_EXAMPLE,
+  FINIQUITO_EXAMPLE,
+  mxAguinaldo2026,
+  mxFiniquito2026,
+} from "@/lib/pay/mx-labor";
+import {
+  MX_AGUINALDO_SLUG,
+  MX_AGUINALDO_WORDS,
+  MX_FINIQUITO_SLUG,
+  MX_FINIQUITO_WORDS,
+} from "@/lib/pay/mx-labor-words";
+import { mxNet2026 } from "@/lib/pay/mx-net";
+import { MX_NET_SLUG, MX_NET_WORDS } from "@/lib/pay/mx-net-words";
+import { IN_LABOUR_META, inLabourPath, lpaMeta, lpaPath } from "@/lib/pay/in-copy";
+import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 import { IN_LPAS } from "@/lib/pay/in-tax";
 import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
 
@@ -191,6 +210,62 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
           path: localizedPath("pt-BR", payAmountPath(BR_NET_SLUG)),
           note: `Gross to net monthly pay for a CLT employee in Brazil in 2026, in Portuguese: INSS, income tax (IRRF) with Lei 15.270/2025's relief up to R$5,000 a month, dependents and other deductions. ${brl(3_000)} gross is ${brl(brNet2026({ gross: 3_000 }).net)} net.`,
         },
+        // The five labour calculators (src/lean/pages/salary-br-labor.tsx).
+        ...(
+          [
+            [
+              "rescisao",
+              "Severance pay (rescisão) for a CLT employee in 2026, in Portuguese: saldo de salário, proportional notice (Lei 12.506/2011), 13th salary, vacation with 1/3, INSS and IRRF on the taxed parts only, and the 40% (or 20% in an acordo) FGTS fine, for dismissal without cause, resignation, just cause and art. 484-A.",
+            ],
+            [
+              "ferias",
+              `Vacation pay (férias) in 2026, in Portuguese: days, the constitutional 1/3, selling 10 days (abono, free of INSS and IRRF), INSS and IRRF. 30 days on ${brl(3_000)} are ${brl(ferias2026({ salary: 3_000, days: 30, sell: false }).net)} net.`,
+            ],
+            [
+              "hora-extra",
+              "Overtime (hora extra) in 2026, in Portuguese: 50% and 100%, night premium with the 52'30\" hour, the weekly rest (DSR) reflex, on the 220, 210 (42-hour week from 2026-12-16) and 200 divisors.",
+            ],
+            [
+              "fgts",
+              `FGTS in 2026, in Portuguese: the 8% monthly deposit (2% for apprentices), an estimated balance with 3% a year (no TR), the 40% and 20% fines and the saque-aniversário table. ${brl(3_000)} for 12 months is about ${brl(fgts2026({ salary: 3_000, months: 12 }).balance)}.`,
+            ],
+            [
+              "decimo-terceiro",
+              `13th salary (décimo terceiro) in 2026, in Portuguese: proportional months, the first half by 30 November with no deductions, the second by 20 December with INSS and IRRF (Lei 15.270/2025's reduction applies). ${brl(6_000)} gives ${brl(decimo2026({ salary: 6_000, months: 12 }).net)} net.`,
+            ],
+          ] as const
+        ).map(([kind, note]) => ({
+          title: BR_LABOR_WORDS[kind].title,
+          path: localizedPath("pt-BR", payAmountPath(BR_LABOR_SLUG[kind])),
+          note,
+        })),
+      ]
+    : [];
+  // Spain's and Mexico's sueldo neto calculators, in Spanish alone.
+  const money = (value: number, currency: string) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
+  const spanish: Link[] = isServed(SALARY_CALCULATOR_PAGE)
+    ? [
+        {
+          title: ES_NET_WORDS.title,
+          path: localizedPath("es", payAmountPath(ES_NET_SLUG)),
+          note: `Gross to net pay in Spain in 2026, in Spanish: the employee's Seguridad Social (6.5% up to the base máxima) and IRPF withholding by the Agencia Tributaria's 2026 algorithm, 12 or 14 payments and children. ${money(30_000, "EUR")} a year gross is ${money(esNet2026({ gross: 30_000 }).net, "EUR")} net.`,
+        },
+        {
+          title: MX_NET_WORDS.title,
+          path: localizedPath("es", payAmountPath(MX_NET_SLUG)),
+          note: `Gross to net monthly pay in Mexico in 2026, in Spanish: ISR with the 2026 monthly tariff (Anexo 8 RMF 2026), the subsidio para el empleo and the employee's IMSS quotas. ${money(10_000, "MXN")} a month gross is ${money(mxNet2026({ gross: 10_000 }).net, "MXN")} net.`,
+        },
+        {
+          title: MX_FINIQUITO_WORDS.title,
+          path: localizedPath("es", payAmountPath(MX_FINIQUITO_SLUG)),
+          note: `Mexico's finiquito (any job end) and liquidación (unjustified dismissal) in 2026, in Spanish: pending pay, proportional aguinaldo, vacation (2023 table) and prima vacacional, prima de antigüedad, 3 months' and 20 days a year's indemnity (LFT), and the ISR withheld after the LISR art. 93 exemptions. ${money(FINIQUITO_EXAMPLE.monthly, "MXN")} a month, dismissed after 3.5 years: ${money(mxFiniquito2026(FINIQUITO_EXAMPLE)?.gross ?? 0, "MXN")} gross.`,
+        },
+        {
+          title: MX_AGUINALDO_WORDS.title,
+          path: localizedPath("es", payAmountPath(MX_AGUINALDO_SLUG)),
+          note: `Mexico's aguinaldo in 2026, in Spanish: 15 days or more, proportional to days worked, the 30 UMA exemption and the ISR withheld (RLISR art. 174). ${money(AGUINALDO_EXAMPLE, "MXN")} a month for the full year is ${money(mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE }).gross, "MXN")} gross, ${money(mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE }).net, "MXN")} net.`,
+        },
       ]
     : [];
   // India's in-hand salary pages, in English: each page's own answer.
@@ -205,6 +280,12 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
           const meta = lpaMeta(lpa);
           return { title: meta.title, path: lpaPath(lpa), note: meta.answer };
         }),
+        // The gratuity, salary hike and leave encashment calculators (src/lean/pages/salary-in-labour.tsx).
+        ...IN_LABOUR_KINDS.map((kind) => ({
+          title: IN_LABOUR_META[kind].title,
+          path: inLabourPath(kind),
+          note: IN_LABOUR_META[kind].answer,
+        })),
       ]
     : [];
   const examples: Link[] = [
@@ -260,6 +341,7 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
     "",
     ...(payAmounts.length ? [section("Pay amounts", payAmounts, base), ""] : []),
     ...(brazil.length ? [section("Brazil (Português)", brazil, base), ""] : []),
+    ...(spanish.length ? [section("Spain and Mexico (Español)", spanish, base), ""] : []),
     ...(india.length ? [section("In hand salary (India)", india, base), ""] : []),
     section(
       "Otto for Chrome",

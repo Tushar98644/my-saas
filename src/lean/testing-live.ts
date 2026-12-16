@@ -11,7 +11,13 @@ export function livePage(key: string): { locale: string; path: string } {
   return { locale, path };
 }
 
-export function expectLikeLive(html: string, live: LivePage, label: string): void {
+// isNew names the links the page has gained on purpose since it was saved (the companies hub's A to Z letters).
+export function expectLikeLive(
+  html: string,
+  live: LivePage,
+  label: string,
+  isNew: (path: string) => boolean = () => false,
+): void {
   const expected = live.head.filter(([name]) => !DROPPED.has(name ?? ""));
   expect(headTags(html).sort(), `${label} head`).toEqual(expected.sort());
   // The menu button's hidden label is its aria-label now.
@@ -28,7 +34,7 @@ export function expectLikeLive(html: string, live: LivePage, label: string): voi
     `${label} links lost`,
   ).toEqual([]);
   expect(
-    [...links].filter((link) => !live.links.includes(link)),
+    [...links].filter((link) => !live.links.includes(link) && !isNew(link)),
     `${label} links added`,
   ).toEqual([]);
 }

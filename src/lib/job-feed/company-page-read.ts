@@ -1,6 +1,13 @@
 import { cache } from "react";
 import { getDb } from "@/db/client";
 import { log } from "@/lib/log";
+import {
+  readLetter,
+  readSystemCompanies,
+  type DirectoryCompany,
+  type ListedSystem,
+  type SystemCompanies,
+} from "./company-directory";
 import { readCompanyPage, type CompanyPageData } from "./company-pages";
 import { isSlug } from "./public-pages";
 
@@ -28,5 +35,31 @@ export const companyPage = cache(async (slug: string): Promise<CompanyPageData |
   ]);
   const company = load.companyBySlug(load.loaded(await load.loadCompanies()).companies, slug);
   if (!company) return null;
-  return companyPageData(company, load.loaded(await load.loadCompanyDetail(company)), cityById);
+  return companyPageData(
+    company,
+    load.loaded(await load.loadCompanyDetail(company)),
+    cityById,
+    Date.now(),
+  );
 });
+
+// The directory's and the system lists' one read each. A failed read throws, so no page is kept from it.
+async function directoryRead<T>(event: string, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    log.warn(event, {}, error);
+    throw new Error("public job pages: the read failed", { cause: error });
+  }
+}
+
+export const companyLetter = (letter: string): Promise<DirectoryCompany[]> =>
+  directoryRead("jobs.company_letter_failed", async () => readLetter(await getDb(), letter));
+
+// The most a system's list shows; every company is in the A to Z directory too.
+const SYSTEM_LIST_LIMIT = 200;
+
+export const systemCompanies = (system: ListedSystem): Promise<SystemCompanies> =>
+  directoryRead("jobs.system_companies_failed", async () =>
+    readSystemCompanies(await getDb(), system, SYSTEM_LIST_LIMIT),
+  );

@@ -51,7 +51,10 @@ describe("the lean guide pages (resume examples, blog, comparisons, ATS guides)"
       const file = `_l/p/${locale}${unprefixed(locale, address)}.html`;
       expect(pages.map((one) => one.file)).toContain(file);
       const html = await readFile(path.join(dir, file), "utf8");
-      expectLikeLive(html, page, key);
+      // ATS guides link their companies list, added on 2026-12-15.
+      expectLikeLive(html, page, key, (path) =>
+        /^(?:\/[a-z-]+)?\/companies\/ats\/[a-z]+$/.test(path),
+      );
       expect(html, key).not.toContain("__next_f");
       expect(html, key).not.toMatch(/"@type":"(?:FAQPage|ItemList)"/);
     }

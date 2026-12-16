@@ -22,6 +22,34 @@ import {
   SALARY_NET_PATH,
   salaryNetFile,
 } from "./pages/salary-net";
+import {
+  renderSalaryLabor,
+  SALARY_LABOR_LOCALE,
+  salaryLaborFile,
+  salaryLaborPath,
+} from "./pages/salary-br-labor";
+import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import {
+  renderSalaryEsNet,
+  SALARY_ES_NET_LOCALE,
+  SALARY_ES_NET_PATH,
+  salaryEsNetFile,
+} from "./pages/salary-es-net";
+import {
+  renderSalaryMxNet,
+  SALARY_MX_NET_LOCALE,
+  SALARY_MX_NET_PATH,
+  salaryMxNetFile,
+} from "./pages/salary-mx-net";
+import {
+  renderSalaryMxAguinaldo,
+  renderSalaryMxFiniquito,
+  SALARY_MX_AGUINALDO_PATH,
+  SALARY_MX_FINIQUITO_PATH,
+  SALARY_MX_LABOR_LOCALE,
+  salaryMxAguinaldoFile,
+  salaryMxFiniquitoFile,
+} from "./pages/salary-mx-labor";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "./paths";
 import { writeGuidePages } from "./guides-build";
 import { writeInHandPages } from "./in-hand-build";
@@ -136,13 +164,21 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
   return { js: served.a, calc: served.calc };
 }
 
-// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts, and Brazil's salário líquido
-// calculator's br-net.ts), built apart from the shared script so no chunk of theirs ever lands in a.js's imports.
+// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts, and the net pay calculators'
+// br-net.ts, es-net.ts and mx-net.ts, and mx-labor.ts for Mexico's finiquito and aguinaldo), built apart from the
+// shared script so no chunk of theirs ever lands in a.js's imports.
 async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
   const result = await bunBuild()({
-    entrypoints: ["example", "blog", "job-link", "br-net"].map((name) =>
-      path.join(LEAN, `client/${name}.ts`),
-    ),
+    entrypoints: [
+      "example",
+      "blog",
+      "job-link",
+      "br-net",
+      "br-labor",
+      "es-net",
+      "mx-net",
+      "mx-labor",
+    ].map((name) => path.join(LEAN, `client/${name}.ts`)),
     target: "browser",
     format: "esm",
     minify: true,
@@ -157,10 +193,19 @@ async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
     served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
   }
-  const { example, blog, "job-link": jobLink, "br-net": brNet } = served;
-  if (!example || !blog || !jobLink || !brNet)
+  const {
+    example,
+    blog,
+    "job-link": jobLink,
+    "br-net": brNet,
+    "br-labor": brLabor,
+    "es-net": esNet,
+    "mx-net": mxNet,
+    "mx-labor": mxLabor,
+  } = served;
+  if (!example || !blog || !jobLink || !brNet || !brLabor || !esNet || !mxNet || !mxLabor)
     throw new Error("lean guide scripts: missing entry output");
-  return { example, blog, jobLink, brNet };
+  return { example, blog, jobLink, brNet, brLabor, esNet, mxNet, mxLabor };
 }
 
 export async function buildAssets(publicDir: string): Promise<LeanAssets> {
@@ -242,6 +287,36 @@ export async function writeSalaryPages(
   }
   if (await published(SALARY_NET_LOCALE, SALARY_NET_PATH)) {
     await write(SALARY_NET_LOCALE, SALARY_NET_PATH, salaryNetFile(), () => renderSalaryNet(assets));
+  }
+  // Brazil's five labour calculators (rescisão, férias, hora extra, FGTS, 13º), in Portuguese alone.
+  for (const kind of LABOR_KINDS) {
+    const path_ = salaryLaborPath(kind);
+    if (!(await published(SALARY_LABOR_LOCALE, path_))) continue;
+    await write(SALARY_LABOR_LOCALE, path_, salaryLaborFile(kind), () =>
+      renderSalaryLabor(kind, assets),
+    );
+  }
+  // Spain's and Mexico's sueldo neto calculators, in Spanish alone.
+  if (await published(SALARY_ES_NET_LOCALE, SALARY_ES_NET_PATH)) {
+    await write(SALARY_ES_NET_LOCALE, SALARY_ES_NET_PATH, salaryEsNetFile(), () =>
+      renderSalaryEsNet(assets),
+    );
+  }
+  if (await published(SALARY_MX_NET_LOCALE, SALARY_MX_NET_PATH)) {
+    await write(SALARY_MX_NET_LOCALE, SALARY_MX_NET_PATH, salaryMxNetFile(), () =>
+      renderSalaryMxNet(assets),
+    );
+  }
+  // Mexico's finiquito and aguinaldo calculators, in Spanish alone.
+  if (await published(SALARY_MX_LABOR_LOCALE, SALARY_MX_FINIQUITO_PATH)) {
+    await write(SALARY_MX_LABOR_LOCALE, SALARY_MX_FINIQUITO_PATH, salaryMxFiniquitoFile(), () =>
+      renderSalaryMxFiniquito(assets),
+    );
+  }
+  if (await published(SALARY_MX_LABOR_LOCALE, SALARY_MX_AGUINALDO_PATH)) {
+    await write(SALARY_MX_LABOR_LOCALE, SALARY_MX_AGUINALDO_PATH, salaryMxAguinaldoFile(), () =>
+      renderSalaryMxAguinaldo(assets),
+    );
   }
   return pages;
 }

@@ -73,7 +73,10 @@ describe("the lean companies hub", () => {
     for (const [key, page] of Object.entries(PAGES)) {
       const { locale } = livePage(key);
       const html = await renderCompaniesHub(locale as Locale, listIn(locale), TEST_ASSETS);
-      expectLikeLive(html, page, key);
+      // The A to Z directory's letters, added on 2026-12-15.
+      expectLikeLive(html, page, key, (path) =>
+        /^(?:\/[a-z-]+)?\/companies\/a-z\/[a-z0-9-]+$/.test(path),
+      );
       expect(jsonLdTypes(html), key).toEqual(["BreadcrumbList"]);
       expect(html, key).not.toMatch(/<meta name=robots/);
     }
@@ -92,11 +95,12 @@ describe("the lean companies hub", () => {
     expect(await renderCompaniesHub("de", { companies: dayList() }, TEST_ASSETS)).toBe(first);
   });
 
-  it("stays in its byte budget: 20 KB raw, 4.5 KB gzip", async () => {
+  // The A to Z letters (2026-12-15) took gzip from 4.5 KB to 4.75 KB.
+  it("stays in its byte budget: 20 KB raw, 4.75 KB gzip", async () => {
     for (const locale of ENABLED_LOCALES) {
       const html = await renderCompaniesHub(locale, LIST, TEST_ASSETS);
       expect(Buffer.byteLength(html), locale).toBeLessThanOrEqual(20 * 1024);
-      expect(gzipSync(html).length, locale).toBeLessThanOrEqual(4.5 * 1024);
+      expect(gzipSync(html).length, locale).toBeLessThanOrEqual(4.75 * 1024);
     }
   });
 

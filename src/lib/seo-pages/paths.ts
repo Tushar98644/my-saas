@@ -68,3 +68,10 @@ export const HIRING_REPORT_CSV_PATH = "/startup-hiring-report/data.csv";
 export const startupFacetPath = (slug: string): string => `${SEO_PATHS.startupJobs}/${slug}`;
 
 export const companyPath = (slug: string): string => `${SEO_PATHS.companies}/${slug}`;
+
+// The A to Z company directory, a page per first letter ("0-9" for digits), and each hiring system's companies:
+// a level below the company pages (/companies/<slug>), so no company's slug can ever take their address.
+export const companyLetterPath = (letter: string): string => `${SEO_PATHS.companies}/a-z/${letter}`;
+
+export const systemCompaniesPath = (system: string): string =>
+  `${SEO_PATHS.companies}/ats/${system}`;

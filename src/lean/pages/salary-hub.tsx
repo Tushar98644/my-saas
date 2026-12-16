@@ -27,6 +27,24 @@ import { CltSelect } from "./salary-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
 import { SALARY_NET_SLUG } from "./salary-net";
 import { BR_NET_WORDS } from "@/lib/pay/br-net-words";
+import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
+import { ES_NET_SLUG, ES_NET_WORDS } from "@/lib/pay/es-net-words";
+import {
+  MX_AGUINALDO_SLUG,
+  MX_AGUINALDO_WORDS,
+  MX_FINIQUITO_SLUG,
+  MX_FINIQUITO_WORDS,
+} from "@/lib/pay/mx-labor-words";
+import { MX_NET_SLUG, MX_NET_WORDS } from "@/lib/pay/mx-net-words";
+import {
+  IN_HAND_HUB_PATH,
+  IN_HAND_LINK,
+  IN_LABOUR_META,
+  IN_LINKS_TITLE,
+  inLabourPath,
+} from "@/lib/pay/in-copy";
+import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 
 export const SALARY_HUB_PATH = SEO_PATHS.salaryCalculator;
 
@@ -183,6 +201,47 @@ export async function renderSalaryHub(
               </p>
               <p>
                 <a href={href(payAmountPath(SALARY_NET_SLUG))}>{BR_NET_WORDS.link}</a>
+              </p>
+              {LABOR_KINDS.map((kind) => (
+                <p>
+                  <a href={href(payAmountPath(BR_LABOR_SLUG[kind]))}>{BR_LABOR_WORDS[kind].link}</a>
+                </p>
+              ))}
+            </section>
+            <hr />
+          </Fragment>
+        ) : null}
+        {locale === "en" ? (
+          <Fragment>
+            <section class="f n">
+              <h2>{IN_LINKS_TITLE}</h2>
+              <p>
+                <a href={IN_HAND_HUB_PATH}>{IN_HAND_LINK}</a>
+              </p>
+              {IN_LABOUR_KINDS.map((kind) => (
+                <p>
+                  <a href={inLabourPath(kind)}>{IN_LABOUR_META[kind].link}</a>
+                </p>
+              ))}
+            </section>
+            <hr />
+          </Fragment>
+        ) : null}
+        {locale === "es" ? (
+          <Fragment>
+            <section class="f n">
+              <h2>{ES_NET_WORDS.amount.title}</h2>
+              <p>
+                <a href={href(payAmountPath(ES_NET_SLUG))}>{ES_NET_WORDS.link}</a>
+              </p>
+              <p>
+                <a href={href(payAmountPath(MX_NET_SLUG))}>{MX_NET_WORDS.link}</a>
+              </p>
+              <p>
+                <a href={href(payAmountPath(MX_FINIQUITO_SLUG))}>{MX_FINIQUITO_WORDS.link}</a>
+              </p>
+              <p>
+                <a href={href(payAmountPath(MX_AGUINALDO_SLUG))}>{MX_AGUINALDO_WORDS.link}</a>
               </p>
             </section>
             <hr />

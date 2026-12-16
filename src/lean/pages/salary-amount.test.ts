@@ -207,6 +207,12 @@ describe("a lean salary amount page", () => {
     const html = await render("es", "30000-a-year");
     expect(html).toContain("<input name=a placeholder=30.000 value=30.000>");
     expect(html).toContain("data-p=");
+    // The sueldo neto of 30.000 € with no children (src/lib/pay/es-net.ts), linking the calculator.
+    expect(es).toContain(
+      "Seguridad Social 1.950,00\u00a0€ Retención de IRPF 4.926,00\u00a0€ Sueldo neto anual 23.124,00\u00a0€ Neto al mes (14 pagas) 1.651,71\u00a0€",
+    );
+    expect(html).toContain("<a href=calculadora-sueldo-neto>");
+    expect(visibleText(await render("es", "25-an-hour"))).not.toContain("Sueldo neto");
   });
 
   it("carries the calculator's words and the analytics route in the HTML", async () => {
@@ -251,10 +257,10 @@ describe("a lean salary amount page", () => {
     }
   });
 
-  it("stays in its byte budget: English 9.4 KB (its take-home section), Spanish 8.5 KB, Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
+  it("stays in its byte budget: English 9.4 KB (its take-home section), Spanish 9 KB (its sueldo neto line), Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
     const budget: Record<Locale, number> = {
       en: 9400,
-      es: 8500,
+      es: 9000,
       "pt-BR": 10200,
       fr: 8600,
       de: 8600,
@@ -276,6 +282,7 @@ describe("a lean salary amount page", () => {
       ),
       localizedPath("pt-BR", payAmountPath("jornada-42-horas")),
       localizedPath("pt-BR", payAmountPath("calculadora-salario-liquido")),
+      localizedPath("es", payAmountPath("calculadora-sueldo-neto")),
     ]);
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),

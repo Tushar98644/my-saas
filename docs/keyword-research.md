@@ -16,3 +16,35 @@ Source: Ahrefs free keyword generator (volume buckets: ">10,000" means 10K-100K 
 | DE     | "brutto netto rechner"                                      | >1M                                       | Hard                                                      | No                                    |
 | IN     | "X lpa in hand salary" (3-20 LPA)                           | >1,000 each                               | Easy                                                      | No                                    |
 | IN     | "in hand salary calculator"                                 | >10,000                                   | Medium                                                    | No                                    |
+
+## 2026-12-15 round (Ahrefs free generator + Search Console 28 days to 12-13)
+
+Search Console, average position by page group: pay pages pt-BR 8.7, es 7.0, fr 12.7, de 19.1, en 27.4; company pages 25.5 (16 of 29 clicks); resume examples en 60, es 52, pt-BR 33; cover letter generator en 81. Non-English pay pages reach page 1; English resume and cover letter pages do not.
+
+| Market | Keyword                                                     | Volume                                | Difficulty        | Our page? |
+| ------ | ----------------------------------------------------------- | ------------------------------------- | ----------------- | --------- |
+| BR     | calculadora rescisão (+ clt, trabalhista, rescisao)         | >10,000; three more >1,000            | Easy              | No        |
+| BR     | calculadora férias / ferias                                 | >10,000 and >1,000                    | Easy              | No        |
+| BR     | calculadora hora extra                                      | >10,000                               | Easy              | No        |
+| BR     | calculadora fgts (+ g1 variants)                            | 3 × >1,000                            | Easy              | No        |
+| BR     | calculadora décimo terceiro                                 | 2 × >1,000                            | Medium            | No        |
+| IT     | calcolo stipendio netto (+ da ral, da lordo, mensile, 2025) | >10,000; four more >1,000             | Easy              | No        |
+| IT     | "30000 ral netto" (amount pages)                            | >100                                  | Easy              | No        |
+| MX     | calculadora finiquito                                       | >10,000                               | Medium            | No        |
+| MX     | calculadora aguinaldo (+ 2026)                              | 2 × >1,000 (seasonal, paid by Dec 20) | Easy              | No        |
+| PL     | kalkulator wynagrodzeń (+ 2026, netto/brutto)               | >100K; three more >10,000             | Hard / Medium     | No        |
+| PL     | "5000 brutto ile netto" (amount pages)                      | >100                                  | Easy              | No        |
+| ES     | calcular finiquito (+ baja voluntaria)                      | >1,000 each                           | Hard (baja: Easy) | No        |
+
+## 2026-12-15 round 2 (Ahrefs free generator)
+
+| Market | Keyword                                                               | Volume                  | Difficulty | Our page? |
+| ------ | --------------------------------------------------------------------- | ----------------------- | ---------- | --------- |
+| IN     | gratuity calculator (+ for private employees, india, online, formula) | >100K; four more >1,000 | Easy       | No        |
+| IN     | salary hike calculator                                                | >10,000                 | Easy       | No        |
+| IN     | leave encashment calculator                                           | >1,000                  | Easy       | No        |
+| CO     | calculadora liquidacion (+ laboral)                                   | 2 × >1,000              | Easy       | No        |
+| CL     | calculadora sueldo liquido                                            | >1,000                  | Easy       | No        |
+| BR     | calculadora seguro desemprego                                         | >1,000                  | Easy       | No        |
+| AR     | calculadora aguinaldo                                                 | >100                    | Easy       | No        |
+| US     | cleveland clinic careers (one company page's search)                  | >1,000                  | Easy       | Yes, #3.2 |

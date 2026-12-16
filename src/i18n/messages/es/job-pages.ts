@@ -38,11 +38,36 @@ export default {
       other:
         "{count} empresas con ofertas abiertas en sus propias páginas de empleo, primero las startups. Mira qué sistema de contratación usa cada una, dónde están sus ofertas y cómo postularte.",
     },
-    companyTitle: "Empleos en {company} y cómo postularte",
+    companyTitle: {
+      one: "{company} empleo: {count} oferta abierta ({month})",
+      other: "{company} empleo: {count} ofertas abiertas ({month})",
+    },
+    companyTitleShort: {
+      one: "{company} empleo: {count} oferta abierta",
+      other: "{company} empleo: {count} ofertas abiertas",
+    },
+    companyTitleNone: "{company} empleo y ofertas abiertas",
     companyDescription: {
       one: "{count} oferta abierta en {company}, desde su propia página de empleo y revisada cada día. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
       other:
         "{count} ofertas abiertas en {company}, desde su propia página de empleo y revisadas cada día. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
+    },
+    companyDescriptionSystem: {
+      one: "{count} oferta abierta en {company}, revisada cada día en su propia página de empleo. Postúlate en {system}: dónde está y cómo hacer que lean tu currículum.",
+      other:
+        "{count} ofertas abiertas en {company}, revisadas cada día en su propia página de empleo. Postúlate en {system}: dónde están y cómo hacer que lean tu currículum.",
+    },
+    directoryTitle: "Empresas que contratan, de la A a la Z: {letter}",
+    directoryDescription: {
+      one: "{count} empresa que empieza por {letter} tiene ofertas abiertas en su propia página de empleo. Dónde están las ofertas, qué sistema de contratación usa y cómo postularte.",
+      other:
+        "{count} empresas que empiezan por {letter} tienen ofertas abiertas en sus propias páginas de empleo. Dónde están las ofertas, qué sistema de contratación usa cada una y cómo postularte.",
+    },
+    systemCompaniesTitle: "Empresas que contratan con {system}",
+    systemCompaniesDescription: {
+      one: "{count} empresa recibe candidaturas a través de {system}, revisada cada día en su propia bolsa de empleo. Sus ofertas abiertas y cómo lee {system} tu currículum.",
+      other:
+        "{count} empresas reciben candidaturas a través de {system}, revisadas cada día en sus propias bolsas de empleo. Sus ofertas abiertas y cómo lee {system} tu currículum.",
     },
   },
   titles: {
@@ -180,6 +205,35 @@ export default {
         "Las {shown} más nuevas de {count} ofertas abiertas. Míralas todas en su página de empleo.",
     },
     none: "No hay ofertas abiertas ahora. Llegan nuevas cada día.",
+  },
+  directory: {
+    crumb: "De la A a la Z",
+    title: "Empresas que empiezan por {letter}",
+    digits: "0–9",
+    intro: {
+      one: "{count} empresa que empieza por {letter} tiene ofertas abiertas, revisadas cada día en su propia página de empleo.",
+      other:
+        "{count} empresas que empiezan por {letter} tienen ofertas abiertas, revisadas cada día en sus propias páginas de empleo.",
+    },
+    none: "Ninguna empresa que empiece por {letter} tiene ofertas abiertas ahora. Cada día llegan nuevas.",
+    letters: "Empresas por letra",
+    all: "Todas las empresas, de la A a la Z",
+    companyLetter: "Todas las empresas que empiezan por {letter}",
+    related: "Otras empresas que contratan",
+    systemTitle: "Empresas que contratan con {system}",
+    systemIntro: {
+      one: "{count} empresa recibe candidaturas a través de {system}, revisadas cada día en su propia bolsa de empleo.",
+      other:
+        "{count} empresas reciben candidaturas a través de {system}, revisadas cada día en sus propias bolsas de empleo.",
+    },
+    systemShown:
+      "Las {shown} con más ofertas abiertas. Todas las empresas están en la lista de la A a la Z.",
+    systemNone:
+      "Ninguna empresa que contrate con {system} tiene ofertas abiertas ahora. Cada día llegan nuevas.",
+    jobs: {
+      one: "{count} oferta",
+      other: "{count} ofertas",
+    },
   },
   related: {
     title: "Sigue buscando",

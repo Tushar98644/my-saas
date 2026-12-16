@@ -2,6 +2,17 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { payAmountPath } from "@/lib/pay/amounts";
 import { BR_NET_SLUG, BR_NET_WORDS } from "@/lib/pay/br-net-words";
+import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
+import { ES_NET_SLUG, ES_NET_WORDS } from "@/lib/pay/es-net-words";
+import {
+  MX_AGUINALDO_SLUG,
+  MX_AGUINALDO_WORDS,
+  MX_FINIQUITO_SLUG,
+  MX_FINIQUITO_WORDS,
+} from "@/lib/pay/mx-labor-words";
+import { MX_NET_SLUG, MX_NET_WORDS } from "@/lib/pay/mx-net-words";
+import { IN_HAND_HUB_PATH, IN_HAND_LINK, IN_LABOUR_META, inLabourPath } from "@/lib/pay/in-copy";
 import {
   AI_RESUME_CHECK_PAGE,
   BULLET_CHECKER_PAGE,
@@ -50,12 +61,54 @@ export const HUB_TOOLS: readonly HubTool[] = [
   { id: "hiringSignals", page: HIRING_SIGNALS_PAGE, audience: "hiring", pro: false },
 ];
 
-// Tools one language has alone, with no English page, in that language's own words: listed after the shared ones.
+// Tools one language has alone, in that language's own words, listed after the shared ones: Brazil's, Spain's and
+// Mexico's in their language with no English page, and India's in English with no other language's page.
 export type LocalTool = { name: string; text: string; path: string };
 
 export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
+  en: [
+    {
+      name: IN_HAND_LINK,
+      text: "Your monthly take home pay from your CTC, after EPF, professional tax and income tax, FY 2026-27.",
+      path: IN_HAND_HUB_PATH,
+    },
+    {
+      name: IN_LABOUR_META.gratuity.link,
+      text: "Gratuity on leaving a job in India: basic + DA ÷ 26 × 15 × years, the legal cap and the tax-free part.",
+      path: inLabourPath("gratuity"),
+    },
+    {
+      name: IN_LABOUR_META.hike.link,
+      text: "Your new CTC and in hand pay after a raise, or the hike % from your old and new CTC.",
+      path: inLabourPath("hike"),
+    },
+    {
+      name: IN_LABOUR_META.leave.link,
+      text: "Cash for unused earned leave in India: basic + DA ÷ 30 × days, and the tax-free part on leaving.",
+      path: inLabourPath("leave"),
+    },
+  ],
   "pt-BR": [
     { name: BR_NET_WORDS.link, text: BR_NET_WORDS.linkText, path: payAmountPath(BR_NET_SLUG) },
+    ...LABOR_KINDS.map((kind) => ({
+      name: BR_LABOR_WORDS[kind].link,
+      text: BR_LABOR_WORDS[kind].linkText,
+      path: payAmountPath(BR_LABOR_SLUG[kind]),
+    })),
+  ],
+  es: [
+    { name: ES_NET_WORDS.link, text: ES_NET_WORDS.linkText, path: payAmountPath(ES_NET_SLUG) },
+    { name: MX_NET_WORDS.link, text: MX_NET_WORDS.linkText, path: payAmountPath(MX_NET_SLUG) },
+    {
+      name: MX_FINIQUITO_WORDS.link,
+      text: MX_FINIQUITO_WORDS.linkText,
+      path: payAmountPath(MX_FINIQUITO_SLUG),
+    },
+    {
+      name: MX_AGUINALDO_WORDS.link,
+      text: MX_AGUINALDO_WORDS.linkText,
+      path: payAmountPath(MX_AGUINALDO_SLUG),
+    },
   ],
 };
 

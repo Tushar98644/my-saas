@@ -38,11 +38,36 @@ export default {
       other:
         "{count} entreprises avec des offres ouvertes sur leur propre page carrières, les startups d'abord. Vois quel logiciel de recrutement chacune utilise, où sont ses offres et comment postuler.",
     },
-    companyTitle: "Offres chez {company} et comment postuler",
+    companyTitle: {
+      one: "{company} recrutement : {count} offre ouverte ({month})",
+      other: "{company} recrutement : {count} offres ouvertes ({month})",
+    },
+    companyTitleShort: {
+      one: "{company} recrutement : {count} offre ouverte",
+      other: "{company} recrutement : {count} offres ouvertes",
+    },
+    companyTitleNone: "{company} recrutement et offres d'emploi",
     companyDescription: {
       one: "{count} offre ouverte chez {company}, tirée de sa propre page carrières et vérifiée chaque jour. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
       other:
         "{count} offres ouvertes chez {company}, tirées de sa propre page carrières et vérifiées chaque jour. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
+    },
+    companyDescriptionSystem: {
+      one: "{count} offre ouverte chez {company}, vérifiée chaque jour sur sa propre page carrières. Postule sur {system} : où elle se trouve et comment faire lire ton CV.",
+      other:
+        "{count} offres ouvertes chez {company}, vérifiées chaque jour sur sa propre page carrières. Postule sur {system} : où elles se trouvent et comment faire lire ton CV.",
+    },
+    directoryTitle: "Entreprises qui recrutent, de A à Z : {letter}",
+    directoryDescription: {
+      one: "{count} entreprise commençant par {letter} a des offres ouvertes sur sa propre page carrières. Où sont les offres, quel logiciel de recrutement elle utilise et comment postuler.",
+      other:
+        "{count} entreprises commençant par {letter} ont des offres ouvertes sur leurs propres pages carrières. Où sont les offres, quel logiciel de recrutement chacune utilise et comment postuler.",
+    },
+    systemCompaniesTitle: "Entreprises qui recrutent avec {system}",
+    systemCompaniesDescription: {
+      one: "{count} entreprise reçoit les candidatures via {system}, vérifiée chaque jour sur son propre site d'offres. Ses offres ouvertes et comment {system} lit ton CV.",
+      other:
+        "{count} entreprises reçoivent les candidatures via {system}, vérifiées chaque jour sur leurs propres sites d'offres. Leurs offres ouvertes et comment {system} lit ton CV.",
     },
   },
   titles: {
@@ -180,6 +205,35 @@ export default {
         "Les {shown} plus récentes sur {count} offres ouvertes. Retrouve-les toutes sur la page carrières.",
     },
     none: "Aucune offre ouverte en ce moment. De nouvelles arrivent chaque jour.",
+  },
+  directory: {
+    crumb: "De A à Z",
+    title: "Entreprises commençant par {letter}",
+    digits: "0–9",
+    intro: {
+      one: "{count} entreprise commençant par {letter} a des offres ouvertes, lues chaque jour sur sa propre page carrières.",
+      other:
+        "{count} entreprises commençant par {letter} ont des offres ouvertes, lues chaque jour sur leurs propres pages carrières.",
+    },
+    none: "Aucune entreprise commençant par {letter} n'a d'offre ouverte pour le moment. De nouvelles arrivent chaque jour.",
+    letters: "Entreprises par lettre",
+    all: "Toutes les entreprises, de A à Z",
+    companyLetter: "Toutes les entreprises commençant par {letter}",
+    related: "D'autres entreprises qui recrutent",
+    systemTitle: "Entreprises qui recrutent avec {system}",
+    systemIntro: {
+      one: "{count} entreprise reçoit les candidatures via {system}, lues chaque jour sur son propre site d'offres.",
+      other:
+        "{count} entreprises reçoivent les candidatures via {system}, lues chaque jour sur leurs propres sites d'offres.",
+    },
+    systemShown:
+      "Les {shown} qui ont le plus d'offres ouvertes. Toutes les entreprises sont dans la liste de A à Z.",
+    systemNone:
+      "Aucune entreprise qui recrute avec {system} n'a d'offre ouverte pour le moment. De nouvelles arrivent chaque jour.",
+    jobs: {
+      one: "{count} offre",
+      other: "{count} offres",
+    },
   },
   related: {
     title: "Continue ta recherche",

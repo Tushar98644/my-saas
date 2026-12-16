@@ -38,11 +38,36 @@ export default {
       other:
         "{count} empresas com vagas abertas nas próprias páginas de carreiras, startups primeiro. Veja qual sistema de recrutamento cada uma usa, onde estão as vagas e como se candidatar.",
     },
-    companyTitle: "Vagas na {company} e como se candidatar",
+    companyTitle: {
+      one: "{company} carreiras: {count} vaga aberta ({month})",
+      other: "{company} carreiras: {count} vagas abertas ({month})",
+    },
+    companyTitleShort: {
+      one: "{company} carreiras: {count} vaga aberta",
+      other: "{company} carreiras: {count} vagas abertas",
+    },
+    companyTitleNone: "{company} carreiras e vagas abertas",
     companyDescription: {
       one: "{count} vaga aberta na {company}, da própria página de carreiras e verificada todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
       other:
         "{count} vagas abertas na {company}, da própria página de carreiras e verificadas todo dia. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
+    },
+    companyDescriptionSystem: {
+      one: "{count} vaga aberta na {company}, verificada todo dia na própria página de carreiras. Candidate-se pelo {system}: onde ela está e como fazer seu currículo ser lido.",
+      other:
+        "{count} vagas abertas na {company}, verificadas todo dia na própria página de carreiras. Candidate-se pelo {system}: onde estão e como fazer seu currículo ser lido.",
+    },
+    directoryTitle: "Empresas contratando, de A a Z: {letter}",
+    directoryDescription: {
+      one: "{count} empresa que começa com {letter} tem vagas abertas na própria página de carreiras. Onde estão as vagas, qual sistema de recrutamento usa e como se candidatar.",
+      other:
+        "{count} empresas que começam com {letter} têm vagas abertas nas próprias páginas de carreiras. Onde estão as vagas, qual sistema de recrutamento cada uma usa e como se candidatar.",
+    },
+    systemCompaniesTitle: "Empresas que contratam pelo {system}",
+    systemCompaniesDescription: {
+      one: "{count} empresa recebe candidaturas pelo {system}, verificada todo dia no próprio quadro de vagas. Veja as vagas abertas e como o {system} lê seu currículo.",
+      other:
+        "{count} empresas recebem candidaturas pelo {system}, verificadas todo dia nos próprios quadros de vagas. Veja as vagas abertas e como o {system} lê seu currículo.",
     },
   },
   titles: {
@@ -174,6 +199,34 @@ export default {
       other: "As {shown} mais novas de {count} vagas abertas. Veja todas na página de carreiras.",
     },
     none: "Nenhuma vaga aberta agora. Chegam novas todo dia.",
+  },
+  directory: {
+    crumb: "De A a Z",
+    title: "Empresas que começam com {letter}",
+    digits: "0–9",
+    intro: {
+      one: "{count} empresa que começa com {letter} tem vagas abertas, verificadas todo dia na própria página de carreiras.",
+      other:
+        "{count} empresas que começam com {letter} têm vagas abertas, verificadas todo dia nas próprias páginas de carreiras.",
+    },
+    none: "Nenhuma empresa que começa com {letter} tem vagas abertas agora. Novas chegam todo dia.",
+    letters: "Empresas por letra",
+    all: "Todas as empresas, de A a Z",
+    companyLetter: "Todas as empresas que começam com {letter}",
+    related: "Outras empresas contratando",
+    systemTitle: "Empresas que contratam pelo {system}",
+    systemIntro: {
+      one: "{count} empresa recebe candidaturas pelo {system}, verificadas todo dia no próprio quadro de vagas.",
+      other:
+        "{count} empresas recebem candidaturas pelo {system}, verificadas todo dia nos próprios quadros de vagas.",
+    },
+    systemShown: "As {shown} com mais vagas abertas. Todas as empresas estão na lista de A a Z.",
+    systemNone:
+      "Nenhuma empresa que contrata pelo {system} tem vagas abertas agora. Novas chegam todo dia.",
+    jobs: {
+      one: "{count} vaga",
+      other: "{count} vagas",
+    },
   },
   related: {
     title: "Continue procurando",

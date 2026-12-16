@@ -13,7 +13,7 @@ export type LeanAssets = {
   // blink) and his head for the note under the plans.
   pricing?: PricingAssets;
   // The guide pages' own scripts (src/lean/client): a resume example's button, a blog article's contents and copy
-  // button, an ATS guide's job link check, and Brazil's salário líquido calculator.
+  // button, an ATS guide's job link check, and the net pay calculators of Brazil, Spain and Mexico.
   guides?: GuideAssets;
   // The job list pages' own scripts (src/lean/lists-build.ts): the hiring report's copy button and the hiring
   // signals waitlist.
@@ -21,7 +21,17 @@ export type LeanAssets = {
 };
 
 export type PricingAssets = { js: Record<string, string>; otto: string; mark: string };
-export type GuideAssets = { example: string; blog: string; jobLink: string; brNet: string };
+export type GuideAssets = {
+  example: string;
+  blog: string;
+  jobLink: string;
+  brNet: string;
+  // Brazil's five labour calculators (rescisão, férias, hora extra, FGTS, 13º), one script.
+  brLabor: string;
+  esNet: string;
+  mxNet: string;
+  mxLabor: string;
+};
 export type ListAssets = { copy: string; waitlist: string };
 
 // Stand-ins for tests, which render templates without building the assets: names as long as the real ones, so
@@ -48,6 +58,10 @@ export const TEST_ASSETS: LeanAssets = {
     blog: "/_l/a/blog.00000000.js",
     jobLink: "/_l/a/job-link.00000000.js",
     brNet: "/_l/a/br-net.00000000.js",
+    brLabor: "/_l/a/br-labor.00000000.js",
+    esNet: "/_l/a/es-net.00000000.js",
+    mxNet: "/_l/a/mx-net.00000000.js",
+    mxLabor: "/_l/a/mx-labor.00000000.js",
   },
   lists: { copy: "/_l/a/copy.00000000.js", waitlist: "/_l/a/waitlist.00000000.js" },
 };

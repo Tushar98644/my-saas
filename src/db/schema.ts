@@ -461,6 +461,11 @@ export const publicCompanyPages = pgTable("public_company_pages", {
   slug: text("slug").primaryKey(),
   data: jsonb("data").$type<CompanyPageData>().notNull(),
   builtAt: timestamp("built_at", { withTimezone: true, mode: "date" }).notNull(),
+  // For the A to Z directory and the hiring-system lists, which read these, never data. Null on a row built
+  // before 20261215120000_public_company_pages_directory.sql, until the next daily build.
+  name: text("name"),
+  source: text("source"),
+  jobs: integer("jobs"),
 });
 
 // One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation.

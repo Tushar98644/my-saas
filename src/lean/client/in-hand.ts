@@ -2,7 +2,7 @@
 // into public/_l/a/in-hand.<hash>.js. The sums are src/lib/pay/in-tax.ts; the words come from the form's data-
 // attributes: the row labels (data-l, joined by |), the empty and invalid sentences (data-e, data-x) and the note
 // (data-n). A CTC up to 100 is read as lakhs (12 → ₹12,00,000), so "12", "12 lpa" and "12,00,000" all work.
-import { IN_MAX_CTC, inHand, LAKH, rupees, type PfBasis } from "@/lib/pay/in-tax";
+import { IN_MAX_CTC, inHand, parseCtc, rupees, type PfBasis } from "@/lib/pay/in-tax";
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -13,14 +13,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
   return node;
-}
-
-// "12", "12.5 LPA", "12 lakh", "₹12,00,000" → rupees a year; null when empty or not a number.
-export function parseCtc(text: string): number | null {
-  const plain = text.toLowerCase().replace(/[₹,\s]|rs\.?|inr|lpa|lakhs?|lacs?/g, "");
-  if (!plain || !/^\d+(?:\.\d+)?$/.test(plain)) return null;
-  const value = Number(plain);
-  return value <= 100 ? value * LAKH : value;
 }
 
 export function startInHand(form: HTMLFormElement): void {

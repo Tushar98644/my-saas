@@ -12,6 +12,8 @@ import { GET as sitemapIndex } from "../../../sitemaps/index.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
 import { TEST_ASSETS } from "@/lean/assets";
 import * as companyRoute from "../companies/[slug]/route";
+import * as letterRoute from "../companies/a-z/[letter]/route";
+import * as systemRoute from "../companies/ats/[system]/route";
 import * as companiesRoute from "../companies/route";
 import * as facetRoute from "./[facet]/route";
 import * as hubRoute from "./route";
@@ -93,6 +95,8 @@ async function routePage<P extends Record<string, string>>(
   }
 }
 const companyPage = (slug: string, lang = "en") => routePage(companyRoute.GET, { lang, slug });
+const letterPage = (letter: string, lang = "en") => routePage(letterRoute.GET, { lang, letter });
+const systemPage = (system: string, lang = "en") => routePage(systemRoute.GET, { lang, system });
 const hubPage = (lang = "en") => routePage(hubRoute.GET, { lang });
 const facetPage = (facet: string, lang = "en") => routePage(facetRoute.GET, { lang, facet });
 const companiesPage = (lang = "en") => routePage(companiesRoute.GET, { lang });
@@ -216,7 +220,10 @@ describe("the company pages", () => {
       name: "Rocket Labs",
       sameAs: ["https://jobs.ashbyhq.com/rocket"],
     });
-    expect(html).toContain("<title>Rocket Labs jobs: how to apply · Otto Sensei</title>");
+    expect(html).toMatch(
+      /<title>Rocket Labs careers: 6 open jobs \([A-Z][a-z]{2} 20\d\d\) · Otto Sensei<\/title>/,
+    );
+    expect(description(html)).toContain("Apply on Ashby:");
     expect(html).not.toContain("<meta name=robots");
     expect(html).toMatch(/hreflang=de href=\S+\/de\/companies\/rocket-labs>/);
     expect(html).toMatch(/hreflang=x-default href=\S+\/companies\/rocket-labs>/);
@@ -304,6 +311,83 @@ describe("the company pages", () => {
   });
 });
 
+describe("the A to Z directory and the hiring-system lists", () => {
+  beforeEach(resetDb);
+
+  it("link every company with an open job by its letter, kept a day by the CDN and never by ISR", async () => {
+    for (const route of [letterRoute, systemRoute] as Record<string, unknown>[]) {
+      expect(route.dynamic).toBeUndefined();
+      expect(route.revalidate).toBeUndefined();
+      expect(route.generateStaticParams).toBeUndefined();
+    }
+    await seed();
+    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    const r = await letterPage("r");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("cache-control")).toBe(
+      "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+    );
+    expect(r.headers.get("x-robots-tag")).toBeNull();
+    expect(r.html).toContain("<title>Companies hiring, A to Z: R · Otto Sensei</title>");
+    expect(r.html).toContain("<a href=/companies/rocket-labs>Rocket Labs</a><span>6 jobs</span>");
+    expect(r.html).not.toContain("/companies/bigco>");
+    expect(r.html).toContain("<b aria-current=page>R</b>");
+    const de = await letterPage("b", "de");
+    expect(de.html).toContain("<a href=/de/companies/bigco>BigCo</a>");
+    // A letter with no company is a page kept out of search; one that can't be a letter is a 404.
+    const q = await letterPage("q");
+    expect(q).toMatchObject({ status: 200 });
+    expect(q.headers.get("x-robots-tag")).toBe("noindex");
+    for (const letter of ["ab", "A", "0", "rocket-labs"]) {
+      const missing = await letterPage(letter);
+      expect(missing.status, letter).toBe(404);
+      expect(missing.headers.get("cache-control")).toBe("public, max-age=3600, s-maxage=86400");
+    }
+    expect((await letterPage("r", "xx")).status).toBe(404);
+  });
+
+  it("link the companies on each hiring system, the most jobs first, and its guide", async () => {
+    await seed();
+    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    const ashby = await systemPage("ashby");
+    expect(ashby.status).toBe(200);
+    expect(ashby.html).toContain("<title>Companies that hire with Ashby · Otto Sensei</title>");
+    expect(ashby.html).toContain("<a href=/companies/rocket-labs>Rocket Labs</a>");
+    expect(ashby.html).not.toContain("/companies/bigco>");
+    expect(ashby.html).toContain("<a href=/ats/ashby>How Ashby reads your resume</a>");
+    expect(ashby.html).toContain("<a href=/companies/a-z/r>R</a>");
+    const fr = await systemPage("greenhouse", "fr");
+    expect(fr.html).toContain("<a href=/fr/companies/bigco>BigCo</a>");
+    // Before its first company, a listed system is a page kept out of search.
+    const lever = await systemPage("lever");
+    expect(lever.status).toBe(200);
+    expect(lever.headers.get("x-robots-tag")).toBe("noindex");
+    // A remote job feed, a system the job read doesn't know companies by, and a made-up one are 404s.
+    for (const system of ["himalayas", "taleo", "nope"])
+      expect((await systemPage(system)).status, system).toBe(404);
+  });
+
+  it("read the name from the page's data on a row built before the name column", async () => {
+    await seed();
+    const db = await dbClient.getDb();
+    await buildCompanyPages(db, Date.now());
+    await db.execute(sql`update public.public_company_pages set name = null, jobs = null`);
+    expect((await letterPage("r")).html).toContain(
+      "<a href=/companies/rocket-labs>Rocket Labs</a><span>6 jobs</span>",
+    );
+  });
+
+  it("throw when the read fails, so no page is kept from it", async () => {
+    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
+    try {
+      await expect(letterPage("r")).rejects.toThrow("the read failed");
+      await expect(systemPage("ashby")).rejects.toThrow("the read failed");
+    } finally {
+      down.mockRestore();
+    }
+  });
+});
+
 describe("the job sitemaps", () => {
   beforeEach(resetDb);
 
@@ -321,6 +405,12 @@ describe("the job sitemaps", () => {
     expect(companies).toContain(`<loc>${absoluteUrl("/fr/companies")}</loc>`);
     expect(companies).toContain(`<loc>${absoluteUrl("/fr/companies/rocket-labs")}</loc>`);
     expect(companies).toContain(`<loc>${absoluteUrl("/companies/bigco")}</loc>`);
+    for (const path of ["/companies/a-z/b", "/companies/a-z/r", "/de/companies/a-z/r"])
+      expect(companies).toContain(`<loc>${absoluteUrl(path)}</loc>`);
+    expect(companies).not.toContain("/companies/a-z/q<");
+    expect(companies).toContain(`<loc>${absoluteUrl("/companies/ats/ashby")}</loc>`);
+    expect(companies).toContain(`<loc>${absoluteUrl("/es/companies/ats/greenhouse")}</loc>`);
+    expect(companies).not.toContain("/companies/ats/lever<");
     expect(companies).not.toContain(
       `hreflang="fr" href="${absoluteUrl("/fr/companies/rocket-labs")}"`,
     );

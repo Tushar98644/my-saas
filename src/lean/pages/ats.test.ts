@@ -68,6 +68,16 @@ describe("the lean ATS guides", () => {
     expect(anchors(aside).map((link) => link.href)).toContain(SEO_PATHS.jobMatch);
   });
 
+  it("links the companies that hire through it, when the job read knows companies by it", async () => {
+    expect(await render("workday")).toContain(
+      "<a class=lk href=/companies/ats/workday>Companies that hire with Workday</a>",
+    );
+    expect(await render("greenhouse", "de")).toContain(
+      "<a class=lk href=/de/companies/ats/greenhouse>Unternehmen, die mit Greenhouse einstellen</a>",
+    );
+    expect(await render("taleo")).not.toContain("/companies/ats/");
+  });
+
   it("labels two sources with the same name by what each covers", async () => {
     const words = text(await render("workday"));
     expect(words).toContain("Source: Workday docs on how it reads your file");

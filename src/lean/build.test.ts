@@ -19,17 +19,29 @@ describe("the lean build", () => {
     dirs.push(dir);
     // As if German hadn't translated the calculator yet.
     const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
-    // Every hour and year in four languages, Brazil's and France's months, and Brazil's 42-hour week guide and net
-    // pay calculator.
+    // Every hour and year in four languages, Brazil's and France's months, Brazil's 42-hour week guide and net pay
+    // calculator and its five labour calculators, and Spain's and Mexico's net pay calculators and Mexico's finiquito and
+    // aguinaldo in Spanish.
     const months = monthlyAmountsFor("pt-BR").length + monthlyAmountsFor("fr").length;
-    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 2);
+    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 11);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/1621-a-month.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/jornada-42-horas.html"))).toBe(true);
+    // Brazil's five labour calculators (src/lean/pages/salary-br-labor.tsx).
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-rescisao.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-decimo-terceiro.html"))).toBe(
+      true,
+    );
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/calculadora-salario-liquido.html"))).toBe(
       true,
     );
+    expect(existsSync(path.join(dir, "_l/p/es/salary/calculadora-sueldo-neto.html"))).toBe(true);
+    expect(existsSync(path.join(dir, "_l/p/es/salary/calculadora-sueldo-neto-mexico.html"))).toBe(
+      true,
+    );
+    for (const slug of ["calculadora-finiquito-mexico", "calculadora-aguinaldo-mexico"])
+      expect(existsSync(path.join(dir, `_l/p/es/salary/${slug}.html`)), slug).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/en/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/es/salary/3000-a-month.html"))).toBe(false);
     expect(existsSync(path.join(dir, "_l/p/de/salary/48000-a-year.html"))).toBe(false);

@@ -13,18 +13,20 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath, localizer, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { appUrl } from "@/lib/env";
+import { DIGITS, letterOf } from "@/lib/job-feed/company-directory";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { indexable, isSlug } from "@/lib/job-feed/public-pages";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { BOARD_SOURCES, type JobSourceId } from "@/lib/job-feed/types";
 import { isAtsId } from "@/lib/seo-pages/ats";
 import { breadcrumbJsonLd, companyJsonLd } from "@/lib/seo-pages/json-ld";
-import { SEO_PATHS, atsPath, companyPath } from "@/lib/seo-pages/paths";
+import { SEO_PATHS, atsPath, companyLetterPath, companyPath } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 import { JobRows, NEW_TAB_NOTE, NewTabNote, type JobWords } from "./job-rows";
+import { Section, Tallies as CountRows } from "./list-parts";
 import { renderNotFound } from "./not-found";
 
 // The App Router route this page replaced, as routeTemplate() names it for analytics.
@@ -40,6 +42,48 @@ const LEGAL_SUFFIX =
   /,?\s+(inc\.?|llc|l\.l\.c\.|ltd\.?|limited|gmbh|s\.r\.o\.|corp\.?|corporation|plc|ag|s\.a\.|b\.v\.|bv|pty\.? ltd\.?)$/i;
 
 export const searchName = (name: string) => name.replace(LEGAL_SUFFIX, "").trim() || name;
+
+// The title before " · Otto Sensei" keeps its month only while it fits this many characters, so the whole title
+// stays near the 60 Google shows; a longer name keeps the count alone.
+const TITLE_ROOM = 50;
+
+// "Dec 2026" in the page's language, from the row's build month ("2026-12"); null when the row has none.
+function monthName(month: string | undefined, format: Format): string | null {
+  const found = month ? /^(\d{4})-(\d{2})$/.exec(month) : null;
+  if (!found) return null;
+  return format.date(Date.UTC(Number(found[1]), Number(found[2]) - 1, 1), {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+// The search title, shaped like the searches it answers ("<company> careers", "<company> jobs"): the open-job
+// count and the month the row was built, both from the row, never invented. No count, no number.
+function companyTitle(company: CompanyPageData, t: JobWords, format: Format): string {
+  const values = { company: searchName(company.name) };
+  if (!(company.jobs > 0)) return fmt(t.meta.companyTitleNone, values);
+  const month = monthName(company.month, format);
+  const dated = month
+    ? format.plural(t.meta.companyTitle, company.jobs, { ...values, month })
+    : null;
+  return dated && dated.length <= TITLE_ROOM
+    ? dated
+    : format.plural(t.meta.companyTitleShort, company.jobs, values);
+}
+
+// The search description: a company on a hiring system says "Apply on Workday", as people search
+// "<company> workday".
+function companyDescription(company: CompanyPageData, t: JobWords, format: Format): string {
+  const values = { company: searchName(company.name) };
+  const source = company.source;
+  return source && isBoard(source)
+    ? format.plural(t.meta.companyDescriptionSystem, company.jobs, {
+        ...values,
+        system: SOURCE_INFO[source].name,
+      })
+    : format.plural(t.meta.companyDescription, company.jobs, values);
+}
 
 const shareText = (t: JobWords, format: Format, part: number, whole: number) =>
   fmt(t.stats.share, {
@@ -167,10 +211,8 @@ export async function renderCompany(
   const metadata = await withRootMetadata(
     locale,
     pageMetadata({
-      title: fmt(t.meta.companyTitle, { company: searchName(name) }),
-      description: format.plural(t.meta.companyDescription, company.jobs, {
-        company: searchName(name),
-      }),
+      title: companyTitle(company, t, format),
+      description: companyDescription(company, t, format),
       path,
       locale,
       locales,
@@ -215,6 +257,7 @@ export async function renderCompany(
     { label: t.stats.city, value: city?.name ?? t.stats.none },
   ];
   const newTab = jobs.length > 0 || Boolean(company.careers);
+  const letter = letterOf(company.slug);
   const languages: PageLanguage[] = locales.map((other) => ({
     locale: other,
     href: localizedPath(other, path),
@@ -316,6 +359,23 @@ export async function renderCompany(
           format={format}
         />
       ) : null}
+      <Section id="more-title" title={t.directory.related}>
+        {company.related && company.related.length > 0 ? (
+          <CountRows
+            rows={company.related.map((other) => ({
+              label: <a href={href(companyPath(other.slug))}>{other.name}</a>,
+              meta: format.plural(t.directory.jobs, other.jobs),
+            }))}
+          />
+        ) : null}
+        <p>
+          <a href={href(companyLetterPath(letter))}>
+            {fmt(t.directory.companyLetter, {
+              letter: letter === DIGITS ? t.directory.digits : letter.toUpperCase(),
+            })}
+          </a>
+        </p>
+      </Section>
       <Related
         t={t}
         href={href}

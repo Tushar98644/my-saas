@@ -105,6 +105,7 @@ export default {
     moreTitle: "Mais guias de ATS",
     templatesLink: "Modelos de currículo em uma coluna de texto real",
     compareLink: "Como o Otto se compara a outras ferramentas",
+    companiesLink: "Empresas que contratam pelo {name}",
   },
   jobLink: {
     label: "Link da vaga",

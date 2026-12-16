@@ -12,11 +12,16 @@ export const LEAN_LANGS = "es|pt-br|fr|de";
 // The salary hub, /salary-to-hourly-calculator, and one amount page under it: /…/25-an-hour or /…/60000-a-year
 // (src/lib/pay/amounts.ts), a month's pay in the languages paid by the month (/pt-br/…/3000-a-month), and
 // Brazil's 42-hour week guide (/pt-br/…/jornada-42-horas, src/lean/pages/salary-week.tsx) and salário líquido
-// calculator (/pt-br/…/calculadora-salario-liquido, src/lean/pages/salary-net.tsx), and India's in-hand salary
+// calculator (/pt-br/…/calculadora-salario-liquido, src/lean/pages/salary-net.tsx) and five labour calculators
+// (/pt-br/…/calculadora-rescisao, -ferias, -hora-extra, -fgts, -decimo-terceiro, src/lean/pages/salary-br-labor.tsx), Spain's and Mexico's sueldo neto
+// calculators in Spanish (/es/…/calculadora-sueldo-neto and /es/…/calculadora-sueldo-neto-mexico,
+// src/lean/pages/salary-es-net.tsx and salary-mx-net.tsx), Mexico's finiquito and aguinaldo calculators
+// (/es/…/calculadora-finiquito-mexico and /es/…/calculadora-aguinaldo-mexico, salary-mx-labor.tsx), and India's in-hand salary
 // pages in English (/…/12-lpa-in-hand-salary, /…/3-5-lpa-in-hand-salary and the hub /…/in-hand-salary-calculator,
-// src/lean/pages/salary-lpa.tsx).
+// src/lean/pages/salary-lpa.tsx) and its gratuity, salary hike and leave encashment calculators (/…/gratuity-calculator,
+// /…/salary-hike-calculator, /…/leave-encashment-calculator, src/lean/pages/salary-in-labour.tsx).
 export const SALARY_AMOUNT_SLUG =
-  "\\d+-an-hour|\\d+-a-year|\\d+-a-month|jornada-42-horas|calculadora-salario-liquido|\\d+-lpa-in-hand-salary|\\d+-5-lpa-in-hand-salary|in-hand-salary-calculator";
+  "\\d+-an-hour|\\d+-a-year|\\d+-a-month|jornada-42-horas|calculadora-salario-liquido|calculadora-rescisao|calculadora-ferias|calculadora-hora-extra|calculadora-fgts|calculadora-decimo-terceiro|calculadora-sueldo-neto-mexico|calculadora-sueldo-neto|calculadora-finiquito-mexico|calculadora-aguinaldo-mexico|\\d+-lpa-in-hand-salary|\\d+-5-lpa-in-hand-salary|in-hand-salary-calculator|gratuity-calculator|salary-hike-calculator|leave-encashment-calculator";
 export const SALARY_AMOUNT_ROUTE = "/salary-to-hourly-calculator";
 
 // The salary hub (that route alone) and each amount under it.
@@ -24,9 +29,12 @@ const LEAN_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?${SALARY_AMOUNT_ROUTE}(?:/(?:${SALARY_AMOUNT_SLUG}))?/?(?:[?#]|$)`,
 );
 
-// One company page, /companies/<slug>: lean HTML from an ISR route handler (src/app/[lang]/(marketing)/companies/
-// [slug]/route.ts), not a file, so no rewrite here; the proxy already skips it.
-const COMPANY_PATH = new RegExp(`^(?:/(?:en|${LEAN_LANGS}))?/companies/[^/?#]+/?(?:[?#]|$)`);
+// One company page, /companies/<slug>, and the A to Z directory and hiring-system lists below it
+// (/companies/a-z/<letter>, /companies/ats/<system>): lean HTML from route handlers beside
+// src/app/[lang]/(marketing)/companies/[slug]/route.ts, not files, so no rewrite here; the proxy already skips them.
+const COMPANY_PATH = new RegExp(
+  `^(?:/(?:en|${LEAN_LANGS}))?/companies/(?:(?:a-z|ats)/)?[^/?#]+/?(?:[?#]|$)`,
+);
 
 // The pricing page, /pricing: lean HTML from an ISR route handler (src/app/[lang]/(marketing)/pricing/route.ts);
 // next.config.ts serves English from /en and src/proxy.ts skips it.

@@ -17,6 +17,9 @@ import type { JobSourceId, RoleFamily } from "./types";
 
 export type Place = { name: string; country: string };
 
+// Another company page this one links to, so crawlers and readers find every page by links, not only the sitemap.
+export type RelatedCompany = { slug: string; name: string; jobs: number };
+
 // Only what the company page shows, with its cities already named, so the page never loads cities.json.
 export type CompanyPageData = Pick<
   CompanyEntry,
@@ -31,6 +34,10 @@ export type CompanyPageData = Pick<
     // The most jobs first; a city the list can't name is left out, as the page always did.
     cities: (Tally<number> & { name: string })[];
   };
+  // Up to 8 other companies (relatedCompanies). Missing on a row from before 2026-12-15 and on a page read live.
+  related?: RelatedCompany[];
+  // The month the row was built ("2026-12"), for the title. Missing on a row from before 2026-12-15.
+  month?: string;
 };
 
 // 8 reads at once keep the pooled database well inside its connection limit.
@@ -40,10 +47,13 @@ const AT_ONCE = 8;
 // the match index does.
 const BATCH = 100;
 
+const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
+
 export function companyPageData(
   entry: CompanyEntry,
   detail: CompanyDetail,
   cityById: (id: number) => City | null,
+  now: number,
 ): CompanyPageData {
   const city = cityById(entry.city);
   return {
@@ -65,7 +75,61 @@ export function companyPageData(
         return name ? [{ ...tally, name }] : [];
       }),
     },
+    month: monthOf(now),
   };
+}
+
+// How many related companies a page links, and how many of each kind first.
+const RELATED = { city: 3, system: 3, total: 8 } as const;
+
+// Each company's related companies: the next few in its city and on its hiring system (each list the most jobs
+// first, wrapping round), then its alphabetical neighbours, then more on its system. "The next few" rather than
+// "the biggest" spreads the links: every company is linked from the pages just before it in each list, so no page
+// depends on the sitemap alone. Only companies with an open job are entries, so no link goes to a noindex page.
+export function relatedCompanies(entries: readonly CompanyEntry[]): Map<string, RelatedCompany[]> {
+  const groups = (key: (entry: CompanyEntry) => string | null) => {
+    const byKey = new Map<string, CompanyEntry[]>();
+    for (const entry of entries) {
+      const found = key(entry);
+      if (found === null) continue;
+      const group = byKey.get(found);
+      if (group) group.push(entry);
+      else byKey.set(found, [entry]);
+    }
+    const at = new Map<string, { group: CompanyEntry[]; index: number }>();
+    for (const group of byKey.values())
+      group.forEach((entry, index) => at.set(entry.slug, { group, index }));
+    return at;
+  };
+  const byCity = groups((entry) => (entry.city > 0 ? String(entry.city) : null));
+  const bySystem = groups((entry) => entry.sources[0] ?? null);
+  const alphabetical = [...entries].sort((a, b) =>
+    a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0,
+  );
+  const related = new Map<string, RelatedCompany[]>();
+  alphabetical.forEach((entry, position) => {
+    const picked = new Map<string, RelatedCompany>();
+    const add = (other: CompanyEntry | undefined) => {
+      if (!other || other.slug === entry.slug || picked.has(other.slug)) return false;
+      if (picked.size >= RELATED.total) return false;
+      picked.set(other.slug, { slug: other.slug, name: other.name, jobs: other.jobs });
+      return true;
+    };
+    const next = (found: { group: CompanyEntry[]; index: number } | undefined, count: number) => {
+      if (!found) return;
+      let added = 0;
+      for (let step = 1; step < found.group.length && added < count; step++)
+        if (add(found.group[(found.index + step) % found.group.length])) added++;
+    };
+    next(byCity.get(entry.slug), RELATED.city);
+    next(bySystem.get(entry.slug), RELATED.system);
+    add(alphabetical[position - 1]);
+    add(alphabetical[position + 1]);
+    next(bySystem.get(entry.slug), RELATED.total);
+    next(byCity.get(entry.slug), RELATED.total);
+    related.set(entry.slug, [...picked.values()]);
+  });
+  return related;
 }
 
 async function eachAtOnce<T>(
@@ -91,20 +155,31 @@ export type CompanyPagesBuild = {
 };
 
 // The value an upsert would have written, for the row it updates instead.
-const excluded = (column: "data" | "built_at") => sql.raw(`excluded.${column}`);
+const excluded = (column: "data" | "built_at" | "name" | "source" | "jobs") =>
+  sql.raw(`excluded.${column}`);
 
 export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPagesBuild> {
   // Loaded here, not at the top, so a page that only reads a row never loads the 1.6 MB city list.
   const { cityById } = await import("@/lib/geo/cities");
   const entries = await companyEntries(db, now);
   const builtAt = new Date(now);
-  const rows: { slug: string; data: CompanyPageData; builtAt: Date }[] = [];
+  const related = relatedCompanies(entries);
+  const rows: (typeof publicCompanyPages.$inferInsert)[] = [];
   const failed: string[] = [];
   let error: string | null = null;
   await eachAtOnce(entries, AT_ONCE, async (entry) => {
     try {
       const detail = await companyDetail(db, entry, now);
-      rows.push({ slug: entry.slug, data: companyPageData(entry, detail, cityById), builtAt });
+      const data = companyPageData(entry, detail, cityById, now);
+      data.related = related.get(entry.slug) ?? [];
+      rows.push({
+        slug: entry.slug,
+        data,
+        builtAt,
+        name: data.name,
+        source: data.source,
+        jobs: data.jobs,
+      });
     } catch (reason) {
       failed.push(entry.slug);
       // A failed query's message is its SQL and every param, and the database's own reason is its cause: keep that,
@@ -130,7 +205,13 @@ export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPag
         .values(rows.slice(start, start + BATCH))
         .onConflictDoUpdate({
           target: publicCompanyPages.slug,
-          set: { data: excluded("data"), builtAt: excluded("built_at") },
+          set: {
+            data: excluded("data"),
+            builtAt: excluded("built_at"),
+            name: excluded("name"),
+            source: excluded("source"),
+            jobs: excluded("jobs"),
+          },
           // A slower run that started earlier (a manual one beside the daily step) never replaces a newer row.
           setWhere: lte(publicCompanyPages.builtAt, excluded("built_at")),
         });

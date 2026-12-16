@@ -1136,6 +1136,19 @@ body {
 .tl span {
   @apply shrink-0 text-subtle tabular-nums;
 }
+/* The A to Z directory's letters (company-directory.tsx LetterLinks): one wrapping line of tap-sized links. */
+.az {
+  @apply mt-8 flex flex-wrap justify-center gap-1 text-[15px]/6;
+}
+.az > * {
+  @apply min-w-9 rounded-sm px-2 py-1.5 text-center font-medium;
+}
+.az a {
+  @apply text-ink underline decoration-(--line-2) underline-offset-4 hover:decoration-ink;
+}
+.az b {
+  @apply bg-(--ink) text-white;
+}
 /* Related pages (RelatedLinks): title and line on the left, an arrow on the right. */
 .co .rl {
   @apply mt-24 sm:mt-32;

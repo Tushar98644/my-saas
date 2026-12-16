@@ -15,7 +15,18 @@ import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../tes
 import { salaryAmountFile } from "./salary-amount";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./salary-hub";
 import { SALARY_WEEK_SLUG, salaryWeekFile } from "./salary-week";
+import { SALARY_ES_NET_SLUG, salaryEsNetFile } from "./salary-es-net";
+import { SALARY_MX_NET_SLUG, salaryMxNetFile } from "./salary-mx-net";
+import { salaryMxAguinaldoFile, salaryMxFiniquitoFile } from "./salary-mx-labor";
+import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG } from "@/lib/pay/mx-labor-words";
 import { SALARY_NET_SLUG, salaryNetFile } from "./salary-net";
+import { salaryLaborFile } from "./salary-br-labor";
+import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { BR_LABOR_SLUG } from "@/lib/pay/br-labor-words";
+import { IN_HAND_HUB_SLUG, IN_LABOUR_SLUG } from "@/lib/pay/in-copy";
+import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
+import { inLabourFile } from "./salary-in-labour";
+import { inHandHubFile } from "./salary-lpa";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -123,12 +134,12 @@ describe("the lean salary hub", () => {
     expect(fr).toMatch(/<html lang=fr>/);
   });
 
-  it("stays in its byte budget: English 28 KB, Spanish 30.5 KB, the rest 31.3 KB and their monthly amounts", async () => {
+  it("stays in its byte budget: English 28 KB, Spanish 30.7 KB, the rest 31.3 KB and their monthly amounts", async () => {
     // Brazil's, France's and Germany's hubs also link their monthly amounts (and Brazil its CLT week); France's run
-    // in 50 € steps from 1 800 to 3 000 €.
+    // in 50 € steps from 1 800 to 3 000 €. Spain's links Mexico's net pay, finiquito and aguinaldo calculators too.
     const budget: Record<Locale, number> = {
       en: 28_000,
-      es: 30_500,
+      es: 30_700,
       "pt-BR": 37_500,
       fr: 36_000,
       de: 35_500,
@@ -138,7 +149,7 @@ describe("the lean salary hub", () => {
     }
   });
 
-  it("links all 270 amounts, its language's months and Brazil's week guide and net pay calculator to their lean files, and nothing else", async () => {
+  it("links all 270 amounts, its language's months, Brazil's week guide, the net pay calculators and India's calculators to their lean files, and nothing else", async () => {
     const app = new Set([
       ...ENABLED_LOCALES.flatMap((locale) => PAGE_KEYS.map((key) => localizedPath(locale, key))),
       ROUTES.studio,
@@ -163,10 +174,46 @@ describe("the lean salary hub", () => {
         } else if (amount?.[2] === SALARY_NET_SLUG && own && locale === "pt-BR") {
           expect(isLeanPath(url.pathname)).toBe(true);
           files.add(salaryNetFile());
+        } else if (
+          LABOR_KINDS.some((kind) => BR_LABOR_SLUG[kind] === amount?.[2]) &&
+          own &&
+          locale === "pt-BR"
+        ) {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          const kind = LABOR_KINDS.find((k) => BR_LABOR_SLUG[k] === amount?.[2])!;
+          files.add(salaryLaborFile(kind));
+        } else if (amount?.[2] === SALARY_ES_NET_SLUG && own && locale === "es") {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(salaryEsNetFile());
+        } else if (amount?.[2] === SALARY_MX_NET_SLUG && own && locale === "es") {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(salaryMxNetFile());
+        } else if (
+          (amount?.[2] === MX_FINIQUITO_SLUG || amount?.[2] === MX_AGUINALDO_SLUG) &&
+          own &&
+          locale === "es"
+        ) {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(
+            amount[2] === MX_FINIQUITO_SLUG ? salaryMxFiniquitoFile() : salaryMxAguinaldoFile(),
+          );
+        } else if (amount?.[2] === IN_HAND_HUB_SLUG && own && locale === "en") {
+          // India's in-hand hub and its gratuity, hike and leave calculators, linked from the English hub
+          // since 2026-12-16.
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(inHandHubFile());
+        } else if (
+          IN_LABOUR_KINDS.some((kind) => IN_LABOUR_SLUG[kind] === amount?.[2]) &&
+          own &&
+          locale === "en"
+        ) {
+          expect(isLeanPath(url.pathname)).toBe(true);
+          files.add(inLabourFile(IN_LABOUR_KINDS.find((k) => IN_LABOUR_SLUG[k] === amount?.[2])!));
         } else if (!app.has(url.pathname)) broken.push(url.pathname);
       }
       expect(broken, locale).toEqual([]);
-      expect(files.size, locale).toBe(payAmountsFor(locale).length + (locale === "pt-BR" ? 2 : 0));
+      const own = { "pt-BR": 7, es: 4, en: 4 } as Partial<Record<Locale, number>>;
+      expect(files.size, locale).toBe(payAmountsFor(locale).length + (own[locale] ?? 0));
       expect(PAY_AMOUNTS).toHaveLength(270);
     }
   });

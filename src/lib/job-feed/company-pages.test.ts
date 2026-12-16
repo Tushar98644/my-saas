@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { publicCompanyPages } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { buildCompanyPages, readCompanyPage } from "./company-pages";
+import { buildCompanyPages, readCompanyPage, relatedCompanies } from "./company-pages";
 import * as publicPages from "./public-pages";
+import type { CompanyEntry } from "./public-pages";
 import { saveJobs, syncBoards } from "./store";
 import type { RawJob } from "./parsers";
 
@@ -81,6 +82,22 @@ describe("the company page rows", () => {
     expect(rocket?.detail.cities).toEqual([
       expect.objectContaining({ name: "San Francisco", n: 2 }),
       expect.objectContaining({ name: "Berlin", n: 1 }),
+    ]);
+    expect(rocket?.month).toBe(new Date(NOW).toISOString().slice(0, 7));
+    expect(rocket?.related).toEqual([{ slug: "bigco", name: "BigCo", jobs: 1 }]);
+    // The directory's light columns, beside the page's data.
+    const columns = await db
+      .select({
+        slug: publicCompanyPages.slug,
+        name: publicCompanyPages.name,
+        source: publicCompanyPages.source,
+        jobs: publicCompanyPages.jobs,
+      })
+      .from(publicCompanyPages)
+      .orderBy(publicCompanyPages.slug);
+    expect(columns).toEqual([
+      { slug: "bigco", name: "BigCo", source: "greenhouse", jobs: 1 },
+      { slug: "rocket-labs", name: "Rocket Labs", source: "ashby", jobs: 4 },
     ]);
     expect(Object.keys(rocket ?? {})).not.toContain("names");
     expect(Object.keys(rocket ?? {})).not.toContain("boards");
@@ -163,5 +180,74 @@ describe("the company page rows", () => {
     } finally {
       flaky.mockRestore();
     }
+  });
+});
+
+const entry = (slug: string, jobs: number, city: number, source: string): CompanyEntry => ({
+  slug,
+  name: slug.toUpperCase(),
+  jobs,
+  remote: 0,
+  hybrid: 0,
+  city,
+  startup: false,
+  yc: null,
+  sources: [source as CompanyEntry["sources"][number]],
+  boards: [],
+  names: [slug],
+  careers: null,
+  newest: 0,
+});
+
+describe("each company's related companies", () => {
+  // The most jobs first, as companyEntries lists them: three cities, two hiring systems.
+  const entries = Array.from({ length: 30 }, (_, index) =>
+    entry(
+      `co-${String(index).padStart(2, "0")}`,
+      100 - index,
+      [1, 2, 3][index % 3]!,
+      index % 2 === 0 ? "greenhouse" : "lever",
+    ),
+  );
+  const related = relatedCompanies(entries);
+  const slugs = (slug: string) => related.get(slug)!.map((other) => other.slug);
+
+  it("links 8 others: the next in its city and on its system, then its alphabetical neighbours", () => {
+    // co-00: city 1 (co-03, co-06, co-09...), greenhouse (co-02, co-04, co-06...), neighbours co-29 (none) and co-01.
+    expect(slugs("co-00")).toEqual([
+      "co-03",
+      "co-06",
+      "co-09",
+      "co-02",
+      "co-04",
+      "co-08",
+      "co-01",
+      "co-10",
+    ]);
+    for (const [slug, others] of related) {
+      expect(others.length, slug).toBe(8);
+      expect(new Set(others.map((other) => other.slug)).size, slug).toBe(8);
+      expect(
+        others.map((other) => other.slug),
+        slug,
+      ).not.toContain(slug);
+    }
+    expect(related.get("co-00")![0]).toEqual({ slug: "co-03", name: "CO-03", jobs: 97 });
+  });
+
+  it("wraps round each list, so every company is linked from others, not only the biggest", () => {
+    const inbound = new Map<string, number>();
+    for (const others of related.values())
+      for (const other of others) inbound.set(other.slug, (inbound.get(other.slug) ?? 0) + 1);
+    for (const company of entries)
+      expect(inbound.get(company.slug) ?? 0, company.slug).toBeGreaterThanOrEqual(3);
+    expect(slugs("co-27")).toContain("co-00");
+  });
+
+  it("links what there is for a company alone in its city and on its system", () => {
+    const alone = relatedCompanies([entry("solo", 3, 0, "himalayas")]);
+    expect(alone.get("solo")).toEqual([]);
+    const two = relatedCompanies([entry("a-co", 3, 0, "lever"), entry("b-co", 2, 9, "ashby")]);
+    expect(two.get("a-co")).toEqual([{ slug: "b-co", name: "B-CO", jobs: 2 }]);
   });
 });

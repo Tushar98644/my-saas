@@ -38,11 +38,36 @@ export default {
       other:
         "{count} Unternehmen mit offenen Stellen auf der eigenen Karriereseite, Startups zuerst. Sieh, welches Bewerbersystem jedes nutzt, wo die Stellen sind und wie du dich bewirbst.",
     },
-    companyTitle: "Jobs bei {company} und wie du dich bewirbst",
+    companyTitle: {
+      one: "{company} Karriere: {count} offene Stelle ({month})",
+      other: "{company} Karriere: {count} offene Stellen ({month})",
+    },
+    companyTitleShort: {
+      one: "{company} Karriere: {count} offene Stelle",
+      other: "{company} Karriere: {count} offene Stellen",
+    },
+    companyTitleNone: "{company} Karriere und offene Stellen",
     companyDescription: {
       one: "{count} offene Stelle bei {company}, von der eigenen Karriereseite und täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
       other:
         "{count} offene Stellen bei {company}, von der eigenen Karriereseite und täglich geprüft. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
+    },
+    companyDescriptionSystem: {
+      one: "{count} offene Stelle bei {company}, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über {system}: wo sie ist und wie dein Lebenslauf gelesen wird.",
+      other:
+        "{count} offene Stellen bei {company}, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über {system}: wo sie sind und wie dein Lebenslauf gelesen wird.",
+    },
+    directoryTitle: "Unternehmen, die einstellen, von A bis Z: {letter}",
+    directoryDescription: {
+      one: "{count} Unternehmen mit dem Buchstaben {letter} hat offene Stellen auf der eigenen Karriereseite. Wo die Stellen sind, welches Bewerbersystem es nutzt und wie du dich bewirbst.",
+      other:
+        "{count} Unternehmen mit dem Buchstaben {letter} haben offene Stellen auf ihren eigenen Karriereseiten. Wo die Stellen sind, welches Bewerbersystem jedes nutzt und wie du dich bewirbst.",
+    },
+    systemCompaniesTitle: "Unternehmen, die mit {system} einstellen",
+    systemCompaniesDescription: {
+      one: "{count} Unternehmen nimmt Bewerbungen über {system} an, täglich auf der eigenen Jobseite geprüft. Seine offenen Stellen und wie {system} deinen Lebenslauf liest.",
+      other:
+        "{count} Unternehmen nehmen Bewerbungen über {system} an, täglich auf ihren eigenen Jobseiten geprüft. Ihre offenen Stellen und wie {system} deinen Lebenslauf liest.",
     },
   },
   titles: {
@@ -176,6 +201,35 @@ export default {
         "Die neuesten {shown} von {count} offenen Stellen. Alle findest du auf der Karriereseite.",
     },
     none: "Gerade keine offenen Stellen. Jeden Tag kommen neue dazu.",
+  },
+  directory: {
+    crumb: "A bis Z",
+    title: "Unternehmen mit dem Buchstaben {letter}",
+    digits: "0–9",
+    intro: {
+      one: "{count} Unternehmen mit dem Buchstaben {letter} hat offene Stellen, täglich von der eigenen Karriereseite gelesen.",
+      other:
+        "{count} Unternehmen mit dem Buchstaben {letter} haben offene Stellen, täglich von ihren eigenen Karriereseiten gelesen.",
+    },
+    none: "Gerade hat kein Unternehmen mit dem Buchstaben {letter} offene Stellen. Jeden Tag kommen neue dazu.",
+    letters: "Unternehmen nach Buchstabe",
+    all: "Alle Unternehmen von A bis Z",
+    companyLetter: "Alle Unternehmen mit dem Buchstaben {letter}",
+    related: "Weitere Unternehmen, die einstellen",
+    systemTitle: "Unternehmen, die mit {system} einstellen",
+    systemIntro: {
+      one: "{count} Unternehmen nimmt Bewerbungen über {system} an, täglich von der eigenen Jobseite gelesen.",
+      other:
+        "{count} Unternehmen nehmen Bewerbungen über {system} an, täglich von ihren eigenen Jobseiten gelesen.",
+    },
+    systemShown:
+      "Die {shown} mit den meisten offenen Stellen. Alle Unternehmen stehen in der Liste von A bis Z.",
+    systemNone:
+      "Gerade hat kein Unternehmen, das mit {system} einstellt, offene Stellen. Jeden Tag kommen neue dazu.",
+    jobs: {
+      one: "{count} Stelle",
+      other: "{count} Stellen",
+    },
   },
   related: {
     title: "Weiter suchen",

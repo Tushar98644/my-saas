@@ -106,6 +106,7 @@ export default {
     moreTitle: "Weitere ATS-Ratgeber",
     templatesLink: "Einspaltige Lebenslauf-Vorlagen mit echtem Text",
     compareLink: "Otto im Vergleich mit anderen Tools",
+    companiesLink: "Unternehmen, die mit {name} einstellen",
   },
   jobLink: {
     label: "Job-Link",

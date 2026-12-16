@@ -110,10 +110,34 @@ describe("lean salary amount pages", () => {
   });
 
   it("serve a month's pay and Brazil's 42-hour week guide and net pay calculator from their files the same way", async () => {
-    for (const slug of ["3000-a-month", "jornada-42-horas", "calculadora-salario-liquido"]) {
+    for (const slug of [
+      "3000-a-month",
+      "jornada-42-horas",
+      "calculadora-salario-liquido",
+      "calculadora-rescisao",
+      "calculadora-ferias",
+      "calculadora-hora-extra",
+      "calculadora-fgts",
+      "calculadora-decimo-terceiro",
+    ]) {
       expect(await route(`/pt-br/salary-to-hourly-calculator/${slug}`), slug).toEqual({
         status: 200,
         to: `/_l/p/pt-br/salary/${slug}.html`,
+        proxy: false,
+      });
+    }
+  });
+
+  it("serve Spain's and Mexico's net pay calculators from their Spanish files", async () => {
+    for (const slug of [
+      "calculadora-sueldo-neto",
+      "calculadora-sueldo-neto-mexico",
+      "calculadora-finiquito-mexico",
+      "calculadora-aguinaldo-mexico",
+    ]) {
+      expect(await route(`/es/salary-to-hourly-calculator/${slug}`), slug).toEqual({
+        status: 200,
+        to: `/_l/p/es/salary/${slug}.html`,
         proxy: false,
       });
     }

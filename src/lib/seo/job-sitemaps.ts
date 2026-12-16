@@ -1,9 +1,16 @@
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/pages";
 import { publishedLocales } from "@/i18n/publish";
+import { isListedSystem, lettersOf } from "@/lib/job-feed/company-directory";
 import type { CompanyEntry, StartupSlice } from "@/lib/job-feed/public-pages";
 import { indexable, startupFacets } from "@/lib/job-feed/public-pages-load";
-import { SEO_PATHS, companyPath, startupFacetPath } from "@/lib/seo-pages/paths";
+import {
+  SEO_PATHS,
+  companyLetterPath,
+  companyPath,
+  startupFacetPath,
+  systemCompaniesPath,
+} from "@/lib/seo-pages/paths";
 import { absoluteUrl } from "./urls";
 
 // The job and company pages' own sitemaps, beside /sitemap.xml: they change every day, the site's pages don't.
@@ -73,8 +80,20 @@ export async function companiesSitemap(
 ) {
   const listed = (companies ?? []).filter((company) => indexable(company.jobs));
   const newest = listed.reduce((at, company) => Math.max(at, company.newest), 0);
+  const lastModified = day(newest || builtAt);
+  // The A to Z directory's letters and the hiring-system lists that have a company, beside the hub.
+  const systems = new Set(
+    listed.flatMap((company) => company.sources.slice(0, 1).filter(isListedSystem)),
+  );
   const index = await inEveryLanguage(
-    [{ path: SEO_PATHS.companies, lastModified: day(newest || builtAt) }],
+    [
+      { path: SEO_PATHS.companies, lastModified },
+      ...lettersOf(listed.map((company) => company.slug)).map((letter) => ({
+        path: companyLetterPath(letter),
+        lastModified,
+      })),
+      ...[...systems].sort().map((system) => ({ path: systemCompaniesPath(system), lastModified })),
+    ],
     true,
   );
   const pages = listed.map((company) => ({

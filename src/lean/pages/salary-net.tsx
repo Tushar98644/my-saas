@@ -31,6 +31,8 @@ import { Fragment } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
 import { guideScripts } from "./guide-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
+import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
 
 export const SALARY_NET_SLUG = BR_NET_SLUG;
 export const SALARY_NET_PATH = payAmountPath(SALARY_NET_SLUG);
@@ -341,6 +343,11 @@ export async function renderSalaryNet(assets: LeanAssets): Promise<string> {
             <li>
               <a href={href(payAmountPath(SALARY_WEEK_SLUG))}>{w.weekLink}</a>
             </li>
+            {LABOR_KINDS.map((kind) => (
+              <li>
+                <a href={href(payAmountPath(BR_LABOR_SLUG[kind]))}>{BR_LABOR_WORDS[kind].link}</a>
+              </li>
+            ))}
           </ul>
           <h3>{w.sourcesTitle}</h3>
           <ul>

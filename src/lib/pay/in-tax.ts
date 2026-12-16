@@ -233,3 +233,12 @@ export function nearbyLpas(lpa: number, each = 3): number[] {
   const at = IN_LPAS.indexOf(lpa);
   return IN_LPAS.slice(Math.max(0, at - each), at + each + 1).filter((other) => other !== lpa);
 }
+
+// "12", "12.5 LPA", "12 lakh", "₹12,00,000" → rupees a year; null when empty or not a number. Up to 100 is read
+// as lakhs (12 → ₹12,00,000). Shared by the in-hand and salary hike calculators (src/lean/client).
+export function parseCtc(text: string): number | null {
+  const plain = text.toLowerCase().replace(/[₹,\s]|rs\.?|inr|lpa|lakhs?|lacs?/g, "");
+  if (!plain || !/^\d+(?:\.\d+)?$/.test(plain)) return null;
+  const value = Number(plain);
+  return value <= 100 ? value * LAKH : value;
+}

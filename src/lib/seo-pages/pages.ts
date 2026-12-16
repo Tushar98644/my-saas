@@ -14,7 +14,21 @@ import scamCheckEn from "@/i18n/messages/en/scam-check";
 import { amountMeta } from "@/lib/pay/amount-copy";
 import { monthlyAmountsFor, PAY_AMOUNTS, type PayAmount, payAmountPath } from "@/lib/pay/amounts";
 import { BR_NET_SLUG } from "@/lib/pay/br-net-words";
-import { IN_CHECKED, IN_HAND_HUB_PATH, IN_HUB_META, lpaMeta, lpaPath } from "@/lib/pay/in-copy";
+import { BR_LABOR_SLUG } from "@/lib/pay/br-labor-words";
+import { ES_NET_SLUG } from "@/lib/pay/es-net-words";
+import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG } from "@/lib/pay/mx-labor-words";
+import { MX_NET_SLUG } from "@/lib/pay/mx-net-words";
+import {
+  IN_CHECKED,
+  IN_HAND_HUB_PATH,
+  IN_HUB_META,
+  IN_LABOUR_CHECKED,
+  IN_LABOUR_META,
+  inLabourPath,
+  lpaMeta,
+  lpaPath,
+} from "@/lib/pay/in-copy";
+import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 import { IN_LPAS } from "@/lib/pay/in-tax";
 import { FREE_TEMPLATES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { pageKey } from "@/i18n/pages";
@@ -333,11 +347,18 @@ export function ownLanguagePayPages(): { locale: Locale; path: string; lastModif
   const months = ENABLED_LOCALES.flatMap((locale) =>
     monthlyAmountsFor(locale).map((item) => ({ locale, path: payAmountPath(item.slug) })),
   );
-  const brazil = ["jornada-42-horas", BR_NET_SLUG].map((slug) => ({
+  // With the five labour calculators (src/lean/pages/salary-br-labor.tsx).
+  const brazil = ["jornada-42-horas", BR_NET_SLUG, ...Object.values(BR_LABOR_SLUG)].map((slug) => ({
     locale: "pt-BR" as const,
     path: payAmountPath(slug),
   }));
-  const own = [...months, ...brazil].map((page) => ({
+  // Spain's and Mexico's sueldo neto calculators (src/lean/pages/salary-es-net.tsx, salary-mx-net.tsx) and Mexico's
+  // finiquito and aguinaldo calculators (salary-mx-labor.tsx), in Spanish.
+  const spanish = [ES_NET_SLUG, MX_NET_SLUG, MX_FINIQUITO_SLUG, MX_AGUINALDO_SLUG].map((slug) => ({
+    locale: "es" as const,
+    path: payAmountPath(slug),
+  }));
+  const own = [...months, ...brazil, ...spanish].map((page) => ({
     ...page,
     lastModified: FREE_TOOLS_UPDATED,
   }));
@@ -350,7 +371,8 @@ export function ownLanguagePayPages(): { locale: Locale; path: string; lastModif
   return [...own, ...india];
 }
 
-// India's in-hand salary calculator and one page per CTC (src/lean/pages/salary-lpa.tsx), English only. Not in
+// India's in-hand salary calculator and one page per CTC (src/lean/pages/salary-lpa.tsx), and its gratuity, salary
+// hike and leave encashment calculators (src/lean/pages/salary-in-labour.tsx), English only. Not in
 // seoPages(): every language publishes the salary calculator's address, so the sitemap would list 404s.
 export const IN_HAND_HUB_PAGE: SeoPage = {
   path: IN_HAND_HUB_PATH,
@@ -367,6 +389,12 @@ export function inHandPages(): SeoPage[] {
       const { title, description } = lpaMeta(lpa);
       return { path: lpaPath(lpa), title, description, lastModified: IN_CHECKED };
     }),
+    ...IN_LABOUR_KINDS.map((kind) => ({
+      path: inLabourPath(kind),
+      title: IN_LABOUR_META[kind].title,
+      description: IN_LABOUR_META[kind].description,
+      lastModified: IN_LABOUR_CHECKED,
+    })),
   ];
 }
 

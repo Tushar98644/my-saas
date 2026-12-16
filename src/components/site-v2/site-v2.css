@@ -132,6 +132,16 @@
   background: var(--canvas);
 }
 
+/* The signed-in app at 14px to the rem instead of 16 (owner, 2026-12-16: "decrease our sizes for everything by
+   maybe 2 pixels"): text, spacing, icons and controls in rem all shrink together, about 2px at body size. Set on the
+   root so dialogs and menus drawn outside the shell shrink too. */
+:root:has(.site-v2[data-app-shell]) {
+  font-size: 14px;
+}
+.site-v2[data-app-shell] {
+  font-size: 14px;
+}
+
 /* Defaults below Tailwind's utilities, so a heading's own classes still win. */
 @layer base {
   .site-v2 :where(h1, h2) {

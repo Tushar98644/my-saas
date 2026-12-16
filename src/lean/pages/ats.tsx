@@ -6,8 +6,10 @@ import { ROUTES } from "@/components/site/routes";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
+import { isPublished } from "@/i18n/publish";
 import type { HiringNote } from "@/lib/ats/types";
 import { appUrl } from "@/lib/env";
+import { isListedSystem } from "@/lib/job-feed/company-directory";
 import {
   ATS_GUIDES,
   atsGuide,
@@ -24,7 +26,13 @@ import { jobLinkLine, readJobLink, type SystemNames } from "@/lib/seo-pages/job-
 import { atsGuideJsonLd } from "@/lib/seo-pages/json-ld";
 import { atsTranslation } from "@/lib/seo-pages/locales";
 import { ATS_INDEX_PAGE } from "@/lib/seo-pages/pages";
-import { atsPath, JOB_MATCH_PARAM, SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
+import {
+  atsPath,
+  JOB_MATCH_PARAM,
+  SEO_PAGES_UPDATED,
+  SEO_PATHS,
+  systemCompaniesPath,
+} from "@/lib/seo-pages/paths";
 import { atsGuideMeta, atsIndexMeta } from "../../app/[lang]/(marketing)/_components/seo-copy";
 import type { LeanAssets } from "../assets";
 import { Fragment, type Html } from "../jsx-runtime";
@@ -190,6 +198,12 @@ export async function renderAtsGuide(
   const sources = guideSources(guide, words);
   const labels = new Map(sources.map((source) => [source.url, source.label]));
   const others = ATS_GUIDES.filter((other) => other.id !== guide.id);
+  // The companies that hire through it (/companies/ats/<id>, a page rendered on request from the day's rows),
+  // for a system the job read knows companies by, in a language that publishes the company pages.
+  const companies =
+    isListedSystem(guide.id) && (await isPublished(locale, systemCompaniesPath(guide.id)))
+      ? systemCompaniesPath(guide.id)
+      : null;
   const count = guide.notes.length;
   const meta = atsGuideMeta(guide, words);
   const headline = guideHeadline(guide, words);
@@ -347,6 +361,13 @@ export async function renderAtsGuide(
             ))}
           </ul>
           <ul role="list">
+            {companies ? (
+              <li>
+                <a class="lk" href={href(companies)}>
+                  {fmt(page.companiesLink, { name: guide.name })}
+                </a>
+              </li>
+            ) : null}
             <li>
               <a class="lk" href={href(SEO_PATHS.resumeTemplates)}>
                 {page.templatesLink}
