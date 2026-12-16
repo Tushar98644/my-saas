@@ -41,12 +41,13 @@ export function EmployerLine({
       </span>
     </>
   );
-  if (!onOpen) return <p className="mt-1 flex items-center gap-1.5 text-xs/5 text-muted">{line}</p>;
+  if (!onOpen)
+    return <p className="mt-1 flex items-center gap-1.5 text-[12.5px]/5 text-muted">{line}</p>;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="mt-1 -ml-1 flex items-center gap-1.5 rounded-md px-1 text-left text-xs/5 text-muted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+      className="mt-1 -ml-1 flex items-center gap-1.5 rounded-md px-1 text-left text-[12.5px]/5 text-muted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
     >
       <span className="sr-only">{fmt(t.about, { company: employer.name })}</span>
       {line}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { Bug, Lightbulb, MessageCircle, type LucideIcon } from "lucide-react";
 import { errorMessage } from "@/components/account/errors";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -12,6 +13,14 @@ import { rich } from "@/i18n/rich";
 import { api } from "@/lib/api/client";
 import { FEEDBACK_KINDS, FEEDBACK_LIMITS, type FeedbackKind } from "@/lib/feedback/types";
 import { useMessages } from "@/i18n/client";
+import { cn } from "@/lib/utils";
+
+// Plain line icons: grey until picked, then the brand colour with the tile.
+const KIND_ICON: Record<FeedbackKind, LucideIcon> = {
+  bug: Bug,
+  idea: Lightbulb,
+  other: MessageCircle,
+};
 
 export type FeedbackDialogProps = {
   open: boolean;
@@ -21,7 +30,6 @@ export type FeedbackDialogProps = {
 export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
   const t = useMessages("ui").feedback;
   const app = useMessages("app");
-  const formId = useId();
   const kindName = useId();
   const [kind, setKind] = useState<FeedbackKind>("bug");
   const [message, setMessage] = useState("");
@@ -62,36 +70,46 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
       size="sm"
       title={t.title}
       description={t.description}
-      footer={
-        <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {t.cancel}
-          </Button>
-          <Button type="submit" form={formId} loading={sending}>
-            {t.send}
-          </Button>
-        </>
-      }
     >
-      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium text-ink">{t.about}</legend>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1 app:gap-0.5 app:rounded-[13px] app:bg-(--canvas) app:p-[3px]">
-            {FEEDBACK_KINDS.map((value) => (
-              <label key={value} className="relative min-w-0">
-                <input
-                  type="radio"
-                  name={kindName}
-                  value={value}
-                  checked={kind === value}
-                  onChange={() => setKind(value)}
-                  className="peer sr-only"
-                />
-                <span className="flex h-11 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-medium text-muted transition-colors peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-control peer-checked:ring-1 peer-checked:ring-ink/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:text-ink app:h-10 app:rounded-[10px] app:peer-checked:shadow-[0_0_0_1px_rgb(11_18_15/0.07),0_1px_2px_rgb(11_18_15/0.06),0_4px_10px_-6px_rgb(11_18_15/0.14)] app:peer-checked:ring-0 app:peer-focus-visible:outline-(--accent)">
-                  {t.kinds[value]}
-                </span>
-              </label>
-            ))}
+          <div className="grid grid-cols-3 gap-2">
+            {FEEDBACK_KINDS.map((value) => {
+              const Icon = KIND_ICON[value];
+              const picked = kind === value;
+              return (
+                <label key={value} className="relative min-w-0">
+                  <input
+                    type="radio"
+                    name={kindName}
+                    value={value}
+                    checked={kind === value}
+                    onChange={() => setKind(value)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    className={cn(
+                      "group/kind flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border bg-surface px-2 py-3 text-center text-sm font-medium transition-colors",
+                      "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--accent)",
+                      picked
+                        ? "border-primary/40 bg-primary/[0.03] text-ink"
+                        : "border-border text-muted hover:border-border-control hover:text-ink",
+                    )}
+                  >
+                    <Icon
+                      aria-hidden
+                      strokeWidth={1.75}
+                      className={cn(
+                        "size-5 transition-colors",
+                        picked ? "text-primary" : "text-subtle group-hover/kind:text-muted",
+                      )}
+                    />
+                    {t.kinds[value]}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
         <Field label={t.note} error={error}>
@@ -102,9 +120,16 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
             maxLength={FEEDBACK_LIMITS.maxChars}
             rows={5}
             data-autofocus
+            className="resize-none"
           />
         </Field>
-        <p className="text-[13px]/5 text-muted">
+        <div className="-mt-3 text-right text-xs text-muted tabular-nums" aria-hidden="true">
+          {message.length}/{FEEDBACK_LIMITS.maxChars}
+        </div>
+        <Button type="submit" loading={sending} className="w-full">
+          {t.send}
+        </Button>
+        <p className="-mt-2 text-center text-[13px]/5 text-muted">
           {rich(
             t.needHelp,
             {

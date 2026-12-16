@@ -82,18 +82,25 @@ export default {
       draft: "brouillons Créer avec Otto",
       github: "brouillons de projets GitHub",
     },
-    proHighlight:
-      "Toutes les offres compatibles, Remplir avec Otto, les {formats} formats et les téléchargements Word",
-    limitsHighlight: "Jusqu'à {resumes} CV et {applications} candidatures suivies",
+    // Pro's card, in the pricing page's words.
+    // The plan picker: each plan's one line, and the side panel's heading.
+    summary: {
+      pro: "Toutes les offres compatibles, et des formulaires remplis pour toi.",
+      max: "Pour une longue recherche ou de nombreux postes.",
+    },
+    gets: "Ce que {plan} t'apporte",
+    proPoints: {
+      tailor: "Otto adapte ton CV à chaque offre et écrit tes lettres de motivation",
+      apply:
+        "Remplir avec Otto remplit les formulaires de candidature, et Rédiger avec Otto écrit les réponses",
+      jobs: "Des offres ouvertes associées à ton CV, avec filtres et offres enregistrées",
+    },
     tryPlan: "Essaie {plan} pendant {days} jours",
     upgradeTo: "Passer à {plan}",
     startNow: "Démarrer {plan} maintenant",
-    resetRule: {
-      month: "Les limites se renouvellent chaque mois, au renouvellement de ton forfait.",
-      year: "Les limites se renouvellent chaque mois, le même jour du mois que le début de ton forfait.",
-    },
-    promises:
-      "Les imports fonctionnent toujours : au-delà des lectures par l'IA, le lecteur de base s'en charge. Les téléchargements PDF restent gratuits avec tous les forfaits.",
+    // The trial card's price, big, then its terms under it.
+    trialFor: "pendant {days} jours",
+    trialThen: "Puis {planPrice} {perInterval}.",
     trialSentence:
       "{price} pendant {days} jours, puis {planPrice} {perInterval}. Annule quand tu veux avant la fin de l'essai.",
     perInterval: { month: "par mois", year: "par an" },

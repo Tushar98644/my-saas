@@ -77,17 +77,24 @@ export default {
       draft: "Build with Otto drafts",
       github: "GitHub project drafts",
     },
-    proHighlight: "Every job match, Fill with Otto, all {formats} formats and Word downloads",
-    limitsHighlight: "Up to {resumes} resumes and {applications} tracked applications",
+    // Pro's card, in the pricing page's words.
+    // The plan picker: each plan's one line, and the side panel's heading.
+    summary: {
+      pro: "Every job match, and applications filled for you.",
+      max: "For a long search or many roles.",
+    },
+    gets: "What {plan} gives you",
+    proPoints: {
+      tailor: "Otto tailors your resume to each job and writes cover letters",
+      apply: "Fill with Otto fills in application forms, and Draft with Otto writes the answers",
+      jobs: "Open jobs matched to your resume, with filters and saved jobs",
+    },
     tryPlan: "Try {plan} for {days} days",
     upgradeTo: "Upgrade to {plan}",
     startNow: "Start {plan} now",
-    resetRule: {
-      month: "Limits reset each month, when your plan renews.",
-      year: "Limits reset each month, on the day of the month your plan started.",
-    },
-    promises:
-      "Uploads always work, read by the basic reader past the AI reads. PDF downloads stay free on every plan.",
+    // The trial card's price, big, then its terms under it.
+    trialFor: "for {days} days",
+    trialThen: "Then {planPrice} {perInterval}.",
     trialSentence:
       "{price} for {days} days, then {planPrice} {perInterval}. Cancel anytime before the trial ends.",
     perInterval: { month: "a month", year: "a year" },

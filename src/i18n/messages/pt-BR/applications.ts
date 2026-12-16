@@ -60,6 +60,19 @@ export default {
     emptyBody:
       "Registre cada vaga e a versão do currículo que você enviou. O Otto conta as entrevistas por versão, só com os seus números.",
     addFirst: "Adicione sua primeira candidatura",
+    // The empty page's ways in: the extension and Jobs work on every plan, not only adding by hand.
+    ways: {
+      title: "Três jeitos de preencher esta página",
+      extensionTitle: "Candidate-se com a extensão do Chrome",
+      extensionDetail: "Candidate-se em qualquer vaga e ela chega aqui sozinha.",
+      extensionAdd: "Adicionar ao Chrome",
+      extensionConnect: "Conecte",
+      jobsTitle: "Marque candidaturas em Vagas",
+      jobsDetail: "Clique em Marcar como candidatada em uma vaga e ela vem para cá.",
+      jobsCta: "Abrir Vagas",
+      manualTitle: "Adicione você mesmo",
+      manualDetail: "Se candidatou em outro lugar? Adicione a empresa e o cargo.",
+    },
     loading: "Carregando suas candidaturas",
     show: "Mostrar",
   },

@@ -62,6 +62,8 @@ export type ResumeCardProps = {
   onDelete: (resume: Resume) => void;
   onShowBase?: (id: string) => void;
   cheer?: boolean;
+  /** Home's short card: the same card with a shorter well, so only the page's top shows. */
+  wide?: boolean;
 };
 
 // The English title the studio gives a tailored copy, so the job isn't shown twice.
@@ -99,6 +101,7 @@ export function ResumeCard({
   onDelete,
   onShowBase,
   cheer = true,
+  wide = false,
 }: ResumeCardProps) {
   const t = useMessages("dashboard");
   const { card } = t;
@@ -171,7 +174,7 @@ export function ResumeCard({
         className="h-full"
         bodyClassName="flex flex-col p-2"
       >
-        <PaperWell resume={resume} onOpen={open}>
+        <PaperWell resume={resume} onOpen={open} wide={wide}>
           {cheer && justApplied ? <OttoCheer className="absolute right-2 -bottom-1" /> : null}
         </PaperWell>
 

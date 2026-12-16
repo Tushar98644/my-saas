@@ -143,7 +143,7 @@ export default {
     first: "Ajoute ton CV et je te trouve chaque jour des offres qui lui correspondent.",
     sampleOnly:
       "Ça, c'est l'exemple. Ajoute le tien et je te trouve des offres qui lui correspondent.",
-    returning: "Tes nouvelles offres compatibles, et où en sont tes candidatures.",
+    returning: "Tes nouvelles offres et tes candidatures.",
     resumes: { one: "{count} CV", other: "{count} CV" },
     samples: { one: "{count} exemple", other: "{count} exemples" },
     recent: "CV récents",

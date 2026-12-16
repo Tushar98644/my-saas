@@ -9,8 +9,9 @@ import { useMessages } from "@/i18n/client";
 const panelCode = lazyModule(() => import("./ask-otto-panel"));
 
 // Bottom right, above the page and clear of the phone's home bar; the mobile bar is at the top.
+// The sidebar's colour with a soft edge, so it stands apart from the white page without an ink outline.
 export const ASK_BUTTON_CLASS =
-  "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full bg-surface shadow-float ring-1 ring-ink/[0.08] hover:ring-ink/15 motion-safe:transition motion-safe:duration-150 motion-safe:hover:-translate-y-0.5 aria-expanded:ring-ink/20 lg:right-6 lg:bottom-6";
+  "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full border border-border bg-surface-muted shadow-[var(--sh-2)] hover:border-border-control motion-safe:transition motion-safe:duration-150 motion-safe:hover:-translate-y-0.5 aria-expanded:border-border-control lg:right-6 lg:bottom-6";
 
 export function AskOtto() {
   const words = useMessages("dashboard").ask;

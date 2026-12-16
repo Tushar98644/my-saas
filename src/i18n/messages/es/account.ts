@@ -36,6 +36,12 @@ export default {
     plan: "Plan y pagos",
     preferences: "Preferencias",
     profile: "Perfil",
+    // Under each tab's name in the side menu, from lg up.
+    about: {
+      plan: "Tu plan, tu uso y tus pagos",
+      preferences: "Estilo, búsqueda de empleo y recordatorios",
+      profile: "Tus datos, invitaciones e información",
+    },
   },
   plan: {
     eyebrow: "Tu plan",
@@ -59,16 +65,11 @@ export default {
     heldTitle: "Tu último pago no se procesó",
     heldDetail: "Por ahora estás en Free. Actualiza tu tarjeta para recuperar tu plan.",
     held: "{title}. {detail}",
-    tracked: {
-      one: "una postulación con seguimiento",
-      other: "{count} postulaciones con seguimiento",
-    },
-    free: "Free incluye {fixes} correcciones de línea y {tailors} versiones adaptadas al mes, además de la vista del reclutador, la edición, las descargas en PDF, algunas coincidencias de empleo y hasta {tracked}.",
-    tryPro: "{base} Prueba {pro}: {trial}",
+    free: "Free incluye {fixes} correcciones de línea y {tailors} versiones adaptadas al mes.",
+    tryPro: "Prueba {pro}: {trial}",
     trialSentence: {
-      month:
-        "{price} por {days} días, luego {plan} al mes. Cancela cuando quieras antes de que termine la prueba.",
-      year: "{price} por {days} días, luego {plan} al año. Cancela cuando quieras antes de que termine la prueba.",
+      month: "{price} por {days} días, luego {plan} al mes.",
+      year: "{price} por {days} días, luego {plan} al año.",
     },
     trialEnding: "Tu prueba termina el {day} y {name} no empezará, así que no pagarás nada más.",
     trialStarts: {

@@ -52,8 +52,9 @@ const failureText = (words: AskWords, failure: ShownFailure): string => words[fa
 const DIALOG =
   "fixed inset-auto right-2 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.25rem)] m-0 w-[calc(100vw-1rem)] max-w-none bg-transparent p-0 text-ink backdrop:bg-transparent sm:right-4 sm:w-[25rem] lg:right-6 lg:bottom-[5.75rem]";
 
+// The sidebar's colour with a soft edge. No box-shadow: the <dialog> box cuts it off, and only its corners showed.
 const PANEL =
-  "flex max-h-[min(38rem,calc(100dvh-9rem))] flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_rgb(11_18_15/0.06),0_2px_4px_rgb(11_18_15/0.04),0_16px_32px_-12px_rgb(11_18_15/0.16),0_40px_80px_-24px_rgb(11_40_26/0.26)] motion-safe:animate-pop";
+  "flex max-h-[min(38rem,calc(100dvh-9rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface-muted motion-safe:animate-pop";
 
 export function AskOttoPanel({
   open,
@@ -185,7 +186,7 @@ function AskHeader({
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-(--surface-2)">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface">
         <OttoFaceMark size={28} />
       </span>
       <h2
@@ -244,7 +245,7 @@ function AskLog({
               <button
                 type="button"
                 onClick={() => onSuggest(words.suggestions[key])}
-                className="rounded-full border border-border bg-surface px-3 py-1.5 text-left text-sm text-ink hover:bg-(--surface-2) motion-safe:transition-colors"
+                className="rounded-full border border-border bg-surface px-3 py-1.5 text-left text-sm text-ink hover:border-border-control motion-safe:transition-colors"
               >
                 {words.suggestions[key]}
               </button>
@@ -268,7 +269,7 @@ function AskLog({
 function TurnView({ turn, words, onLeave }: { turn: Turn; words: AskWords; onLeave: () => void }) {
   if (turn.kind === "question") {
     return (
-      <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-(--surface-3) px-3 py-2 text-sm/6 break-words whitespace-pre-line text-ink">
+      <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-surface px-3 py-2 text-sm/6 break-words whitespace-pre-line text-ink">
         <span className="sr-only">{words.you}: </span>
         {turn.text}
       </p>
@@ -322,7 +323,7 @@ function AskFooter({
 
   if (gate.kind === "pro") {
     return (
-      <div className="flex flex-col gap-3 border-t border-border bg-(--surface-2) px-4 py-4">
+      <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
         <p className="text-sm/6 text-ink">
           {fmt(words.proPrompt, {
             limit: format.number(gate.limit),
@@ -342,7 +343,7 @@ function AskFooter({
   }
   if (gate.kind === "used") {
     return (
-      <p className="border-t border-border bg-(--surface-2) px-4 py-4 text-sm/6 text-muted">
+      <p className="border-t border-border px-4 py-4 text-sm/6 text-muted">
         {fmt(words.usedUp, { limit: format.number(gate.limit) })}
       </p>
     );

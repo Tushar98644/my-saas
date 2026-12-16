@@ -66,7 +66,11 @@ describe("Up next step views", () => {
       EN.dashboard,
       FORMAT_EN,
     );
-    expect(view).toMatchObject({ title: "See your matches", href: "/dashboard/jobs" });
+    expect(view).toMatchObject({
+      title: "See your matches",
+      href: "/dashboard/jobs",
+      setup: "matches",
+    });
   });
 
   it("send the extension step to the Chrome Web Store, in a new tab", () => {
@@ -78,7 +82,11 @@ describe("Up next step views", () => {
       EN.dashboard,
       FORMAT_EN,
     );
-    expect(view).toMatchObject({ title: "Install the Chrome extension", cta: "Add to Chrome" });
+    expect(view).toMatchObject({
+      title: "Install the Chrome extension",
+      cta: "Add to Chrome",
+      setup: "extension",
+    });
     expect(view.href).toMatch(/^https:\/\/chromewebstore\.google\.com\//);
     expect(view.external).toBe(true);
   });
@@ -106,7 +114,7 @@ describe("Up next step views", () => {
       EN.dashboard,
       FORMAT_EN,
     );
-    expect(view).toMatchObject({ title: "Pick the role and place you want" });
+    expect(view).toMatchObject({ title: "Pick the role and place you want", setup: "looking_for" });
     expect(view.href).toMatch(/^\/dashboard\/account#/);
   });
 });

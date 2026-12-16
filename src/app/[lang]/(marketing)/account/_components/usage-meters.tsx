@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Gauge } from "lucide-react";
 import { useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { nearestLimit } from "@/components/account/near-limit";
 import type { Me } from "@/components/account/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
@@ -118,7 +119,8 @@ export function UsageMeters({
   return (
     <Card id="usage" role="region" aria-labelledby="usage-title">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <CardTitle as="h2" id="usage-title">
+        <CardTitle as="h2" id="usage-title" className="flex items-center gap-3">
+          <CardMark icon={Gauge} tone="green" />
           {words.title}
         </CardTitle>
         <p className="text-sm text-subtle">{usageWindow(words, format, period)}</p>
@@ -130,7 +132,10 @@ export function UsageMeters({
           ))}
         </div>
       ) : (
-        <div aria-hidden className={cn("grid gap-6", free ? "sm:max-w-xl sm:grid-cols-2" : "sm:grid-cols-3")}>
+        <div
+          aria-hidden
+          className={cn("grid gap-6", free ? "sm:max-w-xl sm:grid-cols-2" : "sm:grid-cols-3")}
+        >
           {main.map((feature) => (
             <Skeleton key={feature} className="h-24 w-full" />
           ))}

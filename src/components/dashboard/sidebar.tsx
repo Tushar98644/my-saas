@@ -59,7 +59,10 @@ export function Sidebar({
   const nextOnSale = next !== null && (me?.billing.offer[next].length ?? 0) > 0;
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto pt-4 pr-2.5 pb-3 pl-3 lg:flex">
+    <aside
+      data-app-sidebar=""
+      className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto pt-4 pr-2.5 pb-3 pl-3 lg:flex"
+    >
       <div className="flex items-center justify-between">
         <Link
           href={ROUTES.dashboard}
@@ -116,10 +119,13 @@ export function Sidebar({
           triggerClassName="flex h-13 w-full items-center gap-2.5 rounded-xl px-2 text-left transition-[background-color,box-shadow] hover:bg-ink/[0.045] aria-expanded:bg-surface aria-expanded:shadow-[0_0_0_1px_rgb(11_18_15/0.07),0_1px_2px_rgb(11_18_15/0.06)]"
           trigger={({ signingOut, plan }) => (
             <>
-              <AccountAvatar email={user.email} className="size-8 text-[length:var(--text-13,13px)]" />
+              <AccountAvatar
+                email={user.email}
+                className="size-8 text-[length:var(--text-13,13px)]"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm/5 font-medium text-ink">{user.email}</span>
-                <span className="mt-0.5 block truncate font-mono text-[11px]/4 tracking-[0.02em] text-subtle">
+                <span className="mt-0.5 block truncate font-mono text-[length:var(--text-11,11px)]/4 tracking-[0.02em] text-subtle">
                   {plan}
                 </span>
               </span>
@@ -189,7 +195,7 @@ function SidebarLink({
       {total !== null ? (
         <span
           className={cn(
-            "font-mono text-[11px] tabular-nums",
+            "font-mono text-[length:var(--text-11,11px)] tabular-nums",
             current ? "text-muted" : "text-subtle",
           )}
         >
@@ -198,7 +204,9 @@ function SidebarLink({
           <span className="sr-only">)</span>
         </span>
       ) : null}
-      {pro ? <ProMark className="font-mono text-[11px] font-normal text-subtle/80" /> : null}
+      {pro ? (
+        <ProMark className="font-mono text-[length:var(--text-11,11px)] font-normal text-subtle/80" />
+      ) : null}
     </Link>
   );
 }

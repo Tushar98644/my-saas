@@ -33,7 +33,8 @@ import { useStudioActions } from "./use-studio-actions";
 
 preload(resumeSections);
 
-const RECENT = 3;
+// Two wide cards a row, so an even count fills the rows.
+const RECENT = 4;
 
 // The cards at the top already carry these two steps, so Up next doesn't repeat them.
 function withoutCardSteps(state: UpNextState): UpNextState {
@@ -146,16 +147,22 @@ export function DashboardHome() {
                 ) : null}
               </div>
               {loading || !parts ? (
-                <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3" aria-hidden>
-                  {[0, 1, 2].map((index) => (
+                <div className="grid gap-5 lg:grid-cols-2" aria-hidden>
+                  {[0, 1].map((index) => (
                     <Skeleton
                       key={index}
-                      className="h-80 rounded-2xl bg-surface app:border app:border-border"
+                      className="h-96 rounded-2xl bg-surface app:border app:border-border"
                     />
                   ))}
                 </div>
               ) : (
-                <parts.ResumeGrid resumes={recent} all={resumes} actions={actions} cheer={false} />
+                <parts.ResumeGrid
+                  resumes={recent}
+                  all={resumes}
+                  actions={actions}
+                  cheer={false}
+                  wide
+                />
               )}
             </section>
           ) : null}

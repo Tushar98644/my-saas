@@ -143,7 +143,7 @@ export default {
     welcomeBack: "Willkommen zurück",
     first: "Lade deinen Lebenslauf hoch, und ich finde jeden Tag Stellen, die dazu passen.",
     sampleOnly: "Das ist das Beispiel. Lade deinen hoch, und ich finde Stellen, die dazu passen.",
-    returning: "Deine neuesten passenden Stellen und wo deine Bewerbungen stehen.",
+    returning: "Deine neuen Treffer und Bewerbungen.",
     resumes: { one: "{count} Lebenslauf", other: "{count} Lebensläufe" },
     samples: { one: "{count} Beispiel", other: "{count} Beispiele" },
     recent: "Neueste Lebensläufe",

@@ -48,28 +48,32 @@ describe("PlanOffer", () => {
 
   it("shows Free both plans for the picked option, Pro most popular with the trial", () => {
     const { text, html } = render("free", "month", { trial: true });
-    expect(text).toContain(`Pro Popular ${usd(PRICES_USD.pro.month)} /month per month`);
-    expect(text).toContain(`Max ${usd(PRICES_USD.max.month)} /month per month`);
+    // The trial card leads with the trial price, the plan's price follows in its terms.
+    expect(text).toContain("Pro Popular");
+    expect(text).toContain("$1 for 7 days");
+    expect(text).toContain(`${usd(PRICES_USD.max.month)} /month per month`);
     expect(text).toContain("Try Pro for 7 days");
-    expect(text).toContain(`$1 for 7 days, then ${usd(PRICES_USD.pro.month)} a month.`);
+    expect(text).toContain(`Then ${usd(PRICES_USD.pro.month)} a month.`);
     expect(text).not.toMatch(/free for|try pro free/i);
-    expect(text).toContain("Upgrade to Max");
-    expect(text).toContain("Everything in Pro, with more:");
-    expect(text).toContain("Up to 25 resumes and 1,000 tracked applications");
-    expect(text).toContain("Up to 50 resumes and 2,000 tracked applications");
+    // One button, for the picked plan; the panel says what that plan gives.
+    expect(text).not.toContain("Upgrade to Max");
+    expect(text).toContain("What Pro gives you");
+    // Pro in the pricing page's words; Max keeps its counts.
+    expect(text).toContain("Fill with Otto fills in application forms");
+    expect(text).not.toContain("Up to 25 resumes and 1,000 tracked applications");
     expect(html.match(/data-autofocus/g)).toHaveLength(1);
   });
 
   it("follows the picked billing option: yearly prices and savings, no trial", () => {
     const { text } = render("free", "year", { trial: true });
-    expect(text).toContain(`Pro Popular ${usd(PRICES_USD.pro.year)} /year per year`);
-    expect(text).toContain(`Max ${usd(PRICES_USD.max.year)} /year per year`);
+    expect(text).toContain(`${usd(PRICES_USD.pro.year)} /year per year`);
+    expect(text).toContain(`${usd(PRICES_USD.max.year)} /year per year`);
     expect(text).toContain(`Save ${yearlySavingsPercent("pro")}%`);
     expect(text).toContain(`About ${perMonth("max")} a month.`);
     expect(text).not.toContain("Try Pro for");
     expect(text).toContain("Upgrade to Pro");
-    expect(text).toContain("Limits reset each month, on the day of the month your plan started.");
-    expect(text).toContain("150 tailored versions a month");
+    expect(text).toContain("Otto tailors your resume to each job and writes cover letters");
+    expect(text).not.toContain("150 tailored versions a month");
     expect(text).not.toMatch(/weekly|\/week|a week/i);
   });
 
@@ -86,20 +90,18 @@ describe("PlanOffer", () => {
     expect(text).toContain("Monthly");
     expect(text).toContain("Yearly");
     expect(text).not.toContain("Weekly");
-    expect(text).toContain(`Pro Popular ${usd(PRICES_USD.pro.month)} /month`);
+    expect(text).toContain(`${usd(PRICES_USD.pro.month)} /month`);
     expect(text).toContain("Sold monthly only, for now.");
-    expect(text).toContain(`Max ${usd(PRICES_USD.max.year)} /year`);
+    expect(text).toContain(`${usd(PRICES_USD.max.year)} /year`);
 
     expect(
       render("free", "month", { offer: { pro: ["month"], max: ["month"] } }).text,
     ).not.toContain("How often to pay");
   });
 
-  it("says when limits reset and keeps the two promises, never the 1st", () => {
+  it("stays short: no fine print under the plans", () => {
     const { text } = render("free", "month");
-    expect(text).toContain(
-      "Limits reset each month, when your plan renews. Uploads always work, read by the basic reader past the AI reads. PDF downloads stay free on every plan.",
-    );
+    expect(text).not.toContain("Limits reset");
     expect(text).not.toContain("1st");
   });
 

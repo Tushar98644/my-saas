@@ -63,7 +63,8 @@ export type UpgradeDialogProps = {
 type Stage = "pitch" | "sign-in";
 
 type View = {
-  message: string;
+  // Otto's line above the body; none on the plain plan picker, so it fits without a scroll.
+  message: string | null;
   title: string;
   description?: string;
   body?: ReactNode;
@@ -330,7 +331,7 @@ export function UpgradeDialog({
                   pro: PLANS.pro.name,
                 })}`
               : "")
-          : (limitLine ?? (target.trial ? otto.upgrade.trial : t.otto.pitch)),
+          : limitLine,
       title: upgrading
         ? upgradeTo(target.plan)
         : offer.cards.length > 1
@@ -355,13 +356,14 @@ export function UpgradeDialog({
             {t.buttons.emailUs}
           </a>
         </>
-      ) : (
+      ) : replaceKey || creditOffer ? (
+        // No "Not now": the close button and Esc already do that, and with
+        // nothing else to offer the dialog stays one white card.
         <>
-          {notNow}
           {replaceKey}
           {addCredit("secondary")}
         </>
-      ),
+      ) : null,
     };
   }
 
@@ -373,7 +375,7 @@ export function UpgradeDialog({
         size={view.size ?? "sm"}
         title={view.title}
         description={view.description}
-        illustration={<OttoNote size="sm" message={view.message} />}
+        illustration={view.message ? <OttoNote size="sm" message={view.message} /> : undefined}
         footer={view.footer}
       >
         {view.body}

@@ -513,7 +513,8 @@ export function JobsPage() {
     );
 
   return (
-    <div data-wide={showMap || undefined} className="flex flex-col gap-6 sm:gap-8">
+    // A little wider than other pages, so the Looking for row stays on one line (owner, 2026-12-16).
+    <div data-wide className="flex flex-col gap-6 sm:gap-8">
       <JobsHeader
         status={
           <JobsStatus tab={view === "saved" ? t.page.savedTab : t.page.matchesTab} meta={meta} />

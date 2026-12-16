@@ -12,10 +12,13 @@ export function PaperWell({
   resume,
   onOpen,
   children,
+  wide = false,
 }: {
   resume: Resume;
   onOpen: () => void;
   children?: ReactNode;
+  /** A shorter well (Home): the page's top shows, cut off at the bottom. */
+  wide?: boolean;
 }) {
   return (
     // Keep the fixed height: content-visibility sizes off-screen cards by it.
@@ -26,7 +29,7 @@ export function PaperWell({
       onClick={onOpen}
       className={cn(
         "art-panel relative block w-full overflow-hidden rounded-[14px] tint-mint [content-visibility:auto]",
-        WELL_HEIGHT,
+        wide ? "h-40" : WELL_HEIGHT,
       )}
     >
       <span

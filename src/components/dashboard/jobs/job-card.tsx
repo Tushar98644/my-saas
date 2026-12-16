@@ -312,7 +312,7 @@ export function JobCard({
                 {job.visa.map((line) => (
                   <li
                     key={line}
-                    className="inline-flex min-h-6 items-center gap-1.5 rounded-lg bg-(--surface-2) px-2 py-0.5 text-xs/5 text-muted shadow-[inset_0_0_0_1px_var(--line)]"
+                    className="inline-flex min-h-6 items-center gap-1.5 rounded-lg bg-(--surface-2) px-2 py-0.5 text-[12.5px]/5 text-muted shadow-[inset_0_0_0_1px_var(--line)]"
                   >
                     <Plane aria-hidden className="size-3 shrink-0 text-subtle" />
                     {line}

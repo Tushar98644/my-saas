@@ -3,8 +3,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import k from "./kit.module.css";
 
-// primary: the brand key; ghost: the white key with a ring (the home page's second button); quiet: no fill until hovered; max: the Max plan's dark green.
-export type SiteButtonVariant = "primary" | "ghost" | "quiet" | "max";
+// primary: the brand key; ghost: the white key with a ring (the home page's second button); quiet: no fill until hovered; max: the Max plan's dark green; danger: the brand key in red.
+export type SiteButtonVariant = "primary" | "ghost" | "quiet" | "max" | "danger";
 export type SiteButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<SiteButtonVariant, string> = {
@@ -12,6 +12,7 @@ const VARIANTS: Record<SiteButtonVariant, string> = {
   ghost: k.btnGhost ?? "",
   quiet: k.btnQuiet ?? "",
   max: k.btnMax ?? "",
+  danger: k.btnDanger ?? "",
 };
 
 const SIZES: Record<SiteButtonSize, string | undefined> = {

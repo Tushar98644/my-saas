@@ -8,7 +8,7 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { CalendarChip } from "./calendar";
-import { LeadArt } from "./lead-art";
+import { LeadArt, TileArt } from "./lead-art";
 import type { StepTone, StepView } from "./step-view";
 
 const TILES: Record<StepTone, string> = {
@@ -108,7 +108,9 @@ export function LeadStep({
             </StepTarget>
           </h3>
           {view.detail ? (
-            <p className="text-[length:var(--text-15,0.9375rem)]/6 text-pretty text-muted">{view.detail}</p>
+            <p className="text-[length:var(--text-15,0.9375rem)]/6 text-pretty text-muted">
+              {view.detail}
+            </p>
           ) : null}
         </div>
         {/* The whole card is the link above; the key only shows where to press. */}
@@ -130,8 +132,36 @@ export function LeadStep({
 const TILE =
   "group/tile grid h-full w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl border border-border bg-surface p-3 text-left shadow-[var(--sh-1)] transition duration-200 ease-out hover:-translate-y-0.5 hover:border-border-control hover:shadow-[var(--sh-2)] active:translate-y-0";
 
+// A setup step side by side with others: its picture on top, its words, and its action as a button.
+function SetupTile({ view, setup }: { view: StepView; setup: NonNullable<StepView["setup"]> }) {
+  return (
+    <StepTarget
+      view={view}
+      className="group/tile flex h-full w-full flex-col rounded-2xl border border-border bg-surface p-2 text-left shadow-[var(--sh-1)] transition duration-200 ease-out hover:-translate-y-0.5 hover:border-border-control hover:shadow-[var(--sh-2)] active:translate-y-0"
+    >
+      <TileArt id={setup} />
+      <span className="flex flex-1 flex-col gap-1 px-2 pt-3.5 pb-1">
+        <span className="text-base/6 font-semibold tracking-[-0.01em] text-pretty text-ink">
+          {view.title}
+        </span>
+        <span className="text-sm/5 text-pretty text-muted">{view.detail}</span>
+      </span>
+      <span className="mt-auto flex px-2 pt-3 pb-1.5">
+        <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary pr-2.5 pl-3 text-sm/none font-medium text-white shadow-[var(--sh-1)] transition-colors group-hover/tile:bg-primary-hover">
+          {view.cta}
+          <ArrowRight
+            aria-hidden
+            className="size-3.5 text-white/75 transition-transform duration-200 group-hover/tile:translate-x-0.5"
+          />
+        </span>
+      </span>
+    </StepTarget>
+  );
+}
+
 // Side by side from md, a tile stands up: icon and arrow on top, the words under them.
 export function StepTile({ view, card }: { view: StepView; card: boolean }) {
+  if (card && view.setup) return <SetupTile view={view} setup={view.setup} />;
   return (
     <StepTarget
       view={view}

@@ -146,14 +146,13 @@ export function trialSentenceIn(words: PlanWords, format: Format): string {
 export function nextStep(words: PlanWords, format: Format, view: PlanView): string {
   switch (view.kind) {
     case "free": {
-      const free = applicationLimit("free");
       const base = fmt(words.free, {
         fixes: PLANS.free.limits.fix,
         tailors: PLANS.free.limits.tailor,
-        tracked: format.plural(words.tracked, free),
       });
       return view.trialOffered
-        ? fmt(words.tryPro, { base, pro: PLANS.pro.name, trial: trialSentenceIn(words, format) })
+        ? // The usage card right below already shows Free's counts, so the trial line stands alone.
+          fmt(words.tryPro, { pro: PLANS.pro.name, trial: trialSentenceIn(words, format) })
         : base;
     }
     case "held":

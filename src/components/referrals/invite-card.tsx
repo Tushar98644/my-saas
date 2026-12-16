@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Copy, Share } from "lucide-react";
+import { Check, Copy, Gift, Share } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { errorMessage } from "@/components/account/errors";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,8 @@ export function InviteCard({ plan }: { plan: PlanId }) {
   return (
     <Card id="invite" role="region" aria-labelledby="invite-title">
       <CardHeader>
-        <CardTitle as="h2" id="invite-title">
+        <CardTitle as="h2" id="invite-title" className="flex items-center gap-3">
+          <CardMark icon={Gift} tone="amber" />
           {words.title}
         </CardTitle>
         <CardDescription>

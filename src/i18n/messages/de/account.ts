@@ -36,6 +36,12 @@ export default {
     plan: "Tarif & Zahlung",
     preferences: "Einstellungen",
     profile: "Profil",
+    // Under each tab's name in the side menu, from lg up.
+    about: {
+      plan: "Dein Tarif, Nutzung und Zahlungen",
+      preferences: "Schreibstil, Jobsuche und Erinnerungen",
+      profile: "Deine Angaben, Einladungen und Daten",
+    },
   },
   plan: {
     eyebrow: "Dein Tarif",
@@ -60,16 +66,11 @@ export default {
     heldDetail:
       "Du bist vorerst bei Free. Aktualisier deine Karte, um deinen Tarif zurückzubekommen.",
     held: "{title}. {detail}",
-    tracked: {
-      one: "eine verfolgte Bewerbung",
-      other: "{count} verfolgte Bewerbungen",
-    },
-    free: "Free hat {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen im Monat, dazu die Recruiter-Ansicht, Bearbeiten, PDF-Downloads, ein paar passende Jobs und bis zu {tracked}.",
-    tryPro: "{base} Teste {pro}: {trial}",
+    free: "Free hat {fixes} Zeilenkorrekturen und {tailors} angepasste Versionen im Monat.",
+    tryPro: "Teste {pro}: {trial}",
     trialSentence: {
-      month:
-        "{price} für {days} Tage, danach {plan} pro Monat. Jederzeit kündbar, bevor die Testphase endet.",
-      year: "{price} für {days} Tage, danach {plan} pro Jahr. Jederzeit kündbar, bevor die Testphase endet.",
+      month: "{price} für {days} Tage, danach {plan} pro Monat.",
+      year: "{price} für {days} Tage, danach {plan} pro Jahr.",
     },
     trialEnding:
       "Deine Testphase endet am {day} und {name} startet nicht, du zahlst also nichts mehr.",

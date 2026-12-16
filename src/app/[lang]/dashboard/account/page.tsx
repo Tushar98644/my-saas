@@ -14,10 +14,16 @@ export default async function DashboardAccountPage() {
   const { skeleton } = await getMessages("account");
   return (
     <div data-dashboard className="flex flex-col gap-8 has-data-narrow:max-w-2xl">
-      <PageHeader title={pages.account} />
       <MessagesFor namespaces={ACCOUNT_NAMESPACES}>
-        <Suspense fallback={<AccountSkeleton words={skeleton} />}>
-          <AccountView />
+        <Suspense
+          fallback={
+            <>
+              <PageHeader title={pages.account} />
+              <AccountSkeleton words={skeleton} />
+            </>
+          }
+        >
+          <AccountView heading={<PageHeader title={pages.account} />} />
         </Suspense>
       </MessagesFor>
     </div>

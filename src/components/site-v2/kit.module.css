@@ -117,6 +117,23 @@
   .btnMax:active {
     transform: translateY(0);
   }
+  /* Built like .btnPri, in red: for actions that cannot be undone. */
+  .btnDanger {
+    color: #fff;
+    background: linear-gradient(180deg, #d4523d, var(--fail) 70%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+      0 0 0 1px #a8341f,
+      0 1px 2px rgba(60, 15, 8, 0.25),
+      0 6px 16px -6px rgba(140, 40, 25, 0.4);
+  }
+  .btnDanger:hover {
+    transform: translateY(-1px);
+  }
+  .btnDanger:active {
+    transform: translateY(0);
+  }
   .btnGhost {
     color: var(--ink);
     background: var(--surface);

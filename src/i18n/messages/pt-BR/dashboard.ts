@@ -143,7 +143,7 @@ export default {
     welcomeBack: "Que bom te ver de novo",
     first: "Envie seu currículo e eu busco vagas que combinam com ele, todos os dias.",
     sampleOnly: "Esse é o exemplo. Envie o seu e eu busco vagas que combinam com ele.",
-    returning: "Suas vagas compatíveis mais novas e como andam suas candidaturas.",
+    returning: "Suas novas vagas e candidaturas.",
     resumes: { one: "{count} currículo", other: "{count} currículos" },
     samples: { one: "{count} exemplo", other: "{count} exemplos" },
     recent: "Currículos recentes",

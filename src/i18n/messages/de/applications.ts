@@ -60,6 +60,19 @@ export default {
     emptyBody:
       "Trag jede Stelle und die Lebenslauf-Version ein, die du geschickt hast. Otto zählt die Interviews pro Version, nur aus deinen Zahlen.",
     addFirst: "Erste Bewerbung hinzufügen",
+    // The empty page's ways in: the extension and Jobs work on every plan, not only adding by hand.
+    ways: {
+      title: "Drei Wege, diese Seite zu füllen",
+      extensionTitle: "Mit der Chrome-Erweiterung bewerben",
+      extensionDetail: "Bewirb dich auf einer Stellenanzeige, und sie landet von selbst hier.",
+      extensionAdd: "Zu Chrome hinzufügen",
+      extensionConnect: "Verbinde sie",
+      jobsTitle: "In Jobs als beworben markieren",
+      jobsDetail: "Drück bei einem Treffer auf „Als beworben markieren“, und er kommt hierher.",
+      jobsCta: "Jobs öffnen",
+      manualTitle: "Selbst hinzufügen",
+      manualDetail: "Woanders beworben? Trag die Firma und die Rolle ein.",
+    },
     loading: "Deine Bewerbungen werden geladen",
     show: "Anzeigen",
   },

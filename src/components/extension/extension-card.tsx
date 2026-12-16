@@ -1,7 +1,8 @@
 "use client";
 
-import { Unplug } from "lucide-react";
+import { Puzzle, Unplug } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { errorMessage } from "@/components/account/errors";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,8 @@ export function ExtensionCard() {
     <Card id="chrome-extension" role="region" aria-labelledby="chrome-extension-title">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <CardHeader>
-          <CardTitle as="h2" id="chrome-extension-title">
+          <CardTitle as="h2" id="chrome-extension-title" className="flex items-center gap-3">
+            <CardMark icon={Puzzle} tone="forest" />
             {words.title}
           </CardTitle>
           <CardDescription className="max-w-prose">
@@ -106,7 +108,8 @@ function ExtensionOffer() {
     <Card id="chrome-extension" role="region" aria-labelledby="chrome-extension-title">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <CardHeader>
-          <CardTitle as="h2" id="chrome-extension-title" className="flex items-center gap-2">
+          <CardTitle as="h2" id="chrome-extension-title" className="flex items-center gap-3">
+            <CardMark icon={Puzzle} tone="forest" />
             {words.title}
             {CHROME_STORE_URL ? null : <Badge>{words.soon}</Badge>}
           </CardTitle>

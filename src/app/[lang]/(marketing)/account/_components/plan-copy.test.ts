@@ -54,14 +54,13 @@ describe("the plan card's words in English", () => {
     );
   });
 
-  it("names Free's own allowance, and the trial when it's offered", () => {
-    const free = nextStep(W, EN, { kind: "free", trialOffered: true });
-    expect(free).toMatch(
-      /^Free has \d+ line fixes and \d+ tailored versions a month, plus the recruiter view/,
+  it("offers the trial in one short line, and names Free's allowance without it", () => {
+    // The usage card under it shows Free's counts, so with a trial on offer the line is the trial alone.
+    expect(nextStep(W, EN, { kind: "free", trialOffered: true })).toBe(
+      "Try Pro: $1 for 7 days, then $15 a month.",
     );
-    expect(free).toContain("a few job matches and up to 1,000 tracked applications.");
-    expect(free).toContain(
-      "Try Pro: $1 for 7 days, then $15 a month. Cancel anytime before the trial ends.",
+    expect(nextStep(W, EN, { kind: "free", trialOffered: false })).toMatch(
+      /^Free has \d+ line fixes and \d+ tailored versions a month\.$/,
     );
   });
 });

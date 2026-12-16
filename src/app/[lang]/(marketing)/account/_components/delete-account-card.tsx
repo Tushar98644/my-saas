@@ -30,11 +30,7 @@ export function DeleteAccountCard({ isPro }: { isPro: boolean }) {
           {words.downloadFirst}
         </p>
       </div>
-      <SiteButton
-        variant="quiet"
-        onClick={() => setOpen(true)}
-        className="w-full text-fail-ink hover:bg-fail-soft sm:w-auto"
-      >
+      <SiteButton variant="danger" onClick={() => setOpen(true)} className="w-full sm:w-auto">
         <Trash />
         {words.title}
       </SiteButton>

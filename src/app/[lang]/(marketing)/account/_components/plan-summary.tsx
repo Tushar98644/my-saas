@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { SiteButton, siteButton } from "@/components/site-v2/button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Otto, type OttoPose } from "@/components/mascot/otto";
+import { cn } from "@/lib/utils";
 import k from "@/components/site-v2/kit.module.css";
 import { LivePill } from "@/components/ui/live-pill";
 import { PLANS, PRO_TRIAL } from "@/config/plans";
@@ -66,6 +68,35 @@ export function PlanPill({ pill }: { pill: Pill }) {
 
 type Redirect = ReturnType<typeof useBillingRedirect>;
 
+// Otto beside the plan, as on the dashboard's Up next card: a tint and a pose for where the plan stands.
+const ART: Record<PlanView["kind"], { tint: string; pose: OttoPose }> = {
+  free: { tint: "tint-sand", pose: "wave" },
+  trial: { tint: "tint-sky", pose: "point" },
+  paid: { tint: "tint-mint", pose: "cheer" },
+  held: { tint: "tint-sand", pose: "worried" },
+};
+
+function PlanArt({ kind }: { kind: PlanView["kind"] }) {
+  const { tint, pose } = ART[kind];
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "art-panel relative hidden shrink-0 overflow-hidden rounded-[14px] sm:block sm:w-32",
+        tint,
+      )}
+    >
+      <Otto
+        pose={pose}
+        size={72}
+        lively
+        settle
+        className="absolute -bottom-1 left-1/2 -translate-x-1/2"
+      />
+    </div>
+  );
+}
+
 export function PlanSummary({
   me,
   view,
@@ -85,75 +116,85 @@ export function PlanSummary({
   const yearly = mode === "disabled" ? null : yearlyOffer(words, format, view, me.billing.offer);
 
   return (
-    <Card id="plan" role="region" aria-labelledby="plan-title" className="gap-5 sm:gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <p aria-hidden className={k.eyebrow}>
-            {words.eyebrow}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2
-              id="plan-title"
-              className="text-3xl/9 font-semibold tracking-[-0.03em] text-ink sm:text-4xl/10"
-            >
-              <span className="sr-only">{words.srTitle}</span>
-              {planName(view)}
-            </h2>
-            <PlanPill pill={planPill(words, format, view, now)} />
-          </div>
-        </div>
-        {price ? (
-          <div className="flex flex-col sm:items-end">
-            <p className="flex items-baseline gap-0.5 text-ink">
-              <span className="text-2xl font-semibold lining-nums tabular-nums">
-                {price.amount}
-              </span>
-              {price.per ? <span className="text-sm text-muted">{price.per}</span> : null}
+    <Card
+      id="plan"
+      role="region"
+      aria-labelledby="plan-title"
+      className="gap-2 p-2 sm:flex-row sm:gap-2 sm:p-2"
+    >
+      <PlanArt kind={view.kind} />
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-2 sm:p-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p aria-hidden className={k.eyebrow}>
+              {words.eyebrow}
             </p>
-            {price.note ? <p className="text-sm text-muted">{price.note}</p> : null}
+            <div className="flex flex-wrap items-center gap-3">
+              <h2
+                id="plan-title"
+                className="text-3xl/9 font-semibold tracking-[-0.03em] text-ink sm:text-4xl/10"
+              >
+                <span className="sr-only">{words.srTitle}</span>
+                {planName(view)}
+              </h2>
+              <PlanPill pill={planPill(words, format, view, now)} />
+            </div>
           </div>
+          {price ? (
+            <div className="flex flex-col sm:items-end">
+              <p className="flex items-baseline gap-0.5 text-ink">
+                <span className="text-2xl font-semibold lining-nums tabular-nums">
+                  {price.amount}
+                </span>
+                {price.per ? <span className="text-sm text-muted">{price.per}</span> : null}
+              </p>
+              {price.note ? <p className="text-sm text-muted">{price.note}</p> : null}
+            </div>
+          ) : null}
+        </div>
+
+        {view.kind === "held" ? (
+          <Alert
+            variant="error"
+            title={words.heldTitle}
+            action={
+              <SiteButton onClick={() => void portal.go()} loading={portal.pending}>
+                <CreditCard />
+                {words.updateCard}
+              </SiteButton>
+            }
+          >
+            {words.heldDetail}
+          </Alert>
+        ) : (
+          <>
+            <p className="max-w-prose text-sm/6 text-pretty text-muted">
+              {nextStep(words, format, view)}
+            </p>
+            <PlanActions
+              words={words}
+              view={view}
+              onChangePlan={onChangePlan}
+              portal={portal}
+              checkout={checkout}
+              billingOff={mode === "disabled"}
+            />
+          </>
+        )}
+
+        {yearly ? (
+          <YearlyRow label={words.howToSwitch} line={yearly.line} how={yearly.how} />
+        ) : null}
+
+        {mode === "mock" && view.kind !== "free" ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <Badge>{words.testMode}</Badge>
+            {words.testModeLine}
+          </p>
+        ) : view.kind === "free" ? (
+          <BillingNote mode={mode} />
         ) : null}
       </div>
-
-      {view.kind === "held" ? (
-        <Alert
-          variant="error"
-          title={words.heldTitle}
-          action={
-            <SiteButton onClick={() => void portal.go()} loading={portal.pending}>
-              <CreditCard />
-              {words.updateCard}
-            </SiteButton>
-          }
-        >
-          {words.heldDetail}
-        </Alert>
-      ) : (
-        <>
-          <p className="max-w-prose text-sm/6 text-pretty text-muted">
-            {nextStep(words, format, view)}
-          </p>
-          <PlanActions
-            words={words}
-            view={view}
-            onChangePlan={onChangePlan}
-            portal={portal}
-            checkout={checkout}
-            billingOff={mode === "disabled"}
-          />
-        </>
-      )}
-
-      {yearly ? <YearlyRow label={words.howToSwitch} line={yearly.line} how={yearly.how} /> : null}
-
-      {mode === "mock" && view.kind !== "free" ? (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <Badge>{words.testMode}</Badge>
-          {words.testModeLine}
-        </p>
-      ) : view.kind === "free" ? (
-        <BillingNote mode={mode} />
-      ) : null}
     </Card>
   );
 }

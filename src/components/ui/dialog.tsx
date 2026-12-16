@@ -25,8 +25,8 @@ export type DialogProps = {
   className?: string;
 };
 
-const PANEL =
-  "relative animate-pop overflow-hidden rounded-3xl bg-surface shadow-float app:rounded-2xl app:shadow-[0_0_0_1px_rgb(11_18_15/0.06),0_2px_4px_rgb(11_18_15/0.04),0_16px_32px_-12px_rgb(11_18_15/0.16),0_40px_80px_-24px_rgb(11_40_26/0.26)]";
+// No box-shadow: the <dialog> box cuts it off, so only its corners showed, as grey squares.
+const PANEL = "relative isolate animate-pop overflow-hidden rounded-3xl bg-surface app:rounded-2xl";
 
 const SIZES: Record<DialogSize, string> = {
   sm: "max-w-md",
@@ -129,7 +129,7 @@ export function Dialog({
         if (onBackdrop) onOpenChange(false);
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink app:backdrop:bg-[rgb(226_232_228/0.62)] app:backdrop:backdrop-blur-[6px]",
+        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink backdrop:backdrop-blur-[6px] app:backdrop:bg-[rgb(226_232_228/0.62)]",
         media
           ? "h-[min(calc(100dvh-2rem),60rem)] max-h-none max-w-[66rem] max-sm:m-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none"
           : cn("max-h-[calc(100dvh-2rem)]", SIZES[size]),
@@ -151,7 +151,7 @@ export function Dialog({
             </div>
           ) : null}
           {footer ? (
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-(--surface-2) px-5 py-3 [grid-area:foot] sm:px-7 sm:py-4">
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-3xl border-t border-border bg-(--surface-2) px-5 py-3 [grid-area:foot] max-sm:rounded-none sm:px-7 sm:py-4 app:rounded-b-2xl max-sm:app:rounded-none">
               {footer}
             </div>
           ) : null}
@@ -173,7 +173,7 @@ export function Dialog({
             </div>
           ) : null}
           {footer ? (
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end app:-mx-7 app:-mb-7 app:border-t app:border-border app:bg-(--surface-2) app:px-7 app:py-4">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end app:-mx-7 app:-mb-7 app:rounded-b-2xl app:border-t app:border-border app:bg-(--surface-2) app:px-7 app:py-4">
               {footer}
             </div>
           ) : null}

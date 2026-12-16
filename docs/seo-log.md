@@ -64,19 +64,19 @@ By page type, 7 days to 2026-12-13: English pay pages 3,853 impressions at 27.7;
 - Bing's top recommendation: avoid IndexNow batch mode; send only changed URLs.
 
 ## 2026-12-16: AI panel, round 1
-- Raw rows: docs/ai-panel/2026-12.csv (40 prompts, one row each). Run logged out in Chrome, web search turned on per message.
+- Raw rows: docs/ai-panel/2026-12.csv (one row per engine per prompt, 147 answers). 40 prompts in 5 groups; Rippling has no company page, so Razorpay replaced it.
 - Score (answers citing ottosensei.com / answers run):
 
-| Engine | Score | Note |
+| Engine | Score | How it ran |
 |---|---|---|
-| ChatGPT (logged out, web search on) | 0/40 | 33 of 40 answers had web sources; 7 answered from the model alone (3 pay, 4 resume) |
-| Perplexity | skipped | sign-in wall on the first query |
-| Microsoft Copilot | skipped | copilot.microsoft.com redirects to a sign-in page |
+| ChatGPT | 0/40 | logged out, web search turned on per message; 33 answers had sources |
+| Claude | 0/40 | owner's claude.ai, one chat, each prompt prefixed "New question, answer independently with web search:"; web search on by default, memory on; 40/40 had sources |
+| Perplexity | 0/40 | owner's account, new thread per question; 40/40 had sources (about 10 each) |
+| Copilot | 0/27 | owner's account, one conversation; hit the free daily limit after prompt 27 (Plaid jobs onward not run); answered pay and take-home questions (1 to 20) without web sources; careers 21 to 27 cited |
 | Google AI Mode | skipped | Claude in Chrome is not allowed on google.com |
-| Claude | skipped | claude.ai is signed in (owner's account), not run: 40 chats would land in the owner's history; decide for round 2 |
-| **Total** | **0/40** | |
+| **Total** | **0/147** | |
 
-- Prompt groups we appear in: none (pay US 0/10, take-home by country 0/10, careers 0/10, companies hiring 0/5, resume examples 0/5). Otto Sensei is never named without a link either.
-- Domains cited most often (answers citing them): linkedin.com 4, remjobs.works 4, irs.gov 2, incometax.gov.in 2, gov.br 2, imss.gob.mx 2, job-boards.greenhouse.io 2, wellfound.com 2; everything else once (e.g. clockfigure.com, uspaycheckcalculator.com, mytakehomecalc.com, simulateurbrutnet.fr, calcumx.com, novoresume.com, hirebase.org, getcareerscore.com).
-- What wins: pay and take-home answers cite small single-purpose calculator sites (clockfigure, workweekmath, opencalculator.app, evenfigures, bulletinfacile.fr, cuentaneta.com, calcular.com.mx) next to tax authorities; careers answers cite the company's own careers page (plus LinkedIn and small aggregators); "companies hiring" answers cite small job-list sites (remjobs.works, hirebase.org, getwork.dev, jobs-radar.com), i.e. sites like ours can win there.
-- Caveats: logged-out ChatGPT answers vary run to run (3 prompts gave no sources on the first try and cited on a rerun; the rerun is recorded). Results lean to India (naukri, internshala, Bengaluru roles), so the panel reflects an Indian IP. Rippling has no company page, so Razorpay replaced it.
+- Prompt groups we appear in: none, on any engine. Otto Sensei is never named, with or without a link.
+- Domains cited most often across all engines (answers citing them): linkedin.com 13, wellfound.com 10, job-boards.greenhouse.io 9, novoresume.com 9, indeed.com 8, in.indeed.com 7, figuremoney.com 7, builtin.com 7, fourweekmba.com 6, jobs.ashbyhq.com 6 (then remjobs.works, paybrackets.com, resumeworded.com 5 each).
+- What wins: pay and take-home answers cite small single-purpose calculator sites (figuremoney, paybrackets, calculatorinstitute, fedratecalc, salaryinhand.in, salairebrut-en-net.fr, salario.com.br, finiquitojusto.com) next to tax offices, many of them thin new sites (several on pages.dev), so this is winnable. Careers answers cite the company's own careers page, its ATS board (Greenhouse, Ashby), LinkedIn, Indeed and Built In. "Companies hiring" answers cite small job-list sites (remjobs.works, wellfound, jobsinrust.com, getarustjob.com, remoterocketship.com). Resume answers cite novoresume, resumeworded, resumetemplates and enhancv.
+- Caveats: answers change between runs (three ChatGPT prompts cited sources only on a rerun; the rerun is recorded). Results lean to India (naukri, internshala, in.indeed), so the IP looks Indian. Claude ran with the owner's memory on.

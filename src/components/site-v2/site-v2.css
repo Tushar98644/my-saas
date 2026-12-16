@@ -138,21 +138,30 @@
    match. Line heights given with a size (text-sm/6) stay as they were. */
 :root:has(.site-v2[data-app-shell]),
 .site-v2[data-app-shell] {
-  --text-xs: 11px;
-  --text-sm: 12.75px;
-  --text-base: 14.5px;
-  --text-lg: 16.25px;
-  --text-xl: 18px;
-  --text-2xl: 21.5px;
-  --text-3xl: 26.75px;
-  --text-4xl: 32px;
-  --text-5xl: 42.5px;
+  --text-xs: 11.5px;
+  --text-sm: 13.25px;
+  --text-base: 15px;
+  --text-lg: 16.75px;
+  --text-xl: 18.5px;
+  --text-2xl: 22px;
+  --text-3xl: 27.25px;
+  --text-4xl: 32.5px;
+  --text-5xl: 43px;
   /* The dashboard's in-between sizes (text-[length:var(--text-13,…)]), at their own full size outside the app. */
-  --text-13: 11.875px;
-  --text-15: 13.625px;
-  --text-17: 15.375px;
+  --text-13: 12.375px;
+  --text-15: 14.125px;
+  --text-17: 15.875px;
 }
 .site-v2[data-app-shell] {
+  font-size: 15px;
+}
+/* The sidebar's text sizes, kept apart so they can be tuned without the page's; spacing and controls don't change. */
+.site-v2[data-app-shell] [data-app-sidebar] {
+  --text-xs: 11.5px;
+  --text-sm: 13.25px;
+  --text-base: 15px;
+  --text-13: 12.375px;
+  --text-11: 11.5px;
   font-size: 14.5px;
 }
 

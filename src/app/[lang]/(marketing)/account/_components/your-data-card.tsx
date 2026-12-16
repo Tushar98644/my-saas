@@ -1,7 +1,8 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, FolderDown } from "lucide-react";
 import { useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { errorMessage } from "@/components/account/errors";
 import { SiteButton } from "@/components/site-v2/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,13 +35,13 @@ export function YourDataCard() {
     <Card id="your-data" role="region" aria-labelledby="your-data-title">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <CardHeader>
-          <CardTitle as="h2" id="your-data-title">
+          <CardTitle as="h2" id="your-data-title" className="flex items-center gap-3">
+            <CardMark icon={FolderDown} tone="sky" />
             {words.title}
           </CardTitle>
           <CardDescription className="max-w-prose">{words.intro}</CardDescription>
         </CardHeader>
         <SiteButton
-          variant="ghost"
           onClick={() => void download()}
           loading={pending}
           className="w-full shrink-0 sm:w-auto"

@@ -1,7 +1,8 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { useSignedOutNote } from "@/components/account/use-sign-in-words";
 import { errorMessage } from "@/components/account/errors";
 import { patchMe, refreshMe } from "@/components/account/use-me";
@@ -37,7 +38,8 @@ export function ProfileCard({ user, authMode }: { user: SessionUser; authMode: A
 
   return (
     <Card id="profile" role="region" aria-labelledby="profile-title">
-      <CardTitle as="h2" id="profile-title">
+      <CardTitle as="h2" id="profile-title" className="flex items-center gap-3">
+        <CardMark icon={UserRound} tone="forest" />
         {words.title}
       </CardTitle>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

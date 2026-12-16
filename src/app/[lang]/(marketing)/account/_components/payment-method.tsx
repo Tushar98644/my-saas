@@ -1,6 +1,7 @@
 "use client";
 
 import { CreditCard } from "lucide-react";
+import { CardMark } from "@/components/account/card-mark";
 import { useBillingRedirect } from "@/components/account/use-billing-redirect";
 import { SiteButton } from "@/components/site-v2/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,8 @@ export function PaymentMethodCard({ state }: { state: BillingHistoryState }) {
   const expiry = card ? cardExpiry(card) : null;
   return (
     <Card id="payment-method" role="region" aria-labelledby="payment-method-title">
-      <CardTitle as="h2" id="payment-method-title">
+      <CardTitle as="h2" id="payment-method-title" className="flex items-center gap-3">
+        <CardMark icon={CreditCard} tone="mist" />
         {words.title}
       </CardTitle>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

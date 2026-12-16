@@ -735,11 +735,17 @@ export async function jobsFileStats(db: Db): Promise<JobsFileStats> {
 const MIN_SKILL_WEIGHT = 0.05;
 
 export async function refreshSkillWeights(db: Db, now: number): Promise<number> {
-  const counts = await db
-    .select({ sid: sql<number>`k.sid`, n: sql<number>`count(*)::int` })
-    .from(sql`${listings} cross join lateral unnest(${listings.skills}) as k(sid)`)
-    .groupBy(sql`k.sid`);
-  const [open] = await db.select({ n: count() }).from(listings);
+  // Two full reads of the table; right after a big import (2026-12-16: 33K added, 30K trimmed) the count alone ran
+  // past the connection's statement timeout, so they get two minutes, like the match index build.
+  const { counts, open } = await db.transaction(async (tx) => {
+    await tx.execute(sql`set local statement_timeout = '120s'`);
+    const counts = await tx
+      .select({ sid: sql<number>`k.sid`, n: sql<number>`count(*)::int` })
+      .from(sql`${listings} cross join lateral unnest(${listings.skills}) as k(sid)`)
+      .groupBy(sql`k.sid`);
+    const [open] = await tx.select({ n: count() }).from(listings);
+    return { counts, open };
+  });
   const total = open?.n ?? 0;
   const names = new Map(
     (

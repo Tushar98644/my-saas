@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Coins } from "lucide-react";
 import { useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { LazyAddCreditDialog } from "@/components/account/lazy-dialogs";
 import type { Me } from "@/components/account/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
@@ -139,7 +140,8 @@ export function CreditCard({
   return (
     <Card id="credit" role="region" aria-labelledby="credit-title">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <CardTitle as="h2" id="credit-title">
+        <CardTitle as="h2" id="credit-title" className="flex items-center gap-3">
+          <CardMark icon={Coins} tone="sepia" />
           {words.title}
         </CardTitle>
         <p className="text-sm text-subtle">{words.neverExpires}</p>

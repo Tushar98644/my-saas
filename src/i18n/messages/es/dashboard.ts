@@ -143,7 +143,7 @@ export default {
     welcomeBack: "Hola de nuevo",
     first: "Sube tu currículum y cada día te busco ofertas que encajen con él.",
     sampleOnly: "Ese es el ejemplo. Sube el tuyo y te busco ofertas que encajen con él.",
-    returning: "Tus coincidencias más nuevas y cómo van tus postulaciones.",
+    returning: "Tus nuevas coincidencias y postulaciones.",
     resumes: { one: "{count} currículum", other: "{count} currículums" },
     samples: { one: "{count} ejemplo", other: "{count} ejemplos" },
     recent: "Currículums recientes",

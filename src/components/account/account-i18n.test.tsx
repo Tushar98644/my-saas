@@ -76,6 +76,7 @@ describe("plan offers in Spanish", () => {
             interval={interval}
             onIntervalChange={() => {}}
             onChoose={() => {}}
+            focusPlan="max"
           />
           <BillingNote mode="mock" />
         </>,

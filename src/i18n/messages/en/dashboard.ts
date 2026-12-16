@@ -140,7 +140,7 @@ export default {
     welcomeBack: "Welcome back",
     first: "Add your resume and I'll find jobs that fit it, every day.",
     sampleOnly: "That's the sample. Add yours and I'll find jobs that fit it.",
-    returning: "Your newest job matches, and where your applications stand.",
+    returning: "Your new matches and applications.",
     resumes: { one: "{count} resume", other: "{count} resumes" },
     samples: { one: "{count} sample", other: "{count} samples" },
     recent: "Recent resumes",

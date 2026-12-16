@@ -32,7 +32,8 @@ export function ExtensionStatus({ status }: { status: Status }) {
             {t.installDetail}
             {CHROME_STORE_URL ? null : ` ${t.soon}`}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {/* Beside Matches the card is taller than its text: the spare room goes above the button. */}
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
             {CHROME_STORE_URL ? (
               <a
                 href={CHROME_STORE_URL}

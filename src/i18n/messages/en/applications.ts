@@ -57,6 +57,19 @@ export default {
     emptyBody:
       "Log each job and the resume version you sent. Otto counts the interviews per version, from your numbers only.",
     addFirst: "Add your first application",
+    // The empty page's ways in: the extension and Jobs work on every plan, not only adding by hand.
+    ways: {
+      title: "Three ways to fill this page",
+      extensionTitle: "Apply with the Chrome extension",
+      extensionDetail: "Apply on any job post and it lands here by itself.",
+      extensionAdd: "Add to Chrome",
+      extensionConnect: "Connect it",
+      jobsTitle: "Mark applied in Jobs",
+      jobsDetail: "Press Mark applied on one of your matches and it moves here.",
+      jobsCta: "Open Jobs",
+      manualTitle: "Add one yourself",
+      manualDetail: "Applied somewhere else? Add the company and the role.",
+    },
     loading: "Loading your applications",
     show: "Show",
   },

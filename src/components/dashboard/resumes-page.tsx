@@ -189,10 +189,15 @@ function EmptyLibrary({ actions }: { actions: StudioActions }) {
       className="flex flex-col items-center rounded-3xl bg-surface px-6 py-14 text-center sm:py-20 app:border app:border-border"
     >
       <Otto pose="read" size={128} />
-      <h2 id="empty-library" className="mt-6 font-sans text-lg/7 font-medium text-ink">
+      <h2
+        id="empty-library"
+        className="mt-6 font-sans text-[length:calc(var(--text-lg)_+_0.5px)]/7 font-medium text-ink"
+      >
         {library.emptyTitle}
       </h2>
-      <p className="mt-2 max-w-sm text-sm/6 text-muted">{library.emptyBody}</p>
+      <p className="mt-2 max-w-sm text-[length:calc(var(--text-sm)_+_0.5px)]/6 text-muted">
+        {library.emptyBody}
+      </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <Button onClick={actions.upload}>{library.upload}</Button>
         <Button variant="secondary" onClick={actions.scratch}>

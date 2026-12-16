@@ -25,7 +25,8 @@ const above = (plan: PlanId, target: PlanId) =>
 
 const ACTIVATION_SCREEN_MS = 10_000;
 
-export function AccountView() {
+// heading: the dashboard's page title. With the tabs it sits in their right column, so the side menu starts at the top and never moves.
+export function AccountView({ heading }: { heading?: ReactNode } = {}) {
   const words = useMessages("account");
   const upgradeToasts = useMessages("upgrade").toast;
   const { me, user, loading, refresh } = useMe();
@@ -124,6 +125,7 @@ export function AccountView() {
   } else {
     content = (
       <AccountTabs
+        heading={heading}
         me={me}
         user={user}
         notice={
@@ -153,6 +155,7 @@ export function AccountView() {
 
   return (
     <>
+      {heading && !user ? heading : null}
       {content}
       {/* Outside the branches: it must stay mounted through sign-in to reach checkout. */}
       <LazyUpgradeDialog

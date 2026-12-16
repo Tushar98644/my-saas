@@ -36,6 +36,12 @@ export default {
     plan: "Abonnement",
     preferences: "Préférences",
     profile: "Profil",
+    // Under each tab's name in the side menu, from lg up.
+    about: {
+      plan: "Ton abonnement, ton usage et tes paiements",
+      preferences: "Style, recherche d'emploi et rappels",
+      profile: "Tes infos, tes invitations et tes données",
+    },
   },
   plan: {
     eyebrow: "Ton forfait",
@@ -59,16 +65,11 @@ export default {
     heldTitle: "Ton dernier paiement n'est pas passé",
     heldDetail: "Tu es sur Free pour l'instant. Mets ta carte à jour pour récupérer ton forfait.",
     held: "{title}. {detail}",
-    tracked: {
-      one: "une candidature suivie",
-      other: "{count} candidatures suivies",
-    },
-    free: "Free comprend {fixes} corrections de ligne et {tailors} versions adaptées par mois, plus la vue recruteur, l'édition, les téléchargements PDF, quelques offres correspondantes et jusqu'à {tracked}.",
-    tryPro: "{base} Essaie {pro} : {trial}",
+    free: "Free comprend {fixes} corrections de ligne et {tailors} versions adaptées par mois.",
+    tryPro: "Essaie {pro} : {trial}",
     trialSentence: {
-      month:
-        "{price} pour {days} jours, puis {plan} par mois. Annule quand tu veux avant la fin de l'essai.",
-      year: "{price} pour {days} jours, puis {plan} par an. Annule quand tu veux avant la fin de l'essai.",
+      month: "{price} pour {days} jours, puis {plan} par mois.",
+      year: "{price} pour {days} jours, puis {plan} par an.",
     },
     trialEnding:
       "Ton essai se termine le {day} et {name} ne démarrera pas, donc tu ne paieras rien de plus.",

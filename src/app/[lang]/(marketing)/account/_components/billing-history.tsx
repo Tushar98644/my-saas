@@ -1,7 +1,8 @@
 "use client";
 
-import { CircleCheck, CircleX, Download, RotateCcw } from "lucide-react";
+import { CircleCheck, CircleX, Download, Receipt, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { CardMark } from "@/components/account/card-mark";
 import { errorMessage } from "@/components/account/errors";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -132,7 +133,8 @@ export function BillingHistoryCard({ state }: { state: BillingHistoryState }) {
   const rows = state.history ? historyRows(locale, state.history) : [];
   return (
     <Card id="billing-history" role="region" aria-labelledby="billing-history-title">
-      <CardTitle as="h2" id="billing-history-title">
+      <CardTitle as="h2" id="billing-history-title" className="flex items-center gap-3">
+        <CardMark icon={Receipt} tone="mist" />
         {words.title}
       </CardTitle>
       {state.status === "error" ? (

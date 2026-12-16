@@ -60,6 +60,19 @@ export default {
     emptyBody:
       "Registra cada empleo y la versión del currículum que enviaste. Otto cuenta las entrevistas por versión, solo con tus números.",
     addFirst: "Agrega tu primera postulación",
+    // The empty page's ways in: the extension and Jobs work on every plan, not only adding by hand.
+    ways: {
+      title: "Tres formas de llenar esta página",
+      extensionTitle: "Postula con la extensión de Chrome",
+      extensionDetail: "Postula en cualquier oferta y llega aquí sola.",
+      extensionAdd: "Agregar a Chrome",
+      extensionConnect: "Conéctala",
+      jobsTitle: "Marca tus postulaciones en Empleos",
+      jobsDetail: "Pulsa Marcar como postulada en una coincidencia y pasa aquí.",
+      jobsCta: "Abrir Empleos",
+      manualTitle: "Agrégala tú",
+      manualDetail: "¿Postulaste en otro lugar? Agrega la empresa y el puesto.",
+    },
     loading: "Cargando tus postulaciones",
     show: "Mostrar",
   },

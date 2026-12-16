@@ -1,17 +1,22 @@
 "use client";
 
-import { Columns3, List, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Columns3, List, Plus } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { WayArt, type WayArtId } from "@/components/dashboard/home/up-next/lead-art";
 import { errorMessage } from "@/components/account/errors";
 import { roomForApplication, useProTools, useTryProLabel } from "@/components/account/pro-tools";
 import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { Otto } from "@/components/mascot/otto";
+import { ROUTES } from "@/components/site/routes";
+import { CONNECT_PATH } from "@/lib/extension/links";
+import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { useNow } from "@/components/studio/use-now";
 import { applicationLimit } from "@/config/plans";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { FolderCard } from "@/components/ui/folder-card";
 import { Lazy, preload, useLazy } from "@/components/ui/lazy";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -355,6 +360,33 @@ function ViewToggle({ view, onChange }: { view: BoardView; onChange: (view: Boar
   );
 }
 
+// The app's normal primary button.
+const WAY_LINK = buttonClasses({ variant: "primary", size: "sm" });
+
+// One way onto this page; Free has all three, so the page never looks like typing is the only one.
+function WayIn({
+  art,
+  title,
+  detail,
+  children,
+}: {
+  art: WayArtId;
+  title: string;
+  detail: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="group/tile flex flex-col rounded-2xl border border-border bg-surface p-2 shadow-[var(--sh-1)] transition duration-200 ease-out hover:-translate-y-0.5 hover:border-border-control hover:shadow-[var(--sh-2)]">
+      <WayArt id={art} />
+      <div className="flex flex-1 flex-col gap-1 px-2 pt-3.5 pb-1">
+        <p className="text-base/6 font-semibold tracking-[-0.01em] text-pretty text-ink">{title}</p>
+        <p className="text-sm/5 text-pretty text-muted">{detail}</p>
+      </div>
+      <div className="mt-auto flex px-2 pt-3 pb-1.5">{children}</div>
+    </li>
+  );
+}
+
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   const { page } = useMessages("applications");
   return (
@@ -367,12 +399,36 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         {page.emptyTitle}
       </h2>
       <p className="mt-2 max-w-sm text-sm/6 text-pretty text-muted">{page.emptyBody}</p>
-      <div className="mt-6">
-        <Button onClick={onAdd}>
-          <Plus aria-hidden />
-          {page.addFirst}
-        </Button>
-      </div>
+      <h3 className="mt-8 font-mono text-[11px]/4 font-medium tracking-[0.08em] text-subtle uppercase">
+        {page.ways.title}
+      </h3>
+      <ul className="mt-4 grid w-full max-w-3xl gap-4 text-left sm:grid-cols-3">
+        <WayIn art="extension" title={page.ways.extensionTitle} detail={page.ways.extensionDetail}>
+          {CHROME_STORE_URL ? (
+            <a href={CHROME_STORE_URL} target="_blank" rel="noreferrer" className={WAY_LINK}>
+              {page.ways.extensionAdd}
+              <ArrowRight aria-hidden />
+            </a>
+          ) : (
+            <Link href={CONNECT_PATH} className={WAY_LINK}>
+              {page.ways.extensionConnect}
+              <ArrowRight aria-hidden />
+            </Link>
+          )}
+        </WayIn>
+        <WayIn art="jobs" title={page.ways.jobsTitle} detail={page.ways.jobsDetail}>
+          <Link href={ROUTES.dashboardJobs} className={WAY_LINK}>
+            {page.ways.jobsCta}
+            <ArrowRight aria-hidden />
+          </Link>
+        </WayIn>
+        <WayIn art="manual" title={page.ways.manualTitle} detail={page.ways.manualDetail}>
+          <button type="button" onClick={onAdd} className={WAY_LINK}>
+            <Plus aria-hidden />
+            {page.addFirst}
+          </button>
+        </WayIn>
+      </ul>
     </section>
   );
 }

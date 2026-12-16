@@ -33,6 +33,8 @@ export type StepView = {
   detail: string;
   cta: string;
   badge?: string;
+  // A setup step's own picture, drawn when the tiles stand side by side.
+  setup?: SetupStepId;
   at?: number;
   // Off the site, so it opens in a new tab.
   external?: true;
@@ -43,7 +45,14 @@ type Steps = DashboardMessages["steps"];
 function setupStep(
   id: SetupStepId,
   t: DashboardMessages,
-): { title: string; detail: string; icon: LucideIcon; cta: string; href: string; external?: true } {
+): {
+  title: string;
+  detail: string;
+  icon: LucideIcon;
+  cta: string;
+  href: string;
+  external?: true;
+} {
   const { steps } = t;
   switch (id) {
     case "looking_for":
@@ -187,6 +196,7 @@ export function stepView(
         tone: step.id === "matches" ? "green" : "mist",
         title,
         detail,
+        setup: step.id,
         cta,
         href,
         ...(external ? { external } : {}),

@@ -201,6 +201,8 @@ describe("UpgradeDialog signed out", () => {
   it("opened from a page, shows the plans first", () => {
     const body = signedOutDialog();
     expect(body).not.toContain("Sign in to start your trial");
-    expect(body).toContain("Not now");
+    // One white card: no "Not now" strip, the close button does that.
+    expect(body).not.toContain("Not now");
+    expect(body).toContain("Try Pro");
   });
 });

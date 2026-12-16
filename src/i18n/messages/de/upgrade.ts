@@ -82,18 +82,25 @@ export default {
       draft: "Entwürfe mit Otto",
       github: "GitHub-Projektentwürfe",
     },
-    proHighlight:
-      "Alle passenden Jobs, „Mit Otto ausfüllen“, alle {formats} Formate und Word-Downloads",
-    limitsHighlight: "Bis zu {resumes} Lebensläufe und {applications} verfolgte Bewerbungen",
+    // Pro's card, in the pricing page's words.
+    // The plan picker: each plan's one line, and the side panel's heading.
+    summary: {
+      pro: "Alle passenden Jobs, und Bewerbungen, die Otto für dich ausfüllt.",
+      max: "Für eine lange Suche oder viele Rollen.",
+    },
+    gets: "Das bekommst du mit {plan}",
+    proPoints: {
+      tailor: "Otto passt deinen Lebenslauf an jeden Job an und schreibt Anschreiben",
+      apply:
+        "„Mit Otto ausfüllen“ füllt Bewerbungsformulare aus, und „Mit Otto entwerfen“ schreibt die Antworten",
+      jobs: "Offene Jobs passend zu deinem Lebenslauf, mit Filtern und gespeicherten Jobs",
+    },
     tryPlan: "Teste {plan} {days} Tage lang",
     upgradeTo: "Upgrade auf {plan}",
     startNow: "{plan} jetzt starten",
-    resetRule: {
-      month: "Limits werden jeden Monat bei der Verlängerung deines Tarifs zurückgesetzt.",
-      year: "Limits werden jeden Monat zurückgesetzt, am Tag des Monats, an dem dein Tarif begann.",
-    },
-    promises:
-      "Uploads funktionieren immer: Nach den KI-Lesungen liest sie der einfache Leser. PDF-Downloads bleiben in jedem Tarif kostenlos.",
+    // The trial card's price, big, then its terms under it.
+    trialFor: "für {days} Tage",
+    trialThen: "Danach {planPrice} {perInterval}.",
     trialSentence:
       "{price} für {days} Tage, danach {planPrice} {perInterval}. Du kannst jederzeit vor Ende der Testphase kündigen.",
     perInterval: { month: "pro Monat", year: "pro Jahr" },

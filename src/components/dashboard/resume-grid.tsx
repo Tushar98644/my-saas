@@ -30,6 +30,8 @@ export type ResumeGridProps = {
   cheer?: boolean;
   start?: ReactNode;
   className?: string;
+  /** Wide, short cards (Home's recent resumes). */
+  wide?: boolean;
 };
 
 export function ResumeGrid({
@@ -40,6 +42,7 @@ export function ResumeGrid({
   cheer,
   start,
   className,
+  wide = false,
 }: ResumeGridProps) {
   const { library } = useMessages("dashboard");
   const now = useNow();
@@ -62,7 +65,11 @@ export function ResumeGrid({
     <>
       {/* Explicit grid-cols-1: an implicit column lets a long title widen a phone's page. */}
       <ul
-        className={cn("grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3", className)}
+        className={cn(
+          "grid grid-cols-1",
+          wide ? "gap-5 lg:grid-cols-2" : "gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3",
+          className,
+        )}
       >
         {start ? (
           // Phones have New resume above the grid already.
@@ -91,6 +98,7 @@ export function ResumeGrid({
                 onDelete={(target) => trashWithUndo(target.id)}
                 onShowBase={onShowBase}
                 cheer={cheer}
+                wide={wide}
               />
             </li>
           );

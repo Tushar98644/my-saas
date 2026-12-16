@@ -60,6 +60,19 @@ export default {
     emptyBody:
       "Note chaque poste et la version du CV envoyée. Otto compte les entretiens par version, à partir de tes chiffres uniquement.",
     addFirst: "Ajoute ta première candidature",
+    // The empty page's ways in: the extension and Jobs work on every plan, not only adding by hand.
+    ways: {
+      title: "Trois façons de remplir cette page",
+      extensionTitle: "Postule avec l'extension Chrome",
+      extensionDetail: "Postule sur une offre et elle arrive ici toute seule.",
+      extensionAdd: "Ajouter à Chrome",
+      extensionConnect: "Connecte-la",
+      jobsTitle: "Marque tes candidatures dans Emplois",
+      jobsDetail: "Clique sur Marquer comme postulée sur une offre et elle arrive ici.",
+      jobsCta: "Ouvrir Emplois",
+      manualTitle: "Ajoute-la toi-même",
+      manualDetail: "Tu as postulé ailleurs ? Ajoute l'entreprise et le poste.",
+    },
     loading: "Chargement de tes candidatures",
     show: "Afficher",
   },

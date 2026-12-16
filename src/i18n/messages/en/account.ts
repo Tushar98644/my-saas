@@ -34,6 +34,12 @@ export default {
     plan: "Plan & billing",
     preferences: "Preferences",
     profile: "Profile",
+    // Under each tab's name in the side menu, from lg up.
+    about: {
+      plan: "Your plan, usage and payments",
+      preferences: "Writing, job search and reminders",
+      profile: "Your details, invites and data",
+    },
   },
   plan: {
     eyebrow: "Your plan",
@@ -57,12 +63,11 @@ export default {
     heldTitle: "Your last payment didn't go through",
     heldDetail: "You're on Free for now. Update your card to get your plan back.",
     held: "{title}. {detail}",
-    tracked: { one: "one tracked application", other: "{count} tracked applications" },
-    free: "Free has {fixes} line fixes and {tailors} tailored versions a month, plus the recruiter view, editing, PDF downloads, a few job matches and up to {tracked}.",
-    tryPro: "{base} Try {pro}: {trial}",
+    free: "Free has {fixes} line fixes and {tailors} tailored versions a month.",
+    tryPro: "Try {pro}: {trial}",
     trialSentence: {
-      month: "{price} for {days} days, then {plan} a month. Cancel anytime before the trial ends.",
-      year: "{price} for {days} days, then {plan} a year. Cancel anytime before the trial ends.",
+      month: "{price} for {days} days, then {plan} a month.",
+      year: "{price} for {days} days, then {plan} a year.",
     },
     trialEnding: "Your trial ends on {day} and {name} won't start, so you won't pay anything more.",
     trialStarts: {

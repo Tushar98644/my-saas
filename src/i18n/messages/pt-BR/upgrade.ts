@@ -83,18 +83,25 @@ export default {
       draft: "rascunhos do Criar com o Otto",
       github: "rascunhos de projetos do GitHub",
     },
-    proHighlight:
-      "Todas as vagas compatíveis, o Preencher com o Otto, todos os {formats} formatos e downloads em Word",
-    limitsHighlight: "Até {resumes} currículos e {applications} candidaturas acompanhadas",
+    // Pro's card, in the pricing page's words.
+    // The plan picker: each plan's one line, and the side panel's heading.
+    summary: {
+      pro: "Todas as vagas compatíveis, e formulários preenchidos para você.",
+      max: "Para uma busca longa ou para vários cargos.",
+    },
+    gets: "O que o {plan} te dá",
+    proPoints: {
+      tailor: "O Otto personaliza seu currículo para cada vaga e escreve cartas de apresentação",
+      apply:
+        "O Preencher com o Otto preenche formulários de candidatura, e o Escrever com o Otto escreve as respostas",
+      jobs: "Vagas abertas compatíveis com seu currículo, com filtros e vagas salvas",
+    },
     tryPlan: "Experimente o {plan} por {days} dias",
     upgradeTo: "Mude para o {plan}",
     startNow: "Começar o {plan} agora",
-    resetRule: {
-      month: "Os limites reiniciam todo mês, quando seu plano renova.",
-      year: "Os limites reiniciam todo mês, no mesmo dia do mês em que seu plano começou.",
-    },
-    promises:
-      "Os envios sempre funcionam: depois das leituras com IA, o leitor básico lê o arquivo. Downloads em PDF continuam grátis em todos os planos.",
+    // The trial card's price, big, then its terms under it.
+    trialFor: "por {days} dias",
+    trialThen: "Depois {planPrice} {perInterval}.",
     trialSentence:
       "{price} por {days} dias, depois {planPrice} {perInterval}. Cancele quando quiser antes do fim do teste.",
     perInterval: { month: "por mês", year: "por ano" },
