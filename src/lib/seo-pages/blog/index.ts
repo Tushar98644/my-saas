@@ -16,6 +16,7 @@ import { isItAGhostJob } from "./articles/is-it-a-ghost-job";
 import { questionsToAskAStartupBeforeJoining } from "./articles/questions-to-ask-a-startup-before-joining";
 import { resumeForAiScreening } from "./articles/resume-for-ai-screening";
 import { startupVsBigCompany } from "./articles/startup-vs-big-company";
+import { swipeJobApps } from "./articles/swipe-job-apps";
 import { whyAmINotGettingInterviews } from "./articles/why-am-i-not-getting-interviews";
 import { xyzResumeFormula } from "./articles/xyz-resume-formula";
 import type { Locale } from "@/i18n/config";
@@ -50,6 +51,7 @@ const ARTICLES: readonly BlogArticle[] = [
   howToGetAJobAtAYcStartup,
   startupVsBigCompany,
   questionsToAskAStartupBeforeJoining,
+  swipeJobApps,
 ];
 
 // Newest first, then by slug, so the order never depends on the list above.

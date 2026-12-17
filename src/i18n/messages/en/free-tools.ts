@@ -109,6 +109,7 @@ export default {
     },
     never:
       "It never shows job descriptions: each result names its source and links to the original post.",
+    listed: "Listed in",
   },
   faqTitle: "Questions",
   faq: {

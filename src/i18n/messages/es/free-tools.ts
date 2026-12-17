@@ -113,6 +113,7 @@ export default {
     },
     never:
       "Nunca muestra descripciones de puestos: cada resultado nombra su fuente y enlaza a la oferta original.",
+    listed: "Aparece en",
   },
   faqTitle: "Preguntas",
   faq: {

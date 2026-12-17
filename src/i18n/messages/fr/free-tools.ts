@@ -113,6 +113,7 @@ export default {
     },
     never:
       "Il ne montre jamais les descriptions de poste : chaque résultat cite sa source et renvoie vers l'offre d'origine.",
+    listed: "Référencé sur",
   },
   faqTitle: "Questions fréquentes",
   faq: {

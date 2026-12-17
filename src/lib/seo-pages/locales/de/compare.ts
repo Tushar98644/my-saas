@@ -771,5 +771,87 @@ export default function compare(v: CompareValues): CompareTranslation {
       extras: [NO_SCORE, EMPLOYER_JOBS, FREE_PDFS],
       sources: [{ label: "Careerflow-Startseite mit Tarifen und Preisen" }],
     },
+    flowcv: {
+      rows: [
+        {
+          label: "Was es ist",
+          otto: OTTO.what,
+          them: {
+            answer: "Ein Lebenslauf-Generator",
+            detail: "Mit Vorlagen, PDF-Export und Anschreiben.",
+          },
+        },
+        {
+          label: "Kostenloser Tarif",
+          otto: OTTO.free,
+          them: {
+            answer: "Ja, 1 Lebenslauf",
+            detail:
+              "Und 1 Anschreiben, mit unbegrenzten PDF-Downloads, allen Vorlagen und ohne Wasserzeichen.",
+          },
+        },
+        {
+          label: "Bezahltarife",
+          otto: OTTO.paid,
+          them: {
+            answer: `Pro: ${v.usd(5)} im Monat`,
+            detail: `Jährlich abgerechnet, ${v.usd(60)}. Dazu kommen unbegrenzte Lebensläufe und Anschreiben, ein Job-Tracker und KI-Schreibwerkzeuge.`,
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "Stellen, die für dich gefunden werden",
+          text: `Der Pro-Tarif von FlowCV bietet einen Job-Tracker für die Stellen, die du findest. Otto findet außerdem jeden Tag offene Stellen und gleicht sie mit deinem Lebenslauf ab: deine ${v.freeJobMatches} besten Treffer mit Free, alle mit Pro.`,
+        },
+        {
+          title: "Ausgefüllte Bewerbungen",
+          text: "Mit Pro füllt Otto für Chrome die Bewerbung im Formular der Stelle aus deinem Lebenslauf aus, und du prüfst sie und klickst auf Absenden. Die Preisseite von FlowCV nennt kein Ausfüllen von Formularen.",
+        },
+      ],
+      extras: [NO_SCORE, EMPLOYER_JOBS],
+      sources: [{ label: "FlowCV-Preise" }, { label: "FlowCV-Startseite" }],
+    },
+    "reactive-resume": {
+      rows: [
+        {
+          label: "Was es ist",
+          otto: OTTO.what,
+          them: {
+            answer: "Ein Open-Source-Lebenslauf-Generator",
+            detail: "Kostenlos, unter der MIT-Lizenz, und du kannst ihn selbst hosten.",
+          },
+        },
+        {
+          label: "Kostenloser Tarif",
+          otto: OTTO.free,
+          them: {
+            answer: "Kostenlos, ohne Bezahltarif",
+            detail: "18 Vorlagen, mit Export als PDF, Word, Markdown und JSON.",
+          },
+        },
+        {
+          label: "Bezahltarife",
+          otto: OTTO.paid,
+          them: {
+            answer: "Keine Bezahltarife",
+            detail:
+              "Die KI-Funktionen nutzen deinen eigenen Schlüssel eines Anbieters wie OpenAI oder Anthropic, den du bei diesem Anbieter bezahlst.",
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "KI ohne eigenen Schlüssel",
+          text: `Die KI von Reactive Resume braucht deinen eigenen Schlüssel eines KI-Anbieters. Ottos KI-Hilfe ist im Tarif enthalten: ${v.fixes} Zeilenkorrekturen im Monat mit Free, mehr mit Pro.`,
+        },
+        {
+          title: "Stellen, die für dich gefunden werden",
+          text: "Otto findet jeden Tag offene Stellen und gleicht sie mit deinem Lebenslauf ab. Die Startseite von Reactive Resume nennt keinen Stellenabgleich.",
+        },
+      ],
+      extras: [EMPLOYER_JOBS, NO_SCORE],
+      sources: [{ label: "Reactive-Resume-Startseite" }],
+    },
   };
 }

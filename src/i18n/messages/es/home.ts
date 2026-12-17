@@ -335,6 +335,16 @@ export default {
     title: "Antes de empezar",
     applications: { one: "{count} postulación", other: "{count} postulaciones" },
     items: {
+      matches: {
+        question: "¿Otto encuentra ofertas que encajan con mi currículum?",
+        answer:
+          "Sí. Cada día Otto lee las ofertas abiertas de las páginas de empleo de las empresas y de fuentes públicas de empleo, y las compara con tu currículum. Llegan una a una, como tarjetas: desliza a la derecha para guardar una oferta y a la izquierda para pasar, y Otto te pregunta por qué para aprender lo que no quieres. Free te muestra cada día tus {matches} ofertas más cercanas; {pro} te las muestra todas.",
+      },
+      apply: {
+        question: "¿Otto se postula a ofertas por mí?",
+        answer:
+          "No, a propósito. Con {pro}, Otto rellena la solicitud con tu currículum en el propio formulario de la oferta y redacta respuestas a sus preguntas. Tú lo revisas todo y pulsas Enviar, así que no se envía nada que no hayas leído.",
+      },
       free: {
         question: "¿De verdad es gratis descargar?",
         answer:

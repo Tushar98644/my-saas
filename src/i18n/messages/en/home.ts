@@ -328,6 +328,16 @@ export default {
     title: "Before you start",
     applications: { one: "{count} application", other: "{count} applications" },
     items: {
+      matches: {
+        question: "Does Otto find jobs that match my resume?",
+        answer:
+          "Yes. Every day Otto reads open jobs from companies' careers pages and public job feeds and matches them to your resume. They come one card at a time: swipe right to save a job, left to pass, and Otto asks why so he learns what you don't want. Free shows your closest {matches} a day; {pro} shows every match.",
+      },
+      apply: {
+        question: "Does Otto apply to jobs for me?",
+        answer:
+          "No, on purpose. On {pro}, Otto fills in the application from your resume on the job's own form and drafts answers to its questions. You check everything and press Submit yourself, so nothing is sent that you haven't read.",
+      },
       free: {
         question: "Is it really free to download?",
         answer:

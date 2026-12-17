@@ -41,6 +41,7 @@ const OUTSIDE_LANG = new Set([
   "formats",
   "guides",
   "home",
+  "md",
   "sitemaps",
 ]);
 

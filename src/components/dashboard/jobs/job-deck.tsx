@@ -109,6 +109,8 @@ function tintOf(name: string): string {
 
 // Free can't save jobs (a Pro tool), so a right swipe on Free is kept in this browser as a pick.
 export const picksKey = (userId: string) => `otto-deck-picks-v1:${userId}`;
+// The "It's a fit" moment shows once, on the first strong match kept; after that the picks' own Tailor buttons do.
+const fitSeenKey = (userId: string) => `otto-deck-fit-seen-v1:${userId}`;
 
 export function readPicks(userId: string): string[] {
   const parsed = readJsonItem(picksKey(userId));
@@ -231,7 +233,6 @@ export function JobDeck({
   );
   const job = asking ? null : (deck[0] ?? null);
   const chosen = jobs.filter(picked);
-  const keptJob = kept ? (jobs.find((item) => item.id === kept) ?? null) : null;
 
   function send(direction: "left" | "right") {
     if (!job || leaving) return;
@@ -246,7 +247,10 @@ export function JobDeck({
       }
       setKept(target.id);
       onEarn?.("swipe");
-      if (target.match.label === "strong") setFit(target);
+      if (target.match.label === "strong" && readJsonItem(fitSeenKey(userId)) !== true) {
+        writeItem(fitSeenKey(userId), "true");
+        setFit(target);
+      }
       if (free) {
         onPick?.(target);
         const next = [...picks.filter((id) => id !== target.id), target.id];
@@ -543,9 +547,15 @@ export function JobDeck({
         </section>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-8">
+      {/* As tall as the phone on wide screens, so a long list of picks scrolls in its box, not down the page. */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-8",
+          embed ? "lg:h-[35.3rem]" : "lg:h-[min(47.3rem,calc(100dvh-7.2rem))]",
+        )}
+      >
         {side}
-        <div className="flex flex-col gap-3">
+        <div className="flex shrink-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h2 id={titleId} className="text-xl/7 font-semibold tracking-[-0.01em] text-ink">
               {d.phoneTitle}
@@ -574,24 +584,15 @@ export function JobDeck({
               ) : null}
             </p>
           ) : null}
-          {keptJob && !labels.get(keptJob.id)?.tailoredTitle ? (
-            <div>
-              <Button
-                size="sm"
-                variant="secondary"
-                loading={tailoringId === keptJob.id}
-                onClick={() => onTailor(keptJob)}
-              >
-                {fmt(d.tailorNow, { company: keptJob.company })}
-              </Button>
-            </div>
-          ) : null}
           <div className="flex max-w-prose flex-col gap-2 text-sm/6 text-pretty text-muted">
             <p>{d.likeTitle}</p>
             {learnedLine ? <p className="text-fail-ink">{learnedLine}</p> : null}
           </div>
         </div>
-        <section aria-labelledby={`${titleId}-picks`} className="flex flex-col gap-3">
+        <section
+          aria-labelledby={`${titleId}-picks`}
+          className="flex min-h-0 flex-col gap-3 lg:flex-1"
+        >
           <h2 id={`${titleId}-picks`} className="text-base/6 font-semibold text-ink">
             {chosen.length > 0
               ? fmt(d.picks, { count: format.number(chosen.length) })
@@ -602,7 +603,7 @@ export function JobDeck({
               {free ? d.picksHintFree : d.picksHint}
             </p>
           ) : (
-            <ul className="flex max-h-[32rem] flex-col divide-y divide-border overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface">
+            <ul className="flex max-h-[32rem] min-h-0 flex-col divide-y divide-border overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface lg:max-h-none lg:flex-1">
               {chosen.map((pick) => (
                 <Pick
                   key={pick.id}

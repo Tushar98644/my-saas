@@ -95,7 +95,7 @@ function devSession(request: NextRequest): SessionUpdate {
 // And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?pricing(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|woff2?|ttf|otf)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?pricing(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
     {
       source: "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs)/:path*",
       has: [{ type: "query", key: "code" }],

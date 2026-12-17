@@ -14,6 +14,7 @@ import quantifyResumeWithoutNumbers from "./quantify-resume-without-numbers";
 import questionsToAskAStartupBeforeJoining from "./questions-to-ask-a-startup-before-joining";
 import resumeForAiScreening from "./resume-for-ai-screening";
 import startupVsBigCompany from "./startup-vs-big-company";
+import swipeJobApps from "./swipe-job-apps";
 import tailorResumeWithChatgpt from "./tailor-resume-with-chatgpt";
 import tellMeAboutYourself from "./tell-me-about-yourself";
 import whyAmINotGettingInterviews from "./why-am-i-not-getting-interviews";
@@ -22,6 +23,7 @@ import workdayResumeAutofillNotWorking from "./workday-resume-autofill-not-worki
 import xyzResumeFormula from "./xyz-resume-formula";
 
 export default [
+  swipeJobApps,
   canAtsReadPdf,
   entryLevelJobsRequiringExperience,
   followUpEmailAfterApplying,

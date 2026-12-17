@@ -338,6 +338,16 @@ export default {
     title: "Bevor du startest",
     applications: { one: "{count} Bewerbung", other: "{count} Bewerbungen" },
     items: {
+      matches: {
+        question: "Findet Otto Jobs, die zu meinem Lebenslauf passen?",
+        answer:
+          "Ja. Jeden Tag liest Otto offene Stellen auf den Karriereseiten von Unternehmen und in öffentlichen Job-Feeds und gleicht sie mit deinem Lebenslauf ab. Sie kommen einzeln als Karten: wische nach rechts, um einen Job zu speichern, nach links, um ihn zu überspringen, und Otto fragt nach dem Grund, damit er lernt, was du nicht willst. Free zeigt dir täglich deine {matches} passendsten Jobs; {pro} zeigt alle.",
+      },
+      apply: {
+        question: "Bewirbt sich Otto für mich?",
+        answer:
+          "Nein, mit Absicht. Mit {pro} füllt Otto die Bewerbung mit deinem Lebenslauf direkt im Formular der Stelle aus und entwirft Antworten auf ihre Fragen. Du prüfst alles und klickst selbst auf Absenden, also geht nichts raus, was du nicht gelesen hast.",
+      },
       free: {
         question: "Ist der Download wirklich kostenlos?",
         answer:

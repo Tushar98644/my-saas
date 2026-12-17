@@ -337,6 +337,16 @@ export default {
     title: "Avant de commencer",
     applications: { one: "{count} candidature", other: "{count} candidatures" },
     items: {
+      matches: {
+        question: "Otto trouve-t-il des offres qui correspondent à mon CV ?",
+        answer:
+          "Oui. Chaque jour, Otto lit les offres ouvertes sur les pages carrières des entreprises et les flux d'offres publics, et les compare à votre CV. Elles arrivent une par une, comme des cartes : glissez à droite pour garder une offre, à gauche pour passer, et Otto vous demande pourquoi pour apprendre ce que vous ne voulez pas. Free affiche vos {matches} offres les plus proches par jour ; {pro} les affiche toutes.",
+      },
+      apply: {
+        question: "Otto postule-t-il à ma place ?",
+        answer:
+          "Non, et c'est voulu. Avec {pro}, Otto remplit la candidature à partir de votre CV sur le formulaire de l'offre et rédige des réponses à ses questions. Vous vérifiez tout et cliquez vous-même sur Envoyer : rien ne part sans que vous l'ayez lu.",
+      },
       free: {
         question: "Le téléchargement est-il vraiment gratuit ?",
         answer:

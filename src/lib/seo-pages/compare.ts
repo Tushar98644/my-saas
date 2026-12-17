@@ -1070,6 +1070,126 @@ const careerflow = {
   checked: "2026-12-10",
 } as const satisfies Competitor;
 
+const flowcv = {
+  slug: "flowcv",
+  name: "FlowCV",
+  site: "https://flowcv.com/",
+  summary:
+    "FlowCV is an online resume builder with a free plan (1 resume and 1 cover letter, unlimited PDF downloads) and a Pro plan at $60 billed yearly, about $5 a month.",
+  rows: [
+    {
+      label: "What it is",
+      otto: OTTO_SIDE.what,
+      them: { answer: "A resume builder", detail: "With templates, PDF export and cover letters." },
+    },
+    {
+      label: "Free plan",
+      otto: OTTO_SIDE.free,
+      them: {
+        answer: "Yes, 1 resume",
+        detail: "And 1 cover letter, with unlimited PDF downloads, every template and no watermark.",
+      },
+    },
+    {
+      label: "Paid plans",
+      otto: OTTO_SIDE.paid,
+      them: {
+        answer: "Pro: $5 a month",
+        detail: "Billed yearly at $60. Adds unlimited resumes and cover letters, a job tracker and AI writing tools.",
+      },
+    },
+  ],
+  strengths: [
+    "A free plan with unlimited PDF downloads, every template and no watermark.",
+    "Pro at $60 a year, about $5 a month.",
+    "A job tracker and AI writing tools on Pro.",
+  ],
+  differences: [
+    {
+      title: "Jobs found for you",
+      text: `FlowCV's Pro plan lists a job tracker for the jobs you find. Otto also finds open jobs every day and matches them to your resume: your ${FREE_JOB_MATCHES} closest on Free, every match on Pro.`,
+    },
+    {
+      title: "Applications filled in",
+      text: "On Pro, Otto for Chrome fills in the application from your resume on the job's own form, and you check it and press Submit. FlowCV's pricing page doesn't list form filling.",
+    },
+  ],
+  extras: [NO_SCORE, EMPLOYER_JOBS],
+  pickThem: "you mainly want a low-cost resume builder and will find and fill in jobs yourself.",
+  pickOtto: "you want jobs matched to your resume every day and applications filled in for you to check.",
+  sources: [
+    { label: "FlowCV pricing", url: "https://flowcv.com/pricing" },
+    { label: "FlowCV home page", url: "https://flowcv.com/" },
+  ],
+  checked: "2026-12-17",
+  search: {
+    title: "FlowCV free plan and pricing, compared with Otto Sensei",
+    description:
+      "Is FlowCV free? Yes: 1 resume and 1 cover letter, with unlimited PDFs. Pro is $5 a month, billed yearly. Otto Sensei adds jobs matched to your resume.",
+  },
+} as const satisfies Competitor;
+
+const reactiveResume = {
+  slug: "reactive-resume",
+  name: "Reactive Resume",
+  site: "https://rxresu.me/",
+  summary:
+    "Reactive Resume is a free, open-source resume builder under the MIT License, with no paid tier. You can host it yourself, and its AI features use your own key from an AI provider.",
+  rows: [
+    {
+      label: "What it is",
+      otto: OTTO_SIDE.what,
+      them: {
+        answer: "An open-source resume builder",
+        detail: "Free, under the MIT License, and you can host it yourself.",
+      },
+    },
+    {
+      label: "Free plan",
+      otto: OTTO_SIDE.free,
+      them: {
+        answer: "Free, no paid tier",
+        detail: "18 templates, with PDF, Word, Markdown and JSON export.",
+      },
+    },
+    {
+      label: "Paid plans",
+      otto: OTTO_SIDE.paid,
+      them: {
+        answer: "No paid plans",
+        detail: "Its AI features use your own key from a provider such as OpenAI or Anthropic, paid to that provider.",
+      },
+    },
+  ],
+  strengths: [
+    "Free, with no paid tier.",
+    "Open source under the MIT License, so you can host it yourself.",
+    "Exports to PDF, Word, Markdown and JSON.",
+  ],
+  differences: [
+    {
+      title: "AI help without your own key",
+      text: `Reactive Resume's AI needs your own key from an AI provider. Otto's AI help comes with the plan: ${fixes} line fixes a month on Free, more on Pro.`,
+    },
+    {
+      title: "Jobs found for you",
+      text: "Otto finds open jobs every day and matches them to your resume. Reactive Resume's home page doesn't list job matching.",
+    },
+  ],
+  extras: [EMPLOYER_JOBS, NO_SCORE],
+  pickThem: "you want a free, open-source builder you can host yourself, and you're happy to bring your own AI key.",
+  pickOtto: "you want AI help without managing keys, and jobs matched to your resume every day.",
+  sources: [
+    { label: "Reactive Resume home page", url: "https://rxresu.me/" },
+  ],
+  checked: "2026-12-17",
+  search: {
+    title: "Reactive Resume alternative: Otto Sensei compared",
+    description:
+      "Reactive Resume is free and open source, with AI on your own key. Otto Sensei includes AI help in its plans and matches open jobs to your resume daily.",
+  },
+} as const satisfies Competitor;
+
 const LIST = [
   jobscan,
   rezi,
@@ -1085,6 +1205,8 @@ const LIST = [
   jobright,
   lazyapply,
   careerflow,
+  flowcv,
+  reactiveResume,
 ] as const;
 
 export const COMPETITORS: readonly Competitor[] = LIST;

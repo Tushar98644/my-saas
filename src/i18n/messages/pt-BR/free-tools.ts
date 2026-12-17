@@ -112,6 +112,7 @@ export default {
     },
     never:
       "Ele nunca mostra descrições de vagas: cada resultado cita a fonte e leva à vaga original.",
+    listed: "Listado em",
   },
   faqTitle: "Perguntas",
   faq: {

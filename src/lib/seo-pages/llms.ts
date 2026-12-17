@@ -187,6 +187,11 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
       path: SEO_PATHS.llmsFull,
       note: "The guides, examples, comparisons, blog articles, pricing, plan limits and FAQs from these pages, in one plain-text file.",
     },
+    {
+      title: "Markdown copies",
+      path: "/index.md",
+      note: "Each English page here also comes as plain markdown: add .md to its address, as in /pricing.md or /blog/tell-me-about-yourself.md.",
+    },
   ];
   // Each amount page's own answer, so an assistant can quote it.
   const payAmounts: Link[] = isServed(SALARY_CALCULATOR_PAGE)
@@ -379,7 +384,7 @@ export function productOverview(): string[] {
     "",
     "What it does:",
     "",
-    `- Jobs: open jobs from companies' careers pages and public job feeds, read every day and matched to the user's resume. Free shows the ${FREE_JOB_MATCHES} closest matches.`,
+    `- Jobs: open jobs from companies' careers pages and public job feeds, read every day and matched to the user's resume, then shown one card at a time, like a dating app: swipe right to save a job, left to pass (Otto asks why; after 3 passes for the same level, place or kind of role in 60 days, he leaves those jobs out). Free shows the ${FREE_JOB_MATCHES} closest matches.`,
     `- Otto for Chrome: a browser extension that shows the match on the job post itself. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with ${PLANS.pro.name} and ${PLANS.max.name}. Otto never presses Submit.`,
     "- Recruiter view (free): the text hiring software pulls from a resume file, with a plain check and a reason for each problem.",
     `- Line fixes: Otto asks for real numbers and results, then rewrites a weak line, and the user approves every change. Free includes ${PLANS.free.limits.fix} a month.`,

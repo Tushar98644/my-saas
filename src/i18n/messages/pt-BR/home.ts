@@ -336,6 +336,16 @@ export default {
     title: "Antes de começar",
     applications: { one: "{count} candidatura", other: "{count} candidaturas" },
     items: {
+      matches: {
+        question: "O Otto encontra vagas que combinam com meu currículo?",
+        answer:
+          "Sim. Todo dia o Otto lê as vagas abertas nas páginas de carreira das empresas e em fontes públicas de vagas e compara cada uma com o seu currículo. Elas chegam uma por vez, como cartões: deslize para a direita para salvar uma vaga e para a esquerda para pular, e o Otto pergunta o motivo para aprender o que você não quer. O Free mostra suas {matches} vagas mais próximas por dia; o {pro} mostra todas.",
+      },
+      apply: {
+        question: "O Otto se candidata às vagas por mim?",
+        answer:
+          "Não, de propósito. No {pro}, o Otto preenche a candidatura com o seu currículo no próprio formulário da vaga e escreve rascunhos de respostas às perguntas. Você confere tudo e clica em Enviar, então nada é enviado sem você ler.",
+      },
       free: {
         question: "Baixar é grátis mesmo?",
         answer:

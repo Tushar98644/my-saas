@@ -784,5 +784,87 @@ export default function compare(v: CompareValues): CompareTranslation {
       extras: [NO_SCORE, EMPLOYER_JOBS, FREE_PDFS],
       sources: [{ label: "Página de inicio de Careerflow, con planes y precios" }],
     },
+    flowcv: {
+      rows: [
+        {
+          label: "Qué es",
+          otto: OTTO.what,
+          them: {
+            answer: "Un creador de currículum",
+            detail: "Con plantillas, exportación a PDF y cartas de presentación.",
+          },
+        },
+        {
+          label: "Plan gratis",
+          otto: OTTO.free,
+          them: {
+            answer: "Sí, 1 currículum",
+            detail:
+              "Y 1 carta de presentación, con descargas en PDF ilimitadas, todas las plantillas y sin marca de agua.",
+          },
+        },
+        {
+          label: "Planes de pago",
+          otto: OTTO.paid,
+          them: {
+            answer: `Pro: ${v.usd(5)} al mes`,
+            detail: `Se factura al año, ${v.usd(60)}. Suma currículums y cartas de presentación ilimitados, un seguimiento de empleos y herramientas de escritura con IA.`,
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "Empleos que se buscan por ti",
+          text: `El plan Pro de FlowCV incluye un seguimiento para los empleos que encuentras tú. Otto además encuentra vacantes abiertas cada día y las compara con tu currículum: tus ${v.freeJobMatches} más compatibles en Free, todas en Pro.`,
+        },
+        {
+          title: "Postulaciones rellenadas",
+          text: "Con Pro, Otto para Chrome rellena la postulación con tu currículum en el propio formulario del empleo, y tú la revisas y pulsas Enviar. La página de precios de FlowCV no menciona el rellenado de formularios.",
+        },
+      ],
+      extras: [NO_SCORE, EMPLOYER_JOBS],
+      sources: [{ label: "Precios de FlowCV" }, { label: "Página de inicio de FlowCV" }],
+    },
+    "reactive-resume": {
+      rows: [
+        {
+          label: "Qué es",
+          otto: OTTO.what,
+          them: {
+            answer: "Creador de código abierto",
+            detail: "Un creador de currículum gratis, con licencia MIT, que puedes alojar tú mismo.",
+          },
+        },
+        {
+          label: "Plan gratis",
+          otto: OTTO.free,
+          them: {
+            answer: "Gratis, sin pago",
+            detail: "Sin plan de pago. 18 plantillas, con exportación a PDF, Word, Markdown y JSON.",
+          },
+        },
+        {
+          label: "Planes de pago",
+          otto: OTTO.paid,
+          them: {
+            answer: "Sin planes de pago",
+            detail:
+              "Sus funciones de IA usan tu propia clave de un proveedor como OpenAI o Anthropic, que pagas a ese proveedor.",
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "IA sin tu propia clave",
+          text: `La IA de Reactive Resume necesita tu propia clave de un proveedor de IA. La ayuda con IA de Otto viene con el plan: ${v.fixes} correcciones de línea al mes en Free, más en Pro.`,
+        },
+        {
+          title: "Empleos que se buscan por ti",
+          text: "Otto encuentra vacantes abiertas cada día y las compara con tu currículum. La página de inicio de Reactive Resume no menciona la búsqueda de empleos compatibles.",
+        },
+      ],
+      extras: [EMPLOYER_JOBS, NO_SCORE],
+      sources: [{ label: "Página de inicio de Reactive Resume" }],
+    },
   };
 }

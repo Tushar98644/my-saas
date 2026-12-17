@@ -15,6 +15,8 @@ import { Section, SectionHeader } from "./section";
 type FaqKey = keyof HomeMessages["faq"]["items"];
 
 const QUESTIONS: readonly FaqKey[] = [
+  "matches",
+  "apply",
   "free",
   "ats",
   "invent",
@@ -36,6 +38,8 @@ export function homeFaq(
   const fixes = format.number(PLANS.free.limits.fix);
   const tailors = format.number(PLANS.free.limits.tailor);
   const values: Partial<Record<FaqKey, Record<string, MessageValue>>> = {
+    matches: { matches: format.number(FREE_JOB_MATCHES), pro: PLANS.pro.name },
+    apply: { pro: PLANS.pro.name },
     free: { fixes, tailors },
     account: {
       fixes,

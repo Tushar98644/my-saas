@@ -403,8 +403,8 @@ export function atsGuidePage(guide: AtsGuide): SeoPage {
     path: atsPath(guide.id),
     ...fitTitle(
       readsFiles(guide)
-        ? `${guide.name} ATS: how it reads your resume`
-        : `${guide.name} ATS: what it does with your application`,
+        ? `How the ${guide.name} ATS works and reads your resume`
+        : `How the ${guide.name} ATS works with your application`,
     ),
     description: guideDescription(guide),
     lastModified: SEO_PAGES_UPDATED,

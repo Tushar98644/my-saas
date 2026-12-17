@@ -113,6 +113,7 @@ export default {
     },
     never:
       "Es zeigt nie Stellenbeschreibungen: Jedes Ergebnis nennt seine Quelle und verlinkt die Original-Anzeige.",
+    listed: "Gelistet bei",
   },
   faqTitle: "Fragen",
   faq: {

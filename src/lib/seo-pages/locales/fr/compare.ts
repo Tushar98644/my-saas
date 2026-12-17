@@ -787,5 +787,87 @@ export default function compare(v: CompareValues): CompareTranslation {
       extras: [NO_SCORE, EMPLOYER_JOBS, FREE_PDFS],
       sources: [{ label: "Page d'accueil de Careerflow, avec forfaits et prix" }],
     },
+    flowcv: {
+      rows: [
+        {
+          label: "Ce que c'est",
+          otto: OTTO.what,
+          them: {
+            answer: "Un créateur de CV",
+            detail: "Avec des modèles, l'export en PDF et des lettres de motivation.",
+          },
+        },
+        {
+          label: "Forfait gratuit",
+          otto: OTTO.free,
+          them: {
+            answer: "Oui, 1 CV",
+            detail:
+              "Et 1 lettre de motivation, avec téléchargements PDF illimités, tous les modèles et sans filigrane.",
+          },
+        },
+        {
+          label: "Forfaits payants",
+          otto: OTTO.paid,
+          them: {
+            answer: `Pro : ${v.usd(5)} par mois`,
+            detail: `Facturé à l'année, ${v.usd(60)}. Ajoute des CV et des lettres de motivation illimités, un suivi de candidatures et des outils de rédaction par IA.`,
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "Des offres trouvées pour toi",
+          text: `Le forfait Pro de FlowCV propose un suivi pour les offres que tu trouves. Otto trouve aussi des offres ouvertes chaque jour et les compare à ton CV : tes ${v.freeJobMatches} plus proches sur Free, toutes sur Pro.`,
+        },
+        {
+          title: "Des candidatures préremplies",
+          text: "Avec Pro, Otto pour Chrome remplit la candidature à partir de ton CV sur le formulaire de l'offre, puis tu vérifies et tu cliques sur Envoyer. La page des tarifs de FlowCV ne mentionne pas le remplissage de formulaires.",
+        },
+      ],
+      extras: [NO_SCORE, EMPLOYER_JOBS],
+      sources: [{ label: "Tarifs de FlowCV" }, { label: "Page d'accueil de FlowCV" }],
+    },
+    "reactive-resume": {
+      rows: [
+        {
+          label: "Ce que c'est",
+          otto: OTTO.what,
+          them: {
+            answer: "Un créateur open source",
+            detail: "Un créateur de CV gratuit, sous licence MIT, que tu peux héberger toi-même.",
+          },
+        },
+        {
+          label: "Forfait gratuit",
+          otto: OTTO.free,
+          them: {
+            answer: "Gratuit, sans offre payante",
+            detail: "18 modèles, avec export en PDF, Word, Markdown et JSON.",
+          },
+        },
+        {
+          label: "Forfaits payants",
+          otto: OTTO.paid,
+          them: {
+            answer: "Aucun forfait payant",
+            detail:
+              "Ses fonctions d'IA utilisent ta propre clé d'un fournisseur comme OpenAI ou Anthropic, payée à ce fournisseur.",
+          },
+        },
+      ],
+      differences: [
+        {
+          title: "L'IA sans ta propre clé",
+          text: `L'IA de Reactive Resume demande ta propre clé d'un fournisseur d'IA. L'aide par IA d'Otto est incluse dans le forfait : ${v.fixes} corrections de ligne par mois sur Free, davantage sur Pro.`,
+        },
+        {
+          title: "Des offres trouvées pour toi",
+          text: "Otto trouve des offres ouvertes chaque jour et les compare à ton CV. La page d'accueil de Reactive Resume ne mentionne pas de recommandation d'offres.",
+        },
+      ],
+      extras: [EMPLOYER_JOBS, NO_SCORE],
+      sources: [{ label: "Page d'accueil de Reactive Resume" }],
+    },
   };
 }

@@ -157,7 +157,7 @@ describe("routeLocale", () => {
         (entry) => entry.isDirectory() && !entry.name.startsWith("[") && entry.name !== "fonts",
       )
       .map((entry) => entry.name);
-    expect(outside.sort()).toEqual(["api", "auth", "blog", "llms-full.txt", "llms.txt", "sitemaps"]);
+    expect(outside.sort()).toEqual(["api", "auth", "blog", "llms-full.txt", "llms.txt", "md", "sitemaps"]);
     // The blog's pages are under [lang]; only its feed lives outside.
     expect(readdirSync(path.join(ROOT, "src/app/blog"))).toEqual(["rss.xml"]);
     for (const name of outside) {

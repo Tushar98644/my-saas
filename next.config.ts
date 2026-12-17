@@ -134,6 +134,15 @@ const LEAN_GUIDE_REDIRECTS = GUIDE_ROUTES.flatMap((route) => [
   { source: `/en${route}${GUIDE_PAGE}`, destination: `${route}/:slug`, permanent: true },
 ]);
 
+// Each page's plain markdown copy (src/app/md/[...path]/route.ts): /pricing.md, /blog/<slug>.md, /index.md for the
+// home page. Up to three segments, as deep as English pages go; a slug never has a dot, so no other rewrite matches.
+const MD_SEGMENT = "[a-z0-9-]+";
+const MARKDOWN_REWRITES = [
+  { source: `/:a(${MD_SEGMENT})\\.md`, destination: "/md/:a" },
+  { source: `/:a(${MD_SEGMENT})/:b(${MD_SEGMENT})\\.md`, destination: "/md/:a/:b" },
+  { source: `/:a(${MD_SEGMENT})/:b(${MD_SEGMENT})/:c(${MD_SEGMENT})\\.md`, destination: "/md/:a/:b/:c" },
+];
+
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
 const distDir = process.env.OTTO_NEXT_DIST_DIR?.trim() || undefined;
 
@@ -240,6 +249,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        ...MARKDOWN_REWRITES,
         ...LEAN_REWRITES,
         ...LEAN_PRICING_REWRITES,
         ...LEAN_LIST_REWRITES,

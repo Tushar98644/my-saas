@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { IntentLink } from "@/components/site/intent-link";
 import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
@@ -246,6 +246,15 @@ function ToolCards({
   );
 }
 
+// Public directories that list Otto Jobs; names stay as written.
+const MCP_LISTINGS = [
+  {
+    name: "MCP Registry",
+    href: "https://registry.modelcontextprotocol.io/v0/servers?search=com.ottosensei/jobs",
+  },
+  { name: "Glama", href: "https://glama.ai/mcp/connectors/com.ottosensei/jobs" },
+] as const;
+
 // docs/mcp.md's steps for each client; the client names stay as written.
 function McpSection({ t, serverUrl }: { t: FreeToolsMessages["mcp"]; serverUrl: string }) {
   return (
@@ -274,6 +283,17 @@ function McpSection({ t, serverUrl }: { t: FreeToolsMessages["mcp"]; serverUrl: 
         />
       </div>
       <p className="mt-6 max-w-prose text-sm/6 text-pretty text-subtle">{t.never}</p>
+      <p className="mt-2 max-w-prose text-sm/6 text-subtle">
+        {t.listed}{" "}
+        {MCP_LISTINGS.map((listing, index) => (
+          <Fragment key={listing.href}>
+            {index > 0 && " · "}
+            <a href={listing.href} className="underline underline-offset-2 hover:text-ink">
+              {listing.name}
+            </a>
+          </Fragment>
+        ))}
+      </p>
     </FramedSection>
   );
 }

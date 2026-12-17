@@ -63,6 +63,8 @@ const COMPARISONS = [
   "jobright",
   "lazyapply",
   "careerflow",
+  "flowcv",
+  "reactive-resume",
 ];
 const EXAMPLES = [
   "software-engineer",

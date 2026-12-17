@@ -29,8 +29,8 @@ export default {
       description:
         "How {count} applicant tracking systems, from Greenhouse and Workday to Taleo, read resumes, screen applicants and rank them with AI. Each note links its source.",
     },
-    reads: "{name} ATS: how it reads your resume",
-    does: "{name} ATS: what it does with your application",
+    reads: "How the {name} ATS works and reads your resume",
+    does: "How the {name} ATS works with your application",
   },
   headline: {
     reads: "How {name} reads your resume",

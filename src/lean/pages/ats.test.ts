@@ -96,10 +96,10 @@ describe("the lean ATS guides", () => {
     expect(text(ashby)).toContain("Otto's notes don't cover how Ashby reads files yet");
     expect(text(ashby)).toContain("What Ashby does with your application");
     expect(text(ashby)).not.toContain("How Ashby reads your resume");
-    expect(headTags(ashby)[0]![1]).toMatch(/^Ashby ATS: what it does with your application/);
+    expect(headTags(ashby)[0]![1]).toMatch(/^How the Ashby ATS works with your application/);
     expect(text(await render("greenhouse"))).not.toContain("don't cover how");
     const workday = headTags(await render("workday"));
-    expect(workday[0]![1]).toMatch(/^Workday ATS: how it reads your resume/);
+    expect(workday[0]![1]).toMatch(/^How the Workday ATS works and reads your resume/);
     expect(workday).toContainEqual(["canonical", `${ORIGIN}/ats/workday`]);
   });
 
