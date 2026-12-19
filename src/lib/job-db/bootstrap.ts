@@ -21,24 +21,31 @@ export const JOB_TABLES = [
 
 export type JobTable = (typeof JOB_TABLES)[number];
 
+// A column to copy. vectors: an int2vector[] (job_packs.skills), which crosses as text[], since COPY binary sends an
+// empty int2vector (a job with no skills) but can't read it back ("invalid int2vector data").
+export type CopyColumn = { name: string; vectors: boolean };
+
 // The source's whole table as COPY binary, the columns in the order given.
-export type CopySource = (table: JobTable, columns: readonly string[]) => Promise<Uint8Array>;
+export type CopySource = (table: JobTable, columns: readonly CopyColumn[]) => Promise<Uint8Array>;
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
-export const copyOutSql = (table: string, columns: readonly string[]) =>
-  `copy (select ${columns.map(quote).join(", ")} from public.${quote(table)}) to stdout with (format binary)`;
+const listOf = (columns: readonly CopyColumn[], cast = "") =>
+  columns.map(({ name, vectors }) => quote(name) + (vectors ? cast : "")).join(", ");
+
+export const copyOutSql = (table: string, columns: readonly CopyColumn[]) =>
+  `copy (select ${listOf(columns, "::text[]")} from public.${quote(table)}) to stdout with (format binary)`;
 
 // The target has every migration applied (local.ts), so its columns are the source's; generated ones are left out.
-async function columnsOf(target: PGlite, table: string): Promise<string[]> {
-  const { rows } = await target.query<{ name: string }>(
-    `select column_name as name from information_schema.columns
+async function columnsOf(target: PGlite, table: string): Promise<CopyColumn[]> {
+  const { rows } = await target.query<CopyColumn>(
+    `select column_name as name, udt_name = '_int2vector' as vectors from information_schema.columns
      where table_schema = 'public' and table_name = $1 and is_generated = 'NEVER'
      order by ordinal_position`,
     [table],
   );
   if (rows.length === 0) throw new Error(`The job database has no table ${table}.`);
-  return rows.map((row) => row.name);
+  return rows;
 }
 
 export async function copyJobTables(
@@ -54,11 +61,21 @@ export async function copyJobTables(
     const columns = await columnsOf(target, table);
     const data = await source(table, columns);
     bytes += data.byteLength;
+    const into = `public.${quote(table)}`;
+    const staged = columns.some((column) => column.vectors);
+    if (staged)
+      await target.exec(
+        `create temp table job_copy as select ${listOf(columns, "::text[]")} from ${into} with no data`,
+      );
     await target.query(
-      `copy public.${quote(table)} (${columns.map(quote).join(", ")}) from '/dev/blob' with (format binary)`,
+      `copy ${staged ? "job_copy" : into} (${listOf(columns)}) from '/dev/blob' with (format binary)`,
       [],
       { blob: new Blob([data as BlobPart]) },
     );
+    if (staged)
+      await target.exec(`insert into ${into} (${listOf(columns)})
+        select ${listOf(columns, "::int2vector[]")} from job_copy;
+        drop table job_copy`);
     const { rows: counted } = await target.query<{ n: number }>(
       `select count(*)::int as n from public.${quote(table)}`,
     );
