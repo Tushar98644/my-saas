@@ -47,7 +47,15 @@ export default {
     closed: "Pro can't be bought right now. Please try again later.",
     signIn: "Sign in to get Pro",
     opening: "Opening checkout…",
-    go: "Continue, {price}",
+    per: {
+      "2week": "for 2 weeks",
+      month: "a month",
+      "3month": "for 3 months",
+    },
+    adds: "Everything in Free, and:",
+    suggested: "Suggested",
+    save: "Save {amount}",
+    get: "Get Pro for {period}",
     comeBack: "You come back to this page after signing in.",
   },
 } as const;

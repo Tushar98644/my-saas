@@ -56,7 +56,15 @@ export default {
     closed: "Pro kann gerade nicht gekauft werden. Versuch es später erneut.",
     signIn: "Anmelden und Pro holen",
     opening: "Bezahlseite wird geöffnet…",
-    go: "Weiter, {price}",
+    per: {
+      "2week": "für 2 Wochen",
+      month: "im Monat",
+      "3month": "für 3 Monate",
+    },
+    adds: "Alles aus dem kostenlosen Tarif, dazu:",
+    suggested: "Empfohlen",
+    save: "{amount} sparen",
+    get: "Pro für {period} holen",
     comeBack: "Nach dem Anmelden kommst du auf diese Seite zurück.",
   },
 } satisfies Translation<Messages["boardFrame"]>;

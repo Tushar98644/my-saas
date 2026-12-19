@@ -45,9 +45,9 @@
   --paint-sky: #8fb5f4;
   --paint-sky-soft: #eaf2ff;
   --paint-sky-ink: #2b5797;
-  --paint-yellow: #f3b846;
-  --paint-yellow-soft: #fff4d6;
-  --paint-yellow-ink: #7a5300;
+  --paint-iris: #7264d8;
+  --paint-iris-soft: #e7e3fb;
+  --paint-iris-ink: #463a9c;
   --paint-coral: #e87562;
   --paint-coral-soft: #ffece8;
   --paint-coral-ink: #a33a28;
@@ -1351,8 +1351,15 @@
   z-index: 80;
   display: grid;
   place-items: center;
-  background: rgb(247 247 247 / 0.82);
+  background: rgb(247 247 251 / 0.82);
   animation: fade 0.4s ease-out backwards;
+}
+/* Phones: at the thumb, with the jobs still in sight above it. */
+@media (max-width: 640px) {
+  .scrim {
+    place-items: end center;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
 }
 .welcome {
   width: min(440px, calc(100vw - 32px));
@@ -1975,15 +1982,6 @@ a.topRow:hover {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-}
-.payRange {
-  font-family: var(--serif);
-  font-size-adjust: var(--title-adjust, none);
-  font-size: 34px;
-  line-height: 1;
-  margin-top: 14px;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
 }
 .payNote {
   font-size: 12.5px;
@@ -2676,7 +2674,15 @@ a.hireRow:hover {
   .wrap {
     padding: 0 16px;
   }
+  /* Where a long button (Lebenslauf hinzufügen) leaves no room for the name, the name wraps out of sight. */
+  .navIn {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
   .brand {
+    flex-wrap: wrap;
+    height: 30px;
+    overflow: hidden;
     font-size: 21px;
     gap: 9px;
   }
@@ -5910,37 +5916,44 @@ a.uRow:hover .uGo {
   color: var(--ink);
 }
 
-/* The Get Pro sheet */
-.proWhy {
-  margin: 4px 0 18px;
+/* ProPanel: Pro's price, how long, and the button. On the Pricing page and in the Get Pro sheet. */
+.proPanel {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px 22px;
+  border-radius: 20px;
+  background: #e0e3fd;
+}
+.proTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.proTop h2 {
+  margin: 0;
   font-family: var(--serif);
   font-size-adjust: var(--title-adjust, none);
-  font-size: 26px;
+  font-size: 30px;
+  font-weight: 400;
   line-height: 1.15;
-  color: var(--ink);
-  text-wrap: balance;
 }
-.proGets {
-  list-style: none;
+.planPrice {
   margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 11px;
   font-size: 15px;
-  line-height: 1.4;
+  color: #3d4468;
+}
+.planPrice b {
+  margin-right: 4px;
+  font-size: 42px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   color: var(--ink);
-}
-.proGets li {
-  display: flex;
-  gap: 10px;
-}
-.proGets svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--ink-600);
+  font-variant-numeric: tabular-nums;
 }
 .proPick {
-  margin: 26px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   border: 0;
   display: grid;
@@ -5959,14 +5972,14 @@ a.uRow:hover .uGo {
   min-height: 62px;
   padding: 10px 16px;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--rule);
+  background: #fff;
   cursor: pointer;
 }
 .proOpt:hover {
-  box-shadow: inset 0 0 0 1px #a3a3a3;
+  box-shadow: inset 0 0 0 1px #aab3ea;
 }
 .proOpt:has(input:checked) {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paint-blue);
 }
 .proOpt:has(input:focus-visible) {
   outline: 2px solid var(--ink-500);
@@ -5976,7 +5989,7 @@ a.uRow:hover .uGo {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: #0a0a0a;
+  accent-color: var(--paint-blue);
   flex: none;
   outline: none;
 }
@@ -5998,16 +6011,131 @@ a.uRow:hover .uGo {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+.proTag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f1f4fc;
+  color: #243ea0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.proTag.proTagSave {
+  background: var(--paint-iris-soft);
+  color: var(--paint-iris-ink);
+}
+.proGo.proGo {
+  margin-top: 14px;
+  background: var(--paint-blue);
+  color: #fff;
+}
+.proGo.proGo:hover {
+  background: #0a0a0a;
+}
+.proGo.proGo:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 .proFine {
   margin: 10px 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--slate);
+  color: #3d4468;
   text-align: center;
+  text-wrap: balance;
 }
-.sheetFoot .btn:disabled {
-  opacity: 0.6;
-  cursor: default;
+.proNote {
+  margin: 16px 0 2px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* What Pro gives, each with its pen drawing. */
+.proGets {
+  display: grid;
+  gap: 22px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.proGets li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.proGets img {
+  object-fit: contain;
+}
+
+/* The Get Pro sheet: a rounded card by the right edge, the whole screen on a phone. */
+.proSheet.proSheet {
+  inset: 12px 12px 12px auto;
+  width: 432px;
+  height: calc(100dvh - 24px);
+  border-radius: 28px;
+  overflow: hidden;
+}
+.proIn {
+  height: 100%;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.proHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 4px 18px 16px;
+}
+.proHead h2 {
+  margin: 0 auto 0 0;
+  font-family: var(--serif);
+  font-size-adjust: var(--title-adjust, none);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.proHead .x {
+  width: 40px;
+  height: 40px;
+  margin: -6px 0 0;
+  border-radius: 999px;
+  color: var(--ink);
+}
+.proMore {
+  padding: 22px 16px 14px;
+}
+.proMore h3 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size-adjust: var(--title-adjust, none);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.proMore .proGets {
+  gap: 9px;
+}
+.proIn .proPanel {
+  padding-top: 20px;
+}
+@media (max-width: 760px) {
+  .proPanel {
+    padding: 22px 18px 20px;
+  }
+}
+@media (max-width: 640px) {
+  .proSheet.proSheet {
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -6739,48 +6867,91 @@ a.uRow:hover .uGo {
   }
 }
 
-/* Otto's word: the page's one tinted box. */
+/* Otto's word: a small card, so what jobs pay fits under it on the first screen. */
 .ottoNote {
+  --noteGo: var(--paint-blue);
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 14px;
-  padding: 18px 20px 18px 18px;
-  border-radius: 16px;
-  background: var(--ink-50);
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 12px 12px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--rule);
 }
-.ottoNote h5 {
+.noteOtto {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #e0e3fd;
+  line-height: 0;
+}
+.noteWait {
+  visibility: hidden;
+}
+.noteWords {
+  padding: 1px 4px 2px 0;
+}
+.noteWords h5 {
   margin: 0;
   font-family: var(--serif);
   font-size-adjust: var(--title-adjust, none);
   font-weight: 400;
-  font-size: 23px;
-  line-height: 1.1;
+  font-size: 21px;
+  line-height: 1.15;
 }
-.ottoNote p {
-  margin: 6px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #3d4255;
+.noteWords p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--slate);
+  text-wrap: pretty;
 }
-.ottoNote a,
-.ottoNote button {
-  display: inline-flex;
+/* Side by side, or one under the other where the words are long. */
+.noteActs {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.noteActs > * {
+  flex: 1 0 auto;
+  display: flex;
   align-items: center;
-  min-height: 32px;
-  margin-top: 6px;
-  padding: 0;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
   border: 0;
+  border-radius: 999px;
   background: none;
+  box-shadow: inset 0 0 0 1px var(--rule);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-600);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
-.ottoNote a:hover,
-.ottoNote button:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.noteActs > *:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.noteActs svg {
+  flex: none;
+  color: var(--noteGo);
+}
+.noteActs > :first-child {
+  background: var(--noteGo);
+  box-shadow: none;
+  font-weight: 600;
+  color: #fff;
+}
+.noteActs > :first-child:hover {
+  background: #0a0a0a;
 }
 
 /* Jobs start higher on the page. */
@@ -6895,22 +7066,6 @@ a.readAll {
 .tourLink {
   display: none;
 }
-.ottoNote button span {
-  margin-left: 8px;
-  font-size: 13px;
-  font-weight: 400;
-  color: #616161;
-}
-.ottoActs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 18px;
-  margin-top: 4px;
-}
-.ottoNote .ottoActs > * {
-  margin-top: 0;
-  white-space: nowrap;
-}
 /* The wide list says everything in two lines; the narrow list (a job open) and phones keep the pay on its own line. */
 @media (min-width: 641px) {
   .board:not(.open) .row .tags {
@@ -6970,16 +7125,12 @@ a.readAll {
   }
 }
 /* Big numbers are data: the text face, not the title face. */
-.payRange,
 .price b,
 .salBig {
   font-family: var(--sans);
   font-size-adjust: none;
   font-weight: 500;
   letter-spacing: -0.035em;
-}
-.payRange {
-  font-size: 28px;
 }
 .price b {
   font-size: 48px;
@@ -7035,6 +7186,50 @@ a.readAll {
 @media (min-width: 641px) {
   .cityBoard .payT {
     display: none;
+  }
+}
+
+/* What it pays beside the jobs: no headline number, as the rows already say it. */
+:global(#board-rail) .ladder {
+  gap: 10px;
+  margin-top: 16px;
+}
+:global(#board-rail) .rung {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 14px;
+  line-height: 18px;
+}
+:global(#board-rail) .payNote {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-2);
+  line-height: 1.45;
+}
+
+/* Job lists and What it pays on a computer are a pixel smaller than before, and never under 12px. The filters and
+   phones keep their size. */
+@media (min-width: 641px) {
+  .board:not(.coBoard) .row .jt {
+    font-size: 14.5px;
+  }
+  .board:not(.coBoard) .row :is(.js, .tags, .payT, .plain, .tags .meta) {
+    font-size: 12.5px;
+  }
+  .board:not(.coBoard) .row .payAge b,
+  .board:not(.coBoard) .listH .count {
+    font-size: 13.5px;
+  }
+  .board:not(.coBoard) .row :is(.age, .ageIn) {
+    font-size: 12px;
+  }
+  :global(#board-rail) .payHead h5 {
+    font-size: 14.5px;
+  }
+  :global(#board-rail) :is(.payHead small, .payNote) {
+    font-size: 12px;
+  }
+  :global(#board-rail) .rung {
+    font-size: 12.5px;
   }
 }
 

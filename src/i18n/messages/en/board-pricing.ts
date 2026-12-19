@@ -15,12 +15,6 @@ export default {
     tools: "All the free tools, no account needed",
   },
   browse: "Browse jobs",
-  per: {
-    "2week": "for 2 weeks",
-    month: "a month",
-    "3month": "for 3 months",
-  },
-  adds: "Everything in Free, and:",
   proGets: {
     fit: "Every job that fits your resume, not just {count}",
     links: "The apply link on every job, straight to the original post",
@@ -30,9 +24,6 @@ export default {
     saved: "Saved jobs, so you can come back to them",
     formats: "All {formats} formats, {resumes} resumes and Word downloads",
   },
-  suggested: "Suggested",
-  save: "Save {amount}",
-  get: "Get Pro for {period}",
   usd: "Prices are in US dollars.",
   questions: "Questions",
   faq: {

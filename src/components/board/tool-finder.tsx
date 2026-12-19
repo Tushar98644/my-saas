@@ -12,7 +12,7 @@ import { ToolPreview } from "./tool-previews";
 import t from "./tools-page.module.css";
 
 type Words = Messages["boardTools"];
-export type Paint = "blue" | "sky" | "yellow" | "coral" | "pink";
+export type Paint = "blue" | "sky" | "iris" | "coral" | "pink";
 export type Tool = {
   id: string;
   name: string;
@@ -54,19 +54,23 @@ function Leads({ tools, t: words }: { tools: readonly Tool[]; t: Words }) {
     <section className={t.start} aria-labelledby="tools-start">
       <h2 id="tools-start">{words.start}</h2>
       <ul>
-        {tools.map(({ id, name, href, lead }) =>
+        {tools.map(({ id, name, href, art, lead }) =>
           lead ? (
             <li key={name}>
               <a href={href} data-paint={lead.paint}>
                 <ToolPreview id={id} t={words.preview} />
-                <h3>{name}</h3>
-                <dl>
-                  <dt>{words.add}</dt>
-                  <dd>{lead.add}</dd>
-                  <dt>{words.get}</dt>
-                  <dd>{lead.get}</dd>
-                </dl>
-                <span className={t.action}>{lead.action}</span>
+                <div className={t.about}>
+                  <h3>{name}</h3>
+                  <p>{lead.get}</p>
+                  <p className={t.needs}>
+                    <span>{words.add}</span> {lead.add}
+                  </p>
+                  <div className={t.foot}>
+                    <span className={t.action}>{lead.action}</span>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
+                    <img src={`/board/tools/${art}.webp`} width={320} height={368} alt="" />
+                  </div>
+                </div>
               </a>
             </li>
           ) : null,

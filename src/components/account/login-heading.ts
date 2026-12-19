@@ -24,6 +24,8 @@ export function loginVariant(next: string | null | undefined): LoginVariant | nu
     const interval = searchParams.get("interval") ?? PRO_TRIAL.interval;
     return plan === PRO_TRIAL.plan && interval === PRO_TRIAL.interval ? "trial" : "upgrade";
   }
+  // ?pro=<period>: pressed Get Pro on the board or the Pricing page.
+  if (searchParams.has("pro")) return "upgrade";
   if (isWithin(pathname, ROUTES.dashboardJobs)) return "jobs";
   if (isAlertReturn(path)) return "alert";
   return null;

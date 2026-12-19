@@ -82,14 +82,14 @@ async function warmRoutes() {
     ).json()) as RequestCodeResponse;
     await api.post("/api/auth/verify", { data: { email, code: sent.devCode } });
     for (const page of KEPT_PAGES) await api.get(page, { maxRedirects: 0 });
-    const calls = [...WARM_CALLS];
-    while (calls.length) {
+    // One at a time: next dev rewrites prerender-manifest.json for a page with no lock, and two at once broke the file.
+    for (const [method, url] of WARM_CALLS) {
+      if (method === "get") await api.get(url, { maxRedirects: 0 });
+    }
+    const writes = WARM_CALLS.filter(([method]) => method !== "get");
+    while (writes.length) {
       await Promise.all(
-        calls
-          .splice(0, AT_ONCE)
-          .map(([method, url]) =>
-            method === "get" ? api.get(url, { maxRedirects: 0 }) : api[method](url, { data: {} }),
-          ),
+        writes.splice(0, AT_ONCE).map(([method, url]) => api[method](url, { data: {} })),
       );
     }
   } finally {

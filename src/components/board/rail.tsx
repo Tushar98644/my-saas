@@ -50,8 +50,6 @@ export function Rail({
   ).filter(([, v]) => v.n >= PAY_LEAST);
   const top = pay.reduce((m, [, v]) => Math.max(m, v.median), 0) || 1;
   const posted = pay.reduce((sum, [, v]) => sum + v.n, 0);
-  const low = pay.reduce((m, [, v]) => Math.min(m, v.median), Infinity);
-  const high = pay.reduce((m, [, v]) => Math.max(m, v.median), 0);
   const currency = pay[0]?.[1].currency ?? "USD";
   const money = (n: number, cur = currency) =>
     words.pay({ min: n, max: n, currency: cur, period: "year" });
@@ -65,10 +63,6 @@ export function Rail({
             <h5>{t.title}</h5>
             <small>{t.note}</small>
           </div>
-          <div className={s.payRange}>
-            {low === high ? money(low) : fmt(t.range, { low: money(low), high: money(high) })}
-          </div>
-          <div className={s.payNote}>{words.count(t.from, posted, { currency })}</div>
           <div className={s.ladder}>
             {pay.map(([level, v], i) => (
               <div key={level} className={s.rung}>
@@ -87,6 +81,7 @@ export function Rail({
               </div>
             ))}
           </div>
+          <p className={s.payNote}>{words.count(t.from, posted, { currency })}</p>
         </div>
       ) : null}
       {hiring && data?.topCompanies?.length ? (

@@ -6,7 +6,7 @@ import type { JobsMessages } from "../i18n";
 import s from "../my-jobs.module.css";
 
 // Each fit's paint: the mark on its tag, the line on top of its card and its meter.
-export const FIT_PAINT = { strong: s.blue, good: s.sky, stretch: s.yellow, none: s.plain } as const;
+export const FIT_PAINT = { strong: s.blue, good: s.sky, stretch: s.pink, none: s.plain } as const;
 
 export const fitPaint = (match: Pick<JobMatch, "label" | "blocked">): string =>
   (match.blocked ? s.coral : FIT_PAINT[match.label ?? "none"]) ?? "";

@@ -165,7 +165,7 @@ test.describe("pricing page", () => {
     await expect(page.getByText(/^Code /)).toHaveCount(0);
   });
 
-  test("a visitor picks 3 months, signs in, and comes back to the same choice and checkout", async ({
+  test("a visitor picks 3 months, signs in, and goes straight to checkout for them", async ({
     page,
   }) => {
     const checkouts = watchCheckouts(page);
@@ -174,22 +174,11 @@ test.describe("pricing page", () => {
     await pick(page.getByRole("main"), /^3 months/);
     await page.getByRole("button", { name: "Get Pro for 3 months" }).click();
 
-    const sheet = proSheet(page);
-    await expect(sheet.getByRole("radio", { name: /^3 months/ })).toBeChecked();
-    await sheet.getByRole("button", { name: "Sign in to get Pro" }).click();
+    // No sheet on the way: straight to sign-in, and from there straight to checkout.
     await expect(page).toHaveURL((url) => url.pathname === "/login");
+    expect(checkouts).toEqual([]);
     await signInHere(page, uniqueEmail("pricing"));
 
-    await expect(page).toHaveURL((url) => url.pathname === "/pricing" && url.search === "");
-    await expect(page.getByRole("banner").getByRole("button", { name: "Get Pro" })).toBeVisible();
-    // next dev runs each effect twice, which closes the sheet sign-in has just reopened (a build keeps it open).
-    // A full load of the address sign-in returns to isn't touched by that.
-    await page.goto("/pricing?pro=3month");
-    await expect(sheet.getByRole("radio", { name: /^3 months/ })).toBeChecked();
-    await expect(page).toHaveURL((url) => url.pathname === "/pricing" && url.search === "");
-    expect(checkouts).toEqual([]);
-
-    await sheet.getByRole("button", { name: `Continue, ${price("3month")}` }).click();
     // Mock billing needs no card. The pricing page has nothing to go back to, so it ends on the account page.
     await expect(yourPlan(page, "pro")).toBeVisible();
     await expect(page.getByText(switchedTo("pro"))).toBeVisible();
@@ -205,9 +194,9 @@ test.describe("pricing page", () => {
     await page.goto("/pricing");
     await expect(page.getByRole("banner").getByRole("link", { name: "Saved jobs" })).toBeVisible();
     await expect(page.getByRole("banner").getByRole("button", { name: "Get Pro" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Get Pro for 1 month" }).click();
-    await expect(proSheet(page).getByText(/^You're already on Pro\./)).toBeVisible();
-    await expect(proSheet(page).getByRole("button", { name: /^Continue/ })).toHaveCount(0);
+    const main = page.getByRole("main");
+    await expect(main.getByText(/^You're already on Pro\./)).toBeVisible();
+    await expect(main.getByRole("button", { name: /^Get Pro/ })).toHaveCount(0);
 
     await page.goto(upgradeLink("pro", "month"));
     await expect(yourPlan(page, "pro")).toBeVisible();
@@ -239,9 +228,7 @@ test.describe("Pro on the job board", () => {
     // next dev closes the reopened sheet (see the pricing page's test), so the link is pressed again.
     await panel.getByRole("button", { name: "Get the apply link" }).click();
     await expect(proSheet(page).getByRole("radio", { name: /^2 weeks/ })).toBeChecked();
-    await proSheet(page)
-      .getByRole("button", { name: `Continue, ${price("2week")}` })
-      .click();
+    await proSheet(page).getByRole("button", { name: "Get Pro for 2 weeks" }).click();
     await expect(
       panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
     ).toBeVisible();

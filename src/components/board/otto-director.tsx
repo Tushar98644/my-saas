@@ -6,6 +6,7 @@ import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
 import s from "./board.module.css";
 import { CHAPTERS, type Chapter, type Director, type DirectorBoard, playTour } from "./tour-script";
+import { markTourSeen, welcomesNow } from "./tour-seen";
 import { useBoardWords } from "./words";
 
 type Mode = "idle" | "welcome" | "playing" | "paused" | "done";
@@ -71,6 +72,8 @@ function spotFor(rect: DOMRect, side: Side): Spot {
 export function OttoDirector({ board }: { board: DirectorBoard }) {
   const t = useBoardWords().t.tour;
   const [mode, setMode] = useState<Mode>("idle");
+  // Opened by itself on a first visit, the welcome waits for an answer; asked for, it counts down and starts.
+  const [waits, setWaits] = useState(false);
   const [line, setLine] = useState("");
   // How much of which line is typed: a new line starts from nothing.
   const [typing, setTyping] = useState({ line: "", n: 0 });
@@ -210,25 +213,38 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
   }, []);
 
   useEffect(() => {
-    const onStart = () => setMode("welcome");
+    const onStart = () => {
+      setWaits(false);
+      setMode("welcome");
+    };
     window.addEventListener(START_TOUR, onStart);
     return () => window.removeEventListener(START_TOUR, onStart);
   }, [start]);
 
   useEffect(() => {
     if (!board.ready) return;
-    // The tour never opens by itself over the jobs: only from its button, or a ?tour=1 link.
-    const asked = new URLSearchParams(window.location.search).get("tour") === "1";
-    const timer = window.setTimeout(() => setMode(asked ? "welcome" : "done"), asked ? 900 : 0);
+    // By itself only on a first visit to the plain board (tour-seen.ts); else from its button or a ?tour=1 link.
+    const { search } = window.location;
+    const asked = new URLSearchParams(search).get("tour") === "1";
+    const first = !asked && welcomesNow(search);
+    const timer = window.setTimeout(
+      () => {
+        setWaits(first);
+        setMode(asked || first ? "welcome" : "done");
+      },
+      asked || first ? 900 : 0,
+    );
     return () => window.clearTimeout(timer);
   }, [board.ready]);
 
-  // The welcome starts the tour by itself after a short count, unless the visitor chooses first.
+  // A welcome someone asked for starts the tour after a short count, unless they choose first.
   useEffect(() => {
     if (mode !== "welcome") return;
+    markTourSeen();
+    if (waits) return;
     const timer = window.setTimeout(start, 3300);
     return () => window.clearTimeout(timer);
-  }, [mode, start]);
+  }, [mode, waits, start]);
 
   // Escape closes the welcome or the tour.
   useEffect(() => {
@@ -281,7 +297,7 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
               onClick={start}
               autoFocus
             >
-              <span className={s.countdown} aria-hidden />
+              {waits ? null : <span className={s.countdown} aria-hidden />}
               {t.start}
             </button>
             <button type="button" className={s.later} onClick={close}>

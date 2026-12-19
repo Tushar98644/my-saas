@@ -41,9 +41,12 @@
   gap: 40px;
   padding: 30px 0 34px;
 }
-/* A drawing taller than the words: the title still starts where every title does. */
-.headTop.headTop {
-  align-items: start;
+/* Pricing: the words sit level with the middle of the drawing, and the cards follow closer. */
+.headPrice.headPrice {
+  padding: 14px 0 24px;
+}
+.headPrice p {
+  margin-top: 10px;
 }
 .headArt p {
   margin-top: 8px;
@@ -645,93 +648,92 @@
 
 /* map */
 
-/* pricing: what is free, what Pro adds, and one choice of how long */
-.plans {
+/* pricing: Pro with its one choice of how long, then Free in a strip */
+.proCard.proCard,
+.freeCard.freeCard,
+.faqCard.faqCard {
+  border-radius: 28px;
+}
+.proCard {
   display: grid;
-  grid-template-columns: minmax(0, 0.48fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 0 40px;
+  padding: 10px 10px 10px 36px;
 }
-.plan {
-  display: flex;
-  flex-direction: column;
-  padding: 26px 28px 30px;
+.proWhat {
+  align-self: center;
+  padding: 24px 0;
 }
-.plan h2 {
+.proWhat h3,
+.freeCard h2 {
   margin: 0;
+  font-family: var(--serif);
+  font-size-adjust: var(--title-adjust, none);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.proWhat h3 {
+  font-size: 25px;
+}
+.proGets.proGets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 26px;
+}
+.proGets.proGets img {
+  width: 52px;
+  height: 52px;
+}
+.proGets li:first-child {
+  grid-column: 1 / -1;
   font-size: 17px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.planPro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-  gap: 24px 40px;
-}
-.planPro.planPro {
-  box-shadow: 0 0 0 1.5px var(--ink);
-}
-.planGo.planGo {
-  margin-top: auto;
-}
-.planPrice {
-  margin: 10px 0 0;
-  font-size: 15px;
-  color: var(--slate);
-}
-.planPrice b {
-  margin-right: 4px;
-  font-size: 44px;
   font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
-.planAdds {
-  margin: 16px 0 0;
-  font-size: 15px;
-  font-weight: 600;
+/* The panel itself is ProPanel (board.module.css): first in the page, on the right. */
+.proCard > div:first-child {
+  grid-area: 1 / 2;
+}
+.freeCard {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 36px;
+  margin-top: 16px;
+  padding: 28px 36px;
 }
 .gets {
   display: grid;
-  gap: 11px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 28px;
   margin: 0;
-  padding: 22px 0 26px;
+  padding: 0;
   list-style: none;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.45;
   color: var(--ink);
-}
-.planAdds + .gets {
-  padding-top: 12px;
 }
 .gets li {
   display: grid;
   grid-template-columns: 15px minmax(0, 1fr);
-  gap: 12px;
+  gap: 11px;
   text-wrap: pretty;
 }
 .gets svg {
   margin-top: 3.5px;
-  color: var(--slate-2);
-}
-.planPro .gets svg {
   color: var(--paint-blue);
 }
-.planPick {
-  display: flex;
-  flex-direction: column;
+.faqCard {
+  padding: 8px 28px;
 }
-.planPick fieldset {
-  margin-top: 0;
+.faqCard details > summary {
+  padding: 17px 0;
+  font-size: 15px;
 }
-.planPick fieldset + button {
-  margin-top: 16px;
+.faqCard.faqCard details:first-child summary {
+  padding-top: 17px;
 }
-.tag.tagSave {
-  background: var(--paint-yellow-soft);
-  color: var(--paint-yellow-ink);
+.faqCard.faqCard details:last-child {
+  border-bottom: 0;
 }
 .faq details:first-child {
   border-top: 0;
@@ -982,8 +984,22 @@
   }
 }
 @media (max-width: 1060px) {
-  .plans {
+  .proCard {
+    grid-template-columns: minmax(0, 1fr) 350px;
+    gap: 0 28px;
+    padding-left: 28px;
+  }
+  .proGets.proGets {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .freeCard {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 26px 28px;
+  }
+  .freeCard .gets {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 900px) {
@@ -992,28 +1008,28 @@
     gap: 14px;
   }
 }
-/* Pro on a phone: the price, then how long and the button, then the list. */
+/* Pro on a phone: how long and the button first, then what it gives. */
 @media (max-width: 760px) {
-  .plan {
-    padding: 22px 20px 26px;
-  }
-  .planPro {
+  .proCard {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    padding: 8px;
   }
-  .planWhat {
-    display: contents;
+  .proCard > div:first-child {
+    grid-area: auto;
   }
-  .planWhat > h2,
-  .planWhat > .planPrice {
-    order: -2;
+  .faqCard {
+    padding: 4px 18px;
   }
-  .planPick {
-    order: -1;
-    margin-top: 18px;
+  .proWhat {
+    padding: 24px 14px 20px;
   }
-  .planAdds {
-    margin-top: 22px;
+  .freeCard {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 22px;
+  }
+  .freeCard .gets {
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 640px) {

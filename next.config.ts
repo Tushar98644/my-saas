@@ -222,6 +222,7 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/board/:file*", headers: assetCache },
       { source: "/brand/:file*", headers: assetCache },
       { source: "/brands/:file*", headers: assetCache },
       { source: "/formats/:file*", headers: assetCache },

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { preconnect, preload } from "react-dom";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
 import { queryFromAddress } from "./address";
@@ -15,6 +16,7 @@ import { moneyText } from "./format";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 import m from "./map.module.css";
+import { FLAGS_URL, TILES_ORIGIN, WORLD_URL } from "./map-files";
 import { SuggestBox } from "./search-bar";
 import { CloseIcon, Sheet } from "./sheet";
 import { BOARD_PATHS, SiteNav, useBoardHref } from "./site-nav";
@@ -142,11 +144,20 @@ function CityCard({
   );
 }
 
+function Flag({ code, className }: { code: string; className?: string }) {
+  return (
+    <svg className={cn(m.flag, className)} viewBox="0 0 512 512" aria-hidden>
+      <use href={`${FLAGS_URL}#${code.toLowerCase()}`} />
+    </svg>
+  );
+}
+
 function CountryRow({ place, onPick }: { place: PlaceCountry; onPick: () => void }) {
   const { count, n, country } = useBoardWords();
   const t = useBoardMap();
   return (
     <button type="button" className={m.country} onClick={onPick}>
+      <Flag code={place.code} />
       <span className={m.name}>
         <b>{country(place.code)}</b>
       </span>
@@ -160,6 +171,9 @@ function CountryRow({ place, onPick }: { place: PlaceCountry; onPick: () => void
 }
 
 export function MapPage({ fixture = false }: { fixture?: boolean }) {
+  // The map's first needs, asked for while the page's own script still loads.
+  preconnect(TILES_ORIGIN, { crossOrigin: "anonymous" });
+  preload(WORLD_URL, { as: "fetch", crossOrigin: "anonymous" });
   const linkTo = useBoardHref();
   const words = useBoardWords();
   const { count, n: num, country: countryName } = words;
@@ -412,6 +426,7 @@ export function MapPage({ fixture = false }: { fixture?: boolean }) {
                     aria-label={fmt(t.remove, { filter: countryName(country) })}
                     onClick={() => change({ country: [] })}
                   >
+                    <Flag code={country} className={m.flagSmall} />
                     {countryName(country)}
                     <CloseIcon />
                   </button>

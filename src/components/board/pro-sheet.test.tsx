@@ -3,45 +3,62 @@ import { describe, expect, it, vi } from "vitest";
 import { EN as en, inEnglish } from "@/components/dashboard/messages-testing";
 import { PRICES_USD } from "@/config/plans";
 import { filterChips } from "./filters";
-import { ProOffer } from "./pro-sheet";
+import { buyInstead, closeProSheet, openProSheet, ProOffer } from "./pro-sheet";
 import { EMPTY_QUERY, type BoardQuery } from "./types";
 import { wordsFor } from "./words";
 
 const me = vi.hoisted(() => ({
   billing: { mode: "dodo", offer: { pro: ["2week", "month", "3month"] } },
+  user: null as { plan: string } | null,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/account/use-me", () => ({
-  useMe: () => ({ me, user: null, loading: false }),
+  useMe: () => ({ me, user: me.user, loading: false }),
 }));
 // The products are live: nothing here may ask for a checkout.
 vi.mock("@/components/account/use-billing-redirect", () => ({
   useBillingRedirect: () => ({ go: vi.fn(), pending: false }),
 }));
 
-const text = (who: "out" | "free" | "pro", reason: string | null = null) =>
-  renderToStaticMarkup(inEnglish(<ProOffer reason={reason} start="month" who={who} />));
+const text = (who: "out" | "free" | "pro", reason: string | null = null) => {
+  me.user = who === "out" ? null : { plan: who };
+  return renderToStaticMarkup(inEnglish(<ProOffer reason={reason} start="month" />));
+};
 
 describe("the Get Pro sheet", () => {
   it("shows the reason, the three prices and one way on", () => {
     const html = text("free", "The apply link is on Pro.");
     expect(html).toContain("The apply link is on Pro.");
     for (const price of Object.values(PRICES_USD.pro)) expect(html).toContain(`$${price}<`);
-    expect(html).toContain(`Continue, $${PRICES_USD.pro.month}`);
+    expect(html).toContain("Get Pro for 1 month");
     expect(html).toContain("every month until you cancel");
   });
 
   it("asks a signed-out person to sign in first", () => {
     const html = text("out");
     expect(html).toContain("Sign in to get Pro");
-    expect(html).not.toContain("Continue, $");
+    expect(html).not.toContain("Get Pro for 1 month");
   });
 
   it("offers nothing to buy on Pro, or while billing is off", () => {
-    expect(text("pro")).not.toContain("$");
+    expect(text("pro")).not.toContain("Get Pro for");
     me.billing.mode = "disabled";
-    expect(text("free")).not.toContain("Continue, $");
+    expect(text("free")).not.toContain("Get Pro for");
     me.billing.mode = "dodo";
+  });
+});
+
+describe("a Get Pro button on the Pricing page", () => {
+  it("buys there and then, and opens the sheet again on other pages", () => {
+    const buy = vi.fn();
+    const leave = buyInstead(buy);
+    openProSheet();
+    openProSheet("Saving jobs is on Pro.", "3month");
+    expect(buy.mock.calls).toEqual([[undefined], ["3month"]]);
+    leave();
+    openProSheet();
+    expect(buy).toHaveBeenCalledTimes(2);
+    closeProSheet();
   });
 });
 

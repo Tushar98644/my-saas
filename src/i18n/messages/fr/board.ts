@@ -341,7 +341,6 @@ export default {
   rail: {
     title: "Ce que ça paie",
     note: "Par an, avant impôts",
-    range: "De {low} à {high}",
     from: {
       one: "Le salaire médian à chaque niveau, d'après {count} offre de cette liste qui l'affiche en {currency}",
       other:
@@ -432,7 +431,6 @@ export default {
       "Tu n'as pas à toutes les lire. Je peux mettre en premier celles qui correspondent le mieux à ton CV.",
     closest: "Voir les plus compatibles",
     tour: "Fais-moi visiter",
-    tourTime: "45 s",
   },
   tour: {
     hello: "Salut, moi c'est Otto.",

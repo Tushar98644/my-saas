@@ -18,6 +18,11 @@ describe("loginHeading", () => {
     expect(heading(upgradeHref("pro", "month"), false)).toBe("Sign in to upgrade");
   });
 
+  it("says upgrade for someone who pressed Get Pro on the board or the Pricing page", () => {
+    expect(heading("/pricing?pro=3month", false)).toBe("Sign in to upgrade");
+    expect(heading("/?q=nurse&job=abc&pro=2week", true)).toBe("Sign in to upgrade");
+  });
+
   it("stays plain for anything else, or for a next it wouldn't follow", () => {
     for (const next of [null, undefined, "", "/dashboard", "/studio", "/dashboard/jobsearch"]) {
       expect(loginVariant(next)).toBeNull();

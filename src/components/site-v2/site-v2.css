@@ -25,9 +25,9 @@
   --accent-ink: #243ea0;
   --accent-soft: #e9eefc;
   --accent-line: #c3cff1;
-  --warn: #7a5300;
-  --warn-soft: #fff4d6; /* slop-ok: the board's own yellow paint, for warnings only */
-  --warn-ink: #7a5300;
+  --warn: #7c2c5b;
+  --warn-soft: #f7e3ee; /* berry: apart from the blue of a pass and the coral of a fail */
+  --warn-ink: #7c2c5b;
   --fail: #c2412d;
   --fail-soft: #ffece8;
   --fail-ink: #a33a28;

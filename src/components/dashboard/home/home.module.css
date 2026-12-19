@@ -201,8 +201,8 @@
   font-style: normal;
   padding: 3px 11px;
   border-radius: 999px;
-  background: var(--paint-yellow-soft);
-  color: var(--paint-yellow-ink);
+  background: var(--paint-iris-soft);
+  color: var(--paint-iris-ink);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
@@ -277,7 +277,7 @@
   background: var(--paint-blue);
 }
 .stages [data-stage="interview"] {
-  background: var(--paint-yellow);
+  background: var(--paint-iris);
 }
 .stages [data-stage="offer"] {
   background: var(--paint-coral);

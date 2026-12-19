@@ -33,7 +33,7 @@ export function CardMarks({
     marks.push({
       key: "follow-up",
       node: (
-        <span className={cn(s.mark, paint.yellow)}>
+        <span className={cn(s.mark, paint.iris)}>
           <BellRing aria-hidden />
           {t.card.followUp}
         </span>

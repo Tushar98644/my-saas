@@ -343,7 +343,6 @@ export default {
   rail: {
     title: "Cuánto paga",
     note: "Al año, antes de impuestos",
-    range: "{low} a {high}",
     from: {
       one: "El sueldo mediano en cada nivel, según {count} empleo de aquí que lo publica en {currency}",
       other:
@@ -431,7 +430,6 @@ export default {
       "No tienes que leerlos todos. Puedo poner primero los que mejor encajan con tu currículum.",
     closest: "Ver los que mejor encajan",
     tour: "Muéstrame cómo funciona",
-    tourTime: "45 s",
   },
   tour: {
     hello: "Hola, soy Otto.",

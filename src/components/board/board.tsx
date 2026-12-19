@@ -1081,15 +1081,14 @@ export function JobBoard({
             <Rail
               data={data}
               note={
-                viewer.loading || (viewer.user && fit.hasResume === null) ? null : (
-                  <OttoNote
-                    signedIn={!!viewer.user}
-                    hasResume={!!fit.hasResume}
-                    byFit={byFit}
-                    newToday={data?.newToday ?? 0}
-                    onFit={() => sortBy("fit")}
-                  />
-                )
+                <OttoNote
+                  pending={viewer.loading || (!!viewer.user && fit.hasResume === null)}
+                  signedIn={!!viewer.user}
+                  hasResume={!!fit.hasResume}
+                  byFit={byFit}
+                  newToday={data?.newToday ?? 0}
+                  onFit={() => sortBy("fit")}
+                />
               }
               companyHref={(slug) => linkTo(`${BOARD_PATHS.company}/${slug}`, fixture)}
               companiesHref={linkTo(BOARD_PATHS.companies, fixture)}

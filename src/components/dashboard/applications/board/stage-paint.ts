@@ -5,7 +5,7 @@ import type { BoardColumn } from "./board";
 const PAINT: Record<BoardColumn, string | undefined> = {
   to_apply: s.sky,
   applied: s.blue,
-  interview: s.yellow,
+  interview: s.iris,
   offer: s.pink,
   closed: s.plain,
 };

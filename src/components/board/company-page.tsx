@@ -104,7 +104,7 @@ const LEVEL_TONE: Record<Seniority, string> = {
 
 const PLACE_TONE: Record<Workplace, string> = {
   remote: "var(--paint-blue)",
-  hybrid: "var(--paint-yellow)",
+  hybrid: "var(--paint-iris)",
   onsite: "var(--paint-coral)",
 };
 const PLACES: Workplace[] = ["remote", "hybrid", "onsite"];

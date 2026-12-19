@@ -340,7 +340,6 @@ export default {
   rail: {
     title: "Was gezahlt wird",
     note: "Pro Jahr, vor Steuern",
-    range: "{low} bis {high}",
     from: {
       one: "Das mittlere Gehalt auf jeder Stufe, aus {count} Job hier mit Angabe in {currency}",
       other: "Das mittlere Gehalt auf jeder Stufe, aus {count} Jobs hier mit Angabe in {currency}",
@@ -428,7 +427,6 @@ export default {
       "Du musst nicht alle lesen. Ich kann dir zuerst die zeigen, die am besten zu deinem Lebenslauf passen.",
     closest: "Passendste Jobs zeigen",
     tour: "Zeig mir alles",
-    tourTime: "45 Sek.",
   },
   tour: {
     hello: "Hi, ich bin Otto.",

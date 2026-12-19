@@ -1,10 +1,19 @@
 "use client";
 
 import { useCallback } from "react";
+import { ROUTES } from "@/components/site/routes";
 import { useLocale } from "@/i18n/client";
 import { localizedPath } from "@/i18n/pages";
 
 export { BOARD_PATHS } from "@/lib/seo-pages/paths";
+
+// The signed-in app's sections in the shared nav. My jobs covers the matches deck and the tracker.
+export const APP_PATHS = {
+  myJobs: ROUTES.dashboardApplications,
+  resumes: ROUTES.dashboardResumes,
+  account: ROUTES.dashboardAccount,
+  trash: "/dashboard/trash",
+} as const;
 
 // fixture: the local sample data, kept on while clicking around.
 export function boardHref(

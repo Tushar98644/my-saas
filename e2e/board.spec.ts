@@ -41,6 +41,35 @@ function params(page: Page): Record<string, string> {
   return Object.fromEntries(new URL(page.url()).searchParams);
 }
 
+test.describe("a first visit", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("Otto offers to show the board once, waits for an answer, and never asks again @mobile", async ({
+    page,
+  }) => {
+    const welcome = page.getByRole("dialog", { name: "Hi, I'm Otto." });
+    await page.goto("/");
+    await expect(welcome).toBeVisible();
+    // Longer than the count of a tour someone asked for: this one starts only when told to.
+    await page.waitForTimeout(4_000);
+    await expect(welcome).toBeVisible();
+    await welcome.getByRole("button", { name: "I'll look around myself" }).click();
+    await expect(welcome).toBeHidden();
+
+    await page.reload();
+    await expect(results(page).first()).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(welcome).toBeHidden();
+  });
+
+  test("someone who comes for a search sees its jobs, not the welcome", async ({ page }) => {
+    await page.goto("/?q=nurse");
+    await expect(results(page).first()).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
 test.describe("finding a job", () => {
   test("the newest jobs are in the page itself, with no link to the post", async ({ page }) => {
     const answer = await page.request.get("/");

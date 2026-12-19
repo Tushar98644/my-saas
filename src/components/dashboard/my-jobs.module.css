@@ -114,10 +114,10 @@
   --tag-soft: var(--paint-sky-soft);
   --tag-ink: var(--paint-sky-ink);
 }
-.yellow {
-  --tag: var(--paint-yellow);
-  --tag-soft: var(--paint-yellow-soft);
-  --tag-ink: var(--paint-yellow-ink);
+.iris {
+  --tag: var(--paint-iris);
+  --tag-soft: var(--paint-iris-soft);
+  --tag-ink: var(--paint-iris-ink);
 }
 .pink {
   --tag: var(--paint-pink);

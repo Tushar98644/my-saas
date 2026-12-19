@@ -56,7 +56,15 @@ export default {
     closed: "Pro no se puede comprar en este momento. Intenta más tarde.",
     signIn: "Ingresar para obtener Pro",
     opening: "Abriendo el pago…",
-    go: "Continuar, {price}",
+    per: {
+      "2week": "por 2 semanas",
+      month: "al mes",
+      "3month": "por 3 meses",
+    },
+    adds: "Todo lo del plan gratis, y además:",
+    suggested: "Sugerido",
+    save: "Ahorra {amount}",
+    get: "Obtener Pro por {period}",
     comeBack: "Vuelves a esta página después de ingresar.",
   },
 } satisfies Translation<Messages["boardFrame"]>;

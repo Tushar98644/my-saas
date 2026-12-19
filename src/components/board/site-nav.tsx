@@ -11,27 +11,19 @@ import { cn } from "@/lib/utils";
 import s from "./board.module.css";
 import { Icon, type IconName } from "./icons";
 import { LetterSwitch } from "./letter-switch";
-import { BOARD_PATHS, useBoardHref, type boardHref } from "./links";
+import { APP_PATHS, BOARD_PATHS, useBoardHref, type boardHref } from "./links";
 import { BookmarkIcon } from "./job-row";
 import e from "./jobs.module.css";
 import { openProSheet, ProSheetHost } from "./pro-sheet";
 import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "./use-viewer";
 
-export { BOARD_PATHS, boardHref, useBoardHref } from "./links";
+export { APP_PATHS, BOARD_PATHS, boardHref, useBoardHref } from "./links";
 
 const LOOKS = ["band", "sky", "top", "ink", "mist", "plain"];
 
 // Board pages plus the signed-in app's own sections; "none" marks no link (account, trash, dashboard home).
 export type NavPage = keyof typeof BOARD_PATHS | "myJobs" | "resumes" | "none";
-
-// The signed-in app's sections in the shared nav. My jobs covers the matches deck and the tracker.
-export const APP_PATHS = {
-  myJobs: ROUTES.dashboardApplications,
-  resumes: ROUTES.dashboardResumes,
-  account: ROUTES.dashboardAccount,
-  trash: "/dashboard/trash",
-} as const;
 
 type NavLink = { page: NavPage; icon: IconName; text: string; href: string; app?: boolean };
 

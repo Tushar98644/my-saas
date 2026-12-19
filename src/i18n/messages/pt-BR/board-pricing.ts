@@ -18,12 +18,6 @@ export default {
     tools: "Todas as ferramentas grátis, sem precisar de conta",
   },
   browse: "Ver vagas",
-  per: {
-    "2week": "por 2 semanas",
-    month: "por mês",
-    "3month": "por 3 meses",
-  },
-  adds: "Tudo do plano grátis, e mais:",
   proGets: {
     fit: "Todas as vagas que combinam com seu currículo, não só {count}",
     links: "O link de candidatura em todas as vagas, direto para a vaga original",
@@ -33,9 +27,6 @@ export default {
     saved: "Vagas salvas, para você voltar a elas",
     formats: "Todos os {formats} formatos, {resumes} currículos e downloads em Word",
   },
-  suggested: "Sugerido",
-  save: "Economize {amount}",
-  get: "Assinar o Pro por {period}",
   usd: "Os preços estão em dólares americanos.",
   questions: "Perguntas",
   faq: {

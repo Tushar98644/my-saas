@@ -190,9 +190,7 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
               interviews: format.plural(t.count.interviews, totals.interviews),
             })}
             {due > 0 ? (
-              <span className={`${paint.tag} ${paint.yellow}`}>
-                {format.plural(t.page.due, due)}
-              </span>
+              <span className={`${paint.tag} ${paint.iris}`}>{format.plural(t.page.due, due)}</span>
             ) : null}
           </p>
           <div className={s.actions}>

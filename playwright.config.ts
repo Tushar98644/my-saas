@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_BASE_URL } from "./e2e/env";
+import { TOUR_SEEN_KEY } from "./src/components/board/tour-seen";
 
 const CI = Boolean(process.env.CI);
 
@@ -20,6 +21,11 @@ export default defineConfig({
     : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: E2E_BASE_URL,
+    // Every test is a returning visitor, so Otto's first-visit welcome never covers the page; board.spec.ts tests it.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: E2E_BASE_URL, localStorage: [{ name: TOUR_SEEN_KEY, value: "1" }] }],
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     actionTimeout: 15_000,

@@ -246,6 +246,11 @@ The map shows the attribution the style carries ("OpenFreeMap © OpenMapTiles Da
 OpenStreetMap") in its corner, as the ODbL and OpenFreeMap ask.
 
 The Map page (`/map`, `src/components/board/city-map.tsx`) uses the same two, on a globe, and loads them only there.
+From far out it draws its own countries, and the country list shows flags. Both files are made by
+`bun scripts/map-files.ts <countries-50m.json> <icons.json>`:
+
+- `public/board/world.json`: country shapes from Natural Earth (public domain), by way of `world-atlas` 2.0.2 (ISC).
+- `public/board/flags.svg`: flags from `@iconify-json/circle-flags` 1.2.15 (MIT, HatScripts).
 
 ### City photos
 

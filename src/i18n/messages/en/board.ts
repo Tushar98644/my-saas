@@ -329,7 +329,6 @@ export default {
   rail: {
     title: "What it pays",
     note: "A year, before tax",
-    range: "{low} to {high}",
     from: {
       one: "The middle pay at each level, from {count} job here that posts it in {currency}",
       other: "The middle pay at each level, from {count} jobs here that post it in {currency}",
@@ -414,7 +413,6 @@ export default {
     startText: "You don't have to read them all. I can put the ones closest to your resume first.",
     closest: "Show my closest jobs",
     tour: "Show me around",
-    tourTime: "45 sec",
   },
   tour: {
     hello: "Hi, I'm Otto.",

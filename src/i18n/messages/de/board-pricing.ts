@@ -18,12 +18,6 @@ export default {
     tools: "Alle kostenlosen Tools, ohne Konto",
   },
   browse: "Jobs ansehen",
-  per: {
-    "2week": "für 2 Wochen",
-    month: "im Monat",
-    "3month": "für 3 Monate",
-  },
-  adds: "Alles aus dem kostenlosen Tarif, dazu:",
   proGets: {
     fit: "Jeder Job, der zu deinem Lebenslauf passt, nicht nur {count}",
     links: "Der Bewerbungslink bei jedem Job, direkt zur Original-Anzeige",
@@ -33,9 +27,6 @@ export default {
     saved: "Gespeicherte Jobs, damit du sie wiederfindest",
     formats: "Alle {formats} Formate, {resumes} Lebensläufe und Word-Downloads",
   },
-  suggested: "Empfohlen",
-  save: "{amount} sparen",
-  get: "Pro für {period} holen",
   usd: "Preise in US-Dollar.",
   questions: "Fragen",
   faq: {

@@ -16,10 +16,11 @@ import { GLOBE_STYLE_URL } from "@/components/globe/globe-config";
 import { fmt } from "@/i18n/fmt";
 import { moneyText } from "./format";
 import m from "./map.module.css";
+import { WORLD_URL } from "./map-files";
 import type { PlaceCity } from "./types";
 import { useBoardMap, useBoardWords } from "./words";
 
-const SEA = "#dfe6ef";
+const SEA = "#c5d7f7";
 const LAND = "#ffffff";
 const INK = "#0a0a0a";
 const BLUE = "#2f4ec4";
@@ -34,35 +35,101 @@ const REGIONS = [
 ] as const;
 const HOME = { lon: -42, lat: 40 };
 
-// The base map, quieter: white land, a pale sea, English names, and no cities of its own until a person is close, as
-// the cities here are ours.
-function quiet(style: StyleSpecification): StyleSpecification {
-  const layers = style.layers.map((layer): LayerSpecification => {
-    if (layer.type === "background") return { ...layer, paint: { "background-color": LAND } };
-    if (layer.type === "fill" && /^water/.test(layer.id))
-      return { ...layer, paint: { ...layer.paint, "fill-color": SEA } };
-    if (layer.type === "line" && /^boundary/.test(layer.id))
-      return { ...layer, paint: { ...layer.paint, "line-color": "#c3cad5" } };
-    if (layer.type === "symbol") {
-      const near = /^label_(city|town|village|other)/.test(layer.id);
-      const named = layer.layout?.["text-field"] !== undefined && !/shield|highway/.test(layer.id);
-      return {
-        ...layer,
-        ...(near ? { minzoom: Math.max(layer.minzoom ?? 0, 8) } : {}),
-        layout: {
-          ...layer.layout,
-          ...(named ? { "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]] } : {}),
-        },
-        paint: {
-          ...layer.paint,
-          "text-color": "#737b88",
-          "text-halo-color": "rgba(255,255,255,0.9)",
-        },
-      } as LayerSpecification;
-    }
-    return layer;
+// The pen drawings' paints, very light, one a country so that no two neighbours match (world.json "tint"), and
+// one clear blue-violet for the chosen country.
+const TINTS = ["#e5eaff", "#fdebe6", "#ebe5fd", "#f4f4fc", "#e4f1fe"] as const;
+const CHOSEN = "#bac6fb";
+const tints = (chosen: string | null): ExpressionSpecification => {
+  const tint = ["at", ["get", "tint"], ["literal", [...TINTS]]] as ExpressionSpecification;
+  return [
+    "to-color",
+    ["case", ["==", ["get", "code"], chosen ?? "-"], CHOSEN, tint],
+  ] as ExpressionSpecification;
+};
+// The countries' shapes are coarse: they fade as a person comes close, where the base map draws the coast.
+const FAR: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 4.5, 1, 6.5, 0];
+
+// What the globe is drawn with at once: our own small file of the world's countries, so it never waits for the base map.
+const GLOBE: StyleSpecification = {
+  version: 8,
+  projection: { type: "globe" },
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {},
+  layers: [
+    {
+      id: "ground",
+      type: "background",
+      paint: { "background-color": ["step", ["zoom"], SEA, 5, LAND] },
+    },
+  ],
+};
+
+async function read<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
+  return (await res.json()) as T;
+}
+
+// From this zoom on the base map joins in. Its tiles of the whole world weigh 6 MB, so the first view does without.
+const NEAR = 3;
+
+interface World {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    properties: { code: string; tint: number; lon: number; lat: number; size: number };
+    geometry: { type: "MultiPolygon"; coordinates: [number, number][][][] };
+  }[];
+}
+
+// The countries' names on the first view, in the reader's language.
+const namesOf = (world: World, nameOf: (code: string) => string): MapPoints => ({
+  type: "FeatureCollection",
+  features: world.features.flatMap(({ properties: { code, lon, lat, size } }) =>
+    code && code !== "AQ"
+      ? {
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [lon, lat] },
+          properties: { name: nameOf(code), size },
+        }
+      : [],
+  ),
+});
+
+// The base map over it, quieter: a pale sea, thin borders, English names, no pictures, and no cities of its own until a
+// person is close, as the cities here are ours.
+function quiet(style: StyleSpecification): LayerSpecification[] {
+  return style.layers.flatMap((layer): LayerSpecification[] => {
+    if (layer.type === "background" || /shield|ice|glacier/.test(layer.id)) return [];
+    const quiet = quieter(layer);
+    return [{ ...quiet, minzoom: Math.max(quiet.minzoom ?? 0, NEAR) } as LayerSpecification];
   });
-  return { ...style, projection: { type: "globe" }, layers };
+}
+
+function quieter(layer: LayerSpecification): LayerSpecification {
+  if (layer.type === "fill" && /^water/.test(layer.id))
+    return { ...layer, paint: { ...layer.paint, "fill-color": SEA } };
+  if (layer.type === "line" && /^boundary/.test(layer.id))
+    return { ...layer, paint: { ...layer.paint, "line-color": "#aeb9d6" } };
+  if (layer.type === "fill" && /park|landcover|landuse|wood/.test(layer.id))
+    // Woods and towns only once the countries' own colours are gone: they would lie on them as pale patches.
+    return {
+      ...layer,
+      minzoom: Math.max(layer.minzoom ?? 0, 6.5),
+      paint: { ...layer.paint, "fill-color": "#eef0fb" },
+    };
+  if (layer.type !== "symbol") return layer;
+  const near = /^label_(city|town|village|other)/.test(layer.id);
+  const named = layer.layout?.["text-field"] !== undefined && !/highway/.test(layer.id);
+  const layout = { ...layer.layout };
+  delete layout["icon-image"];
+  if (named) layout["text-field"] = ["coalesce", ["get", "name:en"], ["get", "name"]];
+  return {
+    ...layer,
+    ...(near ? { minzoom: Math.max(layer.minzoom ?? 0, 8) } : {}),
+    layout,
+    paint: { ...layer.paint, "text-color": "#5d678a", "text-halo-color": "rgba(255,255,255,0.9)" },
+  };
 }
 
 type MapPoints = Exclude<Parameters<GeoJSONSource["setData"]>[0], string>;
@@ -165,7 +232,7 @@ export function CityMap({
   label: string;
 }) {
   const t = useBoardMap();
-  const { count, n } = useBoardWords();
+  const { count, n, country: nameOf } = useBoardWords();
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState(false);
@@ -180,9 +247,9 @@ export function CityMap({
         ]
       : []),
   ];
-  const latest = useRef({ cities, onPick, linesOf, n, world: t.world });
+  const latest = useRef({ cities, onPick, linesOf, n, country, nameOf, world: t.world });
   useEffect(() => {
-    latest.current = { cities, onPick, linesOf, n, world: t.world };
+    latest.current = { cities, onPick, linesOf, n, country, nameOf, world: t.world };
   });
 
   useEffect(() => {
@@ -190,14 +257,13 @@ export function CityMap({
     if (!container) return;
     let made: maplibregl.Map | null = null;
     let off = false;
-    void (async () => {
-      const res = await fetch(GLOBE_STYLE_URL);
-      if (!res.ok) throw new Error(`map style ${res.status}`);
-      const style = quiet((await res.json()) as StyleSpecification);
-      if (off) return;
+    // Both at once, beside the map's own start.
+    const world = read<World>(WORLD_URL);
+    const base = read<StyleSpecification>(GLOBE_STYLE_URL);
+    try {
       made = new maplibregl.Map({
         container,
-        style,
+        style: GLOBE,
         center: [HOME.lon, HOME.lat],
         zoom: worldZoom(container),
         minZoom: 0.8,
@@ -217,7 +283,7 @@ export function CityMap({
         "bottom-right",
       );
       it.getCanvas().setAttribute("aria-label", label);
-      it.on("load", () => {
+      it.on("style.load", () => {
         it.addImage("tag", tag("#ffffff", "rgba(10, 20, 45, 0.12)"), tagShape());
         it.addImage("tag-on", tag(INK, INK), tagShape());
         it.addSource("cities", {
@@ -263,6 +329,77 @@ export function CityMap({
           },
         });
         if (!off) setMap(it);
+        world.then(
+          (data) => {
+            if (off) return;
+            it.addSource("world", { type: "geojson", data });
+            // Under everything else: the first layer is the ground.
+            const above = it.getStyle().layers[1]!.id;
+            it.addLayer(
+              {
+                id: "countries",
+                type: "fill",
+                source: "world",
+                maxzoom: 7,
+                paint: { "fill-color": tints(latest.current.country), "fill-opacity": FAR },
+              },
+              above,
+            );
+            it.addLayer(
+              {
+                id: "borders",
+                type: "line",
+                source: "world",
+                maxzoom: NEAR + 1,
+                paint: { "line-color": "#ffffff", "line-width": 1 },
+              },
+              above,
+            );
+            it.addSource("names", {
+              type: "geojson",
+              data: namesOf(data, latest.current.nameOf),
+            });
+            it.addLayer(
+              {
+                id: "names",
+                type: "symbol",
+                source: "names",
+                maxzoom: NEAR,
+                layout: {
+                  "text-field": ["get", "name"],
+                  "text-font": ["Noto Sans Regular"],
+                  "text-size": [
+                    "interpolate",
+                    ["linear"],
+                    ["sqrt", ["get", "size"]],
+                    3,
+                    10.5,
+                    30,
+                    13,
+                  ],
+                  "text-max-width": 7,
+                  "symbol-sort-key": ["-", ["get", "size"]],
+                },
+                paint: {
+                  "text-color": "#5d678a",
+                  "text-halo-color": "#ffffff",
+                  "text-halo-width": 1,
+                },
+              },
+              "dots",
+            );
+          },
+          () => undefined,
+        );
+        base.then(
+          (style) => {
+            if (off) return;
+            for (const [id, source] of Object.entries(style.sources)) it.addSource(id, source);
+            for (const layer of quiet(style)) it.addLayer(layer, "dots");
+          },
+          // The globe and its cities stand without it.
+          () => undefined,
+        );
       });
       const tip = new maplibregl.Popup({
         closeButton: false,
@@ -293,10 +430,14 @@ export function CityMap({
         if (id !== undefined) latest.current.onPick(id);
       });
       it.on("dragstart", () => setRegion(null));
-    })().catch(() => {
-      // No WebGL, or the base map is unreachable: the list beside it has every city.
-      if (!off) setFailed(true);
-    });
+    } catch {
+      // No WebGL: the list beside it has every city.
+      world.catch(() => undefined);
+      base.catch(() => undefined);
+      queueMicrotask(() => {
+        if (!off) setFailed(true);
+      });
+    }
     return () => {
       off = true;
       made?.remove();
@@ -321,6 +462,10 @@ export function CityMap({
       ["-", ["get", "jobs"]],
     ]);
   }, [map, on]);
+
+  useEffect(() => {
+    if (map?.getLayer("countries")) map.setPaintProperty("countries", "fill-color", tints(country));
+  }, [map, country]);
 
   const at = picked?.id ?? null;
   const was = useRef<{ at: number | null; country: string | null }>({ at: null, country: null });

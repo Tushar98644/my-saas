@@ -62,10 +62,10 @@ const GROUPS: GroupPlan[] = [
   },
   {
     id: "job",
-    paint: "yellow",
+    paint: "iris",
     side: "right",
     tools: [
-      { id: "jobMatch", path: SEO_PATHS.jobMatch, art: "job-match", lead: "yellow" },
+      { id: "jobMatch", path: SEO_PATHS.jobMatch, art: "job-match", lead: "iris" },
       { id: "scamCheck", path: SEO_PATHS.scamCheck, art: "scam-check", lead: "coral" },
       { id: "jobPostChecker", path: SEO_PATHS.jobPostChecker, art: "job-post-checker" },
       { id: "whoIsHiring", path: SEO_PATHS.hiringSignals, art: "who-is-hiring" },

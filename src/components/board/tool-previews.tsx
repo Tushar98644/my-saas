@@ -1,35 +1,42 @@
-import { Check, TriangleAlert } from "lucide-react";
+import { Check, Flag, TriangleAlert } from "lucide-react";
 import { useFormat } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { rich } from "@/i18n/rich";
 import t from "./tools-page.module.css";
 
-// What each of the large cards gives back, drawn small. Every check, number and flag is what the tool itself says: the
-// match score is its own example's, the flags are the ones it finds in this message (tools-page.test.tsx).
+// What each of the large cards gives back, drawn small as one white result on the card's paint. Every check, number and
+// flag is what the tool itself says: the match score is its own example's, the flags are the ones it finds in this
+// message (tools-page.test.tsx).
 type Words = Messages["boardTools"]["preview"];
 
 // A made-up person's name, the same in every language.
 const SAMPLE_NAME = "Maya Lee";
+const SCORE = 68;
 
 function CheckerPreview({ resume }: Words) {
   return (
-    <div className={t.checker}>
-      <div className={t.sheet}>
+    <div className={t.result}>
+      <p className={t.resultTop}>
         <b>{SAMPLE_NAME}</b>
-        {["full", "mid", "head", "full", "long", "mid", "head", "long", "full"].map((line, i) => (
-          <i key={i} data-line={line} />
-        ))}
-      </div>
-      <ul>
+        <span className={t.lines}>
+          <i />
+          <i />
+        </span>
+      </p>
+      <ul className={t.checks}>
         {[resume.readable, resume.email, resume.column].map((check) => (
           <li key={check}>
-            <Check size={16} strokeWidth={2.4} />
+            <span>
+              <Check size={12} strokeWidth={3.2} />
+            </span>
             {check}
           </li>
         ))}
         <li data-warn="">
-          <TriangleAlert size={16} strokeWidth={2} />
+          <span>
+            <TriangleAlert size={12} strokeWidth={2.6} />
+          </span>
           {resume.short}
         </li>
       </ul>
@@ -40,29 +47,40 @@ function CheckerPreview({ resume }: Words) {
 function MatchPreview({ match }: Words) {
   const { number } = useFormat();
   return (
-    <div className={t.match}>
-      <p>{rich(match.score, { b: (score) => <b>{score}</b> }, { score: number(68) })}</p>
-      <div className={t.bar}>
-        <i />
-      </div>
-      <ul>
-        <li>
-          <span>{match.must}</span>{" "}
+    <div className={t.result}>
+      <div className={t.score}>
+        <div className={t.ring}>
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="44" pathLength={100} />
+            <circle cx="50" cy="50" r="44" pathLength={100} strokeDasharray={`${SCORE} 100`} />
+          </svg>
+          <p>{rich(match.score, { b: (score) => <b>{score}</b> }, { score: number(SCORE) })}</p>
+        </div>
+        <div>
+          <span>{match.must}</span>
           <b>{fmt(match.found, { count: number(4), total: number(5) })}</b>
-        </li>
-        <li>
-          <span>{match.add}</span> <b>+12</b>
-        </li>
-      </ul>
+          <p className={t.dots}>
+            {[1, 2, 3, 4, 5].map((skill) => (
+              <i key={skill} data-on={skill < 5 || undefined} />
+            ))}
+          </p>
+        </div>
+      </div>
+      <p className={t.raise}>
+        <span>{match.add}</span> <b>+12</b>
+      </p>
     </div>
   );
 }
 
 function ScamPreview({ scam }: Words) {
   return (
-    <div className={t.scam}>
-      <p>{rich(scam.text, { b: (sign) => <mark>{sign}</mark> })}</p>
-      <b>{scam.flags}</b>
+    <div className={t.result}>
+      <p className={t.message}>{rich(scam.text, { b: (sign) => <mark>{sign}</mark> })}</p>
+      <p className={t.flags}>
+        <Flag size={14} strokeWidth={2.4} />
+        {scam.flags}
+      </p>
     </div>
   );
 }

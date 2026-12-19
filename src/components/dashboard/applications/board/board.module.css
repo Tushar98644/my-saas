@@ -300,7 +300,7 @@ a.mark:hover {
   gap: 11px;
   padding: 9px 12px 9px 9px;
   border-radius: 11px;
-  background: var(--paint-yellow-soft);
+  background: var(--paint-iris-soft);
 }
 .ticket[data-past] {
   background: #f3f3f6;
@@ -315,8 +315,8 @@ a.mark:hover {
   text-align: center;
 }
 .day span {
-  background: var(--paint-yellow);
-  color: #3d2a00;
+  background: var(--paint-iris);
+  color: #fff;
   font-size: 12px;
   line-height: 17px;
   font-weight: 600;

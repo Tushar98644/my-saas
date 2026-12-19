@@ -18,12 +18,6 @@ export default {
     tools: "Tous les outils gratuits, sans compte",
   },
   browse: "Voir les offres",
-  per: {
-    "2week": "pour 2 semaines",
-    month: "par mois",
-    "3month": "pour 3 mois",
-  },
-  adds: "Tout le forfait gratuit, plus :",
   proGets: {
     fit: "Toutes les offres qui correspondent à ton CV, pas seulement {count}",
     links: "Le lien pour postuler à chaque offre, directement vers l'offre d'origine",
@@ -33,9 +27,6 @@ export default {
     saved: "Les offres enregistrées, pour y revenir",
     formats: "Les {formats} formats, {resumes} CV et les téléchargements Word",
   },
-  suggested: "Conseillé",
-  save: "Économise {amount}",
-  get: "Passer à Pro pour {period}",
   usd: "Les prix sont en dollars américains.",
   questions: "Questions",
   faq: {

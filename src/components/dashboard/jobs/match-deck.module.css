@@ -269,8 +269,8 @@
   color: var(--paint-blue-ink);
 }
 .skills [data-kind="missing"] li {
-  background: var(--paint-yellow-soft);
-  color: var(--paint-yellow-ink);
+  background: var(--paint-coral-soft);
+  color: var(--paint-coral-ink);
 }
 .skills [data-kind] li.moreSkills {
   padding: 0 4px;
@@ -674,7 +674,7 @@
 .learned {
   margin: 0;
   padding-left: 14px;
-  border-left: 3px solid var(--paint-yellow);
+  border-left: 3px solid var(--paint-iris);
   font-size: 14.5px;
   line-height: 1.5;
   color: var(--ink-2);
