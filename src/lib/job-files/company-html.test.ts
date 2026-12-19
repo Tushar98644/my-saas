@@ -73,11 +73,19 @@ describe("finished company pages", () => {
     const stats = await run(set(company("acme"), company("globex")));
     expect(stats).toMatchObject({ companies: 2, pages: 10, written: 10, waiting: 0, gone: 0 });
     for (const [locale, segment] of ENABLED_LOCALES.map((l) => [l, l.toLowerCase()] as const))
-      expect(await page(`${segment}/acme`)).toBe(
+      expect((await page(`${segment}/acme`)).replace(/<!--\/?email_off-->/g, "")).toBe(
         await renderCompany(locale, company("acme"), FILE_ASSETS, { alerts: true }),
       );
     expect(puts[0]).toBe("pages/assets/s.00000000.css");
     expect(puts.at(-1)).toBe(MANIFEST);
+  });
+
+  it("marks every email link, so Cloudflare leaves it as it is", async () => {
+    await run(set(company("acme")));
+    const html = await page("en/acme");
+    const links = html.match(/<a [^>]*href="?mailto:/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    expect(html.match(/<!--email_off--><a [^>]*href="?mailto:/g)).toHaveLength(links.length);
   });
 
   it("writes nothing twice: the next run sends only what changed", async () => {

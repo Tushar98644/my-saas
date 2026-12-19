@@ -38,6 +38,11 @@ export type CompanyHtmlStats = {
   bytes: number;
 };
 
+// Cloudflare swaps an email link in any page it serves for one of its own (/cdn-cgi/…), which is a dead link once the
+// page is shown at the site's address. Its own marks tell it to leave the link alone.
+const keepEmails = (html: string) =>
+  html.replace(/<a [^>]*href="?mailto:[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
+
 const DAY = 24 * 60 * 60 * 1_000;
 const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
@@ -91,7 +96,7 @@ export async function exportCompanyHtml(
   const bySegment = new Map(locales.map((locale) => [localeSegment(locale), locale]));
   const missing = new Map<Locale, string>();
   for (const locale of locales)
-    missing.set(locale, await renderNotFound(locale, companyRoute(locale), assets));
+    missing.set(locale, keepEmails(await renderNotFound(locale, companyRoute(locale), assets)));
   // A company that is gone keeps its address: the site's own "not found" page, which search engines are told to drop.
   const draw = async (key: string): Promise<string | null> => {
     const cut = key.indexOf("/");
@@ -99,7 +104,7 @@ export async function exportCompanyHtml(
     if (!locale) return null;
     const company = companies.get(key.slice(cut + 1));
     return company
-      ? renderCompany(locale, company, assets, { alerts })
+      ? keepEmails(await renderCompany(locale, company, assets, { alerts }))
       : (missing.get(locale) ?? null);
   };
 
