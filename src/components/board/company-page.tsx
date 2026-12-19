@@ -27,6 +27,7 @@ import { useBoard } from "./use-board";
 import { useCompany, useFounders } from "./use-companies";
 import { useFit } from "./use-fit";
 import { useViewer } from "./use-viewer";
+import { useSlow } from "./waiting";
 import { type BoardWords, useBoardWords } from "./words";
 
 // So few jobs that a chart of them says less than the list itself.
@@ -591,6 +592,7 @@ export function CompanyPage({ slug, fixture = false }: { slug: string; fixture?:
   const narrow = useNarrow();
   const { data, openId, applied } = state;
   const jobs = data?.jobs ?? [];
+  const waiting = useSlow(state.loading);
   const fit = useFit(
     jobs.map((job) => job.id),
     !!viewer.user && !fixture,
@@ -742,7 +744,7 @@ export function CompanyPage({ slug, fixture = false }: { slug: string; fixture?:
                     </div>
                   ) : null}
                   {state.failed && !data ? <p className={s.empty}>{c.failed}</p> : null}
-                  {!data && !state.failed ? (
+                  {(!data || waiting) && !state.failed ? (
                     <div className={s.skel} aria-hidden>
                       {[0, 1, 2, 3, 4].map((each) => (
                         <div key={each} className={cn(s.skelRow, g.ownWait)}>
@@ -754,7 +756,7 @@ export function CompanyPage({ slug, fixture = false }: { slug: string; fixture?:
                       ))}
                     </div>
                   ) : null}
-                  {data && data.total === 0 ? (
+                  {data && !waiting && data.total === 0 ? (
                     <div className={s.empty}>
                       <p>
                         {fmt(
@@ -771,8 +773,8 @@ export function CompanyPage({ slug, fixture = false }: { slug: string; fixture?:
                       </button>
                     </div>
                   ) : null}
-                  <div style={{ opacity: state.loading ? 0.75 : 1, transition: "opacity .2s" }}>
-                    {jobs.map((job) => (
+                  <div>
+                    {(waiting ? [] : jobs).map((job) => (
                       <JobRow
                         key={job.id}
                         job={job}

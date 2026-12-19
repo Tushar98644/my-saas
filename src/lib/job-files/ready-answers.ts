@@ -1,0 +1,212 @@
+import type { Db } from "@/db/client";
+import { boardPage } from "@/lib/board/board";
+import {
+  boardCompanies,
+  boardCompany,
+  companyIndexFor,
+  type CompanyDetail,
+} from "@/lib/board/companies";
+import { boardData } from "@/lib/board/data";
+import { boardPlaces } from "@/lib/board/places";
+import {
+  COMPANY_SIZES,
+  parseBoardQuery,
+  parseCompaniesQuery,
+  parsePlacesQuery,
+  parseSalariesQuery,
+} from "@/lib/board/query";
+import {
+  COMPANY_SHARDS,
+  companyShard,
+  maybeReady,
+  READY_PAGES,
+  READY_PREFIX,
+  readyFile,
+  readyKey,
+  SUGGEST_FILE,
+  type ReadyAnswer,
+  type ReadyCompanies,
+  type ReadyName,
+} from "@/lib/board/ready";
+import { salariesPage } from "@/lib/board/salaries";
+import { preparedFor } from "@/lib/board/search";
+import { suggestFile } from "@/lib/board/suggest";
+import type { SuggestFile } from "@/lib/board/suggest-match";
+import type { FileSink } from "./sink";
+
+// Writes the ready answers (src/lib/board/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
+// board, companies, map and salaries with no choice and with each single one, the pairs people pick most, the most
+// searched names and places, every company's own page, and the names the search boxes offer. Each is what the API
+// answers to the same question. Read from the job files only (JOBS_FROM_FILES=1), never from a database.
+
+// The CDN asks R2 again hourly, the browser every ten minutes.
+const CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400";
+const ROLES = 250;
+const PLACES = 200;
+const TOP_COUNTRIES = 12;
+
+export type ReadyStats = { answers: number; companies: number; bytes: number };
+
+// In files mode nothing here reads a database; a read that tries fails loudly instead of answering from nowhere.
+const noDb = new Proxy({} as Db, {
+  get() {
+    throw new Error("ready answers read the job files only");
+  },
+});
+
+const ANSWER: Record<ReadyName, (params: URLSearchParams, now: number) => Promise<unknown>> = {
+  board: (params, now) => ask(parseBoardQuery(params), (query) => boardPage(noDb, query, now)),
+  companies: (params, now) =>
+    ask(parseCompaniesQuery(params), (query) => boardCompanies(noDb, query, now)),
+  places: (params, now) => ask(parsePlacesQuery(params), (query) => boardPlaces(noDb, query, now)),
+  salaries: (params, now) =>
+    ask(parseSalariesQuery(params), (query) => salariesPage(noDb, query, now)),
+};
+
+function ask<Q>(
+  parsed: { ok: true; query: Q } | { ok: false; message: string },
+  answer: (query: Q) => Promise<unknown>,
+): Promise<unknown> {
+  if (!parsed.ok) throw new Error(`ready answers: ${parsed.message}`);
+  return answer(parsed.query);
+}
+
+const params = (...parts: string[]) => {
+  const out = new URLSearchParams(parts.filter(Boolean).join("&"));
+  out.sort();
+  return out.toString();
+};
+const times = <A, B>(first: readonly A[], second: readonly B[], join: (a: A, b: B) => string) =>
+  first.flatMap((a) => second.map((b) => join(a, b)));
+
+// The questions, from what the board itself offers: its filters with jobs behind them, and the search boxes' names.
+export function commonQuestions(
+  facets: Awaited<ReturnType<typeof boardPage>>["facets"],
+  names: SuggestFile,
+): Record<ReadyName, string[]> {
+  const on = (of: string, counts: Record<string, number | undefined>) =>
+    Object.keys(counts)
+      .filter((value) => (counts[value] ?? 0) > 0)
+      .map((value) => `${of}=${value}`);
+  const role = on("role", facets.role);
+  const level = on("level", facets.level);
+  const workplace = on("workplace", facets.workplace);
+  const type = on("type", facets.type);
+  const region = on("region", facets.region);
+  const posted = ["posted=24h", "posted=7d", "posted=30d"];
+  const country = facets.country.filter(({ n }) => n > 0).map(({ code }) => `country=${code}`);
+  const flags = ["pay=1", "visa=1", "startup=1"];
+  const single = [
+    ...posted,
+    ...role,
+    ...level,
+    ...workplace,
+    ...type,
+    ...region,
+    ...country,
+    ...flags,
+  ];
+  const most = (packed: SuggestFile["what"], keep: (kind: string) => boolean, count: number) =>
+    packed
+      .filter(([kind]) => keep(kind))
+      .sort((a, b) => b[4] - a[4])
+      .slice(0, count)
+      .map(([, label]) => label.toLowerCase());
+  const roles = most(names.what, (kind) => kind === "role", ROLES);
+  const places = most(names.where, () => true, PLACES);
+  const q = roles.map((name) => new URLSearchParams({ q: name }).toString());
+  const where = places.map((name) => new URLSearchParams({ where: name }).toString());
+  const rest = [...posted, ...level, ...workplace, ...type, ...flags];
+  const pages = Array.from({ length: READY_PAGES - 1 }, (_, at) => `page=${at + 2}`);
+  const join = (a: string, b: string) => params(a, b);
+  const lists: Record<ReadyName, string[]> = {
+    board: [
+      "",
+      ...pages,
+      "sort=pay",
+      ...single,
+      ...times([...single, ...q.slice(0, 40), ...where.slice(0, 40)], pages, join),
+      ...times([...single, ...q, ...where], ["sort=pay"], join),
+      ...q,
+      ...where,
+      ...times(role, [...rest, ...country.slice(0, TOP_COUNTRIES)], join),
+      ...times(country.slice(0, TOP_COUNTRIES), [...posted, ...level, ...workplace], join),
+      // A city's panel on the map.
+      ...times(where, ["companies=1"], join),
+    ],
+    companies: [
+      "",
+      ...pages,
+      "sort=name",
+      "sort=new",
+      "sort=pay",
+      ...["posted=7d", ...role, ...level, ...workplace, ...type, ...country, ...flags],
+      ...COMPANY_SIZES.map((size) => `size=${size}`),
+    ],
+    places: ["", ...single],
+    salaries: ["", ...q, ...where.slice(0, 60), ...level],
+  };
+  // Only what the browser would look for, each once, in the API's own spelling.
+  for (const name of Object.keys(lists) as ReadyName[])
+    lists[name] = [...new Set(lists[name].map((asked) => params(asked)))].filter((asked) =>
+      maybeReady(name, asked),
+    );
+  return lists;
+}
+
+export async function exportReadyAnswers(
+  sink: FileSink,
+  { now = Date.now(), held }: { now?: number; held?: number } = {},
+): Promise<ReadyStats> {
+  const data = await boardData(noDb);
+  const prep = preparedFor(data, now);
+  const base = await boardPage(noDb, { ...plainBoard(), page: 1 }, now);
+  if (base.total === 0) throw new Error("ready answers: the job files hold no jobs.");
+  const names = await suggestFile(data, prep, now, held);
+  const questions = commonQuestions(base.facets, names);
+
+  const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
+  let waiting: Promise<void>[] = [];
+  const put = async (key: string, value: unknown) => {
+    const bytes = Buffer.from(JSON.stringify(value));
+    stats.bytes += bytes.length;
+    waiting.push(sink.put("public", key, bytes, { type: "application/json", cache: CACHE }));
+    // The sink uploads 16 at once; a longer queue would only hold their bytes in memory.
+    if (waiting.length >= 64) {
+      await Promise.all(waiting);
+      waiting = [];
+    }
+  };
+
+  // About 25 KB an answer, before any is made.
+  const planned = Object.values(questions).reduce((sum, list) => sum + list.length, 0);
+  await sink.begin(planned * 25_000, planned + COMPANY_SHARDS + 1);
+  await put(SUGGEST_FILE, names);
+  for (const name of Object.keys(questions) as ReadyName[])
+    for (const asked of questions[name]) {
+      const body = await ANSWER[name](new URLSearchParams(asked), now);
+      const answer: ReadyAnswer<unknown> = { key: readyKey(name, asked), at: data.updatedAt, body };
+      await put(readyFile(name, asked), answer);
+      stats.answers += 1;
+    }
+
+  const shards = Array.from({ length: COMPANY_SHARDS }, (): string[] => []);
+  const index = companyIndexFor(prep, now);
+  for (const [at, slug] of prep.slugs.entries())
+    if (index.jobs[at]! > 0) shards[companyShard(slug)]!.push(slug);
+  for (const [shard, slugs] of shards.entries()) {
+    const details = await Promise.all(slugs.map((slug) => boardCompany(noDb, slug, now)));
+    const file: ReadyCompanies<CompanyDetail> = { at: data.updatedAt, companies: {} };
+    for (const detail of details) if (detail) file.companies[detail.slug] = detail;
+    stats.companies += Object.keys(file.companies).length;
+    await put(`${READY_PREFIX}/company/${shard}.json`, file);
+  }
+  await Promise.all(waiting);
+  return stats;
+}
+
+function plainBoard() {
+  const parsed = parseBoardQuery(new URLSearchParams());
+  if (!parsed.ok) throw new Error(parsed.message);
+  return parsed.query;
+}

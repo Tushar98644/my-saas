@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { askBoard, askCompany } from "./ask";
 import type { CompaniesQuery, CompaniesResponse, CompanyDetail, CompanyFounders } from "./types";
 
 const dev = (fixture: boolean) => fixture && process.env.NODE_ENV !== "production";
@@ -68,6 +69,8 @@ export function useCompanies(
   const [data, setData] = useState<CompaniesResponse | null>(initial);
   const first = useRef(initial !== null);
   const [failed, setFailed] = useState(false);
+  // The question `data` answers: another one is loading while they differ.
+  const [shown, setShown] = useState<string | null>(initial ? "" : null);
   const params = query && companiesParams(query, page);
   useEffect(() => {
     if (params === null || !query) return;
@@ -80,26 +83,24 @@ export function useCompanies(
         try {
           if (dev(fixture)) {
             const { devCompanies } = await import("./dev-fixture");
-            if (!controller.signal.aborted)
-              setData(devCompanies(query.q, query.sort === "name" ? "name" : "jobs"));
+            if (controller.signal.aborted) return;
+            setData(devCompanies(query.q, query.sort === "name" ? "name" : "jobs"));
+            setShown(params);
             return;
           }
-          const res = await fetch(`/api/board/companies${params ? `?${params}` : ""}`, {
-            signal: controller.signal,
-          });
-          if (!res.ok) {
-            setFailed(true);
-            return;
-          }
-          const next = (await res.json()) as CompaniesResponse;
+          const next = await askBoard<CompaniesResponse>("companies", params, controller.signal);
+          if (controller.signal.aborted) return;
           setFailed(false);
+          setShown(params);
           setData((prev) =>
             page > 1 && prev
               ? { ...next, facets: prev.facets, companies: [...prev.companies, ...next.companies] }
               : next,
           );
         } catch (error) {
-          if ((error as Error).name !== "AbortError") setFailed(true);
+          if ((error as Error).name === "AbortError") return;
+          setFailed(true);
+          setShown(params);
         }
       },
       page > 1 ? 0 : 150,
@@ -111,7 +112,7 @@ export function useCompanies(
     // `params` says everything `query` does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fixture, params, page]);
-  return { data, failed };
+  return { data, failed, loading: params !== null && params !== shown };
 }
 
 // One company's summary; null while loading, "missing" when there is no such company.
@@ -126,10 +127,7 @@ export function useCompany(fixture: boolean, slug: string) {
           setData(devCompany(slug) ?? "missing");
           return;
         }
-        const res = await fetch(`/api/board/companies/${encodeURIComponent(slug)}`, {
-          signal: controller.signal,
-        });
-        setData(res.ok ? ((await res.json()) as CompanyDetail) : "missing");
+        setData((await askCompany<CompanyDetail>(slug, controller.signal)) ?? "missing");
       } catch (error) {
         if ((error as Error).name !== "AbortError") console.warn(error);
       }

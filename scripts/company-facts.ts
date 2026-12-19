@@ -34,6 +34,7 @@ const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KE
 const { COUNTRY_CODES } = await import("@/lib/eligibility/places");
 const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/lib/job-feed/types");
 const { unbrotli } = await import("@/lib/job-files/format");
+const { bucketName } = await import("@/lib/job-files/layout");
 const { r2Sink } = await import("@/lib/job-files/sink");
 const { fileJobsByIds, filePosts, jobRun } = await import("@/lib/job-files/read");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
@@ -42,6 +43,7 @@ const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const SHARED_BOARDS = new Set<string>([...FEED_SOURCES, ...REGISTER_SOURCES]);
 // Room both buckets must have before a run writes.
 const PLANNED_BYTES = 20 * 1024 ** 2;
+const PLANNED_FILES = 5_000;
 
 async function main() {
   const started = Date.now();
@@ -54,8 +56,8 @@ async function main() {
     const config = r2ConfigFromEnv("write");
     if (!config)
       throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, or use --dir");
-    const client = new R2Client(config);
-    await r2Sink(client).begin(PLANNED_BYTES);
+    const client = new R2Client(config, { usageBucket: bucketName("private") });
+    await r2Sink(client).begin(PLANNED_BYTES, PLANNED_FILES);
     store = r2Store(client);
   }
   const removals = parseRemovals(await store.get("private", REMOVALS_KEY));

@@ -5,6 +5,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Seniority } from "@/lib/job-feed/types";
 import { cn } from "@/lib/utils";
+import { askBoard } from "./ask";
 import s from "./board.module.css";
 import { Drawing } from "./drawing";
 import g from "./pages.module.css";
@@ -16,6 +17,7 @@ import { SiteNav } from "./site-nav";
 import type { SalariesResponse } from "./types";
 import { useBoard } from "./use-board";
 import { useSuggest } from "./use-suggest";
+import { ListWaiting, useSlow } from "./waiting";
 import { type BoardWords, useBoardWords } from "./words";
 
 const POPULAR = 6;
@@ -64,12 +66,9 @@ function useSalaries(fixture: boolean, q: string, where: string) {
         const params = new URLSearchParams({
           ...(q ? { q: q.toLowerCase() } : {}),
           ...(where ? { where: where.toLowerCase() } : {}),
-        });
-        const res = await fetch(`/api/board/salaries${params.size ? `?${params}` : ""}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error(`salaries ${res.status}`);
-        setData({ q, where, pay: (await res.json()) as SalariesResponse });
+        }).toString();
+        const pay = await askBoard<SalariesResponse>("salaries", params, controller.signal);
+        if (!controller.signal.aborted) setData({ q, where, pay });
       } catch (error) {
         if ((error as Error).name !== "AbortError") setFailed(true);
       }
@@ -131,7 +130,10 @@ export function SalariesPage({ fixture = false }: { fixture?: boolean }) {
   const [draft, setDraft] = useState({ q: "", where: "" });
   const [query, setQuery] = useState({ q: "", where: "" });
   const { data: answer, failed } = useSalaries(fixture, query.q, query.where);
-  const data = answer?.pay;
+  const waiting =
+    !failed && (!answer || answer.q !== query.q.trim() || answer.where !== query.where.trim());
+  const slow = useSlow(waiting);
+  const data = slow ? undefined : answer?.pay;
   const asked = { q: answer?.q ?? "", where: answer?.where ?? "" };
   // Only titles the page has an answer for.
   const popular = useSuggest("what", "", true, fixture)
@@ -225,6 +227,7 @@ export function SalariesPage({ fixture = false }: { fixture?: boolean }) {
         </header>
 
         {failed ? <p className={s.empty}>{t.failed}</p> : null}
+        {!data && !failed ? <ListWaiting label={words.t.jobs.loading} rows={5} /> : null}
         {data && !enough && !failed ? (
           <PostedPay
             key={`${asked.q}|${asked.where}`}

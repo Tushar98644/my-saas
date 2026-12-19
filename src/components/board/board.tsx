@@ -38,6 +38,7 @@ import { CloseIcon, Sheet, useNarrow } from "./sheet";
 import { useFlip } from "./use-flip";
 import { useViewer } from "./use-viewer";
 import { useBest, useFit } from "./use-fit";
+import { ListWaiting, useSlow } from "./waiting";
 import { useBoardWords, type BoardWords } from "./words";
 import { api } from "@/lib/api/client";
 import type { SavedJob } from "@/lib/job-feed/types";
@@ -393,6 +394,8 @@ export function JobBoard({
   // Free's matches of the day, or on Pro every open job or the whole search. The last keeps the search's own pills
   // and count around the list.
   const bestOn = byFit;
+  // The last search's jobs stay only for a moment: past it, placeholders say the next ones are coming.
+  const waiting = useSlow(bestOn ? best.loading : state.loading && !savedJobs);
   const bestSearch = bestOn && pro && searching;
   const bestList = bestOn && !bestSearch;
   const bestData = bestOn ? best.data : null;
@@ -939,12 +942,8 @@ export function JobBoard({
               id="main"
               tabIndex={-1}
               onKeyDown={onListKey}
-              style={{
-                opacity: (bestOn ? best.loading : state.loading) ? 0.75 : 1,
-                transition: "opacity .2s",
-              }}
             >
-              {jobs.map((job) => (
+              {(waiting ? [] : jobs).map((job) => (
                 <JobRow
                   key={job.id}
                   job={job}
@@ -977,19 +976,8 @@ export function JobBoard({
                 </button>
               </div>
             ) : null}
-            {(!data && state.loading) || (bestOn && best.loading && !bestData) ? (
-              <div className={s.skel} aria-busy="true" aria-label={t.loading}>
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className={s.skelRow}>
-                    <i />
-                    <div>
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {waiting || (!data && state.loading) || (bestOn && best.loading && !bestData) ? (
+              <ListWaiting label={t.loading} />
             ) : null}
             {state.failed && !state.loading ? (
               <div className={s.empty} role="alert">

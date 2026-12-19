@@ -21,6 +21,7 @@ const { closeJobDb, jobDbConfigured, jobDbDir, openJobDb } = await import("@/db/
 const { appPoolOptions, connectionTarget } = await import("@/db/connection");
 const { exportJobFiles } = await import("@/lib/job-files/export");
 const { buildPages } = await import("@/lib/job-files/pages");
+const { bucketName } = await import("@/lib/job-files/layout");
 const { localSink, r2Sink } = await import("@/lib/job-files/sink");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const { egressLine } = await import("@/lib/job-feed/egress");
@@ -59,7 +60,7 @@ async function main() {
       console.error("job files: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.");
       process.exit(1);
     }
-    sink = r2Sink(new R2Client(config));
+    sink = r2Sink(new R2Client(config, { usageBucket: bucketName("private") }));
   }
   const now = Date.now();
   const run = process.env.GITHUB_RUN_ID

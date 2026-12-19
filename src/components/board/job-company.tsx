@@ -3,6 +3,7 @@
 // Under an open job: what we know about its company, with a link to all its jobs.
 import { useEffect, useState } from "react";
 import { fmt } from "@/i18n/fmt";
+import { askCompany } from "./ask";
 import s from "./board.module.css";
 import { BOARD_PATHS, useBoardHref } from "./links";
 import { Logo } from "./logo";
@@ -24,11 +25,9 @@ export function JobCompany({ job }: { job: BoardJob }) {
     if (!slug || kept.has(slug)) return;
     const stop = new AbortController();
     const wait = window.setTimeout(() => {
-      fetch(`/api/board/companies/${encodeURIComponent(slug)}`, { signal: stop.signal })
-        .then((res) =>
-          res.ok ? (res.json() as Promise<CompanyDetail>) : Promise.reject(res.status),
-        )
+      askCompany<CompanyDetail>(slug, stop.signal)
         .then((detail) => {
+          if (!detail) return;
           kept.set(slug, detail);
           setGot(detail);
         })

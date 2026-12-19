@@ -9,22 +9,10 @@ import { plainName } from "@/lib/job-feed/public-pages";
 import { searchWords } from "@/lib/job-feed/normalize";
 import { plainRole } from "./display";
 import { COUNTRY_ALIASES, placeLabel, type Prepared } from "./search";
+import { byText, type Entry, type Key } from "./suggest-match";
 
 // What the search boxes can offer, worked out once per run from the prepared scan: the role names, companies, cities
 // and countries with open jobs, by every word they can be found by. A keystroke is then a binary search, not a scan.
-
-export type SuggestKind = "role" | "company" | "city" | "country" | "remote";
-export type Entry = {
-  kind: SuggestKind;
-  label: string;
-  // About how many jobs it has, for picking candidates; the counts shown are the search's own (suggest.ts).
-  weight: number;
-  // Offered before anything is typed.
-  popular: boolean;
-};
-
-// One way to find an entry: text typed at its start matches. `first`: at the start of its name, not a later word.
-type Key = { text: string; entry: Entry; first: boolean; exact: boolean };
 
 export type SuggestIndex = {
   what: Key[];
@@ -297,7 +285,6 @@ export function buildSuggestIndex(prep: Prepared, now: number): SuggestIndex {
       ...(CITY_ALIASES[name] ?? []),
     ]);
   }
-  const byText = (a: Key, b: Key) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0);
   what.sort(byText);
   where.sort(byText);
 
@@ -342,37 +329,3 @@ export function suggestIndexFor(prep: Prepared, now: number): SuggestIndex {
   if (!index) built.set(prep, (index = buildSuggestIndex(prep, now)));
   return index;
 }
-
-// A name's start counts for more than a later word of it.
-const FIRST_TIMES = 3;
-
-export type Candidate = { entry: Entry; whole: boolean; score: number };
-
-// The entries the typed text (folded like the keys) starts a word of, best first: a whole name or short form, then
-// by jobs. With nothing typed, the popular ones with the most jobs.
-export function candidatesFor(keys: readonly Key[], typed: string, limit: number): Candidate[] {
-  let low = 0;
-  let high = keys.length;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (keys[mid]!.text < typed) low = mid + 1;
-    else high = mid;
-  }
-  const best = new Map<Entry, Candidate>();
-  for (let at = low; at < keys.length; at++) {
-    const { text, entry, first, exact } = keys[at]!;
-    if (!text.startsWith(typed)) break;
-    if (typed === "" ? !first || !entry.popular : exact && text !== typed) continue;
-    const whole = first && text === typed;
-    const score = entry.weight * (first ? FIRST_TIMES : 1);
-    const known = best.get(entry);
-    if (!known || (whole && !known.whole) || (whole === known.whole && score > known.score))
-      best.set(entry, { entry, whole, score });
-  }
-  return [...best.values()].sort(better).slice(0, limit);
-}
-
-export const better = (a: Candidate, b: Candidate) =>
-  Number(b.whole) - Number(a.whole) ||
-  b.score - a.score ||
-  a.entry.label.localeCompare(b.entry.label);

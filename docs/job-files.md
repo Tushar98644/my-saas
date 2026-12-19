@@ -249,7 +249,7 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - `pages/assets/<file>`: the styles, scripts, font and drawings the pages link to. A page can be older than the
   deployment, so `/_l/a/<file>` falls back to this folder when the deployment no longer has the file.
 - `company-html/manifest.br` (private bucket): each page's hash and the day it was written. Only new and changed pages
-  are written, at most 12,000 a run (R2's free plan takes 1M writes a month): new ones first, then the changed ones
+  are written, at most 6,000 a run (R2's free plan takes 1M writes a month): new ones first, then the changed ones
   written longest ago.
 - A company that is gone keeps its address with the site's "not found" page (noindex). An address that never was a
   company gets Cloudflare's plain 404.
@@ -257,8 +257,30 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - Every file loads the shared script from `/_l/a/a.js`, the live deployment's copy under a fixed name: the files are
   written on GitHub, whose build has none of the site's public keys (PostHog), and a file outlives a deploy.
 - Switch on: set `COMPANY_HTML` to 1; run Actions > Company pages, which writes every page at once from the newest job
-  files (Daily alone takes 12,000 a run); check that its line says 0 wait and open a few files on
+  files (Daily alone takes 6,000 a run); check that its line says 0 wait and open a few files on
   `data.ottosensei.com`; then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
+
+## Ready answers
+
+What the site's common questions answer, worked out on GitHub after each run, so the browser reads a file and no
+function runs. Code: `src/lib/board/ready.ts` (names and rules both sides share), `src/lib/job-files/ready-answers.ts`
+and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers" step, on when the repository variable
+`READY_ANSWERS` is 1, or Actions > Company pages), `src/components/board/ask.ts` (the reader).
+
+- `answers/<board|companies|places|salaries>/<hash of the question>.json`: the same answer the API gives, with the
+  question itself (two can share a hash) and when its job files were made. Every single filter, the pairs people pick
+  most, the most common job titles and places, and the first pages.
+- `answers/company/<shard>.json`: each company's own summary, 512 files.
+- `answers/suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
+- The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
+  seconds, so switching the writer off only makes the site slower.
+
+## R2's free plan
+
+1M writes (class A) and 10M reads (class B) a month. `src/lib/r2/budget.ts` counts every write of every workflow over
+the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run that would pass 800,000; the job
+database's own save is never refused. A month is about 320K for the job files, at most 180K for company pages and about
+100K for ready answers. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
 
 ## Switch-on order (owner)
 

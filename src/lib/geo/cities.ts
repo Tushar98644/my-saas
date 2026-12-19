@@ -1,5 +1,8 @@
 import "server-only";
 import data from "./cities.json";
+import { cityKey } from "./city-key";
+
+export { cityKey };
 
 // GeoNames' cities of 15,000 people or more (CC BY 4.0), the most people first (scripts/geo-cities.ts).
 export type City = {
@@ -20,21 +23,6 @@ type Names = { keys: string[]; byName: Map<string, City[]> };
 
 let rows: Rows | null = null;
 let names: Names | null = null;
-
-// Lowercase ASCII words, so "Zürich", "Zurich" and "ZURICH" read alike; "St." and "Saint" too.
-export function cityKey(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/ß/g, "ss")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\bsaint\b/g, "st")
-    .replace(/\bsainte\b/g, "ste")
-    .replace(/\bft\b/g, "fort")
-    .replace(/\bmt\b/g, "mount")
-    .trim();
-}
 
 function loadRows(): Rows {
   if (rows) return rows;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { queryFromAddress } from "./address";
+import { askBoard } from "./ask";
 import { sampleFit } from "./sample-resume";
 import {
   EMPTY_QUERY,
@@ -35,10 +36,7 @@ async function load(
     await new Promise((r) => setTimeout(r, 120));
     return devBoard(query);
   }
-  const params = queryParams(query);
-  const res = await fetch(`/api/board${params ? `?${params}` : ""}`, { signal });
-  if (!res.ok) throw new Error(`board ${res.status}`);
-  return (await res.json()) as BoardResponse;
+  return askBoard<BoardResponse>("board", queryParams(query), signal);
 }
 
 export function fitOrder(jobs: BoardJob[]): BoardJob[] {

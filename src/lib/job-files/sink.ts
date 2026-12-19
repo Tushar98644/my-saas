@@ -8,8 +8,8 @@ import { bucketName, type Bucket } from "./layout";
 export type PutMeta = { type?: string; cache?: string };
 
 export interface FileSink {
-  // Called once before the first put, with about how many bytes the run will write.
-  begin(plannedBytes: number): Promise<void>;
+  // Called once before the first put, with about how many bytes and files the run will write.
+  begin(plannedBytes: number, plannedFiles: number): Promise<void>;
   put(bucket: Bucket, key: string, bytes: Uint8Array, meta?: PutMeta): Promise<void>;
 }
 
@@ -38,7 +38,7 @@ export class BucketFullError extends Error {
 }
 
 // Uploads at most `parallel` files at once. begin() lists both buckets first and refuses the whole run (nothing
-// written) when what they hold plus this run would pass R2_MAX_BYTES.
+// written) when what they hold plus this run would pass R2_MAX_BYTES, or its files the month's writes (r2/budget.ts).
 export function r2Sink(client: R2Client, parallel = 16, maxBytes = R2_MAX_BYTES): FileSink {
   let ready = false;
   let running = 0;
@@ -57,7 +57,8 @@ export function r2Sink(client: R2Client, parallel = 16, maxBytes = R2_MAX_BYTES)
     else running--;
   };
   return {
-    async begin(plannedBytes) {
+    async begin(plannedBytes, plannedFiles) {
+      await client.budget?.room(plannedFiles);
       const held =
         (await client.bucketBytes(bucketName("public"))) +
         (await client.bucketBytes(bucketName("private")));

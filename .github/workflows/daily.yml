@@ -355,6 +355,23 @@ jobs:
           fi
           bun scripts/jobs-export.ts
 
+      # The common searches' answers, the companies' own and the search boxes' names as files in R2 (docs/job-files.md
+      # "Ready answers"), which the browser reads instead of asking the site. From the files just written, with no
+      # database. Off until the repository variable READY_ANSWERS is 1.
+      - name: Ready answers
+        id: ready_answers
+        if: ${{ vars.READY_ANSWERS == '1' && steps.job_files.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          DATABASE_URL: ""
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/ready-answers.ts
+
       # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 3 archives kept), after
       # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the
       # database was restored; a folder that won't open is not saved, and the next run restores the last good one.

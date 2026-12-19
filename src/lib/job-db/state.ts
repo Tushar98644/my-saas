@@ -44,7 +44,7 @@ export function r2StateStore(client: R2Client): StateStore {
   const bucket = bucketName("private");
   return {
     get: (key) => client.get(bucket, key),
-    put: (key, bytes, type) => client.put(bucket, key, bytes, { type }),
+    put: (key, bytes, type) => client.put(bucket, key, bytes, { type, essential: true }),
     delete: (key) => client.delete(bucket, key),
     list: (prefix) => client.list(bucket, prefix),
     heldBytes: async () =>

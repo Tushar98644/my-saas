@@ -22,6 +22,7 @@ import {
   saveState,
   type StateStore,
 } from "../src/lib/job-db/state";
+import { bucketName } from "../src/lib/job-files/layout";
 import { R2Client, r2ConfigFromEnv } from "../src/lib/r2/client";
 
 const arg = (name: string) => {
@@ -37,9 +38,10 @@ const say = (line: string) => console.log(`job db: ${line}`);
 function storeFromArgs({ readOnly = false } = {}): StateStore {
   const folder = arg("--store");
   if (folder) return folderStateStore(path.resolve(folder));
-  const config = r2ConfigFromEnv("write") ?? (readOnly ? r2ConfigFromEnv("read") : null);
+  const write = r2ConfigFromEnv("write");
+  const config = write ?? (readOnly ? r2ConfigFromEnv("read") : null);
   if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.");
-  return r2StateStore(new R2Client(config));
+  return r2StateStore(new R2Client(config, { usageBucket: write ? bucketName("private") : null }));
 }
 
 // For the steps after this one in the same job.

@@ -10,12 +10,15 @@ import { hash32 } from "./codes";
 import { jobPlaces } from "./job-places";
 import type { RawJob } from "./parsers";
 import { readTitle } from "./occupations";
+import { searchWords } from "./search-words";
 import { encodePay, payFromText, withOte } from "./pay";
 import { jobSeniority, minYearsOf } from "./roles";
 import { locationSaysRemote, titleSaysRemote } from "./workplace";
 import { findSkills } from "./skills";
 import { titleVectorKey } from "./title-vectors";
 import type { EmploymentType, RoleFamily, Seniority } from "./types";
+
+export { searchWords };
 
 export const JOB_LIMITS = {
   feedDescriptionChars: 6_000,
@@ -62,12 +65,6 @@ export type NormalizedJob = {
 function oneLine(value: string, max: number): string {
   const line = value.replace(/\s+/g, " ").trim();
   return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
-}
-
-export function searchWords(value: string): string {
-  return foldCase(value)
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 }
 
 // listings.search: each word once, sorted, each after a space, so `like '% word%'` finds a word's start.

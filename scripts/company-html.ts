@@ -50,7 +50,7 @@ async function target(): Promise<{ sink: FileSink; previous: Uint8Array | null }
   }
   const config = r2ConfigFromEnv("write");
   if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-  const client = new R2Client(config);
+  const client = new R2Client(config, { usageBucket: bucketName("private") });
   return {
     sink: r2Sink(client),
     previous: await client.get(bucketName("private"), MANIFEST),

@@ -16,31 +16,25 @@ import {
   type BoardFilters,
   type Prepared,
 } from "./search";
+import { suggestIndexFor, type SuggestIndex } from "./suggest-index";
 import {
-  candidatesFor,
-  suggestIndexFor,
+  foundFor,
+  inOrder,
+  packKeys,
+  SUGGEST_MAX,
   type Candidate,
-  type SuggestIndex,
-  type SuggestKind,
-} from "./suggest-index";
+  type CountedEntry,
+  type Entry,
+  type Key,
+  type Offer,
+  type SuggestFile,
+  type SuggestItem,
+} from "./suggest-match";
 import { understand } from "./understand";
 
 // GET /api/board/suggest: what a search box offers while typing, and the correction a search with few jobs gets.
 
-export type SuggestItem = {
-  kind: SuggestKind;
-  label: string;
-  // Goes into `q` (field what) or `where` (field where) as it is.
-  value: string;
-  // How many jobs that search gives.
-  count: number;
-  // Roles: what its jobs typically pay a year, as the salaries page has it for the same words.
-  pay?: { median: number; currency: string; n: number };
-};
-
-export const SUGGEST_MAX = 8;
-// Candidates counted for one answer: some have jobs of their kind but none by that name.
-const TRIED = 16;
+export type { SuggestItem } from "./suggest-match";
 
 type Counted = Pick<SuggestItem, "count" | "pay">;
 // Counts are kept per run, as long as the CDN may serve a search's answer (http.ts BOARD_CACHE).
@@ -102,12 +96,9 @@ export async function suggestions(
   const typed = field === "what" ? searchWords(q) : cityKey(q);
   // Typed, but nothing a name could start with ("+++"): not the same as an empty box.
   if (q && !typed) return [];
-  let found = candidatesFor(keys, typed, TRIED);
-  // "nurses" finds nurse.
-  if (found.length === 0 && field === "what" && /[^s]s$/.test(typed) && typed.length > 3)
-    found = candidatesFor(keys, typed.slice(0, -1), TRIED);
+  const found = foundFor(keys, typed, field === "what");
   const shared = sharingWords(data);
-  const items: { item: SuggestItem; whole: boolean; boost: number }[] = [];
+  const items: Offer[] = [];
   for (const { entry, whole, score } of found) {
     if (items.length === SUGGEST_MAX) break;
     const counted = await countOf(prep, shared, field, entry, now);
@@ -119,12 +110,39 @@ export async function suggestions(
       boost: score / entry.weight,
     });
   }
-  return items
-    .sort(
-      (a, b) =>
-        Number(b.whole) - Number(a.whole) || b.item.count * b.boost - a.item.count * a.boost,
-    )
-    .map(({ item }) => item);
+  return inOrder(items);
+}
+
+// Names the browser holds itself (suggest-match.ts): those with the most jobs of each box, with their counts.
+const HELD = 2_500;
+
+export async function suggestFile(
+  data: BoardData,
+  prep: Prepared,
+  now: number,
+  held = HELD,
+): Promise<SuggestFile> {
+  const index = suggestIndexFor(prep, now);
+  const shared = sharingWords(data);
+  const counted = async (field: SuggestField, keys: readonly Key[]) => {
+    const most = [...new Set(keys.map(({ entry }) => entry))]
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, held);
+    const entries = new Map<Entry, CountedEntry>();
+    for (const entry of most)
+      entries.set(entry, { ...entry, ...(await countOf(prep, shared, field, entry, now)) });
+    return packKeys(
+      keys.flatMap((key) => {
+        const entry = entries.get(key.entry);
+        return entry && entry.count > 0 ? [{ ...key, entry }] : [];
+      }),
+    );
+  };
+  return {
+    at: data.updatedAt,
+    what: await counted("what", index.what),
+    where: await counted("where", index.where),
+  };
 }
 
 export async function boardSuggest(

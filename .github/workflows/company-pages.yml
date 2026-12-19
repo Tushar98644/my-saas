@@ -6,7 +6,7 @@ name: Company pages
 # pages show after the next deploy.
 # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database, so the shards are built there only, and
 # this writes the finished HTML pages (docs/job-files.md "Finished company pages") from the newest job files instead:
-# every page at once, where Daily writes 12,000 a run.
+# every page at once, where Daily writes 6,000 a run.
 # Secrets: DATABASE_URL (Supabase's Transaction pooler URL), or with JOB_DB_IN_CI the R2 ones, as in daily.yml.
 
 on:
@@ -76,3 +76,15 @@ jobs:
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           PAGES: ${{ inputs.pages }}
         run: bun scripts/lean-build.ts && bun scripts/company-html.ts --from-files --pages "$PAGES"
+
+      # The common searches' answers for the same run (daily.yml "Ready answers").
+      - name: Ready answers
+        if: ${{ vars.JOB_DB_IN_CI == '1' }}
+        timeout-minutes: 20
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/ready-answers.ts

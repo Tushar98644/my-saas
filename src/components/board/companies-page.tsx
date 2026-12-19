@@ -23,6 +23,7 @@ import {
   NO_FILTERS,
   useCompanies,
 } from "./use-companies";
+import { ListWaiting, useSlow } from "./waiting";
 import { useBoardWords } from "./words";
 
 const SORTS: CompaniesQuery["sort"][] = ["jobs", "new", "pay", "name"];
@@ -95,7 +96,9 @@ export function CompaniesPage({
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const narrow = useNarrow();
-  const { data, failed } = useCompanies(fixture, query, page, initial);
+  const { data, failed, loading } = useCompanies(fixture, query, page, initial);
+  // Another page is added under the list, so only a new search replaces it.
+  const waiting = useSlow(loading && page === 1);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setQuery(companiesFrom(window.location.search));
@@ -211,7 +214,8 @@ export function CompaniesPage({
               </div>
             ) : null}
 
-            {data?.companies.length ? (
+            {waiting || (!data && !failed) ? <ListWaiting label={jobWords.loading} /> : null}
+            {data?.companies.length && !waiting ? (
               <div className={g.list}>
                 <div className={cn(g.coRow, g.coHead)} aria-hidden>
                   <span>{t.head.company}</span>
@@ -231,7 +235,7 @@ export function CompaniesPage({
               </div>
             ) : null}
             {failed && !data ? <p className={s.empty}>{t.failed}</p> : null}
-            {data && data.companies.length === 0 ? (
+            {data && !waiting && data.companies.length === 0 ? (
               <div className={g.none}>
                 <p>{now.q.trim() ? t.noName : t.noFilters}</p>
                 <button
@@ -243,7 +247,7 @@ export function CompaniesPage({
                 </button>
               </div>
             ) : null}
-            {data && data.page < data.pages ? (
+            {data && !waiting && data.page < data.pages ? (
               <div className={cn(s.uMore, g.more)}>
                 <span>{fmt(t.showing, { shown: n(data.companies.length), total: n(total) })}</span>
                 <button

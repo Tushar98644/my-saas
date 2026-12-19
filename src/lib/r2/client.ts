@@ -1,3 +1,4 @@
+import { R2Budget, USAGE_PREFIX } from "./budget";
 import { httpRead, httpRequest } from "./http";
 import { EMPTY_HASH, sha256Hex, signRequest, uriEncode, type Credentials } from "./sigv4";
 
@@ -37,7 +38,25 @@ export function r2ConfigFromEnv(kind: "write" | "read"): R2Config | null {
 }
 
 export class R2Client {
-  constructor(private readonly config: R2Config) {}
+  // Notes of every writer's writes, in the private bucket (budget.ts); null writes uncounted (tests).
+  readonly budget: R2Budget | null;
+
+  constructor(
+    private readonly config: R2Config,
+    { usageBucket = null }: { usageBucket?: string | null } = {},
+  ) {
+    const writer = `${process.env.GITHUB_RUN_ID ?? "local"}.${crypto.randomUUID().slice(0, 8)}`;
+    this.budget = usageBucket
+      ? new R2Budget(
+          {
+            keys: async () => (await this.list(usageBucket, USAGE_PREFIX)).map(({ key }) => key),
+            note: (key) => this.upload(usageBucket, key, new Uint8Array(), {}),
+            drop: (key) => this.delete(usageBucket, key),
+          },
+          writer,
+        )
+      : null;
+  }
 
   private url(bucket: string, key = "", query: Record<string, string> = {}): URL {
     const path = key
@@ -86,7 +105,18 @@ export class R2Client {
     bucket: string,
     key: string,
     body: Uint8Array,
-    meta: { type?: string; cache?: string } = {},
+    // essential: written even past the month's budget (the job database's own save).
+    meta: { type?: string; cache?: string; essential?: boolean } = {},
+  ): Promise<void> {
+    await this.budget?.spend(meta.essential);
+    return this.upload(bucket, key, body, meta);
+  }
+
+  private async upload(
+    bucket: string,
+    key: string,
+    body: Uint8Array,
+    meta: { type?: string; cache?: string },
   ): Promise<void> {
     const headers: Record<string, string> = {
       "content-type": meta.type ?? "application/octet-stream",

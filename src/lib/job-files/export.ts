@@ -365,9 +365,7 @@ export async function exportJobFiles(
   // Meta, with the visa facts of the companies the jobs name.
   const names = new Set<string>();
   for (const job of jobs)
-    names.add(
-      companyKey(job.company || boardById.get(boardOfId(job.id))?.company || ""),
-    );
+    names.add(companyKey(job.company || boardById.get(boardOfId(job.id))?.company || ""));
   const visa = (await db.select().from(companyVisa)).filter((row) => names.has(row.companyKey));
   const meta: MetaFile = {
     version,
@@ -415,7 +413,7 @@ export async function exportJobFiles(
     bytes[kind] = (bytes[kind] ?? 0) + file.bytes.byteLength;
   }
   const total = out.reduce((sum, file) => sum + file.bytes.byteLength, 0);
-  await sink.begin(total);
+  await sink.begin(total, out.length);
   log(`uploading ${out.length} files, ${(total / 1024 ** 2).toFixed(1)} MB`);
   // Biggest first, so the slow uploads start early.
   await Promise.all(

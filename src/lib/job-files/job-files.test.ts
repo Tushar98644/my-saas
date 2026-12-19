@@ -165,11 +165,11 @@ describe("R2 client and upload guard", () => {
     const client = new R2Client({ endpoint, accessKeyId: "key", secretAccessKey: "secret" });
     const sink = r2Sink(client, 4, 100);
     const before = s3.puts.length;
-    await expect(sink.begin(96)).rejects.toBeInstanceOf(BucketFullError);
+    await expect(sink.begin(96, 1)).rejects.toBeInstanceOf(BucketFullError);
     await expect(sink.put("public", "x", Buffer.from("x"))).rejects.toThrow(/begin/);
     expect(s3.puts.length).toBe(before);
     const roomy = r2Sink(client, 4, 1_000);
-    await roomy.begin(10);
+    await roomy.begin(10, 1);
     await roomy.put("private", "v/x/links/1.br", Buffer.from("x"));
     expect(s3.objects.has("otto-jobs-private/v/x/links/1.br")).toBe(true);
   });

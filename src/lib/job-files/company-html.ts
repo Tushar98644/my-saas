@@ -23,9 +23,9 @@ export const ASSET_PREFIX = "pages/assets";
 // Private: which page was written when, and what it held.
 export const MANIFEST = "company-html/manifest.br";
 export const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-revalidate=86400";
-// R2's free plan takes 1M writes a month and the job files use about 270K, so a day writes at most this many pages
-// (360K a month): the new ones first, then the changed ones written longest ago.
-export const PAGES_A_DAY = 12_000;
+// R2's free plan takes 1M writes a month and the job files use about 320K, so a day writes at most this many pages
+// (180K a month): the new ones first, then the changed ones written longest ago.
+export const PAGES_A_DAY = 6_000;
 
 type Written = [hash: string, day: number];
 export type Manifest = { live: number; assets: string[]; pages: Record<string, Written> };
@@ -136,6 +136,7 @@ export async function exportCompanyHtml(
   const average = 14 * 1024;
   await sink.begin(
     newAssets.reduce((sum, [, bytes]) => sum + bytes.length, 0) + fresh.length * average,
+    newAssets.length + chosen.length,
   );
   await Promise.all(
     newAssets.map(([name, bytes]) =>
