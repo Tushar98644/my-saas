@@ -115,6 +115,9 @@ describe("bootstrap copy", () => {
         select 'greenhouse', 'b' || n, n, 'Co ' || n from generate_series(1, 30) n`);
       await source.exec(`insert into public.titles (id, text, code, occ, sim, seen)
         select n, 'title ' || n, decode(repeat('01', 64), 'hex'), 0, 0, 20000 from generate_series(1, 50) n`);
+      // A job with no skills: COPY binary can't read an empty int2vector back.
+      await source.exec(`insert into public.job_packs (board, part, lo, n, sig, skills, cold)
+        values (1, 0, 1, 3, 1, array['3 5', '', '7']::text[]::int2vector[], ''), (2, 0, 1, 0, 1, '{}', '')`);
       const copied = await copyJobTables(async (table, columns) => {
         const result = await source.query(
           copyOutSql(table, columns).replace("to stdout", "to '/dev/blob'"),
@@ -124,6 +127,13 @@ describe("bootstrap copy", () => {
       expect(Object.keys(copied.rows)).toEqual([...JOB_TABLES]);
       expect(copied.rows.job_boards).toBe(30);
       expect(copied.rows.titles).toBe(50);
+      const packs = await target.query<{ skills: string[]; one: number[] }>(
+        "select skills::text[] as skills, skills[2]::smallint[] as one from public.job_packs order by board",
+      );
+      expect(packs.rows).toEqual([
+        { skills: ["3 5", "", "7"], one: [] },
+        { skills: [], one: null },
+      ]);
       const { rows } = await target.query<{ id: number }>(
         "insert into public.job_boards (source, token, company) values ('lever', 'next', 'Next') returning id",
       );

@@ -1,10 +1,18 @@
 import { JobReadError } from "@/lib/jobs/errors";
 import { companyDomain, domainFits, nameHints, registrable } from "./domain";
 import type { Page, PageRequest } from "./fetch";
+import {
+  hiringLogos,
+  hiringPage,
+  linksToHiring,
+  readHiringLogo,
+  statedDomain,
+  type HiringLogo,
+} from "./hiring-page";
 import { parseHtml, type Doc } from "./html";
-import { compact } from "./names";
+import { compact, coreName } from "./names";
 import { logoVersion, readJobPageLogo, readLogo } from "./logo";
-import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
+import { aboutPages, careersPage, foundersOn, isCompanySite, siteFacts } from "./site";
 import {
   applyRemovals,
   companyRemoved,
@@ -27,17 +35,22 @@ import {
 // saved as it goes, so a run that stops carries on where it was.
 
 export type Company = { slug: string; name: string; jobs: number };
+// A company's own page on a hiring system (a job source) and its id there.
+export type Hiring = { source: string; token: string };
 export type Posting = {
   // The job's public page on the company's own hiring page; null for a job from a shared job board.
   page: string | null;
   // What the stored post says, and the company's id on its hiring system.
   texts: string[];
   token: string;
+  // Only when that page is this company's: one agency's board can hold another company's jobs.
+  hiring?: Hiring;
 };
 export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<Page> };
 
 export const SAVE_EVERY = 120;
-const WORKERS = 6;
+// Most wait for their turn at the same few hiring systems (fetch.ts: one request a second a host).
+const WORKERS = 12;
 // Failed reads in a row before a company's last good record is let go.
 const MAX_MISSES = 3;
 // Companies with no open job for this long are forgotten, people included.
@@ -58,7 +71,8 @@ const temporary = (error: unknown) =>
     error.reason === "unreachable" ||
     error.detail === "robots_unread");
 
-// The company's own website, and its logo: the website's icon, else the one its job page gives.
+// The company's own website, and its logo: a square one on its hiring page, else the website's icon, else a long one
+// on its hiring page, else the one its job page gives.
 export async function readSite(
   company: Company,
   posting: Posting,
@@ -67,31 +81,90 @@ export async function readSite(
 ): Promise<SiteRead> {
   let asked: Promise<Page> | null = null;
   const jobPage = () => (asked ??= fetcher.page(posting.page!));
-  const site = await readOwnSite(company, posting, known, fetcher, jobPage);
+  const own = await readHiring(posting.hiring, fetcher);
+  const read = await readOwnSite(company, posting, known, own, fetcher, jobPage);
+  const logo = own.logo?.square ? own.logo.picture : (read.logo ?? own.logo?.picture);
+  const site = logo ? { ...read, logo } : read;
   if (site.logo || !posting.page) return site;
   const page = await jobPage().catch(() => null);
-  const logo = page && (await readJobPageLogo(page.body, page.url, company.name, fetcher));
-  return logo ? { ...site, logo } : site;
+  const named = page && (await readJobPageLogo(page.body, page.url, company.name, fetcher));
+  return named ? { ...site, logo: named } : site;
+}
+
+type HiringRead = { logo: HiringLogo | null; html: string; domain: string | null };
+
+async function readHiring(hiring: Hiring | undefined, fetcher: Fetcher): Promise<HiringRead> {
+  const none: HiringRead = { logo: null, html: "", domain: null };
+  const page = hiring && hiringPage(hiring);
+  if (!page) return none;
+  const ask = () => fetcher.page(page.url, page.picture ? { accept: "image/*" } : {});
+  try {
+    // These hosts serve thousands of companies and are slow at times: asked once more.
+    const { url, body, bytes } = await ask().catch((error: unknown) => {
+      if (temporary(error)) return ask();
+      throw error;
+    });
+    if (page.picture)
+      return { ...none, logo: bytes ? await readHiringLogo([bytes], fetcher) : null };
+    return {
+      logo: await readHiringLogo(hiringLogos(hiring.source, body), fetcher),
+      html: body,
+      domain: statedDomain(hiring.source, body, url),
+    };
+  } catch {
+    // An extra: the site and the job page are still read.
+    return none;
+  }
+}
+
+// The company's name with .com, only when that site links to this very hiring page, at home or on its careers page:
+// a name alone can be somebody else's.
+async function guessedDomain(
+  company: Company,
+  hiring: Hiring,
+  fetcher: Fetcher,
+): Promise<string | null> {
+  for (const label of new Set([compact(coreName(company.name)), compact(company.name)])) {
+    if (!/^[a-z0-9]{4,40}$/.test(label)) continue;
+    try {
+      const home = await fetcher.page(`https://${label}.com/`);
+      if (registrable(home.url.hostname) !== `${label}.com`) continue;
+      if (linksToHiring(home.body, hiring)) return `${label}.com`;
+      const careers = careersPage(parseHtml(home.body), home.url);
+      if (careers && linksToHiring((await fetcher.page(careers)).body, hiring))
+        return `${label}.com`;
+    } catch {
+      // No such site, or it refuses bots: nothing is known.
+    }
+  }
+  return null;
 }
 
 async function readOwnSite(
   company: Company,
   posting: Posting,
   known: string | undefined,
+  hiring: HiringRead,
   fetcher: Fetcher,
   jobPage: () => Promise<Page>,
 ): Promise<SiteRead> {
   const none: SiteRead = { domain: null, home: null, docs: [], failed: false };
   const names = nameHints(company.name, posting.token);
-  let found = companyDomain([...posting.texts, posting.page ?? ""], names);
+  let found = companyDomain([...posting.texts, posting.page ?? "", hiring.html], names);
   const still = known ? domainFits(known, names) : 0;
   if (!found && known && still) found = { domain: known, fit: still };
+  // The website the company gave its hiring system need not read like its name: its home page must give the name.
+  if (!found && hiring.domain) found = { domain: hiring.domain, fit: 1 };
   if (!found && posting.page)
     try {
       found = companyDomain([(await jobPage()).body], names);
     } catch (error) {
       if (temporary(error)) return { ...none, failed: true };
     }
+  if (!found && posting.hiring) {
+    const domain = await guessedDomain(company, posting.hiring, fetcher);
+    if (domain) found = { domain, fit: 2 };
+  }
   if (!found) return none;
   let home: Page;
   try {

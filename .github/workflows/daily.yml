@@ -354,24 +354,6 @@ jobs:
           fi
           bun scripts/jobs-export.ts
 
-      # Company details and founders for the company pages (docs/job-files.md "Company details"): the companies looked at
-      # longest ago, read from their own sites and Wikidata, written beside the job files. Off until the repository
-      # variable COMPANY_FACTS is 1. It saves as it goes, so a run that stops goes on the next day.
-      - name: Company details
-        if: ${{ vars.COMPANY_FACTS == '1' && vars.JOB_FILES_EXPORT == '1' }}
-        continue-on-error: true
-        timeout-minutes: 50
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          if [ -z "$R2_ACCESS_KEY_ID" ]; then
-            echo "::notice::The R2 secrets are not set yet; skipping."
-            exit 0
-          fi
-          bun scripts/company-facts.ts --limit 1500 --minutes 40
-
       # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 3 archives kept), after
       # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the
       # database was restored; a folder that won't open is not saved, and the next run restores the last good one.

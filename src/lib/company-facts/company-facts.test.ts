@@ -8,6 +8,7 @@ import { fakeNet } from "@/lib/jobs/test-network";
 import { companyDomain, domainFits, nameHints, registrable } from "./domain";
 import { PoliteFetcher } from "./fetch";
 import { parseHtml } from "./html";
+import { hiringLogos, hiringPage, linksToHiring, statedDomain } from "./hiring-page";
 import { iconUrls, jobPageLogo, logoPicture } from "./logo";
 import { founderRole, personName, profileUrl, sameName } from "./names";
 import { dueCompanies, refreshCompanies, type Company } from "./refresh";
@@ -408,6 +409,59 @@ describe("the refresh", () => {
     expect(state.get("beta")).toEqual({ at: NOW, about: {}, founders: [], sources: {} });
     expect(JSON.stringify([...state])).not.toContain("mailto");
   });
+  it("takes a square logo from the company's own hiring page, and the website it gives there", async () => {
+    const png = await sharp(
+      Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#c00"/><circle cx="40" cy="40" r="20" fill="#fff"/></svg>`,
+      ),
+    )
+      .png()
+      .toBuffer();
+    fakeNet.resolve("jobs.ashbyhq.com", PUBLIC_IP);
+    fakeNet.resolve("app.ashbyhq.com", PUBLIC_IP);
+    fakeNet.html(
+      "https://jobs.ashbyhq.com/acme",
+      `<script>{"publicWebsite":"https://acme.com/","logoSquareImageUrl":"https://app.ashbyhq.com/a.png"}</script>`,
+    );
+    fakeNet.route("https://app.ashbyhq.com/a.png", {
+      headers: { "content-type": "image/png" },
+      body: [png],
+    });
+    const state = await run({
+      postingOf: async ({ slug }) => ({
+        page: null,
+        token: "acme",
+        texts: [],
+        ...(slug === "acme" ? { hiring: { source: "ashby", token: "acme" } } : {}),
+      }),
+    });
+    expect(state.get("acme")).toMatchObject({ domain: "acme.com", logo: expect.any(String) });
+    expect(state.get("beta")?.logo).toBeUndefined();
+  });
+  it("tries the name's own address, and keeps it only when that site links to the hiring page", async () => {
+    const tried = (link: string) => {
+      fakeNet.html(
+        "https://acme.com/",
+        HOME.replace("</body>", `<a href="${link}">Jobs</a></body>`),
+      );
+      return run({
+        state: new Map(),
+        companies: [companies[0]!],
+        postingOf: async () => ({
+          page: null,
+          token: "acme-2",
+          texts: [],
+          hiring: { source: "workable", token: "acme-2" },
+        }),
+      });
+    };
+    expect((await tried("https://apply.workable.com/acme-2/")).get("acme")?.domain).toBe(
+      "acme.com",
+    );
+    expect(
+      (await tried("https://apply.workable.com/acme-20/")).get("acme")?.domain,
+    ).toBeUndefined();
+  });
   it("takes the never seen first, then the oldest, up to the limit", () => {
     const state = new Map([["acme", { at: 5, about: {}, founders: [], sources: {} }]]);
     expect(dueCompanies(companies, state, 10).map((c) => c.slug)).toEqual(["beta", "acme"]);
@@ -455,6 +509,64 @@ describe("logos", () => {
       "/favicon.ico",
     ]);
   });
+  it("knows each hiring system's page and the company's own picture on it", () => {
+    expect(hiringPage({ source: "greenhouse", token: "acme" })?.url).toBe(
+      "https://job-boards.greenhouse.io/acme",
+    );
+    expect(hiringPage({ source: "workday", token: "acme.wd5/Careers" })).toEqual({
+      url: "https://acme.wd5.myworkdayjobs.com/Careers/assets/logo",
+      picture: true,
+    });
+    expect(hiringPage({ source: "teamtailor", token: "jobs.acme.com" })?.url).toBe(
+      "https://jobs.acme.com/",
+    );
+    expect(hiringPage({ source: "jobicy", token: "feed" })).toBeNull();
+    expect(hiringPage({ source: "ashby", token: "a?b#c" })).toBeNull();
+    expect(
+      hiringLogos(
+        "ashby",
+        `"logoWordmarkImageUrl":"https://a.io/w.png","logoSquareImageUrl":"https://a.io/s.png"`,
+      ),
+    ).toEqual(["https://a.io/s.png", "https://a.io/w.png"]);
+    expect(
+      hiringLogos("lever", `<img alt="Lever logo" src="/img/lever-logo-refresh.svg">`),
+    ).toEqual([]);
+  });
+  it("takes the website a company gave its hiring system, or the careers site it sends people to", () => {
+    const board = new URL("https://job-boards.greenhouse.io/acme");
+    expect(
+      statedDomain("greenhouse", `"logo":{"href":"https://www.acme.com/","url":""}`, board),
+    ).toBe("acme.com");
+    expect(statedDomain("greenhouse", "", new URL("https://careers.acme.com/"))).toBe("acme.com");
+    expect(statedDomain("greenhouse", "", board)).toBeNull();
+    const hiring = { source: "workday", token: "acme.wd5/Careers" };
+    expect(linksToHiring(`href="https://acme.wd5.myworkdayjobs.com/Careers"`, hiring)).toBe(true);
+    expect(linksToHiring(`href="https://other.wd5.myworkdayjobs.com/acme"`, hiring)).toBe(false);
+  });
+  it("reads an old bitmap icon", async () => {
+    const side = 32;
+    const head = Buffer.alloc(22);
+    head.writeUInt32LE(0x00010000, 0);
+    head.writeUInt16LE(1, 4);
+    head.writeUInt32LE(40 + side * side * 4, 14);
+    head.writeUInt32LE(22, 18);
+    const info = Buffer.alloc(40);
+    info.writeUInt32LE(40, 0);
+    info.writeInt32LE(side, 4);
+    info.writeInt32LE(side * 2, 8);
+    info.writeUInt16LE(1, 12);
+    info.writeUInt16LE(32, 14);
+    const icon = Buffer.concat([
+      head,
+      info,
+      Buffer.alloc(side * side * 4, Buffer.from([0, 0, 200, 255])),
+    ]);
+    const made = await logoPicture(icon);
+    const pixels = await sharp(made!).raw().toBuffer({ resolveWithObject: true });
+    const at = (56 * 112 + 56) * pixels.info.channels;
+    expect(pixels.data[at]).toBeGreaterThan(180);
+    expect(pixels.data[at + 2]).toBeLessThan(30);
+  });
   it("takes a job page's logo only for this company", () => {
     const page = (name: string) =>
       `<script type="application/ld+json">{"@type":"JobPosting","hiringOrganization":{"name":"${name}","logo":"/l.png"}}</script>`;
@@ -463,12 +575,20 @@ describe("logos", () => {
   });
   it("makes a square picture, and refuses empty, tiny, long and unreadable ones", async () => {
     const draw = (width: number, height: number, svg: string) =>
-      sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${svg}</svg>`))
+      sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${svg}</svg>`,
+        ),
+      )
         .png()
         .toBuffer();
     const mark = `<circle cx="20" cy="20" r="12" fill="#fff"/>`;
     const made = await logoPicture(await draw(64, 64, mark));
-    expect(await sharp(made!).metadata()).toMatchObject({ width: 112, height: 112, format: "webp" });
+    expect(await sharp(made!).metadata()).toMatchObject({
+      width: 112,
+      height: 112,
+      format: "webp",
+    });
     // A white mark gets a dark ground.
     expect((await sharp(made!).raw().toBuffer())[0]).toBeLessThan(60);
     expect(await logoPicture(await draw(64, 64, ""))).toBeNull();

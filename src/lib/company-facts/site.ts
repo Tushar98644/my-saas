@@ -59,6 +59,25 @@ const PAGES: [RegExp, number][] = [
   [/^(?:company|our-company|story|people|our-people)$/, 4],
 ];
 
+// The site's own careers page, linked from its home page.
+export function careersPage(doc: Doc, home: URL): URL | null {
+  for (const { href } of doc.links)
+    try {
+      const url = new URL(href, home);
+      if (
+        /^https?:$/.test(url.protocol) &&
+        registrable(url.hostname) === registrable(home.hostname) &&
+        /(?:^|[/.])(?:careers?|jobs|join-us|work-with-us)(?:[/.]|$)/i.test(
+          url.hostname + url.pathname,
+        )
+      )
+        return url;
+    } catch {
+      // Not an address.
+    }
+  return null;
+}
+
 // The site's own founders, team, leadership and about pages, linked from its home page.
 export function aboutPages(doc: Doc, home: URL): URL[] {
   const found = new Map<string, { url: URL; rank: number }>();

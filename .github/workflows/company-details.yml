@@ -1,0 +1,47 @@
+name: Company details
+
+# Logos, company details and founders for the company pages (docs/job-files.md "Company details"): the companies of the
+# newest job files never looked at first (most open jobs first), then those looked at longest ago, read from their own
+# hiring pages and sites and from Wikidata, written beside the job files. Apart from daily.yml: it waits on other
+# sites for hours, and must not hold up the job database's save. It saves as it goes, so a run that stops goes on the
+# next day. The schedule is off until the repository variable COMPANY_FACTS is 1.
+# Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, as in daily.yml.
+
+on:
+  schedule:
+    - cron: "20 15 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Companies to look at
+        default: "6000"
+      minutes:
+        description: Minutes the read may take
+        default: "180"
+
+permissions:
+  contents: read
+
+# One at a time: two runs would each write their own copy of the kept state.
+concurrency:
+  group: company-details
+  cancel-in-progress: false
+
+jobs:
+  company-details:
+    if: ${{ vars.COMPANY_FACTS == '1' && vars.JOB_FILES_EXPORT == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Company details
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          LIMIT: ${{ inputs.limit || '6000' }}
+          MINUTES: ${{ inputs.minutes || '180' }}
+        run: bun scripts/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES"

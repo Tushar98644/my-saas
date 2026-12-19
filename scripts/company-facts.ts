@@ -26,6 +26,7 @@ const { companyIndexFor } = await import("@/lib/board/companies");
 const { boardData } = await import("@/lib/board/data");
 const { preparedFor } = await import("@/lib/board/search");
 const { PoliteFetcher } = await import("@/lib/company-facts/fetch");
+const { sameName } = await import("@/lib/company-facts/names");
 const { refreshCompanies } = await import("@/lib/company-facts/refresh");
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/lib/company-facts/store");
@@ -76,7 +77,7 @@ async function main() {
     limit,
     deadline: started + minutes * 60_000,
     log: console.log,
-    async postingOf({ slug }) {
+    async postingOf({ slug, name }) {
       const g = at.get(slug)!;
       // The company's newest jobs on its own hiring page first.
       const rows = Array.from(ix.rows.subarray(ix.rowsAt[g]!, ix.rowsAt[g + 1]!));
@@ -86,11 +87,13 @@ async function main() {
       const ids = [...own.slice(0, 3), ...rows.slice(0, 3)].map((row) => scan.id[row]!);
       const jobs = await fileJobsByIds(ids);
       const posts = await filePosts(ids);
+      const board = own.length > 0 ? boards.get(scan.board[own[0]!]!) : undefined;
       const first = own.length > 0 ? jobs.find((job) => job.id === scan.id[own[0]!]!) : undefined;
       return {
         page: first?.url || null,
         texts: [...posts.values()].map((bytes) => unbrotli(bytes).toString("utf8")),
         token: first ? (boards.get(scan.board[own[0]!]!)?.token ?? "") : "",
+        ...(board && sameName(board.company, name) ? { hiring: board } : {}),
       };
     },
   });

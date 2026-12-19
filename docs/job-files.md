@@ -204,12 +204,18 @@ team, leadership or about pages) and Wikidata (CC0).
 | `company-facts/<0..63>.br` | public | slug to description, website, founding year, headquarters, industry |
 | `company-founders/<0..63>.br` | private | slug to founders: name, role, public profile link (Pro only) |
 | `state/company-facts/<0..63>.br` | private | the same with each field's source and the date read; never served |
-| `company-logos/<slug>.webp` | public | its logo, 112 px square: its website's icon, else the logo its job page gives |
+| `company-logos/<slug>.webp` | public | its logo, 112 px square (see Logo below) |
 | `company-logos/index.br` | public | slug to the picture's version, for companies that have one; browsers read the pictures from the bucket |
 | `company-facts/removals.json` | private | who asked to be left out, edited by hand; never in this repository |
 
 - **Domain**: from a company's own posts or its page on its hiring system, only when it reads like the company's name
   and (unless it is exactly the name) its home page gives the name too. No domain, no details.
+  Also the website the company gave its hiring system (Ashby, Greenhouse) or the careers site that system sends people
+  to; and, with nothing else, its name with .com, only when that site links back to the same hiring page.
+- **Logo** (`logo.ts`, `hiring-page.ts`): a square one from the company's own page on its hiring system (Ashby,
+  Greenhouse, Lever, Workday, Teamtailor, Recruitee, Personio; only when the board is that company's), else its
+  website's icon, else a long one from the hiring page, else the one its job page names. Never a guess: none of them,
+  and the first letter stands in. On 120 live companies, without their posts, 84 had one (2026-12-20).
 - **Wikidata**: an item counts only when its official website is on that domain, its name is the company's, it is an
   organization that still exists, and no second item fits. Wikidata's robots.txt closes its own query service and API
   to bots, so the script asks QLever (University of Freiburg), which serves the public dump. If QLever is down, the run
@@ -227,7 +233,8 @@ minute (the cached number of founders can take up to 75 minutes), and the next r
 files. A list that can't be read hides every company's details and stops the script.
 
 A company with no open job for 60 days is forgotten at the next run, founders included. Off until the repository
-variable `COMPANY_FACTS` is `1` (needs `JOB_FILES_EXPORT=1`): 1,500 companies a day, so 15,000 take about 10 days.
+variable `COMPANY_FACTS` is `1` (needs `JOB_FILES_EXPORT=1`): its own workflow, `company-details.yml`, every day at 15:20
+UTC or by hand, up to 6,000 companies or 3 hours a run (most of it waiting: one request a second a host).
 Locally: `JOB_FILES_DIR=.jobs-data bun scripts/company-facts.ts --dir .jobs-data --limit 40`.
 
 ## Finished company pages
