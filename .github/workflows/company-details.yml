@@ -5,7 +5,7 @@ name: Company details
 # hiring pages and sites and from Wikidata, written beside the job files. Apart from daily.yml: it waits on other
 # sites for hours, and must not hold up the job database's save. It saves as it goes, so a run that stops goes on the
 # next day. The schedule is off until the repository variable COMPANY_FACTS is 1.
-# Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, as in daily.yml.
+# Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and CRON_SECRET, as in daily.yml.
 
 on:
   schedule:
@@ -18,6 +18,10 @@ on:
       minutes:
         description: Minutes the read may take
         default: "180"
+      without_logo:
+        description: Only companies that have no logo yet
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,4 +52,19 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           LIMIT: ${{ inputs.limit || '6000' }}
           MINUTES: ${{ inputs.minutes || '180' }}
-        run: bun scripts/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES"
+          ONLY: ${{ inputs.without_logo && '--without-logo' || '' }}
+        run: bun scripts/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES" $ONLY
+      # The board's finished pages are rendered again with the new logos (/api/cron/jobs-cache).
+      - name: Page cache
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OTTO_APP_URL: ${{ vars.OTTO_APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$OTTO_APP_URL" ]; then
+            echo "::notice::CRON_SECRET or OTTO_APP_URL not set yet; skipping."
+            exit 0
+          fi
+          curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${OTTO_APP_URL%/}/api/cron/jobs-cache"

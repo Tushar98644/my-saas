@@ -4,6 +4,7 @@
 //   bun scripts/company-facts.ts --limit 1500 --minutes 60   R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)
 //   bun scripts/company-facts.ts --dir out --limit 40        that folder (removals read from it too); the jobs come
 //                                                            from JOB_FILES_DIR, e.g. .jobs-data
+//   --without-logo   only the companies that have no logo yet
 // Stop it any time: the state is saved every 120 companies and the next run goes on from there.
 export {};
 
@@ -75,6 +76,7 @@ async function main() {
     store,
     fetcher,
     limit,
+    withoutLogo: process.argv.includes("--without-logo"),
     deadline: started + minutes * 60_000,
     log: console.log,
     async postingOf({ slug, name }) {

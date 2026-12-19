@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { registrable } from "./domain";
 import { personName, profileUrl, sameName } from "./names";
 import { isCity } from "./site";
@@ -14,7 +15,13 @@ export const WIKIDATA_BATCH = 40;
 export type SparqlReply = { results: { bindings: Record<string, { value: string }>[] } };
 export type Ask = (query: string) => Promise<SparqlReply>;
 export type Wanted = { slug: string; names: string[]; domain: string; home?: string };
-export type WikidataMatch = { item: string; about: CompanyAbout; founders: Founder[] };
+export type WikidataMatch = {
+  item: string;
+  about: CompanyAbout;
+  founders: Founder[];
+  // Its logo's picture on Wikimedia Commons.
+  logo?: string;
+};
 
 const PREFIXES = `PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -57,7 +64,20 @@ export const factsQuery = (
   UNION { ?item wdt:P159 ?h . ?h rdfs:label ?v . FILTER(lang(?v) = "en") OPTIONAL { ?h wdt:P17 ?c . ?c rdfs:label ?x . FILTER(lang(?x) = "en") } BIND("hq" AS ?k) }
   UNION { ?item wdt:P452 ?i . ?i rdfs:label ?v . FILTER(lang(?v) = "en") BIND("industry" AS ?k) }
   UNION { ?item wdt:P112 ?f . ?f wdt:P31 wd:Q5 . ?f rdfs:label ?v . FILTER(lang(?v) = "en") OPTIONAL { ?f wdt:P6634 ?x } OPTIONAL { ?f wdt:P2002 ?y } BIND("founder" AS ?k) BIND(?f AS ?z) }
+  UNION { ?item wdt:P154 ?v . BIND("logo" AS ?k) }
 }`;
+
+// Where Commons keeps a file: its pages are closed to bots, the pictures themselves are not.
+export function commonsPicture(uri: string): string | null {
+  try {
+    const name = decodeURIComponent(uri.slice(uri.lastIndexOf("/") + 1)).replace(/ /g, "_");
+    if (!/\.(?:svg|png|jpe?g|webp)$/i.test(name)) return null;
+    const hash = createHash("md5").update(name).digest("hex");
+    return `https://upload.wikimedia.org/wikipedia/commons/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(name)}`;
+  } catch {
+    return null;
+  }
+}
 
 const itemId = (uri: string) => /Q\d+$/.exec(uri)?.[0] ?? "";
 const sentence = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
@@ -94,6 +114,7 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
     hq: Map<string, Set<string>>;
     industries: Set<string>;
     founders: Map<string, { name: string; linkedin: Set<string>; x: Set<string> }>;
+    logos: Set<string>;
   };
   const items = new Map<string, Raw>();
   for (const row of reply.results.bindings) {
@@ -104,6 +125,7 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
       hq: new Map(),
       industries: new Set(),
       founders: new Map(),
+      logos: new Set(),
     };
     items.set(id, raw);
     const value = row.v!.value;
@@ -114,6 +136,7 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
     if (row.k!.value === "hq")
       raw.hq.set(value, (raw.hq.get(value) ?? new Set()).add(row.x?.value ?? ""));
     if (row.k!.value === "industry") raw.industries.add(value);
+    if (row.k!.value === "logo") raw.logos.add(value);
     if (row.k!.value === "founder") {
       const key = row.z?.value ?? value;
       const person = raw.founders.get(key) ?? {
@@ -152,7 +175,8 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
       const profile = link ? profileUrl(link) : null;
       return [{ name, role: "Founder", ...(profile ? { profile } : {}) }];
     });
-    out.set(id, { about, founders });
+    const logo = [...raw.logos].sort().map(commonsPicture).find(Boolean);
+    out.set(id, { about, founders, ...(logo ? { logo } : {}) });
   }
   return out;
 }

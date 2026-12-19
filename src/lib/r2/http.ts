@@ -53,3 +53,19 @@ export function httpRequest(url: string | URL, init: HttpInit = {}): Promise<Htt
     req.end();
   });
 }
+
+const READ_TRIES = 3;
+
+// A read that asks again when the answer is "busy" (429, 5xx) or the connection drops: one such moment must not fail
+// a page or stop a run. A read that timed out is not asked again, so nobody waits twice.
+export async function httpRead(url: string | URL, init: HttpInit = {}): Promise<HttpReply> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const reply = await httpRequest(url, init);
+      if (attempt >= READ_TRIES || (reply.status < 500 && reply.status !== 429)) return reply;
+    } catch (error) {
+      if (attempt >= READ_TRIES || String(error).includes("Timed out")) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+  }
+}

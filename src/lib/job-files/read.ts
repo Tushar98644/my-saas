@@ -4,7 +4,7 @@ import { boardOfId } from "@/lib/job-feed/codes";
 import { jobsOfCold, type PackJob } from "@/lib/job-feed/packs";
 import { log } from "@/lib/log";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
-import { httpRequest } from "@/lib/r2/http";
+import { httpRead } from "@/lib/r2/http";
 import {
   decodeScan,
   readJsonFile,
@@ -61,7 +61,7 @@ export function sourceFromEnv(): FileSource {
   const client = config ? new R2Client(config) : null;
   return {
     async pub(key) {
-      const reply = await httpRequest(`${base}/${key}`);
+      const reply = await httpRead(`${base}/${key}`);
       if (reply.status === 404) return null;
       if (reply.status !== 200) throw new Error(`Job file ${key}: ${reply.status}`);
       return reply.body;

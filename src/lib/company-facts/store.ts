@@ -27,6 +27,8 @@ const LOGO_CACHE = "public, max-age=2592000";
 export const putLogo = (store: FactStore, slug: string, picture: Uint8Array) =>
   store.put("public", logoKey(slug), picture, LOGO_CACHE);
 const FACTS_CACHE = "public, max-age=3600";
+// The logo list is written again every few minutes while a refresh runs.
+export const LOGOS_KEPT_MS = 10 * 60_000;
 
 export const factShard = (slug: string): number =>
   createHash("sha1").update(slug).digest()[0]! % FACT_SHARDS;
@@ -156,7 +158,7 @@ export async function publishLogos(store: FactStore, state: ReadonlyMap<string, 
   const logos = jsonFile(
     Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),
   );
-  await store.put("public", LOGO_INDEX, logos, FACTS_CACHE);
+  await store.put("public", LOGO_INDEX, logos, `public, max-age=${LOGOS_KEPT_MS / 1_000}`);
   return logos.byteLength;
 }
 

@@ -15,7 +15,14 @@ import { dueCompanies, refreshCompanies, type Company } from "./refresh";
 import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
 import { keptFounders, localStore, parseRemovals, readState } from "./store";
 import type { FactsRecord } from "./types";
-import { matchItems, readFacts, sitesOf, WIKIDATA_ENDPOINT, type SparqlReply } from "./wikidata";
+import {
+  commonsPicture,
+  matchItems,
+  readFacts,
+  sitesOf,
+  WIKIDATA_ENDPOINT,
+  type SparqlReply,
+} from "./wikidata";
 
 vi.mock("node:dns", async (importOriginal) =>
   (await import("@/lib/jobs/test-network")).dnsMock(
@@ -461,6 +468,64 @@ describe("the refresh", () => {
     expect(
       (await tried("https://apply.workable.com/acme-20/")).get("acme")?.domain,
     ).toBeUndefined();
+  });
+  it("takes a logo from Wikimedia for a company whose site can't be read, only when Wikidata has its name and website", async () => {
+    const picture = commonsPicture(
+      "http://commons.wikimedia.org/wiki/Special:FilePath/Beta%20logo.svg",
+    )!;
+    expect(picture).toMatch(
+      /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\/Beta_logo\.svg$/,
+    );
+    fakeNet.resolve("upload.wikimedia.org", PUBLIC_IP);
+    fakeNet.route(picture, {
+      headers: { "content-type": "image/svg+xml" },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect width="90" height="90" fill="#06c"/><circle cx="45" cy="45" r="20" fill="#fff"/></svg>`,
+    });
+    const answer = (name: string) =>
+      fakeNet.route(WIKIDATA_ENDPOINT, ({ body }) => ({
+        headers: { "content-type": "application/sparql-results+json" },
+        body: JSON.stringify(
+          body!.includes("P856")
+            ? reply([{ item: uri("Q2"), site: "https://www.beta.com/", k: "name", v: name }])
+            : reply([
+                {
+                  item: uri("Q2"),
+                  k: "logo",
+                  v: "http://commons.wikimedia.org/wiki/Special:FilePath/Beta%20logo.svg",
+                },
+              ]),
+        ),
+      }));
+    answer("Beta");
+    expect((await run({ state: new Map() })).get("beta")).toMatchObject({
+      domain: "beta.com",
+      logo: expect.any(String),
+      sources: { website: "Q2" },
+    });
+    answer("Beta Foods");
+    const other = (await run({ state: new Map() })).get("beta");
+    expect(other?.logo).toBeUndefined();
+    expect(other?.domain).toBeUndefined();
+  });
+  it("goes on when one company's jobs can't be read, and leaves it for the next run", async () => {
+    const state = await run({
+      state: new Map(),
+      postingOf: async ({ slug }) => {
+        if (slug === "beta") throw new Error("Job file x: 503");
+        return { page: null, token: "", texts: ["Apply at https://acme.com/jobs"] };
+      },
+    });
+    expect([state.get("acme")?.at, state.get("beta")]).toEqual([NOW, undefined]);
+  });
+  it("can look only at companies without a logo", async () => {
+    const at = NOW - 5;
+    const kept = { at, about: {}, founders: [], sources: {} };
+    const state = new Map<string, FactsRecord>([
+      ["acme", { ...kept, logo: "abc" }],
+      ["beta", kept],
+    ]);
+    await run({ state, withoutLogo: true });
+    expect([state.get("acme")?.at, state.get("beta")?.at]).toEqual([at, NOW]);
   });
   it("takes the never seen first, then the oldest, up to the limit", () => {
     const state = new Map([["acme", { at: 5, about: {}, founders: [], sources: {} }]]);

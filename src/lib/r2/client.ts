@@ -1,4 +1,4 @@
-import { httpRequest } from "./http";
+import { httpRead, httpRequest } from "./http";
 import { EMPTY_HASH, sha256Hex, signRequest, uriEncode, type Credentials } from "./sigv4";
 
 // A small S3 client for Cloudflare R2 (docs/job-files.md): get, put, delete and list, signed with SigV4.
@@ -70,7 +70,8 @@ export class R2Client {
     );
     // A large body (the job database's state, scripts/job-db.ts) may take R2 longer than the default to take in.
     const timeoutMs = body && body.byteLength > 8 * 1024 ** 2 ? 300_000 : undefined;
-    return httpRequest(url, { method, headers: signed, body, timeoutMs });
+    const ask = method === "GET" ? httpRead : httpRequest;
+    return ask(url, { method, headers: signed, body, timeoutMs });
   }
 
   // The object's bytes, or null when there is none.

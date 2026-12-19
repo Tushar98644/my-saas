@@ -2,9 +2,9 @@ import { readJsonFile } from "@/lib/job-files/format";
 import { DEFAULT_DATA_URL, jobFilesOn } from "@/lib/job-files/layout";
 import { keptPublicFile } from "@/lib/job-files/read";
 import { log } from "@/lib/log";
-import { LOGO_INDEX, logoKey } from "./store";
+import { LOGO_INDEX, LOGOS_KEPT_MS, logoKey } from "./store";
 
-// Which companies have a logo (store.ts LOGO_INDEX: slug -> the picture's version), kept an hour per instance. The
+// Which companies have a logo (store.ts LOGO_INDEX: slug -> the picture's version), kept 10 minutes per instance. The
 // browser reads the pictures themselves from the public bucket, never through this site.
 
 let known: { bytes: Buffer | null; index: Record<string, string> } = { bytes: null, index: {} };
@@ -12,7 +12,7 @@ let known: { bytes: Buffer | null; index: Record<string, string> } = { bytes: nu
 export async function loadLogos(): Promise<void> {
   if (!jobFilesOn()) return;
   try {
-    const bytes = await keptPublicFile(LOGO_INDEX);
+    const bytes = await keptPublicFile(LOGO_INDEX, LOGOS_KEPT_MS);
     if (bytes !== known.bytes)
       known = { bytes, index: bytes ? readJsonFile<Record<string, string>>(bytes) : {} };
   } catch (error) {
