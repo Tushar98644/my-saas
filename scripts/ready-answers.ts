@@ -21,7 +21,9 @@ async function main() {
     if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
     sink = r2Sink(new R2Client(config, { usageBucket: bucketName("private") }));
   }
-  const stats = await exportReadyAnswers(sink);
+  const stats = await exportReadyAnswers(sink, {
+    log: (line) => console.log(`ready answers: ${line}`),
+  });
   console.log(
     `ready answers: ${stats.answers} answers, ${stats.companies} companies, ` +
       `${(stats.bytes / 1024 ** 2).toFixed(1)} MB in ${Math.round((Date.now() - started) / 1000)}s.`,

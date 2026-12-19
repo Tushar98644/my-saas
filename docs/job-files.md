@@ -199,14 +199,14 @@ The company pages' About and Founders blocks (`src/lib/company-facts`, `scripts/
 fetches anything; a page visit reads files. Sources: the company's own website (home page and at most 3 founders,
 team, leadership or about pages) and Wikidata (CC0).
 
-| Key (outside `v/`, so kept) | Bucket | What |
-| --- | --- | --- |
-| `company-facts/<0..63>.br` | public | slug to description, website, founding year, headquarters, industry |
-| `company-founders/<0..63>.br` | private | slug to founders: name, role, public profile link (Pro only) |
-| `state/company-facts/<0..63>.br` | private | the same with each field's source and the date read; never served |
-| `company-logos/<slug>.webp` | public | its logo, 112 px square (see Logo below) |
-| `company-logos/index.br` | public | slug to the picture's version, for companies that have one; browsers read the pictures from the bucket |
-| `company-facts/removals.json` | private | who asked to be left out, edited by hand; never in this repository |
+| Key (outside `v/`, so kept)      | Bucket  | What                                                                                                   |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `company-facts/<0..63>.br`       | public  | slug to description, website, founding year, headquarters, industry                                    |
+| `company-founders/<0..63>.br`    | private | slug to founders: name, role, public profile link (Pro only)                                           |
+| `state/company-facts/<0..63>.br` | private | the same with each field's source and the date read; never served                                      |
+| `company-logos/<slug>.webp`      | public  | its logo, 112 px square (see Logo below)                                                               |
+| `company-logos/index.br`         | public  | slug to the picture's version, for companies that have one; browsers read the pictures from the bucket |
+| `company-facts/removals.json`    | private | who asked to be left out, edited by hand; never in this repository                                     |
 
 - **Domain**: from a company's own posts or its page on its hiring system, only when it reads like the company's name
   and (unless it is exactly the name) its home page gives the name too. No domain, no details.
@@ -274,6 +274,8 @@ and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers"
 - `answers/suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
 - The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
   seconds, so switching the writer off only makes the site slower.
+- The writer keeps every card shard it reads (at most 8,192 reads a run, about 250K a month) and answers 16 questions
+  at once; rereading them made a run take 12 minutes.
 
 ## R2's free plan
 

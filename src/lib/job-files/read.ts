@@ -18,6 +18,7 @@ import {
 import { mergeScans, regionFilesFor } from "./regions";
 import {
   bucketName,
+  CARD_SHARDS,
   cardShard,
   DEFAULT_DATA_URL,
   LATEST,
@@ -92,7 +93,7 @@ async function limited<T>(run: () => Promise<T>): Promise<T> {
 // ---- A small LRU of decoded shards.
 class Lru<V> {
   private readonly map = new Map<string, Promise<V>>();
-  constructor(private readonly max: number) {}
+  constructor(public max: number) {}
   get(key: string, load: () => Promise<V>): Promise<V> {
     const hit = this.map.get(key);
     if (hit) {
@@ -403,6 +404,12 @@ function cardShardOf(version: string, shard: number) {
       return out;
     }),
   );
+}
+
+// For a script that reads nearly every job (ready-answers.ts): each card shard is read once, not again and again. All
+// of them take about 2 KB of memory a job, too much for a server.
+export function keepEveryCard(): void {
+  cards.max = CARD_SHARDS;
 }
 
 let warnedNoKey = false;

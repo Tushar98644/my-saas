@@ -32,6 +32,7 @@ import { salariesPage } from "@/lib/board/salaries";
 import { preparedFor } from "@/lib/board/search";
 import { suggestFile } from "@/lib/board/suggest";
 import type { SuggestFile } from "@/lib/board/suggest-match";
+import { keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
 
 // Writes the ready answers (src/lib/board/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
@@ -44,6 +45,8 @@ const CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400"
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
+// Questions answered at once: most of an answer is waiting for its jobs' files.
+const AT_ONCE = 16;
 
 export type ReadyStats = { answers: number; companies: number; bytes: number };
 
@@ -156,13 +159,24 @@ export function commonQuestions(
 
 export async function exportReadyAnswers(
   sink: FileSink,
-  { now = Date.now(), held }: { now?: number; held?: number } = {},
+  {
+    now = Date.now(),
+    held,
+    log = () => {},
+  }: { now?: number; held?: number; log?: (line: string) => void } = {},
 ): Promise<ReadyStats> {
+  keepEveryCard();
   const data = await boardData(noDb);
   const prep = preparedFor(data, now);
   const base = await boardPage(noDb, { ...plainBoard(), page: 1 }, now);
   if (base.total === 0) throw new Error("ready answers: the job files hold no jobs.");
+  let since = performance.now();
+  const done = (what: string) => {
+    log(`${what} in ${((performance.now() - since) / 1000).toFixed(1)}s`);
+    since = performance.now();
+  };
   const names = await suggestFile(data, prep, now, held);
+  done("names");
   const questions = commonQuestions(base.facets, names);
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
@@ -173,8 +187,9 @@ export async function exportReadyAnswers(
     waiting.push(sink.put("public", key, bytes, { type: "application/json", cache: CACHE }));
     // The sink uploads 16 at once; a longer queue would only hold their bytes in memory.
     if (waiting.length >= 64) {
-      await Promise.all(waiting);
+      const batch = waiting;
       waiting = [];
+      await Promise.all(batch);
     }
   };
 
@@ -182,13 +197,15 @@ export async function exportReadyAnswers(
   const planned = Object.values(questions).reduce((sum, list) => sum + list.length, 0);
   await sink.begin(planned * 25_000, planned + COMPANY_SHARDS + 1);
   await put(SUGGEST_FILE, names);
-  for (const name of Object.keys(questions) as ReadyName[])
-    for (const asked of questions[name]) {
+  for (const name of Object.keys(questions) as ReadyName[]) {
+    await eachAtOnce(questions[name], async (asked) => {
       const body = await ANSWER[name](new URLSearchParams(asked), now);
       const answer: ReadyAnswer<unknown> = { key: readyKey(name, asked), at: data.updatedAt, body };
       await put(readyFile(name, asked), answer);
       stats.answers += 1;
-    }
+    });
+    done(`${questions[name].length} ${name} answers`);
+  }
 
   const shards = Array.from({ length: COMPANY_SHARDS }, (): string[] => []);
   const index = companyIndexFor(prep, now);
@@ -202,7 +219,17 @@ export async function exportReadyAnswers(
     await put(`${READY_PREFIX}/company/${shard}.json`, file);
   }
   await Promise.all(waiting);
+  done(`${stats.companies} companies`);
   return stats;
+}
+
+async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
+  const left = items.values();
+  await Promise.all(
+    Array.from({ length: AT_ONCE }, async () => {
+      for (const item of left) await run(item);
+    }),
+  );
 }
 
 function plainBoard() {
