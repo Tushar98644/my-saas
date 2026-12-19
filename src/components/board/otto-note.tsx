@@ -41,7 +41,7 @@ export function OttoNote({
   return (
     <section className={s.ottoNote} aria-label={t.label} aria-busy={pending}>
       <span className={s.noteOtto} aria-hidden>
-        <Otto pose="wave" size={44} animated={false} />
+        <Otto pose="wave" size={53} animated={false} />
       </span>
       <div className={cn(s.noteWords, pending && s.noteWait)}>
         <h5>{title}</h5>
