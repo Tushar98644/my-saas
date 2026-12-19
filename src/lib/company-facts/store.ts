@@ -25,7 +25,7 @@ export const LOGO_INDEX = "company-logos/index.br";
 export const logoKey = (slug: string) => `company-logos/${slug}.webp`;
 const LOGO_CACHE = "public, max-age=2592000";
 export const putLogo = (store: FactStore, slug: string, picture: Uint8Array) =>
-  store.put("public", logoKey(slug), picture, LOGO_CACHE);
+  store.put("public", logoKey(slug), picture, LOGO_CACHE, "image/webp");
 const FACTS_CACHE = "public, max-age=3600";
 // The logo list is written again every few minutes while a refresh runs.
 export const LOGOS_KEPT_MS = 10 * 60_000;
@@ -35,7 +35,7 @@ export const factShard = (slug: string): number =>
 
 export type FactStore = {
   get(bucket: Bucket, key: string): Promise<Uint8Array | null>;
-  put(bucket: Bucket, key: string, bytes: Uint8Array, cache?: string): Promise<void>;
+  put(bucket: Bucket, key: string, bytes: Uint8Array, cache?: string, type?: string): Promise<void>;
 };
 
 export function localStore(dir: string): FactStore {
@@ -58,7 +58,8 @@ export function localStore(dir: string): FactStore {
 
 export const r2Store = (client: R2Client): FactStore => ({
   get: (bucket, key) => client.get(bucketName(bucket), key),
-  put: (bucket, key, bytes, cache) => client.put(bucketName(bucket), key, bytes, { cache }),
+  put: (bucket, key, bytes, cache, type) =>
+    client.put(bucketName(bucket), key, bytes, { cache, type }),
 });
 
 // No file: nobody asked yet. A file that can't be read as a removal list throws: the refresh stops and the site shows

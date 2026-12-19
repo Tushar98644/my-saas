@@ -13,6 +13,10 @@ const MIN_SIDE = 32;
 // Smaller than this, a picture is drawn with room around it instead of stretched over the whole tile.
 const FULL_SIDE = 48;
 const SMALL_BOX = 72;
+// Pictures are trimmed at this size, the same for a drawing (svg) as for a photo.
+const TRIM_SIDE = 512;
+// Longer than this even with its margin: never a logo.
+const MAX_WHOLE_RATIO = 12;
 export const ICON_RATIO = 1.6;
 // A job page's logo is often the company's written name.
 export const BOARD_RATIO = 4;
@@ -103,31 +107,76 @@ async function pngOfIco(bytes: Buffer): Promise<Buffer | null> {
   return best ?? (bitmap && pngOfBitmap(bitmap));
 }
 
+// The picture without an empty margin, clear or white, so a name drawn small in a big white square fills its box. A
+// coloured square (an app icon) keeps its colour to the edge.
+async function trimmed(input: Buffer, density?: number) {
+  const { data, info } = await sharp(input, {
+    limitInputPixels: MAX_PIXELS,
+    ...(density ? { density } : {}),
+  })
+    .ensureAlpha()
+    .resize(TRIM_SIDE, TRIM_SIDE, { fit: "inside", withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const clear = data[3]! < 12;
+  // On a clear ground white is part of the mark, so only clear is margin there.
+  const empty = (x: number, y: number) => {
+    const at = (y * width + x) * 4;
+    return clear
+      ? data[at + 3]! < 12
+      : data[at + 3]! > 243 && Math.min(data[at]!, data[at + 1]!, data[at + 2]!) > 247;
+  };
+  const row = (y: number) => Array.from({ length: width }, (_, x) => x).every((x) => empty(x, y));
+  const column = (x: number) =>
+    Array.from({ length: height }, (_, y) => y).every((y) => empty(x, y));
+  let [top, bottom, left, right] = [0, height - 1, 0, width - 1];
+  while (top < bottom && row(top)) top++;
+  while (bottom > top && row(bottom)) bottom--;
+  while (left < right && column(left)) left++;
+  while (right > left && column(right)) right--;
+  const [w, h] = [right - left + 1, bottom - top + 1];
+  if (w < 8 || h < 2 || (w === width && h === height)) return null;
+  const png = await sharp(data, { raw: { width, height, channels: 4 } })
+    .extract({ left, top, width: w, height: h })
+    .png()
+    .toBuffer();
+  return { png, width: w, height: h };
+}
+
 // The icon as a square webp, or null when it is too small, too long or empty. A white mark with no background gets a
-// dark one, so it can be seen on a white page.
+// dark one, so it can be seen on a white page. Too long is measured without the empty margin, but a square picture with
+// a long name in it is still taken when ratio allows long ones.
 export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Buffer | null> {
   try {
     const input =
       bytes.length > 4 && bytes.readUInt32LE(0) === 0x00010000 ? await pngOfIco(bytes) : bytes;
     if (!input) return null;
     const meta = await sharp(input, { limitInputPixels: MAX_PIXELS }).metadata();
-    const [width, height] = [meta.width ?? 0, meta.height ?? 0];
     const svg = meta.format === "svg";
-    if (!width || !height || Math.max(width, height) / Math.min(width, height) > ratio) return null;
-    if (!svg && Math.max(width, height) < MIN_SIDE) return null;
-    const wide = Math.max(width, height) / Math.min(width, height) > ICON_RATIO;
-    const box = wide
-      ? LOGO_SIZE - 16
-      : !svg && Math.min(width, height) < FULL_SIDE
-        ? SMALL_BOX
-        : LOGO_SIZE;
+    const long = (w: number, h: number) => Math.max(w, h) / Math.min(w, h);
+    if (!meta.width || !meta.height) return null;
+    if (!svg && Math.max(meta.width, meta.height) < MIN_SIDE) return null;
+    const density = svg
+      ? Math.min(2_400, Math.max(72, (72 * LOGO_SIZE * 2) / Math.min(meta.width, meta.height)))
+      : undefined;
+    const whole = long(meta.width, meta.height);
+    const cut = whole > MAX_WHOLE_RATIO ? null : await trimmed(input, density);
+    const [width, height] = cut ? [cut.width, cut.height] : [meta.width, meta.height];
+    const shape = long(width, height);
+    if (shape > ratio && !(ratio > ICON_RATIO && whole <= ICON_RATIO)) return null;
+    const wide = shape > ICON_RATIO;
+    const most = wide ? LOGO_SIZE - 4 : cut ? LOGO_SIZE - 10 : LOGO_SIZE;
+    // A small picture is not blown up into a blur.
+    const box =
+      svg || Math.min(width, height) >= FULL_SIDE || (wide && Math.max(width, height) >= most / 1.5)
+        ? most
+        : SMALL_BOX;
     const room = (LOGO_SIZE - box) / 2;
     const clear = { r: 0, g: 0, b: 0, alpha: 0 };
-    const square = await sharp(input, {
+    const square = await sharp(cut?.png ?? input, {
       limitInputPixels: MAX_PIXELS,
-      ...(svg
-        ? { density: Math.min(2_400, Math.max(72, (72 * LOGO_SIZE * 2) / Math.min(width, height))) }
-        : {}),
+      ...(density && !cut ? { density } : {}),
     })
       .ensureAlpha()
       .resize(box, box, { fit: "contain", background: clear })
@@ -162,15 +211,17 @@ export const logoVersion = (picture: Buffer) =>
   createHash("sha1").update(picture).digest("hex").slice(0, 8);
 
 export async function readLogo(html: string, home: URL, fetcher: Fetcher): Promise<Buffer | null> {
+  let wide: Buffer | null = null;
   for (const url of iconUrls(html, home))
     try {
       const { bytes } = await fetcher.page(url, { accept: "image/*" });
       const picture = bytes ? await logoPicture(bytes) : null;
       if (picture) return picture;
+      if (bytes) wide ??= await logoPicture(bytes, BOARD_RATIO);
     } catch {
       // Missing or not allowed: the next one.
     }
-  return null;
+  return wide;
 }
 
 // The logo a job page gives for its hiring organization, when that is this company.

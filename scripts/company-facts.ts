@@ -31,6 +31,7 @@ const { sameName } = await import("@/lib/company-facts/names");
 const { refreshCompanies } = await import("@/lib/company-facts/refresh");
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/lib/company-facts/store");
+const { COUNTRY_CODES } = await import("@/lib/eligibility/places");
 const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/lib/job-feed/types");
 const { unbrotli } = await import("@/lib/job-files/format");
 const { r2Sink } = await import("@/lib/job-files/sink");
@@ -92,7 +93,15 @@ async function main() {
       const posts = await filePosts(ids);
       const board = own.length > 0 ? boards.get(scan.board[own[0]!]!) : undefined;
       const first = own.length > 0 ? jobs.find((job) => job.id === scan.id[own[0]!]!) : undefined;
+      const abroad = new Map<number, number>();
+      for (const row of rows) {
+        const code = ix.prep.country[row]!;
+        abroad.set(code, (abroad.get(code) ?? 0) + 1);
+      }
+      const [most] = [...abroad].sort((a, b) => b[1] - a[1]);
+      const country = most && most[1] >= rows.length * 0.8 ? COUNTRY_CODES[most[0]] : undefined;
       return {
+        ...(country ? { country } : {}),
         page: first?.url || null,
         texts: [...posts.values()].map((bytes) => unbrotli(bytes).toString("utf8")),
         token: first ? (boards.get(scan.board[own[0]!]!)?.token ?? "") : "",

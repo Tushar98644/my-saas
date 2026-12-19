@@ -25,9 +25,12 @@ import {
 import type { CompanyAbout, FactsRecord, Founder, Removals } from "./types";
 import {
   askWikidata,
+  matchNamed,
+  namedQuery,
   WIKIDATA_BATCH,
   WIKIDATA_ENDPOINT,
   type Ask,
+  type Named,
   type Wanted,
   type WikidataMatch,
 } from "./wikidata";
@@ -46,6 +49,8 @@ export type Posting = {
   token: string;
   // Only when that page is this company's: one agency's board can hold another company's jobs.
   hiring?: Hiring;
+  // Where nearly all its jobs are (ISO code), to tell it from a namesake abroad.
+  country?: string;
 };
 export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<Page> };
 
@@ -57,6 +62,8 @@ const GROUPS = 4;
 // The mirror can take many seconds over 40 companies; after this many batches without an answer it is left alone.
 const WIKIDATA_TIMEOUT_MS = 45_000;
 const WIKIDATA_FAILURES = 3;
+// A small firm can share its name with a known one: only an employer with this many open jobs is looked up by name.
+const NAMED_JOBS = 20;
 // Read without Wikidata: due again after the companies never looked at.
 const LOOK_AGAIN = 1;
 // Failed reads in a row before a company's last good record is let go.
@@ -371,7 +378,7 @@ export async function refreshCompanies(
   let saving = Promise.resolve();
   let asking: Promise<unknown> = Promise.resolve();
   const group = async (asked: readonly Company[]) => {
-    const sites = new Map<string, { site: SiteRead; token: string }>();
+    const sites = new Map<string, { site: SiteRead; token: string; country?: string }>();
     const queue = [...asked];
     await Promise.all(
       Array.from({ length: WORKERS }, async () => {
@@ -380,7 +387,7 @@ export async function refreshCompanies(
           try {
             const posting = await options.postingOf(company);
             const site = await readSite(company, posting, state.get(company.slug)?.domain, fetcher);
-            sites.set(company.slug, { site, token: posting.token });
+            sites.set(company.slug, { site, token: posting.token, country: posting.country });
           } catch (error) {
             log(`company facts: ${company.slug} skipped (${String(error)})`);
           }
@@ -418,13 +425,37 @@ export async function refreshCompanies(
     });
     asking = answer;
     const matches = await answer;
+    // No hiring page and no website: a big public employer still has one entry under its exact name.
+    const unknown = batch.flatMap((company): Named[] => {
+      const { site, country } = sites.get(company.slug)!;
+      return matches &&
+        country &&
+        !site.logo &&
+        !site.domain &&
+        !matches.has(company.slug) &&
+        company.jobs >= NAMED_JOBS
+        ? [{ slug: company.slug, name: company.name, country }]
+        : [];
+    });
+    let named = new Map<string, string>();
+    if (unknown.length > 0) {
+      const found = asking.then(() =>
+        ask(namedQuery(unknown)).then(
+          (reply) => matchNamed(unknown, reply),
+          () => new Map<string, string>(),
+        ),
+      );
+      asking = found;
+      named = await found;
+    }
     for (const company of batch) {
       const read = sites.get(company.slug)!.site;
       const match = matches?.get(company.slug);
       // Wikidata gives this name and this website to one organization: the guess was right.
       const site = match && !read.domain ? { ...read, domain: read.guess! } : read;
-      if (!site.logo && match?.logo)
-        site.logo = (await readHiringLogo([match.logo], fetcher, WORD_RATIO))?.picture;
+      const commons = match?.logo ?? named.get(company.slug);
+      if (!site.logo && commons)
+        site.logo = (await readHiringLogo([commons], fetcher, WORD_RATIO))?.picture;
       const before = state.get(company.slug);
       const misses = site.failed ? (before?.misses ?? 0) + 1 : 0;
       const record =

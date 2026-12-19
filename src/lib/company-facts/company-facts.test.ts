@@ -9,7 +9,7 @@ import { companyDomain, domainFits, nameHints, registrable } from "./domain";
 import { PoliteFetcher } from "./fetch";
 import { parseHtml } from "./html";
 import { hiringLogos, hiringPage, linksToHiring, statedDomain } from "./hiring-page";
-import { iconUrls, jobPageLogo, logoPicture } from "./logo";
+import { BOARD_RATIO, iconUrls, jobPageLogo, logoPicture } from "./logo";
 import { founderRole, personName, profileUrl, sameName } from "./names";
 import { dueCompanies, refreshCompanies, type Company } from "./refresh";
 import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
@@ -128,6 +128,45 @@ describe("the company's domain", () => {
       "3mgroofing",
     ]);
     expect(domainFits("3mg.com", ["3MG Roofing & Solar"])).toBe(1);
+  });
+});
+
+describe("a logo with an empty margin", () => {
+  const drawn = (svg: string) => sharp(Buffer.from(svg)).png().toBuffer();
+  const inked = async (picture: Buffer | null) => {
+    const { data, info } = await sharp(picture!).raw().toBuffer({ resolveWithObject: true });
+    let [left, right] = [info.width, 0];
+    for (let i = 0; i < data.length; i += info.channels)
+      if (data[i]! < 128) {
+        const x = (i / info.channels) % info.width;
+        [left, right] = [Math.min(left, x), Math.max(right, x)];
+      }
+    return right - left + 1;
+  };
+  const box = (inside: string, ground = "") =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">${ground}${inside}</svg>`;
+  it("fills the tile with a name drawn small on white, and keeps an app icon's colour", async () => {
+    const white = `<rect width="400" height="400" fill="#fff"/>`;
+    const small = await drawn(
+      box(`<rect x="130" y="180" width="140" height="40" fill="#111"/>`, white),
+    );
+    expect(await logoPicture(small)).toBeNull();
+    expect(await inked(await logoPicture(small, BOARD_RATIO))).toBeGreaterThan(100);
+    const app = await drawn(
+      box(
+        `<rect x="180" y="180" width="40" height="40" fill="#fff"/>`,
+        `<rect width="400" height="400" fill="#113"/>`,
+      ),
+    );
+    expect(await inked(await logoPicture(app))).toBe(112);
+  });
+  it("never takes white letters on a clear ground for margin", async () => {
+    const mixed = await drawn(
+      box(
+        `<rect x="20" y="150" width="250" height="100" fill="#fff"/><rect x="300" y="150" width="80" height="100" fill="#111"/>`,
+      ),
+    );
+    expect(await inked(await logoPicture(mixed, BOARD_RATIO))).toBeLessThan(40);
   });
 });
 
@@ -507,6 +546,46 @@ describe("the refresh", () => {
     expect(other?.logo).toBeUndefined();
     expect(other?.domain).toBeUndefined();
   });
+  it("looks a big employer with no page of its own up by its exact name and country, for its logo alone", async () => {
+    const name = "REGION BETA";
+    const file = "http://commons.wikimedia.org/wiki/Special:FilePath/Region%20Beta.svg";
+    fakeNet.resolve("upload.wikimedia.org", PUBLIC_IP);
+    fakeNet.route(commonsPicture(file)!, {
+      headers: { "content-type": "image/svg+xml" },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect width="90" height="90" fill="#06c"/><circle cx="45" cy="45" r="20" fill="#fff"/></svg>`,
+    });
+    const items = (ids: string[]) =>
+      fakeNet.route(WIKIDATA_ENDPOINT, ({ body }) => ({
+        headers: { "content-type": "application/sparql-results+json" },
+        body: JSON.stringify(
+          body!.includes("Region%20Beta") ||
+            body!.includes("Region+Beta") ||
+            body!.includes("Region Beta")
+            ? reply(
+                ids.map((id) => ({
+                  item: uri(id),
+                  name: "Region Beta",
+                  country: "SE",
+                  logo: file,
+                })),
+              )
+            : reply([]),
+        ),
+      }));
+    const look = (jobs: number) =>
+      run({
+        state: new Map(),
+        companies: [{ slug: "region-beta", name, jobs }],
+        postingOf: async () => ({ page: null, token: "", texts: [], country: "SE" }),
+      }).then((state) => state.get("region-beta"));
+    items(["Q5"]);
+    const found = await look(300);
+    expect(found?.logo).toEqual(expect.any(String));
+    expect([found?.domain, found?.about.website]).toEqual([undefined, undefined]);
+    expect((await look(5))?.logo).toBeUndefined();
+    items(["Q5", "Q6"]);
+    expect((await look(300))?.logo).toBeUndefined();
+  });
   it("goes on when one company's jobs can't be read, and leaves it for the next run", async () => {
     const state = await run({
       state: new Map(),
@@ -662,7 +741,10 @@ describe("logos", () => {
     expect((await sharp(made!).raw().toBuffer())[0]).toBeLessThan(60);
     expect(await logoPicture(await draw(64, 64, ""))).toBeNull();
     expect(await logoPicture(await draw(16, 16, mark))).toBeNull();
-    expect(await logoPicture(await draw(300, 40, mark))).toBeNull();
+    // Long is measured on what is drawn: a round mark in a long empty picture is still a logo.
+    const name = `<rect x="5" y="5" width="290" height="30" fill="#111"/>`;
+    expect(await logoPicture(await draw(300, 40, name))).toBeNull();
+    expect(await logoPicture(await draw(300, 40, mark))).not.toBeNull();
     expect(await logoPicture(Buffer.from("<html>"))).toBeNull();
   });
 });

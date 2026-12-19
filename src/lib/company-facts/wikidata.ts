@@ -79,6 +79,68 @@ export function commonsPicture(uri: string): string | null {
   }
 }
 
+// An employer known only from a public register: its exact name and the country of its jobs.
+export type Named = { slug: string; name: string; country: string };
+
+// The languages a country's organizations are named in, beside English.
+const LANGUAGES: Record<string, readonly string[]> = {
+  SE: ["sv"],
+  CZ: ["cs"],
+  TW: ["zh", "zh-tw", "zh-hant"],
+  DE: ["de"],
+  FR: ["fr"],
+  NO: ["nb"],
+};
+
+// "REGION STOCKHOLM" as "Region Stockholm" and "Region stockholm" too: registers write names in capitals.
+export function namesAsWritten(name: string): string[] {
+  const text = name.replace(/["\\\s]+/g, " ").trim();
+  if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return [text];
+  const lower = text.toLowerCase();
+  const first = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+  return [...new Set([text, lower.split(" ").map(first).join(" "), first(lower)])];
+}
+
+export const namedQuery = (
+  wanted: readonly Named[],
+) => `${PREFIXES}SELECT DISTINCT ?item ?name ?country ?logo ?ended WHERE {
+  VALUES ?name { ${wanted
+    .flatMap(({ name, country }) =>
+      namesAsWritten(name).flatMap((written) =>
+        ["en", "mul", ...(LANGUAGES[country] ?? [])].map((lang) => `"${written}"@${lang}`),
+      ),
+    )
+    .join(" ")} }
+  { ?item rdfs:label ?name } UNION { ?item skos:altLabel ?name }
+  ?item wdt:P17/wdt:P297 ?country . ?item wdt:P31/wdt:P279* wd:Q43229 .
+  OPTIONAL { ?item wdt:P154 ?logo } OPTIONAL { ?item wdt:P576 ?ended }
+}`;
+
+// slug -> its logo's picture: only when one living organization in that country has exactly that name.
+export function matchNamed(wanted: readonly Named[], reply: SparqlReply): Map<string, string> {
+  const items = new Map<string, Map<string, { logos: Set<string>; ended: boolean }>>();
+  for (const row of reply.results.bindings) {
+    const key = `${row.country!.value} ${row.name!.value.toLowerCase()}`;
+    const named = items.get(key) ?? new Map<string, { logos: Set<string>; ended: boolean }>();
+    items.set(key, named);
+    const id = itemId(row.item!.value);
+    const item = named.get(id) ?? { logos: new Set<string>(), ended: false };
+    named.set(id, item);
+    if (row.logo) item.logos.add(row.logo.value);
+    if (row.ended) item.ended = true;
+  }
+  const out = new Map<string, string>();
+  for (const { slug, name, country } of wanted) {
+    const living = [...(items.get(`${country} ${name.toLowerCase()}`)?.values() ?? [])].filter(
+      (item) => !item.ended,
+    );
+    const logo =
+      living.length === 1 ? [...living[0]!.logos].sort().map(commonsPicture).find(Boolean) : null;
+    if (logo) out.set(slug, logo);
+  }
+  return out;
+}
+
 const itemId = (uri: string) => /Q\d+$/.exec(uri)?.[0] ?? "";
 const sentence = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
 
