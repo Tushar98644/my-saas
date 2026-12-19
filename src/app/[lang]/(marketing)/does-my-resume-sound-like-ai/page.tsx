@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AiResumeCheckTool } from "@/components/ai-resume-check/ai-resume-check-tool";
 import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { BRAND } from "@/config/brand";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
@@ -37,14 +38,15 @@ export default async function AiResumeCheckPage() {
     path: href(PATH),
     description: t.intro,
   };
+  const frame = await toolFrame(locale, "aiResumeCheck");
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
+      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {t.intro}
       </ToolHero>
       <Frames>
-        <ToolStage className="mx-auto max-w-3xl">
+        <ToolStage>
           <AiResumeCheckTool t={t.tool} locale={locale} />
         </ToolStage>
         <FrameGap />
@@ -52,6 +54,7 @@ export default async function AiResumeCheckPage() {
         <FrameGap />
       </Frames>
       <ClosingCta
+        frame={frame}
         titleId="ai-resume-check-end-title"
         title={t.closing.title}
         pose="read"

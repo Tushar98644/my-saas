@@ -16,7 +16,8 @@ export function upgradeReturnPath(value: string | null | undefined): string | nu
   // Dot segments can resolve "/.//host" to "//host", which a browser reads as another site.
   if (!path || path.startsWith("//")) return null;
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
-  if (pathname === ROUTES.home) return null;
+  // Home is the job board: only the job the person opened there is worth going back to.
+  if (pathname === ROUTES.home) return /[?&]job=[^&#]/.test(path) ? path : null;
   const blocked = NOT_A_RETURN.some((root) => pathname === root || pathname.startsWith(`${root}/`));
   return blocked ? null : path;
 }

@@ -7,7 +7,7 @@ export const TRANSCRIBE_LIMITS = {
   maxSeconds: 125,
   burst: { calls: 20, windowMs: 10 * MINUTE_MS },
   daily: {
-    calls: { free: 5, pro: 30, max: 60 } satisfies Record<PlanId, number>,
+    calls: { free: 5, pro: 30 } satisfies Record<PlanId, number>,
     windowMs: DAY_MS,
   },
 } as const;

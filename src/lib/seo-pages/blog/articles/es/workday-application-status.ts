@@ -240,7 +240,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `O deja que la lleve Otto. El [seguimiento de candidaturas](${SEO_PATHS.applicationTracker}) guarda ${TRACKER_LIMITS.free} candidatura con recordatorio de seguimiento en una cuenta gratuita. Con ${PLANS.pro.name}, sigue hasta ${TRACKER_LIMITS.pro.toLocaleString("es")} y mueve cada tarjeta cuando llegan tus correos de empleo. ${PLANS.pro.name} también activa Fill with Otto en Otto para Chrome, que rellena los formularios de Workday y Greenhouse con tu currículum para que tú los revises y los envíes ([ver planes](/pricing)).`,
+          text: `O deja que la lleve Otto. El [seguimiento de candidaturas](${SEO_PATHS.applicationTracker}) guarda hasta ${TRACKER_LIMITS.free.toLocaleString("es")} candidaturas con recordatorio de seguimiento en una cuenta gratuita. ${PLANS.pro.name} activa Fill with Otto en Otto para Chrome, que rellena los formularios de Workday y Greenhouse con tu currículum para que tú los revises y los envíes ([ver planes](/pricing)).`,
         },
       ],
     },

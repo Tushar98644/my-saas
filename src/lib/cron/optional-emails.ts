@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { asPlan } from "@/config/plans";
 import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { accountSectionHref } from "@/components/setup/links";
 import { ROUTES, upgradeHref } from "@/components/site/routes";
@@ -14,7 +15,7 @@ import { readStoredCounts, type StoredCounts } from "@/lib/job-feed/match-index"
 import { log } from "@/lib/log";
 import { optionalEmailRoom } from "@/lib/notifications/budget";
 import { mailPostalAddress, type EmailMessage, type EmailSender } from "@/lib/notifications/email";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/follow-up";
+import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
 import { emailLocale, localizedPath } from "@/lib/notifications/locale";
 import { unsubscribeUrl } from "@/lib/notifications/unsubscribe";
 import {
@@ -296,7 +297,9 @@ export async function runOptionalEmails(
       .where(and(eligible(now), anyDue, cursor === null ? undefined : gt(users.id, cursor)))
       .orderBy(asc(users.id))
       .limit(OPTIONAL_EMAILS.usersPerBatch)
-      .then((found) => found.map((row) => ({ ...row, locale: emailLocale(row.locale) })));
+      .then((found) =>
+        found.map((row) => ({ ...row, plan: asPlan(row.plan), locale: emailLocale(row.locale) })),
+      );
     cursor = rows.at(-1)?.userId ?? cursor;
     if (rows.length === 0) {
       complete = true;

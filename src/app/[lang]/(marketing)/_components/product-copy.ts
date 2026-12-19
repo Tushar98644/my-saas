@@ -27,7 +27,7 @@ type NoteMessage = { readonly title: string; readonly text: string };
 type FaqMessage = { readonly question: string; readonly answer: string };
 
 // Plan names read the same in every language.
-export const PLAN_NAMES = { free: PLANS.free.name, pro: PLANS.pro.name, max: PLANS.max.name };
+export const PLAN_NAMES = { free: PLANS.free.name, pro: PLANS.pro.name };
 
 const fill = (text: string, values?: Values) => (values ? fmt(text, values) : text);
 

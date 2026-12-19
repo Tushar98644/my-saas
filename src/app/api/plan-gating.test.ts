@@ -1,25 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLANS, planIncludes, PRO_TRIAL, type Feature } from "@/config/plans";
 import type { ApiErrorBody } from "@/lib/api/types";
-import {
-  cookieJar,
-  jsonRequest,
-  linkGitHub,
-  resetDb,
-  setPlan,
-  signInAs,
-} from "@/lib/auth/test-helpers";
+import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
 import type { SessionUser } from "@/lib/auth/types";
 import { resetEnvForTests } from "@/lib/env";
-import { installFakeGitHub, json, rawRepo, type FakeGitHub } from "@/lib/github/testing";
 import { createSampleResume } from "@/lib/resume/sample";
 import { getUsage } from "@/lib/usage";
-import { POST as answer } from "./answer/route";
 import { POST as draft } from "./draft/route";
 import { POST as fix } from "./fix/route";
-import { POST as githubDraft } from "./github/draft/route";
 import { POST as letter } from "./letter/route";
-import { POST as outreach } from "./outreach/route";
 import { POST as summary } from "./summary/route";
 import { POST as tailor } from "./tailor/route";
 
@@ -31,8 +20,6 @@ const JOB =
   "We're hiring a Senior Product Marketing Manager to lead launches for our B2B analytics suite.\n" +
   "What you bring:\n- B2B SaaS launches\n- SQL for campaign analysis\n";
 const job = { text: JOB, title: "Senior Product Marketing Manager", company: "Contoso" };
-
-let github: FakeGitHub | undefined;
 
 type Call = {
   feature: Feature;
@@ -59,29 +46,12 @@ const CALLS: Call[] = [
   {
     feature: "tailor",
     send: () => tailor(jsonRequest("/api/tailor", { resume: createSampleResume(NOW), job })),
-    message: "Tailoring comes with Pro. Try Pro for 7 days.",
+    message: "Tailoring comes with Pro. Get Pro from $12.",
   },
   {
     feature: "letter",
     send: () => letter(jsonRequest("/api/letter", { resume: createSampleResume(NOW), job })),
-    message: "Cover letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
-  },
-  {
-    feature: "letter",
-    send: () => outreach(jsonRequest("/api/outreach", { resume: createSampleResume(NOW), job })),
-    message: "Cover letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
-  },
-  {
-    feature: "letter",
-    send: () =>
-      answer(
-        jsonRequest("/api/answer", {
-          resume: createSampleResume(NOW),
-          job,
-          question: "Why do you want this role?",
-        }),
-      ),
-    message: "Cover letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
+    message: "Cover letters and answers come with Pro. Get Pro from $12.",
   },
   {
     feature: "draft",
@@ -100,17 +70,7 @@ const CALLS: Call[] = [
           ],
         }),
       ),
-    message: "Build with Otto comes with Pro. Try Pro for 7 days.",
-  },
-  {
-    feature: "github",
-    send: (user) => {
-      if (user) linkGitHub(user, "octocat");
-      return githubDraft(
-        jsonRequest("/api/github/draft", { username: "octocat", repos: ["octocat/ledger-lint"] }),
-      );
-    },
-    message: "GitHub drafts come with Pro. Try Pro for 7 days.",
+    message: "Build with Otto comes with Pro. Get Pro from $12.",
   },
 ];
 
@@ -124,19 +84,9 @@ beforeEach(async () => {
   resetEnvForTests();
   await resetDb();
   cookieJar.clear();
-  github = installFakeGitHub((url) =>
-    url.pathname === "/repos/octocat/ledger-lint" || url.pathname === "/users/octocat/repos"
-      ? json(
-          url.pathname.startsWith("/users")
-            ? [rawRepo("octocat/ledger-lint")]
-            : rawRepo("octocat/ledger-lint"),
-        )
-      : undefined,
-  );
 });
 
 afterEach(() => {
-  github?.restore();
   vi.useRealTimers();
   resetEnvForTests();
 });
@@ -181,7 +131,7 @@ describe("AI features by plan", () => {
   it.each(PRO_ONLY.map((call, index) => [index, call.feature, call] as const))(
     "#%i %s: Free and signed out get 402 upgrade_required, and nothing is counted",
     async (_index, feature, call) => {
-      if (feature === "draft" || feature === "github") {
+      if (feature === "draft") {
         const anonymous = await call.send(null);
         expect(anonymous.status).toBe(402);
         expect(await errorOf(anonymous)).toEqual({

@@ -7,7 +7,7 @@ import k from "./kit.module.css";
 import { siteNavData } from "./site-links";
 import { SiteNavMenu } from "./site-nav-menu";
 
-// The home page's nav (c4) on every other public page: its section links lead back to the home page.
+// The job board's bar on every other public page.
 export async function SiteNav({ locale }: { locale: Locale }) {
   const nav = await siteNavData(locale);
   return (
@@ -17,6 +17,7 @@ export async function SiteNav({ locale }: { locale: Locale }) {
       copy={{
         navLabel: nav.navLabel,
         menu: nav.menu,
+        pricing: nav.pricing,
         signIn: nav.signIn,
         dashboard: nav.dashboard,
         cta: nav.cta,

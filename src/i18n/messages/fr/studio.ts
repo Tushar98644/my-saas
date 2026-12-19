@@ -289,6 +289,48 @@ export default {
       one: "{count} vérification du fichier réussie",
       other: "{count} vérifications du fichier réussies",
     },
+    guestSave: {
+      title: "Enregistre ton CV et corrige-le gratuitement",
+      keep: "Inscris-toi gratuitement et ce CV reste dans ton compte, pas seulement sur cet appareil.",
+      problems: {
+        one: "Ensuite, corrige le {count} problème trouvé par Otto.",
+        other: "Ensuite, corrige les {count} problèmes trouvés par Otto.",
+      },
+      button: "Enregistrer mon CV",
+      reason: "Enregistre ton CV dans ton compte et corrige-le depuis n’importe quel appareil.",
+    },
+    // Signed out, right after the upload: the first real matches (studio/review/guest-jobs.tsx).
+    guestJobs: {
+      title: "Des offres qui correspondent à ce CV",
+      lead: "Ouvertes maintenant, classées selon les compétences et les postes de ce CV.",
+      widened: "Aucune n’est encore ouverte dans ton pays, alors celles-ci viennent de partout.",
+      loading: "Recherche d’offres ouvertes pour ce CV…",
+      none: "Aucune offre ouverte ne correspond encore à ce CV. Enregistre-le gratuitement et Otto continue de chercher à mesure que de nouvelles offres ouvrent.",
+      skills: {
+        one: "Ton CV a {found} de la {count} compétence demandée par cette offre",
+        other: "Ton CV a {found} des {count} compétences demandées par cette offre",
+      },
+      labels: {
+        strong: "Très bonne correspondance",
+        good: "Bonne correspondance",
+        stretch: "Un défi",
+      },
+      remote: "Télétravail",
+      postedToday: "Publiée aujourd'hui",
+      postedYesterday: "Publiée hier",
+      postedDaysAgo: { one: "Publiée il y a {count} jour", other: "Publiée il y a {count} jours" },
+      postedOn: "Publiée le {date}",
+      opensPost: "(ouvre l’offre)",
+      unlock: "Débloquez les liens pour postuler — dès {price}",
+      unlockNote: "Lire une offre est gratuit. Le lien pour postuler est dans Pro.",
+      note: "Gratuit : inscris-toi et ce CV est enregistré, avec de nouvelles offres chaque jour.",
+      see: {
+        one: "Voir ta {count} offre et la faire glisser",
+        other: "Voir les {count} offres et les faire glisser",
+      },
+      reason:
+        "Inscris-toi gratuitement pour enregistrer ton CV et faire glisser toutes tes offres.",
+    },
   },
   checks: {
     title: "Ce que nous avons vérifié",

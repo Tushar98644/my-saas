@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { applications, writings } from "@/db/schema";
 import { listingIdOf } from "@/lib/job-feed/codes";
+import { lockJob } from "@/lib/job-feed/paywall";
 import { listingRows, snapshotRow } from "@/lib/job-feed/records";
 import { readHistory } from "@/lib/applications/status";
 import type { ApplicationThread, ThreadJob } from "@/lib/applications/thread";
@@ -13,6 +14,7 @@ const THREAD_WRITINGS = 50;
 export async function getApplicationThread(
   userId: string,
   id: string,
+  full: boolean,
 ): Promise<ApplicationThread | null> {
   const db = await getDb();
   const [row] = await db
@@ -60,7 +62,8 @@ export async function getApplicationThread(
         title: jobRow.title,
         location: jobRow.location,
         remote: jobRow.remote,
-        url: jobRow.url,
+        // The paywall (paywall.ts): an application names its job by id, so on Free only a link it was saved with shows.
+        url: full || application.jobUrl === jobRow.url ? jobRow.url : lockJob(jobRow).url,
         postedAt: jobRow.postedAt,
         closed: jobRow.closed,
         source: jobRow.source,

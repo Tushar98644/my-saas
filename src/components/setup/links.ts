@@ -1,9 +1,8 @@
 import { ROUTES } from "@/components/site/routes";
 
-// #reminders is also linked from the reminder emails' footer.
+// #reminders, now the optional emails switch, is also linked from old emails' footers.
 export const ACCOUNT_SECTIONS = {
   plan: "plan",
-  writingStyle: "writing-style",
   work: "work-profile",
   lookingFor: "looking-for",
   reminders: "reminders",

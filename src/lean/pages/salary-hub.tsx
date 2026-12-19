@@ -2,6 +2,7 @@
 // The salary hub (/salary-to-hourly-calculator) as plain HTML: the calculator, its questions and links to all
 // 270 amount pages, as the App Router page printed them, written to public/_l/p by scripts/lean-build.ts
 // (docs/page-weight/REPORT.md 5, wave 2).
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
@@ -23,6 +24,7 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
+import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 import { CltSelect } from "./salary-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
 import { SALARY_NET_SLUG } from "./salary-net";
@@ -65,11 +67,12 @@ export async function renderSalaryHub(
   // The day the page is built for: Brazil's calculator starts on that day's legal week.
   on: Date = new Date(),
 ): Promise<string> {
-  const [t, words, locales, published] = await Promise.all([
+  const [t, words, locales, published, frame] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
     shellWords(locale),
     publishedLocales(SALARY_HUB_PATH),
     publishedPages(locale),
+    toolFrame(locale, "salaryCalculator"),
   ]);
   const href = localizer(locale, published);
   const metadata = await withRootMetadata(
@@ -108,11 +111,13 @@ export async function renderSalaryHub(
   const main = (
     <Fragment>
       <header class="h">
+        <ToolBack back={frame.back} />
         <p>{t.eyebrow}</p>
         <h1>
           {t.title} <em class="display-em">{t.titleEm}</em>
         </h1>
         <p class="l">{t.intro}</p>
+        <ToolArt art={frame.art} />
       </header>
       <div class="w">
         <div class="k">
@@ -296,6 +301,7 @@ export async function renderSalaryHub(
           <p>{t.closing.note}</p>
         </div>
       </section>
+      <MoreTools frame={frame} />
     </Fragment>
   );
 

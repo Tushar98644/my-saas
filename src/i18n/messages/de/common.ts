@@ -11,13 +11,5 @@ export default {
     description:
       "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen. Seine Chrome-Erweiterung zeigt deinen Abgleich auf jeder Stellenanzeige und füllt die Bewerbung aus, damit du sie prüfst und abschickst.",
   },
-  referral: {
-    rewardedTitle: "Ihr habt beide Extras bekommen",
-    rewarded:
-      "Ihr bekommt beide {fix} Zeilenkorrekturen und {tailor} angepasste Versionen mehr.",
-    pendingTitle: "Du bist über eine Einladung dabei",
-    pending:
-      "Prüf einen Lebenslauf, dann bekommt ihr beide {fix} Zeilenkorrekturen und {tailor} angepasste Versionen mehr.",
-  },
   toast: { region: "Benachrichtigungen", dismiss: "Schließen" },
 } satisfies Translation<Messages["common"]>;

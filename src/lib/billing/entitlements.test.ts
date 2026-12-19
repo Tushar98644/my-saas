@@ -451,19 +451,23 @@ describe("idempotency", () => {
 });
 
 describe("plans from prices", () => {
-  it("grants the plan the price sells, and moves with a plan change", async () => {
+  it("grants the plan the price sells, and moves with a change of length", async () => {
     const user = await createUser();
     expect(
       await applySubscriptionState(
-        subscription({ userId: user.id, pricePlan: "max" }),
+        subscription({ userId: user.id, pricePlan: "pro", priceInterval: "3month" }),
         source(),
         NOW,
       ),
-    ).toMatchObject({ outcome: "applied", plan: "max" });
-    expect(await reload(user.id)).toMatchObject({ plan: "max", planRenewsAt: RENEWS_AT });
+    ).toMatchObject({ outcome: "applied", plan: "pro", interval: "3month" });
+    expect(await reload(user.id)).toMatchObject({
+      plan: "pro",
+      planInterval: "3month",
+      planRenewsAt: RENEWS_AT,
+    });
 
     const row = await reload(user.id);
-    const downgraded = await applySubscriptionState(
+    const monthly = await applySubscriptionState(
       subscription({
         subscriptionId: row?.billingSubscriptionId ?? "",
         customerId: row?.billingCustomerId ?? "",
@@ -472,10 +476,10 @@ describe("plans from prices", () => {
       source(),
       NOW,
     );
-    expect(downgraded).toMatchObject({ outcome: "applied", plan: "pro" });
+    expect(monthly).toMatchObject({ outcome: "applied", plan: "pro", interval: "month" });
   });
 
-  it("keeps the paid plan the user has when their own subscription moves to a price we don't list", async () => {
+  it("keeps the paid plan the user has when their own subscription moves to a price we don't list, reading an old Max yearly row as Pro", async () => {
     const subscriber = await createUser({
       plan: "max",
       planInterval: "year",
@@ -491,8 +495,11 @@ describe("plans from prices", () => {
       source(),
       NOW,
     );
-    expect(moved).toMatchObject({ outcome: "applied", userId: subscriber.id, plan: "max" });
-    expect(await reload(subscriber.id)).toMatchObject({ plan: "max", planInterval: "year" });
+    expect(moved).toMatchObject({ outcome: "applied", userId: subscriber.id, plan: "pro" });
+    expect(toSessionUser((await reload(subscriber.id))!)).toMatchObject({
+      plan: "pro",
+      planInterval: "3month",
+    });
   });
 
   it("stores the price's billing interval, moves with a change, and clears it on Free", async () => {
@@ -505,14 +512,21 @@ describe("plans from prices", () => {
     expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "month" });
 
     await applySubscriptionState(
-      subscription({ subscriptionId: "sub_i", priceInterval: "year" }),
+      subscription({ subscriptionId: "sub_i", priceInterval: "2week" }),
       source(),
       NOW,
     );
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "year" });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "2week" });
 
     await applySubscriptionState(
-      subscription({ subscriptionId: "sub_i", priceInterval: "year", status: "canceled" }),
+      subscription({ subscriptionId: "sub_i", priceInterval: "3month" }),
+      source(),
+      NOW,
+    );
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "3month" });
+
+    await applySubscriptionState(
+      subscription({ subscriptionId: "sub_i", priceInterval: "3month", status: "canceled" }),
       source(),
       NOW,
     );
@@ -642,8 +656,8 @@ describe("trial replacements", () => {
     await applySubscriptionState(
       subscription({
         userId: unpaid.id,
-        subscriptionId: "sub_max_unpaid",
-        pricePlan: "max",
+        subscriptionId: "sub_new_unpaid",
+        priceInterval: "3month",
         status: "past_due",
         replacesSubscriptionId: "sub_trial_unpaid",
       }),
@@ -655,13 +669,13 @@ describe("trial replacements", () => {
     const user = await trialist("sub_trial");
     const state = subscription({
       userId: user.id,
-      subscriptionId: "sub_max",
-      pricePlan: "max",
+      subscriptionId: "sub_new",
+      priceInterval: "3month",
       replacesSubscriptionId: "sub_trial",
     });
     await applySubscriptionState(state, source(), NOW);
     expect(await replaced()).toMatchObject([
-      { replacedSubscriptionId: "sub_trial", subscriptionId: "sub_max", userId: user.id },
+      { replacedSubscriptionId: "sub_trial", subscriptionId: "sub_new", userId: user.id },
     ]);
 
     const trialEvent = subscription({ subscriptionId: "sub_trial", status: "trialing" });
@@ -677,7 +691,7 @@ describe("trial replacements", () => {
     const forged = subscription({
       userId: user.id,
       subscriptionId: "sub_forged",
-      pricePlan: "max",
+      priceInterval: "3month",
       replacesSubscriptionId: "sub_victim",
     });
     for (let delivery = 0; delivery < 2; delivery += 1) {
@@ -788,14 +802,14 @@ describe("a second live subscription", () => {
     });
     expect(
       await applySubscriptionState(
-        subscription({ userId: user.id, subscriptionId: "sub_new", pricePlan: "max" }),
+        subscription({ userId: user.id, subscriptionId: "sub_new", priceInterval: "3month" }),
         source(),
         NOW,
       ),
-    ).toMatchObject({ outcome: "applied", plan: "max", otherLiveSubscriptionId: "sub_live" });
+    ).toMatchObject({ outcome: "applied", plan: "pro", otherLiveSubscriptionId: "sub_live" });
   });
 
-  it("isn't for the same subscription, an ended one, a trial being replaced or a downgrade", async () => {
+  it("isn't for the same subscription, an ended one, a trial being replaced or a change of length", async () => {
     const same = await createUser({
       plan: "pro",
       planStatus: "active",
@@ -809,9 +823,9 @@ describe("a second live subscription", () => {
       billingSubscriptionId: "s3",
     });
     const states = [
-      subscription({ userId: same.id, subscriptionId: "s1", pricePlan: "max" }),
+      subscription({ userId: same.id, subscriptionId: "s1", priceInterval: "3month" }),
       subscription({ userId: ended.id, subscriptionId: "s2_new" }),
-      subscription({ userId: trialist.id, subscriptionId: "s3_max", replacesSubscriptionId: "s3" }),
+      subscription({ userId: trialist.id, subscriptionId: "s3_new", replacesSubscriptionId: "s3" }),
       subscription({ userId: same.id, subscriptionId: "s1", status: "canceled" }),
     ];
     for (const state of states) {
@@ -860,7 +874,7 @@ describe("billing periods", () => {
     });
   });
 
-  it("keeps what was used when Pro becomes Max partway through, then starts over at the renewal", async () => {
+  it("keeps what was used when monthly Pro moves to 3 months partway through, then starts over at the renewal", async () => {
     const user = await createUser();
     const pro = subscription({ userId: user.id, subscriptionId: "sub_up" });
     await applySubscriptionState(pro, source(), NOW);
@@ -869,21 +883,22 @@ describe("billing periods", () => {
     for (let i = 0; i < 3; i++) await consumeUsage(asPro, "tailor", mid);
 
     const renewsAt = addMonths(mid, 1);
-    const max = {
+    const longer = {
       ...pro,
-      pricePlan: "max" as const,
+      priceInterval: "3month" as const,
       periodStartsAt: mid,
       periodEndsAt: renewsAt,
       renewsAt,
     };
-    await applySubscriptionState(max, source(), mid + MINUTE);
-    const asMax = await sessionOf(user.id);
-    expect(await getUsage(asMax, mid + MINUTE)).toMatchObject({
-      tailor: { used: 3, limit: PLANS.max.limits.tailor },
+    await applySubscriptionState(longer, source(), mid + MINUTE);
+    const asLonger = await sessionOf(user.id);
+    expect(asLonger).toMatchObject({ plan: "pro", planInterval: "3month" });
+    expect(await getUsage(asLonger, mid + MINUTE)).toMatchObject({
+      tailor: { used: 3, limit: PLANS.pro.limits.tailor },
     });
 
     const renewal = {
-      ...max,
+      ...longer,
       periodStartsAt: renewsAt,
       periodEndsAt: addMonths(mid, 2),
       renewsAt: addMonths(mid, 2),

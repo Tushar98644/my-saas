@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { SEO_PATHS, atsPath, blogPath } from "../../paths";
 import { BLOG_AUTHOR } from "../author";
 import type { BlogArticle } from "../types";
@@ -229,13 +229,14 @@ export const applicationStatusMeanings: BlogArticle = {
       blocks: [
         {
           type: "p",
-          text: "Each employer is a separate account, even on the same system, so statuses end up scattered across a dozen logins. Keep one list with the company, the job link, the system, the date you applied and the latest status. A [Google Sheets tracker template](" +
+          text:
+            "Each employer is a separate account, even on the same system, so statuses end up scattered across a dozen logins. Keep one list with the company, the job link, the system, the date you applied and the latest status. A [Google Sheets tracker template](" +
             blogPath("job-application-tracker-google-sheets") +
             ") works fine.",
         },
         {
           type: "p",
-          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) holds ${TRACKER_LIMITS.free} application with a follow-up reminder on a free account. ${PLANS.pro.name} tracks up to ${TRACKER_LIMITS.pro.toLocaleString("en-US")} and updates each one from your job emails, so a rejection email changes the status for you.`,
+          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) holds up to ${TRACKER_LIMITS.free.toLocaleString("en-US")} applications with a follow-up reminder for each, on a free account. Move a card when its status changes.`,
         },
       ],
     },

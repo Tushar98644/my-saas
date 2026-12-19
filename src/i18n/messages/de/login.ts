@@ -14,7 +14,6 @@ export default {
     upgrade: "Melde dich für dein Upgrade an",
     jobs: "Melde dich an, um deine passenden Jobs zu sehen",
   },
-  otto: "Nutze Google, oder ich schicke dir einen 6-stelligen Code per E-Mail. Kein Passwort zum Merken.",
   studio: "Willst du nur einen Lebenslauf prüfen? <link>Öffne das Studio</link>. Kein Konto nötig.",
   googleFailed:
     "Die Anmeldung mit Google wurde nicht abgeschlossen. Versuch es noch einmal oder nutze deine E-Mail.",

@@ -62,7 +62,7 @@ export function DateRangeFields({
           type="checkbox"
           checked={present}
           onChange={(event) => togglePresent(event.target.checked)}
-          className="size-5 shrink-0 accent-ink"
+          className="size-5 shrink-0 accent-(--paint-blue)"
         />
         {presentLabel}
       </label>

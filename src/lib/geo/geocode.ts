@@ -47,6 +47,16 @@ const ALIASES: Record<string, string> = {
   "hong kong sar": "hong kong",
 };
 
+// The name GeoNames files a city under, for a cityKey people type ("new york", "sf"); the key itself for the rest.
+export const cityNameOf = (key: string): string =>
+  Object.hasOwn(ALIASES, key) ? ALIASES[key]! : key;
+
+// Every everyday name of a city filed under this key, itself first ("new york city", "nyc", "new york"...).
+export const namesOfCity = (name: string): string[] => [
+  name,
+  ...Object.keys(ALIASES).filter((alias) => ALIASES[alias] === name),
+];
+
 // The country an alias means, so "Frankfurt" isn't Frankfurt (Oder) when the post names no country.
 const ALIAS_COUNTRY: Record<string, string> = {
   "new york city": "US",
@@ -133,6 +143,14 @@ const PROVINCES: Record<string, string> = {
   sk: "11",
   saskatchewan: "11",
 };
+
+// The US state or Canadian province a cityKey names, by its name or usual letters ("ohio", "or", "ontario").
+export function areaNamed(key: string): { country: string; admin: string } | null {
+  if (Object.hasOwn(US_STATE_NAMES, key)) return { country: "US", admin: US_STATE_NAMES[key]! };
+  if (Object.hasOwn(PROVINCES, key)) return { country: "CA", admin: PROVINCES[key]! };
+  const code = key.toUpperCase();
+  return US_STATE_CODES.has(code) ? { country: "US", admin: code } : null;
+}
 
 // A part that names one of these is never a city, though a small town may share the name.
 const NOT_A_CITY = new Set([

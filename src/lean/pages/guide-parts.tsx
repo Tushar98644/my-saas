@@ -3,6 +3,7 @@
 // docs/page-weight/REPORT.md), as the App Router's ats/_components/guide-parts.tsx drew them, in plain HTML with the
 // short classes of src/lean/site.css. Every page here is a file written by scripts/lean-build.ts.
 import type { Metadata } from "next";
+import type { ToolFrame } from "@/components/site-v2/tool-art";
 import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS } from "@/config/plans";
@@ -26,6 +27,7 @@ import type { GuideAssets, LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
+import { ToolArt } from "../tool-parts";
 
 // The words every guide page reads, in its language, and where its links go.
 export type GuideContext = {
@@ -106,7 +108,7 @@ export async function relatedIn(
   keys: readonly SeoRelatedKey[],
 ): Promise<RelatedLink[]> {
   const shown = await Promise.all(keys.map((key) => isPublished(ctx.locale, RELATED[key].href)));
-  const plans = { free: PLANS.free.name, pro: PLANS.pro.name, max: PLANS.max.name };
+  const plans = { free: PLANS.free.name, pro: PLANS.pro.name };
   return keys
     .filter((_, index) => shown[index])
     .map((key) =>
@@ -121,18 +123,36 @@ export async function relatedIn(
 }
 
 // The breadcrumb trail (Breadcrumbs, centred): links, then the page itself. Its JSON-LD goes in the head.
-export function Crumbs({ label, crumbs }: { label: string; crumbs: readonly Crumb[] }): Html {
+export function Crumbs({
+  label,
+  crumbs,
+  back,
+}: {
+  label: string;
+  crumbs: readonly Crumb[];
+  // A tool's way back to Tools, shown before the page's own name.
+  back?: ToolFrame["back"];
+}): Html {
   return (
     <nav aria-label={label}>
       <ol class="bc">
         {crumbs.map((crumb, index) => (
-          <li>
-            {index === crumbs.length - 1 ? (
-              <span aria-current="page">{crumb.name}</span>
-            ) : (
-              <a href={crumb.path}>{crumb.name}</a>
-            )}
-          </li>
+          <Fragment>
+            {back && index === crumbs.length - 1 ? (
+              <li>
+                <a data-tool-back href={back.href}>
+                  {back.label}
+                </a>
+              </li>
+            ) : null}
+            <li>
+              {index === crumbs.length - 1 ? (
+                <span aria-current="page">{crumb.name}</span>
+              ) : (
+                <a href={crumb.path}>{crumb.name}</a>
+              )}
+            </li>
+          </Fragment>
         ))}
       </ol>
     </nav>
@@ -142,15 +162,17 @@ export function Crumbs({ label, crumbs }: { label: string; crumbs: readonly Crum
 export const crumbsJsonLd = (crumbs: readonly Crumb[], locale?: Locale) =>
   breadcrumbJsonLd(crumbs, appUrl(), locale);
 
-// A page's centred title block (PageIntro): eyebrow, h1, then the lead and any smaller line under it.
+// A page's title block (PageIntro): eyebrow, h1, then the lead and any smaller line under it; a tool's has its art.
 export function Intro({
   eyebrow,
   title,
   lead = [],
+  art,
 }: {
   eyebrow: string;
   title: Child;
   lead?: readonly Child[];
+  art?: string;
 }): Html {
   return (
     <header class="ph">
@@ -159,21 +181,22 @@ export function Intro({
       {lead.map((line) => (
         <p>{line}</p>
       ))}
+      {art ? <ToolArt art={art} /> : null}
     </header>
   );
 }
 
-// A heading's stressed phrase, drawn as the home hero's green line (display-italic.ts).
+// A heading's stressed phrase, in the same ink (display-italic.ts).
 export const Em = ({ children }: { children?: Child }) => <em class="display-em">{children}</em>;
 
-// The hatched band from rail to rail between a page's major parts (Band); "t" sits it closer under the hero.
+// A hairline between a page's major parts (Band); "t" sits it closer under the title.
 export function Band({ near = false }: { near?: boolean }): Html {
   return <div aria-hidden="true" class={near ? "bd t" : "bd"}></div>;
 }
 
 export type LinkCard = { href: string; title: string; text?: string; meta?: string };
 
-// A grid of hairline cells, each one link: the title with an arrow, its text, then an optional mono note.
+// One white card of cells, each one link: the title with an arrow, its text, then an optional small note.
 export function LinkCards({ cards }: { cards: readonly LinkCard[] }): Html {
   return (
     <ul role="list" class="lc">

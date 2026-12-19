@@ -6,10 +6,11 @@ export const FRAME_NAMESPACES = ["common", "site"] as const satisfies readonly N
 
 // Each public page (and the pages under it) with the namespaces it reads; src/i18n/publish.ts publishes it in a locale once all are translated.
 export const PAGE_NAMESPACES = {
-  "/": ["home", "pricing", "homeHero", "homeTour", "homeClose"],
-  "/pricing": ["pricing", "promo"],
+  // The job board's pages (src/app/[lang]/(site)).
+  "/": ["boardMeta", "boardFrame", "board"],
+  "/pricing": ["boardMeta", "boardFrame", "board", "boardPricing"],
   "/job-match": ["jobMatch", "matchCheck"],
-  "/free-tools": ["product", "freeTools"],
+  "/free-tools": ["boardFrame", "board", "boardTools", "freeTools"],
   "/job-post-checker": ["jobPostChecker"],
   "/hiring-signals": ["hiringSignals"],
   "/resume-checker": ["resumeChecker", "studio", "fileChecks", "ui"],
@@ -23,8 +24,10 @@ export const PAGE_NAMESPACES = {
   "/is-this-job-a-scam": ["scamCheck"],
   "/interview-thank-you-email": ["interviewEmail"],
   "/notice-period-calculator": ["noticePeriod"],
+  "/students": ["product", "students"],
+  "/about": ["about"],
   // The sign-in form itself is the app's (src/components/account), translated with it.
-  "/login": ["login", "account", "signIn"],
+  "/login": ["boardFrame", "board", "boardSignIn", "login", "account", "signIn"],
   "/privacy": ["legal"],
   "/terms": ["legal"],
   "/refunds": ["legal"],
@@ -39,7 +42,18 @@ export const PAGE_NAMESPACES = {
   "/blog": ["product", "blog"],
   // Public job pages: startup jobs by facet, and every company with open jobs.
   "/startup-jobs": ["product", "seo", "jobPages"],
-  "/companies": ["product", "seo", "jobPages"],
+  "/companies": [
+    "boardMeta",
+    "boardFrame",
+    "board",
+    "boardCompanies",
+    "product",
+    "seo",
+    "jobPages",
+  ],
+  "/map": ["boardMeta", "boardFrame", "board", "boardMap", "boardCity", "boardCompany"],
+  "/salaries": ["boardMeta", "boardFrame", "board", "boardSalaries"],
+  "/chrome-extension": ["boardMeta", "boardFrame", "board", "boardExtension", "freeTools"],
   // English only, like the blog: its own words are an English namespace until the report is translated.
   "/startup-hiring-report": ["product", "jobPages", "hiringReport"],
 } as const satisfies Record<string, readonly Namespace[]>;
@@ -58,6 +72,7 @@ export const SECTION_KEYS: readonly PageKey[] = [
   "/salary-to-hourly-calculator",
   "/startup-jobs",
   "/companies",
+  "/map",
 ];
 
 const SECTIONS: ReadonlySet<PageKey> = new Set(SECTION_KEYS);

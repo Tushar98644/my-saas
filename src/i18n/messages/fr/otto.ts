@@ -6,18 +6,16 @@ export default {
   comesWithPro: {
     fix: "Plus de corrections de ligne avec Pro.",
     tailor: "L'adaptation est incluse dans Pro.",
-    letter: "Les lettres, les messages de prise de contact et les réponses sont inclus dans Pro.",
+    letter: "Les lettres et les réponses sont incluses dans Pro.",
     import: "La lecture par l'IA des fichiers importés est incluse dans Pro.",
     draft: "Créer des brouillons avec moi est inclus dans Pro.",
-    github: "Les brouillons depuis GitHub sont inclus dans Pro.",
   },
   tool: {
-    resumes: "Free garde {free}. {pro} en garde {proCount}, {max} {maxCount}.",
+    resumes: "Free garde {free}. {pro} en garde {proCount}.",
     formats: "Ce format est inclus dans Pro. Free a Classic et Compact.",
     word: "Les téléchargements Word sont inclus dans Pro. Ton téléchargement PDF reste gratuit.",
-    tracker: "Free suit jusqu'à {free}. {pro} ajoute les mises à jour par e-mail, {max} en suit {maxCount}.",
+    tracker: "Free suit jusqu'à {free}.",
     jobs: "Les filtres, les offres enregistrées et toutes les correspondances sont inclus dans Pro.",
-    share: "Les liens de partage sont inclus dans Pro.",
     eligibility: "Vérifier d'où une offre peut recruter est inclus dans Pro.",
   },
   resumes: { one: "{count} CV", other: "{count} CV" },
@@ -25,10 +23,9 @@ export default {
   labels: {
     fix: "corrections de ligne",
     tailor: "versions adaptées",
-    letter: "lettres, messages et réponses",
+    letter: "lettres et réponses",
     import: "lectures par l'IA",
     draft: "brouillons",
-    github: "brouillons GitHub",
   },
   withTrial: "{line} Essaie {plan} pendant {days} jours.",
   reached: {
@@ -49,8 +46,8 @@ export default {
   },
   signedOut: "Tu as été déconnecté. Reconnecte-toi pour continuer.",
   writing: {
-    none: "Plus de lettres, de messages ni de réponses {period}. {reset}",
-    left: "Il te reste {left} lettres, messages et réponses sur {limit} {period}.",
+    none: "Plus de lettres ni de réponses {period}. {reset}",
+    left: "Il te reste {left} lettres et réponses sur {limit} {period}.",
   },
   errors: {
     generic: "Un problème est survenu de mon côté. Tu peux réessayer ?",

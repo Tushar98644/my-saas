@@ -13,7 +13,6 @@ export default {
   checkConnection: "Prüf deine Verbindung und versuch es noch einmal.",
   saveFailed: "Konnte nicht gespeichert werden",
   copied: "Kopiert",
-  copyLink: "Link kopieren",
   view: {
     loadFailed: "Dein Konto konnte nicht geladen werden",
     settingUp: "Dein {plan}-Tarif wird eingerichtet",
@@ -39,8 +38,8 @@ export default {
     // Under each tab's name in the side menu, from lg up.
     about: {
       plan: "Dein Tarif, Nutzung und Zahlungen",
-      preferences: "Schreibstil, Jobsuche und Erinnerungen",
-      profile: "Deine Angaben, Einladungen und Daten",
+      preferences: "Jobsuche und E-Mails",
+      profile: "Deine Angaben und Daten",
     },
   },
   plan: {
@@ -57,7 +56,7 @@ export default {
     },
     endsToday: "endet heute",
     daysLeft: { one: "noch {count} Tag", other: "noch {count} Tage" },
-    per: { month: "/Monat", year: "/Jahr" },
+    per: { "2week": "/2 Wochen", month: "/Monat", "3month": "/3 Monate" },
     nothingMore: "Nichts mehr zu zahlen",
     from: "ab {day}",
     until: "bis {day}",
@@ -70,45 +69,44 @@ export default {
     tryPro: "Teste {pro}: {trial}",
     trialSentence: {
       month: "{price} für {days} Tage, danach {plan} pro Monat.",
-      year: "{price} für {days} Tage, danach {plan} pro Jahr.",
     },
     trialEnding:
       "Deine Testphase endet am {day} und {name} startet nicht, du zahlst also nichts mehr.",
     trialStarts: {
+      "2week":
+        "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} alle 2 Wochen. Wir erinnern dich am Tag davor.",
       month:
         "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Monat. Wir erinnern dich am Tag davor.",
-      year: "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Jahr. Wir erinnern dich am Tag davor.",
+      "3month":
+        "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} alle 3 Monate. Wir erinnern dich am Tag davor.",
     },
     endsOn:
       "Dein Tarif endet am {day}, dann wechselt dein Konto zu Free. Dir wird nichts mehr berechnet.",
     setToEnd:
       "Dein Tarif ist zur Beendigung vorgemerkt, dann wechselt dein Konto zu Free. Dir wird nichts mehr berechnet.",
     renewsOn: {
+      "2week":
+        "Dein Tarif verlängert sich am {day} für {price} alle 2 Wochen. Du kannst bis dahin jederzeit kündigen.",
       month:
         "Dein Tarif verlängert sich am {day} für {price} pro Monat. Du kannst bis dahin jederzeit kündigen.",
-      year: "Dein Tarif verlängert sich am {day} für {price} pro Jahr. Du kannst bis dahin jederzeit kündigen.",
+      "3month":
+        "Dein Tarif verlängert sich am {day} für {price} alle 3 Monate. Du kannst bis dahin jederzeit kündigen.",
     },
     renewsEach: {
+      "2week": "Dein Tarif verlängert sich alle 2 Wochen für {price}. Jederzeit kündbar.",
       month: "Dein Tarif verlängert sich jeden Monat für {price} pro Monat. Jederzeit kündbar.",
-      year: "Dein Tarif verlängert sich jedes Jahr für {price} pro Jahr. Jederzeit kündbar.",
+      "3month": "Dein Tarif verlängert sich alle 3 Monate für {price}. Jederzeit kündbar.",
     },
-    yearly: "Jährlich zahlen: {price} pro Jahr.",
-    yearlySaves: "Jährlich zahlen: {price} pro Jahr, {savings} % weniger als monatlich.",
+    longer: "Alle 3 Monate zahlen: {price} für 3 Monate.",
+    longerSaves: "Alle 3 Monate zahlen: {price}, {saved} weniger als monatlich.",
     how: {
       trial:
-        "Ein Tarif kann nicht mitten im Zeitraum von monatlich auf jährlich wechseln. Kündige deine Testphase und wähl nach ihrem Ende auf der Preisseite jährlich.",
+        "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige deine Testphase und wähl nach ihrem Ende auf der Preisseite 3 Monate.",
       trialBefore:
-        "Ein Tarif kann nicht mitten im Zeitraum von monatlich auf jährlich wechseln. Kündige deine Testphase vor dem {day} und wähl nach ihrem Ende auf der Preisseite jährlich.",
-      paid: "Ein Tarif kann nicht mitten im Zeitraum von monatlich auf jährlich wechseln. Kündige den Monatstarif und wähl nach seinem Ende auf der Preisseite jährlich.",
+        "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige deine Testphase vor dem {day} und wähl nach ihrem Ende auf der Preisseite 3 Monate.",
+      paid: "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige und wähl nach dem Ende deines aktuellen Zeitraums auf der Preisseite 3 Monate.",
       paidBefore:
-        "Ein Tarif kann nicht mitten im Zeitraum von monatlich auf jährlich wechseln. Kündige den Monatstarif vor dem {day} und wähl nach seinem Ende auf der Preisseite jährlich.",
-    },
-    max: {
-      triple:
-        "Brauchst du mehr? {max} hat mindestens das Dreifache jedes {pro}-Limits, für {price} pro Monat.",
-      double:
-        "Brauchst du mehr? {max} hat mindestens das Doppelte jedes {pro}-Limits, für {price} pro Monat.",
-      more: "Brauchst du mehr? {max} hat mehr als jedes {pro}-Limit, für {price} pro Monat.",
+        "Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern. Kündige vor dem {day} und wähl nach dem Ende deines aktuellen Zeitraums auf der Preisseite 3 Monate.",
     },
     updateCard: "Karte aktualisieren",
     howToSwitch: "So wechselst du",
@@ -131,10 +129,7 @@ export default {
       fix: "Zeilenkorrekturen",
       import: "KI-Lebenslaufanalysen",
       draft: "Entwürfe mit Otto",
-      github: "GitHub-Projektentwürfe",
     },
-    askMeter: "Fragen an Otto",
-    askTotal: "Insgesamt, ohne Zurücksetzen",
     trialEnds: "Diese Testphase · endet am {day}",
     trial: "Diese Testphase",
     monthResets: "Dieser Monat · zurückgesetzt am {day}",
@@ -160,13 +155,11 @@ export default {
     none: "Noch kein Guthaben",
     usable: "Wird nur genutzt, wenn das Kontingent dieses Monats aufgebraucht ist.",
     waits:
-      "Guthaben funktioniert mit {pro} und {max}, sobald eine Testphase vorbei ist. Dein Guthaben wartet bis dahin.",
+      "Guthaben funktioniert mit {pro}, sobald eine Testphase vorbei ist. Dein Guthaben wartet bis dahin.",
     add: "Guthaben aufladen",
     buys: "{price} = {list}",
     or: "{list} oder {last}",
     from: "{buys}. Ab {min}, in ganzen Dollar.",
-    maxHint:
-      "Du hast diesen Monat {added} Guthaben aufgeladen. {max} kostet {extra} mehr als {pro} und bietet {more} angepasste Versionen im Monat statt {less} bei {pro}.",
     hideHistory: "Guthabenverlauf ausblenden",
     showHistory: "Guthabenverlauf zeigen",
     historyFailed: "Dein Guthabenverlauf konnte nicht geladen werden",
@@ -180,7 +173,6 @@ export default {
       fix: { one: "{count} Zeilenkorrektur", other: "{count} Zeilenkorrekturen" },
       import: { one: "{count} KI-Lebenslaufanalyse", other: "{count} KI-Lebenslaufanalysen" },
       draft: { one: "{count} Entwurf mit Otto", other: "{count} Entwürfe mit Otto" },
-      github: { one: "{count} GitHub-Projektentwurf", other: "{count} GitHub-Projektentwürfe" },
     },
   },
   payment: {
@@ -226,57 +218,9 @@ export default {
       "Dein Upgrade kann eine Minute brauchen, bis es erscheint. Diese Seite prüft selbst noch einmal.",
   },
   preferences: {
-    writingStyle: "Schreibstil",
-    writingStyleIntro:
-      "Ton, Länge, Rechtschreibung und Grußformel für alles, was Otto für dich schreibt.",
     jobSearch: "Jobsuche",
     jobSearchIntro:
       "Wo du arbeiten kannst und was du suchst, damit Jobs die passenden Stellenanzeigen zuerst zeigt.",
-    reminders: "Erinnerungen",
-    remindersIntro: "Erinnerungen zum Nachfassen bei deinen Bewerbungen in der Glocke.",
-  },
-  style: {
-    loadFailed: "Dein Schreibstil konnte nicht geladen werden",
-    intro:
-      "Gilt für deine Anschreiben, Antworten auf Bewerbungsfragen und Kontaktnachrichten. Otto hält sich daran, aber dein Werdegang kommt weiterhin nur aus deinem Lebenslauf, und Otto erfindet nie etwas.",
-    tone: "Ton",
-    length: "Länge",
-    spelling: "Rechtschreibung",
-    tones: {
-      natural: {
-        label: "Natürlich",
-        hint: "Schlicht und freundlich, wie ein sorgfältiger Mensch schreibt.",
-      },
-      warm: { label: "Herzlich", hint: "Freundlich und persönlich, trotzdem professionell." },
-      direct: { label: "Direkt", hint: "Kurze Sätze, direkt auf den Punkt." },
-      formal: { label: "Förmlich", hint: "Gepflegt und klassisch, ohne Umgangssprache." },
-    },
-    lengths: {
-      standard: {
-        label: "Standard",
-        hint: "Etwa 200 Wörter für ein Anschreiben, 120 für eine Nachricht.",
-      },
-      shorter: {
-        label: "Kürzer",
-        hint: "Etwa 140 Wörter für ein Anschreiben, 80 für eine Nachricht.",
-      },
-    },
-    spellings: {
-      us: { label: "US-Englisch", hint: "organize, color, résumé" },
-      uk: { label: "Britisches Englisch", hint: "organise, colour, CV" },
-    },
-    signOff: "Grußformel",
-    signOffHint: "Schließt deine Anschreiben und Nachrichten ab.",
-    signOffPlaceholder: "Viele Grüße",
-    notes: "Notizen für Otto",
-    notesHint:
-      "Alles, was sonst noch wichtig ist, etwa „Erwähne, dass ich umzugsbereit bin“ oder „Bleib bescheiden, keine Superlative“.",
-    notesLeft: "Noch {count} Zeichen in deinen Notizen.",
-    saveFailed: "Dein Schreibstil konnte nicht gespeichert werden",
-    reset: "Zurücksetzen",
-    saving: "Wird gespeichert…",
-    saved: "Gespeichert",
-    asYouGo: "Änderungen werden automatisch gespeichert.",
   },
   work: {
     title: "Wo du arbeiten kannst",
@@ -299,16 +243,6 @@ export default {
     on: "E-Mails mit Treffern sind an.",
     off: "E-Mails mit Treffern sind aus.",
   },
-  reminders: {
-    saved: "Erinnerungen kommen jetzt {days} Tage nach deiner Bewerbung.",
-    title: "Erinnerungen zum Nachfassen",
-    intro:
-      "Wenn du einen Job als beworben markierst, legt Otto eine Erinnerung zum Nachfassen an und zeigt sie in der Glocke in deiner Übersicht, mit Erledigt und {days} Tage verschieben. Am Tag vor einem Interview und am Morgen selbst erinnert dich Otto dort auch, und am Morgen danach fragt er, wie es lief. Neue passende Jobs und Aufrufe deiner Links erscheinen dort ebenfalls.",
-    loadFailed: "Deine Erinnerungseinstellungen konnten nicht geladen werden",
-    after: "Ans Nachfassen erinnern nach",
-    counted: "Gezählt ab dem Tag deiner Bewerbung.",
-    days: "{count} Tagen",
-  },
   profile: {
     title: "E-Mail und Anmeldung",
     google:
@@ -317,36 +251,6 @@ export default {
     signOut: "Abmelden",
     signOutFailed: "Abmelden hat nicht geklappt",
     signedOut: "Du bist abgemeldet.",
-  },
-  invite: {
-    title: "Freunde einladen",
-    intro:
-      "Wenn sich eine Freundin oder ein Freund mit deinem Link anmeldet und einen Lebenslauf prüft, bekommt ihr beide in diesem Monat {fix} Zeilenkorrekturen und {tailor} angepasste Versionen extra.",
-    loadFailed: "Dein Einladungslink konnte nicht geladen werden",
-    shareText:
-      "Ich nutze {brand}, um zu sehen, was Bewerbermanagementsysteme in meinem Lebenslauf lesen. Melde dich mit meinem Link an und prüf deinen, dann bekommen wir beide {fix} Zeilenkorrekturen extra.",
-    copyFailed: "Link konnte nicht kopiert werden",
-    copyYourself: "Markier ihn und kopier ihn selbst.",
-    yourLink: "Dein Einladungslink",
-    share: "Teilen",
-    linkCopied: "Einladungslink kopiert.",
-    progress: "Freunde, die dir Extras gebracht haben",
-    progressValue: "{done} von {total}",
-    nobody: "Mit deinem Link hat sich noch niemand angemeldet.",
-    joined: {
-      one: "{count} Person angemeldet; geprüfte Lebensläufe: {checked}.",
-      other: "{count} Personen angemeldet; geprüfte Lebensläufe: {checked}.",
-    },
-    full: "Das sind die {max} Freunde, die dir Extras bringen. Neue Freunde bekommen ihre trotzdem.",
-    upTo: "Extras für bis zu {max} Freunde.",
-    extrasTrial:
-      "In deiner Testphase hast du dank Einladungen {fix} Zeilenkorrekturen und {tailor} angepasste Versionen extra.",
-    extrasMonth:
-      "Diesen Monat hast du dank Einladungen {fix} Zeilenkorrekturen und {tailor} angepasste Versionen extra.",
-    free: "Bei Free bringt jede eingeladene Person {fix} Zeilenkorrekturen und {tailor} angepasste Versionen zu den Limits des Monats dazu. Starte in dem Monat eine Testphase oder mach ein Upgrade, dann nimmst du jedes ungenutzte Extra mit.",
-    trial:
-      "Extras kommen zu den Limits deiner Testphase dazu, und ungenutzte gehen in deinen ersten bezahlten Monat über.",
-    paid: "Extras kommen zu deinen {plan}-Limits dazu.",
   },
   data: {
     title: "Deine Daten",
@@ -431,39 +335,5 @@ export default {
       matches: "Deine Job-Matches",
       close: "Diesen Tab schließen",
     },
-  },
-  reminder: {
-    meta: "Erinnerung",
-    title: "Erinnerungen",
-    missing: "Diesem Link fehlt ein Teil. Öffne stattdessen deine Bewerbungen.",
-    done: {
-      message: "Schon nachgefasst? Markier es als erledigt, dann erinnere ich dich nicht mehr.",
-      label: "Als erledigt markieren",
-    },
-    snooze: {
-      message: "Noch nicht bereit zum Nachfassen? Ich erinnere dich in {days} Tagen noch einmal.",
-      label: "{days} Tage verschieben",
-    },
-    unsubscribe: {
-      message:
-        "Erinnerungs-E-Mails ausschalten? Deine Erinnerungen bleiben in der Glocke in deiner Übersicht.",
-      label: "Erinnerungs-E-Mails ausschalten",
-    },
-    snoozeCompany:
-      "Noch nicht bereit, bei {company} nachzufassen? Ich erinnere dich in {days} Tagen noch einmal.",
-    doneRole:
-      "Bei {company} wegen der Stelle als {role} nachgefasst? Markier es als erledigt, dann erinnere ich dich nicht mehr.",
-    doneCompany:
-      "Bei {company} nachgefasst? Markier es als erledigt, dann erinnere ich dich nicht mehr.",
-    badUnsubscribe: "Dieser Abmeldelink ist ungültig. Schalte E-Mails auf deiner Kontoseite aus.",
-    unsubscribed:
-      "Erledigt. Du bekommst keine Erinnerungs-E-Mails mehr. Die Glocke in deiner Übersicht behält sie.",
-    failed: "Das hat nicht geklappt. Öffne stattdessen deine Bewerbungen.",
-    failedShort: "Das hat nicht geklappt.",
-    thatJob: "diesen Job",
-    marked: "Als erledigt markiert. Ich erinnere dich nicht mehr an {name}.",
-    movedOn: "{name} ist nicht mehr bei Beworben, es gibt also nichts zu verschieben.",
-    snoozed: "Um {days} Tage verschoben. Ich erinnere dich am {day} an {name}.",
-    applications: "Deine Bewerbungen öffnen",
   },
 } satisfies Translation<Messages["account"]>;

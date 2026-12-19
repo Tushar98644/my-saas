@@ -1,0 +1,73 @@
+// The board's one icon set: lucide, one line weight. Beside a text label, so screen readers skip them.
+import type { LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  BriefcaseBusiness,
+  Building2,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  EyeOff,
+  FileText,
+  Globe,
+  History,
+  House,
+  Layers,
+  Laptop,
+  Link2,
+  Lock,
+  Map,
+  MapPin,
+  Menu,
+  Play,
+  Rocket,
+  Search,
+  SlidersHorizontal,
+  SquareKanban,
+  Tag,
+  Wrench,
+} from "lucide-react";
+
+const ICONS = {
+  jobs: BriefcaseBusiness,
+  myJobs: SquareKanban,
+  resumes: FileText,
+  companies: Building2,
+  salaries: Banknote,
+  map: Map,
+  tools: Wrench,
+  pricing: Tag,
+  filters: SlidersHorizontal,
+  posted: CalendarDays,
+  role: BriefcaseBusiness,
+  type: Layers,
+  workplace: Laptop,
+  remote: House,
+  level: ChartNoAxesColumnIncreasing,
+  startup: Rocket,
+  place: MapPin,
+  region: Globe,
+  pay: Banknote,
+  time: Clock,
+  hide: EyeOff,
+  search: Search,
+  recent: History,
+  link: Link2,
+  lock: Lock,
+  check: Check,
+  menu: Menu,
+  play: Play,
+  down: ChevronDown,
+  back: ChevronLeft,
+  next: ChevronRight,
+} satisfies Record<string, LucideIcon>;
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  const Shape = ICONS[name];
+  return <Shape width={size} height={size} strokeWidth={1.75} aria-hidden focusable={false} />;
+}

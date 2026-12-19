@@ -10,14 +10,17 @@ export default {
   },
   cycles: {
     month: { one: "durante tu primer mes", other: "durante tus primeros {count} meses" },
-    year: { one: "durante tu primer año", other: "durante tus primeros {count} años" },
     period: {
       one: "durante tu primer periodo de facturación",
       other: "durante tus primeros {count} periodos de facturación",
     },
     always: "en cada pago",
   },
-  planInterval: { month: "{plan} mensual", year: "{plan} anual" },
+  planInterval: {
+    "2week": "{plan}, 2 semanas",
+    month: "{plan} mensual",
+    "3month": "{plan}, 3 meses",
+  },
   cap: "Como máximo {cap} de descuento por pago.",
   newCustomers: "Para clientes nuevos.",
   existingCustomers: "Para clientes actuales.",

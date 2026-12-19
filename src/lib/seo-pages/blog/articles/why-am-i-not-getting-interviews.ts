@@ -64,7 +64,8 @@ export const whyAmINotGettingInterviews: BlogArticle = {
         },
         {
           type: "p",
-          text: "One more thing to rule out: some posts aren't real openings. If most of your silence comes from a few companies that seem to post the same job again and again, read [how to tell if it's a ghost job](" +
+          text:
+            "One more thing to rule out: some posts aren't real openings. If most of your silence comes from a few companies that seem to post the same job again and again, read [how to tell if it's a ghost job](" +
             blogPath("is-it-a-ghost-job") +
             ").",
         },
@@ -145,7 +146,8 @@ export const whyAmINotGettingInterviews: BlogArticle = {
         },
         {
           type: "note",
-          text: "**Check your form answers too.** Many systems let employers reject applications automatically based on answers to yes/no questions, such as work authorization or a required license ([Greenhouse](https://support.greenhouse.io/hc/en-us/articles/360000653472-Auto-reject), [Workday](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/candidates/prospect-and-candidate-management/uwd1485375819245.html?toc=3.3.1.7)). If you're rejected within hours, it's often a form answer, not your resume. Answer truthfully, and the same way every time. More in [rejected minutes after applying](" +
+          text:
+            "**Check your form answers too.** Many systems let employers reject applications automatically based on answers to yes/no questions, such as work authorization or a required license ([Greenhouse](https://support.greenhouse.io/hc/en-us/articles/360000653472-Auto-reject), [Workday](https://doc.workday.com/admin-guide/en-us/human-capital-management/recruiting/candidates/prospect-and-candidate-management/uwd1485375819245.html?toc=3.3.1.7)). If you're rejected within hours, it's often a form answer, not your resume. Answer truthfully, and the same way every time. More in [rejected minutes after applying](" +
             blogPath("instant-rejection-knockout-questions") +
             ").",
         },
@@ -220,13 +222,14 @@ export const whyAmINotGettingInterviews: BlogArticle = {
       blocks: [
         {
           type: "p",
-          text: "Keep every application on one list with the date, the job link, the version of your resume and any reply. Each week, change one thing (the file, your top lines, the kind of job) and watch whether replies move. If you change everything at once, you won't know what worked. A [free job application tracker template](" +
+          text:
+            "Keep every application on one list with the date, the job link, the version of your resume and any reply. Each week, change one thing (the file, your top lines, the kind of job) and watch whether replies move. If you change everything at once, you won't know what worked. A [free job application tracker template](" +
             blogPath("job-application-tracker-google-sheets") +
             ") for Google Sheets is enough to start.",
         },
         {
           type: "p",
-          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) tracks ${TRACKER_LIMITS.free} application with a follow-up reminder on a free account. ${PLANS.pro.name} tracks up to ${TRACKER_LIMITS.pro.toLocaleString("en-US")} and updates their status from your job emails.`,
+          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) tracks up to ${TRACKER_LIMITS.free.toLocaleString("en-US")} applications with a follow-up reminder for each, on a free account.`,
         },
       ],
     },
@@ -258,5 +261,9 @@ export const whyAmINotGettingInterviews: BlogArticle = {
     },
   ],
   tools: ["resumeChecker", "bulletChecker", "jobMatch"],
-  related: ["instant-rejection-knockout-questions", "how-to-get-past-ats", "resume-for-ai-screening"],
+  related: [
+    "instant-rejection-knockout-questions",
+    "how-to-get-past-ats",
+    "resume-for-ai-screening",
+  ],
 };

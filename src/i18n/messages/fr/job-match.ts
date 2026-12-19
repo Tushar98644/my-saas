@@ -13,7 +13,7 @@ export default {
   title: "Ton CV correspond-il",
   titleEm: "à cette offre ?",
   intro:
-    "Vois quelles compétences l'offre cite, où ton CV montre chacune d'elles et ce qui manque. Des comptes, pas un score inventé.",
+    "Vois quelles compétences l'offre cite, où ton CV montre chacune d'elles et ce qui manque, avec un score sur 100 qui montre chaque point.",
   faqTitle: "Ce que fait le test",
   faq: {
     looksFor: {
@@ -26,15 +26,15 @@ export default {
       answer:
         "Grâce aux titres et aux mots de l'offre elle-même. Une compétence sous « Requirements » ou « What you'll need », ou à côté de « required » ou « must », est indispensable. Une compétence sous « Nice to have », ou à côté de « a plus » ou « preferred », est un atout. Quand l'offre ne le dit pas, Otto ne devine pas.",
     },
-    noScore: {
-      question: "Pourquoi n'y a-t-il pas de score de compatibilité ?",
+    score: {
+      question: "Comment le score est-il calculé ?",
       answer:
-        "Un pourcentage prétendrait en savoir plus qu'une simple vérification de mots. Logiciels de recrutement et recruteurs pèsent chaque critère à leur façon, alors Otto te montre les comptes et les lignes, et te laisse juger.",
+        "À partir de vérifications que tu peux voir. Les compétences indispensables trouvées valent 40 points, les compétences trouvées dans une ligne sur ton travail 15, les atouts 10, l'intitulé du poste 10, les années et le diplôme 10, un fichier lisible par les logiciels de recrutement 10, et le lieu ou le mode de travail 5. Une partie ne compte que si Otto peut la juger : sans fichier à vérifier, ou avec une offre qui ne cite aucun lieu, cette partie est laissée de côté et le reste est ramené à 100. Sous le score, chaque changement qui le ferait monter montre les points qu'il ajoute.",
     },
     meaning: {
       question: "Qu'est-ce qu'il ne vérifie pas ?",
       answer:
-        "Le sens. Il compare les mots de l'offre, donc « j'ai dirigé une équipe de cinq personnes » ne comptera pas comme « leadership ». Il ne peut pas non plus juger les années d'expérience, les diplômes ni la qualité de ton travail, alors il te cite ces exigences de l'offre pour que tu les vérifies toi-même. Les vrais recruteurs lisent tout cela.",
+        "Le sens. Il compare les mots de l'offre, donc « j'ai dirigé une équipe de cinq personnes » ne comptera pas comme « leadership ». Il ne lit les années et les diplômes que si l'offre les demande clairement, comme « 5 ans et plus » ou « licence », et il ne peut pas juger la qualité de ton travail. Les vrais recruteurs lisent tout cela.",
     },
     listed: {
       question: "Que veut dire « Listée, pas démontrée » ?",

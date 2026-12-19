@@ -10,17 +10,10 @@ export default {
     baseDescription:
       "Herramientas gratis para tu búsqueda de empleo, sin cuenta: compara tu currículum con una oferta y usa plantillas y ejemplos de currículum gratis por puesto.",
   },
-  crumb: "Herramientas gratis",
-  eyebrow: "Sin cuenta ni tarjeta",
-  title: "Herramientas gratis para",
-  titleEm: "tu búsqueda de empleo",
   intro:
     "Revisa tu currículum, prueba sus líneas y compáralo con una oferta de empleo. Las herramientas de esta página funcionan sin cuenta y sin tarjeta.",
   baseIntro:
     "Compara tu currículum con una oferta de empleo y usa plantillas y ejemplos gratis. Las herramientas de esta página funcionan sin cuenta y sin tarjeta.",
-  seekersTitle: "Para quienes buscan empleo",
-  hiringTitle: "Para fundadores y equipos de selección",
-  comesWith: "Incluido en {pro}",
   tools: {
     resumeChecker: {
       name: "Revisor de currículum",
@@ -81,17 +74,11 @@ export default {
   },
   chrome: {
     title: "Otto para Chrome",
-    intro:
-      "Otto compara las ofertas de empleo con tu currículum, en la misma página donde las lees.",
-    free: "Gratis: la insignia de Otto en cada oferta, la compatibilidad de habilidades y Guardar en tu tablero.",
-    pro: "Con {pro} y {max}: la revisión del permiso de trabajo, Rellenar con Otto, que completa formularios de postulación con tu currículum, y Redactar con Otto, que escribe respuestas a sus preguntas.",
     submit: "Otto nunca pulsa Enviar. Tú revisas cada formulario y lo envías.",
     account: "Necesita una cuenta gratis de {brand}.",
-    cta: "Añadir a Chrome",
     soon: "Pronto en Chrome Web Store.",
-    newTab: "(se abre en una pestaña nueva)",
     summary:
-      "Una extensión de Chrome que compara las ofertas de empleo con tu currículum en la misma página. La insignia, la compatibilidad y Guardar son gratis; la revisión del permiso de trabajo, Rellenar con Otto y Redactar con Otto vienen con {pro} y {max}.",
+      "Una extensión de Chrome que compara las ofertas de empleo con tu currículum en la misma página. La insignia, la compatibilidad y Guardar son gratis; la revisión del permiso de trabajo, Rellenar con Otto y Redactar con Otto vienen con {pro}.",
   },
   mcp: {
     title: "Otto Jobs en Claude y ChatGPT",

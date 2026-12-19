@@ -112,6 +112,22 @@ export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
   ],
 };
 
+// What those tools are about, over their list.
+export const LOCAL_TITLE: Partial<Record<Locale, string>> = {
+  en: "Pay in India",
+  "pt-BR": "Salário e rescisão no Brasil",
+  es: "Sueldos en España y México",
+};
+
+// Public directories that list Otto Jobs; names stay as written.
+export const MCP_LISTINGS = [
+  {
+    name: "MCP Registry",
+    href: "https://registry.modelcontextprotocol.io/v0/servers?search=com.ottosensei/jobs",
+  },
+  { name: "Glama", href: "https://glama.ai/mcp/connectors/com.ottosensei/jobs" },
+] as const;
+
 export function servedHubTools(served: (page: SeoPage) => boolean = isServed): HubTool[] {
   return HUB_TOOLS.filter((tool) => served(tool.page));
 }
@@ -122,7 +138,7 @@ export function noAccountTools(served?: (page: SeoPage) => boolean): HubTool[] {
 }
 
 // The hub's sections that llms.txt and other pages link to.
-export const HUB_ANCHORS = { chrome: "chrome", mcp: "mcp" } as const;
+export const HUB_ANCHORS = { mcp: "mcp" } as const;
 
 export function hubAnchor(anchor: keyof typeof HUB_ANCHORS): string {
   return `${SEO_PATHS.freeTools}#${HUB_ANCHORS[anchor]}`;

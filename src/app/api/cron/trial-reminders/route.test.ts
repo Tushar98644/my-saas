@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { isNotNull } from "drizzle-orm";
-import { notifications, userSettings } from "@/db/schema";
+import { userSettings } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
 import { createUser, resetDb, setPlan } from "@/lib/auth/test-helpers";
 import type { CronResponse } from "@/lib/cron/run";
@@ -62,10 +62,17 @@ describe("/api/cron/trial-reminders", () => {
 
     expect((await GET(call("Bearer "))).status).toBe(401);
     expect((await POST(call(`Bearer ${SECRET}`, "POST"))).status).toBe(401);
-    expect(await (await getDb()).select().from(notifications)).toHaveLength(0);
+    expect(
+      await (
+        await getDb()
+      )
+        .select()
+        .from(userSettings)
+        .where(isNotNull(userSettings.trialRemindedFor)),
+    ).toHaveLength(0);
   });
 
-  it("reminds in the bell only when email isn't set up, and answers its stats", async () => {
+  it("marks the trial reminded when email isn't set up, and answers its stats", async () => {
     await trialEndingTomorrow();
 
     const res = await GET(call(`Bearer ${SECRET}`));
@@ -77,8 +84,14 @@ describe("/api/cron/trial-reminders", () => {
       complete: true,
       stats: { users: 1, emailsSent: 0, emailsFailed: 0, emailsSkipped: 1 },
     });
-    const [notice] = await (await getDb()).select().from(notifications);
-    expect(notice).toMatchObject({ kind: "trial_ending", link: "/dashboard/account" });
+    expect(
+      await (
+        await getDb()
+      )
+        .select()
+        .from(userSettings)
+        .where(isNotNull(userSettings.trialRemindedFor)),
+    ).toHaveLength(1);
 
     const again = await POST(call(`Bearer ${SECRET}`, "POST"));
     expect(((await again.json()) as CronResponse).stats.users).toBe(0);

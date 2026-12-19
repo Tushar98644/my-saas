@@ -138,40 +138,40 @@ export function LegalPage({
   ];
   return (
     <>
-      <header className={cn(k.wrap, k.hero, "gap-0")}>
-        <h1 className={cn(H1_CLASSES, "max-w-[20ch]")}>{title}</h1>
-        {intro ? <div className={cn(k.lead, LEAD_LINKS, "mt-6 max-w-[60ch]")}>{intro}</div> : null}
-        <p className={cn(k.note, "mt-8")}>
-          {t.lastUpdated}{" "}
-          <time dateTime={updated}>
-            {format.date(new Date(`${updated}T00:00:00Z`), DATE_OPTIONS)}
-          </time>
-        </p>
-        {format.locale === DEFAULT_LOCALE ? null : (
-          <p className="mt-2 max-w-[60ch] text-sm/6 text-(--ink-2)">
-            {rich(t.englishGoverns, {
-              link: (chunk) => (
-                <TextLink href={path} hrefLang="en">
-                  {chunk}
-                </TextLink>
-              ),
-            })}
+      <header className={cn(k.wrap, k.hero)}>
+        <div className={k.heroText}>
+          <h1 className={cn(H1_CLASSES, "max-w-[20ch]")}>{title}</h1>
+          {intro ? <div className={cn(k.lead, LEAD_LINKS)}>{intro}</div> : null}
+          <p className={k.note}>
+            {t.lastUpdated}{" "}
+            <time dateTime={updated}>
+              {format.date(new Date(`${updated}T00:00:00Z`), DATE_OPTIONS)}
+            </time>
           </p>
-        )}
+          {format.locale === DEFAULT_LOCALE ? null : (
+            <p className="max-w-[60ch] text-sm/6 text-(--ink-2)">
+              {rich(t.englishGoverns, {
+                link: (chunk) => (
+                  <TextLink href={path} hrefLang="en">
+                    {chunk}
+                  </TextLink>
+                ),
+              })}
+            </p>
+          )}
+        </div>
       </header>
-      <div
-        className={cn(k.fr, k.top, k.xr, "border-b-0 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]")}
-      >
+      <div className="mx-auto mb-24 w-[calc(var(--fw)-2*var(--px))] overflow-clip rounded-[20px] bg-(--surface) shadow-(--ring) lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="hidden border-r border-(--line) lg:block">
           <nav
             aria-label={t.contents}
-            className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto py-14 pr-6 pl-(--px)"
+            className="sticky top-19 max-h-[calc(100dvh-4.75rem)] overflow-y-auto py-10 pr-5 pl-7"
           >
             <p className={cn(k.km, "pb-4")}>{t.contents}</p>
             <LegalContents entries={contents} />
           </nav>
         </div>
-        <article className="min-w-0 px-(--px) pt-8 pb-20 sm:pb-24 lg:pt-14">
+        <article className="min-w-0 px-5 pt-6 pb-12 sm:px-10 sm:pb-16 lg:px-14 lg:pt-10">
           <div className="max-w-[68ch]">
             <details className="group mb-10 border-y border-(--line) lg:hidden">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm/6 font-medium text-(--ink) [&::-webkit-details-marker]:hidden">

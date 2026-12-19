@@ -8,6 +8,7 @@ import { useMessages } from "@/i18n/client";
 import type { ApplicationStatus } from "@/lib/applications/status";
 import { fromDateInput, fromTimeInput, toDateInput, toTimeInput } from "../form";
 import { cardName, type BoardCard } from "./board";
+import paint from "../../my-jobs.module.css";
 
 export type MoveAsk = {
   card: BoardCard;
@@ -162,6 +163,7 @@ export function MovePopover({
             </legend>
             <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2">
               <Input
+                className={paint.field}
                 id={dateId}
                 type="date"
                 aria-label={t.day}
@@ -169,6 +171,7 @@ export function MovePopover({
                 onChange={(event) => setDay(event.target.value)}
               />
               <Input
+                className={paint.field}
                 id={timeId}
                 type="time"
                 aria-label={t.time}
@@ -182,10 +185,10 @@ export function MovePopover({
             <Button type="submit" size="sm">
               {t.move}
             </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+              {t.cancel}
+            </Button>
           </div>
-          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={onCancel}>
-            {t.cancel}
-          </Button>
         </form>
       )}
     </div>

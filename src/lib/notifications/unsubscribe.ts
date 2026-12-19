@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cronSecret } from "@/lib/cron/auth";
 import { appUrl } from "@/lib/env";
-import { EMAIL_LISTS, type EmailList, type FollowUpAction } from "./types";
+import { EMAIL_LISTS, type EmailList } from "./types";
 
 // RFC 8058 posts carry no session, so the signed link proves the account.
 
@@ -12,7 +12,7 @@ function sign(secret: string, userId: string, list: EmailList): Buffer {
   return createHmac("sha256", secret).update(`email-${list}:unsubscribe:v1:${userId}`).digest();
 }
 
-export function unsubscribeToken(userId: string, list: EmailList = "reminders"): string | null {
+function unsubscribeToken(userId: string, list: EmailList = "reminders"): string | null {
   const secret = cronSecret();
   return secret ? sign(secret, userId, list).toString("base64url") : null;
 }
@@ -47,59 +47,4 @@ export function listUnsubscribeHeaders(url: string | null): Record<string, strin
   return url
     ? { "List-Unsubscribe": `<${url}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     : {};
-}
-
-export const EMAIL_ACTION_PATH = "/reminder";
-
-function signAction(
-  secret: string,
-  userId: string,
-  applicationId: string,
-  action: FollowUpAction,
-): Buffer {
-  return createHmac("sha256", secret)
-    .update(`follow-up:${action}:v1:${userId}:${applicationId}`)
-    .digest();
-}
-
-export function verifyFollowUpToken(
-  userId: string,
-  applicationId: string,
-  action: FollowUpAction,
-  token: string,
-): boolean {
-  const secret = cronSecret();
-  if (!secret || !/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
-  return timingSafeEqual(
-    Buffer.from(token, "base64url"),
-    signAction(secret, userId, applicationId, action),
-  );
-}
-
-export function followUpActionUrl(
-  userId: string,
-  applicationId: string,
-  action: FollowUpAction,
-): string | null {
-  const secret = cronSecret();
-  if (!secret) return null;
-  const url = new URL(EMAIL_ACTION_PATH, appUrl());
-  url.searchParams.set("do", action);
-  url.searchParams.set("u", userId);
-  url.searchParams.set("a", applicationId);
-  url.searchParams.set(
-    "t",
-    signAction(secret, userId, applicationId, action).toString("base64url"),
-  );
-  return url.toString();
-}
-
-export function unsubscribePageUrl(userId: string): string | null {
-  const token = unsubscribeToken(userId);
-  if (!token) return null;
-  const url = new URL(EMAIL_ACTION_PATH, appUrl());
-  url.searchParams.set("do", "unsubscribe");
-  url.searchParams.set("u", userId);
-  url.searchParams.set("t", token);
-  return url.toString();
 }

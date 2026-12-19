@@ -14,22 +14,14 @@ import {
 import { TOPUP_LIMITS } from "@/config/topup";
 import { oneLine } from "@/lib/ai/text";
 import { CONTENT_LANGS } from "@/lib/i18n/languages";
-import type {
-  AnswerResult,
-  CoverLetterResult,
-  FixResult,
-  OutreachResult,
-  TailorResult,
-} from "@/lib/ai/types";
+import type { CoverLetterResult, FixResult, TailorResult } from "@/lib/ai/types";
 import type { Application } from "@/lib/applications/schema";
-import type { AskAllowance } from "@/lib/ask/types";
 import type { ApplicationThread } from "@/lib/applications/thread";
 import type { ScreeningQuestion } from "@/lib/ats/types";
 import type { AuthMode, SessionUser } from "@/lib/auth/types";
 import type { CreditEntry } from "@/lib/billing/credit-types";
 import type { PromoOffer } from "@/lib/billing/promo-code";
 import type { BillingMode } from "@/lib/billing/types";
-import type { ReferralClaimOutcome, ReferralSummary } from "@/lib/referrals/referrals";
 import type { RecruiterReport } from "@/lib/checks/types";
 import { type Resume } from "@/lib/resume/schema";
 import { ResumeSchema } from "@/lib/resume/validation";
@@ -47,13 +39,11 @@ export type ApiErrorCode =
   | "parse_failed"
   | "ai_unavailable"
   | "ai_refused"
-  | "content_blocked"
   | "no_speech"
   | "billing_unavailable"
   | "plan_change_failed"
   | "email_unavailable"
   | "auth_unavailable"
-  | "github_not_connected"
   | "server_error";
 
 export type ApiErrorReason = "ai_budget";
@@ -128,28 +118,6 @@ export type LetterResponse = {
 export const AnswerRequestSchema = TailorRequestSchema.extend({
   question: z.string().overwrite(oneLine).min(8).max(500),
 });
-export type AnswerRequestBody = z.input<typeof AnswerRequestSchema>;
-export type AnswerResponse = {
-  ok: true;
-  result: AnswerResult;
-  usage: UsageSnapshot;
-  demo: boolean;
-};
-
-// followUp: the person applied that many days ago, so the message follows up on the application.
-export const OutreachRequestSchema = TailorRequestSchema.extend({
-  followUp: z.object({ days: z.number().int().min(1).max(36_500) }).optional(),
-  // After an interview; to is the interviewer's name, or empty to thank the company's team.
-  thankYou: z.object({ to: z.string().trim().max(80).default("") }).optional(),
-}).refine((body) => !(body.followUp && body.thankYou), "Pick a follow-up or a thank-you.");
-export type OutreachRequestBody = z.input<typeof OutreachRequestSchema>;
-export type OutreachResponse = {
-  ok: true;
-  result: OutreachResult;
-  usage: UsageSnapshot;
-  demo: boolean;
-};
-
 export const SummaryRequestSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("write"), resume: ResumeSchema }),
   z.object({
@@ -212,8 +180,6 @@ export type MeResponse = {
   usage: UsageSnapshot | null;
   period: UsagePeriod | null;
   aiBudget?: Usage | null;
-  // Signed in only: Ask Otto's questions used and allowed.
-  ask?: AskAllowance;
   billing: {
     mode: BillingMode;
     offer: Record<PaidPlanId, BillingInterval[]>;
@@ -303,19 +269,6 @@ export type CreditActivityResponse = {
 export { FeedbackRequestSchema } from "@/lib/feedback/validation";
 export type { FeedbackKind, FeedbackRequestBody } from "@/lib/feedback/types";
 
-export type { ReferralClaimOutcome, ReferralSummary } from "@/lib/referrals/referrals";
-export type ReferralSummaryResponse = { ok: true; referrals: ReferralSummary };
-export type ReferralClaimResponse = { ok: true; outcome: ReferralClaimOutcome };
-
-export { CreateShareSchema, UpdateShareSchema } from "@/lib/share/validation";
-export type {
-  CreateShareBody,
-  SharedLink,
-  ShareResponse,
-  SharesResponse,
-  UpdateShareBody,
-} from "@/lib/share/types";
-
 export { WorkProfileSchema } from "@/lib/eligibility/validation";
 export type { WorkProfile, WorkProfileBody, WorkProfileResponse } from "@/lib/eligibility/profile";
 
@@ -328,6 +281,9 @@ export type {
   CitySearchResponse,
   CompanyJobsResponse,
   CompanySnapshot,
+  GuestJob,
+  GuestJobsRequestBody,
+  GuestJobsResponse,
   JobMapResponse,
   JobMatchesRequestBody,
   JobMatchesResponse,
@@ -343,16 +299,3 @@ export type {
   SavedJobResponse,
   SavedJobsResponse,
 } from "@/lib/job-feed/types";
-
-export {
-  MarkNotificationsReadSchema,
-  ReminderSettingsSchema,
-} from "@/lib/notifications/validation";
-export type {
-  MarkNotificationsReadBody,
-  MarkNotificationsReadResponse,
-  Notification,
-  NotificationsResponse,
-  ReminderSettingsBody,
-  ReminderSettingsResponse,
-} from "@/lib/notifications/types";

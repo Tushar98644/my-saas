@@ -6,7 +6,7 @@ import { api } from "@/lib/api/client";
 import type { SavedPost } from "@/lib/extension/types";
 import type { SavedJob } from "@/lib/job-feed/types";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
-import { SAVED_JOBS, SAVED_POSTS } from "@/lib/queries/keys";
+import { JOB_MATCHES, SAVED_JOBS, SAVED_POSTS } from "@/lib/queries/keys";
 import { savedJobsQuery, savedPostsQuery, writingsQuery } from "@/lib/queries/options";
 import type { Writing } from "@/lib/writings/schema";
 
@@ -38,7 +38,25 @@ export function forgetSavedJobs(): void {
   void getQueryClient().invalidateQueries({ queryKey: SAVED_JOBS });
 }
 
-// Gone from To apply at once; the delete waits for the undo toast, like an application's.
+export const restoreSavedJobs = forgetSavedJobs;
+
+export function hideSavedJob(jobId: string): void {
+  getQueryClient().setQueriesData<SavedJob[]>({ queryKey: SAVED_JOBS }, (list) =>
+    list?.filter((item) => item.id !== jobId),
+  );
+}
+
+// Matches marks saved jobs too, so its lists are read again.
+export async function removeSavedJob(jobId: string): Promise<void> {
+  try {
+    await api.unsaveJob(jobId);
+  } finally {
+    restoreSavedJobs();
+    void getQueryClient().invalidateQueries({ queryKey: JOB_MATCHES });
+  }
+}
+
+// Gone from Saved at once; the delete waits for the undo toast, like an application's.
 export function hideSavedPost(postId: string): void {
   getQueryClient().setQueriesData<SavedPost[]>({ queryKey: SAVED_POSTS }, (list) =>
     list?.filter((item) => item.id !== postId),

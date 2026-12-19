@@ -128,7 +128,8 @@ function savedJob(job: MatchedJob, savedAt: number): SavedJob {
 }
 
 // The e2e database has no jobs and the boards can't be read offline, so these are added to the real answers in the browser.
-export async function fakeJobFeed(page: Page): Promise<void> {
+// `ids`: jobs the database has (e2e/seed.ts), for the first ones. An application keeps only an id the server knows.
+export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Promise<void> {
   const byId = new Map(FEED_JOBS.map((job) => [job.id, job]));
   const saved = new Map<string, number>();
 
@@ -139,8 +140,11 @@ export async function fakeJobFeed(page: Page): Promise<void> {
     const { view } = route.request().postDataJSON() as { view?: string };
     const listed =
       view === "saved" && !real.locked ? FEED_JOBS.filter((job) => saved.has(job.id)) : FEED_JOBS;
-    const shown = (real.locked ? listed.slice(0, FREE_JOB_MATCHES) : listed).map((job) => ({
+    const shown = (real.locked ? listed.slice(0, FREE_JOB_MATCHES) : listed).map((job, index) => ({
       ...job,
+      id: ids[index] ?? job.id,
+      // The server empties the link on Free (src/lib/job-feed/paywall.ts).
+      url: real.locked ? "" : job.url,
       saved: saved.has(job.id),
     }));
     const body: JobMatchesResponse = {

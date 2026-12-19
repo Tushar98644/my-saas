@@ -2,7 +2,6 @@
 
 import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
 import type { ApplicationStatus } from "@/lib/applications/status";
-import type { PortfolioTemplateId } from "@/lib/portfolio/types";
 import type { ResumeSource } from "@/lib/resume/schema";
 import type { DashboardSection, EmailCampaign } from "./landing";
 
@@ -21,12 +20,21 @@ export type ClientEventProps = {
   upgrade_clicked: NoProps;
   // Sign-in and sign-up are one flow, so this is anyone asking for a code or going to Google.
   signup_started: { method: "email" | "google" };
+  // The save card on the recruiter view, shown only to a signed-out visitor; problems is report.counts.fail.
+  guest_save_clicked: { problems: number };
+  // The first matches under it for a signed-out visitor (count 0: none fit), then its sign-up button.
+  guest_jobs_shown: { count: number };
+  guest_jobs_save_clicked: NoProps;
   // The first-run funnel (retention.ts has the server's steps): sent on to Jobs, then the place confirmed there.
   jobs_opened: { from: "first_resume"; auto: boolean };
   jobs_place_set: { changed: boolean; remote: boolean };
   // "Tailor my resume" on a company page (src/lean/client/a.ts): the company's slug, cut to 40 characters; top is
   // the call to action under the title, job a job row's button.
   company_tailor_clicked: { company: string; place: "top" | "job" };
+  // A company page's job row "See your match" link to the free match check, and its "Email me new <company> jobs" form
+  // sent (src/lean/client/a.ts, company-alert.ts): the slug only, never the email.
+  company_match_clicked: { company: string };
+  company_alert_requested: { company: string };
 };
 
 export type AICallOutcome =
@@ -94,11 +102,9 @@ export type ServerEventProps = {
   job_saved: { source: JobSaveSource };
   application_status_changed: { from: ApplicationStatus; to: ApplicationStatus; count: number };
   tailored_copy_made: NoProps;
-  portfolio_published: { template: PortfolioTemplateId };
-  // Sent as the owner: nothing about whoever opened the page.
-  share_link_viewed: NoProps;
-  portfolio_viewed: NoProps;
   extension_connected: NoProps;
+  // A company alert's confirmation link pressed (double opt-in), sent as anonymous: the slug only.
+  company_alert_confirmed: { company: string };
 };
 
 export type JobSaveSource = "jobs" | "extension";

@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { SEO_PATHS, blogPath } from "../../paths";
 import { BLOG_AUTHOR } from "../author";
 import type { BlogArticle } from "../types";
@@ -77,7 +77,11 @@ export const jobApplicationTrackerGoogleSheets: BlogArticle = {
           head: ["Column", "What to put in it", "Why it's there"],
           rows: [
             ["Company", "The employer's name", "Sorting, and spotting repeat applications"],
-            ["Role", "The exact job title from the post", "Two jobs at one company look alike later"],
+            [
+              "Role",
+              "The exact job title from the post",
+              "Two jobs at one company look alike later",
+            ],
             [
               "Link",
               "The job post's address",
@@ -150,7 +154,7 @@ export const jobApplicationTrackerGoogleSheets: BlogArticle = {
         },
         {
           type: "p",
-          text: "The color rule highlights a row when its status is still Applied and its follow-up date is today or earlier. Once you follow up, change the date in I by hand to the next check-in, or move the status on. Add a second rule with the formula =OR($G2=\"Rejected\",$G2=\"No reply\") and a gray fill to fade out closed rows.",
+          text: 'The color rule highlights a row when its status is still Applied and its follow-up date is today or earlier. Once you follow up, change the date in I by hand to the next check-in, or move the status on. Add a second rule with the formula =OR($G2="Rejected",$G2="No reply") and a gray fill to fade out closed rows.',
         },
       ],
     },
@@ -216,7 +220,7 @@ export const jobApplicationTrackerGoogleSheets: BlogArticle = {
         },
         {
           type: "p",
-          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) keeps the same information on a board, with the resume you sent and a follow-up reminder. A free account tracks ${TRACKER_LIMITS.free} application. ${PLANS.pro.name} tracks up to ${TRACKER_LIMITS.pro.toLocaleString("en-US")} and updates from your job emails: you forward them to your own Otto address with one Gmail filter, and a “thanks for applying” email adds the job while an interview invite moves it along ([see plans](/pricing)).`,
+          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) keeps the same information on a board, with the resume you sent and a follow-up reminder. A free account tracks up to ${TRACKER_LIMITS.free.toLocaleString("en-US")} applications ([see plans](/pricing)).`,
         },
         {
           type: "tool",

@@ -13,7 +13,6 @@ export default {
   checkConnection: "Confira sua conexão e tente de novo.",
   saveFailed: "Não foi possível salvar",
   copied: "Copiado",
-  copyLink: "Copiar link",
   view: {
     loadFailed: "Não foi possível carregar sua conta",
     settingUp: "Preparando seu plano {plan}",
@@ -39,8 +38,8 @@ export default {
     // Under each tab's name in the side menu, from lg up.
     about: {
       plan: "Seu plano, uso e pagamentos",
-      preferences: "Estilo, busca de vagas e lembretes",
-      profile: "Seus dados, convites e informações",
+      preferences: "Busca de vagas e e-mails",
+      profile: "Seus dados e informações",
     },
   },
   plan: {
@@ -57,7 +56,7 @@ export default {
     },
     endsToday: "termina hoje",
     daysLeft: { one: "falta {count} dia", other: "faltam {count} dias" },
-    per: { month: "/mês", year: "/ano" },
+    per: { "2week": "/2 semanas", month: "/mês", "3month": "/3 meses" },
     nothingMore: "Nada mais a pagar",
     from: "a partir de {day}",
     until: "até {day}",
@@ -69,44 +68,43 @@ export default {
     tryPro: "Experimente o {pro}: {trial}",
     trialSentence: {
       month: "{price} por {days} dias, depois {plan} por mês.",
-      year: "{price} por {days} dias, depois {plan} por ano.",
     },
     trialEnding:
       "Seu teste termina em {day} e o {name} não vai começar, então você não paga mais nada.",
     trialStarts: {
+      "2week":
+        "Você pagou {trial} pelo teste. Em {day}, o {name} começa a {price} a cada 2 semanas. Avisamos você um dia antes.",
       month:
         "Você pagou {trial} pelo teste. Em {day}, o {name} começa a {price} por mês. Avisamos você um dia antes.",
-      year: "Você pagou {trial} pelo teste. Em {day}, o {name} começa a {price} por ano. Avisamos você um dia antes.",
+      "3month":
+        "Você pagou {trial} pelo teste. Em {day}, o {name} começa a {price} a cada 3 meses. Avisamos você um dia antes.",
     },
     endsOn:
       "Seu plano termina em {day}, e sua conta passa para o Free nessa data. Você não será cobrado de novo.",
     setToEnd:
       "Seu plano está programado para terminar, e sua conta passa para o Free nessa data. Você não será cobrado de novo.",
     renewsOn: {
+      "2week":
+        "Seu plano renova em {day} por {price} a cada 2 semanas. Cancele quando quiser antes disso.",
       month: "Seu plano renova em {day} por {price} por mês. Cancele quando quiser antes disso.",
-      year: "Seu plano renova em {day} por {price} por ano. Cancele quando quiser antes disso.",
+      "3month":
+        "Seu plano renova em {day} por {price} a cada 3 meses. Cancele quando quiser antes disso.",
     },
     renewsEach: {
+      "2week": "Seu plano renova a cada 2 semanas por {price}. Cancele quando quiser.",
       month: "Seu plano renova todo mês por {price} por mês. Cancele quando quiser.",
-      year: "Seu plano renova todo ano por {price} por ano. Cancele quando quiser.",
+      "3month": "Seu plano renova a cada 3 meses por {price}. Cancele quando quiser.",
     },
-    yearly: "Pague por ano: {price} por ano.",
-    yearlySaves: "Pague por ano: {price} por ano, {savings}% a menos que no mensal.",
+    longer: "Pague a cada 3 meses: {price} por 3 meses.",
+    longerSaves: "Pague a cada 3 meses: {price}, {saved} a menos que no mensal.",
     how: {
       trial:
-        "Um plano não pode mudar de mensal para anual no meio do período. Cancele seu teste e, quando ele acabar, escolha o anual na página de preços.",
+        "Um plano não pode mudar de duração no meio do período. Cancele seu teste e, quando ele acabar, escolha 3 meses na página de preços.",
       trialBefore:
-        "Um plano não pode mudar de mensal para anual no meio do período. Cancele seu teste antes de {day} e, quando ele acabar, escolha o anual na página de preços.",
-      paid: "Um plano não pode mudar de mensal para anual no meio do período. Cancele o mensal e, quando ele acabar, escolha o anual na página de preços.",
+        "Um plano não pode mudar de duração no meio do período. Cancele seu teste antes de {day} e, quando ele acabar, escolha 3 meses na página de preços.",
+      paid: "Um plano não pode mudar de duração no meio do período. Cancele e, quando o período atual acabar, escolha 3 meses na página de preços.",
       paidBefore:
-        "Um plano não pode mudar de mensal para anual no meio do período. Cancele o mensal antes de {day} e, quando ele acabar, escolha o anual na página de preços.",
-    },
-    max: {
-      triple:
-        "Precisa de mais? O {max} tem pelo menos o triplo de cada limite do {pro}, por {price} por mês.",
-      double:
-        "Precisa de mais? O {max} tem pelo menos o dobro de cada limite do {pro}, por {price} por mês.",
-      more: "Precisa de mais? O {max} supera cada limite do {pro}, por {price} por mês.",
+        "Um plano não pode mudar de duração no meio do período. Cancele antes de {day} e, quando o período atual acabar, escolha 3 meses na página de preços.",
     },
     updateCard: "Atualizar cartão",
     howToSwitch: "Como trocar",
@@ -129,10 +127,7 @@ export default {
       fix: "Ajustes de linha",
       import: "Leituras de currículo com IA",
       draft: "Rascunhos com o Otto",
-      github: "Rascunhos de projetos do GitHub",
     },
-    askMeter: "Perguntas ao Otto",
-    askTotal: "No total, não renovam",
     trialEnds: "Este teste · termina em {day}",
     trial: "Este teste",
     monthResets: "Este mês · reinicia em {day}",
@@ -157,13 +152,11 @@ export default {
     none: "Ainda sem crédito",
     usable: "Usado só quando o que está incluído no mês acaba.",
     waits:
-      "O crédito funciona no {pro} e no {max}, depois que qualquer teste terminar. Seu saldo espera até lá.",
+      "O crédito funciona no {pro}, depois que qualquer teste terminar. Seu saldo espera até lá.",
     add: "Adicionar crédito",
     buys: "{price} = {list}",
     or: "{list} ou {last}",
     from: "{buys}. A partir de {min}, em dólares inteiros.",
-    maxHint:
-      "Você adicionou {added} de crédito este mês. O {max} custa {extra} a mais que o {pro} e tem {more} versões personalizadas por mês, contra {less} do {pro}.",
     hideHistory: "Esconder o histórico de crédito",
     showHistory: "Mostrar o histórico de crédito",
     historyFailed: "Não foi possível carregar seu histórico de crédito",
@@ -180,10 +173,6 @@ export default {
         other: "{count} leituras de currículo com IA",
       },
       draft: { one: "{count} rascunho com o Otto", other: "{count} rascunhos com o Otto" },
-      github: {
-        one: "{count} rascunho de projeto do GitHub",
-        other: "{count} rascunhos de projetos do GitHub",
-      },
     },
   },
   payment: {
@@ -229,52 +218,9 @@ export default {
       "Seu upgrade pode levar um minuto para aparecer. Esta página verifica de novo sozinha.",
   },
   preferences: {
-    writingStyle: "Estilo de escrita",
-    writingStyleIntro:
-      "Tom, tamanho, ortografia e despedida de tudo o que o Otto escreve para você.",
     jobSearch: "Busca de emprego",
     jobSearchIntro:
       "Onde você pode trabalhar e o que está procurando, para Vagas mostrar primeiro as vagas certas.",
-    reminders: "Lembretes",
-    remindersIntro:
-      "Lembretes para fazer follow-up das vagas em que você se candidatou, no sininho.",
-  },
-  style: {
-    loadFailed: "Não foi possível carregar seu estilo de escrita",
-    intro:
-      "Usado nas suas cartas de apresentação, respostas de candidatura e mensagens de contato. O Otto segue esse estilo, mas seu histórico profissional continua vindo só do seu currículo, e o Otto nunca inventa nada.",
-    tone: "Tom",
-    length: "Tamanho",
-    spelling: "Ortografia",
-    tones: {
-      natural: {
-        label: "Natural",
-        hint: "Simples e simpático, como uma pessoa cuidadosa escreve.",
-      },
-      warm: { label: "Caloroso", hint: "Simpático e pessoal, sem deixar de ser profissional." },
-      direct: { label: "Direto", hint: "Frases curtas, direto ao ponto." },
-      formal: { label: "Formal", hint: "Polido e tradicional, sem contrações." },
-    },
-    lengths: {
-      standard: { label: "Padrão", hint: "Cerca de 200 palavras por carta, 120 por mensagem." },
-      shorter: { label: "Mais curto", hint: "Cerca de 140 palavras por carta, 80 por mensagem." },
-    },
-    spellings: {
-      us: { label: "Inglês americano", hint: "organize, color, résumé" },
-      uk: { label: "Inglês britânico", hint: "organise, colour, CV" },
-    },
-    signOff: "Despedida",
-    signOffHint: "Fecha suas cartas de apresentação e mensagens.",
-    signOffPlaceholder: "Atenciosamente",
-    notes: "Notas para o Otto",
-    notesHint:
-      "Qualquer outra coisa para levar em conta, como “Mencione que posso me mudar” ou “Seja modesto, sem superlativos”.",
-    notesLeft: "Restam {count} caracteres nas suas notas.",
-    saveFailed: "Não foi possível salvar seu estilo de escrita",
-    reset: "Voltar ao padrão",
-    saving: "Salvando…",
-    saved: "Salvo",
-    asYouGo: "As alterações são salvas automaticamente.",
   },
   work: {
     title: "Onde você pode trabalhar",
@@ -297,16 +243,6 @@ export default {
     on: "Os e-mails de vagas estão ativados.",
     off: "Os e-mails de vagas estão desativados.",
   },
-  reminders: {
-    saved: "Agora os lembretes chegam {days} dias depois da candidatura.",
-    title: "Lembretes de follow-up",
-    intro:
-      "Quando você marca uma vaga como candidatada, o Otto cria um lembrete de follow-up e mostra no sininho do seu painel, com Feito e Adiar {days} dias. Na véspera de uma entrevista e na manhã dela, o Otto também lembra você ali, e na manhã seguinte pergunta como foi. Novas vagas compatíveis e visitas aos seus links também aparecem ali.",
-    loadFailed: "Não foi possível carregar seus ajustes de lembretes",
-    after: "Lembrar de fazer follow-up depois de",
-    counted: "Contado a partir do dia da candidatura.",
-    days: "{count} dias",
-  },
   profile: {
     title: "E-mail e login",
     google:
@@ -315,36 +251,6 @@ export default {
     signOut: "Sair",
     signOutFailed: "Não foi possível sair",
     signedOut: "Você saiu da conta.",
-  },
-  invite: {
-    title: "Convide amigos",
-    intro:
-      "Quando um amigo se cadastra com o seu link e verifica um currículo, cada um de vocês ganha {fix} ajustes de linha e {tailor} versões personalizadas a mais naquele mês.",
-    loadFailed: "Não foi possível carregar seu link de convite",
-    shareText:
-      "Uso o {brand} para ver o que o software de recrutamento lê no meu currículo. Cadastre-se pelo meu link e verifique o seu, e nós dois ganhamos {fix} ajustes de linha a mais.",
-    copyFailed: "Não foi possível copiar o link",
-    copyYourself: "Selecione e copie você mesmo.",
-    yourLink: "Seu link de convite",
-    share: "Compartilhar",
-    linkCopied: "Link de convite copiado.",
-    progress: "Amigos que deram extras a você",
-    progressValue: "{done} de {total}",
-    nobody: "Ninguém entrou pelo seu link ainda.",
-    joined: {
-      one: "{count} amigo entrou; currículos verificados: {checked}.",
-      other: "{count} amigos entraram; currículos verificados: {checked}.",
-    },
-    full: "Você já tem os {max} amigos que dão extras. Os novos amigos continuam ganhando os deles.",
-    upTo: "Extras por até {max} amigos.",
-    extrasTrial:
-      "Durante o seu teste você tem {fix} ajustes de linha e {tailor} versões personalizadas a mais graças aos convites.",
-    extrasMonth:
-      "Este mês você tem {fix} ajustes de linha e {tailor} versões personalizadas a mais graças aos convites.",
-    free: "No Free, cada amigo soma {fix} ajustes de linha e {tailor} versões personalizadas aos limites daquele mês. Comece um teste ou faça upgrade naquele mês e cada extra que você não usou vai junto.",
-    trial:
-      "Os extras somam aos limites do seu teste, e os que você não usar passam para o seu primeiro mês pago.",
-    paid: "Os extras somam aos limites do seu {plan}.",
   },
   data: {
     title: "Seus dados",
@@ -428,39 +334,5 @@ export default {
       matches: "Ver suas vagas",
       close: "Fechar esta aba",
     },
-  },
-  reminder: {
-    meta: "Lembrete",
-    title: "Lembretes",
-    missing: "Falta uma parte nesse link. Abra suas candidaturas.",
-    done: {
-      message: "Já fez o follow-up? Marque como feito e eu paro de lembrar você.",
-      label: "Marcar como feito",
-    },
-    snooze: {
-      message: "Ainda não é hora do follow-up? Eu lembro você de novo em {days} dias.",
-      label: "Adiar {days} dias",
-    },
-    unsubscribe: {
-      message:
-        "Desligar os e-mails de lembrete? Seus lembretes continuam no sininho do seu painel.",
-      label: "Desligar os e-mails de lembrete",
-    },
-    snoozeCompany:
-      "Ainda não é hora do follow-up com a {company}? Eu lembro você de novo em {days} dias.",
-    doneRole:
-      "Já fez o follow-up com a {company} sobre a vaga de {role}? Marque como feito e eu paro de lembrar você.",
-    doneCompany: "Já fez o follow-up com a {company}? Marque como feito e eu paro de lembrar você.",
-    badUnsubscribe:
-      "Esse link de descadastro não é válido. Desligue os e-mails na sua página de Conta.",
-    unsubscribed:
-      "Pronto. Você não vai mais receber e-mails de lembrete. O sininho do seu painel guarda tudo.",
-    failed: "Não deu certo. Abra suas candidaturas.",
-    failedShort: "Não deu certo.",
-    thatJob: "essa vaga",
-    marked: "Marcado como feito. Não vou mais lembrar você sobre {name}.",
-    movedOn: "{name} já saiu de Candidatada, então não há nada para adiar.",
-    snoozed: "Adiado por {days} dias. Vou lembrar você sobre {name} em {day}.",
-    applications: "Abrir suas candidaturas",
   },
 } satisfies Translation<Messages["account"]>;

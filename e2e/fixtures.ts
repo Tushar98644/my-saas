@@ -1,5 +1,4 @@
-import { test as base, expect, type BrowserContext } from "@playwright/test";
-import { JOBS_LAYOUT_KEY } from "@/components/dashboard/jobs/layout-memory";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import type { SessionUser } from "@/lib/auth/types";
 import { signIn } from "./helpers";
 
@@ -54,6 +53,22 @@ export async function blockOutsideHosts(context: BrowserContext): Promise<string
   return leaks;
 }
 
+// The map's style and the city photos live on other hosts, so an empty map and a blank photo stand in for them.
+export async function stubMap(page: Page): Promise<void> {
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { version: 8, sources: {}, layers: [] },
+    }),
+  );
+  await page.route("https://upload.wikimedia.org/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
+    }),
+  );
+}
+
 export function clientIpHeader(): Record<string, string> {
   return { "x-forwarded-for": randomIp() };
 }
@@ -73,12 +88,6 @@ export const test = base.extend<Fixtures>({
   localOnly: [
     async ({ context }, use) => {
       const leaks = await blockOutsideHosts(context);
-      // The map's tiles come from openfreemap.org, which tests can't reach, so Jobs opens on its list.
-      await context.addInitScript((key) => {
-        try {
-          localStorage.setItem(key, "list");
-        } catch {}
-      }, JOBS_LAYOUT_KEY);
       await use();
       expect(leaks, "the browser asked for something outside localhost").toEqual([]);
     },

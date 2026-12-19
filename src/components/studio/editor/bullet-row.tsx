@@ -233,7 +233,7 @@ export const BulletRow = memo(function BulletRow({
       </label>
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-y-1.5 border-b border-border-strong transition-colors focus-within:border-ink focus-within:shadow-[inset_0_-1px_0_var(--color-ink)] sm:grid-cols-[minmax(0,1fr)_auto_auto]",
+          "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-y-1.5 border-b border-(--line-2) sm:grid-cols-[minmax(0,1fr)_auto_auto]",
           hidden && "border-dashed",
         )}
       >

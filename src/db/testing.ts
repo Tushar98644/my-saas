@@ -42,7 +42,9 @@ export async function resetDb(): Promise<void> {
        public.rate_limits, public.billing_log, public.users,
        public.job_boards, public.skills,
        public.job_counts, public.company_visa,
-       public.listings, public.job_history, public.titles, public.companies, public.public_company_pages,
+       public.job_history_packs, public.titles, public.companies, public.company_page_shards,
+       public.job_packs, public.job_words, public.job_words_next, public.job_posts,
+       public.company_alerts,
        auth.users, dev_auth.login_codes,
        dev_auth.sessions cascade`,
   );

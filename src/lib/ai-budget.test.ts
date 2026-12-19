@@ -77,10 +77,9 @@ afterEach(() => {
 });
 
 describe("aiTokenBudget", () => {
-  it("is 5M on Pro, 10M on Max, half a million for the whole trial, and none on Free", () => {
-    expect(AI_TOKEN_BUDGETS).toEqual({ pro: 5_000_000, max: 10_000_000, trial: 500_000 });
+  it("is 5M on Pro, half a million for the whole trial, and none on Free", () => {
+    expect(AI_TOKEN_BUDGETS).toEqual({ pro: 5_000_000, trial: 500_000 });
     expect(aiTokenBudget("pro", "month")).toBe(5_000_000);
-    expect(aiTokenBudget("max", "month")).toBe(10_000_000);
     expect(aiTokenBudget("pro", "trial")).toBe(500_000);
     expect(aiTokenBudget("free", "month")).toBeNull();
   });
@@ -177,19 +176,19 @@ describe("checkAiBudget", () => {
     expect((await checkAiBudget(paid, TRIAL_END + MINUTE)).allowed).toBe(true);
   });
 
-  it("carries the count over when Pro becomes Max partway through the month", async () => {
+  it("carries the count over when monthly Pro moves to 3 months partway through the month", async () => {
     await recordAiTokens(pro, 4_000_000, NOV);
-    const max: SessionUser = {
+    const longer: SessionUser = {
       ...pro,
-      plan: "max",
+      planInterval: "3month",
       planPeriodStartsAt: NOV - HOUR,
       planPeriodEndsAt: addMonths(NOV - HOUR, 1),
       planRenewsAt: addMonths(NOV - HOUR, 1),
     };
-    await carryUsageOver(await getDb(), pro, max, NOV);
-    expect((await getUsageState(max, NOV)).aiBudget).toEqual({
+    await carryUsageOver(await getDb(), pro, longer, NOV);
+    expect((await getUsageState(longer, NOV)).aiBudget).toEqual({
       used: 4_000_000,
-      limit: 10_000_000,
+      limit: 5_000_000,
     });
   });
 });

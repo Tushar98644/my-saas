@@ -29,7 +29,7 @@ export default {
     },
     builder: {
       title: "Behebe, was der Check gefunden hat",
-      body: "Das kostenlose Studio liest diese Datei und zeigt diese Prüfungen neben deinem Lebenslauf. Verbessere Zeilen selbst oder mit Otto ({fixes} Zeilenkorrekturen pro Monat kostenlos) und lade dann ein sauberes PDF herunter.",
+      body: "Das kostenlose Studio liest diese Datei und zeigt diese Prüfungen neben deinem Lebenslauf. Verbessere Zeilen selbst oder mit Otto ({fixes} Zeilenkorrekturen pro Monat kostenlos) und lade dann ein sauberes PDF herunter. Außerdem zeigt es offene Jobs, die zu diesem Lebenslauf passen, ganz ohne Konto.",
       cta: "Im Studio beheben",
       failed:
         "Das Studio hat sich nicht geöffnet. Prüf deine Verbindung und versuch es noch einmal.",
@@ -50,7 +50,7 @@ export default {
     noScore: {
       question: "Warum gibt es keine Punktzahl?",
       answer:
-        "Eine einzelne Zahl würde mehr behaupten, als eine Dateiprüfung weiß. Jedes Bewerbermanagementsystem liest und bewertet Lebensläufe auf seine Art. Deshalb zeigt dir der Check jede Prüfung und den gelesenen Text und überlässt das Urteil dir.",
+        "Eine einzelne Zahl würde mehr behaupten, als eine Dateiprüfung weiß. Jedes Bewerbermanagementsystem liest und bewertet Lebensläufe auf seine Art. Deshalb zeigt dir der Check jede Prüfung und den gelesenen Text und überlässt das Urteil dir. Einen Match-Score von 0 bis 100 für eine Stellenanzeige, mit jedem Punkt erklärt, gibt dir der kostenlose Job-Abgleich.",
     },
     readText: {
       question: "Was ist „Was das ATS liest“?",

@@ -1,6 +1,6 @@
 import { BRAND } from "@/config/brand";
 import type { Locale } from "@/i18n/config";
-import { escapeHtml, FONT, FOREST, INK, MUTED } from "./follow-up";
+import { escapeHtml, FONT, FOREST, INK, MUTED } from "./email-style";
 import { emailMessages } from "./locale";
 
 // A plain page for the unsubscribe link in the footer of emails sent before these moved to the bell: mail scanners open links, so leaving takes a press.
@@ -15,7 +15,8 @@ type PageInput = {
   // A form that posts back here; without one, a link to the settings.
   action: string | null;
   press: string;
-  settingsUrl: string;
+  // Null on a page for someone with no account (company job alerts): no settings link.
+  settingsUrl: string | null;
   ottoHeadUrl: string;
   locale: Locale;
 };
@@ -23,10 +24,14 @@ type PageInput = {
 export function unsubscribePage(input: PageInput): string {
   const settings = escapeHtml(emailMessages(input.locale).emailSettings);
   const button = `display:inline-block;background:${FOREST};color:#ffffff;font:inherit;font-weight:600;padding:12px 18px;border-radius:10px;border:0;cursor:pointer;text-decoration:none`;
+  const settingsLine = input.settingsUrl
+    ? `\n<p style="margin:24px 0 0;color:${MUTED};font-size:14px"><a href="${escapeHtml(input.settingsUrl)}" style="color:${MUTED}">${settings}</a></p>`
+    : "";
   const control = input.action
-    ? `<form method="post" action="${escapeHtml(input.action)}"><button type="submit" style="${button}">${escapeHtml(input.press)}</button></form>
-<p style="margin:24px 0 0;color:${MUTED};font-size:14px"><a href="${escapeHtml(input.settingsUrl)}" style="color:${MUTED}">${settings}</a></p>`
-    : `<p style="margin:0"><a href="${escapeHtml(input.settingsUrl)}" style="${button}">${settings}</a></p>`;
+    ? `<form method="post" action="${escapeHtml(input.action)}"><button type="submit" style="${button}">${escapeHtml(input.press)}</button></form>${settingsLine}`
+    : input.settingsUrl
+      ? `<p style="margin:0"><a href="${escapeHtml(input.settingsUrl)}" style="${button}">${settings}</a></p>`
+      : "";
   return `<!doctype html>
 <html lang="${input.locale}">
 <head>

@@ -122,3 +122,18 @@ describe("jobPlaces", () => {
     expect(placeFit(places, acceptedPlaces("anywhere"))).toBe("unknown");
   });
 });
+
+describe("places a city's name could be mistaken for", () => {
+  it("reads Panama City, Florida as the US, not Panama", () => {
+    expect(jobPlaceTokens("Panama City, Florida, United States")).toEqual(["US"]);
+    expect(jobPlaceTokens("Mexico City, Mexico")).toEqual(["MX"]);
+    expect(jobPlaceTokens("Remote (United States | Canada)")).toEqual(["CA", "US"]);
+  });
+
+  it("finds no town called Asia in a region", async () => {
+    const { jobCity } = await import("./job-city");
+    expect(jobCity("Remote · Asia", "g:apac")).toBe(0);
+    expect(jobCity("Asia", "")).toBe(0);
+    expect(jobCity("Jacksonville, FL", "US")).toBe(4160021);
+  });
+});

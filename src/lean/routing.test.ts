@@ -248,37 +248,19 @@ describe("lean salary amount pages", () => {
   });
 });
 
-describe("the lean pricing page", () => {
-  it("is served by its route handler with no proxy run: English from /en, a promo code or not", async () => {
-    expect(await route("/pricing")).toEqual({ status: 200, to: "/en/pricing", proxy: false });
-    expect(await route("/pricing?code=LAUNCH")).toEqual({
-      status: 200,
-      to: "/en/pricing?code=LAUNCH",
-      proxy: false,
-    });
-    for (const locale of ENABLED_LOCALES.filter((locale) => locale !== "en")) {
-      const segment = localeSegment(locale);
-      expect(await route(`/${segment}/pricing?code=LAUNCH`)).toEqual({
-        status: 200,
-        to: null,
-        proxy: false,
-      });
+describe("the job board's pages", () => {
+  it("are plain links in any language, and no longer name is", () => {
+    for (const path of ["", "/map", "/map/london", "/company/acme", "/salaries", "/pricing"]) {
+      for (const prefix of ["", "/en", "/pt-br"]) {
+        expect(isLeanPath(`${prefix}${path}` || "/"), `${prefix}${path}`).toBe(true);
+      }
     }
-  });
-
-  it("moves /en/pricing to /pricing for good, its query with it", async () => {
-    expect(await route("/en/pricing?code=LAUNCH")).toEqual({
-      status: 308,
-      to: "/pricing?code=LAUNCH",
-      proxy: false,
-    });
-  });
-
-  it("leaves the home page and longer names with the proxy", async () => {
-    expect(runsProxy("/")).toBe(true);
-    expect(runsProxy("/es")).toBe(true);
-    expect(runsProxy("/pricingx")).toBe(true);
-    expect(await route("/pricing/extra")).toMatchObject({ proxy: false });
+    for (const path of ["/chrome-extension?ref=x", "/free-tools#mcp"]) {
+      expect(isLeanPath(path), path).toBe(true);
+    }
+    for (const path of ["/pricingx", "/map/london/x", "/it/pricing", "/studio", "/login"]) {
+      expect(isLeanPath(path), path).toBe(false);
+    }
   });
 });
 

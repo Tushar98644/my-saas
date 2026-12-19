@@ -88,7 +88,7 @@ export function FollowUpChip({
   }
 
   return (
-    <span className="inline-flex items-center gap-0.5 text-xs/5 text-subtle">
+    <span className="inline-flex items-center gap-1.5 text-sm/5 text-muted">
       <BellRing aria-hidden className="size-3.5" />
       {fmt(t.reminder, { day: formatDay(format, previous, now) })}
       <Button

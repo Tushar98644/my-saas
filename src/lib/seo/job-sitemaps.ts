@@ -28,6 +28,15 @@ export type SitemapEntry = {
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+// A company page changes a little most days. A lastmod that moves once a week (the Monday, UTC, that starts the week
+// of the newest job) brings crawlers, and IndexNow, which submits pages whose lastmod moved, back weekly, not daily.
+export function weekOf(ms: number): string {
+  const date = new Date(ms);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return day(date.getTime());
+}
+
 function languagesOf(path: string, locales: readonly Locale[]): Record<string, string> | undefined {
   if (locales.length < 2) return undefined;
   const languages: Record<string, string> = {};
@@ -80,7 +89,7 @@ export async function companiesSitemap(
 ) {
   const listed = (companies ?? []).filter((company) => indexable(company.jobs));
   const newest = listed.reduce((at, company) => Math.max(at, company.newest), 0);
-  const lastModified = day(newest || builtAt);
+  const lastModified = weekOf(newest || builtAt);
   // The A to Z directory's letters and the hiring-system lists that have a company, beside the hub.
   const systems = new Set(
     listed.flatMap((company) => company.sources.slice(0, 1).filter(isListedSystem)),
@@ -98,7 +107,7 @@ export async function companiesSitemap(
   );
   const pages = listed.map((company) => ({
     path: companyPath(company.slug),
-    lastModified: day(company.newest || builtAt),
+    lastModified: weekOf(company.newest || builtAt),
   }));
   return [...index, ...(pages.length > 0 ? await inEveryLanguage(pages, false) : [])];
 }

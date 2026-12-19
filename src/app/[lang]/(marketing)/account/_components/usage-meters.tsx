@@ -108,7 +108,7 @@ export function UsageMeters({
   const format = useFormat();
   const otto = useOtto();
   const [all, setAll] = useState(false);
-  const { usage, period, aiBudget, ask } = me;
+  const { usage, period, aiBudget } = me;
   const free = plan === "free";
   const main: readonly Feature[] = free ? FREE_MAIN : MAIN;
   const near = nearestLimit(usage, free ? main : FEATURES);
@@ -141,18 +141,6 @@ export function UsageMeters({
           ))}
         </div>
       )}
-      {ask ? (
-        <div className={cn("flex flex-col gap-1.5", free ? "sm:max-w-xl" : undefined)}>
-          <Progress
-            size="sm"
-            label={words.askMeter}
-            value={ask.used}
-            max={ask.limit}
-            valueText={usedText(words, format, ask)}
-          />
-          {free ? <p className="text-xs/5 text-muted">{words.askTotal}</p> : null}
-        </div>
-      ) : null}
       {near ? (
         <OttoNote
           size="sm"

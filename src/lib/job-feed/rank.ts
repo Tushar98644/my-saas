@@ -132,7 +132,8 @@ export function profileHash(profile: MatchProfile): string {
 }
 
 export type RankRequest = {
-  userId: string;
+  // Null for a signed-out visitor (guest.ts): nothing of theirs is read, cached or kept.
+  userId: string | null;
   view: "matches" | "saved";
   profile: MatchProfile;
   filters: JobFilters;
@@ -218,8 +219,9 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
         eligibilityOf(row, request.workProfile, { ...options, sponsors: sponsorRegions(visa, now) })
     : null;
 
-  if (request.view === "saved") {
-    const rows = await savedCandidates(db, request.userId);
+  const { userId } = request;
+  if (request.view === "saved" && userId) {
+    const rows = await savedCandidates(db, userId);
     const ranked: MatchedJob[] = rows.map((row, index) => {
       const hint = check ? check(row, null) : NO_RULES;
       const facts = factsOf(row);
@@ -235,10 +237,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
       };
     });
     const start = (request.page - 1) * JOB_PAGE_SIZE;
-    const [counts, saved] = await Promise.all([
-      storedCounts(db, request),
-      savedCount(db, request.userId),
-    ]);
+    const [counts, saved] = await Promise.all([storedCounts(db, request), savedCount(db, userId)]);
     const stats = counts ?? (await jobStats(db, now));
     return {
       jobs: await withCompanies(db, counts, now, ranked.slice(start, start + JOB_PAGE_SIZE)),
@@ -260,11 +259,11 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
 
   const [counts, skips] = await Promise.all([
     storedCounts(db, request),
-    learnedSkips(db, request.userId, now).catch(() => NO_SKIPS),
+    userId ? learnedSkips(db, userId, now).catch(() => NO_SKIPS) : NO_SKIPS,
   ]);
   const learned = hasSkips(skips);
   const keyFor = (page: number) =>
-    request.cache && counts && !nearsPoint(filters)
+    request.cache && userId && counts && !nearsPoint(filters)
       ? matchCacheKey({
           variant: MATCH_VARIANT,
           builtAt: counts.builtAt,
@@ -286,9 +285,9 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
         })
       : null;
   const cacheKey = keyFor(request.page);
-  if (cacheKey) {
-    const hit = await readMatchCache<RankResult>(db, request.userId, cacheKey);
-    if (hit) return withSaved(db, request.userId, hit, counts, now);
+  if (cacheKey && userId) {
+    const hit = await readMatchCache<RankResult>(db, userId, cacheKey);
+    if (hit) return withSaved(db, userId, hit, counts, now);
   }
 
   // The index keeps the weights it was built with; if it can't be read, poolOpenings falls back too.
@@ -413,7 +412,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     variant: MATCH_VARIANT,
   });
   const result = pageOf(request.page);
-  if (cacheKey) {
+  if (cacheKey && userId) {
     // Next goes to the following page of this same ranking, so it's kept now too.
     const next = request.page + 1;
     const nextKey =
@@ -424,11 +423,12 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
       { key: cacheKey, value: result },
       ...(nextKey ? [{ key: nextKey, value: pageOf(next) }] : []),
     ];
-    const write = () => writeMatchCache(db, request.userId, entries, now);
+    const write = () => writeMatchCache(db, userId, entries, now);
     if (request.defer) request.defer(write);
     else await write();
   }
-  return withSaved(db, request.userId, result, counts, now);
+  // A guest has nothing saved or passed, and their list shows no employer or history facts.
+  return userId ? withSaved(db, userId, result, counts, now) : result;
 }
 
 type Person = ReturnType<typeof personFrom>;

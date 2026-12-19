@@ -8,11 +8,8 @@ export default {
       "Alle passenden Jobs, „Mit Otto ausfüllen“ für Formulare und jeden Monat mehr Hilfe von Otto.",
     billingOff:
       "Zahlungen sind noch nicht aktiv, aber du kannst uns trotzdem wegen eines Tarifs schreiben.",
-    alreadyMax: "Du hast Max, den größten Tarif. Schreib uns, wenn du mehr brauchst.",
     biggest: "Du hast {plan}, den größten Tarif hier. Schreib uns, wenn du mehr brauchst.",
     hasMore: "{line} {plan} hat mehr.",
-    monthCredit:
-      "Du hast diesen Monat {spent} Guthaben aufgeladen, mehr als die {extra}, die {max} mehr kostet als {pro}.",
   },
   title: {
     reached: {
@@ -60,16 +57,19 @@ export default {
   },
   offer: {
     howOften: "Zahlweise",
-    intervals: { month: "Monatlich", year: "Jährlich" },
-    spoken: { month: "pro Monat", year: "pro Jahr" },
-    per: { month: "/Monat", year: "/Jahr" },
+    intervals: { "2week": "2 Wochen", month: "1 Monat", "3month": "3 Monate" },
+    spoken: { "2week": "alle 2 Wochen", month: "pro Monat", "3month": "alle 3 Monate" },
+    per: { "2week": "/2 Wochen", month: "/Monat", "3month": "/3 Monate" },
     current: "Aktueller Tarif",
-    popular: "Beliebt",
-    save: "{percent} % sparen",
-    referencePrice: "Referenzpreis",
+    popular: "Am häufigsten gewählt",
+    save: "{amount} gespart",
+    // Under the plan picker's button.
+    noCommitment: {
+      trial: "Keine Bindung. Jederzeit vor Ende der Testphase kündbar.",
+      plan: "Keine Bindung. Jederzeit in deinem Konto kündbar.",
+    },
     monthlyOnly: "Vorerst nur monatlich.",
     aboutMonth: "Etwa {price} pro Monat.",
-    everythingInPro: "Alles aus Pro, und mehr:",
     highlight: {
       month: "{count} {label} pro Monat",
       trial: "{count} {label} in der Testphase",
@@ -77,16 +77,14 @@ export default {
     labels: {
       fix: "Zeilenkorrekturen",
       tailor: "angepasste Versionen",
-      letter: "Anschreiben, Kontaktnachrichten und Antworten",
+      letter: "Anschreiben und Antworten",
       import: "KI-Lesungen eines hochgeladenen Lebenslaufs",
       draft: "Entwürfe mit Otto",
-      github: "GitHub-Projektentwürfe",
     },
     // Pro's card, in the pricing page's words.
     // The plan picker: each plan's one line, and the side panel's heading.
     summary: {
       pro: "Alle passenden Jobs, und Bewerbungen, die Otto für dich ausfüllt.",
-      max: "Für eine lange Suche oder viele Rollen.",
     },
     gets: "Das bekommst du mit {plan}",
     proPoints: {
@@ -94,8 +92,9 @@ export default {
       apply:
         "„Mit Otto ausfüllen“ füllt Bewerbungsformulare aus, und „Mit Otto entwerfen“ schreibt die Antworten",
       jobs: "Offene Jobs passend zu deinem Lebenslauf, mit Filtern und gespeicherten Jobs",
+      links: "Der Bewerbungslink zu jedem Job",
     },
-    tryPlan: "Teste {plan} {days} Tage lang",
+    tryPlan: "Teste {plan} {days} Tage lang für {price}",
     upgradeTo: "Upgrade auf {plan}",
     startNow: "{plan} jetzt starten",
     // The trial card's price, big, then its terms under it.
@@ -103,12 +102,13 @@ export default {
     trialThen: "Danach {planPrice} {perInterval}.",
     trialSentence:
       "{price} für {days} Tage, danach {planPrice} {perInterval}. Du kannst jederzeit vor Ende der Testphase kündigen.",
-    perInterval: { month: "pro Monat", year: "pro Jahr" },
+    perInterval: { "2week": "alle 2 Wochen", month: "pro Monat", "3month": "alle 3 Monate" },
     endsTrial: "Beendet heute deine {trialPlan}-Testphase und startet {plan} für {priceLabel}.",
     monthly: "{price} pro Monat. Jederzeit kündbar.",
-    yearly:
-      "{price} einmal im Jahr, etwa {perMonth} pro Monat. {savings} % weniger als bei monatlicher Zahlung.",
-    yearlyFlat: "{price} einmal im Jahr.",
+    twoWeeks: "{price} alle 2 Wochen. Jederzeit kündbar.",
+    threeMonths:
+      "{price} alle 3 Monate, etwa {perMonth} pro Monat. {saved} weniger als bei monatlicher Zahlung.",
+    threeMonthsFlat: "{price} alle 3 Monate. Jederzeit kündbar.",
   },
   billing: {
     testMode: "Testmodus",
@@ -140,7 +140,6 @@ export default {
       fix: "Zeilenkorrekturen",
       import: "KI-Lebenslauf-Lesungen",
       draft: "Entwürfe mit Otto",
-      github: "GitHub-Projektentwürfe",
     },
   },
 } satisfies Translation<Messages["upgrade"]>;

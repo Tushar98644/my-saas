@@ -8,7 +8,9 @@ import {
   parseJobicy,
   parseJobvite,
   parseLever,
+  parseHomerun,
   parsePersonio,
+  parseTeamtailor,
   parsePinpoint,
   parseRecruitee,
   parseRemoteOk,
@@ -29,6 +31,8 @@ import {
   REMOTE_OK_FEED,
   USAJOBS_PAGE,
   WORKABLE_ACCOUNT,
+  TEAMTAILOR_FEED,
+  HOMERUN_FEED,
 } from "./test-fixtures";
 
 describe("parseGreenhouse", () => {
@@ -375,5 +379,50 @@ describe("parseUsajobs", () => {
 
   it("refuses an answer that isn't a search result", () => {
     expect(() => parseUsajobs({ error: "nope" })).toThrow(FeedShapeError);
+  });
+});
+
+describe("parseTeamtailor", () => {
+  it("reads a careers site's RSS feed: id from the link, places, remote status", () => {
+    const jobs = parseTeamtailor(TEAMTAILOR_FEED, "Acme");
+    expect(jobs).toHaveLength(2);
+    expect(jobs[0]).toMatchObject({
+      externalId: "8896098",
+      company: "Acme",
+      title: "Backend Engineer & Platform",
+      location: "Stockholm, Sweden · Berlin, Germany",
+      remote: false,
+      postedAt: Date.parse("2026-12-16T12:55:49Z"),
+      url: "https://careers.acme.com/jobs/8896098-backend-engineer",
+    });
+    expect(jobs[0]!.text).toContain("Build our API.");
+    expect(jobs[1]).toMatchObject({ externalId: "7001", location: "Remote", remote: true });
+    expect(jobs[1]!.text).toContain("Help customers.");
+  });
+
+  it("refuses an answer that isn't an RSS feed", () => {
+    expect(() => parseTeamtailor("<html></html>", "Acme")).toThrow(FeedShapeError);
+  });
+});
+
+describe("parseHomerun", () => {
+  it("reads a careers site's Atom feed, with its updated time as the date", () => {
+    const jobs = parseHomerun(HOMERUN_FEED, "Acme");
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({
+      externalId: "job_mRVSbHayjW1XUkHdS2C0",
+      company: "Acme",
+      title: "Information Designer",
+      location: "Amsterdam",
+      remote: false,
+      employmentType: "part_time",
+      postedAt: Date.parse("2026-12-10T13:46:28Z"),
+      url: "https://acme.homerun.co/information-designer-4",
+    });
+    expect(jobs[0]!.text).toContain("Hoi toekomstige collega");
+  });
+
+  it("refuses an answer that isn't an Atom feed", () => {
+    expect(() => parseHomerun("<html></html>", "Acme")).toThrow(FeedShapeError);
   });
 });

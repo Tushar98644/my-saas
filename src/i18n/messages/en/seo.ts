@@ -13,7 +13,7 @@ export default {
     },
     pricing: {
       title: "Pricing",
-      text: "What's free, and what {pro} and {max} add.",
+      text: "What's free, and what {pro} adds.",
     },
   },
 } as const;

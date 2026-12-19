@@ -398,6 +398,7 @@ const NAMES: readonly (readonly [string, readonly string[]])[] = [
       "director of marketing",
       "vp of marketing",
       "chief marketing officer",
+      "cmo",
       "marketing lead",
       "marketing manager",
       "go to market lead",

@@ -5,6 +5,7 @@ import { ROUTES } from "@/components/site/routes";
 import { siteButton } from "@/components/site-v2/button";
 import { Icon } from "@/components/site-v2/icons";
 import k from "@/components/site-v2/kit.module.css";
+import type { ToolFrame } from "@/components/site-v2/tool-art";
 import type { Localize } from "@/i18n/pages";
 import { appUrl } from "@/lib/env";
 import { type Crumb, breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
@@ -12,40 +13,24 @@ import type { RelatedLink } from "@/lib/seo-pages/pages";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { cn } from "@/lib/utils";
 
-export const PAGE_CLASSES = "container-page pt-8 pb-24 sm:pt-12 sm:pb-32";
-export const H2_CLASSES =
-  "text-[28px]/[1.1] font-semibold tracking-[-0.03em] text-balance text-ink sm:text-4xl/[1.08]";
+// The breadcrumbs sit just under the nav, so the title starts where the board's titles do.
+export const PAGE_CLASSES = "container-page pt-0.5 pb-24";
+export const H2_CLASSES = k.h2 ?? "";
 export const LINK_CLASSES =
   "rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink";
-// The kit's page title (kit.module.css .h1) as utilities, so a page's own classes still win.
-export const H1_CLASSES =
-  "text-[40px]/[1.04] font-semibold tracking-[-0.04em] text-balance text-ink sm:text-6xl/[1.03]";
+export const H1_CLASSES = k.h1 ?? "";
 export const H3_CLASSES = "text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink";
-export const INTRO_CLASSES = "mt-4 max-w-prose text-[17px]/[1.6] text-pretty text-muted";
+export const INTRO_CLASSES = "mt-2 max-w-prose text-base/7 text-pretty text-muted";
 export const TEXT_CLASSES = "max-w-prose text-[15px]/[1.65] text-pretty text-muted";
 
-// The home page's hatched band, rail to rail across the page column, between a page's major parts.
+// A hairline across the page column, between a page's major parts.
 export function Band({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        k.gap,
-        k.hatch,
-        k.xr,
-        "relative mx-[calc(var(--px)*-1)] my-20 border-y border-border sm:my-24",
-        className,
-      )}
-    />
-  );
+  return <div aria-hidden="true" className={cn("my-12 border-t border-border", className)} />;
 }
 
 export type LinkCard = { href: string; title: string; text?: string; meta?: string };
 
-// Hairline cells from rail to rail across a page column (container-page or a framed row's cell).
-export const CELLS_BLEED = "-mx-(--px)";
-
-// A grid of hairline cells, each one link: the title with an arrow, its text, then an optional mono note.
+// One white card of cells, each one link: the title with an arrow, its text, then an optional note.
 export function LinkCards({
   cards,
   className,
@@ -54,10 +39,7 @@ export function LinkCards({
   className?: string;
 }) {
   return (
-    <ul
-      role="list"
-      className={cn(k.cells, CELLS_BLEED, "sm:grid-cols-2 lg:grid-cols-3", className)}
-    >
+    <ul role="list" className={cn(k.cells, "sm:grid-cols-2 lg:grid-cols-3", className)}>
       {cards.map((card) => (
         <li key={card.href}>
           <IntentLink href={card.href} className={cn(k.cp, k.cl, "group")}>
@@ -82,8 +64,11 @@ export function Breadcrumbs({
   crumbs,
   label = "Breadcrumb",
   language,
+  back,
 }: {
   crumbs: readonly Crumb[];
+  // A tool's way back to Tools, shown between Home and the page.
+  back?: ToolFrame["back"];
   label?: string;
   language?: string;
 }) {
@@ -91,11 +76,19 @@ export function Breadcrumbs({
     <>
       <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), language)} />
       <nav aria-label={label}>
-        <ol className={cn(k.crumbs, "justify-center")}>
+        <ol className={k.crumbs}>
           {crumbs.map((crumb, index) => {
             const current = index === crumbs.length - 1;
             return (
               <li key={crumb.path}>
+                {current && back ? (
+                  <>
+                    <a href={back.href} data-tool-back="" className="max-sm:min-h-11">
+                      {back.label}
+                    </a>
+                    <Icon name="chev" className={k.iSm} />
+                  </>
+                ) : null}
                 {current ? (
                   <span aria-current="page">{crumb.name}</span>
                 ) : (
@@ -116,34 +109,32 @@ export function Breadcrumbs({
 }
 
 export type PageIntroProps = {
+  // On a tool's page: its pen picture at the right of the title.
+  art?: ReactNode;
   eyebrow: string;
   title: ReactNode;
   children?: ReactNode;
   className?: string;
 };
 
-// A page's centred title block, as on the home page; legal pages and long reads keep their own.
-export function PageIntro({ eyebrow, title, children, className }: PageIntroProps) {
+// A page's title block, where the board's pages have theirs; legal pages and long reads keep their own.
+export function PageIntro({ art, eyebrow, title, children, className }: PageIntroProps) {
   return (
-    <header
-      className={cn(
-        "mx-auto mt-10 flex max-w-4xl flex-col items-center text-center sm:mt-16",
-        className,
-      )}
-    >
-      <p className={cn(k.eyebrow, "mb-6")}>{eyebrow}</p>
-      <h1 className={H1_CLASSES}>{title}</h1>
-      {children ? (
-        <div className={cn(k.lead, "mt-6 flex max-w-160 flex-col gap-3")}>{children}</div>
-      ) : null}
+    <header className={cn(k.hero, "pt-0 pb-4", className)}>
+      <div className={k.heroText}>
+        <h1 className={H1_CLASSES}>{title}</h1>
+        {children ? <div className={cn(k.lead, "flex flex-col gap-3")}>{children}</div> : null}
+        <p className={k.eyebrow}>{eyebrow}</p>
+      </div>
+      {art}
     </header>
   );
 }
 
-// A centred hero's buttons and small print, under PageIntro.
-export const HERO_ACTIONS_CLASSES = "mt-8 flex flex-col items-center gap-4 text-center";
+// A title's buttons and small print, under PageIntro.
+export const HERO_ACTIONS_CLASSES = "mt-2 flex flex-col items-start gap-3";
 export const HERO_BUTTONS_CLASSES =
-  "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-center";
+  "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center";
 export const HERO_NOTE_CLASSES = "max-w-prose text-sm/6 text-pretty text-subtle";
 
 export type CheckCtaProps = {
@@ -160,15 +151,12 @@ export function CheckCta({
   href,
 }: CheckCtaProps) {
   return (
-    <section
-      aria-labelledby="check-cta-title"
-      className={cn(k.cta, k.ctaStart, "px-6 py-12 sm:px-12 sm:py-16", className)}
-    >
+    <section aria-labelledby="check-cta-title" className={cn(k.cta, k.ctaStart, className)}>
       <h2 id="check-cta-title" className={H2_CLASSES}>
         {title}
       </h2>
-      <p className={cn(k.body, "mt-4 max-w-prose text-base/7")}>{children}</p>
-      <CheckButtons className="mt-8" labels={labels} href={href} />
+      <p className={cn(k.body, "max-w-prose")}>{children}</p>
+      <CheckButtons className="mt-3" labels={labels} href={href} />
     </section>
   );
 }
@@ -218,7 +206,7 @@ export function RelatedLinks({
       <h2 id="related-title" className={H2_CLASSES}>
         {title}
       </h2>
-      <ul role="list" className={cn(k.rows, "mt-8")}>
+      <ul role="list" className={cn(k.rows, "mt-4")}>
         {links.map((link) => (
           <li key={link.href}>
             <IntentLink

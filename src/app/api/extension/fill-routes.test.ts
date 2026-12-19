@@ -492,13 +492,8 @@ describe("Applied after sending", () => {
     expect(full.status).toBe(429);
     expect(((await full.json()) as ApiErrorBody).error).toEqual({
       code: "limit_reached",
-      message:
-        "Pro tracks 1,000 applications. Delete some old ones to add more, or move to Max for 2,000.",
+      message: "Pro tracks 1,000 applications. Delete some old ones to add more.",
     });
-    await setPlan(user, "max");
-    expect((await applied(bearer("POST", "/api/extension/applications", token, body))).status).toBe(
-      201,
-    );
   });
 
   it("names the company from the link when the post doesn't", () => {

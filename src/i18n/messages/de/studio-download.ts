@@ -77,8 +77,6 @@ export default {
     wordHint: "Öffnet sich in Word oder Google Docs",
     copyText: "Reinen Text kopieren",
     copyTextHint: "Für Bewerbungsformulare",
-    share: "Freigabelink kopieren",
-    shareHint: "Eine Webseite mit deinem Lebenslauf",
     preview: "Vorschau",
     previewHint: "Öffnet das PDF in einem neuen Tab",
     previewWaiting: "Sobald dein PDF fertig ist",

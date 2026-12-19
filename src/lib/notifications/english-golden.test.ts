@@ -1,24 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LOCALES, type Locale } from "@/i18n/config";
-import { followUpNotices, type DueApplication } from "./follow-up";
-import { interviewSoonNotice } from "./interview-soon";
 import { emailMessages } from "./locale";
 import { processorNoticeEmail, processorNoticeLinks } from "./processor-notice";
-import { trialEndingEmail, trialEndingNotice } from "./trial-ending";
+import { trialEndingEmail } from "./trial-ending";
 import { unsubscribeCopy, unsubscribePage } from "./unsubscribe-page";
-import { shareViewNotice } from "./view-alerts";
-import { matchesNotice } from "./weekly-jobs";
 
-// Every email and bell notice in English, saved before the builders took a locale: English must never change.
+// Every email in English, saved before the builders took a locale: English must never change.
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 20, 14, 0, 0);
 const GOLDEN = "./golden/english.json";
-
-function due(id: string, company: string, daysAgo: number, interviewed = false): DueApplication {
-  const at = NOW - daysAgo * DAY;
-  return { id, company, role: "Engineer", appliedAt: at, interviewedAt: interviewed ? at : null };
-}
 
 function render(locale: Locale) {
   const trial = { to: "maya@example.com", accountUrl: "https://otto.test/account?a=1&b=2", locale };
@@ -41,22 +32,12 @@ function render(locale: Locale) {
       }),
       trialEndingEmail({
         ...trial,
-        plan: "max",
-        interval: "year",
+        plan: "pro",
+        interval: "3month",
         endsAt: NOW + DAY,
         timeZone: "Australia/Sydney",
         ottoHeadUrl: head,
       }),
-    ],
-    trialNotices: [
-      trialEndingNotice(
-        { plan: "pro", interval: "year", endsAt: NOW + DAY, timeZone: null },
-        locale,
-      ),
-      trialEndingNotice(
-        { plan: "max", interval: "month", endsAt: NOW + DAY, timeZone: "America/Los_Angeles" },
-        locale,
-      ),
     ],
     processorNotice: processorNoticeEmail({
       to: "maya@example.com",
@@ -95,64 +76,6 @@ function render(locale: Locale) {
         locale,
       }),
     ],
-    followUps: [
-      followUpNotices([due("a1", "Stripe", 7)], NOW, locale),
-      followUpNotices([due("a2", "Linear", 1, true)], NOW, locale),
-      followUpNotices([due("a3", "  ", 3)], NOW, locale),
-      followUpNotices([due("a4", "", 12, true)], NOW, locale),
-      followUpNotices([due("a5", "Stripe", 7), due("a6", "Figma", 9)], NOW, locale),
-      followUpNotices(
-        [
-          due("b1", "Stripe", 7),
-          due("b2", "Figma", 9),
-          due("b3", "Linear", 11),
-          due("b4", "Vercel", 13),
-        ],
-        NOW,
-        locale,
-      ),
-      followUpNotices(
-        [due("c1", "Stripe", 7), due("c2", "Stripe", 9), due("c3", "", 11), due("c4", "", 13)],
-        NOW,
-        locale,
-      ),
-      followUpNotices(
-        [due("d1", "", 7), due("d2", "", 9), due("d3", "", 11), due("d4", "", 13)],
-        NOW,
-        locale,
-      ),
-    ],
-    interviews: [
-      interviewSoonNotice(
-        { id: "i1", company: "Stripe", role: "Backend Engineer", interviewAt: NOW + 3_600_000 },
-        NOW,
-        "Europe/London",
-        locale,
-      ),
-      interviewSoonNotice(
-        { id: "i2", company: "", role: "", interviewAt: Date.UTC(2026, 10, 21, 12) },
-        NOW,
-        null,
-        locale,
-      ),
-      interviewSoonNotice(
-        { id: "i3", company: "Figma", role: "", interviewAt: Date.UTC(2026, 10, 22, 2) },
-        NOW,
-        null,
-        locale,
-      ),
-    ],
-    views: [
-      shareViewNotice("Maya Chen, Stripe", 3, locale),
-      shareViewNotice("", 1, locale),
-      shareViewNotice("  ", 1_204, locale),
-    ],
-    jobs: [
-      matchesNotice({ fresh: 1, names: ["Designer at Figma"], free: false }, locale),
-      matchesNotice({ fresh: 2, names: ["A at X", "B at Y"], free: false }, locale),
-      matchesNotice({ fresh: 9, names: ["A at X", "B at Y"], free: true }, locale),
-      matchesNotice({ fresh: 3, names: [], free: true }, locale),
-    ],
   };
 }
 
@@ -173,7 +96,7 @@ function englishFragments(tree: unknown): string[] {
   return Object.values(tree as Record<string, unknown>).flatMap(englishFragments);
 }
 
-describe("emails and notices", () => {
+describe("emails", () => {
   afterEach(() => {
     delete process.env.EMAIL_POSTAL_ADDRESS;
   });

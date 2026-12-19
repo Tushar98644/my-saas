@@ -267,13 +267,13 @@ describe("/api/profile and the plan", () => {
     expect(rows).toHaveLength(1);
   });
 
-  it("offers Free the trial with a reason, before reading the body, and writes nothing", async () => {
+  it("offers Free the upgrade with a reason, before reading the body, and writes nothing", async () => {
     await signInAs("ines@example.com");
     for (const res of [await put(PROFILE), await putRaw("{not json")]) {
       expect(res.status).toBe(402);
       const error = await errorOf(res);
       expect(error.code).toBe("upgrade_required");
-      expect(error.message).toMatch(/^The work-rights check comes with Pro\. Try /);
+      expect(error.message).toMatch(/^The work-rights check comes with Pro\. Get Pro from /);
     }
     expect(await profileRows()).toHaveLength(0);
   });

@@ -80,11 +80,10 @@ export default {
     },
     plans: {
       title: "Was kostenlos ist und was {pro} dazu bringt",
-      intro:
-        "Preise in US-Dollar. Es können Steuern anfallen. {max} kostet {price} pro Monat für mehr Hilfe von Otto jeden Monat.",
+      intro: "Preise in US-Dollar. Es können Steuern anfallen. {pro} gibt es ab {price}.",
       freeCta: "Lebenslauf erstellen",
       freeNote: "Keine Karte nötig",
-      paidCta: "{pro} und {max} ansehen",
+      paidCta: "{pro} ansehen",
       cancelAnytime: "Jederzeit kündbar",
     },
     audiencesTitle: "Für wen es ist",
@@ -185,17 +184,16 @@ export default {
   },
   tracker: {
     meta: {
-      title: "Bewerbungstracker mit Updates per E-Mail",
+      title: "Bewerbungstracker mit Erinnerungen zum Nachfassen",
       description:
-        "Verfolge jede Bewerbung auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Interviewterminen. Bei {pro} aktualisiert es sich aus deinen Jobmails.",
+        "Verfolge jede Bewerbung auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Interviewterminen. Sieh, welcher Lebenslauf dir Interviews bringt.",
     },
     crumb: "Bewerbungstracker",
     eyebrow: "Bewerbungstracker",
     title: "Ein Bewerbungstracker,",
-    titleEm: "der mit deinem Postfach Schritt hält.",
+    titleEm: "der dich ans Nachfassen erinnert.",
     action: "Bewerbungen verfolgen",
-    planNote:
-      "{free} verfolgt bis zu {freeApplications}, {pro} bringt Updates aus deinen Jobmails, und {max} verfolgt bis zu {maxApplications}.",
+    planNote: "{free} und {pro} verfolgen jeweils bis zu {freeApplications}.",
     applications: { one: "{count} Bewerbung", other: "{count} Bewerbungen" },
     check: {
       title: "Schick einen Lebenslauf, der gut lesbar ist",
@@ -206,7 +204,7 @@ export default {
       art: "Otto, der Otter, liest eine Bewerbung",
     },
     intro:
-      "Trag jeden Job, auf den du dich bewirbst, auf einem Board ein, mit dem Lebenslauf, den du geschickt hast, einer Erinnerung zum Nachfassen und dem Interviewtermin. Bei {pro} verschieben deine Jobmails jede Karte für dich.",
+      "Trag jeden Job, auf den du dich bewirbst, auf einem Board ein, mit dem Lebenslauf, den du geschickt hast, einer Erinnerung zum Nachfassen und dem Interviewtermin.",
     featuresTitle: "Was der Tracker für dich festhält",
     features: {
       board: {
@@ -223,15 +221,7 @@ export default {
       },
       interviews: {
         title: "Interviewtermine",
-        text: "Trag Tag und Uhrzeit des Interviews ein, und Otto erinnert dich am Morgen in der Glocke daran.",
-      },
-      emails: {
-        title: "Updates aus deinen Jobmails ({pro})",
-        text: "Hol dir deine eigene Otto-Adresse und richte einen Gmail-Filter ein, der Jobmails dorthin weiterleitet. Eine Mail „Vielen Dank für Ihre Bewerbung“ legt den Job unter „Beworben“ ab, und eine Intervieweinladung verschiebt ihn mit Termin nach „Interviews“.",
-      },
-      rules: {
-        title: "Nach Regeln gelesen, sparsam gespeichert",
-        text: "Otto liest jede weitergeleitete E-Mail mit festen Regeln, nicht mit KI. Er behält die Domain des Absenders, den Betreff und was er gefunden hat, und verwirft den Rest. Mails, die er nicht verifizieren kann, warten darauf, dass du sie prüfst.",
+        text: "Trag Tag und Uhrzeit des Interviews ein, und sie bleiben auf der Karte.",
       },
     },
     steps: {
@@ -241,33 +231,23 @@ export default {
       },
       move: {
         title: "Weiterschieben",
-        text: "Zieh die Karte weiter, sobald du Rückmeldung bekommst, und trag Interviewtermin und Notizen ein. Bei {pro} erledigen das deine Jobmails für dich.",
+        text: "Zieh die Karte weiter, sobald du Rückmeldung bekommst, und trag Interviewtermin und Notizen ein.",
       },
       followUp: {
         title: "Rechtzeitig nachfassen",
-        text: "Wenn eine Erinnerung fällig ist, fass nach, schieb sie auf oder markiere den Job als „keine Antwort“. Bei {pro} schreibt Otto die Nachfass-Nachricht aus deinem Lebenslauf und dem Job.",
+        text: "Wenn eine Erinnerung fällig ist, fass nach, schieb sie auf oder markiere den Job als „keine Antwort“.",
       },
     },
     faq: {
       free: {
         question: "Ist der Bewerbungstracker kostenlos?",
         answer:
-          "Ja. {free} verfolgt bis zu {freeApplications} mit Erinnerungen zum Nachfassen. {pro} bringt Updates aus deinen Jobmails, und {max} verfolgt bis zu {maxApplications}. {pro} kostet {price} pro Monat.",
+          "Ja. {free} verfolgt bis zu {freeApplications} mit Erinnerungen zum Nachfassen. {pro} bringt alle passenden Jobs mit Bewerbungslink und kostet {price} pro Monat.",
       },
-      email: {
-        question: "Wie aktualisiert er sich aus meinen E-Mails?",
+      cards: {
+        question: "Aktualisiert sich der Tracker von selbst?",
         answer:
-          "Bei {pro} wählst du einen Namen für deine eigene Otto-Adresse, fügst sie in den Weiterleitungseinstellungen von Gmail hinzu, bestätigst, dass es dein Gmail ist, und richtest dann einen Filter für Jobmails ein. Das dauert ein paar Minuten und endet mit einer Test-Mail. Danach verschiebt jede Jobmail ihre Karte oder wartet darauf, dass du sie prüfst.",
-      },
-      privacy: {
-        question: "Liest Otto alle meine E-Mails?",
-        answer:
-          "Nein. Nur die E-Mails, die dein Gmail-Filter weiterleitet, erreichen Otto. Er liest jede mit festen Regeln, nicht mit KI, behält die Domain des Absenders, den Betreff und was er darin gefunden hat, etwa Unternehmen, Jobtitel und Interviewtermin, und verwirft den Rest. Diese Einträge werden nach sechs Monaten gelöscht. Die <link>Datenschutzerklärung</link> enthält die Details.",
-      },
-      wrong: {
-        question: "Was, wenn Otto eine E-Mail falsch liest?",
-        answer:
-          "Mach jede Änderung in der Liste der E-Mails, die Otto gelesen hat, rückgängig. Wenn er nicht verifizieren kann, wer eine E-Mail geschickt hat, bewegt sich nichts, bis du sie prüfst.",
+          "Nein. Du ziehst jede Karte weiter, sobald du Rückmeldung bekommst, und Otto erinnert dich ans Nachfassen. Wenn du einen Job speicherst oder als beworben markierst, landet er auf dem Board.",
       },
       versions: {
         question: "Kann ich sehen, welcher Lebenslauf Interviews bringt?",

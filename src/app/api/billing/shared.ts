@@ -15,10 +15,10 @@ const OVERDUE_MESSAGE =
   "We couldn't change your plan: your last payment didn't go through. Update your card in Manage billing, then try again.";
 
 export const CHANGE_NOT_OFFERED_MESSAGE =
-  "In the app a plan only moves up from Pro to Max, on the billing period you already have. To move to Pro, or between monthly and yearly, cancel from your account page and pick the new plan once your current period ends.";
+  "A plan can't change length partway through. To pay for another length, cancel from your account page and pick it once your current period ends.";
 
 const CREDIT_PLAN_MESSAGE =
-  "Credit works on a paid Pro or Max plan, once any trial has ended. Your plan's allowance comes first.";
+  "Credit works on a paid Pro plan, once any trial has ended. Your plan's allowance comes first.";
 
 function creditFullMessage({ roomCents = 0 }: BillingErrorDetails): string {
   const cap = `Your balance holds up to $${TOPUP_LIMITS.maxBalanceUsd}`;

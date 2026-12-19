@@ -26,13 +26,13 @@ Open a job post on a job site or a company's careers page. A small Otto badge ap
 
 Then one click: Save adds the job to your Otto board, with a copy of the post, because posts get taken down.
 
-Fill with Otto (Pro and Max) fills in application forms from your resume and the answers you saved, and attaches your resume: the copy you tailored for that job in Otto, if you made one. Draft with Otto writes a first answer to each written question from your resume and the post, for you to edit. Your saved answers live in your account, so every browser has them. You check everything and press Submit yourself: Otto never sends an application and never answers self-identification or consent questions. When the company's page thanks you, Otto adds the application to your board.
+Fill with Otto (Pro) fills in application forms from your resume and the answers you saved, and attaches your resume: the copy you tailored for that job in Otto, if you made one. Draft with Otto writes a first answer to each written question from your resume and the post, for you to edit. Your saved answers live in your account, so every browser has them. You check everything and press Submit yourself: Otto never sends an application and never answers self-identification or consent questions. When the company's page thanks you, Otto adds the application to your board.
 
 To have Otto open by itself on job posts and application forms on any site, press "Let Otto open on every job site" once and allow it. Otto reads a page only to see whether it's a job post. On a page where Otto doesn't open, press its button in the toolbar and select the job post's text.
 
 The match runs on your computer. Checking a post sends nothing anywhere; only Save and Fill talk to your Otto account.
 
-Free: the badge, the match, the work-rights line and Save. Otto Pro and Max add Fill with Otto, Draft with Otto and saved answers.
+Free: the badge, the match, the work-rights line and Save. Otto Pro adds Fill with Otto, Draft with Otto and saved answers.
 
 Needs a free Otto Sensei account: the extension opens the connect page when you add it.
 

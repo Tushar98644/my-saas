@@ -2,7 +2,7 @@ import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
 import { log } from "@/lib/log";
-import { HOUR_MS } from "@/lib/time";
+import { HOUR_MS, retryAfterHeader } from "@/lib/time";
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -68,9 +68,8 @@ async function countInDb(key: string, windowStart: number, now: number): Promise
   return row.count;
 }
 
-export function retryAfterHeader(retryAfterMs: number): Record<string, string> {
-  return { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) };
-}
+// Lives in @/lib/time so light routes can name it without loading the database.
+export { retryAfterHeader };
 
 export function waitText(retryAfterMs: number): string {
   const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
@@ -91,7 +90,9 @@ async function pruneOldWindows(now: number): Promise<void> {
       .from(rateLimits)
       .where(lt(rateLimits.windowStart, now - RETENTION_MS))
       .limit(CLEANUP_BATCH);
-    await db.delete(rateLimits).where(sql`(${rateLimits.key}, ${rateLimits.windowStart}) in ${stale}`);
+    await db
+      .delete(rateLimits)
+      .where(sql`(${rateLimits.key}, ${rateLimits.windowStart}) in ${stale}`);
   } catch (error) {
     log.warn("rate_limit.cleanup_failed", {}, error);
   }

@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_MODEL } from "@/lib/ai/moderation";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, jsonRequest, resetDb, signInAs } from "@/lib/auth/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { sampleResume } from "@/lib/share/testing";
-import { listShares } from "@/lib/share/records";
 import { getUsage } from "@/lib/usage";
 import { POST as fixRoute } from "./fix/route";
-import { PAGE_BLOCKED } from "./public-pages";
-import { POST as createShare } from "./share/route";
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
 vi.mock("next/cache", () => ({
@@ -105,24 +101,6 @@ describe("what Otto writes", () => {
     expect(res.status).toBe(200);
     expect(((await res.json()) as FixResponse).result.suggestion).toBe(suggestion);
     expect(logs()).toContain("moderation.unavailable");
-  });
-});
-
-describe("public pages", () => {
-  it("won't make a share link for a resume with explicit text", async () => {
-    const user = await setPlan(await signInAs("maya@example.com"), "pro");
-    guard = flagsExplicit;
-    const resume = sampleResume({ summary: `I write ${EXPLICIT}s.` });
-
-    const res = await createShare(jsonRequest("/api/share", { resume }));
-    expect(res.status).toBe(422);
-    expect(await errorOf(res)).toEqual({ code: "content_blocked", message: PAGE_BLOCKED });
-    expect(await listShares(user.id)).toEqual([]);
-
-    expect((await createShare(jsonRequest("/api/share", { resume: sampleResume() }))).status).toBe(
-      201,
-    );
-    expect(checked.at(-1)).not.toContain("+1 415 555 0100");
   });
 });
 

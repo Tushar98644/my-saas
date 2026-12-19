@@ -4,7 +4,14 @@ import { getDb } from "@/db/client";
 import { usage } from "@/db/schema";
 import { draftResume } from "@/lib/ai/draft";
 import type { ApiErrorBody, DraftRequestBody, DraftResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  setPlan,
+  signInAs,
+  signInOnTrial,
+} from "@/lib/auth/test-helpers";
 import type { SessionUser } from "@/lib/auth/types";
 import { resetEnvForTests } from "@/lib/env";
 import { AI_TOKENS, getUsage, monthKey, TRIAL_PERIOD_KEY } from "@/lib/usage";
@@ -46,7 +53,7 @@ describe("POST /api/draft", () => {
       expect(res.status).toBe(402);
       expect(((await res.json()) as ApiErrorBody).error).toEqual({
         code: "upgrade_required",
-        message: "Build with Otto comes with Pro. Try Pro for 7 days.",
+        message: "Build with Otto comes with Pro. Get Pro from $12.",
       });
     }
   });
@@ -104,13 +111,17 @@ describe("POST /api/draft", () => {
 describe("POST /api/draft guards and failures", () => {
   const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
   const TRIAL_END = Date.UTC(2099, 0, 15, 12);
-  const CROSS_SITE: Record<string, string>[] = [{ "sec-fetch-site": "cross-site" }, { origin: "https://evil.example" }];
+  const CROSS_SITE: Record<string, string>[] = [
+    { "sec-fetch-site": "cross-site" },
+    { origin: "https://evil.example" },
+  ];
 
   const drafts = () => vi.mocked(draftResume).mock.calls.length;
   const draftsUsed = async (user: SessionUser) => (await getUsage(user, NOW)).draft.used;
 
   async function wroteByAI(summary: string): Promise<void> {
-    const { draftResume: real } = await vi.importActual<typeof import("@/lib/ai/draft")>("@/lib/ai/draft");
+    const { draftResume: real } =
+      await vi.importActual<typeof import("@/lib/ai/draft")>("@/lib/ai/draft");
     vi.mocked(draftResume).mockImplementationOnce(async (body, now) => {
       const { resume } = await real(body, now);
       return { resume: { ...resume, summary }, usedAI: true };
@@ -139,7 +150,7 @@ describe("POST /api/draft guards and failures", () => {
       new Request("http://localhost/api/draft", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: "{\"targetRole\":",
+        body: '{"targetRole":',
       }),
     );
     expect(broken.status).toBe(400);
@@ -149,7 +160,9 @@ describe("POST /api/draft guards and failures", () => {
     });
 
     await signInAs("free@example.com");
-    const empty = await POST(jsonRequest("/api/draft", { ...BODY, jobs: [{ ...BODY.jobs[0], notes: ["", "  "] }] }));
+    const empty = await POST(
+      jsonRequest("/api/draft", { ...BODY, jobs: [{ ...BODY.jobs[0], notes: ["", "  "] }] }),
+    );
     expect(empty.status).toBe(400);
     expect(((await empty.json()) as ApiErrorBody).error).toEqual({
       code: "bad_request",
@@ -171,9 +184,12 @@ describe("POST /api/draft guards and failures", () => {
 
   it("stops at the AI budget before drafting or counting", async () => {
     const maya = await signInOnTrial("maya@example.com", TRIAL_END);
-    await (await getDb())
-      .insert(usage)
-      .values({ subject: maya.id, feature: AI_TOKENS, period: TRIAL_PERIOD_KEY, count: AI_TOKEN_BUDGETS.trial });
+    await (await getDb()).insert(usage).values({
+      subject: maya.id,
+      feature: AI_TOKENS,
+      period: TRIAL_PERIOD_KEY,
+      count: AI_TOKEN_BUDGETS.trial,
+    });
     const before = drafts();
 
     const res = await POST(jsonRequest("/api/draft", BODY));
@@ -201,19 +217,24 @@ describe("POST /api/draft guards and failures", () => {
     expect((await getUsage(pro, NOW)).draft).toEqual({ used: 1, limit: PLANS.pro.limits.draft });
   });
 
-  it("tells Pro at its monthly limit what Max gives, and when to retry", async () => {
+  it("tells Pro at its monthly limit when it resets, and when to retry", async () => {
     const pro = await setPlan(await signInAs("pro@example.com"), "pro");
-    await (await getDb())
-      .insert(usage)
-      .values({ subject: pro.id, feature: "draft", period: monthKey(NOW), count: PLANS.pro.limits.draft });
+    await (await getDb()).insert(usage).values({
+      subject: pro.id,
+      feature: "draft",
+      period: monthKey(NOW),
+      count: PLANS.pro.limits.draft,
+    });
     const before = drafts();
 
     const res = await POST(jsonRequest("/api/draft", BODY));
     expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(String(Math.ceil((Date.UTC(2026, 11, 1) - NOW) / 1000)));
+    expect(res.headers.get("Retry-After")).toBe(
+      String(Math.ceil((Date.UTC(2026, 11, 1) - NOW) / 1000)),
+    );
     expect(((await res.json()) as ApiErrorBody).error).toEqual({
       code: "limit_reached",
-      message: `You've used this month's ${PLANS.pro.limits.draft} Build with Otto drafts. Max has ${PLANS.max.limits.draft} a month.`,
+      message: `You've used this month's ${PLANS.pro.limits.draft} Build with Otto drafts. They reset on Dec 1.`,
     });
     expect(drafts()).toBe(before);
   });

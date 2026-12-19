@@ -1,28 +1,16 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Bookmark,
-  Ellipsis,
-  History,
-  Info,
-  Plane,
-  ScanSearch,
-  Send,
-  ThumbsDown,
-} from "lucide-react";
+import { Bookmark, Ellipsis, History, Info, Plane, ScanSearch, ThumbsDown } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { companyInitial } from "@/components/ui/company-mark";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { ProMark } from "@/components/ui/pro-mark";
-import { StatusPill } from "@/components/ui/status";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Application } from "@/lib/applications/schema";
 import { applicationHref } from "@/lib/applications/thread";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import {
   type AskedAppliedAnswer,
   type JobMatch,
@@ -32,8 +20,10 @@ import {
 import { cn } from "@/lib/utils";
 import { StatusIcon } from "../applications/status-menu";
 import { midSentence } from "../i18n";
+import { ApplyButton } from "./apply-button";
 import { CardAppliedQuestion } from "./applied-question";
 import { EmployerLine } from "./employer";
+import { FitTag } from "./fit-tag";
 import { NotFitQuestion } from "./not-fit-question";
 import { historyLabel, matchLead, placeParts, postedLabel, skillList } from "./view";
 
@@ -50,7 +40,6 @@ export type JobCardProps = {
   onToggleSave: (job: MatchedJob) => void;
   onMarkApplied: (job: MatchedJob) => void;
   onOpen?: (job: MatchedJob) => void;
-  onOutreach?: (job: MatchedJob) => void;
   onCompany?: (job: MatchedJob) => void;
   asking?: boolean;
   onAnswer?: (job: MatchedJob, answer: AskedAppliedAnswer) => void;
@@ -72,8 +61,7 @@ const MISSING_SHOWN = 3;
 const STAGGER_MS = 45;
 const STAGGERED = 6;
 
-const META_PART =
-  "relative min-w-0 pl-4 before:absolute before:top-1/2 before:left-1.5 before:size-0.75 before:-translate-y-1/2 before:rounded-full before:bg-border-strong";
+const META_PART = "min-w-0";
 
 // The home page's match pill (hero MatchPill), with a small ring for how close the fit is.
 const PILL =
@@ -192,7 +180,6 @@ export function JobCard({
   onToggleSave,
   onMarkApplied,
   onOpen,
-  onOutreach,
   onCompany,
   asking = false,
   onAnswer,
@@ -217,14 +204,6 @@ export function JobCard({
   const lead = matchLead(job.match, card.notFound);
   const past = historyLabel(job.history, now, t, format);
   const more: MenuEntry[] = [];
-  if (onOutreach && !job.closed) {
-    more.push({
-      label: card.outreach,
-      icon: Send,
-      pro: free,
-      onSelect: () => onOutreach(job),
-    });
-  }
   if (onNotFit && notFit === null) {
     more.push({ label: card.notFit, icon: ThumbsDown, onSelect: () => setNotFit("asking") });
   }
@@ -281,9 +260,8 @@ export function JobCard({
             >
               {job.title}
             </h3>
-            {/* Each part's dot sits in its own left padding, clipped at the line's start, so no line opens with one. */}
-            <div className="mt-1 overflow-hidden">
-              <ul className="-ml-4 flex flex-wrap font-mono text-xs/5 text-muted">
+            <div className="mt-1">
+              <ul className="flex flex-wrap gap-x-3 text-[13px]/5 text-muted">
                 <li className={cn(META_PART, "font-medium text-ink")}>{job.company}</li>
                 {job.startup ? (
                   <li className={META_PART}>
@@ -298,9 +276,6 @@ export function JobCard({
                 {job.closed ? (
                   <li className={cn(META_PART, "font-medium text-ink")}>{card.closed}</li>
                 ) : null}
-                <li className={cn(META_PART, "text-subtle")}>
-                  {fmt(card.via, { source: SOURCE_INFO[job.source].name })}
-                </li>
               </ul>
             </div>
             {past ? (
@@ -330,17 +305,16 @@ export function JobCard({
             ) : null}
           </div>
           <div className="col-start-2 mt-2.5 flex flex-wrap items-center gap-2 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:justify-end">
-            <MatchBadge match={job.match} />
-            {job.match.blocked ? <StatusPill status="fail">{card.blocked}</StatusPill> : null}
+            <FitTag match={job.match} />
           </div>
           <div className="col-start-2 mt-2.5 flex flex-col gap-1.5 sm:col-end-4">
             <p id={reasonId} className="sr-only">
               {job.match.reason}
             </p>
-            {/* Why it fits, in green as on the home page: the kind of work, or the skills it shares. */}
+            {/* Why it fits: the kind of work, or the skills it shares. */}
             <div aria-hidden className="flex flex-col gap-0.5">
               {lead ? (
-                <p className="text-sm/6 font-medium text-pretty text-pass-ink">{lead}</p>
+                <p className="text-sm/6 font-medium text-pretty text-(--paint-blue-ink)">{lead}</p>
               ) : null}
               <SkillChips label={card.found} items={job.match.found} max={FOUND_SHOWN} found />
               <SkillChips
@@ -419,28 +393,8 @@ export function JobCard({
             </Button>
           )}
           <div className="ml-auto flex items-center gap-0.5">
-            {/* A plain followed link: Remote OK's terms ask for one. */}
-            <a
-              href={job.url}
-              target="_blank"
-              rel="noopener"
-              onClick={() => onOpen?.(job)}
-              onAuxClick={(event) => {
-                if (event.button === 1) onOpen?.(job);
-              }}
-              className={buttonClasses({
-                variant: "ghost",
-                size: "sm",
-                className: cn(
-                  ROW_BUTTON,
-                  "[&_svg]:text-muted [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5 hover:[&_svg]:-translate-y-0.5 hover:[&_svg]:text-ink",
-                ),
-              })}
-            >
-              {card.openJob}
-              <ArrowUpRight aria-hidden />
-              <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
-            </a>
+            {/* A plain followed link: Remote OK's terms ask for one. Free gets no link (paywall.ts). */}
+            <ApplyButton job={job} free={free} onOpen={onOpen} className={ROW_BUTTON} />
             {more.length > 0 ? (
               <Menu
                 label={fmt(card.moreFor, { title: job.title })}

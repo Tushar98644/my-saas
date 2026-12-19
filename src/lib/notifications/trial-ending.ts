@@ -1,13 +1,11 @@
-import { ROUTES } from "@/components/site/routes";
 import { PLANS, PRICES_USD, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import { isTimeZone } from "@/lib/eligibility/profile";
 import type { EmailMessage } from "./email";
-import { escapeHtml, FONT, FOREST, INK, MUTED, RULE } from "./follow-up";
+import { escapeHtml, FONT, FOREST, INK, MUTED, RULE } from "./email-style";
 import { emailMessages, signOff as signOffIn } from "./locale";
-import { NOTIFICATION_LIMITS } from "./types";
 
 // A billing notice: it goes to every trialist, whatever their reminder setting, and sells nothing.
 
@@ -19,9 +17,7 @@ export type TrialEnding = {
   timeZone: string | null;
 };
 
-export type TrialEndingNotice = { title: string; body: string; link: string };
-
-export function zoneOf(timeZone: string | null): string {
+function zoneOf(timeZone: string | null): string {
   return timeZone && isTimeZone(timeZone) ? timeZone : "UTC";
 }
 
@@ -74,16 +70,6 @@ function copy(trial: TrialEnding, locale: Locale) {
     when: trialEndLabel(trial.endsAt, trial.timeZone, locale),
     price: trialPriceLabel(trial.plan, trial.interval, locale),
     subject: fmt(t.subject, { plan, day: trialEndDay(trial.endsAt, trial.timeZone, locale) }),
-  };
-}
-
-export function trialEndingNotice(trial: TrialEnding, locale: Locale): TrialEndingNotice {
-  const { t, plan, when, price, subject } = copy(trial, locale);
-  const body = fmt(t.noticeBody, { when, plan, price });
-  return {
-    title: subject.slice(0, NOTIFICATION_LIMITS.title),
-    body: body.slice(0, NOTIFICATION_LIMITS.body),
-    link: ROUTES.dashboardAccount,
   };
 }
 

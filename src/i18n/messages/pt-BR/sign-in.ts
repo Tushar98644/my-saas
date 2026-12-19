@@ -52,11 +52,9 @@ export default {
     reasons: {
       fix: "Entre para ajustar linhas comigo. No Free você tem {limit} por mês.",
       tailor: "Entre para personalizar comigo. No Free você tem {limit} por mês.",
-      letter: "Entre e experimente o {plan} por {days} dias para cartas, mensagens e respostas.",
+      letter: "Entre e experimente o {plan} por {days} dias para cartas e respostas.",
       import: "Entre e experimente o {plan} por {days} dias para leituras com IA.",
       draft: "Entre e experimente o {plan} por {days} dias para criar rascunhos comigo.",
-      github:
-        "Entre e experimente o {plan} por {days} dias para criar rascunhos a partir do GitHub.",
     },
   },
 } satisfies Translation<Messages["signIn"]>;

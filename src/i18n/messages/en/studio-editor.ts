@@ -34,7 +34,6 @@ export default {
     fixAll: "Fix {count} lines with Otto",
     oneAtATime: "One at a time",
     fixOne: "Fix it with Otto",
-    github: "Add projects from my GitHub",
   },
   review: {
     worthALook: { one: "{count} thing worth a look", other: "{count} things worth a look" },

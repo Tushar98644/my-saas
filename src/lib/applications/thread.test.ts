@@ -43,7 +43,11 @@ function app(id: string, overrides: Partial<Application> = {}): Application {
   };
 }
 
-function copy(id: string, tailor: Partial<NonNullable<Resume["tailor"]>> = {}, updatedAt = 1): Resume {
+function copy(
+  id: string,
+  tailor: Partial<NonNullable<Resume["tailor"]>> = {},
+  updatedAt = 1,
+): Resume {
   return {
     ...emptyResume(),
     id,
@@ -69,7 +73,6 @@ function writing(id: string, overrides: Partial<Writing> = {}): Writing {
     company: "Acme",
     role: "Engineer",
     jobUrl: "",
-    question: "",
     text: "Dear Acme,",
     warnings: [],
     demo: false,

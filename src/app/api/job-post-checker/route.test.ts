@@ -35,7 +35,8 @@ function raw(n: number, title = "Backend Engineer"): RawJob {
     postedAt: NOW - DAY,
     validThrough: null,
     url: `https://job-boards.greenhouse.io/zebracorp/jobs/${title.length}${n}`,
-    text: `${STACK}${asked} Secret post line ${n}.`,
+    // A word of its own (numbers don't count), so no save takes one post for a copy of another.
+    text: `${STACK}${asked} Secret post line ${n}, ref job${n}.`,
   };
 }
 

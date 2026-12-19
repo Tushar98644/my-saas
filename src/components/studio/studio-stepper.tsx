@@ -101,14 +101,14 @@ function StepButton({ step, label, number, status, current, done, onSelect }: St
       aria-current={current ? "step" : undefined}
       data-step={step}
       onClick={() => onSelect(step)}
-      className="group flex shrink-0 items-center gap-2 rounded-lg py-2 pr-3 pl-2 text-left transition-colors hover:bg-ink/5 disabled:pointer-events-none aria-[current=step]:hover:bg-transparent"
+      className="group flex shrink-0 items-center gap-2 rounded-full py-2 pr-3 pl-2 text-left transition-colors hover:bg-ink/5 disabled:pointer-events-none aria-[current=step]:hover:bg-transparent"
     >
       <span
         aria-hidden
         className={cn(
           "flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-          current && "bg-primary text-white",
-          done && "bg-surface text-ink",
+          current && "bg-(--paint-blue) text-white",
+          done && "bg-(--paint-blue-soft) text-(--paint-blue-ink)",
           upcoming && "text-muted inset-ring inset-ring-border-strong",
         )}
       >

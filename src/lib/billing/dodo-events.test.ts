@@ -72,11 +72,13 @@ function verify(headers: Headers, body = VECTOR.body, secret = VECTOR.secret, no
 }
 
 const PLANS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
+  [DODO_TEST_PRODUCTS.pro2Week]: { plan: "pro", interval: "2week" },
   [DODO_TEST_PRODUCTS.proMonth]: { plan: "pro", interval: "month" },
-  [DODO_TEST_PRODUCTS.proYear]: { plan: "pro", interval: "year" },
-  [DODO_TEST_PRODUCTS.maxMonth]: { plan: "max", interval: "month" },
-  [DODO_TEST_PRODUCTS.maxYear]: { plan: "max", interval: "year" },
+  [DODO_TEST_PRODUCTS.pro3Month]: { plan: "pro", interval: "3month" },
   [DODO_TEST_PRODUCTS.proTrial]: { plan: "pro", interval: "month" },
+  // How src/lib/billing/intervals.ts reads the old products.
+  [DODO_TEST_PRODUCTS.legacyMaxMonthly]: { plan: "pro", interval: "month" },
+  [DODO_TEST_PRODUCTS.legacyMaxYearly]: { plan: "pro", interval: "3month" },
 };
 
 const CATALOG: ProductCatalog = {
@@ -593,28 +595,42 @@ describe("toState", () => {
     expect(
       stateOf(
         "subscription.active",
-        { product_id: DODO_TEST_PRODUCTS.maxYear },
+        { product_id: DODO_TEST_PRODUCTS.legacyMaxYearly },
         NO_IDS,
         proMonthOnly,
       ),
     ).toMatchObject({ pricePlan: null, priceInterval: null });
     expect(
-      stateOf("subscription.active", { product_id: DODO_TEST_PRODUCTS.maxYear }, NO_IDS, {
+      stateOf("subscription.active", { product_id: DODO_TEST_PRODUCTS.legacyMaxYearly }, NO_IDS, {
         ...CATALOG,
         planForProduct: () => undefined,
       }),
     ).toMatchObject({ pricePlan: null, priceInterval: null });
   });
 
-  it("reads Max yearly", () => {
+  it("reads Pro for 2 weeks", () => {
     expect(
       stateOf("subscription.active", {
-        product_id: DODO_TEST_PRODUCTS.maxYear,
+        product_id: DODO_TEST_PRODUCTS.pro2Week,
+        next_billing_date: dodoTime(TEST_DATES.start + 14 * DAY_MS),
+      }),
+    ).toMatchObject({
+      pricePlan: "pro",
+      priceInterval: "2week",
+      status: "active",
+      renewsAt: TEST_DATES.start + 14 * DAY_MS,
+    });
+  });
+
+  it("reads an old Max yearly subscription as Pro for 3 months", () => {
+    expect(
+      stateOf("subscription.active", {
+        product_id: DODO_TEST_PRODUCTS.legacyMaxYearly,
         next_billing_date: dodoTime(TEST_DATES.yearEnd),
       }),
     ).toMatchObject({
-      pricePlan: "max",
-      priceInterval: "year",
+      pricePlan: "pro",
+      priceInterval: "3month",
       status: "active",
       renewsAt: TEST_DATES.yearEnd,
       trialEndsAt: null,
@@ -622,20 +638,20 @@ describe("toState", () => {
     });
   });
 
-  it("ends the trial at once when it changes to Max with a full charge", () => {
+  it("ends the trial at once when it changes to another length with a full charge", () => {
     const changedAt = TEST_DATES.start + DAY_MS;
     for (const trialDays of [0, 3]) {
       expect(
         stateOf("subscription.plan_changed", {
           ...trial,
-          product_id: DODO_TEST_PRODUCTS.maxMonth,
+          product_id: DODO_TEST_PRODUCTS.pro3Month,
           trial_period_days: trialDays,
           previous_billing_date: dodoTime(changedAt),
-          next_billing_date: dodoTime(changedAt + 30 * DAY_MS),
+          next_billing_date: dodoTime(changedAt + 91 * DAY_MS),
         }),
       ).toMatchObject({
-        pricePlan: "max",
-        priceInterval: "month",
+        pricePlan: "pro",
+        priceInterval: "3month",
         status: "active",
         trialEndsAt: null,
         unpaidTrial: false,
@@ -648,12 +664,12 @@ describe("toState", () => {
     expect(
       stateOf("subscription.plan_changed", {
         ...converted,
-        product_id: DODO_TEST_PRODUCTS.maxMonth,
+        product_id: DODO_TEST_PRODUCTS.pro3Month,
         previous_billing_date: dodoTime(renews - 2 * DAY_MS),
         next_billing_date: dodoTime(renews),
       }),
     ).toMatchObject({
-      pricePlan: "max",
+      pricePlan: "pro",
       status: "active",
       renewsAt: renews,
       trialEndsAt: null,

@@ -55,6 +55,7 @@ describe("title vectors on the runner", () => {
     });
     expect(parseTitleVectorsStep(["save", "v.json"])).toEqual({ step: "save", file: "v.json" });
     expect(parseTitleVectorsStep(["rebuild"])).toEqual({ step: "rebuild" });
+    expect(parseTitleVectorsStep(["rebuild", "--full"])).toEqual({ step: "rebuild", full: true });
     for (const wrong of [
       [],
       ["waiting"],
@@ -147,7 +148,12 @@ describe("title vectors on the runner", () => {
     const done = await runTitleVectorsStep(db, { step: "rebuild" }, NOW);
     const indexed = await rebuildMatchIndex(db, NOW);
     expect(indexed).toBeGreaterThan(0);
-    expect(done).toBe(`Rebuilt the match index and counts: ${indexed} jobs in the index.`);
+    // The first build reads every job.
+    expect(done).toMatch(
+      new RegExp(
+        `^Rebuilt the match index and counts: ${indexed} jobs in the index; every job read \\(full build\\)`,
+      ),
+    );
     expect(await readStoredCounts(db)).not.toBeNull();
   });
 });

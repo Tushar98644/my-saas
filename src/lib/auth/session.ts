@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { UserRow } from "@/db/schema";
-import type { GitHubConnection } from "@/lib/github/connect";
 import { log } from "@/lib/log";
 import { authCookieOptions, isAuthCookie } from "@/lib/supabase/cookies";
 import {
@@ -12,7 +11,6 @@ import {
 import { ensureUser, findUserById, isUserId, toSessionUser } from "@/lib/users";
 import { clearDevSession, getDevAccount } from "./dev";
 import { DEV_SESSION_COOKIE, devAuthActive } from "./dev-mode";
-import { devGitHubConnection, githubConnectionOf } from "./github";
 import { authErrorFields, isSignedOutError } from "./supabase-errors";
 import type { AccountBilling, AuthMode, SessionUser } from "./types";
 
@@ -23,7 +21,6 @@ export function authMode(): AuthMode {
 
 export type CurrentAccount = {
   user: SessionUser;
-  github: GitHubConnection | null;
   billing: AccountBilling;
 };
 
@@ -31,7 +28,7 @@ export type CurrentAccount = {
 export const getCurrentAccount = cache(async (): Promise<CurrentAccount | null> => {
   if (devAuthActive()) {
     const dev = await getDevAccount();
-    return dev ? { ...dev, github: devGitHubConnection() } : null;
+    return dev;
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
@@ -53,7 +50,6 @@ export const getCurrentAccount = cache(async (): Promise<CurrentAccount | null> 
   const row = await ensureUser({ id, email }, Date.now(), known);
   return {
     user: toSessionUser(row),
-    github: githubConnectionOf(data.user),
     billing: {
       planStatus: row.planStatus,
       billingCustomerId: row.billingCustomerId,

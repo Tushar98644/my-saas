@@ -284,7 +284,10 @@ function inContext(text: string, hits: readonly Hit[], index: number): boolean {
   if (NOT_TECH_AFTER.test(after) || NOT_TECH_BEFORE.test(before)) return false;
   if (TECH_BEFORE.test(before) || TECH_AFTER.test(after)) return true;
   const inside = (other: Hit) =>
-    other !== hit && other.start <= start && other.end >= end && other.end - other.start > end - start;
+    other !== hit &&
+    other.start <= start &&
+    other.end >= end &&
+    other.end - other.start > end - start;
   if (hits.some((other) => inside(other) && !other.entry.context)) return true;
   const neighbour = (other: Hit | undefined, gap: string) =>
     other !== undefined && gap.length <= MAX_LIST_GAP && LIST_GAP.test(gap);

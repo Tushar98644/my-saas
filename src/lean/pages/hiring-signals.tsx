@@ -4,6 +4,7 @@
 // src/app/[lang]/(marketing)/hiring-signals/route.ts (docs/page-weight/architecture.md, "D" pages). The waitlist
 // form is the page's own script (src/lean/client/waitlist.ts). The output depends only on the examples and the
 // language, so unchanged examples print the same bytes.
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
@@ -31,6 +32,7 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
+import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 import type { LeanPageResult } from "./company";
 import { renderNotFound } from "./not-found";
 
@@ -165,11 +167,12 @@ export async function renderHiringSignals(
   examples: readonly HiringExample[] | null,
   assets: LeanAssets,
 ): Promise<string> {
-  const [t, words, locales, published] = await Promise.all([
+  const [t, words, locales, published, frame] = await Promise.all([
     loadMessages(locale, "hiringSignals"),
     shellWords(locale),
     publishedLocales(PATH),
     publishedPages(locale),
+    toolFrame(locale, "hiringSignals"),
   ]);
   const href = localizer(locale, published);
   const format = formatFor(locale);
@@ -188,11 +191,13 @@ export async function renderHiringSignals(
   const main = (
     <Fragment>
       <header class="h">
+        <ToolBack back={frame.back} />
         <p>{t.eyebrow}</p>
         <h1>
           {t.title} <em class="display-em">{t.titleEm}</em>
         </h1>
         <p class="l">{fmt(t.intro, { days })}</p>
+        <ToolArt art={frame.art} />
       </header>
       <div class="w hs">
         <hr />
@@ -268,6 +273,7 @@ export async function renderHiringSignals(
         </section>
         <hr />
       </div>
+      <MoreTools frame={frame} />
     </Fragment>
   );
 

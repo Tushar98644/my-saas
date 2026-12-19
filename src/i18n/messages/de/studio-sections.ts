@@ -71,8 +71,6 @@ export default {
   projects: {
     empty: "Noch keine Projekte. Nebenprojekte, Open Source und Studienarbeiten zählen.",
     add: "Projekt hinzufügen",
-    github: "Aus GitHub hinzufügen",
-    githubMine: "Aus meinem GitHub hinzufügen",
     newItem: "Neues Projekt",
     remove: "Dieses Projekt entfernen?",
     removeWithLines: {

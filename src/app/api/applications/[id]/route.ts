@@ -10,6 +10,7 @@ import { ApplicationIdSchema } from "@/lib/applications/validation";
 import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readJson } from "@/lib/http";
+import { seesFullJobs } from "@/lib/job-feed/paywall";
 import { log } from "@/lib/log";
 import { INVALID, NOT_FOUND, SIGN_IN } from "../messages";
 import { deleteApplication, updateApplication } from "../records";
@@ -35,7 +36,7 @@ export const GET = withApiLocale(async function GET(
     const user = await getCurrentUser();
     if (!user) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
     const { id } = await params;
-    const thread = isApplicationId(id) ? await getApplicationThread(user.id, id) : null;
+    const thread = isApplicationId(id) ? await getApplicationThread(user.id, id, seesFullJobs(user)) : null;
     if (!thread) return fail("not_found", NOT_FOUND, 404, NO_STORE);
     const response: Omit<ApplicationThreadResponse, "ok"> = { thread };
     return ok(response, { headers: NO_STORE });

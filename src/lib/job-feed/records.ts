@@ -1,7 +1,16 @@
-import { and, count, desc, eq, inArray, lte, max, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, max, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { lockUser } from "@/db/locks";
-import { applications, jobBoards, listings, savedJobs, skills, titles } from "@/db/schema";
+import {
+  applications,
+  jobBoards,
+  jobPosts,
+  packedJobs,
+  savedJobs,
+  skills,
+  titles,
+} from "@/db/schema";
+import { jobFilesOn } from "@/lib/job-files/layout";
 import { DAY_MS } from "@/lib/time";
 import {
   employmentTypeOf,
@@ -18,8 +27,10 @@ import {
 import { searchWords } from "./normalize";
 import { readTitle } from "./occupations";
 import { unpackPost } from "./post-bytes";
+import { boardJobs, boardOfId, editJobs, jobsByIds, type PackJob } from "./packs";
 import { minYearsOf } from "./roles";
 import { titleCodeFrom, type TitleCode } from "./title-code";
+import { titleId, titleVectorKey } from "./title-vectors";
 import {
   SAVED_JOBS_LIMIT,
   type FeedJob,
@@ -108,6 +119,7 @@ export async function skillNames(
     [...needed].every((sid) => cached.names.has(sid))
   )
     return cached.names;
+  if (jobFilesOn()) return (await (await import("@/lib/job-files/read")).jobRun()).skillNames;
   const rows = await db
     .select({ skill: skills.skill, sid: skills.sid })
     .from(skills)
@@ -117,49 +129,20 @@ export async function skillNames(
   return names;
 }
 
-const ROW_COLUMNS = {
-  id: listings.id,
-  board: listings.board,
-  ext: listings.ext,
-  titleText: listings.titleText,
-  title: titles.text,
-  code: titles.code,
-  location: listings.location,
-  places: listings.places,
-  oplaces: listings.oplaces,
-  company: listings.company,
-  url: listings.url,
-  posted: listings.posted,
-  seen: listings.seen,
-  valid: listings.valid,
-  grp: listings.grp,
-  occ: listings.occ,
-  level: listings.level,
-  family: listings.family,
-  minYears: listings.minYears,
-  flags: listings.flags,
-  facts: listings.facts,
-  skills: listings.skills,
-  post: listings.post,
-  postBr: listings.postBr,
-  city: listings.city,
-  source: jobBoards.source,
-  token: jobBoards.token,
-  boardCompany: jobBoards.company,
-  template: jobBoards.urlTemplate,
-  startup: jobBoards.startup,
-  yc: jobBoards.yc,
+// A packed job with its board's fields, its title code and its post, as candidateOf reads it.
+type Stored = Omit<PackJob, "code" | "search"> & {
+  board: number;
+  code: Uint8Array | null;
+  postBr: Uint8Array;
+  post: string;
+  titleText: string;
+  source: string;
+  token: string;
+  boardCompany: string;
+  template: string;
+  startup: boolean;
+  yc: string | null;
 };
-
-const selectRows = (db: Db | Tx, where: SQL) =>
-  db
-    .select(ROW_COLUMNS)
-    .from(listings)
-    .innerJoin(titles, eq(titles.id, listings.title))
-    .innerJoin(jobBoards, eq(jobBoards.id, listings.board))
-    .where(where);
-
-type Stored = Awaited<ReturnType<typeof selectRows>>[number];
 
 function candidateOf(row: Stored, names: ReadonlyMap<number, string>): CandidateRow {
   return {
@@ -196,94 +179,181 @@ function candidateOf(row: Stored, names: ReadonlyMap<number, string>): Candidate
   };
 }
 
-async function readRows(db: Db | Tx, where: SQL): Promise<CandidateRow[]> {
-  const rows = await selectRows(db, where);
-  const names = await skillNames(
-    db,
-    rows.flatMap((row) => row.skills),
-  );
-  return rows.map((row) => candidateOf(row, names));
-}
-
 // What the search box reads of a job: its words and its group, not the whole row.
 export type SearchRow = Pick<
   CandidateRow,
   "listing" | "board" | "grp" | "flags" | "title" | "company" | "location" | "keywords"
 >;
 
-async function readSearchRows(db: Db | Tx, where: SQL): Promise<SearchRow[]> {
-  const rows = await db
-    .select({
-      id: listings.id,
-      board: listings.board,
-      grp: listings.grp,
-      flags: listings.flags,
-      titleText: listings.titleText,
-      title: titles.text,
-      company: listings.company,
-      boardCompany: jobBoards.company,
-      location: listings.location,
-      skills: listings.skills,
-    })
-    .from(listings)
-    .innerJoin(titles, eq(titles.id, listings.title))
-    .innerJoin(jobBoards, eq(jobBoards.id, listings.board))
-    .where(where);
+// The open jobs with these ids, from their parts (a warm instance keeps decoded parts: packs.ts partJobs).
+export async function listingRows(db: Db | Tx, ids: readonly number[]): Promise<CandidateRow[]> {
+  return packRows(db, await jobsByIds(db, ids));
+}
+
+export async function searchRows(db: Db | Tx, ids: readonly number[]): Promise<SearchRow[]> {
+  return (await listingRows(db, ids)).map(searchRowOf);
+}
+
+const searchRowOf = (row: CandidateRow): SearchRow => ({
+  listing: row.listing,
+  board: row.board,
+  grp: row.grp,
+  flags: row.flags,
+  title: row.title,
+  company: row.company,
+  location: row.location,
+  keywords: row.keywords,
+});
+
+// Packed jobs as candidate rows: with their boards, title codes, posts and skill names.
+async function packRows(db: Db | Tx, jobs: readonly PackJob[]): Promise<CandidateRow[]> {
+  if (jobs.length === 0) return [];
+  if (jobFilesOn()) return fileRows(jobs);
+  const boardIds = [...new Set(jobs.map((job) => boardOfId(job.id)))];
+  const boards = new Map(
+    (
+      await db
+        .select({
+          id: jobBoards.id,
+          source: jobBoards.source,
+          token: jobBoards.token,
+          company: jobBoards.company,
+          template: jobBoards.urlTemplate,
+          startup: jobBoards.startup,
+          yc: jobBoards.yc,
+        })
+        .from(jobBoards)
+        .where(inArray(jobBoards.id, boardIds))
+    ).map((board) => [board.id, board]),
+  );
+  // A job packed before its title had a code reads the code from titles.
+  const titleIds = new Map(
+    jobs.flatMap((job): [number, number][] =>
+      job.code ? [] : [[job.id, titleId(titleVectorKey(job.title))]],
+    ),
+  );
+  const codes = new Map(
+    titleIds.size === 0
+      ? []
+      : (
+          await db
+            .select({ id: titles.id, code: titles.code })
+            .from(titles)
+            .where(inArray(titles.id, [...new Set(titleIds.values())]))
+        ).map((row) => [row.id, row.code]),
+  );
+  const posts = new Map(
+    (
+      await db
+        .select({ id: jobPosts.id, br: jobPosts.br, text: jobPosts.text })
+        .from(jobPosts)
+        .where(
+          inArray(
+            jobPosts.id,
+            jobs.map((job) => job.id),
+          ),
+        )
+    ).map((row) => [row.id, row]),
+  );
   const names = await skillNames(
     db,
-    rows.flatMap((row) => row.skills),
+    jobs.flatMap((job) => job.skills),
   );
-  return rows.map((row) => ({
-    listing: row.id,
-    board: row.board,
-    grp: row.grp,
-    flags: row.flags,
-    title: row.titleText || row.title,
-    company: row.company || row.boardCompany,
-    location: row.location,
-    keywords: row.skills.flatMap((sid) => names.get(sid) ?? []),
-  }));
+  return jobs.flatMap((job) => {
+    const board = boards.get(boardOfId(job.id));
+    if (!board) return [];
+    const stored: Stored = {
+      ...job,
+      board: board.id,
+      titleText: "",
+      code: job.code ?? codes.get(titleIds.get(job.id)!) ?? null,
+      post: posts.get(job.id)?.text ?? "",
+      postBr: posts.get(job.id)?.br ?? new Uint8Array(0),
+      source: board.source,
+      token: board.token,
+      boardCompany: board.company,
+      template: board.template,
+      startup: board.startup,
+      yc: board.yc,
+    };
+    return [candidateOf(stored, names)];
+  });
 }
 
-async function byIds<T>(ids: readonly number[], read: (where: SQL) => Promise<T[]>): Promise<T[]> {
-  const unique = [...new Set(ids)];
-  const out: T[] = [];
-  for (let i = 0; i < unique.length; i += 1_000)
-    out.push(...(await read(inArray(listings.id, unique.slice(i, i + 1_000)))));
-  return out;
+// packRows from the job files: boards and skill names from their meta, posts from the private bucket. Their jobs
+// already hold their title codes, links and board ids (job-files/read.ts fileJobsByIds).
+async function fileRows(jobs: readonly PackJob[]): Promise<CandidateRow[]> {
+  const { filePosts, jobRun } = await import("@/lib/job-files/read");
+  const run = await jobRun();
+  const posts = await filePosts(jobs.map((job) => job.id));
+  return jobs.flatMap((job) => {
+    const board = run.boards.get(boardOfId(job.id));
+    if (!board) return [];
+    const stored: Stored = {
+      ...job,
+      board: board.id,
+      titleText: "",
+      code: job.code,
+      post: "",
+      postBr: posts.get(job.id) ?? new Uint8Array(0),
+      source: board.source,
+      token: board.token,
+      boardCompany: board.company,
+      template: "",
+      startup: board.startup,
+      yc: board.yc,
+    };
+    return [candidateOf(stored, run.skillNames)];
+  });
 }
 
-export function listingRows(db: Db | Tx, ids: readonly number[]): Promise<CandidateRow[]> {
-  return byIds(ids, (where) => readRows(db, where));
-}
-
-export function searchRows(db: Db | Tx, ids: readonly number[]): Promise<SearchRow[]> {
-  return byIds(ids, (where) => readSearchRows(db, where));
+// places: the place list the openings were ranked for (match-index.ts), so the job files read only its regions
+// (job-files/regions.ts keeps an opening's copies in its file); undefined reads every job.
+async function packCopies(
+  db: Db | Tx,
+  groups: readonly Group[],
+  places?: readonly string[] | null,
+): Promise<CandidateRow[]> {
+  if (jobFilesOn()) {
+    const { jobFiles, regionFiles } = await import("@/lib/job-files/read");
+    const run = places === undefined ? await jobFiles() : await regionFiles(places);
+    const ids = groups.flatMap((group) =>
+      run.copiesOf(group.board, group.grp).map((row) => run.scan.id[row]!),
+    );
+    // In id order, as the whole scan gives them (a merged region scan is not in id order).
+    return listingRows(
+      db,
+      ids.sort((a, b) => a - b),
+    );
+  }
+  const wanted = new Set(groups.map((group) => `${group.board}:${group.grp}`));
+  const jobs = [...(await boardJobs(db, [...new Set(groups.map((group) => group.board))])).values()]
+    .flat()
+    .filter(
+      (job) => (job.flags & FLAG.copy) !== 0 && wanted.has(`${boardOfId(job.id)}:${job.grp}`),
+    );
+  return packRows(db, jobs);
 }
 
 type Group = { board: number; grp: number };
 
-// The literal matches listings_copies_idx's predicate, so the planner can use it.
-function copiesOf(groups: readonly Group[]): SQL {
-  const boards = sql.join(
-    groups.map((group) => sql`${group.board}`),
-    sql`, `,
-  );
-  const grps = sql.join(
-    groups.map((group) => sql`${group.grp}`),
-    sql`, `,
-  );
-  return sql`(${listings.flags} & ${sql.raw(String(FLAG.copy))}) <> 0 and (${listings.board}, ${listings.grp}) in
-      (select * from unnest(array[${boards}]::smallint[], array[${grps}]::integer[]))`;
-}
-
 // The copies of the given openings that the last rebuild found, by board and group.
-export async function copyRows(db: Db, groups: readonly Group[]): Promise<CandidateRow[]> {
-  return groups.length === 0 ? [] : readRows(db, copiesOf(groups));
+export async function copyRows(
+  db: Db,
+  groups: readonly Group[],
+  places?: readonly string[] | null,
+): Promise<CandidateRow[]> {
+  if (groups.length === 0) return [];
+  return packCopies(db, groups, places);
 }
 
-export async function searchCopyRows(db: Db, groups: readonly Group[]): Promise<SearchRow[]> {
-  return groups.length === 0 ? [] : readSearchRows(db, copiesOf(groups));
+export async function searchCopyRows(
+  db: Db,
+  groups: readonly Group[],
+  places?: readonly string[] | null,
+): Promise<SearchRow[]> {
+  if (groups.length === 0) return [];
+  return (await packCopies(db, groups, places)).map(searchRowOf);
 }
 
 // A gone job, from what a saved job or application kept of it.
@@ -332,6 +402,10 @@ export function snapshotOf(row: FeedJob): JobSnapshot {
 export async function readSkills(
   db: Db,
 ): Promise<{ ids: Map<string, number>; weights: Map<string, number> }> {
+  if (jobFilesOn()) {
+    const run = await (await import("@/lib/job-files/read")).jobRun();
+    return { ids: new Map(run.skillIds), weights: new Map(run.skillWeights) };
+  }
   const rows = await db
     .select({ skill: skills.skill, sid: skills.sid, weight: skills.weight })
     .from(skills);
@@ -355,7 +429,7 @@ export function rowsOf<T>(result: unknown): T[] {
 
 // Listings anyone could be shown: not a general application, first posted within 90 days.
 export function shownConditions(now: number): SQL {
-  return sql`(${listings.flags} & ${FLAG.evergreen}) = 0 and least(${listings.posted}, ${listings.seen}) >= ${toMinutes(now - FRESH_FOR_MS)}`;
+  return sql`(${packedJobs.flags} & ${FLAG.evergreen}) = 0 and least(${packedJobs.posted}, ${packedJobs.seen}) >= ${toMinutes(now - FRESH_FOR_MS)}`;
 }
 
 // The saved jobs' rows, newest first: the listing while it's open, the snapshot once it's gone.
@@ -410,28 +484,43 @@ export async function savedCount(db: Db, userId: string): Promise<number> {
 
 // Open jobs anyone could be shown: the public count says no more than that.
 export async function countShownJobs(db: Db, now: number): Promise<number> {
-  const [open] = await db.select({ n: count() }).from(listings).where(shownConditions(now));
-  return open?.n ?? 0;
+  return (await jobCounts(db, now)).open;
 }
 
 export async function jobCounts(
   db: Db,
   now = Date.now(),
 ): Promise<{ open: number; matchable: number }> {
-  const [row] = await db
-    .select({
-      open: count(),
-      matchable: sql<number>`count(*) filter (where (${listings.flags} & ${FLAG.lead}) <> 0)::int`,
-    })
-    .from(listings)
-    .where(shownConditions(now));
-  return { open: row?.open ?? 0, matchable: row?.matchable ?? 0 };
+  if (jobFilesOn()) {
+    const { scan } = await (await import("@/lib/job-files/read")).jobFiles();
+    const fresh = toMinutes(now - FRESH_FOR_MS);
+    let open = 0;
+    let matchable = 0;
+    for (let i = 0; i < scan.n; i++) {
+      if ((scan.facts[i]! & FLAG.evergreen) !== 0 || scan.posted[i]! < fresh) continue;
+      open++;
+      if ((scan.facts[i]! & FLAG.lead) !== 0) matchable++;
+    }
+    return { open, matchable };
+  }
+  const [row] = rowsOf<{ open: number; matchable: number }>(
+    await db.execute(sql`
+      select count(*)::int as open,
+        (count(*) filter (where (${packedJobs.flags} & ${FLAG.lead}) <> 0))::int as matchable
+      from ${packedJobs} where ${shownConditions(now)}`),
+  );
+  return { open: Number(row?.open ?? 0), matchable: Number(row?.matchable ?? 0) };
 }
 
 export async function jobStats(
   db: Db,
   now = Date.now(),
 ): Promise<{ openJobs: number; checkedAt: number | null }> {
+  if (jobFilesOn()) {
+    const run = await (await import("@/lib/job-files/read")).jobRun();
+    const at = run.meta.boards.reduce((most, board) => Math.max(most, board[6] ?? 0), 0);
+    return { openJobs: await countShownJobs(db, now), checkedAt: at > 0 ? at : null };
+  }
   const [open, [read]] = await Promise.all([
     countShownJobs(db, now),
     db.select({ at: max(jobBoards.lastFetchedAt) }).from(jobBoards),
@@ -504,10 +593,13 @@ export async function noteYearsAsked(db: Db, id: string, text: string): Promise<
   const listing = listingIdOf(id);
   const years = minYearsOf(text);
   if (listing === null || years === null) return;
-  await db
-    .update(listings)
-    .set({ minYears: years })
-    .where(and(eq(listings.id, listing), lte(listings.minYears, 0)));
+  // The job files are read-only to the app: the years a full post asks wait for the board's next read.
+  if (jobFilesOn()) return;
+  await editJobs(db, [listing], (job) => {
+    if (job.minYears > 0) return false;
+    job.minYears = years;
+    return true;
+  });
 }
 
 // A job that's gone, as the account's saved job or application kept it.

@@ -109,6 +109,17 @@ function privacySections(t: LegalMessages, href: Localize): LegalSection[] {
       ),
     },
     {
+      title: p.founders.title,
+      anchor: en.founders.title,
+      body: (
+        <>
+          <p>{fmt(p.founders.intro, values)}</p>
+          <Bullets items={richList(en.founders.items, p.founders.items)} />
+          <p>{rich(p.founders.outro, { link: mail }, values)}</p>
+        </>
+      ),
+    },
+    {
       title: p.retention.title,
       anchor: en.retention.title,
       body: <Bullets items={richList(en.retention.items, p.retention.items)} />,

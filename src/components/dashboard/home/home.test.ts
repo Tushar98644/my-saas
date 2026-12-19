@@ -2,27 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { SavedResult, TailorDraft } from "@/components/studio/tailor/session";
 import type { TailorResult } from "@/lib/ai/types";
 import { emptyResume, type Resume } from "@/lib/resume/schema";
-import { EN, FORMAT_EN } from "../messages-testing";
+import { EN } from "../messages-testing";
 import { homeGreeting } from "./greeting";
 import { tailorSource, unfinishedTailor } from "./tailor-draft";
 
 describe("homeGreeting", () => {
   it("says Welcome back only to someone with a resume of their own", () => {
-    expect(homeGreeting({ own: 0, samples: 0 }, EN.dashboard, FORMAT_EN)).toEqual({
+    expect(homeGreeting(0, EN.dashboard)).toEqual({
       title: "Welcome",
-      message: "Add your resume and I'll find jobs that fit it, every day.",
+      message: "Add your resume and Otto finds jobs that fit it, every day.",
     });
-    expect(homeGreeting({ own: 2, samples: 1 }, EN.dashboard, FORMAT_EN)).toMatchObject({
+    expect(homeGreeting(2, EN.dashboard)).toEqual({
       title: "Welcome back",
-      meta: "2 resumes",
-    });
-  });
-
-  it("points a sample-only account at its own file", () => {
-    expect(homeGreeting({ own: 0, samples: 1 }, EN.dashboard, FORMAT_EN)).toEqual({
-      title: "Welcome",
-      message: "That's the sample. Add yours and I'll find jobs that fit it.",
-      meta: "1 sample",
+      message: "Your new matches, your resume and where each application stands.",
     });
   });
 });

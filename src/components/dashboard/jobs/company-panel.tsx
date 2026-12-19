@@ -14,7 +14,7 @@ import { api } from "@/lib/api/client";
 import type { CompanyJobsResponse } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { useRegionName } from "./near-filter";
-import { linkedInCompanyUrl } from "./outreach-links";
+import { linkedInCompanyUrl } from "./company-links";
 import { cityLabel, placeLine, postedLabel } from "./view";
 
 export type CompanyPanelProps = {

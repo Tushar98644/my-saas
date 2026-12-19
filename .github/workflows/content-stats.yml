@@ -17,14 +17,24 @@ permissions:
 jobs:
   stats:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database (docs/job-files.md): a read-only copy
+      # of its newest archive from R2, never saved back.
+      - name: Job database
+        if: ${{ vars.JOB_DB_IN_CI == '1' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
       - name: Count
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Empty with JOB_DB_IN_CI: the count then reads JOB_DB_DIR, set by the step above.
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           STAT: ${{ inputs.stat }}
         run: bun scripts/content-stats.ts

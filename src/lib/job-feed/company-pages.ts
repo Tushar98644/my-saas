@@ -1,7 +1,15 @@
-import { and, eq, lt, lte, notInArray, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import type { Db } from "@/db/client";
-import { publicCompanyPages } from "@/db/schema";
 import type { City } from "@/lib/geo/cities";
+import { SHARDS, shardOf } from "./company-page-files";
+import {
+  loadShards,
+  readShardPage,
+  writeShards,
+  type ShardPages,
+  type ShardSigs,
+} from "./company-page-shards";
+import { noteRead } from "./egress";
 import {
   companyDetail,
   companyEntries,
@@ -12,8 +20,9 @@ import {
 } from "./public-pages";
 import type { JobSourceId, RoleFamily } from "./types";
 
-// Each company page is one row, built once a day on GitHub's runner. A page used to read the whole
-// companies list (about 1.5 MB) twice per render, and crawlers render thousands a day on 8 CPU-minutes.
+// Every company page is built once a day on GitHub's runner and kept in 256 shards (company-page-shards.ts), which
+// each deploy copies into its own files (company-page-files.ts), so a page view reads no database. A page used to
+// read the whole companies list (about 1.5 MB) twice per render, then one row of public_company_pages per view.
 
 export type Place = { name: string; country: string };
 
@@ -41,17 +50,15 @@ export type CompanyPageData = Pick<
   // Every system its jobs come from, its first first: the page names its careers page alone only when none is a
   // public job board. Missing on a row from before 2026-12-16.
   sources?: JobSourceId[];
-  // The day the row was built ("2026-12-16"), for the page's "Updated" line. readCompanyPage takes it from
-  // built_at, so a row from before 2026-12-16 has it too.
+  // The day the page was built ("2026-12-16"), for the page's "Updated" line.
   built?: string;
+  // Only on a row of public_company_pages (before 2026-12-18): what it was built from. The shards keep these apart.
+  sig?: string;
+  rsig?: string;
 };
 
 // 8 reads at once keep the pooled database well inside its connection limit.
 const AT_ONCE = 8;
-// 500 rows in one insert (about 5 MB of JSON) ran past the database's statement timeout on 2026-12-12, on the
-// free plan's smallest machine. 100 rows a statement, each in its own transaction with a 2-minute limit, as
-// the match index does.
-const BATCH = 100;
 
 const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
 const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
@@ -156,41 +163,116 @@ async function eachAtOnce<T>(
 export type CompanyPagesBuild = {
   companies: number;
   written: number;
-  // A company whose read failed keeps yesterday's row, so its page never turns into a 404 for a day.
+  // Pages kept as they were: nothing on the page changed, or only the related list or month (patched in place).
+  kept: number;
+  // A company whose jobs changed but whose page is newer than COMPANY_PAGE_REFRESH_DAYS: read on a later day.
+  waiting: number;
+  // A company whose read failed keeps yesterday's page, so it never turns into a 404.
   failed: string[];
   // Why the first of them failed, for the run's log.
   error: string | null;
   deleted: number;
+  // Shards whose bytes changed and were written.
+  shards: number;
 };
 
-// The value an upsert would have written, for the row it updates instead.
-const excluded = (column: "data" | "built_at" | "name" | "source" | "jobs") =>
-  sql.raw(`excluded.${column}`);
+// Raised when the stored page's shape or what it is built from changes, so the next build writes every page again.
+const PAGE_SHAPE = 1;
+// A company whose jobs changed is read again once its page is this many days old. The page itself is kept 3 days on
+// the CDN (companies/[slug]/route.ts), so a fresher page is rarely seen sooner, and reading every changed company
+// daily was most of the build's egress (at 600K jobs, about 2.5 KB a company). A new company is read at once.
+export const COMPANY_PAGE_REFRESH_DAYS = 3;
 
-export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPagesBuild> {
+const shortHash = (value: unknown) =>
+  createHash("md5").update(JSON.stringify(value)).digest("base64url").slice(0, 12);
+
+// Everything the page shows that comes from the company's jobs and boards: unchanged, its page needs no new read.
+const signatureOf = (entry: CompanyEntry) =>
+  shortHash([
+    PAGE_SHAPE,
+    entry.slug,
+    entry.name,
+    entry.jobs,
+    entry.remote,
+    entry.hybrid,
+    entry.city,
+    entry.startup,
+    entry.yc,
+    entry.careers,
+    entry.sources,
+    [...entry.boards].sort((a, b) => a - b),
+    [...entry.names].sort(),
+    [...(entry.fps ?? [])].sort(),
+  ]);
+
+// Builds every company's page into the shards. Most days it reads again only the companies that changed and keeps
+// the rest from the stored shards: read from cacheDir when the copy there is current (the daily workflow keeps
+// one), else from the database (~5 to 10 MB). Writes only the shards whose bytes changed.
+export async function buildCompanyPages(
+  db: Db,
+  now: number,
+  { full = false, cacheDir = null }: { full?: boolean; cacheDir?: string | null } = {},
+): Promise<CompanyPagesBuild> {
   // Loaded here, not at the top, so a page that only reads a row never loads the 1.6 MB city list.
   const { cityById } = await import("@/lib/geo/cities");
-  const entries = await companyEntries(db, now);
+  const entries = await companyEntries(db, now, { fingerprints: true });
   const builtAt = new Date(now);
+  const month = monthOf(now);
   const related = relatedCompanies(entries);
-  const rows: (typeof publicCompanyPages.$inferInsert)[] = [];
+  const stored = await loadShards(db, { cacheDir });
+  const before = (slug: string) => {
+    const shard = stored.get(shardOf(slug));
+    const page = shard?.pages[slug];
+    return page ? { page, sigs: shard.sigs[slug] ?? null } : null;
+  };
+  const refreshBefore = now - COMPANY_PAGE_REFRESH_DAYS * 24 * 60 * 60 * 1_000;
+  const pages = new Map<string, { page: CompanyPageData; sig: string; rsig: string }>();
   const failed: string[] = [];
   let error: string | null = null;
-  await eachAtOnce(entries, AT_ONCE, async (entry) => {
+  let waiting = 0;
+  let written = 0;
+  const toRead: { entry: CompanyEntry; sig: string; rsig: string }[] = [];
+  for (const entry of entries) {
+    const sig = signatureOf(entry);
+    const links = related.get(entry.slug) ?? [];
+    const rsig = shortHash(links);
+    const old = before(entry.slug);
+    if (!full && old && old.sigs?.[0] === sig) {
+      // Unchanged: only its related list and the month are brought up to date, without a read.
+      const page =
+        old.sigs[1] !== rsig || old.page.month !== month
+          ? { ...old.page, related: links, month }
+          : old.page;
+      pages.set(entry.slug, { page, sig, rsig });
+      continue;
+    }
+    if (!full && old?.sigs && Date.parse(old.page.built ?? "") > refreshBefore) {
+      waiting += 1;
+      pages.set(entry.slug, { page: old.page, sig: old.sigs[0], rsig: old.sigs[1] });
+      continue;
+    }
+    toRead.push({ entry, sig, rsig });
+  }
+  await eachAtOnce(toRead, AT_ONCE, async ({ entry, sig, rsig }) => {
     try {
       const detail = await companyDetail(db, entry, now);
-      const data = companyPageData(entry, detail, cityById, now);
-      data.related = related.get(entry.slug) ?? [];
-      rows.push({
-        slug: entry.slug,
-        data,
-        builtAt,
-        name: data.name,
-        source: data.source,
-        jobs: data.jobs,
-      });
+      noteRead(detail.jobs);
+      noteRead(detail.families);
+      noteRead(detail.cities);
+      const page = companyPageData(entry, detail, cityById, now);
+      page.related = related.get(entry.slug) ?? [];
+      pages.set(entry.slug, { page, sig, rsig });
+      written += 1;
     } catch (reason) {
       failed.push(entry.slug);
+      // Yesterday's page, as it was.
+      const old = before(entry.slug);
+      if (old)
+        pages.set(entry.slug, {
+          page: old.page,
+          sig: old.sigs?.[0] ?? "",
+          rsig: old.sigs?.[1] ?? "",
+        });
       // A failed query's message is its SQL and every param, and the database's own reason is its cause: keep that,
       // on one line, so the run's warning shows it whole.
       error ??= (
@@ -204,47 +286,34 @@ export async function buildCompanyPages(db: Db, now: number): Promise<CompanyPag
         .slice(0, 300);
     }
   });
-  // Slug order, so two runs at once (a manual one beside the daily step) lock rows in the same order and never deadlock.
-  rows.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
-  for (let start = 0; start < rows.length; start += BATCH) {
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`set local statement_timeout = '120s'`);
-      await tx
-        .insert(publicCompanyPages)
-        .values(rows.slice(start, start + BATCH))
-        .onConflictDoUpdate({
-          target: publicCompanyPages.slug,
-          set: {
-            data: excluded("data"),
-            builtAt: excluded("built_at"),
-            name: excluded("name"),
-            source: excluded("source"),
-            jobs: excluded("jobs"),
-          },
-          // A slower run that started earlier (a manual one beside the daily step) never replaces a newer row.
-          setWhere: lte(publicCompanyPages.builtAt, excluded("built_at")),
-        });
-    });
+  const shards = Array.from({ length: SHARDS }, (_, shard) => ({
+    shard,
+    pages: {} as ShardPages,
+    sigs: {} as ShardSigs,
+  }));
+  for (const [slug, { page, sig, rsig }] of pages) {
+    const shard = shards[shardOf(slug)]!;
+    shard.pages[slug] = page;
+    shard.sigs[slug] = [sig, rsig];
   }
-  // A company with no open job today loses its row; a later run's rows are never older than this one's.
-  const gone = await db
-    .delete(publicCompanyPages)
-    .where(
-      and(
-        lt(publicCompanyPages.builtAt, builtAt),
-        failed.length > 0 ? notInArray(publicCompanyPages.slug, failed) : undefined,
-      ),
-    )
-    .returning({ slug: publicCompanyPages.slug });
-  return { companies: entries.length, written: rows.length, failed, error, deleted: gone.length };
+  // A company with no open job today loses its page.
+  let deleted = 0;
+  for (const shard of stored.values())
+    for (const slug of Object.keys(shard.pages)) if (!pages.has(slug)) deleted += 1;
+  const changed = await writeShards(db, shards, stored, builtAt, { cacheDir });
+  return {
+    companies: entries.length,
+    written,
+    kept: entries.length - written - failed.length - waiting,
+    waiting,
+    failed,
+    error,
+    deleted,
+    shards: changed,
+  };
 }
 
-// One row by its primary key; null when no company has that slug.
-export async function readCompanyPage(db: Db, slug: string): Promise<CompanyPageData | null> {
-  const [row] = await db
-    .select({ data: publicCompanyPages.data, builtAt: publicCompanyPages.builtAt })
-    .from(publicCompanyPages)
-    .where(eq(publicCompanyPages.slug, slug))
-    .limit(1);
-  return row ? { ...row.data, built: dayOf(row.builtAt.getTime()) } : null;
-}
+// One company's page from the database's shards (the company alert emails and scripts; the site reads its own
+// files); null when no company has that slug.
+export const readCompanyPage = (db: Db, slug: string): Promise<CompanyPageData | null> =>
+  readShardPage(db, slug);

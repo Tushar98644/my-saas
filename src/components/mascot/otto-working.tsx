@@ -17,11 +17,7 @@ const TASK_POSE: Record<OttoTask, OttoPose> = {
   line: "think",
   summary: "think",
   letter: "think",
-  answer: "think",
-  outreach: "think",
   draft: "think",
-  githubLookup: "point",
-  github: "point",
 };
 
 export const OTTO_WORKING_DELAY_MS = 400;

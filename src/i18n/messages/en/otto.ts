@@ -3,18 +3,16 @@ export default {
   comesWithPro: {
     fix: "More line fixes come with Pro.",
     tailor: "Tailoring comes with Pro.",
-    letter: "Letters, outreach messages and answers come with Pro.",
+    letter: "Cover letters and answers come with Pro.",
     import: "AI reading of uploads comes with Pro.",
     draft: "Building drafts with me comes with Pro.",
-    github: "GitHub drafts come with Pro.",
   },
   tool: {
-    resumes: "Free keeps {free}. {pro} keeps {proCount}, {max} {maxCount}.",
+    resumes: "Free keeps {free}. {pro} keeps {proCount}.",
     formats: "This format comes with Pro. Free has Classic and Compact.",
     word: "Word downloads come with Pro. Your PDF download stays free.",
-    tracker: "Free tracks up to {free}. {pro} adds email updates, {max} tracks {maxCount}.",
+    tracker: "Free tracks up to {free}.",
     jobs: "Filters, saved jobs and every match come with Pro.",
-    share: "Share links come with Pro.",
     eligibility: "Checking where a job can hire from comes with Pro.",
   },
   resumes: { one: "{count} resume", other: "{count} resumes" },
@@ -22,10 +20,9 @@ export default {
   labels: {
     fix: "line fixes",
     tailor: "tailored versions",
-    letter: "letters, messages and answers",
+    letter: "cover letters and answers",
     import: "AI reads",
     draft: "drafts",
-    github: "GitHub drafts",
   },
   withTrial: "{line} Try {plan} for {days} days.",
   reached: {
@@ -47,8 +44,8 @@ export default {
   signedOut: "You've been signed out. Sign in again to keep going.",
   // writingAllowance in src/components/studio/tailor/writing-allowance.ts; {period} is "this month" or "this trial".
   writing: {
-    none: "No cover letters, messages or answers left {period}. {reset}",
-    left: "{left} of {limit} cover letters, messages and answers left {period}.",
+    none: "No cover letters or answers left {period}. {reset}",
+    left: "{left} of {limit} cover letters and answers left {period}.",
   },
   errors: {
     generic: "Something went wrong on my end. Mind trying that again?",

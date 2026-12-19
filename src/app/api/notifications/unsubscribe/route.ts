@@ -6,7 +6,7 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { appUrl } from "@/lib/env";
 import { log } from "@/lib/log";
 import { stopEmails } from "@/lib/notifications/choices";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/follow-up";
+import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
 import { localizedPath } from "@/lib/notifications/locale";
 import type { EmailList } from "@/lib/notifications/types";
 import {

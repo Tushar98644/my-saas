@@ -70,23 +70,4 @@ export const OTTO = {
     noSkills:
       "I couldn't find any skills in this resume. Add a skills section and I'll match again.",
   },
-  letters: {
-    empty:
-      "Nothing written yet. Pick a job and I'll write a letter, an answer or an outreach message.",
-    noResume: "I need a resume to write from. Add one, then come back here.",
-    write: "I'll write about 200 words from your resume and this job, nothing made up.",
-    answer: "Paste the question. I'll draft a short answer from your resume and this job.",
-    outreach: "I'll write a short email and a LinkedIn note from your resume and this job.",
-    locked:
-      "With Pro, I write cover letters, answers and outreach messages from your resume. Here's an example.",
-    lockedKept:
-      "Writing new ones comes with Pro. What you wrote before stays here to read, copy and edit.",
-  },
-  interview: {
-    empty: "No prep yet. Pick an application or paste a job link and I'll start.",
-    pick: "Pick the job. A pasted link joins your Applications, marked as an interview.",
-    locked:
-      "With Pro, I prep you for each interview from your own resume lines. Here's an example.",
-    lockedKept: "Making new prep comes with Pro. The prep you made before stays here to read.",
-  },
 } as const satisfies Record<string, Line | Record<string, Line>>;

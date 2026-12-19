@@ -1,0 +1,270 @@
+# Job files (R2)
+
+Every job the app shows can come from files in Cloudflare R2 instead of the job tables in Supabase (`job_packs`,
+`job_words`, `job_posts` and the tables beside them), so the app's database keeps only user and app data. Code:
+`src/lib/r2` (SigV4 signer, small S3 client), `src/lib/job-files` (layout, formats, export, reader, pages),
+`scripts/jobs-export.ts`, `scripts/jobs-cutover.ts`. Tests: `src/lib/job-files/job-files.test.ts` (AWS's SigV4
+example, a fake S3 that checks every signature, the 5 GB guard, and the same answers from the files as from
+`job_packs` for matches, the map, rows, copies, counts, search, links, companies and history).
+
+## Buckets and files
+
+Both buckets delete everything under `v/` after 3 days. Each export writes one run under `v/<day>/<run>/`
+(immutable, a year's cache), then `latest.json` (60 s cache) in the public bucket, last, so a reader never sees half
+a run.
+
+| File                            | Bucket  | What                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latest.json`                   | public  | `{version, at, builtAt, jobs}`: which run to read                                                                                                                                                                                                                                                                         |
+| `meta.br`                       | public  | counts, skills (id, weight), boards (no link patterns), companies, visa facts of the companies with jobs, word file list, boards with posts                                                                                                                                                                               |
+| `scan.br`                       | public  | every job's hot fields as typed arrays in id order: id, board, posted, facts, occ, city, group, url hash, company/places/location dictionary indexes, skills, pay range (min, max, currency and period code; `src/lib/job-feed/pay.ts`). The match scan, the map, counts, the post checker and hiring signals run over it |
+| `cards/<0..8191>.br`            | public  | each job's cold fields (packs.ts `coldOf`) by `id % 8192`, with its history (`hp`, `hf`); no link, no board job id, no post                                                                                                                                                                                               |
+| `words/<hex>.br`, `_r`, `_m<k>` | public  | the search postings (`job_words`) by a word's first two characters; remote list; id maps                                                                                                                                                                                                                                  |
+| `links/<0..255>.br`             | private | each job's board id (`ext`) and whole apply link                                                                                                                                                                                                                                                                          |
+| `posts/<0..255>.br`             | private | feed posts (Brotli)                                                                                                                                                                                                                                                                                                       |
+| `templates.br`                  | private | boards' link patterns (a pattern plus a board id is a link)                                                                                                                                                                                                                                                               |
+| `company-pages/<0..255>.br`     | private | the company page shards (their lists hold links); read by the deploy's build                                                                                                                                                                                                                                              |
+| `pages.br`                      | private | the startup hub, every facet, the hiring report and the company list, worked out by the export                                                                                                                                                                                                                            |
+
+Links, board ids and posts are never in a public file (a test checks it). The server reads them with the read-only
+key and the paywall (`src/lib/job-feed/paywall.ts`, the links route, `api/jobs/[id]`) strips them for guests and Free
+exactly as before. Without the read key, rows come without links and posts, and the private pages file can't be
+read (those pages keep their last good copy).
+
+## Flags and environment
+
+| Variable                                                              | Where                      | Meaning                                                       |
+| --------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------- |
+| `JOBS_FROM_FILES=1`                                                   | Vercel, local              | the app reads jobs from the files, not `job_packs`            |
+| `JOB_FILES_DIR`                                                       | local                      | read a folder (`.jobs-data`) instead of R2                    |
+| `JOBS_DATA_URL`                                                       | Vercel                     | public files (default `https://data.ottosensei.com`)          |
+| `R2_ACCOUNT_ID`, `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` | Vercel (also at build)     | private reads                                                 |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                            | GitHub secrets             | the export's writer key                                       |
+| `JOB_FILES_EXPORT=1`                                                  | GitHub repository variable | turns on the daily workflow's Job files step                  |
+| `JOB_DB_IN_CI=1`                                                      | GitHub repository variable | the daily workflow keeps the jobs in its own database (below) |
+| `JOB_DB_DIR`, `JOB_DB_RUNS`, `APP_DATABASE_URL`                       | set by the workflow        | the job database folder, its run count, Supabase              |
+
+Reads use `node:http(s)` with kept-alive sockets, not `fetch`, so Next never keeps a file in its data cache (ISR
+writes) or turns a static page dynamic. A warm instance keeps the run's meta and scan, 600 card shards, all link
+shards and 200 post shards; `latest.json` is asked again after a minute. When a run first serves in production the
+app stamps `job_files_state.served_at`.
+
+## Local dev
+
+1. Stop the dev server (PGlite lets one process own `.pglite`).
+2. `bun scripts/jobs-export.ts --local` writes `.jobs-data/` from the local database (seed jobs first if empty).
+3. Start the dev server with `JOBS_FROM_FILES=1 JOB_FILES_DIR=.jobs-data`.
+
+## Job database in the workflow (Phase 2, `JOB_DB_IN_CI`)
+
+Until this is on, ingest, title vectors, the match index, company pages, visa registers and the export run against
+`DATABASE_URL` (Supabase), and each export reads the whole job store out of it (about the database's size a day,
+near the 5 GB monthly egress). With the repository variable `JOB_DB_IN_CI=1` the Daily workflow keeps its own job
+database instead: a PGlite folder (`$RUNNER_TEMP/job-db`) that every job step opens through `JOB_DB_DIR`
+(`src/db/job-db.ts`; `src/db/local.ts` applies any new migration to it on open, as a deploy does). Code:
+`scripts/job-db.ts`, `src/lib/job-db` (state, archive, bootstrap). Tests: `src/lib/job-db/job-db.test.ts`.
+
+Run order with it on: **Job database** (restore, or bootstrap) → Jobs (visa registers refresh inside it when due) →
+Title vectors (job DB rounds, then `--app` rounds) → Match index → Company pages → Job files → **Save job database**.
+The job steps get an empty `DATABASE_URL`, so they can reach only `JOB_DB_DIR`; when the restore failed they stop
+with an error rather than write to Supabase. `company-pages.yml` refuses to run (use Daily with `full`).
+
+State in the private bucket, under `state/jobs-db/` (outside `v/`, so the 3-day rule never deletes it):
+
+| Key                                  | What                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `state/jobs-db/<time>-<run>.tar.zst` | the PGlite folder after a vacuum and a clean shutdown (tar, then zstd -3), never overwritten            |
+| `state/jobs-db/current.json`         | the pointer: newest archive's key, sha256, size, `runs` (runs restored since the bootstrap), 2 previous |
+
+A save writes the archive, then the pointer, then deletes archives the pointer no longer names (it keeps 3). A
+restore takes the newest archive whose checksum matches, else the one before (with a warning). A save refuses,
+writing nothing, when both buckets would pass the 5 GB guard. The 1st of the month (UTC) or a `full` run saves with
+`vacuum full`; other days a plain vacuum (PGlite has no autovacuum). R2 use: about 3 reads and 3 writes a day, and
+3 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts share|waiting|save|prune
+--app`) and the `job_files_state` marker (`APP_DATABASE_URL`).
+
+With `JOB_DB_DIR` set the caps are sized for 2 million jobs (`STORE_LIMITS` in `store.ts`: 10,000 a board, 2.2M
+jobs, 900 MB job database; `HISTORY_MAX_ROWS` 2M keys); without it they stay at Supabase's (1,000, 550K, 175 MB,
+150K). R2 is then the limit: 3 archives plus 3 days of job files under 5 GB.
+
+Bootstrap: one manual Daily run with `bootstrap_job_db` copies the 12 job tables (`JOB_TABLES` in
+`src/lib/job-db/bootstrap.ts`) from Supabase with `COPY ... (format binary)`: one read of about the job tables' size
+(150 to 175 MB today), the last job egress. It refuses unless production has served the job files
+(`job_files_state.served_at`). It keeps any older archives as a way back.
+
+Locally (no R2, no Supabase): `bun scripts/job-db.ts bootstrap --dir /tmp/jobdb --from-pglite .pglite` (dev server
+stopped), then `JOB_DB_DIR=/tmp/jobdb bun scripts/title-vectors-ci.ts rebuild`, `JOB_DB_DIR=/tmp/jobdb bun
+scripts/jobs-export.ts --dir /tmp/files`, and `bun scripts/job-db.ts save|restore --dir /tmp/jobdb --store /tmp/state`.
+
+### What stays in Supabase after the drop
+
+| Table                                                                                                     | Why                                                                                |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `titles` (people's chosen titles plus about 3 days of shared job-title codes)                             | `semantic.ts` reads a person's role and résumé titles; a few MB, pruned at 14 days |
+| `job_files_state`                                                                                         | one row: the export marker and `served_at`                                         |
+| `saved_jobs`, `applications`, `match_cache`, `match_events`, `company_alerts`, `user_settings.job_alerts` | people's data: job ids, keys and snapshots, no reference to a job table            |
+
+Content stats and the dev scripts: `scripts/content-stats.ts`, `match-speed`, `match-eval` and `match-funnel` read
+`JOB_DB_DIR` when it is set (`content-stats.yml` restores a read-only copy when `JOB_DB_IN_CI` is 1). On a laptop:
+`R2_ACCOUNT_ID=… R2_READ_ACCESS_KEY_ID=… R2_READ_SECRET_ACCESS_KEY=… bun scripts/job-db.ts restore --dir /tmp/jobdb`,
+then `JOB_DB_DIR=/tmp/jobdb bun scripts/match-eval.ts …`. `discover-*` read no job table. `noteYearsAsked` does nothing
+in files mode. The searched Matches path still reads every match's card.
+
+## Region scans
+
+At 2 million jobs the whole scan is about 65 MB to fetch and 0.6 s to decode, so each run also writes the scan split
+by region (`src/lib/job-files/regions.ts`): `v/<run>/scan/<file>.br` for `north_america` (with Mexico), `latam`,
+`europe`, `middle_east`, `africa`, `south_asia`, `east_asia`, `southeast_asia_oceania`, `other` and `shared`, with
+each file's job count in `meta.regions`. A job is in a region when every place token it has points at that region
+alone. Anything else goes to `shared`, which every reader loads: no place, worldwide (`*`), several regions, or an
+opening whose copies are in different files (an opening and its copies always share a file). Matches and the
+Matches map (`match-index.ts`, through `regionFiles(query.places)`) and their copies read only `shared` plus the
+regions the person's one-region place tokens reach. "Anywhere", a run without region files, or an instance that
+holds the whole scan already, read the whole scan. Rows by id, search, the job map's search path, counts, hiring
+signals and the post check still read the whole scan (`jobFiles()`); meta-only readers use `jobRun()`.
+
+Measured on synthetic data (2M jobs, a guessed worldwide mix, 15% copies), decode times on this laptop:
+
+| Read                                | Jobs     | MB       | Decode (and merge) |
+| ----------------------------------- | -------- | -------- | ------------------ |
+| whole scan ("anywhere")             | 2.0M     | 65.0     | 0.58 s             |
+| US (shared + north_america)         | 944K     | 34.7     | 0.28 s             |
+| Germany or Europe (shared + europe) | 673K     | 26.0     | about 0.2 s        |
+| India (shared + south_asia)         | 424K     | 17.2     | about 0.15 s       |
+| one region file alone               | 19K–708K | 0.9–25.3 | 10–270 ms          |
+
+Parity: `regions.test.ts` checks every country and group gets every job, and every copy, that the places filter can
+keep, row for row. `job-files.test.ts` checks that Matches on region files rank the same as the database for 7
+place lists.
+
+## Board ids (2026-12-19)
+
+A job's id is its board times 2^38 plus 38 bits of hash (`src/lib/job-feed/codes.ts`). Boards 1 to 32,767 keep the positive ids they always had; boards 32,768 to 65,534 (`MAX_BOARD_ID`) take negative ids (`-1 - ((board - 32,768) * 2^38 + hash)`), so every id stays a safe JS integer and no old id, public id or file changes. `boardOfId` and `BOARD_OF_ID_SQL` read the board back either way. The public id is 72 bits of hex, negative ids as two's complement (they start with `f`). In the files the scan's `board` column is a Uint16Array (fits 65,535), `id` a Float64Array, word `#m` rows signed BigInt64, and card, link and post shards are taken as a non-negative remainder (`layout.ts`), so files written before keep reading. The database columns went from smallint to integer in `20261219020000_wide_board_ids.sql`; 26,005 boards were in use when it was written.
+
+## Collectors (the job read as a matrix, `JOB_DB_IN_CI` only)
+
+At 1.5 to 2 million jobs one Jobs step can't read every board inside GitHub's 6 hours at each host's pace, so with
+`JOB_DB_IN_CI=1` the Daily workflow splits the read (`src/lib/job-feed/collect.ts`, `scripts/jobs-ingest-ci.ts
+--collect N` and `--merge DIR`). Without it the workflow is one job, as before.
+
+1. **Collect 1–6** (side by side, `timeout-minutes` 210, the read stops itself at `collect_minutes`, 170): each
+   restores a read-only copy of the job database, reads its own due boards (`collectorOf`), and appends one JSON
+   line a read to `collector-N.jsonl`, uploaded as the artifact `collect-N` (1 day). A post the copy already holds
+   with the same hash goes without its text, so the file carries the list plus the new and changed posts; a board's
+   shared lines (`boilerplate`) go with it. Nothing is written to R2 or Supabase.
+
+   | Collector | Boards                                                                            | Pace                                 | Workers |
+   | --------- | --------------------------------------------------------------------------------- | ------------------------------------ | ------- |
+   | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash) | 3 s, one host                        | 2       |
+   | 2         | Greenhouse, Ashby, Lever, Gem, Pinpoint, Jobvite                                  | each service its own                 | 8       |
+   | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho          | 1 s a service (JazzHR 0.5 s)         | 12      |
+   | 4         | Workday `wd1` and the small shards                                                | 1.5 s a shard, one request at a time | 16      |
+   | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                    | 1.5 s a shard                        | 16      |
+   | 6         | Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV                              | each its own                         | 2       |
+
+2. **Daily** (after all of them, whatever they did): restores the job database, downloads every `collect-*`
+   artifact, and the Jobs step saves each line through `saveJobs`, `boardFailed` and `dueAgain` (`applyCollected`),
+   then tidies and refreshes the skill weights; the steps after it run as before. A collector that failed or ran
+   out of time loses only the boards it hadn't read (still due tomorrow); a file cut mid-line keeps every whole line
+   before it. The bootstrap run has no collectors (no database to copy yet) and reads as one job.
+
+Workday with the CI job database (`workday.ts`): 5,000 jobs a site (100 on Supabase); a day read lists only the newest
+jobs (pages until one holds nothing new, at most 10) and a full read falls on each site's own weekday
+(`fullReadDay`), so closed jobs close within a week; a site not read yet is read in full. A list entry adds a job
+(title, place, date, link) without its post (`STORE_LIMITS.listOnlyRows`, stored with `listedOnlyHash` so a later
+read fetches the post); each shard may read 1,500 posts a run (`postsPerShard`) and the rest wait, or are read live
+when someone opens the job. One request at a time per shard (`pacer(…, shardPace)`), robots.txt once a run per
+host, and a shard that answers with a Cloudflare challenge or a 429 stops for the run (`isShardStop`), its sites
+left due; a tenant's own 403 fails only that site.
+
+### Size at 1.5 million jobs (estimate, 2026-12-18)
+
+Measured on 40K synthetic jobs (60% Greenhouse-like, 40% Workday of which 60% list-only), then scaled; real titles
+repeat more than the synthetic ones, so titles and history should come in lower.
+
+| What                                                                   | Measured                                                        | At 1.5M                                                                                                |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Job database (`jobsFileStats`: packs, words, titles, history, indexes) | 295 B a job; 28.7 MB database for 39,848                        | 450–630 MB, plus about 70 MB of JobTech and MPSV text (kept, 6,000 characters); under the 900 MB guard |
+| Archive (`tar.zst -3` of the vacuumed folder)                          | 1.28× the database (36.8 MB)                                    | 0.7–0.9 GB each, 2.0–2.7 GB for the 3 kept                                                             |
+| Job files a run                                                        | 193 B a job (7.7 MB: cards 5.6, scan 1.2, links 0.6, words 0.4) | about 290 MB, plus about 45 MB of region scans                                                         |
+| Job files kept (`v/` lives 3 days)                                     |                                                                 | 1.0–1.35 GB                                                                                            |
+| **R2 in all**                                                          |                                                                 | **3.0–4.1 GB of the 5 GB guard**                                                                       |
+
+At 2 million the same sums reach 4.0–5.4 GB: before that, keep 2 archives in place of 3 (`saveState` keeps 3).
+Collector files are artifacts (1 day), not R2: about 1 GB a day uncompressed on the first days, then mostly lists.
+
+## Company details
+
+The company pages' About and Founders blocks (`src/lib/company-facts`, `scripts/company-facts.ts`). Only the script
+fetches anything; a page visit reads files. Sources: the company's own website (home page and at most 3 founders,
+team, leadership or about pages) and Wikidata (CC0).
+
+| Key (outside `v/`, so kept) | Bucket | What |
+| --- | --- | --- |
+| `company-facts/<0..63>.br` | public | slug to description, website, founding year, headquarters, industry |
+| `company-founders/<0..63>.br` | private | slug to founders: name, role, public profile link (Pro only) |
+| `state/company-facts/<0..63>.br` | private | the same with each field's source and the date read; never served |
+| `company-logos/<slug>.webp` | public | its logo, 112 px square: its website's icon, else the logo its job page gives |
+| `company-logos/index.br` | public | slug to the picture's version, for companies that have one; browsers read the pictures from the bucket |
+| `company-facts/removals.json` | private | who asked to be left out, edited by hand; never in this repository |
+
+- **Domain**: from a company's own posts or its page on its hiring system, only when it reads like the company's name
+  and (unless it is exactly the name) its home page gives the name too. No domain, no details.
+- **Wikidata**: an item counts only when its official website is on that domain, its name is the company's, it is an
+  organization that still exists, and no second item fits. Wikidata's robots.txt closes its own query service and API
+  to bots, so the script asks QLever (University of Freiburg), which serves the public dump. If QLever is down, the run
+  stops and goes on the next day.
+- **Founders**: a card on the company's page that holds one name and only a founder's role, its structured data, or
+  Wikidata. Unsure means nobody. Never an email, phone, photo or home address; LinkedIn is never read.
+- **Manners**: `CompanyFactsBot/1.0`, robots.txt for every host and redirect (unreadable means no), one request a second
+  a host, 10 s and 2 MB a page, public addresses only (`fetch.ts`).
+- **Gate**: `/api/board/companies/<slug>` (cached for all) has the facts and only how many founders;
+  `/api/board/companies/<slug>/founders` (`no-store`) has the people for Pro and the number for anyone else.
+
+A removal: put `{"companies":["slug"],"people":[{"name":"Full Name","slug":"company-slug"}]}` in
+`company-facts/removals.json` in the private bucket (no `slug`: that name everywhere). The site obeys it within about a
+minute (the cached number of founders can take up to 75 minutes), and the next run deletes the person from the private
+files. A list that can't be read hides every company's details and stops the script.
+
+A company with no open job for 60 days is forgotten at the next run, founders included. Off until the repository
+variable `COMPANY_FACTS` is `1` (needs `JOB_FILES_EXPORT=1`): 1,500 companies a day, so 15,000 take about 10 days.
+Locally: `JOB_FILES_DIR=.jobs-data bun scripts/company-facts.ts --dir .jobs-data --limit 40`.
+
+## Finished company pages
+
+Every company page is also a finished HTML file in the public bucket, so a visit runs no function. Code:
+`src/lib/job-files/company-html.ts`, `scripts/company-html.ts` (the daily workflow's "Company page files" step, on when
+the repository variable `COMPANY_HTML` is 1), the rewrites in `next.config.ts` (on when `COMPANY_PAGES_URL` is set on
+Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it takes a deploy).
+
+- `pages/company/<language>/<slug>.html`, kept 3 days by the CDN as the route handler's pages are. They sit outside
+  `v/`, so the 3-day delete rule never touches them.
+- `pages/assets/<file>`: the styles, scripts, font and drawings the pages link to. A page can be older than the
+  deployment, so `/_l/a/<file>` falls back to this folder when the deployment no longer has the file.
+- `company-html/manifest.br` (private bucket): each page's hash and the day it was written. Only new and changed pages
+  are written, at most 12,000 a run (R2's free plan takes 1M writes a month): new ones first, then the changed ones
+  written longest ago.
+- A company that is gone keeps its address with the site's "not found" page (noindex). An address that never was a
+  company gets Cloudflare's plain 404.
+- A run that reads under half of the companies it had last time writes nothing.
+- Switch on: set `COMPANY_HTML` to 1, let Daily run until the step's line says 0 wait (two or three runs), open a few
+  files on `data.ottosensei.com`, then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
+
+## Switch-on order (owner)
+
+1. Cloudflare Cache Rule on `data.ottosensei.com`: cache everything, respect origin Cache-Control (`.br` and `.json`
+   are not cached by default, and every miss is an R2 read).
+2. Vercel env above (`JOBS_FROM_FILES` off for now); GitHub secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`; repository variable `JOB_FILES_EXPORT=1`.
+3. Run Daily once; check `latest.json` and the Job files step's size line.
+4. `JOBS_FROM_FILES=1` on Vercel, deploy; check Matches, the map, a job, search, MCP, startup jobs, company pages; open
+   one job page so `job_files_state.served_at` is stamped. Rollback: unset it.
+5. Repository variable `JOB_DB_IN_CI=1`, then Actions > Daily > Run workflow with **bootstrap_job_db** ticked. Check
+   the Job database step (rows and MB read) and Save job database (archive size, times). Rollback: unset
+   `JOB_DB_IN_CI` (Supabase's job tables are still there, one day behind; run Daily with `full`).
+6. Let the next scheduled Daily run: its Job database step must say "run 1 since the bootstrap" and its export's
+   `latest.json` carry `"jobDb":{"kind":"ci","runs":1}`.
+7. `DATABASE_URL=<app db> bun scripts/jobs-cutover.ts --ingest-moved`: it refuses unless the marker is fresh and
+   served, `latest.json` matches it and came from the CI job database with `runs >= 1`; then it writes the migration
+   that drops the job tables (the migration checks the served marker again, and every PGlite skips it because
+   `otto.keep_job_tables` is set). Read it, commit it with the release.

@@ -274,7 +274,7 @@ function JobFields({ job, errors, onChange, t }: JobFieldsProps) {
           type="checkbox"
           checked={job.current}
           onChange={(e) => onChange({ current: e.target.checked })}
-          className="size-5 shrink-0 cursor-pointer accent-ink"
+          className="size-5 shrink-0 cursor-pointer accent-(--paint-blue)"
         />
         {t.current}
       </label>

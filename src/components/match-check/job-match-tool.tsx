@@ -9,7 +9,10 @@ import { TEXT_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import matchCheckEn from "@/i18n/messages/en/match-check";
+import type { RecruiterReport } from "@/lib/checks/types";
 import type { MatchCheck } from "@/lib/match-check/check";
+import type { FileFixWords } from "@/lib/match-check/facts";
+import type { MatchScore } from "@/lib/match-check/score";
 import { matchOtto, type MatchCheckMessages } from "@/lib/match-check/copy";
 import { JOB_MATCH_PARAM } from "@/lib/seo-pages/paths";
 import {
@@ -31,19 +34,28 @@ import { ExtensionCta } from "./extension-cta";
 import { TextHint } from "./text-hint";
 import { useJobLink } from "./use-job-link";
 
-type Result = { check: MatchCheck; resume: string; job: string; handoff: StudioHandoff };
+type Result = {
+  check: MatchCheck;
+  score: MatchScore | null;
+  resume: string;
+  job: string;
+  handoff: StudioHandoff;
+};
 type Typed = { mode: ResumeMode; resume: string; jobMode: JobMode; job: string };
 
 const loadChecker = () => import("@/lib/match-check/from-text");
 const loadSample = () => import("./sample");
 
 // The page passes its language's words and locale from the server; the browser gets no other messages.
+// `fileFixes`: the file checks' fixes in the reader's language, for the score's list of changes.
 export function JobMatchTool({
   t = matchCheckEn,
   locale = DEFAULT_LOCALE,
+  fileFixes,
 }: {
   t?: MatchCheckMessages;
   locale?: Locale;
+  fileFixes?: FileFixWords;
 }) {
   const format = formatFor(locale);
   const [mode, setMode] = useState<ResumeMode>("paste");
@@ -121,13 +133,24 @@ export function JobMatchTool({
     if (id === uploadId.current) setUpload(next);
   }
 
-  async function run(resume: string, job: string, handoff: StudioHandoff) {
+  async function run(
+    resume: string,
+    job: string,
+    handoff: StudioHandoff,
+    report: RecruiterReport | null = null,
+  ) {
     setChecking(true);
     setFailed(false);
     try {
-      const { matchCheckFromText } = await loadChecker();
+      const { matchFromText } = await loadChecker();
+      const { check, score } = matchFromText(resume, job, {
+        top: t.result.places.top,
+        job: { title: handoff.job.title, location: handoff.job.posting?.location },
+        file: report ? { checks: report.checks, fixes: fileFixes } : null,
+      });
       setResult({
-        check: matchCheckFromText(resume, job, t.result.places.top),
+        check,
+        score,
         resume,
         job,
         handoff,
@@ -170,14 +193,15 @@ export function JobMatchTool({
       else linkRef.current?.focus();
       return;
     }
-    const file = mode === "upload" && upload.status === "read" ? upload.file : null;
+    const uploaded = mode === "upload" && upload.status === "read" ? upload : null;
     const draft = jobDraft(job, read);
     await run(
       resumeUsed,
       job,
-      file
-        ? { file, job: draft }
+      uploaded
+        ? { file: uploaded.file, job: draft }
         : { text: resumeUsed, sample: resumeUsed === sample?.resume, job: draft },
+      uploaded?.report ?? null,
     );
   }
 
@@ -316,7 +340,13 @@ export function JobMatchTool({
               {t.stale.body}
             </Alert>
           ) : null}
-          <MatchResult check={result.check} t={t} format={format} footer={<ExtensionCta t={t} />} />
+          <MatchResult
+            check={result.check}
+            score={result.score}
+            t={t}
+            format={format}
+            footer={<ExtensionCta t={t} />}
+          />
         </div>
       ) : null}
     </div>

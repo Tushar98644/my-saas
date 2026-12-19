@@ -23,9 +23,14 @@ bun.plugin({
   },
 });
 
-const { openDb } = await import("@/db/client");
+const { closeJobDb, jobDbConfigured, openJobDb } = await import("@/db/job-db");
 const { ingestConnections, runJobsIngest } = await import("@/lib/job-feed/ingest");
 const { jobStats } = await import("@/lib/job-feed/records");
+const { STORE_LIMITS } = await import("@/lib/job-feed/store");
+const { egressLine } = await import("@/lib/job-feed/egress");
+const { applyCollected, collectFiles, collects, COLLECTORS, endRecord, fileSink } =
+  await import("@/lib/job-feed/collect");
+const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/lib/job-feed/seeds");
 
 function flag(name: string): string | null {
   const index = process.argv.indexOf(name);
@@ -49,10 +54,84 @@ async function dropSiteCache(): Promise<void> {
   console.log(res.ok ? "Site cache cleared." : `Site cache not cleared: HTTP ${res.status}.`);
 }
 
+// --collect N --out FILE: one collector of the daily matrix (collect.ts) on a read-only copy of the job database; its
+// reads go to FILE, not the database. --merge DIR: every collector's file saved into the job database, then the run's
+// tidy and skill weights (the Match index step rebuilds the index). Both need JOB_DB_DIR (JOB_DB_IN_CI).
+async function collect(id: number, out: string, minutes: number, workers: number) {
+  if (!(COLLECTORS as readonly number[]).includes(id)) {
+    console.error(`--collect takes ${COLLECTORS.join(", ")}`);
+    process.exit(1);
+  }
+  const db = await openJobDb(ingestConnections(workers));
+  const started = Date.now();
+  const progress = (line: string) =>
+    console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`);
+  setTimeout(
+    () => {
+      endRecord(out, id, { timedOut: 1 });
+      console.log(
+        "::warning::Still reading 5 minutes past the time limit; the file so far is kept.",
+      );
+      process.exit(0);
+    },
+    (minutes + 5) * 60_000,
+  ).unref();
+  const outcome = await runJobsIngest(
+    { now: started, deadline: started + minutes * 60_000 },
+    {
+      db,
+      workers,
+      progress,
+      visa: false,
+      rebuild: false,
+      collect: {
+        sink: fileSink(db, out),
+        only: collects(id as (typeof COLLECTORS)[number], started),
+      },
+    },
+  );
+  endRecord(out, id, outcome.stats);
+  // The copy is thrown away: nothing to save.
+  await closeJobDb();
+  console.log(
+    `Collector ${id} done in ${Math.round((Date.now() - started) / 1000)}s: ${outcome.stats.boards} boards, ` +
+      `${outcome.stats.feeds} feeds, ${outcome.stats.boardsFailed} failed, ${outcome.stats.boardsLeft} left due. ` +
+      `Job read: ${egressLine()}.`,
+  );
+  if (outcome.failed.length > 0)
+    console.log(`::warning::Failed this run: ${outcome.failed.join(", ")}`);
+  process.exit(0);
+}
+
+async function merge(dir: string, minutes: number) {
+  const files = collectFiles(dir);
+  if (files.length === 0) console.log("::warning::No collector files: nothing read today.");
+  const db = await openJobDb(2);
+  const started = Date.now();
+  const stats = await applyCollected(db, files, {
+    seeds: [...BOARD_SEEDS, ...WORLDWIDE_SEEDS],
+    deadline: started + minutes * 60_000,
+    progress: (line) => console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`),
+  });
+  const { openJobs } = await jobStats(db);
+  await closeJobDb();
+  console.log(
+    `Merged ${stats.files} files (${stats.cutShort} cut short) in ${Math.round((Date.now() - started) / 1000)}s: ` +
+      `${stats.boards} reads, ${stats.added} added, ${stats.updated} updated, ${stats.closed} closed, ` +
+      `${stats.skipped} left out for room, ${stats.errors} records failed. ${openJobs} open jobs.`,
+  );
+  if (stats.cutShort > 0)
+    console.log(
+      `::warning::${stats.cutShort} collector files ended early; their boards read so far were saved.`,
+    );
+  process.exit(0);
+}
+
 async function main() {
-  if (!process.env.POSTGRES_URL?.trim() && !process.env.DATABASE_URL?.trim()) {
+  // JOB_DB_DIR: the daily workflow's own job database (src/db/job-db.ts, docs/job-files.md).
+  if (!jobDbConfigured()) {
     console.error(
-      "Set POSTGRES_URL (Supabase's pooled connection string) to the production database.",
+      "Set POSTGRES_URL (Supabase's pooled connection string) to the production database, or JOB_DB_DIR.",
     );
     process.exit(1);
   }
@@ -64,9 +143,25 @@ async function main() {
     process.exit(1);
   }
 
+  const collectId = flag("--collect");
+  const mergeDir = flag("--merge");
+  if ((collectId || mergeDir) && !process.env.JOB_DB_DIR?.trim()) {
+    console.error("--collect and --merge work on the CI job database: set JOB_DB_DIR.");
+    process.exit(1);
+  }
+  if (collectId) {
+    const out = flag("--out");
+    if (!out) {
+      console.error("--collect N needs --out FILE");
+      process.exit(1);
+    }
+    return collect(Number(collectId), out, minutes, workers);
+  }
+  if (mergeDir) return merge(mergeDir, minutes);
+
   // The daily workflow rebuilds the index once, after the new titles' codes are in.
   const rebuild = !process.argv.includes("--defer-rebuild");
-  const db = openDb(ingestConnections(workers));
+  const db = await openJobDb(ingestConnections(workers));
   const started = Date.now();
   let last = "starting";
   const progress = (line: string) => {
@@ -87,6 +182,8 @@ async function main() {
     { db, workers, finishMs: 3 * 60_000, rebuild, progress },
   );
   const { openJobs } = await jobStats(db);
+  // PGlite writes its last pages only on a clean shutdown; everything below is logging and a site call.
+  await closeJobDb();
   const { stats } = outcome;
   console.log(
     `Done in ${Math.round((Date.now() - started) / 1000)}s: ${stats.boards} boards and ${stats.feeds} feeds read, ` +
@@ -99,8 +196,12 @@ async function main() {
   if ((stats.jobBytes ?? -1) >= 0)
     console.log(
       `Size: jobs ${stats.jobsFileMb} MB (${stats.jobsDeadRows} dead rows), ` +
-        `${stats.jobBytes} bytes a job with indexes, database ${stats.databaseMb} MB.`,
+        `${stats.jobBytes} bytes a job with indexes, titles and history (${stats.historyRows} history keys), ` +
+        `database ${stats.databaseMb} MB of the ${STORE_LIMITS.maxDatabaseBytes / 1048576} MB guard` +
+        ((stats.skipped ?? 0) > 0 ? `; ${stats.skipped} new jobs left out for room.` : "."),
     );
+  // The step's egress, counted at its big reads (each board's new and changed jobs, the duplicate keys).
+  console.log(`Job read: ${egressLine()}.`);
   if (rebuild)
     await dropSiteCache().catch((error: unknown) =>
       console.log(`Site cache not cleared: ${String(error)}`),

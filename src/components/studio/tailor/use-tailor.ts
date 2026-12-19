@@ -23,7 +23,7 @@ export const MIN_POST_CHARS = 80;
 
 export const compareActionKind = (sourceId: string) => `compare:${sourceId}`;
 
-export type ResultPatch = Partial<Pick<SavedResult, "choices" | "letter" | "answers" | "copyId">>;
+export type ResultPatch = Partial<Pick<SavedResult, "choices" | "letter" | "copyId">>;
 
 export type TailorRun = {
   last: SavedResult | null;

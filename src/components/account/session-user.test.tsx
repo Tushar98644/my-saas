@@ -17,23 +17,27 @@ vi.mock("@/lib/api/account", async (importOriginal) => ({
 const { SessionUserProvider, useSessionUserId } = await import("./session-user");
 const { signedInUserId } = await import("./use-me");
 const { useWorkProfile } = await import("@/components/eligibility/use-work-profile");
-const { useNotifications } = await import("@/components/notifications/use-notifications");
 const { useAccountSetup } = await import("@/components/setup/use-account-setup");
 
 const ME: Me = {
-  user: { id: "ada", email: "ada@example.com", plan: "pro", planInterval: "month", planRenewsAt: null },
+  user: {
+    id: "ada",
+    email: "ada@example.com",
+    plan: "pro",
+    planInterval: "month",
+    planRenewsAt: null,
+  },
   usage: null,
   period: null,
   aiBudget: null,
-  billing: { mode: "mock", offer: { pro: ["month"], max: ["month"] }, trial: false },
+  billing: { mode: "mock", offer: { pro: ["month"] }, trial: false },
   auth: { mode: "supabase" },
 };
 
 function Probe() {
   const work = useWorkProfile();
-  const bell = useNotifications();
   const setup = useAccountSetup();
-  return <>{[useSessionUserId() ?? "nobody", work.status, bell.status, setup.status].join(" ")}</>;
+  return <>{[useSessionUserId() ?? "nobody", work.status, setup.status].join(" ")}</>;
 }
 
 const inDashboard = (children: ReactNode) => (
@@ -44,7 +48,7 @@ const inDashboard = (children: ReactNode) => (
 
 describe("SessionUserProvider", () => {
   it("gives the hooks the layout's account before /api/me could answer", () => {
-    expect(renderToStaticMarkup(inDashboard(<Probe />))).toBe("ada loading loading loading");
+    expect(renderToStaticMarkup(inDashboard(<Probe />))).toBe("ada loading loading");
     expect(api.me).not.toHaveBeenCalled();
   });
 
@@ -54,6 +58,6 @@ describe("SessionUserProvider", () => {
   });
 
   it("leaves pages outside the dashboard waiting for /api/me, as before", () => {
-    expect(renderToStaticMarkup(<Probe />)).toBe("nobody unknown signed_out unknown");
+    expect(renderToStaticMarkup(<Probe />)).toBe("nobody unknown unknown");
   });
 });

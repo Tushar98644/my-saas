@@ -28,7 +28,7 @@ export default {
     },
     builder: {
       title: "Corrija o que o verificador encontrou",
-      body: "O estúdio grátis lê este arquivo e mostra estas verificações ao lado do seu currículo. Ajuste linhas à mão ou com o Otto ({fixes} ajustes de linha grátis por mês) e depois baixe um PDF limpo.",
+      body: "O estúdio grátis lê este arquivo e mostra estas verificações ao lado do seu currículo. Ajuste linhas à mão ou com o Otto ({fixes} ajustes de linha grátis por mês) e depois baixe um PDF limpo. Ele também mostra vagas abertas que combinam com este currículo, sem conta.",
       cta: "Corrigir no estúdio",
       failed: "O estúdio não abriu. Confira sua conexão e tente de novo.",
     },
@@ -48,7 +48,7 @@ export default {
     noScore: {
       question: "Por que não há uma nota?",
       answer:
-        "Um único número diria mais do que uma verificação de arquivo sabe. Cada sistema de recrutamento lê e classifica currículos do seu jeito, então o verificador mostra cada verificação e o texto que tirou, e deixa o julgamento com você.",
+        "Um único número diria mais do que uma verificação de arquivo sabe. Cada sistema de recrutamento lê e classifica currículos do seu jeito, então o verificador mostra cada verificação e o texto que tirou, e deixa o julgamento com você. Para uma pontuação de compatibilidade de 0 a 100 contra uma vaga, com cada ponto à mostra, use a verificação de compatibilidade grátis.",
     },
     readText: {
       question: "O que é “O que o software lê”?",

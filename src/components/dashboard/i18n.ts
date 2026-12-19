@@ -5,7 +5,6 @@ export type DashboardMessages = Messages["dashboard"];
 export type JobsMessages = Messages["jobs"];
 export type ApplicationsMessages = Messages["applications"];
 export type LettersMessages = Messages["letters"];
-export type EmailMessages = Messages["email"];
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;

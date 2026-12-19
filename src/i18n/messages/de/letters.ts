@@ -14,13 +14,9 @@ export default {
   },
   counts: {
     letter: { one: "{count} Anschreiben", other: "{count} Anschreiben" },
-    answer: { one: "{count} Antwort", other: "{count} Antworten" },
-    outreach: { one: "{count} Kontaktnachricht", other: "{count} Kontaktnachrichten" },
   },
   kinds: {
     letter: "Anschreiben",
-    answer: "Antwort",
-    outreach: "Kontaktnachricht",
   },
   picker: "Was du schreiben willst",
   targets: {
@@ -35,33 +31,19 @@ export default {
     another: "Andere Stelle: Link einfügen",
   },
   quick: {
-    outreach: "Kontakt",
-    answer: "Antworten",
     unkept: {
       letter: "Dieses Anschreiben ließ sich nicht behalten",
-      answer: "Diese Antwort ließ sich nicht behalten",
-      outreach: "Diese Nachricht ließ sich nicht behalten",
     },
   },
   boxes: {
     placeholder: "Stellenanzeige oder Link einfügen",
-    questionFirst: "Füge zuerst die Frage aus der Bewerbung ein.",
     question: "Die Frage, so wie die Bewerbung sie stellt",
-    questionPlaceholder: "z. B. Warum möchtest du hier arbeiten?",
   },
   write: {
     letterTitle: "Anschreiben verfassen",
     letterNote:
       "Ich schreibe etwa 200 Wörter aus deinem Lebenslauf und dieser Stelle, nichts erfunden.",
     letterLabel: "Mein Anschreiben schreiben",
-    answerTitle: "Eine Bewerbungsfrage beantworten",
-    answerNote:
-      "Füge die Frage ein. Ich entwerfe eine kurze Antwort aus deinem Lebenslauf und dieser Stelle.",
-    answerLabel: "Antwort entwerfen",
-    outreachTitle: "Kontaktnachricht schreiben",
-    outreachNote:
-      "Ich schreibe eine kurze E-Mail und eine LinkedIn-Notiz aus deinem Lebenslauf und dieser Stelle.",
-    outreachLabel: "Nachricht schreiben",
     sent: ", die Version, die du geschickt hast.",
     tailored: ", die auf diese Stelle angepasste Kopie.",
     lastEdited: ", der Lebenslauf, den du zuletzt bearbeitet hast.",
@@ -70,16 +52,12 @@ export default {
     writtenFrom: "Geschrieben aus <b>{title}</b>",
     another: "Anderen Lebenslauf nehmen",
     question: "Die Frage",
-    questionHint: "Füge sie so ein, wie die Bewerbung sie stellt.",
     pasteBelow: "{failure} Füge die Stellenanzeige stattdessen unten ein.",
     tooShort: "Die Anzeige ist zu kurz zum Schreiben.",
     upload: "Lebenslauf hochladen",
   },
   reader: {
     from: "Aus „{source}“",
-    styleCustom: "In deinem Stil geschrieben: <b>{style}</b>.",
-    stylePlain: "Otto schreibt in einem schlichten, natürlichen Stil.",
-    changeStyle: "Stil ändern",
     setStyle: "Stil festlegen",
     styleParts: {
       tones: { natural: "Natürlich", warm: "Herzlich", direct: "Direkt", formal: "Formell" },

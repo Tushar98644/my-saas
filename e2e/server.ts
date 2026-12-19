@@ -63,8 +63,19 @@ const offline = pathToFileURL(path.join(root, "e2e/offline.ts")).href;
 env.NODE_OPTIONS = [env.NODE_OPTIONS, `--import=${offline}`].filter(Boolean).join(" ");
 
 // The lean pages (salary amounts and hub) are files and the company pages read their asset names: build them first.
-const lean = spawnSync(process.execPath, [path.join(root, "scripts/lean-build.ts")], { cwd: root, stdio: "inherit" });
+const lean = spawnSync(process.execPath, [path.join(root, "scripts/lean-build.ts")], {
+  cwd: root,
+  stdio: "inherit",
+});
 if (lean.status !== 0) throw new Error("scripts/lean-build.ts failed");
+
+// The job board's sample jobs, saved before next dev opens the database.
+const seeded = spawnSync(process.execPath, ["--no-env-file", path.join(root, "e2e/seed.ts")], {
+  cwd: root,
+  env: env as NodeJS.ProcessEnv,
+  stdio: "inherit",
+});
+if (seeded.status !== 0) throw new Error("e2e/seed.ts failed");
 
 const next = spawn(path.join(root, "node_modules/.bin/next"), ["dev", "--port", String(E2E_PORT)], {
   cwd: root,

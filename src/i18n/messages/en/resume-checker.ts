@@ -25,7 +25,7 @@ export default {
     },
     builder: {
       title: "Fix what the checker found",
-      body: "The free builder reads this file and shows these checks next to your resume. Fix lines by hand or with Otto ({fixes} line fixes a month free), then download a clean PDF.",
+      body: "The free builder reads this file and shows these checks next to your resume. Fix lines by hand or with Otto ({fixes} line fixes a month free), then download a clean PDF. It also shows open jobs that fit this resume, no account needed.",
       cta: "Fix these in the builder",
       failed: "The builder didn't open. Check your connection, then try again.",
     },
@@ -45,7 +45,7 @@ export default {
     noScore: {
       question: "Why is there no score?",
       answer:
-        "A single number would claim more than a file check knows. Hiring systems each read and rank resumes their own way, so the checker shows you each check and the text it pulled out, and leaves the judging to you.",
+        "A single number would claim more than a file check knows. Hiring systems each read and rank resumes their own way, so the checker shows you each check and the text it pulled out, and leaves the judging to you. For a match score out of 100 against one job post, with every point shown, use the free job-match check.",
     },
     readText: {
       question: "What is “What software reads”?",

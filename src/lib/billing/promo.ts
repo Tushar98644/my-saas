@@ -134,11 +134,12 @@ function intervalsOf(products: SaleProduct[], plan: PaidPlanId): BillingInterval
   );
 }
 
+// Every length on sale reads as the plan alone; fewer are named one by one (2 of the 3 Pro lengths too).
 function planCoverage(plan: PaidPlanId, sale: SaleProduct[], covered: SaleProduct[]): PromoPlan[] {
   const periods = intervalsOf(covered, plan);
-  const [first] = periods;
-  if (!first) return [];
-  return [{ plan, interval: periods.length < intervalsOf(sale, plan).length ? first : null }];
+  if (periods.length === 0) return [];
+  if (periods.length === intervalsOf(sale, plan).length) return [{ plan, interval: null }];
+  return periods.map((interval) => ({ plan, interval }));
 }
 
 // Undefined when the trial and another Pro period have the code but paid monthly doesn't: too odd for one line.

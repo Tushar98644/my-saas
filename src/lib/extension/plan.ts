@@ -13,7 +13,7 @@ export function extensionAccess(plan: PlanId): ExtensionAccess {
     save: true,
     tailor: planIncludes(plan, "tailor"),
     letter: planIncludes(plan, "letter"),
-    // Fill with Otto (phase 2) is Pro and Max only.
+    // Fill with Otto (phase 2) is Pro only.
     fill: hasProTools(plan),
   };
 }

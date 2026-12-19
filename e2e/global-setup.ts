@@ -6,12 +6,21 @@ import { E2E_BASE_URL, E2E_DIST_DIR, E2E_PORT } from "./env";
 
 type DevServerLock = { pid?: number; port?: number };
 
+// Kept pages, opened one at a time: next dev writes one shared list of them (prerender-manifest.json) after each, and
+// two written at once leave a file it can't read, so every page after that answers 500.
+const KEPT_PAGES = [
+  "/",
+  "/login",
+  "/pricing",
+  "/companies",
+  "/salaries",
+  "/map",
+  "/free-tools",
+  "/chrome-extension",
+];
 // Pages and API routes the specs use; GETs render them, and writes with an empty body only compile the route.
 const WARM_CALLS: ReadonlyArray<readonly ["get" | "post" | "put" | "patch", string]> = [
   ...[
-    "/",
-    "/login",
-    "/pricing",
     "/account",
     "/studio",
     "/dashboard",
@@ -72,6 +81,7 @@ async function warmRoutes() {
       await api.post("/api/auth/request-code", { data: { email } })
     ).json()) as RequestCodeResponse;
     await api.post("/api/auth/verify", { data: { email, code: sent.devCode } });
+    for (const page of KEPT_PAGES) await api.get(page, { maxRedirects: 0 });
     const calls = [...WARM_CALLS];
     while (calls.length) {
       await Promise.all(

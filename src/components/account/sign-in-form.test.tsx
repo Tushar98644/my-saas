@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthMode } from "@/lib/auth/types";
 
 const auth = vi.hoisted(() => ({ mode: "supabase" as AuthMode }));
@@ -26,6 +26,9 @@ function render() {
 beforeEach(() => {
   auth.mode = "supabase";
 });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("the sign-in form", () => {
   it("leads with Google as the forest key, with the email code below as the second way in", () => {
@@ -44,5 +47,14 @@ describe("the sign-in form", () => {
       expect(google, mode).toMatch(DISABLED);
       expect(email, mode).toContain(PRIMARY);
     }
+  });
+
+  it("says nothing about Google on the live site while Google is off", () => {
+    auth.mode = "off";
+    vi.stubEnv("NODE_ENV", "production");
+    const { html, google, email } = render();
+    expect(google).toBe("");
+    expect(html).not.toContain("Supabase");
+    expect(email).toContain(PRIMARY);
   });
 });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { BRAND } from "@/config/brand";
 import {
+  asInterval,
   BILLING_INTERVALS,
   isPaidPlan,
   isTrialing,
@@ -71,7 +72,7 @@ function dodoMs(value: string | null | undefined): number | null {
 }
 
 export function termItem({ plan, interval }: Term): string {
-  return `${PLANS[plan].name}, ${INTERVAL_NAMES[interval].toLowerCase()}`;
+  return `${PLANS[plan].name}, ${INTERVAL_NAMES[interval]}`;
 }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[]): T | null {
@@ -82,10 +83,15 @@ function oneOf<T extends string>(value: unknown, options: readonly T[]): T | nul
 
 // Our checkout writes plan, interval and trial into the metadata, and Dodo carries it onto the payment.
 function metadataTerm(metadata: DodoPayment["metadata"]): (Term & { trial: boolean }) | null {
-  const plan = oneOf(metadata?.plan, PAID_PLANS);
-  const interval = oneOf(metadata?.interval, BILLING_INTERVALS);
+  // Checkouts before 2026-12-18 may say max or year: those read as Pro.
+  const plan = oneOf(metadata?.plan, [...PAID_PLANS, "max"] as const);
+  const interval = asInterval(oneOf(metadata?.interval, [...BILLING_INTERVALS, "year"] as const));
   if (!plan || !interval) return null;
-  return { plan, interval, trial: metadata?.trial === "true" || metadata?.trial === true };
+  return {
+    plan: PRO_TRIAL.plan,
+    interval,
+    trial: metadata?.trial === "true" || metadata?.trial === true,
+  };
 }
 
 type Subscribed = { id: string; term: Term | null; trialProduct: boolean };

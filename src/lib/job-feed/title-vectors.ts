@@ -1,9 +1,10 @@
 import { and, desc, gt, inArray, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { listings, titles } from "@/db/schema";
+import { jobPacks, titles } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
 import { hash53, packOccupation } from "./codes";
+import { noteRead } from "./egress";
 import { encodeTitleVector, TITLE_DIMS, titleCodeFrom, type TitleCode } from "./title-code";
 import { OCCUPATION_CODE } from "./types";
 
@@ -46,6 +47,10 @@ export function fromBase64(text: string): TitleVector | null {
 
 export const today = (now: number) => Math.floor(now / DAY_MS);
 
+// The stamp a job's title gets when first stored (TITLE_VECTOR_LIMITS.jobKeepMs).
+export const jobTitleSeen = (now: number) =>
+  today(now - (TITLE_VECTOR_LIMITS.keepMs - TITLE_VECTOR_LIMITS.jobKeepMs));
+
 // A key's code never changes once stored, so each server keeps those it has read.
 const known = new Map<string, TitleVector>();
 const KNOWN_MAX = 100_000;
@@ -82,16 +87,23 @@ export async function readTitleVectors(
 export type TitleVectorRow = [string, string, string[], number[]];
 
 export const TITLE_VECTOR_LIMITS = {
-  // Keys a person chose, kept this long after they last chose them; a job's are kept while it's open.
-  keepMs: 30 * DAY_MS,
+  // Keys a person chose, kept this long after they last chose them; a job's are kept while it's open. A job's key
+  // is stamped once, when first stored, so this is also how long a closed job's title lingers: 14 days, not 30
+  // (2026-12-18: 200K titles for 123K open jobs, most left by the daily trim-and-re-add of the old 150K cap).
+  keepMs: 14 * DAY_MS,
+  // A title a job brought is stamped as if chosen this much before keepMs runs out: once the packs hold its code (no
+  // part packed before it had one carries it) it goes 3 days after it came, so titles holds about 3 days of new
+  // jobs' titles, not every open job's (2026-12-18). A person choosing it stamps it today again. While listings is
+  // there a title stays as long as a listing carries it, whatever the stamp.
+  jobKeepMs: 3 * DAY_MS,
   writeChunk: 500,
   occupations: 3,
 } as const;
 
 const BASE64_VECTOR = /^[A-Za-z0-9+/]{342}==$/;
 
-// One row of scripts/title-vectors.py's output, checked the same way by /api/cron/title-vectors and by
-// the daily workflow's own runner step (title-vectors-ci.ts) before anything is saved.
+// One row of scripts/title-vectors.py's output, checked by the daily workflow's runner step
+// (title-vectors-ci.ts) before anything is saved.
 export const titleVectorRowSchema = z.tuple([
   z.string().min(1).max(TITLE_KEY_CHARS),
   z.string().regex(BASE64_VECTOR),
@@ -138,19 +150,26 @@ export async function noteTitles(
 
 // The keys still waiting for a code, newest first.
 export async function waitingTitles(db: Db, limit: number): Promise<string[]> {
-  const rows = await db
-    .select({ text: titles.text })
-    .from(titles)
-    .where(isNull(titles.code))
-    .orderBy(desc(titles.seen), titles.id)
-    .limit(limit);
+  const rows = noteRead(
+    await db
+      .select({ text: titles.text })
+      .from(titles)
+      .where(isNull(titles.code))
+      .orderBy(desc(titles.seen), titles.id)
+      .limit(limit),
+  );
   return [...new Set(rows.map((row) => titleVectorKey(row.text)))].filter(Boolean);
 }
 
 const similarity = (value: unknown) => Math.max(-1, Math.min(1, Number(value) || 0));
 
-// Only keys already waiting are filled, so a caller can't add titles nobody asked for.
-export async function saveTitleVectors(db: Db, rows: readonly TitleVectorRow[]): Promise<number> {
+// Only keys already waiting are filled, so a caller can't add titles nobody asked for. markJobs: false for the app's
+// database once the jobs live in the workflow's own (people's chosen titles only, no job_packs to mark).
+export async function saveTitleVectors(
+  db: Db,
+  rows: readonly TitleVectorRow[],
+  { markJobs = true }: { markJobs?: boolean } = {},
+): Promise<number> {
   const valid = rows.flatMap(([key, encoded, occs, sims]) => {
     const code = fromBase64(encoded);
     if (!code || !occs.every((occ) => OCCUPATION_CODE.test(occ))) return [];
@@ -181,6 +200,15 @@ export async function saveTitleVectors(db: Db, rows: readonly TitleVectorRow[]):
       .where(sql`${titles.id} = v.id`)
       .returning({ id: titles.id });
     saved += updated.length;
+    // A title's nearest occupation may name its jobs' kind (match-index.ts): the next build reads them again.
+    // A title's code and nearest occupation reach its jobs when the next build settles their boards again.
+    if (markJobs && updated.length > 0)
+      await db
+        .update(jobPacks)
+        .set({ dirty: true })
+        .where(
+          sql`not ${jobPacks.dirty} and ${jobPacks.titleIds} && ${`{${updated.map((row) => row.id).join(",")}}`}::bigint[]`,
+        );
   }
   return saved;
 }
@@ -220,7 +248,8 @@ export async function recodeTitles(db: Db, until: number): Promise<number> {
   return recoded;
 }
 
-// A title no listing carries and nobody chose for a month goes.
+// A title no listing carries and nobody chose for 14 days goes. Once listings is dropped the packs hold each job's
+// title text and code, so a title goes after 14 days unless a part packed before it had a code still carries it.
 export async function pruneTitles(db: Db, now: number): Promise<number> {
   const gone = await db
     .delete(titles)
@@ -230,11 +259,49 @@ export async function pruneTitles(db: Db, now: number): Promise<number> {
         notExists(
           db
             .select({ one: sql`1` })
-            .from(listings)
-            .where(sql`${listings.title} = ${titles.id}`),
+            .from(jobPacks)
+            .where(sql`${jobPacks.uncoded} > 0 and ${titles.id} = any(${jobPacks.titleIds})`),
         ),
       ),
     )
     .returning({ id: titles.id });
   return gone.length;
+}
+
+// The app's database once the jobs live in the workflow's own (docs/job-files.md): it keeps only the titles people
+// chose, each until 14 days after they last chose it. Job titles copied there before the move go the same way.
+export async function pruneChosenTitles(db: Db, now: number): Promise<number> {
+  const gone = await db
+    .delete(titles)
+    .where(lt(titles.seen, today(now - TITLE_VECTOR_LIMITS.keepMs)))
+    .returning({ id: titles.id });
+  return gone.length;
+}
+
+export type SharedTitle = typeof titles.$inferSelect;
+
+// The job database's coded titles (about the last 3 days of new jobs' titles, as titles keeps them), for the app's.
+export async function codedTitles(db: Db): Promise<SharedTitle[]> {
+  return db.select().from(titles).where(isNotNull(titles.code));
+}
+
+// Copies the job titles' codes into the app's database (docs/job-files.md), as titles held them when the jobs lived
+// there: a résumé title read in semantic.ts finds the code of a job titled the same, and a person's chosen title that
+// a job carries needs no embedding. New keys and keys still waiting are written; coded ones are left alone. Pruned
+// with their own stamps by pruneChosenTitles.
+export async function shareTitles(db: Db, rows: readonly SharedTitle[]): Promise<number> {
+  let written = 0;
+  for (const part of chunked(rows, TITLE_VECTOR_LIMITS.writeChunk)) {
+    const done = await db
+      .insert(titles)
+      .values([...part])
+      .onConflictDoUpdate({
+        target: titles.id,
+        set: { code: sql`excluded.code`, occ: sql`excluded.occ`, sim: sql`excluded.sim` },
+        setWhere: sql`${titles.code} is null`,
+      })
+      .returning({ id: titles.id });
+    written += done.length;
+  }
+  return written;
 }

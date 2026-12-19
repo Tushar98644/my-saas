@@ -75,7 +75,7 @@ async function rankNewestV0(
   const sids = (await readSkillIds(db, [...person.skills])).join(",");
   const families = [...person.families.keys()].map(familyCode).join(",");
   const newest = rowsOf<{ id: string }>(
-    await db.execute(sql`select id::text from listings
+    await db.execute(sql`select id::text from packed_jobs
       where skills && ${`{${sids}}`}::smallint[] or family = any(${`{${families}}`}::smallint[])
       order by posted desc, id desc limit 1000`),
   );
@@ -169,7 +169,10 @@ async function readSkillIds(db: Awaited<ReturnType<typeof openDb>>, names: strin
   return rows.map((row) => row.sid);
 }
 
+// .pglite, or JOB_DB_DIR: the Daily workflow's job database (bun scripts/job-db.ts restore; docs/job-files.md).
 async function openDb() {
+  const { jobDbDir, openJobDb } = await import("@/db/job-db");
+  if (jobDbDir()) return openJobDb(1);
   const { openLocalDb } = await import("@/db/local");
   return openLocalDb();
 }
@@ -778,7 +781,7 @@ async function tidy() {
   console.log({ tidy: await tidyJobs(db, now) });
   console.log({
     skills: await refreshSkillWeights(db, now),
-    indexed: await rebuildMatchIndex(db, now),
+    indexed: await rebuildMatchIndex(db, now, { full: true }),
   });
 }
 
@@ -787,18 +790,22 @@ async function sizes() {
   const query = async (statement: string) =>
     rowsOf<Record<string, unknown>>(await db.execute(sql.raw(statement)));
   if (process.argv.includes("--vacuum")) {
-    await query("vacuum full analyze listings");
+    await query("vacuum full analyze job_packs");
     await query("vacuum full analyze titles");
   }
   const columns = (await query(`select column_name from information_schema.columns
-    where table_schema = 'public' and table_name = 'listings' order by ordinal_position`)) as {
+    where table_schema = 'public' and table_name = 'job_packs' order by ordinal_position`)) as {
     column_name: string;
   }[];
   const averages = columns
     .map((c) => `round(avg(pg_column_size("${c.column_name}")))::int as "${c.column_name}"`)
     .join(", ");
   console.log("Average stored bytes per column:");
-  console.log((await query(`select count(*)::int as rows, ${averages} from listings`))[0]);
+  console.log(
+    (
+      await query(`select sum(n)::int as jobs, count(*)::int as parts, ${averages} from job_packs`)
+    )[0],
+  );
   console.log(
     await query(`select relname as table,
       pg_relation_size(c.oid) / 1024 as heap_kb,
@@ -811,7 +818,7 @@ async function sizes() {
   );
   console.log(
     await query(`select indexrelname as index, pg_relation_size(indexrelid) / 1024 as kb
-      from pg_stat_user_indexes where relname in ('listings', 'titles')
+      from pg_stat_user_indexes where relname in ('job_packs', 'titles')
       order by pg_relation_size(indexrelid) desc`),
   );
   console.log({
@@ -981,6 +988,8 @@ if (!run) {
   process.exit(1);
 }
 run()
+  // A JOB_DB_DIR folder keeps what --rebuild wrote only after a clean shutdown.
+  .then(async () => (await import("@/db/job-db")).closeJobDb())
   .then(() => process.exit(0))
   .catch((error: unknown) => {
     console.error(error);

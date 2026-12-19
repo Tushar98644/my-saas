@@ -67,7 +67,9 @@ export function classesIn(source: string): string[] {
       .flatMap((m) => literals(m[2] ?? "")),
     ...Array.from(source.matchAll(/const \w*[cC]lasses\s*=\s*"([^"]*)"/g), (m) => m[1] ?? ""),
   ];
-  return lists.flatMap((list) => list.split(/\s+/)).filter((name) => name !== "" && !isMarker(name));
+  return lists
+    .flatMap((list) => list.split(/\s+/))
+    .filter((name) => name !== "" && !isMarker(name));
 }
 
 async function loadStylesheet(id: string) {

@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { homeJsonLdLocale } from "@/app/[lang]/(marketing)/_components/website-json-ld";
+import { JobBoard } from "@/components/board/board";
+import { JsonLd } from "@/components/site/json-ld";
+import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
+import { getLocale, getMessages } from "@/i18n/server";
+import { TrackView } from "@/lib/analytics/track-view";
+import { billingOffer } from "@/lib/billing/intervals";
+import { firstJobs } from "@/lib/board/first-jobs";
+import { appUrl } from "@/lib/env";
+import { emailConfigured, mailPostalAddress } from "@/lib/notifications/email";
+import { softwareJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
+import { BOARD_PATHS } from "@/lib/seo-pages/paths";
+
+const PATH = BOARD_PATHS.jobs;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { jobs } = await getMessages("boardMeta");
+  return localizedMetadata({ ...jobs, path: PATH });
+}
+
+// Kept a day, and renewed by the daily job run (firstJobs). The newest jobs are in the page itself, so people and
+// search engines see them before any script runs.
+export const revalidate = 86400;
+
+export default async function Home() {
+  await requirePublished(PATH);
+  const [common, locale, href, jobs] = await Promise.all([
+    getMessages("common"),
+    getLocale(),
+    getLocalize(),
+    firstJobs(),
+  ]);
+  const page = homeJsonLdLocale(locale, common.brand.description, href);
+  return (
+    <>
+      <JsonLd data={websiteJsonLd(appUrl(), page)} />
+      <JsonLd data={softwareJsonLd(billingOffer(), appUrl(), page)} />
+      <TrackView event="landing_viewed" />
+      <JobBoard initial={jobs} emailsOn={emailConfigured() && mailPostalAddress() !== null} />
+    </>
+  );
+}

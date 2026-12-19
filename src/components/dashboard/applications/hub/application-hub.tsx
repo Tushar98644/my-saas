@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowLeft, PenLine, Trash2 } from "lucide-react";
+import { PenLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { useProTools } from "@/components/account/pro-tools";
 import { openFeaturePrompt } from "@/components/account/upgrade-prompt";
-import { OttoNote } from "@/components/mascot/otto-note";
+import { Logo } from "@/components/board/logo";
 import { ROUTES } from "@/components/site/routes";
 import { useNow } from "@/components/studio/use-now";
 import { Alert } from "@/components/ui/alert";
@@ -23,16 +23,12 @@ import { followsUp } from "@/lib/applications/follow-up";
 import { nextStep, type ApplicationStatus } from "@/lib/applications/status";
 import { copyLetter, type ApplicationThread } from "@/lib/applications/thread";
 import { savedJobText } from "@/lib/insights/saved-job";
-import { WRITE_PARAM } from "@/lib/notifications/links";
 import { resumeTitle } from "@/lib/resume/ops";
 import { useResumeList, useStudioHydrated } from "@/lib/store/resume-store";
-import type { Writing } from "@/lib/writings/schema";
-import type { OutreachJob } from "../../jobs/outreach-saved";
-import { LazyOutreachDialog } from "../../jobs/lazy-outreach-dialog";
 import { LazyWriteDialog } from "../../letters/lazy-write-dialog";
 import { forgetWritings } from "../../letters/use-writings";
+import { useJobFacts } from "../../jobs/use-job-facts";
 import { LazyApplicationDialog } from "../lazy-application-dialog";
-import { defaultResume } from "../../letters/entries";
 import { useStudioActions } from "../../use-studio-actions";
 import type { ApplicationDialogTarget } from "../application-dialog";
 import { FollowUpChip } from "../follow-up-chip";
@@ -47,8 +43,9 @@ import {
 import { formatDay } from "../../i18n";
 import { sentLine } from "../copy";
 import { useStatusMenuCopy } from "../use-status-copy";
-import { hubLetters, hubTally, LettersCard, withWriting } from "./hub-letters";
-import { JobCard, NotesCard, ResumeSentCard, TimelineCard } from "./hub-sections";
+import { hubLetters, LettersCard } from "./hub-letters";
+import { JobCard, NotesCard, ResumeSentCard, StepsCard } from "./hub-sections";
+import s from "./hub.module.css";
 import { nextStepLine, timelineSteps } from "./timeline";
 
 type Load =
@@ -57,21 +54,7 @@ type Load =
   | { status: "error"; message: string }
   | { status: "ready"; thread: ApplicationThread };
 
-function dropWriteParam() {
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has(WRITE_PARAM)) return;
-  url.searchParams.delete(WRITE_PARAM);
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-}
-
-// thankYou: opened from "Write a thank-you" in the bell or the morning email, so the writer opens on it.
-export function ApplicationHub({
-  applicationId,
-  thankYou = false,
-}: {
-  applicationId: string;
-  thankYou?: boolean;
-}) {
+export function ApplicationHub({ applicationId }: { applicationId: string }) {
   const t = useMessages("applications");
   const { hub } = t;
   const format = useFormat();
@@ -87,7 +70,6 @@ export function ApplicationHub({
   const [attempt, setAttempt] = useState(0);
   const [dialog, setDialog] = useState<ApplicationDialogTarget | null>(null);
   const [writing, setWriting] = useState<{ key: number; open: boolean } | null>(null);
-  const [outreach, setOutreach] = useState<OutreachJob | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -110,17 +92,6 @@ export function ApplicationHub({
   }, [applicationId, attempt]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
-  // An outreach message shows here as soon as it saves, and again after each edit.
-  const keepWriting = useCallback((writing: Writing) => {
-    setLoad((current) =>
-      current.status === "ready"
-        ? {
-            status: "ready",
-            thread: { ...current.thread, writings: withWriting(current.thread.writings, writing) },
-          }
-        : current,
-    );
-  }, []);
 
   const thread = load.status === "ready" ? load.thread : null;
   const application: Application | null =
@@ -156,34 +127,6 @@ export function ApplicationHub({
     setWriting((current) => ({ key: (current?.key ?? 0) + 1, open: true }));
   }
 
-  // A kept message opens on any plan; only writing one takes Pro.
-  function writeOutreach(kind: "message" | "thank_you" = "message") {
-    const thanking = kind === "thank_you";
-    if (pro === false && (thanking || !letters.some((letter) => letter.kind === "outreach"))) {
-      openFeaturePrompt("letter");
-      return;
-    }
-    if (!application) return;
-    setOutreach({
-      id: thread?.job?.id ?? null,
-      title: thread?.job?.title || application.role,
-      company: thread?.job?.company || application.company,
-      url: thread?.job?.url || application.jobUrl,
-      applicationId: application.id,
-      post: savedJobText(copy),
-      ...(thanking ? { thankYou: true as const } : {}),
-    });
-  }
-
-  // Once, when the page and the plan are known; the link's ?write= goes so a reload doesn't reopen it.
-  const thanked = useRef(false);
-  useEffect(() => {
-    if (!thankYou || thanked.current || load.status !== "ready" || pro === null) return;
-    thanked.current = true;
-    dropWriteParam();
-    writeOutreach("thank_you");
-  });
-
   function remove(target: Application) {
     hideApplication(target);
     router.push(ROUTES.dashboardApplications);
@@ -207,66 +150,47 @@ export function ApplicationHub({
     () => new Map(resumes.map((resume) => [resume.id, { title: resumeTitle(resume) }])),
     [resumes],
   );
-  const facts = application
-    ? [t.statuses[application.status], letters.length > 0 ? hubTally(letters, t, format) : null]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const { logoOf } = useJobFacts([], application ? [application.company] : []);
+  const day = (at: number) => formatDay(format, at, now || at);
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4">
-        <Link
-          href={ROUTES.dashboardApplications}
-          className="group inline-flex w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink"
-        >
-          <ArrowLeft
-            aria-hidden
-            className="size-4 transition-transform group-hover:-translate-x-0.5"
-          />
+    <div className={s.page}>
+      <header>
+        <Link href={ROUTES.dashboardApplications} className={s.back}>
           {hub.back}
         </Link>
         {application ? (
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <div className="min-w-0">
-              <h1 className="font-display text-4xl/10 font-normal tracking-tight text-pretty text-ink sm:text-5xl/13">
-                {application.company}
-              </h1>
-              <p className="mt-2 max-w-prose text-base/7 text-muted">
-                {[
-                  application.role,
-                  fmt(hub.applied, {
-                    day: formatDay(format, application.appliedAt, now || application.appliedAt),
-                  }),
-                  application.interviewAt
-                    ? fmt(hub.interview, {
-                        day: formatDay(
-                          format,
-                          application.interviewAt,
-                          now || application.interviewAt,
-                        ),
-                      })
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <p className="mt-1 text-sm/5 text-subtle">
-                {fmt(hub.sent, { sent: sentLine(application, titles, t) })}
-              </p>
+          <div className={s.head}>
+            <div className={s.who}>
+              <Logo
+                company={application.company}
+                src={logoOf(application.company)}
+                className={s.logo}
+              />
+              <div className="min-w-0">
+                <h1>{application.company}</h1>
+                {application.role ? <p className={s.role}>{application.role}</p> : null}
+                <ul className={s.facts}>
+                  <li>{fmt(hub.applied, { day: day(application.appliedAt) })}</li>
+                  {application.interviewAt ? (
+                    <li>
+                      <b>{fmt(hub.interview, { day: day(application.interviewAt) })}</b>
+                    </li>
+                  ) : null}
+                  {application.resumeId ? (
+                    <li>{fmt(hub.sent, { sent: sentLine(application, titles, t) })}</li>
+                  ) : null}
+                </ul>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={s.actions}>
               <StatusMenu
                 application={application}
                 onChange={(status) => setStatus(application, status)}
                 copy={statusCopy}
               />
               {next ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setStatus(application, next.status)}
-                >
+                <Button onClick={() => setStatus(application, next.status)}>
                   {application.status === "applied" || application.status === "interview"
                     ? t.next[application.status]
                     : next.label}
@@ -317,28 +241,27 @@ export function ApplicationHub({
         </Alert>
       ) : thread && application ? (
         <>
-          <OttoNote live={false} meta={facts} message={nextStepLine(application, now, t, format)}>
-            {followsUp(application.status) ? (
-              <FollowUpChip application={application} now={now} />
-            ) : null}
-          </OttoNote>
+          <StepsCard
+            steps={steps}
+            interviewAt={application.interviewAt}
+            now={now}
+            line={nextStepLine(application, now, t, format)}
+            action={
+              followsUp(application.status) ? (
+                <FollowUpChip application={application} now={now} />
+              ) : null
+            }
+          />
 
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <div className="flex flex-col gap-6 lg:col-span-2">
-              <TimelineCard steps={steps} now={now} />
-              <LettersCard
-                letters={letters}
-                now={now}
-                pro={pro}
-                onWrite={write}
-                onOutreach={() => writeOutreach()}
-              />
+          <div className={s.grid}>
+            <div>
+              <LettersCard letters={letters} now={now} pro={pro} onWrite={write} />
               <NotesCard
                 notes={application.notes}
                 onEdit={() => setDialog({ kind: "edit", application })}
               />
             </div>
-            <div className="flex flex-col gap-6 max-lg:order-first">
+            <div>
               <JobCard
                 application={application}
                 job={thread.job}
@@ -348,7 +271,7 @@ export function ApplicationHub({
               <ResumeSentCard application={application} sent={sent} onOpen={actions.open} />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className={s.foot}>
             <Button
               variant="ghost"
               size="sm"
@@ -360,24 +283,16 @@ export function ApplicationHub({
             <Button
               variant="ghost"
               size="sm"
-              className="text-fail-ink hover:bg-fail-soft"
+              className="text-(--paint-coral-ink) hover:bg-(--paint-coral-soft)"
               onClick={() => remove(application)}
             >
-              <Trash2 aria-hidden className="text-fail" />
+              <Trash2 aria-hidden />
               {hub.delete}
             </Button>
           </div>
         </>
       ) : null}
 
-      {pro === false && outreach === null ? null : (
-        <LazyOutreachDialog
-          job={outreach}
-          resume={outreach ? (sent ?? defaultResume(resumes)) : null}
-          onClose={() => setOutreach(null)}
-          onSaved={keepWriting}
-        />
-      )}
       <LazyApplicationDialog
         target={dialog}
         resumes={resumes}
@@ -390,7 +305,6 @@ export function ApplicationHub({
       {pro === false && writing === null ? null : (
         <LazyWriteDialog
           key={writing?.key}
-          kind="letter"
           open={writing !== null && writing.open && application !== null}
           resumes={resumes}
           start={

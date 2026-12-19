@@ -1,4 +1,4 @@
-// Letters: cover letters, application answers and outreach messages (P3).
+// Letters: cover letters (P3).
 export default {
   page: {
     title: "Letters",
@@ -12,10 +12,8 @@ export default {
   },
   counts: {
     letter: { one: "{count} letter", other: "{count} letters" },
-    answer: { one: "{count} answer", other: "{count} answers" },
-    outreach: { one: "{count} outreach message", other: "{count} outreach messages" },
   },
-  kinds: { letter: "Cover letter", answer: "Answer", outreach: "Outreach message" },
+  kinds: { letter: "Cover letter" },
   picker: "What to write",
   targets: {
     untitled: "Untitled job",
@@ -29,30 +27,18 @@ export default {
     another: "Another job: paste its link",
   },
   quick: {
-    outreach: "Outreach",
-    answer: "Answer",
     unkept: {
       letter: "Couldn't keep this letter",
-      answer: "Couldn't keep this answer",
-      outreach: "Couldn't keep this message",
     },
   },
   boxes: {
     placeholder: "Paste the job post or its link",
-    questionFirst: "Paste the question from the application first.",
     question: "The question, as the application asks it",
-    questionPlaceholder: "e.g. Why do you want to work here?",
   },
   write: {
     letterTitle: "Write a cover letter",
     letterNote: "I'll write about 200 words from your resume and this job, nothing made up.",
     letterLabel: "Write my letter",
-    answerTitle: "Answer an application question",
-    answerNote: "Paste the question. I'll draft a short answer from your resume and this job.",
-    answerLabel: "Draft my answer",
-    outreachTitle: "Write an outreach message",
-    outreachNote: "I'll write a short email and a LinkedIn note from your resume and this job.",
-    outreachLabel: "Write my message",
     sent: ", the version you sent.",
     tailored: ", the copy tailored to this job.",
     lastEdited: ", the resume you edited last.",
@@ -61,16 +47,12 @@ export default {
     writtenFrom: "Written from <b>{title}</b>",
     another: "Use another resume",
     question: "The question",
-    questionHint: "Paste it as the application asks it.",
     pasteBelow: "{failure} Paste the job post below instead.",
     tooShort: "That post is too short to write from.",
     upload: "Upload a resume",
   },
   reader: {
     from: "From “{source}”",
-    styleCustom: "Written in your style: <b>{style}</b>.",
-    stylePlain: "Otto writes in a plain, natural style.",
-    changeStyle: "Change style",
     setStyle: "Set your style",
     // The style summary in the line above (styleSummary).
     styleParts: {

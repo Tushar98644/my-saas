@@ -3,6 +3,9 @@ import { bigint, integer, pgSchema, text, uuid } from "drizzle-orm/pg-core";
 export const LOCAL_ONLY_DDL = `
   -- As on Supabase and in src/db/migrator.ts, so the migrations find pg_trgm's names.
   set search_path = public, extensions;
+  -- Every PGlite (dev, tests, the daily workflow's job database) keeps the job tables: the migration that drops them
+  -- from Supabase (scripts/jobs-cutover.ts) returns early when this is set.
+  select set_config('otto.keep_job_tables', '1', false);
   create schema if not exists auth;
   create table if not exists auth.users (id uuid primary key, email text);
   create index if not exists users_email_idx on auth.users (email);

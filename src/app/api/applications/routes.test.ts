@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { applications } from "@/db/schema";
+import { applications, userSettings } from "@/db/schema";
 import type {
   ApiErrorBody,
   Application,
@@ -209,8 +209,7 @@ describe("/api/applications", () => {
     expect(res.status).toBe(429);
     expect(await errorOf(res)).toEqual({
       code: "limit_reached",
-      message:
-        "Pro tracks 1,000 applications. Delete some old ones to add more, or move to Max for 2,000.",
+      message: "Pro tracks 1,000 applications. Delete some old ones to add more.",
     });
 
     const [first] = ((await (await list()).json()) as ApplicationsResponse).applications;
@@ -300,8 +299,7 @@ describe("the tracker on Free", () => {
     expect(past.status).toBe(402);
     expect(await errorOf(past)).toEqual({
       code: "upgrade_required",
-      message:
-        "Free tracks up to 1,000 applications. Pro adds updates from your job emails. Try Pro for 7 days.",
+      message: "Free tracks up to 1,000 applications. Get Pro from $12.",
     });
 
     expect((await remove(first.id)).status).toBe(200);
@@ -341,20 +339,6 @@ describe("each plan's tracker cap", () => {
     const res = await create(body({ company: "Linear" }));
     expect(res.status).toBe(429);
     expect((await errorOf(res)).message).toMatch(/^Pro tracks 1,000 applications\./);
-  });
-
-  it("lets Max past Pro's number, up to its own, with no plan to sell after it", async () => {
-    const ada = await setPlan(await signInAs("ada@example.com"), "max");
-    await seed(ada.id, applicationLimit("pro"));
-    expect((await create(body())).status).toBe(201);
-    await seed(ada.id, applicationLimit("max") - applicationLimit("pro") - 1);
-    const res = await create(body({ company: "Linear" }));
-    expect(res.status).toBe(429);
-    expect(await errorOf(res)).toEqual({
-      code: "limit_reached",
-      message: "Max tracks 2,000 applications. Delete some old ones to add more.",
-    });
-    expect(await count(ada.id)).toBe(applicationLimit("max"));
   });
 
   it("keeps every application of an account moved from Max to Pro, and adds again only under Pro's number", async () => {
@@ -601,13 +585,17 @@ describe("follow-up reminders", () => {
 
   it("uses the account's own default, up to the longest one", async () => {
     const maya = await signIn("maya@example.com");
-    const { saveReminderSettings } = await import("@/lib/notifications/records");
-    await saveReminderSettings(maya.id, { followUpDays: 14 });
+    const followUpDays = async (days: number) =>
+      (await getDb())
+        .insert(userSettings)
+        .values({ userId: maya.id, followUpDays: days, updatedAt: Date.now() })
+        .onConflictDoUpdate({ target: userSettings.userId, set: { followUpDays: days } });
+    await followUpDays(14);
     const now = Date.now();
     const app = await created(await create(body({ appliedAt: now })));
     expect(app.followUpAt).toBeGreaterThanOrEqual(now + 14 * DAY_MS - 5_000);
 
-    await saveReminderSettings(maya.id, { followUpDays: 60 });
+    await followUpDays(60);
     await patch(app.id, { status: "interview" });
     const back = (await (await patch(app.id, { status: "applied" })).json()) as ApplicationResponse;
     expect(back.application.followUpAt).toBeGreaterThanOrEqual(Date.now() + 59 * DAY_MS);

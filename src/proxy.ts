@@ -13,12 +13,7 @@ import { DEV_SESSION_COOKIE, devAuthActive } from "@/lib/auth/dev-mode";
 import { keepPromoCode } from "@/lib/billing/promo-code";
 import { isWithin, requestedPathWithin, setRequestPath } from "@/lib/request-path";
 import { isAuthCookie } from "@/lib/supabase/cookies";
-import {
-  redirectKeepingSession,
-  rewriteKeepingSession,
-  updateSession,
-  type SessionUpdate,
-} from "@/lib/supabase/proxy";
+import { rewriteKeepingSession, updateSession, type SessionUpdate } from "@/lib/supabase/proxy";
 
 export const DASHBOARD_PATH = "/dashboard";
 
@@ -40,10 +35,7 @@ async function routeRequest(request: NextRequest) {
     const next = requestedPathWithin(`${pathname}${request.nextUrl.search}`, DASHBOARD_PATH);
     return NextResponse.redirect(new URL(loginHref(next), request.url));
   }
-  const { response, signedIn } = dev ? devSession(request) : await updateSession(request);
-  if (signedIn && pathname === "/") {
-    return redirectKeepingSession(response, new URL(DASHBOARD_PATH, request.url));
-  }
+  const { response } = dev ? devSession(request) : await updateSession(request);
   if (route.action === "pass") return response;
   // /login is static; a next that names why it asks gets that heading's own static page, at the same address.
   const variant =
@@ -83,22 +75,23 @@ function devSession(request: NextRequest): SessionUpdate {
 }
 
 // API routes refresh the session themselves; refreshing here too would double it.
-// Company and startup job pages are mostly read by crawlers, and each run here is billed CPU, so their
-// page loads, and every request for a detail page, skip this file: next.config.ts does its work for them
-// on the CDN (English from /en, /en/* moves for good). Next also matches each matcher with .rsc and
-// .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here, as before.
+// The home page, the job board's other pages, and the company and startup job pages are the same file for everyone, and
+// each run here is billed CPU, so their page loads, and every request for a detail page, skip this file:
+// next.config.ts does its work for them on the CDN (English from /en, /en/* moves for good). Next also matches each
+// matcher with .rsc and .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here.
 // A promo link (?code=, PROMO_PARAM) still comes here, which keeps the code in a cookie.
 // Lean pages (src/lean/paths.ts: the salary hub and amounts) and their files under /_l/ never come here: they are static
-// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts). The lean
-// pricing page (an ISR route handler) skips it the same way: its script asks /api/me for a signed-in visitor.
+// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts).
 // So do the startup hiring report (and its CSV) and hiring signals (ISR route handlers, src/lean/paths.ts LIST_ROUTES).
 // And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|startup-jobs)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?pricing(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
+    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
     {
-      source: "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs)/:path*",
+      source:
+        "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing)/:path*",
       has: [{ type: "query", key: "code" }],
     },
+    { source: "/:lang(en|es|pt-br|fr|de)?", has: [{ type: "query", key: "code" }] },
   ],
 };

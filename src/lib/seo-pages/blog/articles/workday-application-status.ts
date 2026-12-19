@@ -236,7 +236,7 @@ export const workdayApplicationStatus: BlogArticle = {
         },
         {
           type: "p",
-          text: `Or let Otto keep it. The [job application tracker](${SEO_PATHS.applicationTracker}) tracks ${TRACKER_LIMITS.free} application with a follow-up reminder on a free account. On ${PLANS.pro.name}, it tracks up to ${TRACKER_LIMITS.pro.toLocaleString("en-US")} and moves each card when your job emails arrive. ${PLANS.pro.name} also turns on Fill with Otto in Otto for Chrome, which fills Workday and Greenhouse forms from your resume for you to check and submit yourself ([see plans](/pricing)).`,
+          text: `Or let Otto keep it. The [job application tracker](${SEO_PATHS.applicationTracker}) tracks up to ${TRACKER_LIMITS.free.toLocaleString("en-US")} applications with a follow-up reminder for each, on a free account. ${PLANS.pro.name} turns on Fill with Otto in Otto for Chrome, which fills Workday and Greenhouse forms from your resume for you to check and submit yourself ([see plans](/pricing)).`,
         },
       ],
     },

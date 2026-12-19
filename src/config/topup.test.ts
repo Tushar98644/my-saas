@@ -6,7 +6,6 @@ import {
   creditBuys,
   creditCents,
   creditPriceList,
-  creditPricingLine,
   isTopupAmount,
   TOPUP_LIMITS,
 } from "./topup";
@@ -15,18 +14,17 @@ describe("credit prices", () => {
   it("are what a fifteenth of Pro buys per dollar, from the plan's own numbers", () => {
     for (const feature of FEATURES) {
       const included = PLANS.pro.limits[feature];
-      expect(creditCents(feature)).toBe(Math.round((PLANS.pro.priceUsd * 100) / included));
+      expect(creditCents(feature)).toBe(Math.ceil((PLANS.pro.priceUsd * 100) / included));
     }
   });
 
   it("come to today's prices with today's Pro", () => {
     expect(Object.fromEntries(FEATURES.map((feature) => [feature, creditCents(feature)]))).toEqual({
-      tailor: 13,
-      letter: 13,
+      tailor: 14,
+      letter: 14,
       fix: 3,
-      import: 19,
-      draft: 38,
-      github: 38,
+      import: 20,
+      draft: 40,
     });
   });
 
@@ -40,12 +38,9 @@ describe("credit prices", () => {
 
   it("say what a dollar and an amount buy", () => {
     expect(buysSentence(1)).toBe("$1 = 7 tailored versions, 7 letters or 33 line fixes");
-    expect(buysSentence(20)).toBe("$20 = 153 tailored versions, 153 letters or 666 line fixes");
-    expect(creditBuys(430, "tailor")).toBe(33);
+    expect(buysSentence(20)).toBe("$20 = 142 tailored versions, 142 letters or 666 line fixes");
+    expect(creditBuys(430, "tailor")).toBe(30);
     expect(creditBuys(-5, "fix")).toBe(0);
-    expect(creditPricingLine()).toBe(
-      "Run out? Add credit from $5: $1 = 7 tailored versions, 7 letters or 33 line fixes.",
-    );
     expect(creditPriceList()).toContain("3¢ per line fix");
   });
 

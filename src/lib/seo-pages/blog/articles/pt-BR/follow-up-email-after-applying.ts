@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, blogPath } from "../../../paths";
@@ -175,7 +175,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto acompanha ${TRACKER_LIMITS.free} candidatura com lembrete de follow-up em uma conta gratuita. O ${PLANS.pro.name} acompanha até ${TRACKER_LIMITS.pro.toLocaleString("pt-BR")} e atualiza cada uma a partir dos e-mails dos seus processos seletivos, para você ver quais ainda precisam de um lembrete.`,
+          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto acompanha até ${TRACKER_LIMITS.free.toLocaleString("pt-BR")} candidaturas com lembrete de follow-up em uma conta gratuita, para você ver quais ainda precisam de um lembrete.`,
         },
       ],
     },

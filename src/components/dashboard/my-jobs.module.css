@@ -1,0 +1,166 @@
+/* My jobs: the head the two pages share (title, tabs, drawing) and the small marks their cards share. */
+.head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: -10px;
+  border-bottom: 1px solid var(--line);
+}
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.words nav {
+  margin-top: auto;
+}
+.title {
+  margin: 0;
+  font-size: 42px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.title.title {
+  letter-spacing: -0.02em;
+}
+.lead {
+  margin: 6px 0 0;
+  max-width: 60ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.tabs {
+  display: flex;
+  gap: 28px;
+  margin: 26px 0 -1px;
+  padding: 0;
+  list-style: none;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  border-bottom: 3px solid transparent;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: color 0.15s;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[aria-current] {
+  border-color: var(--paint-blue);
+  color: var(--ink);
+}
+.count {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--paint-blue-soft);
+  color: var(--paint-blue-ink);
+  font-size: 13px;
+  line-height: 22px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.drawing {
+  display: block;
+  align-self: flex-end;
+  flex: none;
+  width: 215px;
+  height: auto;
+  margin-right: 12px;
+}
+
+/* How well a job fits, or where an application stands: a soft tag with a small mark of its paint. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  background: var(--tag-soft, #f0f0f2);
+  color: var(--tag-ink, var(--ink-2));
+  font-size: 13.5px;
+  line-height: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--tag, #a3a3a3);
+}
+
+.blue {
+  --tag: var(--paint-blue);
+  --tag-soft: var(--paint-blue-soft);
+  --tag-ink: var(--paint-blue-ink);
+}
+.sky {
+  --tag: var(--paint-sky);
+  --tag-soft: var(--paint-sky-soft);
+  --tag-ink: var(--paint-sky-ink);
+}
+.yellow {
+  --tag: var(--paint-yellow);
+  --tag-soft: var(--paint-yellow-soft);
+  --tag-ink: var(--paint-yellow-ink);
+}
+.pink {
+  --tag: var(--paint-pink);
+  --tag-soft: var(--paint-pink-soft);
+  --tag-ink: var(--paint-pink-ink);
+}
+.coral {
+  --tag: var(--paint-coral);
+  --tag-soft: var(--paint-coral-soft);
+  --tag-ink: var(--paint-coral-ink);
+}
+.plain {
+  --tag: #a3a3a3;
+  --tag-soft: #f0f0f2;
+  --tag-ink: var(--ink-2);
+}
+
+/* A text box keeps its own line when it is clicked into: the caret shows where you are. */
+.field.field:not([aria-invalid="true"]):focus-visible {
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--sh-1);
+}
+
+@media (max-width: 1023px) {
+  .head {
+    margin-top: 0;
+  }
+}
+@media (max-width: 860px) {
+  .drawing {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .title {
+    font-size: 34px;
+  }
+  .lead {
+    font-size: 15.5px;
+  }
+  .tabs {
+    margin-top: 16px;
+  }
+}

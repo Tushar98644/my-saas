@@ -1,19 +1,18 @@
 import type { Me } from "@/components/account/use-me";
 import {
-  applicationLimit,
+  DEFAULT_INTERVAL,
   isPaidPlan,
   isTrialing,
   PLANS,
   PRO_TRIAL,
-  resumeLimit,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
-import { planPriceIn, trialPriceIn } from "@/components/account/local-prices";
+import { planPriceIn, trialPriceIn, usdIn } from "@/components/account/local-prices";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import { yearlySavingsPercent } from "@/lib/billing/prices";
+import { threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { DAY_MS } from "@/lib/time";
 
 export type PlanWords = Messages["account"]["plan"];
@@ -46,7 +45,7 @@ export function planView(me: Me): PlanView | null {
     };
   }
   const ending = me.billing.cancelScheduled === true;
-  const interval = user.planInterval ?? "month";
+  const interval = user.planInterval ?? DEFAULT_INTERVAL;
   if (isTrialing(user) && user.trialEndsAt != null) {
     return { kind: "trial", plan: user.plan, interval, endsAt: user.trialEndsAt, ending };
   }
@@ -183,20 +182,21 @@ export function nextStep(words: PlanWords, format: Format, view: PlanView): stri
   }
 }
 
-export type YearlyOffer = { line: string; how: string };
+export type LongerOffer = { line: string; how: string };
 
-// The app never moves a plan between monthly and yearly mid-period, so this says how instead of offering a charge.
-export function yearlyOffer(
+// The app never changes a plan's length mid-period, so this says how to pay every 3 months instead of offering a charge.
+export function longerOffer(
   words: PlanWords,
   format: Format,
   view: PlanView,
   offer: Me["billing"]["offer"],
-): YearlyOffer | null {
+): LongerOffer | null {
   if (view.kind !== "trial" && view.kind !== "paid") return null;
-  if (view.ending || view.interval !== "month" || !offer[view.plan].includes("year")) return null;
-  const savings = yearlySavingsPercent(view.plan);
+  if (view.ending || view.interval === "3month" || !offer[view.plan].includes("3month"))
+    return null;
+  const saved = threeMonthSavingsUsd(view.plan);
   const until = view.kind === "trial" ? view.endsAt : view.renewsAt;
-  const price = planPriceIn(format, view.plan, "year");
+  const price = planPriceIn(format, view.plan, "3month");
   const how =
     view.kind === "trial"
       ? until
@@ -206,27 +206,10 @@ export function yearlyOffer(
         ? fmt(words.how.paidBefore, { day: shortDay(format, until) })
         : words.how.paid;
   return {
-    line: savings > 0 ? fmt(words.yearlySaves, { price, savings }) : fmt(words.yearly, { price }),
+    line:
+      saved > 0
+        ? fmt(words.longerSaves, { price, saved: usdIn(format, saved) })
+        : fmt(words.longer, { price }),
     how,
   };
-}
-
-// Max's smallest step up over Pro, resumes and tracked applications included, so the line never claims more than every limit backs.
-export function maxMultiple(): number {
-  const features = Object.keys(PLANS.pro.limits) as (keyof typeof PLANS.pro.limits)[];
-  return Math.min(
-    ...features.map((feature) => PLANS.max.limits[feature] / PLANS.pro.limits[feature]),
-    resumeLimit("max") / resumeLimit("pro"),
-    applicationLimit("max") / applicationLimit("pro"),
-  );
-}
-
-export function maxLine(words: PlanWords, format: Format): string {
-  const multiple = maxMultiple();
-  const claim = multiple >= 3 ? "triple" : multiple >= 2 ? "double" : "more";
-  return fmt(words.max[claim], {
-    max: PLANS.max.name,
-    pro: PLANS.pro.name,
-    price: planPriceIn(format, "max", "month"),
-  });
 }

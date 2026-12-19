@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resumes, users, userSettings } from "@/db/schema";
 import type { ApiErrorBody, PutResumeResponse, ResumesResponse } from "@/lib/api/types";
@@ -108,6 +108,17 @@ async function signIn(
   return plan === "free" ? user : setPlan(user, plan);
 }
 
+// No plan on sale reaches the per-account cap, but accounts kept from the old Max plan hold up to it.
+// Lifting Pro's number for one test lets it fill that many.
+function liftProLimit(to: number): void {
+  const limits = RESUME_LIMITS as { pro: number };
+  const before = limits.pro;
+  limits.pro = to;
+  onTestFinished(() => {
+    limits.pro = before;
+  });
+}
+
 async function errorOf(res: Response): Promise<ApiErrorBody["error"]> {
   return ((await res.json()) as ApiErrorBody).error;
 }
@@ -209,7 +220,8 @@ describe("/api/resumes", () => {
 
   it(`keeps at most ${MAX_RESUMES_PER_USER} resumes per account`, async () => {
     expect(MAX_RESUMES_PER_USER * MAX_RESUME_BYTES).toBeLessThan(4.5 * 1_000_000 * 0.95);
-    await signIn("ada@example.com", "max");
+    await signIn("ada@example.com");
+    liftProLimit(MAX_RESUMES_PER_USER);
     const saved: Resume[] = [];
     for (let i = 0; i < MAX_RESUMES_PER_USER; i++) {
       const item = resume({ updatedAt: 10_000 + i });
@@ -221,7 +233,7 @@ describe("/api/resumes", () => {
     expect(extra.status).toBe(429);
     expect(await errorOf(extra)).toEqual({
       code: "limit_reached",
-      message: "Max keeps 50 resumes. Delete one to save another.",
+      message: `Pro keeps ${MAX_RESUMES_PER_USER} resumes. Delete one to save another.`,
     });
 
     const first = saved[0];
@@ -299,7 +311,7 @@ describe("Free's resume limit", () => {
     expect(second.status).toBe(402);
     expect(await errorOf(second)).toEqual({
       code: "upgrade_required",
-      message: "Free keeps 1 resume. Try Pro for 7 days.",
+      message: "Free keeps 1 resume. Get Pro from $12.",
     });
     expect(await list()).toEqual([first]);
 
@@ -410,7 +422,7 @@ describe("Free's resume limit", () => {
 
 describe("each plan's resume cap", () => {
   const own = (overrides: Partial<Resume> = {}) => resume({ source: "import", ...overrides });
-  const PRO_FULL = "Pro keeps 25 resumes. Delete one to save another, or move to Max for 50.";
+  const PRO_FULL = "Pro keeps 25 resumes. Delete one to save another.";
 
   async function fill(total: number, from = 10_000): Promise<Resume[]> {
     const items = Array.from({ length: total }, (_, i) => own({ updatedAt: from + i }));
@@ -446,21 +458,13 @@ describe("each plan's resume cap", () => {
     expect((await save({ ...base!, title: "Base, edited", updatedAt: 95_000 })).status).toBe(200);
   });
 
-  it("lets Max keep its own number, with nothing to sell past it", async () => {
-    await signIn("ada@example.com", "max");
-    await fill(resumeLimit("max"));
-    const extra = await save(own({ title: "One more" }));
-    expect(extra.status).toBe(429);
-    expect(await errorOf(extra)).toEqual({
-      code: "limit_reached",
-      message: "Max keeps 50 resumes. Delete one to save another.",
-    });
-  });
-
-  it("keeps every resume of an account moved from Max to Pro, saves edits to them, and adds again only under Pro's number", async () => {
-    const user = await signIn("ada@example.com", "max");
+  it("keeps every resume of an account over Pro's number (kept from the old Max plan), saves edits to them, and adds again only under Pro's number", async () => {
+    const limits = RESUME_LIMITS as { pro: number };
+    const proLimit = limits.pro;
+    await signIn("ada@example.com");
+    limits.pro = 50;
     const kept = await fill(40);
-    await setPlan(user, "pro");
+    limits.pro = proLimit;
     expect(await list()).toHaveLength(40);
 
     const first = kept[0]!;
@@ -571,7 +575,8 @@ describe("/api/resumes deletions", () => {
   });
 
   it("frees a slot under the cap when a resume is deleted", async () => {
-    await signIn("ada@example.com", "max");
+    await signIn("ada@example.com");
+    liftProLimit(MAX_RESUMES_PER_USER);
     const saved50: Resume[] = [];
     for (let i = 0; i < MAX_RESUMES_PER_USER; i++) {
       const item = resume({ updatedAt: 10_000 + i });

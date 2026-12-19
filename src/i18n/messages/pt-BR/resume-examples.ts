@@ -41,7 +41,7 @@ export default {
       },
       start: {
         title: "Comece de qualquer um deles",
-        text: "“Começar deste exemplo” abre uma cópia no estúdio como seu próprio currículo. No {free}, ela usa o seu único currículo; o {pro} guarda até {proResumes} e o {max}, até {maxResumes}.",
+        text: "“Começar deste exemplo” abre uma cópia no estúdio como seu próprio currículo. No {free}, ela usa o seu único currículo; o {pro} guarda até {proResumes}.",
       },
     },
     ctaTitle: "Não tem exemplo para o seu cargo?",

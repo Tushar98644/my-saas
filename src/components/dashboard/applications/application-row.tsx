@@ -4,6 +4,7 @@ import { Ellipsis, ExternalLink, PanelsTopLeft, PenLine, Trash2 } from "lucide-r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
+import { Logo } from "@/components/board/logo";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -11,6 +12,8 @@ import { fmt } from "@/i18n/format";
 import type { Application } from "@/lib/applications/schema";
 import { nextStep, type ApplicationStatus } from "@/lib/applications/status";
 import { applicationHref } from "@/lib/applications/thread";
+import { cn } from "@/lib/utils";
+import s from "./applications.module.css";
 import { FollowUpChip } from "./follow-up-chip";
 import { StatusMenu } from "./status-menu";
 import { formatDay } from "../i18n";
@@ -19,6 +22,7 @@ import { useStatusMenuCopy } from "./use-status-copy";
 
 export type ApplicationRowProps = {
   application: Application;
+  logo: string | null;
   sent: string;
   now: number;
   onStatus: (application: Application, status: ApplicationStatus) => void;
@@ -28,6 +32,7 @@ export type ApplicationRowProps = {
 
 export function ApplicationRow({
   application,
+  logo,
   sent,
   now,
   onStatus,
@@ -45,8 +50,9 @@ export function ApplicationRow({
   return (
     <li
       id={applicationAnchor(application.id)}
-      className="flex scroll-mt-24 flex-col gap-3 py-4 md:flex-row md:items-center md:gap-6"
+      className={cn("flex scroll-mt-24 flex-col gap-3 py-4", s.row)}
     >
+      <Logo company={name} src={logo} className={s.rowLogo} />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1">
           <h3 id={titleId} className="truncate text-base/6 font-medium text-ink">
@@ -76,8 +82,11 @@ export function ApplicationRow({
         {application.role ? (
           <p className="truncate text-sm/5 text-muted">{application.role}</p>
         ) : null}
-        <p className="mt-1 text-xs/5 text-subtle">
-          {fmt(t.row.appliedSent, { day: formatDay(format, application.appliedAt, now), sent })}
+        <p className="mt-1 text-sm/5 text-muted">
+          {fmt(application.resumeId ? t.row.appliedSent : t.hub.applied, {
+            day: formatDay(format, application.appliedAt, now),
+            sent,
+          })}
         </p>
         {application.notes ? (
           <p className="mt-1.5 line-clamp-2 text-sm/6 whitespace-pre-line text-muted">
@@ -89,7 +98,7 @@ export function ApplicationRow({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={cn("flex flex-wrap items-center gap-2", s.rowActions)}>
         <StatusMenu
           application={application}
           onChange={(status) => onStatus(application, status)}
@@ -114,7 +123,7 @@ export function ApplicationRow({
           triggerClassName={buttonClasses({
             variant: "ghost",
             size: "icon-sm",
-            className: "ml-auto text-muted hover:text-ink",
+            className: cn("ml-auto text-muted hover:text-ink", s.rowMenu),
           })}
           trigger={<Ellipsis aria-hidden />}
           items={[

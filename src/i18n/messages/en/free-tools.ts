@@ -7,17 +7,10 @@ export default {
     baseDescription:
       "Free tools for your job hunt, with no account: match your resume to a job post, and get free resume templates and full resume examples by job.",
   },
-  crumb: "Free tools",
-  eyebrow: "No account, no card",
-  title: "Free tools for",
-  titleEm: "your job hunt",
   intro:
     "Check your resume, test its lines and match it to a job post. The tools on this page work without an account or a card.",
   baseIntro:
     "Match your resume to a job post, and get free resume templates and examples. The tools on this page work without an account or a card.",
-  seekersTitle: "For job seekers",
-  hiringTitle: "For founders and hiring teams",
-  comesWith: "Comes with {pro}",
   tools: {
     resumeChecker: {
       name: "Resume checker",
@@ -78,16 +71,11 @@ export default {
   },
   chrome: {
     title: "Otto for Chrome",
-    intro: "Otto checks job posts against your resume, right on the page where you read them.",
-    free: "Free: the Otto badge on each job post, the skills match and Save to your board.",
-    pro: "With {pro} and {max}: the work-rights check, Fill with Otto, which fills in application forms from your resume, and Draft with Otto, which writes answers to their questions.",
     submit: "Otto never presses Submit. You check every form and send it yourself.",
     account: "Needs a free {brand} account.",
-    cta: "Add to Chrome",
     soon: "Coming soon to the Chrome Web Store.",
-    newTab: "(opens in a new tab)",
     summary:
-      "A Chrome extension that checks job posts against your resume on the page. The badge, the match and Save are free; the work-rights check, Fill with Otto and Draft with Otto come with {pro} and {max}.",
+      "A Chrome extension that checks job posts against your resume on the page. The badge, the match and Save are free; the work-rights check, Fill with Otto and Draft with Otto come with {pro}.",
   },
   mcp: {
     title: "Otto Jobs in Claude and ChatGPT",

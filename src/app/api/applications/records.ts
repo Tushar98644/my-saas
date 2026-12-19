@@ -1,11 +1,10 @@
 import { and, count, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import { type Db, getDb } from "@/db/client";
+import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { applications } from "@/db/schema";
-import { firstFollowUpAt, snoozedUntil } from "@/lib/applications/follow-up";
+import { firstFollowUpAt } from "@/lib/applications/follow-up";
 import { linkedJob, linkWritings } from "@/lib/applications/links";
-import { award } from "@/lib/points/points";
 import {
   APPLICATION_LIMITS,
   type Application,
@@ -22,7 +21,6 @@ import {
   type StatusEvent,
 } from "@/lib/applications/status";
 import { followUpDaysOf, followUpDaysSql } from "@/lib/notifications/records";
-import type { FollowUpAction, InterviewOutcome } from "@/lib/notifications/types";
 
 // Every query filters by user_id, so a guessed id never reaches another account's rows.
 
@@ -219,23 +217,7 @@ export async function createApplication(
     await linkWritings(tx, userId, id, input);
     return { status: "created", application: toApplication(row) };
   });
-  if (result.status === "created") {
-    const { id, status } = result.application;
-    await award(db, userId, "applied", id, now);
-    if (status === "interview") await award(db, userId, "interview", id, now);
-  }
   return result;
-}
-
-// An application moved to interview earns its points once, whichever way it got there.
-async function awardInterviews(
-  db: Db,
-  userId: string,
-  moved: readonly { id: string; to: ApplicationStatus }[],
-  now: number,
-) {
-  for (const move of moved)
-    if (move.to === "interview") await award(db, userId, "interview", move.id, now);
 }
 
 function statusChange(
@@ -328,7 +310,6 @@ export async function updateApplication(
     await linkWritings(db, userId, row.id, row);
   }
   const moved = patch.status === undefined ? null : moveOf(row, now);
-  if (moved) await awardInterviews(db, userId, [{ id: row.id, to: moved.to }], now);
   return { application: toApplication(row), moved };
 }
 
@@ -350,14 +331,6 @@ export async function setStatusMany(
       ),
     )
     .returning({ ...APPLICATION_COLUMNS, previousStatus: PREVIOUS_STATUS });
-  if (status === "interview") {
-    await awardInterviews(
-      db,
-      userId,
-      rows.map((row) => ({ id: row.id, to: status })),
-      now,
-    );
-  }
   return {
     applications: rows.map(toApplication),
     moves: rows.flatMap((row) => moveOf(row, now) ?? []),
@@ -371,71 +344,4 @@ export async function deleteApplication(userId: string, id: string): Promise<boo
     .where(and(eq(applications.userId, userId), eq(applications.id, id)))
     .returning({ id: applications.id });
   return rows.length > 0;
-}
-
-export type FollowUpResult = { company: string; followUpAt: number | null };
-
-export async function applyFollowUpAction(
-  userId: string,
-  id: string,
-  action: FollowUpAction,
-  now = Date.now(),
-): Promise<FollowUpResult | null> {
-  const db = await getDb();
-  const own = and(eq(applications.userId, userId), eq(applications.id, id));
-  const [row] = await db
-    .update(applications)
-    .set(
-      action === "done"
-        ? { followUpAt: null, updatedAt: now }
-        : {
-            // After an interview there's only something to snooze once Otto set the follow-up.
-            followUpAt: sql`case when ${applications.status} = 'applied' or (${applications.status} = 'interview' and ${applications.followUpAt} is not null) then ${snoozedUntil(now)}::bigint else null end`,
-            updatedAt: now,
-          },
-    )
-    .where(own)
-    .returning({ company: applications.company, followUpAt: applications.followUpAt });
-  return row ?? null;
-}
-
-// "How did it go?": the answer closes the question; Next round clears the day for the next one, Waiting keeps the follow-up, Rejected closes the card.
-export async function answerInterview(
-  userId: string,
-  id: string,
-  outcome: InterviewOutcome,
-  now = Date.now(),
-): Promise<UpdatedApplication | null> {
-  const db = await getDb();
-  const answered = { interviewAnsweredFor: sql`${applications.interviewAt}`, updatedAt: now };
-  const set: PgUpdateSetSource<typeof applications> =
-    outcome === "rejected"
-      ? { ...answered, ...statusChange(userId, "rejected", now) }
-      : outcome === "next_round"
-        ? {
-            ...answered,
-            interviewAt: null,
-            interviewTime: null,
-            interviewZone: null,
-            followUpAt: null,
-          }
-        : answered;
-  const rows = await db
-    .update(applications)
-    .set(set)
-    .where(
-      and(
-        eq(applications.userId, userId),
-        eq(applications.id, id),
-        eq(applications.status, "interview"),
-        sql`${applications.interviewAt} is not null`,
-      ),
-    )
-    .returning({ ...APPLICATION_COLUMNS, previousStatus: PREVIOUS_STATUS });
-  const row = rows[0];
-  if (!row) return null;
-  return {
-    application: toApplication(row),
-    moved: outcome === "rejected" ? moveOf(row, now) : null,
-  };
 }

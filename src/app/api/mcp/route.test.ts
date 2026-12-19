@@ -5,6 +5,7 @@ import { rateLimits } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { resetBurstLimitsForTests } from "@/lib/burst-limit";
 import { publicJobId } from "@/lib/job-feed/codes";
+import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { storedJobIds } from "@/lib/job-feed/test-fixtures";
 import { MINUTE_MS } from "@/lib/time";
@@ -120,6 +121,8 @@ async function seedJobs(): Promise<string> {
     NOW,
     { snapshot: true },
   );
+  // Searches read the postings the day's build makes.
+  await rebuildMatchIndex(db, NOW);
   const [row] = await storedJobIds(db);
   return row!.id;
 }
@@ -289,7 +292,10 @@ describe("/api/mcp", () => {
     const call = { name: "search", arguments: { query: "x" } };
     expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(200);
     expect((await legacy("tools/call", call, ip)).status).toBe(429);
-    await db.update(rateLimits).set({ count: 600 }).where(eq(rateLimits.key, `mcp:ai:${ip}`));
+    await db
+      .update(rateLimits)
+      .set({ count: 600 })
+      .where(eq(rateLimits.key, `mcp:ai:${ip}`));
     expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(429);
   });
 
@@ -316,6 +322,7 @@ describe("/api/mcp", () => {
       NOW,
       { snapshot: false },
     );
+    await rebuildMatchIndex(db, NOW);
     const found = await legacyCall("companies_hiring", { query: "backend engineer", remote: true });
     const companies = [
       {
@@ -387,8 +394,9 @@ describe("/api/mcp", () => {
       ["GET", GET],
       ["DELETE", DELETE],
     ] as const) {
-      const res = await handle(new Request("http://localhost/api/mcp", { method }));
-      expect(res.status).toBe(405);
+      const res = handle();
+      expect(res.status, method).toBe(405);
+      expect(res.headers.get("allow")).toContain("POST");
       expect(res.headers.get("access-control-allow-origin")).toBe("*");
       expect(res.headers.get("cache-control")).toBe("no-store");
     }

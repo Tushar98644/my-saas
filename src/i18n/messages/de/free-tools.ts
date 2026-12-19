@@ -10,17 +10,10 @@ export default {
     baseDescription:
       "Kostenlose Tools für deine Jobsuche, ohne Konto: Gleiche deinen Lebenslauf mit einer Stellenanzeige ab und nutze kostenlose Vorlagen und Beispiele nach Beruf.",
   },
-  crumb: "Kostenlose Tools",
-  eyebrow: "Kein Konto, keine Karte",
-  title: "Kostenlose Tools für",
-  titleEm: "deine Jobsuche",
   intro:
     "Prüfe deinen Lebenslauf, teste seine Zeilen und gleiche ihn mit einer Stellenanzeige ab. Die Tools auf dieser Seite funktionieren ohne Konto und ohne Karte.",
   baseIntro:
     "Gleiche deinen Lebenslauf mit einer Stellenanzeige ab und nutze kostenlose Vorlagen und Beispiele. Die Tools auf dieser Seite funktionieren ohne Konto und ohne Karte.",
-  seekersTitle: "Für Jobsuchende",
-  hiringTitle: "Für Gründer und Recruiting-Teams",
-  comesWith: "Gehört zu {pro}",
   tools: {
     resumeChecker: {
       name: "Lebenslauf-Check",
@@ -81,17 +74,11 @@ export default {
   },
   chrome: {
     title: "Otto für Chrome",
-    intro:
-      "Otto prüft Stellenanzeigen gegen deinen Lebenslauf, direkt auf der Seite, auf der du sie liest.",
-    free: "Kostenlos: das Otto-Abzeichen auf jeder Stellenanzeige, der Abgleich der Fähigkeiten und Speichern auf deinem Board.",
-    pro: "Mit {pro} und {max}: der Check der Arbeitserlaubnis, Mit Otto ausfüllen, das Bewerbungsformulare aus deinem Lebenslauf ausfüllt, und Mit Otto entwerfen, das Antworten auf ihre Fragen schreibt.",
     submit: "Otto drückt nie auf Absenden. Du prüfst jedes Formular und schickst es selbst ab.",
     account: "Braucht ein kostenloses {brand}-Konto.",
-    cta: "Zu Chrome hinzufügen",
     soon: "Bald im Chrome Web Store.",
-    newTab: "(öffnet in einem neuen Tab)",
     summary:
-      "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft. Abzeichen, Abgleich und Speichern sind kostenlos; der Check der Arbeitserlaubnis, Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro} und {max}.",
+      "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft. Abzeichen, Abgleich und Speichern sind kostenlos; der Check der Arbeitserlaubnis, Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro}.",
   },
   mcp: {
     title: "Otto Jobs in Claude und ChatGPT",

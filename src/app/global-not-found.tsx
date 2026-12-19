@@ -19,12 +19,7 @@ export const metadata: Metadata = {
 export default async function GlobalNotFound() {
   const common = await loadMessages(DEFAULT_LOCALE, "common");
   return (
-    <RootFrame
-      lang={DEFAULT_LOCALE}
-      skipLabel={common.skipToContent}
-      referral={common.referral}
-      toast={common.toast}
-    >
+    <RootFrame lang={DEFAULT_LOCALE} skipLabel={common.skipToContent} toast={common.toast}>
       {/* Every link here leaves this root with a full page load, so nothing can raise the loading screen. */}
       <StillLoadingScreen>
         {await NotFoundPage({ locale: DEFAULT_LOCALE, fonts: <NotFoundFonts /> })}

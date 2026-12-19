@@ -2,11 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { formatFor } from "@/i18n/intl";
-import { englishMessages } from "@/i18n/messages";
-import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
 import { displayItalic } from "./display-italic";
-import { priceCopy } from "./price-copy";
 
 type FontCall = {
   family: string;
@@ -26,7 +22,13 @@ vi.mock("next/font/google", () => {
         style: { fontFamily: family },
       };
     };
-  return { Inter: font("Inter"), EB_Garamond: font("EB Garamond"), Geist_Mono: font("Geist Mono") };
+  return {
+    EB_Garamond: font("EB Garamond"),
+    Geist: font("Geist"),
+    Geist_Mono: font("Geist Mono"),
+    Inter: font("Inter"),
+    Newsreader: font("Newsreader"),
+  };
 });
 
 const styles = (call: FontCall | undefined) => [call?.options.style ?? "normal"].flat();
@@ -41,20 +43,15 @@ describe("a heading's stressed phrase", () => {
   });
 
   it("loads no italic face: each heading's phrase takes the site-v2 class", async () => {
-    const [{ Hero }, { PricingTeaser }] = await Promise.all([
-      import("./hero"),
-      import("./pricing-teaser"),
+    const [{ default: Builder }, { default: Tracker }] = await Promise.all([
+      import("../resume-builder/page"),
+      import("../job-application-tracker/page"),
     ]);
     expect(calls.filter((call) => styles(call).includes("italic"))).toEqual([]);
-    const { home, pricing } = englishMessages();
-    const props = { t: home, format: formatFor("en"), href: (path: string) => path };
-    for (const node of [
-      <Hero key="hero" {...props} jobCounts={JOB_COUNTS_FALLBACK} />,
-      <PricingTeaser key="pricing" {...props} prices={priceCopy(pricing, props.format)} />,
-    ]) {
+    for (const node of [await Builder(), await Tracker()]) {
       const found = ems(renderToStaticMarkup(node));
-      expect(found).toHaveLength(1);
-      expect(found[0]).toBe(`<em class="block ${displayItalic.className}">`);
+      expect(found.length).toBeGreaterThan(0);
+      for (const em of found) expect(em).toContain(displayItalic.className);
     }
   });
 

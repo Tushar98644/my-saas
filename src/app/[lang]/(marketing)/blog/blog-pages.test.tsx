@@ -10,10 +10,15 @@ import { inlineText } from "@/lib/seo-pages/blog/inline";
 import sitemap from "@/app/sitemap";
 import { llmsFullTxt } from "@/app/llms-full.txt/full-text";
 import { llmsTxt, translatedBlogs } from "@/lib/seo-pages/llms";
-import FreeToolsPage from "../free-tools/page";
 vi.mock("next/font/google", () => {
   const font = () => () => ({ className: "face", variable: "", style: { fontFamily: "serif" } });
-  return { Inter: font(), EB_Garamond: font(), Geist_Mono: font() };
+  return {
+    EB_Garamond: font(),
+    Geist: font(),
+    Geist_Mono: font(),
+    Inter: font(),
+    Newsreader: font(),
+  };
 });
 
 vi.mock("next/navigation", async (original) => ({
@@ -38,27 +43,13 @@ describe("the blog in other languages (docs/blog-translation.md)", () => {
     expect(await isPublished("fr", "/blog/no-such-article")).toBe(false);
   });
 
-  it("is linked from the footer and free tools page in each language that has it", async () => {
+  it("is linked from the footer in each language that has it", async () => {
     const links = await languageLinks();
     const footer = (locale: "en" | "es" | "fr") =>
       SiteFooter({ locale, languages: links }).then((node) => renderToStaticMarkup(node));
     expect(await footer("en")).toContain('href="/blog"');
     expect(await footer("es")).toContain('href="/es/blog"');
     expect(await footer("fr")).toContain('href="/fr/blog"');
-    expect(renderToStaticMarkup(await FreeToolsPage())).toContain(
-      `href="/blog/${BLOG_ARTICLES[0]!.slug}"`,
-    );
-    setRootLang("es");
-    const spanish = await blogArticlesIn("es");
-    const page = renderToStaticMarkup(await FreeToolsPage());
-    expect(page).toContain(`href="/es/blog/${spanish[0]!.slug}"`);
-    expect(page).toContain(spanish[0]!.title);
-    expect(page).not.toMatch(/href="\/blog/);
-    setRootLang("fr");
-    const french = await blogArticlesIn("fr");
-    expect(renderToStaticMarkup(await FreeToolsPage())).toContain(
-      `href="/fr/blog/${french[0]!.slug}"`,
-    );
   });
 
   it("lists each article in the sitemap with its date, and each translation with its own", async () => {
@@ -93,7 +84,7 @@ describe("the blog in other languages (docs/blog-translation.md)", () => {
 
   it("puts each article in llms.txt, translations under their language, and its full text in llms-full.txt", async () => {
     const links = llmsTxt(BASE, await translatedBlogs());
-    const full = llmsFullTxt(BASE, { pro: ["month", "year"], max: ["month"] });
+    const full = llmsFullTxt(BASE, { pro: ["2week", "month", "3month"] });
     expect(links).toMatch(/^## Blog$/m);
     expect(links).toMatch(/^## Blog \(Español\)$/m);
     expect(full).toContain(`## Blog\n\nPage: ${BASE}/blog\n`);

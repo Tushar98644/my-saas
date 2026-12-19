@@ -546,7 +546,7 @@
   padding-inline: 0.125rem;
 }
 
-/* The app's art stage (home-v2 .pnl): a soft tint under a dotted grid; a tint-* utility picks the colour. */
+/* The app's art stage: a soft tint under a dotted grid; a tint-* utility picks the colour. */
 @utility art-panel {
   isolation: isolate;
   background-image: linear-gradient(
@@ -671,119 +671,6 @@
 
   @variant lg {
     padding-inline: 2rem;
-  }
-}
-
-/* The home page's design tokens (light only), set on its wrapper so no other page reads them. */
-@utility home-v2 {
-  --bg: #fbfcfb;
-  --bg-2: #f5f7f6;
-  --surface: #fff;
-  --surface-2: #f7f8f7;
-  --surface-3: #f0f2f1;
-  --line: #e7ebe9;
-  --line-2: #dbe0dd;
-  --ink: #0b120f;
-  --ink-2: #4d5651;
-  --ink-3: #6b736f;
-  --brand: #0e3b2e;
-  --brand-2: #1d5a46;
-  --on-brand: #fff;
-  --btn-ring: var(--brand);
-  --btn-glow: 0 8px 20px -6px rgba(14, 59, 46, 0.45);
-  --accent: #1a9a5e;
-  --accent-ink: #13683f;
-  --accent-soft: #e8f5ee;
-  --accent-line: #c5e6d3;
-  --acc: #1a9a5e;
-  --warn: #9a5b00;
-  --warn-soft: #fdf3e1;
-  --fail: #c2412d;
-  --fail-soft: #fdeeeb;
-  --g1: #0e3b2e;
-  --g2: #1a9a5e;
-  --g3: #2fb675;
-  --mint: #e4f1e9;
-  --mint-2: #f3f9f5;
-  --sand: #f2ece0;
-  --sand-2: #faf7f1;
-  --sky: #e3ecf4;
-  --sky-2: #f4f7fa;
-  --paper: #fff;
-  --paper-ink: #2a312e;
-  --paper-bar: #dde2df;
-  --form-bg: #f6f8f7;
-  --form-field: #fff;
-  --grid: rgba(11, 18, 15, 0.05);
-  --map-bg: #ebf0ec;
-  --map-park: #d8eadf;
-  --map-water: #d3e5ee;
-  --map-road: #fff;
-  --map-road-2: #f6f8f7;
-  --ring: 0 0 0 1px rgba(11, 18, 15, 0.07);
-  --sh-1: 0 1px 2px rgba(11, 18, 15, 0.06);
-  --sh-2:
-    0 1px 1px rgba(11, 18, 15, 0.03), 0 2px 4px -1px rgba(11, 18, 15, 0.05),
-    0 10px 20px -10px rgba(11, 18, 15, 0.1);
-  --sh-3:
-    0 1px 1px rgba(11, 18, 15, 0.03), 0 6px 12px -4px rgba(11, 18, 15, 0.07),
-    0 28px 56px -20px rgba(11, 18, 15, 0.18);
-  --sh-float:
-    0 2px 4px rgba(11, 18, 15, 0.04), 0 14px 28px -8px rgba(11, 18, 15, 0.12),
-    0 44px 88px -24px rgba(11, 40, 26, 0.3);
-  --hl: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --bezel: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
-  --glow: rgba(26, 154, 94, 0.16);
-  --bz-top: rgba(255, 255, 255, 0.95);
-  --notch: color-mix(in srgb, #fff 95%, var(--bg));
-  --cross: var(--line-2);
-  --ez: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --tint-dot: rgba(11, 18, 15, 0.08);
-  --pnl-ring: rgba(11, 18, 15, 0.05);
-  --card-bg: var(--surface);
-  --card-sh: var(--sh-1);
-  --ui-bg: var(--surface);
-  --ui-line: var(--line);
-  --ui-sh: var(--sh-2);
-  --ui-sh-h: var(--sh-3);
-  --ui-bar: #fafbfa;
-  --ok-bg: #e8f5ee;
-  --ok-tx: #13683f;
-  --need-bg: #fdf3e1;
-  --need-tx: #8a5a12;
-  --sch-bg: #e3ecf4;
-  --sch-tx: #2f5a80;
-  --neu-bg: var(--surface-3);
-  --indeed: #003a9b;
-  --tl-s: #efe5d1;
-  --tl-k: #d9e6f1;
-  --tl-m: #d6ecdf;
-  --ring-tr: #e3e8e5;
-  --fw: min(1264px, calc(100% - 80px));
-  --px: 48px;
-  --py: 56px;
-  --sans: var(--font-home-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: var(--font-home-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-sans: var(--sans);
-  color-scheme: light;
-  overflow-x: clip;
-  background: var(--bg);
-  color: var(--ink);
-  font: 400 16px/1.55 var(--sans);
-  font-optical-sizing: auto;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-
-  @media (width <= 900px) {
-    --px: 32px;
-    --py: 48px;
-  }
-
-  @media (width <= 640px) {
-    --fw: 100%;
-    --px: 24px;
-    --py: 40px;
   }
 }
 

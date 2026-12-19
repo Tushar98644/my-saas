@@ -2,55 +2,21 @@ import { and, asc, eq, getTableColumns } from "drizzle-orm";
 import JSZip from "jszip";
 import { BRAND } from "@/config/brand";
 import { getDb } from "@/db/client";
-import {
-  applications,
-  feedback,
-  portfolios,
-  resumes,
-  savedPosts,
-  shares,
-  userSettings,
-  writings,
-} from "@/db/schema";
+import { applications, feedback, resumes, savedPosts, userSettings, writings } from "@/db/schema";
 import { creditExport } from "@/lib/billing/credit";
-import { careerLogJson, careerLogText } from "@/lib/career-log/export";
-import { listEntries } from "@/lib/career-log/records";
 import { STATUS_NAMES } from "@/lib/applications/status";
 import { EXTENSION_LIMITS } from "@/lib/extension/types";
 import { savedCandidates } from "@/lib/job-feed/records";
-import { trackingExport } from "@/lib/inbound/records";
-import { recapCutoffDay } from "@/lib/recap/types";
 import { MAX_APPLICATIONS_PER_USER, MAX_RESUMES_PER_USER } from "@/config/plans";
-import { WRITING_LIMITS, type WritingKind } from "@/lib/writings/schema";
-
-const KIND_FOLDERS: Record<WritingKind, string> = {
-  letter: "cover-letters",
-  answer: "application-answers",
-  outreach: "outreach-messages",
-};
+import { WRITING_LIMITS } from "@/lib/writings/schema";
 
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 // Far more than anyone makes; the caps only bound the download.
-const SHARE_EXPORT_LIMIT = 1_000;
 const FEEDBACK_EXPORT_LIMIT = 1_000;
 
-// Every setting, as stored. The answers, days active and recaps have their own files; link secrets, device cookies and another account's id stay out.
-const NOT_SETTINGS = [
-  "userId",
-  "applyAnswers",
-  "applyAnswersAt",
-  "activeDays",
-  "recaps",
-  "deletedResumes",
-  "calendarFeedId",
-  "calendarTokenHash",
-  "referralDeviceIds",
-  "referralDeviceId",
-  "referredBy",
-  "trackingConfirmCode",
-  "trackingConfirmUrl",
-] as const;
+// Every setting, as stored. The answers have their own file.
+const NOT_SETTINGS = ["userId", "applyAnswers", "applyAnswersAt", "deletedResumes"] as const;
 const SETTINGS_COLUMNS = Object.fromEntries(
   Object.entries(getTableColumns(userSettings)).filter(
     ([key]) => !(NOT_SETTINGS as readonly string[]).includes(key),
@@ -86,7 +52,6 @@ function csvCell(value: string | number | null): string {
 
 export async function buildDataExport(userId: string, now = Date.now()): Promise<JSZip> {
   const db = await getDb();
-  const tracking = trackingExport(userId);
   const creditFile = creditExport(userId);
   const [resumeRows, writingRows, applicationRows, postRows, settingsRows] = await Promise.all([
     db
@@ -97,12 +62,9 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
       .limit(MAX_RESUMES_PER_USER),
     db
       .select({
-        kind: writings.kind,
         company: writings.company,
         role: writings.role,
         jobUrl: writings.jobUrl,
-        question: writings.question,
-        subject: writings.subject,
         body: writings.body,
         createdAt: writings.createdAt,
       })
@@ -147,50 +109,13 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
       .select({
         answers: userSettings.applyAnswers,
         updatedAt: userSettings.applyAnswersAt,
-        days: userSettings.activeDays,
-        recaps: userSettings.recaps,
         settings: SETTINGS_COLUMNS,
       })
       .from(userSettings)
       .where(eq(userSettings.userId, userId))
       .limit(1),
   ]);
-  const [portfolioRows, shareRows, savedJobRows, feedbackRows] = await Promise.all([
-    db
-      .select({
-        address: portfolios.slug,
-        template: portfolios.template,
-        published: portfolios.published,
-        publishedAt: portfolios.publishedAt,
-        resumeId: portfolios.resumeId,
-        sync: portfolios.sync,
-        showEmail: portfolios.showEmail,
-        showPhone: portfolios.showPhone,
-        hiddenSections: portfolios.hiddenSections,
-        allowIndexing: portfolios.allowIndexing,
-        content: portfolios.content,
-        views: portfolios.views,
-        createdAt: portfolios.createdAt,
-        updatedAt: portfolios.updatedAt,
-      })
-      .from(portfolios)
-      .where(eq(portfolios.userId, userId))
-      .limit(1),
-    db
-      .select({
-        address: shares.slug,
-        resumeId: shares.resumeId,
-        showContact: shares.showContact,
-        allowIndexing: shares.allowIndexing,
-        views: shares.views,
-        lastViewedAt: shares.lastViewedAt,
-        createdAt: shares.createdAt,
-        revokedAt: shares.revokedAt,
-      })
-      .from(shares)
-      .where(eq(shares.userId, userId))
-      .orderBy(asc(shares.createdAt))
-      .limit(SHARE_EXPORT_LIMIT),
+  const [savedJobRows, feedbackRows] = await Promise.all([
     // An open job as it is now, a closed one as it was when saved.
     savedCandidates(db, userId).then((rows) =>
       rows
@@ -216,21 +141,11 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
       .limit(FEEDBACK_EXPORT_LIMIT),
   ]);
   const settingsRow = settingsRows[0] ?? null;
-  const cutoff = recapCutoffDay(now);
-  const recapRows = Object.entries(settingsRow?.recaps ?? {})
-    .filter(([week]) => week >= cutoff)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([week, stored]) => ({ week, builtAt: stored.builtAt, recap: stored.data }));
-  const dayRows = (settingsRow?.days ?? []).filter((active) => active >= cutoff);
   const answers =
     settingsRow?.answers == null
       ? null
       : { answers: settingsRow.answers, updatedAt: settingsRow.updatedAt };
   const settings = settingsRow?.settings ?? null;
-  const portfolio = portfolioRows[0] ?? null;
-  const { address, emails } = await tracking;
-  const tracked = address !== null || emails.length > 0;
-  const logEntries = await listEntries(userId);
   const credit = await creditFile;
 
   const zip = new JSZip();
@@ -240,7 +155,7 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
       `Your ${BRAND.name} data, downloaded on ${day(now)}.`,
       "",
       `resumes/: ${resumeRows.length} resumes saved to your account, as JSON.`,
-      `cover-letters/, application-answers/, outreach-messages/: ${writingRows.length} pieces of writing, as text.`,
+      `cover-letters/: ${writingRows.length} cover letters, as text.`,
       `applications.csv and applications.json: ${applicationRows.length} tracked applications.`,
       ...(postRows.length > 0
         ? [
@@ -252,36 +167,14 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
         : []),
       ...(settings
         ? [
-            "settings.json: your settings (where you can work, Looking for, reminders, writing style, career log check-ins), as Otto stores them.",
+            "settings.json: your settings (where you can work, Looking for, email choices), as Otto stores them.",
           ]
-        : []),
-      ...(portfolio ? ["portfolio.json: your portfolio page's settings and content."] : []),
-      ...(shareRows.length > 0
-        ? [`share-links.json: ${shareRows.length} share links to your resumes, with their views.`]
         : []),
       ...(savedJobRows.length > 0
         ? [`saved-jobs.json: ${savedJobRows.length} jobs saved from the Jobs tab.`]
         : []),
       ...(feedbackRows.length > 0
         ? [`feedback.json: ${feedbackRows.length} feedback notes you sent.`]
-        : []),
-      ...(tracked
-        ? [
-            `email-tracking.json: your tracking addresses, the Gmail addresses you confirmed, and ${emails.length} job emails Otto read (what it read, never the email).`,
-          ]
-        : []),
-      ...(logEntries.length > 0
-        ? [
-            `career-log.txt and career-log.json: your career log, ${logEntries.length} ${logEntries.length === 1 ? "month" : "months"}.`,
-          ]
-        : []),
-      ...(recapRows.length > 0
-        ? [
-            `weekly-recaps.json: ${recapRows.length} ${recapRows.length === 1 ? "week" : "weeks"} of Your week with Otto, as Otto counted them.`,
-          ]
-        : []),
-      ...(dayRows.length > 0
-        ? ["active-days.json: the days your account opened the app in the past 10 weeks."]
         : []),
       ...(credit
         ? [
@@ -309,15 +202,13 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
     const lines = [
       about ? `For: ${about}` : null,
       row.jobUrl ? `Job post: ${row.jobUrl}` : null,
-      row.question ? `Question: ${row.question}` : null,
-      row.subject ? `Subject: ${row.subject}` : null,
       `Written: ${day(row.createdAt)}`,
       "",
       row.body,
       "",
     ].filter((line): line is string => line !== null);
-    const name = `${day(row.createdAt)}-${slug(row.company || row.role, row.kind)}`;
-    zip.file(`${KIND_FOLDERS[row.kind]}/${writingName(name, "txt")}`, lines.join("\n"));
+    const name = `${day(row.createdAt)}-${slug(row.company || row.role, "letter")}`;
+    zip.file(`cover-letters/${writingName(name, "txt")}`, lines.join("\n"));
   }
 
   const header = [
@@ -354,17 +245,8 @@ export async function buildDataExport(userId: string, now = Date.now()): Promise
   if (postRows.length > 0) zip.file("saved-posts.json", JSON.stringify(postRows, null, 2));
   if (answers) zip.file("apply-answers.json", JSON.stringify(answers, null, 2));
   if (settings) zip.file("settings.json", JSON.stringify(settings, null, 2));
-  if (portfolio) zip.file("portfolio.json", JSON.stringify(portfolio, null, 2));
-  if (shareRows.length > 0) zip.file("share-links.json", JSON.stringify(shareRows, null, 2));
   if (savedJobRows.length > 0) zip.file("saved-jobs.json", JSON.stringify(savedJobRows, null, 2));
   if (feedbackRows.length > 0) zip.file("feedback.json", JSON.stringify(feedbackRows, null, 2));
-  if (tracked) zip.file("email-tracking.json", JSON.stringify({ address, emails }, null, 2));
-  if (logEntries.length > 0) {
-    zip.file("career-log.txt", careerLogText(logEntries, day(now)));
-    zip.file("career-log.json", careerLogJson(logEntries));
-  }
-  if (recapRows.length > 0) zip.file("weekly-recaps.json", JSON.stringify(recapRows, null, 2));
-  if (dayRows.length > 0) zip.file("active-days.json", JSON.stringify(dayRows, null, 2));
   if (credit) zip.file("credit.json", JSON.stringify(credit, null, 2));
 
   return zip;

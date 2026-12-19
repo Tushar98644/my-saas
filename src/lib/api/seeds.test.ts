@@ -19,7 +19,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       sent.push({ url, method: init?.method ?? "GET" });
-      return Response.json({ ok: true, from: "network", notifications: [], unread: 0 });
+      return Response.json({ ok: true, from: "network", jobs: [] });
     }),
   );
 });
@@ -29,15 +29,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const body = { ok: true, notifications: [], unread: 2 };
+const body = { ok: true, jobs: [] };
 
 describe("seeds", () => {
   it("answers a read once from the page, then from the network", async () => {
-    plantSeeds({ notifications: Promise.resolve(body) });
-    expect(await api.notifications()).toEqual(body);
+    plantSeeds({ savedJobs: Promise.resolve(body) });
+    expect(await api.savedJobs()).toEqual(body);
     expect(sent).toEqual([]);
-    await api.notifications();
-    expect(sent.map((request) => request.url)).toEqual(["/api/notifications"]);
+    await api.savedJobs();
+    expect(sent.map((request) => request.url)).toEqual(["/api/jobs/saved"]);
   });
 
   it("asks the network when the server had no answer", async () => {
@@ -52,39 +52,38 @@ describe("seeds", () => {
 
   it("is planted once per page load, so a later layout can't bring old answers back", async () => {
     plantSeeds({});
-    plantSeeds({ notifications: Promise.resolve(body) });
-    await api.notifications();
+    plantSeeds({ savedJobs: Promise.resolve(body) });
+    await api.savedJobs();
     expect(sent).toHaveLength(1);
   });
 
   it("drops every answer at the first write, but not for reads sent as POST", async () => {
-    plantSeeds({ shares: Promise.resolve(body), writings: Promise.resolve(body) });
+    plantSeeds({ savedPosts: Promise.resolve(body), writings: Promise.resolve(body) });
     await api.listResumes({});
     await api.jobMatches({} as never);
-    await api.ensureRecap({} as never);
-    expect(takeSeed("shares")).not.toBeNull();
-    await api.markNotificationsRead({ all: true });
+    expect(takeSeed("savedPosts")).not.toBeNull();
+    await api.unsaveJob("1");
     expect(takeSeed("writings")).toBeNull();
   });
 
   it("expires answers nobody asked for in time", () => {
-    plantSeeds({ writings: Promise.resolve(body), shares: Promise.resolve(body) }, 1_000);
+    plantSeeds({ writings: Promise.resolve(body), savedPosts: Promise.resolve(body) }, 1_000);
     expect(takeSeed("writings", 1_000 + SEED_TTL_MS)).not.toBeNull();
-    expect(takeSeed("shares", 1_001 + SEED_TTL_MS)).toBeNull();
+    expect(takeSeed("savedPosts", 1_001 + SEED_TTL_MS)).toBeNull();
   });
 
   it("gives up on an answer still streaming and asks the network", async () => {
     vi.useFakeTimers();
-    plantSeeds({ notifications: new Promise(() => {}) });
-    const read = api.notifications();
+    plantSeeds({ savedJobs: new Promise(() => {}) });
+    const read = api.savedJobs();
     await vi.advanceTimersByTimeAsync(SEED_WAIT_MS);
     expect(await read).toMatchObject({ from: "network" });
   });
 
   it("stops planting after a sign-out's writes", () => {
     dropSeeds();
-    plantSeeds({ notifications: Promise.resolve(body) });
-    expect(takeSeed("notifications")).toBeNull();
+    plantSeeds({ savedJobs: Promise.resolve(body) });
+    expect(takeSeed("savedJobs")).toBeNull();
   });
 });
 

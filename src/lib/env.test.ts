@@ -122,6 +122,9 @@ describe("Dodo variables", () => {
     const names = [
       "DODO_API_KEY",
       "DODO_WEBHOOK_SECRET",
+      "DODO_PRO_2WEEK_PRODUCT_ID",
+      "DODO_PRO_MONTH_PRODUCT_ID",
+      "DODO_PRO_3MONTH_PRODUCT_ID",
       "DODO_PRO_MONTHLY_PRODUCT_ID",
       "DODO_PRO_YEARLY_PRODUCT_ID",
       "DODO_MAX_MONTHLY_PRODUCT_ID",

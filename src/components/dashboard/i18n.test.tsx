@@ -3,11 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { ExtensionStatus } from "./home/extension-status";
 import { interviewDay } from "./home/next-steps";
 import { formatDay, relativeTime } from "./i18n";
+import { StartHere } from "./library/start-here";
 import { LibraryToolbar } from "./library-toolbar";
 import { EN, inEnglish, inLocale } from "./messages-testing";
+import type { StudioActions } from "./use-studio-actions";
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (
@@ -15,11 +16,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/components/account/pro-tools", () => ({ useProTools: () => false }));
+
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date(2026, 10, 22, 15).getTime();
 const noon = (day: number) => new Date(2026, 10, day, 12).getTime();
 
-const install = () => <ExtensionStatus status="missing" />;
+const start = () => <StartHere actions={{} as StudioActions} hasSample={false} />;
 
 const toolbar = () => (
   <LibraryToolbar
@@ -34,13 +38,13 @@ const toolbar = () => (
 );
 
 describe("the dashboard in Spanish", () => {
-  it("draws Home's install step from the Spanish messages, linked to the store and the connect page", async () => {
-    const html = renderToStaticMarkup(await inLocale("es", install()));
-    expect(html).toContain("Instala la extensión");
-    expect(html).toContain("Agregar a Chrome");
-    expect(html).toContain('href="/extension/connect"');
-    expect(html).toContain("chromewebstore.google.com");
-    expect(html).not.toContain("Install the extension");
+  it("draws the place to add a resume, and what happens next, from the Spanish messages", async () => {
+    const html = renderToStaticMarkup(await inLocale("es", start()));
+    expect(html).toContain("Suelta tu currículum aquí");
+    expect(html).toContain("PDF o Word (.docx), hasta 4 MB");
+    expect(html).toContain("Otto lee tu currículum");
+    expect(html).toContain("Importar desde LinkedIn");
+    expect(html).not.toMatch(/Drop your resume|What happens next/);
   });
 
   it("labels the library's filters, search and sort in Spanish", async () => {

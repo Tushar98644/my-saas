@@ -1,12 +1,15 @@
 /** @jsxImportSource @/lean */
 // Job rows as plain HTML (what the App Router's JobList printed): the company pages, the startup jobs hub and its
-// facet pages (docs/page-weight/REPORT.md, wave 7). Each title links the original
-// post (a followed link, as docs/job-sources.md asks), then where, and when and from which board. Output depends
+// facet pages (docs/page-weight/REPORT.md, wave 7). Each title (linked to the original post only where the paywall
+// lets everyone have it, Title below), then where, and when and from which board. Output depends
 // only on the rows, so an unchanged row list prints the same bytes (no "N days ago", no reordering).
+import { ROUTES } from "@/components/site/routes";
+import { PRO_FROM_USD } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
+import { linkRequired } from "@/lib/job-feed/paywall";
 import type { ListedJob } from "@/lib/job-feed/public-pages";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { companyPath } from "@/lib/seo-pages/paths";
@@ -16,7 +19,7 @@ export type JobWords = Messages["jobPages"];
 
 // The id of the one hidden "(opens the original post in a new tab)" note every new-tab link points at
 // (aria-describedby), in place of a hidden copy inside each link.
-export const NEW_TAB_NOTE = "nt";
+const NEW_TAB_NOTE = "nt";
 
 const DATE: Intl.DateTimeFormatOptions = {
   month: "short",
@@ -24,6 +27,41 @@ const DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
   timeZone: "UTC",
 };
+
+// The paywall (src/lib/job-feed/paywall.ts): these pages are one cached copy for everyone, so a title links its post
+// only where the source's terms ask for that link; the rest print the title with the job's id (data-j), and a.ts
+// asks /api/jobs/links for a signed-in Pro member's links.
+function Title({ job }: { job: ListedJob }): Html {
+  return linkRequired(job.source) ? (
+    <a href={job.url} target="_blank" rel="noopener" aria-describedby={NEW_TAB_NOTE}>
+      {job.title}
+    </a>
+  ) : (
+    <span data-j={job.id}>{job.title}</span>
+  );
+}
+
+// "Searching is free. Pro members get every apply link…", with the way to the pricing page; a.ts takes it away
+// once a Pro member's links are in.
+export function UnlockLine({
+  t,
+  format,
+  href,
+}: {
+  t: JobWords;
+  format: Format;
+  href: Localize;
+}): Html {
+  const price = format.currency(PRO_FROM_USD, "USD", { trailingZeroDisplay: "stripIfInteger" });
+  return (
+    <p class="jp">
+      <span>{t.card.unlockNote}</span>
+      <a class="b p" href={href(ROUTES.pricing)}>
+        {fmt(t.card.unlock, { price })}
+      </a>
+    </p>
+  );
+}
 
 // The note itself: print it once on a page with new-tab links.
 export function NewTabNote({ t }: { t: JobWords }): Html {
@@ -54,9 +92,7 @@ function JobRow({
   if (job.remote && !/\bremote\b/i.test(job.location)) meta.push(t.card.remote);
   return (
     <li>
-      <a href={job.url} target="_blank" rel="noopener" aria-describedby={NEW_TAB_NOTE}>
-        {job.title}
-      </a>
+      <Title job={job} />
       {meta.length > 0 ? <p>{meta.join(" · ")}</p> : null}
       <p>
         {fmt(t.card.posted, { date: format.date(job.postedAt, DATE) })} ·{" "}
@@ -83,9 +119,7 @@ function listRow({
   const dot = <span aria-hidden="true">·</span>;
   return (
     <li>
-      <a href={job.url} target="_blank" rel="noopener" aria-describedby={NEW_TAB_NOTE}>
-        {job.title}
-      </a>
+      <Title job={job} />
       <p class="jm">
         {job.companySlug ? (
           <a href={href(companyPath(job.companySlug))}>{job.company}</a>
@@ -123,18 +157,26 @@ export function JobRows({
   format,
   href,
   linkCompany = true,
+  unlock = true,
 }: {
   jobs: readonly ListedJob[];
   t: JobWords;
   format: Format;
   href: Localize;
   linkCompany?: boolean;
+  // The unlock line under the rows, when any row's link is held back; a second list of the same page leaves it out.
+  unlock?: boolean;
 }): Html {
   return (
-    <ul role="list" class="jb">
-      {jobs.map((job) => (
-        <JobRow job={job} t={t} format={format} href={href} linkCompany={linkCompany} />
-      ))}
-    </ul>
+    <Fragment>
+      <ul role="list" class="jb">
+        {jobs.map((job) => (
+          <JobRow job={job} t={t} format={format} href={href} linkCompany={linkCompany} />
+        ))}
+      </ul>
+      {unlock && jobs.some((job) => !linkRequired(job.source)) ? (
+        <UnlockLine t={t} format={format} href={href} />
+      ) : null}
+    </Fragment>
   );
 }

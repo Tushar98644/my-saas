@@ -1,23 +1,41 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLANS, PRO_TRIAL, RESUME_LIMITS, type Feature } from "@/config/plans";
-import { TEST_ASSETS } from "@/lean/assets";
-import { renderPricing } from "@/lean/pages/pricing";
-import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
-import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
+import { formatFor } from "@/i18n/intl";
+import { englishMessages } from "@/i18n/messages";
+import { boardPageHtml } from "@/i18n/messages-testing";
 import { MERCHANT } from "./_components/merchant";
+import PricingPage from "../(site)/pricing/page";
 import AcceptableUsePage from "./acceptable-use/page";
+import { billingFaq } from "./pricing/billing-faq";
 import PrivacyPage from "./privacy/page";
 import RefundsPage, { generateMetadata as refundsMetadataOf } from "./refunds/page";
 import TermsPage from "./terms/page";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// Pinned to the pages as they were with the $1 trial on sale.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 vi.mock("next/font/google", () => {
   const font = () => () => ({ className: "face", variable: "", style: { fontFamily: "serif" } });
-  return { Inter: font(), EB_Garamond: font(), Geist_Mono: font() };
+  return {
+    EB_Garamond: font(),
+    Geist: font(),
+    Geist_Mono: font(),
+    Inter: font(),
+    Newsreader: font(),
+  };
 });
 
-vi.mock("@/lib/job-feed/live-counts", () => ({
-  loadJobCounts: async () => JOB_COUNTS_FALLBACK,
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => "/pricing",
+  useRouter: () => ({ prefetch: () => {}, push: () => {} }),
 }));
 
 const DISCLOSURE =
@@ -44,24 +62,26 @@ const hrefs = (html: string) =>
     decode(match[1] ?? match[2]!),
   );
 
+// The trial's lines show only while it is on sale.
+trialSwitch.on = true;
 const terms = renderToStaticMarkup(await TermsPage());
 const refunds = renderToStaticMarkup(await RefundsPage());
 const privacy = renderToStaticMarkup(await PrivacyPage());
 const acceptableUse = renderToStaticMarkup(await AcceptableUsePage());
 const refundsMetadata = await refundsMetadataOf();
-// The pricing page is lean HTML now (src/lean/pages/pricing.tsx), printed from the billing settings in the env.
-const leanPricing = () =>
-  renderPricing(
-    "en",
-    {
-      offer: billingOffer(),
-      trial: trialOffered(),
-      credit: creditOffered(),
-      jobCounts: JOB_COUNTS_FALLBACK,
-    },
-    TEST_ASSETS,
+trialSwitch.on = false;
+const pricingHtml = () => boardPageHtml(PricingPage());
+// The billing questions as llms-full.txt answers them for AI apps.
+const billingHtml = () =>
+  renderToStaticMarkup(
+    <>
+      {billingFaq(englishMessages().pricing, formatFor("en"), (path) => path).map((item) => (
+        <div key={item.question}>
+          {item.question} {item.answer}
+        </div>
+      ))}
+    </>,
   );
-const pricingHtml = leanPricing;
 
 const trialFee = `$${PRO_TRIAL.priceUsd}`;
 
@@ -77,8 +97,8 @@ describe("the merchant of record", () => {
 
 describe("legal pages under Dodo Payments", () => {
   it("never name an old payment provider, in text or links", async () => {
-    const pricing = await pricingHtml();
-    for (const html of [terms, refunds, privacy, acceptableUse, pricing]) {
+    const pages = [terms, refunds, privacy, acceptableUse, await pricingHtml(), billingHtml()];
+    for (const html of pages) {
       expect(text(html)).not.toMatch(OLD_PROVIDERS);
       expect(hrefs(html).join(" ")).not.toMatch(OLD_PROVIDERS);
     }
@@ -112,20 +132,13 @@ describe("legal pages under Dodo Payments", () => {
     expect(text(terms)).toContain("you keep it until the end of the period you paid for");
   });
 
-  it("terms offer only Pro to Max on the same billing period, never money paid back", () => {
+  it("terms keep a plan on the length it has, never money paid back", () => {
     const body = text(terms);
     expect(body).toContain(
-      "You can move up from Pro to Max on the billing period you already have",
+      "A plan can't change length partway through: to pay for another length, cancel and pick it once your current period ends.",
     );
-    expect(body).toContain("the difference for the rest of the period is charged right away");
-    expect(body).toContain("To move to Pro, or between monthly and yearly, cancel");
+    expect(body).not.toMatch(/\bMax\b|yearly/);
     expect(body).not.toMatch(/moving down|into credit|refunded|get back the difference/i);
-  });
-
-  it("terms say starting Max on the trial charges the full price now, with the trial fee kept", () => {
-    expect(text(terms)).toContain(
-      `During the Pro trial you can start Max instead: the trial ends at once, the full Max price for the period you pick (plus any taxes) is charged right away to your card on file, and the ${trialFee} trial charge isn't taken off.`,
-    );
   });
 
   it("terms say a failed payment keeps the plan a few days, then moves to Free until the card is fixed", () => {
@@ -160,10 +173,8 @@ describe("legal pages under Dodo Payments", () => {
     expect(body).toContain("rather than at the end of the period you've paid for");
   });
 
-  it("the refund page says starting Max on the trial charges the full price, the trial fee kept", () => {
-    expect(text(refunds)).toContain(
-      `If you start Max during the trial, the full Max price is charged right away and the ${trialFee} trial charge isn't taken off.`,
-    );
+  it("the refund page names no plan but Pro", () => {
+    expect(text(refunds)).not.toMatch(/\bMax\b|yearly/);
   });
 
   it("privacy lists Dodo Payments as the payment processor and says what flows each way", () => {
@@ -233,9 +244,9 @@ describe("legal pages you can scan", () => {
     expect(privacy).toContain('id="what-we-collect"');
   });
 
-  it("show Free beside Pro, Max and the trial in the limits table", () => {
+  it("show Free beside Pro and the trial in the limits table", () => {
     const head = text(terms.slice(terms.indexOf("<thead"), terms.indexOf("</thead>"))).trim();
-    expect(head).toBe("Each month Free Pro Max Pro trial, in total");
+    expect(head).toBe("Each month Free Pro Pro trial, in total");
     // The trial header may break only after its comma, so it never takes 3 lines.
     expect(terms).toContain("Pro\u00a0trial, in\u00a0total");
     const row = (label: string) => {
@@ -243,7 +254,7 @@ describe("legal pages you can scan", () => {
       return text(terms.slice(at + 1, terms.indexOf("</tr>", at))).trim();
     };
     const limits = (feature: Feature) =>
-      [PLANS.free, PLANS.pro, PLANS.max, PRO_TRIAL]
+      [PLANS.free, PLANS.pro, PRO_TRIAL]
         .map((plan): number => plan.limits[feature])
         .map((value) => (value > 0 ? value.toLocaleString("en-US") : "– None"))
         .join(" ");
@@ -263,11 +274,12 @@ describe("legal pages you can scan", () => {
       `(summary help counts as one) and ${PLANS.free.limits.tailor} tailored versions a month with Otto, ${RESUME_LIMITS.free} resume plus your tailored versions, the Classic and Compact formats`,
     );
     expect(body).toContain(
-      "Pro and the trial keep up to 25 resumes and track up to 1,000 applications; Max keeps up to 50 and tracks up to 2,000. Tailored versions count as resumes.",
+      "Pro and the trial keep up to 25 resumes and track up to 1,000 applications. Tailored versions count as resumes.",
     );
     expect(body).toContain(
-      "Moving to a smaller plan works the same way: resumes and applications past its limits stay, and you can add more once you're under them.",
+      "You can still open, edit and download it, but you can't add more past Free's limits until you upgrade again.",
     );
+    expect(body).not.toMatch(/share links|GitHub|smaller plan|links you shared/i);
     expect(body).not.toMatch(/tracking more than one|every application/);
     expect(body).toContain("and up to 1,000 tracked applications with follow-up reminders.");
     expect(body).toContain(
@@ -278,11 +290,11 @@ describe("legal pages you can scan", () => {
 });
 
 describe("the refund page", () => {
-  it("says how the charge shows on a card statement before anything else, as /pricing does", async () => {
+  it("says how the charge shows on a card statement before anything else, as the billing questions do", async () => {
     const statement =
       "your card statement shows the charge under their name, starting with DODOPAY.";
     expect(text(refunds)).toContain(`Dodo Payments is our merchant of record, and ${statement}`);
-    expect(text(await pricingHtml())).toContain(statement);
+    expect(text(billingHtml())).toContain(statement);
     expect(refunds.indexOf("your card statement shows")).toBeLessThan(
       refunds.indexOf('id="short-version"'),
     );
@@ -305,9 +317,9 @@ describe("the refund page", () => {
   });
 });
 
-describe("pricing billing questions", () => {
-  it("name Dodo Payments as the merchant of record, with the statement name", async () => {
-    const body = text(await pricingHtml());
+describe("the billing questions", () => {
+  it("name Dodo Payments as the merchant of record, with the statement name", () => {
+    const body = text(billingHtml());
     expect(body).toContain("Who handles payments? Dodo Payments, our merchant of record.");
     expect(body).toContain(
       "your card statement shows the charge under their name, starting with DODOPAY.",
@@ -315,8 +327,8 @@ describe("pricing billing questions", () => {
     expect(body).toContain("We never see your full card number.");
   });
 
-  it("send refunds to Dodo's buyer terms, without a no", async () => {
-    const html = await pricingHtml();
+  it("send refunds to Dodo's buyer terms, without a no", () => {
+    const html = billingHtml();
     const body = text(html);
     expect(body).toContain(
       "Can I get a refund? Refund requests are handled by Dodo Payments, our merchant of record, under its buyer terms.",
@@ -326,35 +338,43 @@ describe("pricing billing questions", () => {
     expect(body).not.toContain("Can I get a refund? No");
   });
 
-  it("offer only Pro to Max on the same billing period, never money back", async () => {
-    const body = text(await pricingHtml());
+  it("keep a plan on the length it has until it ends, never money back", () => {
+    const body = text(billingHtml());
     expect(body).toContain(
-      "You can move up from Pro to Max on your account page, on the billing period you already have.",
+      "Can I change how often I pay? Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for.",
     );
-    expect(body).toContain("To move to Pro, or between monthly and yearly, cancel");
+    expect(body).not.toMatch(/\bMax\b|yearly/);
     expect(body).not.toMatch(/moving down|into credit|get back the difference|refunded/i);
   });
 
-  it("give each plan's resumes and tracked applications, and keep what's past them after a move to Pro", async () => {
-    const body = text(await pricingHtml());
+  it("give each plan's resumes and tracked applications", () => {
+    const body = text(billingHtml());
     expect(body).toContain(
-      "Resumes: 1 on Free, plus your tailored versions; 25 on Pro and the trial and 50 on Max, tailored versions counted. Tracked applications: 1,000 on Free, 1,000 on Pro and the trial, 2,000 on Max.",
+      "Resumes: 1 on Free, plus your tailored versions; 25 on Pro and the trial, tailored versions counted. Tracked applications: 1,000 on Free, 1,000 on Pro and the trial.",
     );
     expect(body).toContain("up to 25 resumes, Word downloads");
-    expect(body).toContain("Word downloads, updates from your job emails, share links");
-    expect(body).toContain(
-      "Moving to Pro keeps every resume and application you have; past Pro's limits, you can add more once you're under them.",
-    );
+    expect(body).toContain("Word downloads and the work-rights check");
     expect(body).not.toMatch(
       /tracking every application|every one\b|unlimited (resumes|applications)/i,
     );
   });
 
-  it("say starting Max on the trial charges the full price now, with the trial fee kept", async () => {
-    const body = text(await pricingHtml());
-    expect(body).toContain(
-      `On the Pro trial, starting Max ends the trial and charges the full Max price (plus any tax) to your card on file right away; the ${trialFee} trial charge isn't taken off.`,
-    );
+  it("say what the trial costs and when it is charged", () => {
+    const body = text(billingHtml());
     expect(body).toContain(`pay ${trialFee} (plus any tax) when the trial starts`);
+  });
+});
+
+describe("the pricing page", () => {
+  it("names who takes the payment, the tax and how to cancel, with no refund promise of its own", async () => {
+    const body = text(await pricingHtml());
+    expect(body).toContain("Who handles payments? Dodo Payments, our merchant of record.");
+    expect(body).toContain("sales tax or VAT may be added at checkout. Prices are in US dollars");
+    expect(body).toContain("How do I cancel? From your account page, anytime.");
+    expect(body).toContain(
+      "Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for",
+    );
+    expect(body).not.toMatch(NO_REFUND_WORDING);
+    expect(body).not.toMatch(/\bMax\b|yearly|unlimited/i);
   });
 });

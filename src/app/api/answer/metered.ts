@@ -1,9 +1,8 @@
 import { answerQuestion } from "@/lib/ai/writing";
 import { AnswerRequestSchema } from "@/lib/api/types";
-import { readWritingStyle } from "@/lib/writing-style/records";
 import type { MeteredRoute } from "../fix/metered";
 
-// One answer flow, so the app and Otto for Chrome share its plan rule, allowance and limits.
+// Otto for Chrome's answer flow (/api/extension/answer): its plan rule, allowance and limits.
 export const ANSWER_ROUTE = {
   feature: "letter",
   schema: AnswerRequestSchema,
@@ -14,12 +13,11 @@ export const ANSWER_ROUTE = {
     refused: "Otto can't answer that question. Try rewording it.",
     tooLong: "That job post or resume is too long for Otto. Try a shorter job post.",
   },
-  run: async ({ resume, job, question }, user, { ui }) =>
+  run: async ({ resume, job, question }, _user, { ui }) =>
     answerQuestion(
       resume,
       { jobText: job.text, jobTitle: job.title, company: job.company },
       question,
-      await readWritingStyle(user.id),
       { ui },
     ),
 } satisfies MeteredRoute<typeof AnswerRequestSchema, Awaited<ReturnType<typeof answerQuestion>>>;

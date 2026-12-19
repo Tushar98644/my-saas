@@ -1,14 +1,30 @@
 import {
   PLANS,
   PRICES_USD,
+  PRO_FROM_USD,
   PRO_TRIAL,
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
 
 export const INTERVAL_NAMES: Record<BillingInterval, string> = {
-  month: "Monthly",
-  year: "Yearly",
+  "2week": "2 weeks",
+  month: "1 month",
+  "3month": "3 months",
+};
+
+// After a price: "$12 every 2 weeks", "$20 a month".
+export const PER_INTERVAL: Record<BillingInterval, string> = {
+  "2week": "every 2 weeks",
+  month: "a month",
+  "3month": "every 3 months",
+};
+
+// After "/" or "each": "$12/2 weeks", "renews each month".
+const INTERVAL_UNITS: Record<BillingInterval, string> = {
+  "2week": "2 weeks",
+  month: "month",
+  "3month": "3 months",
 };
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -17,40 +33,46 @@ const usd = new Intl.NumberFormat("en-US", {
   trailingZeroDisplay: "stripIfInteger",
 });
 
+export function formatUsd(amount: number): string {
+  return usd.format(amount);
+}
+
 export function planPrice(plan: PaidPlanId, interval: BillingInterval): string {
   return usd.format(PRICES_USD[plan][interval]);
 }
 
 export function planPriceLabel(plan: PaidPlanId, interval: BillingInterval): string {
-  return `${planPrice(plan, interval)}/${interval}`;
+  return `${planPrice(plan, interval)}/${INTERVAL_UNITS[interval]}`;
 }
 
-export function yearlySavingsPercent(plan: PaidPlanId): number {
-  const monthly = PRICES_USD[plan].month * 12;
-  // Whole cents, so an exact 20% isn't floored to 19 by floating point.
-  const saved = Math.round((monthly - PRICES_USD[plan].year) * 100);
-  return monthly > 0 ? Math.max(0, Math.floor((saved * 100) / Math.round(monthly * 100))) : 0;
+// What 3 months cost paid month by month, less the 3-month price, in whole cents.
+export function threeMonthSavingsUsd(plan: PaidPlanId): number {
+  const saved = Math.round((PRICES_USD[plan].month * 3 - PRICES_USD[plan]["3month"]) * 100);
+  return Math.max(0, saved) / 100;
+}
+
+// The 3-month price spread over its months, to the cent: $40 is $13.33 a month.
+export function perMonthUsd(plan: PaidPlanId): number {
+  return Math.round((PRICES_USD[plan]["3month"] / 3) * 100) / 100;
 }
 
 export function perMonth(plan: PaidPlanId): string {
-  return usd.format(Math.round((PRICES_USD[plan].year / 12) * 100) / 100);
+  return usd.format(perMonthUsd(plan));
 }
 
-export function renewalPeriods(intervals: readonly BillingInterval[]): string {
-  const names: string[] = intervals.length ? [...intervals] : ["month"];
-  const last = names.pop();
-  return names.length ? `${names.join(", ")} or ${last}` : `${last}`;
+export function proFromPrice(): string {
+  return usd.format(PRO_FROM_USD);
 }
 
 export function priceSentence(plan: PaidPlanId, interval: BillingInterval): string {
   const price = planPrice(plan, interval);
-  if (interval === "year") {
-    const savings = yearlySavingsPercent(plan);
-    return savings > 0
-      ? `${price} once a year, about ${perMonth(plan)} a month. ${savings}% less than paying monthly.`
-      : `${price} once a year.`;
+  if (interval === "3month") {
+    const saved = threeMonthSavingsUsd(plan);
+    return saved > 0
+      ? `${price} every 3 months, about ${perMonth(plan)} a month. ${usd.format(saved)} less than paying monthly.`
+      : `${price} every 3 months. Cancel anytime.`;
   }
-  return `${price} a month. Cancel anytime.`;
+  return `${price} ${PER_INTERVAL[interval]}. Cancel anytime.`;
 }
 
 export function trialOffer(): string {
@@ -71,5 +93,5 @@ export function trialPrice(): string {
 
 export function trialSentence(): string {
   const { days, interval, plan, priceUsd } = PRO_TRIAL;
-  return `${usd.format(priceUsd)} for ${days} days, then ${planPrice(plan, interval)} a ${interval}. Cancel anytime before the trial ends.`;
+  return `${usd.format(priceUsd)} for ${days} days, then ${planPrice(plan, interval)} ${PER_INTERVAL[interval]}. Cancel anytime before the trial ends.`;
 }

@@ -18,7 +18,15 @@ import { loadMessages } from "@/i18n/messages";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import live from "../fixtures/live-salary-amount.json";
-import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../testing";
+import {
+  DROPPED,
+  headTags,
+  OLD_FOOTER_WORDS,
+  ORIGIN,
+  siteLinks,
+  visibleText,
+  words,
+} from "../testing";
 import { renderSalaryAmount, salaryAmountFile } from "./salary-amount";
 
 beforeAll(() => {
@@ -76,7 +84,9 @@ describe("a lean salary amount page", () => {
     // Spanish writes its amounts as Spain does since 2026-12-13 (48.000 €, was EUR 48,000), so English alone.
     for (const locale of ["en"] as const) {
       const lean = words(visibleText(await render(locale, "48000-a-year")));
-      const missing = [...words(live[locale].text)].filter((word) => !lean.has(word));
+      const missing = [...words(live[locale].text)].filter(
+        (word) => !lean.has(word) && !OLD_FOOTER_WORDS.has(word),
+      );
       expect(missing, locale).toEqual([]);
     }
     expect(live.es.text).toMatch(/ /);
@@ -224,7 +234,7 @@ describe("a lean salary amount page", () => {
       /<form data-e="[^"]+" data-i="[^"]+" data-n="[^"]*\{hours\}[^"]*\{weeks\}[^"]*"( data-p="[^"]+")?>/,
     );
     expect(html).toContain(`<script type=module src=${TEST_ASSETS.calc}></script>`);
-    expect(html).toContain('<img src=/brand/otto-sensei-mark.svg alt="" width=28 height=28>');
+    expect(html).toContain('<img src=/brand/otto-sensei-mark.svg alt="" width=36 height=36>');
     expect(html).toMatch(/<html lang=es>/);
   });
 
@@ -257,12 +267,12 @@ describe("a lean salary amount page", () => {
     }
   });
 
-  it("stays in its byte budget: English 9.4 KB (its take-home section), Spanish 9 KB (its sueldo neto line), Brazil 10.2 KB (its CLT table), the rest 8.6 KB", async () => {
+  it("stays in its byte budget: English 9.7 KB (its take-home section and the board's bar), Spanish 9.25 KB (its sueldo neto line), Brazil 10.4 KB (its CLT table), French 8.85 KB, German 8.6 KB", async () => {
     const budget: Record<Locale, number> = {
-      en: 9400,
-      es: 9000,
-      "pt-BR": 10200,
-      fr: 8600,
+      en: 9700,
+      es: 9250,
+      "pt-BR": 10400,
+      fr: 8850,
       de: 8600,
     };
     for (const locale of ENABLED_LOCALES) {

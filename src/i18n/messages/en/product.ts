@@ -78,11 +78,10 @@ export default {
     },
     plans: {
       title: "What's free, and what {pro} adds",
-      intro:
-        "Prices in US dollars. Taxes may apply. {max} is {price} a month for more of Otto's help each month.",
+      intro: "Prices in US dollars. Taxes may apply. {pro} starts at {price}.",
       freeCta: "Build my resume",
       freeNote: "No card needed",
-      paidCta: "See {pro} and {max}",
+      paidCta: "See {pro}",
       cancelAnytime: "Cancel anytime",
     },
     audiencesTitle: "Who it's for",
@@ -183,17 +182,16 @@ export default {
   },
   tracker: {
     meta: {
-      title: "Job application tracker with email updates",
+      title: "Job application tracker with reminders",
       description:
-        "Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. On {pro}, it updates from your job emails.",
+        "Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews.",
     },
     crumb: "Job application tracker",
     eyebrow: "Application tracker",
     title: "A job application tracker",
-    titleEm: "that keeps up with your inbox.",
+    titleEm: "that reminds you to follow up.",
     action: "Track my applications",
-    planNote:
-      "{free} tracks up to {freeApplications}, {pro} adds updates from your job emails, and {max} tracks up to {maxApplications}.",
+    planNote: "{free} and {pro} both track up to {freeApplications}.",
     applications: { one: "{count} application", other: "{count} applications" },
     check: {
       title: "Send a resume that reads well",
@@ -204,7 +202,7 @@ export default {
       art: "Otto the otter, reading a job application",
     },
     intro:
-      "Log every job you apply to on one board, with the resume you sent, a reminder to follow up and the interview date. On {pro}, your job emails move each card for you.",
+      "Log every job you apply to on one board, with the resume you sent, a reminder to follow up and the interview date.",
     featuresTitle: "What the tracker keeps for you",
     features: {
       board: {
@@ -221,15 +219,7 @@ export default {
       },
       interviews: {
         title: "Interview dates",
-        text: "Add the interview day and time, and Otto reminds you in the bell on the morning of it.",
-      },
-      emails: {
-        title: "Updates from your job emails ({pro})",
-        text: "Get your own Otto address and add one Gmail filter that forwards job emails to it. A “thanks for applying” email adds the job to Applied, and an interview invite moves it to Interviewing with the date.",
-      },
-      rules: {
-        title: "Read by rules, kept small",
-        text: "Otto reads each forwarded email with fixed rules, not AI. He keeps the sender's domain, the subject and what he found, and drops the rest. Mail he can't verify waits for you to check.",
+        text: "Add the interview day and time, and it stays on the card.",
       },
     },
     steps: {
@@ -239,33 +229,23 @@ export default {
       },
       move: {
         title: "Move it along",
-        text: "Drag the card as you hear back, and add the interview date and notes. On {pro}, your job emails do this for you.",
+        text: "Drag the card as you hear back, and add the interview date and notes.",
       },
       followUp: {
         title: "Follow up on time",
-        text: "When a reminder comes due, follow up, snooze it or mark the job as no reply. On {pro}, Otto writes the follow-up message from your resume and the job.",
+        text: "When a reminder comes due, follow up, snooze it or mark the job as no reply.",
       },
     },
     faq: {
       free: {
         question: "Is the job application tracker free?",
         answer:
-          "Yes. {free} tracks up to {freeApplications} with follow-up reminders. {pro} adds updates from your job emails, and {max} tracks up to {maxApplications}. {pro} is {price} a month.",
+          "Yes. {free} tracks up to {freeApplications} with follow-up reminders. {pro} adds every job match with its apply link, and is {price} a month.",
       },
-      email: {
-        question: "How does it update from my email?",
+      cards: {
+        question: "Does the tracker update by itself?",
         answer:
-          "On {pro}, you pick a handle for your own Otto address, add it to Gmail's forwarding settings, confirm it's your Gmail, then add one filter for job emails. It takes a few minutes and ends with a test email. After that, each job email moves its card, or waits for you to check it.",
-      },
-      privacy: {
-        question: "Does Otto read all my email?",
-        answer:
-          "No. Only the emails your Gmail filter forwards reach Otto. He reads each one with fixed rules, not AI, keeps the sender's domain, the subject and what he found in it, such as the company, job title and interview date, and drops the rest. These records are deleted after six months. The <link>privacy policy</link> has the details.",
-      },
-      wrong: {
-        question: "What if Otto reads an email wrong?",
-        answer:
-          "Undo any change from the list of emails Otto read. When he can't verify who sent an email, nothing moves until you check it.",
+          "No. You drag each card as you hear back, and Otto reminds you when it's time to follow up. Saving a job, or marking one as applied, adds it to the board.",
       },
       versions: {
         question: "Can I see which resume gets interviews?",

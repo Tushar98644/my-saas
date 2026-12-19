@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
@@ -30,9 +31,11 @@ export default async function JobApplicationTrackerPage() {
   const prices = priceCopy(await getMessages("pricing"), format);
   const page = t.tracker;
   const related = await publishedRelated(["examples", "templates", "jobMatch"]);
+  const locale = await getLocale();
   return (
     <FeaturePage
-      language={await getLocale()}
+      frame={await toolFrame(locale, "applicationTracker")}
+      language={locale}
       t={t.common}
       href={href}
       path={PATH}
@@ -43,7 +46,7 @@ export default async function JobApplicationTrackerPage() {
           {page.title} <em className={displayItalic.className}>{page.titleEm}</em>
         </>
       }
-      content={trackerContent(page, format, href, prices)}
+      content={trackerContent(page, format, prices)}
       action={{ href: ROUTES.dashboardApplications, label: page.action }}
       planNote={withTrial(t.common, prices, fmt(page.planNote, trackerLimits(page, format)))}
       check={page.check}

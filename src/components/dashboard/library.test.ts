@@ -106,8 +106,15 @@ describe("sortResumes", () => {
 
   it("sorts by the name shown, with numbers in number order and untitled ones by person", () => {
     const named = [resume("Resume 10", 1), resume("resume 9", 2), resume("Alpha", 3)];
-    expect(sortResumes(named, "name").map((r) => r.title)).toEqual(["Alpha", "resume 9", "Resume 10"]);
-    expect(sortResumes([scratch, sample], "name").map((r) => r.title)).toEqual(["Sample resume", ""]);
+    expect(sortResumes(named, "name").map((r) => r.title)).toEqual([
+      "Alpha",
+      "resume 9",
+      "Resume 10",
+    ]);
+    expect(sortResumes([scratch, sample], "name").map((r) => r.title)).toEqual([
+      "Sample resume",
+      "",
+    ]);
   });
 
   it("keeps the incoming order for ties and never changes its input", () => {
@@ -124,7 +131,9 @@ describe("libraryView", () => {
   it("filters by source and search together, then sorts", () => {
     expect(libraryView(all, { query: "", filter: "all", sort: "edited" })).toHaveLength(4);
     expect(libraryView(all, { query: "", filter: "tailored", sort: "edited" })).toEqual([copy]);
-    expect(libraryView(all, { query: "northwind", filter: "import", sort: "name" })).toEqual([designer]);
+    expect(libraryView(all, { query: "northwind", filter: "import", sort: "name" })).toEqual([
+      designer,
+    ]);
     expect(libraryView(all, { query: "northwind", filter: "sample", sort: "name" })).toEqual([]);
   });
 });

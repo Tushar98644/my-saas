@@ -6,7 +6,6 @@ import { creditState } from "@/lib/billing/credit";
 import { isDodoId } from "@/lib/billing/dodo-status";
 import { getBillingRecord, type BillingRecord } from "@/lib/billing/entitlements";
 import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
-import { askUsage } from "@/lib/ask/usage";
 import { getUsageState } from "@/lib/usage";
 
 export type MePayload = Omit<MeResponse, "ok">;
@@ -26,7 +25,7 @@ export async function mePayload(
   billing?: AccountBilling,
 ): Promise<MePayload> {
   const mode = billingMode();
-  const [state, trial, record, credit, ask] = user
+  const [state, trial, record, credit] = user
     ? await Promise.all([
         getUsageState(user),
         trialAvailableFor(user, billing),
@@ -36,16 +35,13 @@ export async function mePayload(
             ? { plan: user.plan, ...billing }
             : getBillingRecord(user.id),
         creditOffered() ? creditState(user) : null,
-        askUsage(user),
       ])
-    : [null, trialOffered(), null, null, null];
+    : [null, trialOffered(), null, null];
   return {
     user,
     usage: state?.usage ?? null,
     period: state?.period ?? null,
     aiBudget: state?.aiBudget ?? null,
-    // Ask Otto's questions: Free's in total, a paid plan's this month.
-    ...(ask ? { ask } : {}),
     billing: {
       mode,
       offer: billingOffer(),

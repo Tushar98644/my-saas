@@ -199,7 +199,8 @@ describe("toSessionUser", () => {
       id: row.id,
       email: "linus@example.com",
       plan: "pro",
-      planInterval: "year",
+      // A stored yearly plan reads as the 3-month length.
+      planInterval: "3month",
       planRenewsAt: NOW + 1000,
       trialEndsAt: null,
       planPeriodStartsAt: null,

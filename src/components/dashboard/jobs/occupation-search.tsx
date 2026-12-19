@@ -8,6 +8,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import type { OccupationOption } from "@/lib/api/types";
 import { ENGLISH_JOBS_SHARED, type JobsSharedWords } from "@/lib/job-feed/looking-for";
+import { cn } from "@/lib/utils";
+import paint from "../my-jobs.module.css";
 
 export type OccupationSearchProps = {
   open: boolean;
@@ -81,7 +83,7 @@ export function OccupationSearch({
           aria-controls={listId}
           autoComplete="off"
           maxLength={60}
-          className="pl-10"
+          className={cn(paint.field, "pl-10")}
         />
       </div>
       <div className="min-h-40">

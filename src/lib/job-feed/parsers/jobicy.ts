@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { descriptionText } from "@/lib/jobs/jsonld";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import type { Seniority } from "../types";
 import {
   eachItem,
@@ -37,6 +38,9 @@ const JobicyJob = z.object({
   jobExcerpt: nullishString,
   jobDescription: nullishString,
   pubDate: nullishString,
+  annualSalaryMin: z.union([z.number(), z.string()]).nullish(),
+  annualSalaryMax: z.union([z.number(), z.string()]).nullish(),
+  salaryCurrency: nullishString,
 });
 
 export type JobicyPage = { jobs: RawJob[]; nextCursor: string | null };
@@ -68,6 +72,13 @@ export function parseJobicy(json: unknown): JobicyPage {
         url,
         text: descriptionText(job.jobDescription ?? job.jobExcerpt ?? ""),
         seniority: JOBICY_LEVELS[(job.jobLevel ?? "").trim().toLowerCase()] ?? null,
+        pay:
+          payFromFields({
+            min: job.annualSalaryMin,
+            max: job.annualSalaryMax,
+            currency: job.salaryCurrency,
+            period: "year",
+          }) ?? undefined,
       },
     ];
   });

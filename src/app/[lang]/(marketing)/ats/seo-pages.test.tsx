@@ -65,9 +65,8 @@ const TOOLS = [
     keyword: "job application tracker",
     app: ROUTES.dashboardApplications,
     facts: [
-      `tracks up to ${count.format(applicationLimit("free"))} applications,`,
-      "adds updates from your job emails",
-      `up to ${count.format(applicationLimit("max"))}`,
+      `both track up to ${count.format(applicationLimit("free"))} applications.`,
+      "Pro adds every job match with its apply link",
     ],
   },
 ];
@@ -134,6 +133,7 @@ describe("resume templates page", () => {
   });
 
   it("loads every preview lazily, since none is the page's largest paint", () => {
-    expect(html.match(/loading="lazy"/g)).toHaveLength(TEMPLATE_LIST.length);
+    // Each format's preview, and the pictures of the three tools at the end.
+    expect(html.match(/loading="lazy"/g)).toHaveLength(TEMPLATE_LIST.length + 3);
   });
 });

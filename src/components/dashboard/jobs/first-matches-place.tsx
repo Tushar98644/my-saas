@@ -5,11 +5,13 @@ import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useLocale } from "@/i18n/client";
+import { fmt } from "@/i18n/fmt";
 import { countryOptions } from "@/lib/eligibility/options";
 import type { WorkProfile } from "@/lib/eligibility/profile";
 import type { JobsSharedWords } from "@/lib/job-feed/looking-for";
 import type { LookingForChoice, PlaceChoice } from "@/lib/job-feed/types";
 import type { SetupGuess } from "@/lib/setup/types";
+import { cn } from "@/lib/utils";
 import type { JobsMessages } from "../i18n";
 
 export type FirstPlace = { country: string; remote: boolean };
@@ -72,54 +74,85 @@ export function FirstMatchesPlace({
   const [remote, setRemote] = useState(initial.remote);
   const countryId = useId();
   const workId = useId();
+  // On a phone the place takes one line, so the first card stays high; a tap opens the form.
+  const [open, setOpen] = useState(false);
+  const short = !open;
+  const place =
+    countries.find((option) => option.value === initial.country)?.label ?? card.anywhere;
+  const work = initial.remote ? card.remoteOnly : card.remoteOrOnsite;
+  const line = `${place}, ${work}`;
   return (
-    <section
-      aria-label={words.lead}
-      className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-3 sm:px-6"
-    >
-      <p className="flex w-full items-center gap-2 text-sm/6 text-muted">
-        <MapPin aria-hidden className="size-4 shrink-0 text-subtle" />
-        <span>{words.lead}</span>
-      </p>
-      <div className="flex min-w-0 grow basis-48 flex-col gap-1">
-        <label htmlFor={countryId} className="text-xs font-medium text-muted">
-          {words.country}
-        </label>
-        <Select id={countryId} value={country} onChange={(event) => setCountry(event.target.value)}>
-          <option value="">{words.anyCountry}</option>
-          {countries.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <div className="flex min-w-0 grow basis-40 flex-col gap-1">
-        <label htmlFor={workId} className="text-xs font-medium text-muted">
-          {words.work}
-        </label>
-        <Select
-          id={workId}
-          value={remote ? "remote" : "any"}
-          onChange={(event) => setRemote(event.target.value === "remote")}
+    <>
+      {short ? (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-label={fmt(card.placeTrigger, { place: line })}
+          onClick={() => setOpen(true)}
+          className="-my-2 flex min-h-11 w-full items-center gap-2 text-left text-sm/6 text-muted sm:hidden"
         >
-          <option value="any">{card.remoteOrOnsite}</option>
-          <option value="remote">{card.remoteOnly}</option>
-        </Select>
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          size="md"
-          disabled={saving}
-          aria-busy={saving || undefined}
-          onClick={() => onSave({ country, remote })}
-        >
-          {words.save}
-        </Button>
-        <Button variant="ghost" size="md" disabled={saving} onClick={onLater}>
-          {words.later}
-        </Button>
-      </div>
-    </section>
+          <MapPin aria-hidden className="size-4 shrink-0 text-subtle" />
+          <span className="min-w-0 truncate">{line}</span>
+          <span className="ml-auto shrink-0 font-medium text-ink underline underline-offset-4">
+            {words.change}
+          </span>
+        </button>
+      ) : null}
+      <section
+        aria-label={words.lead}
+        className={cn(
+          "flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 sm:pl-5",
+          short && "max-sm:hidden",
+        )}
+      >
+        <p className="flex flex-[1_1_20rem] items-center gap-2.5 text-[15px]/6 font-medium text-ink">
+          <MapPin aria-hidden className="size-[18px] shrink-0 text-(--paint-blue)" />
+          <span>{words.lead}</span>
+        </p>
+        <div className="flex min-w-0 flex-[1_1_9rem] flex-col">
+          <label htmlFor={countryId} className="sr-only">
+            {words.country}
+          </label>
+          <Select
+            id={countryId}
+            value={country}
+            onChange={(event) => setCountry(event.target.value)}
+          >
+            <option value="">{words.anyCountry}</option>
+            {countries.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_9rem] flex-col">
+          <label htmlFor={workId} className="sr-only">
+            {words.work}
+          </label>
+          <Select
+            id={workId}
+            value={remote ? "remote" : "any"}
+            onChange={(event) => setRemote(event.target.value === "remote")}
+          >
+            <option value="any">{card.remoteOrOnsite}</option>
+            <option value="remote">{card.remoteOnly}</option>
+          </Select>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button
+            size="md"
+            disabled={saving}
+            aria-busy={saving || undefined}
+            onClick={() => onSave({ country, remote })}
+          >
+            {words.save}
+          </Button>
+          <Button variant="ghost" size="md" disabled={saving} onClick={onLater}>
+            {words.later}
+          </Button>
+        </div>
+      </section>
+    </>
   );
 }

@@ -50,10 +50,15 @@ export function pageMarkdown(fullText: string, base: string): Map<string, string
     const shift = start.level - 1;
     const body = lines.slice(start.index + 1, end).map((line) => {
       const heading = HEADING.exec(line);
-      return heading ? `${"#".repeat(Math.max(2, heading[1]!.length - shift))} ${heading[2]}` : line;
+      return heading
+        ? `${"#".repeat(Math.max(2, heading[1]!.length - shift))} ${heading[2]}`
+        : line;
     });
     const text = [`# ${start.title}`, ...body].join("\n").trimEnd();
-    pages.set(path, `${text}\n\nFrom Otto Sensei's full text: ${base.replace(/\/+$/, "")}/llms-full.txt\n`);
+    pages.set(
+      path,
+      `${text}\n\nFrom Otto Sensei's full text: ${base.replace(/\/+$/, "")}/llms-full.txt\n`,
+    );
   }
   return pages;
 }

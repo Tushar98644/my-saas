@@ -14,7 +14,6 @@ export default {
     upgrade: "Entre para fazer o upgrade",
     jobs: "Entre para ver suas vagas compatíveis",
   },
-  otto: "Use o Google, ou eu envio um código de 6 dígitos para o seu e-mail. Nenhuma senha para lembrar.",
   studio: "Só quer revisar um currículo? <link>Abra o estúdio</link>. Não precisa de conta.",
   googleFailed: "O login com o Google não foi concluído. Tente de novo ou use seu e-mail.",
   signingIn: "Fazendo seu login",

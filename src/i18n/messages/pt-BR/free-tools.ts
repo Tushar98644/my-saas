@@ -10,17 +10,10 @@ export default {
     baseDescription:
       "Ferramentas grátis para sua busca de emprego, sem conta: compare seu currículo com uma vaga e use modelos e exemplos de currículo grátis por cargo.",
   },
-  crumb: "Ferramentas grátis",
-  eyebrow: "Sem conta, sem cartão",
-  title: "Ferramentas grátis para",
-  titleEm: "sua busca de emprego",
   intro:
     "Verifique seu currículo, teste as linhas dele e compare com uma vaga. As ferramentas desta página funcionam sem conta e sem cartão.",
   baseIntro:
     "Compare seu currículo com uma vaga e use modelos e exemplos grátis. As ferramentas desta página funcionam sem conta e sem cartão.",
-  seekersTitle: "Para quem procura emprego",
-  hiringTitle: "Para fundadores e times de recrutamento",
-  comesWith: "Incluído no {pro}",
   tools: {
     resumeChecker: {
       name: "Verificador de currículo",
@@ -81,16 +74,11 @@ export default {
   },
   chrome: {
     title: "Otto para Chrome",
-    intro: "O Otto compara as vagas com seu currículo, na mesma página onde você as lê.",
-    free: "Grátis: o selo do Otto em cada vaga, a compatibilidade de habilidades e Salvar no seu quadro.",
-    pro: "Com {pro} e {max}: a checagem da permissão de trabalho, Preencher com o Otto, que preenche formulários de candidatura com seu currículo, e Escrever com o Otto, que escreve respostas às perguntas dos formulários.",
     submit: "O Otto nunca aperta Enviar. Você confere cada formulário e envia.",
     account: "Precisa de uma conta grátis do {brand}.",
-    cta: "Adicionar ao Chrome",
     soon: "Em breve na Chrome Web Store.",
-    newTab: "(abre em uma nova aba)",
     summary:
-      "Uma extensão do Chrome que compara as vagas com seu currículo, na própria página. O selo, a compatibilidade e Salvar são grátis; a checagem da permissão de trabalho, Preencher com o Otto e Escrever com o Otto vêm com {pro} e {max}.",
+      "Uma extensão do Chrome que compara as vagas com seu currículo, na própria página. O selo, a compatibilidade e Salvar são grátis; a checagem da permissão de trabalho, Preencher com o Otto e Escrever com o Otto vêm com {pro}.",
   },
   mcp: {
     title: "Otto Jobs no Claude e no ChatGPT",

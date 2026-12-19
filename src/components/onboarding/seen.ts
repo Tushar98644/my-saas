@@ -3,7 +3,7 @@ import type { TourName } from "./tours";
 
 export type TourStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const TOURS: readonly TourName[] = ["studio", "dashboard"];
+const TOURS: readonly TourName[] = ["studio"];
 
 const keyOf = (name: TourName) => `otto.tour.${name}`;
 

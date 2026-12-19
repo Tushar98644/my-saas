@@ -36,7 +36,7 @@ export function promoLine(t: Messages["promo"], format: Format, offer: PromoOffe
   const cycles =
     offer.cycles === null
       ? t.cycles.always
-      : format.plural(t.cycles[offer.interval ?? "period"], offer.cycles);
+      : format.plural(t.cycles[offer.interval === "month" ? "month" : "period"], offer.cycles);
   const parts = [fmt(t.line, { code: offer.code, deal, cycles })];
   if (offer.off.kind === "percent" && offer.off.capCents !== null) {
     parts.push(fmt(t.cap, { cap: dollars(format, offer.off.capCents) }));

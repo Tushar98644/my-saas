@@ -1,0 +1,67 @@
+// The Salaries page.
+export default {
+  h1: "What jobs pay",
+  lede: "Pay from job posts that list it, read from company career pages. Real posted ranges only, never estimates.",
+  job: "Job title",
+  jobHint: "Job title, like nurse or data analyst",
+  place: "City or country",
+  see: "See pay",
+  failed: "Pay data didn't load. Try again in a minute.",
+  median: {
+    all: "Median pay for jobs",
+    title: "Median pay for {title} jobs",
+    place: "Median pay for jobs in {place}",
+    titlePlace: "Median pay for {title} jobs in {place}",
+  },
+  perYear: "Per year, {currency}",
+  half: {
+    one: "Half of these jobs pay between <b>{low}</b> and <b>{high}</b>. From {count} post that lists pay.",
+    other:
+      "Half of these jobs pay between <b>{low}</b> and <b>{high}</b>. From {count} posts that list pay.",
+  },
+  chart: "How many jobs pay each amount",
+  bar: {
+    one: "{low} to {high}: {count} job",
+    other: "{low} to {high}: {count} jobs",
+  },
+  byLevel: "By level",
+  byLevelNote: "Middle half and median",
+  byRole: "Pay by role",
+  filterRoles: "Filter roles",
+  role: "Role",
+  posts: "Posts with pay",
+  medianYear: "Median a year",
+  seeJobs: "See jobs",
+  noRole: "No role here matches “{words}”.",
+  byCountry: "Pay by country",
+  byCountryNote: "In local money, with {currency} beside it",
+  country: "Country",
+  localMedian: "Local median",
+  inCurrency: "In {currency}",
+  how: {
+    title: "How we count",
+    text: "Every number here comes from open job posts that state their pay, read from company career pages and public job boards. We take the middle of each posted range and turn hourly, daily and monthly pay into a year. On-target earnings and far outliers are left out, and so is any median built on fewer than {least} posts.",
+    left: {
+      one: "This time {count} post was left out.",
+      other: "This time {count} posts were left out.",
+    },
+    rates: "{currency} figures use fixed exchange rates from {month}.",
+    ratesPlain: "{currency} figures use fixed exchange rates.",
+    end: "Posted ranges are what companies offer, not what people end up earning.",
+  },
+  posted: {
+    failed: "Those jobs didn't load. Try again in a minute.",
+    none: "{search}: nothing open right now. Try a more common title or a wider place.",
+    title: "{search}: what the posts say they pay",
+    noPay: "{search}: no pay posted",
+    few: "Too few posts list pay to give one typical number, so here is each range as the company posted it.",
+    silent: {
+      one: "{count} open job, and it doesn't say what it pays.",
+      other: "{count} open jobs, and none of them say what they pay.",
+    },
+    see: {
+      one: "See the job",
+      other: "See all {count} jobs",
+    },
+  },
+} as const;

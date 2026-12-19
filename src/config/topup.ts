@@ -14,7 +14,6 @@ export const CREDIT_LABELS: Record<Feature, string> = {
   fix: "line fixes",
   import: "AI resume reads",
   draft: "Build with Otto drafts",
-  github: "GitHub project drafts",
 };
 
 export const CREDIT_LABEL_ONE: Record<Feature, string> = {
@@ -23,14 +22,13 @@ export const CREDIT_LABEL_ONE: Record<Feature, string> = {
   fix: "line fix",
   import: "AI resume read",
   draft: "Build with Otto draft",
-  github: "GitHub project draft",
 };
 
-// $1 buys what a fifteenth of Pro buys in that feature, so a plan stays the better deal.
+// $1 buys at most what a dollar of a month of Pro buys in that feature (rounded up), so a plan stays the better deal.
 export function creditCents(feature: Feature): number | null {
   const included = PLANS.pro.limits[feature];
   if (included <= 0) return null;
-  return Math.max(1, Math.round((PLANS.pro.priceUsd * 100) / included));
+  return Math.max(1, Math.ceil((PLANS.pro.priceUsd * 100) / included));
 }
 
 export function creditBuys(cents: number, feature: Feature): number {
@@ -62,11 +60,6 @@ export function centsText(cents: number): string {
     currency: "USD",
     trailingZeroDisplay: "stripIfInteger",
   }).format(cents / 100);
-}
-
-// The pricing page's one line about credit.
-export function creditPricingLine(): string {
-  return `Run out? Add credit from $${TOPUP_LIMITS.minUsd}: ${buysSentence(1)}.`;
 }
 
 // "10¢ per tailored version, 10¢ per letter, …" from the prices above.

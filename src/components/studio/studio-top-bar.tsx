@@ -28,7 +28,7 @@ export function StudioTopBar({ hydrated, onSignIn }: StudioTopBarProps) {
   // A guest's way home is rare from here, so the sales page loads on intent, not with the studio.
   const HomeLink = user ? Link : IntentLink;
   return (
-    <header className="sticky top-0 z-30 bg-surface-muted">
+    <header className="sticky top-0 z-30 bg-(--page)">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6">
         <HomeLink
           href={user ? ROUTES.dashboard : ROUTES.home}

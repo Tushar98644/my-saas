@@ -25,6 +25,8 @@ import {
   RESUME_BUILDER_PAGE,
   RESUME_EXAMPLES_PAGE,
   RESUME_TEMPLATES_PAGE,
+  STUDENTS_PAGE,
+  ABOUT_PAGE,
   TRACKER_PAGE,
   atsGuidePage,
   blogArticlePage,
@@ -61,7 +63,8 @@ import { MX_NET_SLUG, MX_NET_WORDS } from "@/lib/pay/mx-net-words";
 import { IN_LABOUR_META, inLabourPath, lpaMeta, lpaPath } from "@/lib/pay/in-copy";
 import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 import { IN_LPAS } from "@/lib/pay/in-tax";
-import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
+import boardMeta from "@/i18n/messages/en/board-meta";
+import { BOARD_PATHS, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
 
 export type Link = { title: string; path: string; note: string };
 
@@ -122,7 +125,7 @@ export function freeToolLinks(): Link[] {
 // What the extension does, which parts are free, and where to get it.
 export function extensionNote(): string {
   const { chrome } = englishMessages().freeTools;
-  const values = { pro: PLANS.pro.name, max: PLANS.max.name, brand: BRAND.name };
+  const values = { pro: PLANS.pro.name, brand: BRAND.name };
   const install = CHROME_STORE_URL
     ? `Install it from the Chrome Web Store: ${CHROME_STORE_URL}`
     : chrome.soon;
@@ -165,11 +168,18 @@ export async function translatedBlogs(): Promise<TranslatedBlog[]> {
 // translated: the blog in other languages (translatedBlogs()), listed after the English blog.
 export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []): string {
   const main: Link[] = [
-    { title: "Home", path: ROUTES.home, note: BRAND.description },
+    { title: "Home: every open job", path: ROUTES.home, note: BRAND.description },
+    {
+      title: "Companies hiring",
+      path: BOARD_PATHS.companies,
+      note: boardMeta.companies.description,
+    },
+    { title: "Job map", path: BOARD_PATHS.map, note: boardMeta.map.description },
+    { title: "Salaries", path: BOARD_PATHS.salaries, note: boardMeta.salaries.description },
     {
       title: "Pricing",
       path: ROUTES.pricing,
-      note: `What Free, Pro (${planPrice("pro", "month")} a month) and Max (${planPrice("max", "month")} a month) include, in US dollars, with every monthly limit written down.`,
+      note: `What Free and Pro include, in US dollars: Pro is ${planPrice("pro", "2week")} for 2 weeks, ${planPrice("pro", "month")} a month or ${planPrice("pro", "3month")} for 3 months, with every limit written down.`,
     },
     {
       title: "Resume builder",
@@ -177,6 +187,12 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
       note: RESUME_BUILDER_PAGE.description,
     },
     ...toolLinks(),
+    {
+      title: "For students and new grads",
+      path: STUDENTS_PAGE.path,
+      note: `${STUDENTS_PAGE.description} With a short description career centres can copy.`,
+    },
+    { title: "About Otto Sensei", path: ABOUT_PAGE.path, note: ABOUT_PAGE.description },
     {
       title: "Resume templates",
       path: RESUME_TEMPLATES_PAGE.path,
@@ -350,7 +366,7 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
     ...(india.length ? [section("In hand salary (India)", india, base), ""] : []),
     section(
       "Otto for Chrome",
-      [{ title: "Otto for Chrome", path: hubAnchor("chrome"), note: extensionNote() }],
+      [{ title: "Otto for Chrome", path: BOARD_PATHS.extension, note: extensionNote() }],
       base,
     ),
     "",
@@ -385,17 +401,17 @@ export function productOverview(): string[] {
     "What it does:",
     "",
     `- Jobs: open jobs from companies' careers pages and public job feeds, read every day and matched to the user's resume, then shown one card at a time, like a dating app: swipe right to save a job, left to pass (Otto asks why; after 3 passes for the same level, place or kind of role in 60 days, he leaves those jobs out). Free shows the ${FREE_JOB_MATCHES} closest matches.`,
-    `- Otto for Chrome: a browser extension that shows the match on the job post itself. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with ${PLANS.pro.name} and ${PLANS.max.name}. Otto never presses Submit.`,
+    `- Otto for Chrome: a browser extension that shows the match on the job post itself. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with ${PLANS.pro.name}. Otto never presses Submit.`,
     "- Recruiter view (free): the text hiring software pulls from a resume file, with a plain check and a reason for each problem.",
     `- Line fixes: Otto asks for real numbers and results, then rewrites a weak line, and the user approves every change. Free includes ${PLANS.free.limits.fix} a month.`,
     `- ${TEMPLATE_IDS.length} resume formats, each one column of real text. ${freeFormats} are free, and PDF downloads are free with no cap.`,
     "- Otto Jobs: a free, read-only MCP connector, so Claude, ChatGPT and other assistants can search Otto's open jobs and link to the original posts.",
-    "- Pro and Max: every job match with filters, Fill with Otto and Draft with Otto, tailoring to a job, cover letters, outreach messages, every format, Word downloads, an application tracker with reminders and share links.",
+    "- Pro: every job match with filters, Fill with Otto and Draft with Otto, tailoring to a job, cover letters, outreach messages, every format, Word downloads, an application tracker with reminders.",
     `- Sourced notes on ${ATS_GUIDES.length} hiring systems, such as Greenhouse, Workday and Taleo: how they read files, screen applicants and rank them with AI.`,
     "",
     "What it doesn't do:",
     "",
-    "- No made-up score: checks come with reasons, not a number out of 100.",
+    "- No black-box score: the free job-match check gives a match score out of 100 and shows every point (skills, title, years, degree, file and place).",
     "- It doesn't invent numbers or experience: Otto uses only facts the user gives him.",
     "- It doesn't charge to download a PDF.",
     "- It doesn't keep uploaded files: it reads the text, then lets the file go. Resumes stay in the browser unless the user signs in to back them up.",

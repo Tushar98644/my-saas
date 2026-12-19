@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, atsPath, blogPath } from "../../../paths";
@@ -258,7 +258,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto garde ${TRACKER_LIMITS.free} candidature avec un rappel de relance sur un compte gratuit. ${PLANS.pro.name} en suit jusqu'à ${TRACKER_LIMITS.pro.toLocaleString("fr")} et met chacune à jour à partir de tes mails de recrutement : un mail de refus change le statut pour toi.`,
+          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto garde jusqu'à ${TRACKER_LIMITS.free.toLocaleString("fr")} candidatures avec un rappel de relance sur un compte gratuit. Déplace la carte quand le statut change.`,
         },
       ],
     },

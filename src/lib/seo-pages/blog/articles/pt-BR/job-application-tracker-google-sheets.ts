@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, blogPath } from "../../../paths";
@@ -235,7 +235,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda as mesmas informações em um quadro, com o currículo que você enviou e um lembrete de follow-up. Uma conta gratuita acompanha ${TRACKER_LIMITS.free} candidatura. O ${PLANS.pro.name} acompanha até ${TRACKER_LIMITS.pro.toLocaleString("pt-BR")} e se atualiza com os e-mails dos seus processos seletivos: você os encaminha para o seu endereço do Otto com um filtro do Gmail, e um e-mail de “obrigado pela sua candidatura” adiciona a vaga, enquanto um convite para entrevista a faz avançar ([ver planos](/pricing)).`,
+          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda as mesmas informações em um quadro, com o currículo que você enviou e um lembrete de follow-up. Uma conta gratuita acompanha até ${TRACKER_LIMITS.free.toLocaleString("pt-BR")} candidaturas ([ver planos](/pricing)).`,
         },
         {
           type: "tool",

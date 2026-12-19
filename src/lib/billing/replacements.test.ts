@@ -43,20 +43,20 @@ const payments = vi.mocked(succeededPayments);
 const SECRET = DODO_WEBHOOK_TEST_SECRET;
 const SIGNING = BILLING_TEST_SIGNING_SECRET;
 const { proMonth: PRO_MONTH, proTrial: PRO_TRIAL } = DODO_TEST_PRODUCTS;
-const MAX_MONTH = DODO_TEST_PRODUCTS.maxMonth;
+const PRO_3MONTH = DODO_TEST_PRODUCTS.pro3Month;
 const CUS = dodoId("cus", 1);
 const SUB_TRIAL = dodoId("sub", "trial");
-const SUB_MAX = dodoId("sub", "max");
+const SUB_NEW = dodoId("sub", "new");
 const PAY_TRIAL = dodoId("pay", "trial");
 
 const CONFIG: WebhookConfig = {
   secret: SECRET,
   signingSecret: SIGNING,
   trialProductId: PRO_TRIAL,
-  productIds: [PRO_MONTH, PRO_TRIAL, MAX_MONTH],
+  productIds: [PRO_MONTH, PRO_TRIAL, PRO_3MONTH],
   planForProduct: (id) =>
-    id === MAX_MONTH
-      ? { plan: "max", interval: "month" }
+    id === PRO_3MONTH
+      ? { plan: "pro", interval: "3month" }
       : id === PRO_MONTH || id === PRO_TRIAL
         ? { plan: "pro", interval: "month" }
         : null,
@@ -96,8 +96,8 @@ async function trialist(overrides: Partial<typeof users.$inferInsert> = {}): Pro
   return (await reload(id))!;
 }
 
-// A Max subscription bought by its own checkout, naming the trial it replaces.
-function maxEvent(
+// A 3-month Pro subscription bought by its own checkout, naming the trial it replaces.
+function newPlanEvent(
   type: string,
   user: Row,
   delivery: Delivery = {},
@@ -106,9 +106,9 @@ function maxEvent(
   return subscriptionEvent(
     type,
     {
-      subscription_id: SUB_MAX,
+      subscription_id: SUB_NEW,
       customer: { customer_id: CUS },
-      product_id: MAX_MONTH,
+      product_id: PRO_3MONTH,
       metadata: { user_id: user.id, replaces_subscription_id: SUB_TRIAL },
       ...fields,
     },
@@ -151,45 +151,53 @@ afterEach(() => {
 });
 
 // Kept until the in-place trial upgrade is verified in Dodo test mode.
-describe("a Pro trial replaced by a separately bought Max", () => {
-  it("moves the row to Max and cancels the trial right away, once, however often Dodo says so", async () => {
+describe("a Pro trial replaced by a separately bought plan", () => {
+  it("moves the row to the new plan and cancels the trial right away, once, however often Dodo says so", async () => {
     const error = vi.spyOn(console, "error");
     const user = await trialist();
-    const body = maxEvent("subscription.active", user, { timestamp: 2_000 });
-    expect(await deliver(body, "msg_max_1")).toEqual({ status: 200, message: "applied" });
+    const body = newPlanEvent("subscription.active", user, { timestamp: 2_000 });
+    expect(await deliver(body, "msg_new_1")).toEqual({ status: 200, message: "applied" });
     expect(await reload(user.id)).toMatchObject({
-      plan: "max",
+      plan: "pro",
+      planInterval: "3month",
       planStatus: "active",
       trialEndsAt: null,
-      billingSubscriptionId: SUB_MAX,
+      billingSubscriptionId: SUB_NEW,
     });
     expect(cancel).toHaveBeenCalledExactlyOnceWith(SUB_TRIAL, { immediately: true });
     expect(await replacements()).toMatchObject([
       {
         replacedSubscriptionId: SUB_TRIAL,
-        subscriptionId: SUB_MAX,
+        subscriptionId: SUB_NEW,
         userId: user.id,
         attempts: 1,
         cancelledAt: expect.any(Number),
       },
     ]);
 
-    expect(await deliver(body, "msg_max_1")).toEqual({ status: 200, message: "duplicate" });
-    expect(await deliver(maxEvent("subscription.updated", user, { timestamp: 3_000 }))).toEqual({
-      status: 200,
-      message: "applied",
-    });
+    expect(await deliver(body, "msg_new_1")).toEqual({ status: 200, message: "duplicate" });
+    expect(await deliver(newPlanEvent("subscription.updated", user, { timestamp: 3_000 }))).toEqual(
+      {
+        status: 200,
+        message: "applied",
+      },
+    );
     expect(cancel).toHaveBeenCalledTimes(1);
     // The trial being replaced is expected to be live, so this is no second subscription.
     expect(error).not.toHaveBeenCalled();
-    // Only a refused second trial gets its charge back; a trial replaced by Max was used.
+    // Only a refused second trial gets its charge back; a trial replaced by a bought plan was used.
     expect(payments).not.toHaveBeenCalled();
     expect(refund).not.toHaveBeenCalled();
   });
 
   it("also settles when the new subscription already has a cancel scheduled", async () => {
     const user = await trialist();
-    const body = maxEvent("subscription.active", user, {}, { cancel_at_next_billing_date: true });
+    const body = newPlanEvent(
+      "subscription.active",
+      user,
+      {},
+      { cancel_at_next_billing_date: true },
+    );
     expect(await deliver(body)).toMatchObject({ message: "applied" });
     expect((await reload(user.id))?.planStatus).toBe("scheduled_cancel");
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -198,14 +206,14 @@ describe("a Pro trial replaced by a separately bought Max", () => {
   it("asks Dodo to redeliver when the cancel fails, and the redelivery finishes it", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const user = await trialist();
-    const body = maxEvent("subscription.active", user);
+    const body = newPlanEvent("subscription.active", user);
     cancel.mockRejectedValueOnce(new BillingError("provider_error", "Dodo is down"));
-    expect(await deliver(body, "msg_max_1")).toEqual({ status: 500, message: "retry" });
-    expect((await reload(user.id))?.plan).toBe("max");
+    expect(await deliver(body, "msg_new_1")).toEqual({ status: 500, message: "retry" });
+    expect((await reload(user.id))?.planInterval).toBe("3month");
     expect(await replacements()).toMatchObject([{ attempts: 1, cancelledAt: null }]);
     expect(JSON.stringify(error.mock.calls)).toContain("billing.replace_cancel_failed");
 
-    expect(await deliver(body, "msg_max_1")).toEqual({ status: 200, message: "duplicate" });
+    expect(await deliver(body, "msg_new_1")).toEqual({ status: 200, message: "duplicate" });
     expect(cancel).toHaveBeenCalledTimes(2);
     expect(await replacements()).toMatchObject([{ attempts: 2, cancelledAt: expect.any(Number) }]);
   });
@@ -214,7 +222,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const user = await trialist();
     cancel.mockRejectedValueOnce(new BillingError("provider_error", "Dodo is down"));
-    expect(await deliver(maxEvent("subscription.active", user))).toMatchObject({ status: 500 });
+    expect(await deliver(newPlanEvent("subscription.active", user))).toMatchObject({ status: 500 });
 
     const outcome = await runCleanup({ now: Date.now(), deadline: Date.now() + 30_000 });
     expect(outcome.stats.replacedTrials).toBe(1);
@@ -228,7 +236,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
   it("treats a trial Dodo already ended as done, whether the client or the read-back says so", async () => {
     const user = await trialist();
     cancel.mockResolvedValueOnce("already_ended");
-    expect(await deliver(maxEvent("subscription.active", user))).toEqual({
+    expect(await deliver(newPlanEvent("subscription.active", user))).toEqual({
       status: 200,
       message: "applied",
     });
@@ -240,7 +248,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
       const again = await trialist();
       cancel.mockRejectedValueOnce(refused());
       read.mockResolvedValueOnce(dodoTrial(status));
-      expect(await deliver(maxEvent("subscription.active", again))).toEqual({
+      expect(await deliver(newPlanEvent("subscription.active", again))).toEqual({
         status: 200,
         message: "applied",
       });
@@ -254,7 +262,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
     const user = await trialist();
     cancel.mockRejectedValueOnce(refused());
     read.mockResolvedValueOnce(dodoTrial("active"));
-    expect(await deliver(maxEvent("subscription.active", user))).toEqual({
+    expect(await deliver(newPlanEvent("subscription.active", user))).toEqual({
       status: 500,
       message: "retry",
     });
@@ -266,7 +274,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
     vi.stubEnv("DODO_API_KEY", "");
     resetEnvForTests();
     const user = await trialist();
-    expect(await deliver(maxEvent("subscription.active", user))).toEqual({
+    expect(await deliver(newPlanEvent("subscription.active", user))).toEqual({
       status: 500,
       message: "retry",
     });
@@ -276,7 +284,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
 
   it("never lets the replaced trial's own events change the plan again", async () => {
     const user = await trialist();
-    await deliver(maxEvent("subscription.active", user, { timestamp: 2_000 }));
+    await deliver(newPlanEvent("subscription.active", user, { timestamp: 2_000 }));
     const trialEvent = (type: string, fields: SubscriptionFields) =>
       subscriptionEvent(
         type,
@@ -299,15 +307,19 @@ describe("a Pro trial replaced by a separately bought Max", () => {
         message: "ignored",
       });
     }
-    expect(await reload(user.id)).toMatchObject({ plan: "max", billingSubscriptionId: SUB_MAX });
+    expect(await reload(user.id)).toMatchObject({
+      plan: "pro",
+      planInterval: "3month",
+      billingSubscriptionId: SUB_NEW,
+    });
   });
 
   it("cancels nothing until the new plan is paid for", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const user = await trialist();
-    const overdue = maxEvent("subscription.past_due", user);
+    const overdue = newPlanEvent("subscription.past_due", user);
     expect(await deliver(overdue)).toMatchObject({ status: 200 });
-    const stranger = maxEvent(
+    const stranger = newPlanEvent(
       "subscription.active",
       user,
       {},
@@ -336,21 +348,22 @@ describe("a Pro trial replaced by a separately bought Max", () => {
         replaces_subscription_id: SUB_TRIAL,
         replaces_sig: forge(user.id),
       };
-      const body = maxEvent("subscription.active", user, {}, { metadata });
+      const body = newPlanEvent("subscription.active", user, {}, { metadata });
       expect(await deliver(body, `msg_unsigned_${index}`)).toEqual({
         status: 200,
         message: "applied",
       });
       expect(await reload(user.id)).toMatchObject({
-        plan: "max",
-        billingSubscriptionId: SUB_MAX,
+        plan: "pro",
+        planInterval: "3month",
+        billingSubscriptionId: SUB_NEW,
       });
       expect(await replacements()).toEqual([]);
     }
     expect(cancel).not.toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).toContain("billing.unsigned_custom_data");
     expect(JSON.stringify(warn.mock.calls)).toContain("replaces_subscription_id");
-    // Untrusted, the trial still running beside Max is a second live subscription.
+    // Untrusted, the trial still running beside the new plan is a second live subscription.
     expect(JSON.stringify(error.mock.calls)).toContain("billing.second_live_subscription");
   });
 
@@ -359,7 +372,7 @@ describe("a Pro trial replaced by a separately bought Max", () => {
     const user = await trialist();
     const metadata = { user_id: user.id, replaces_subscription_id: dodoId("sub", "someone") };
     for (const type of ["subscription.active", "subscription.updated"]) {
-      expect(await deliver(maxEvent(type, user, {}, { metadata }))).toEqual({
+      expect(await deliver(newPlanEvent(type, user, {}, { metadata }))).toEqual({
         status: 200,
         message: "applied",
       });

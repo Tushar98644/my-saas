@@ -1,12 +1,11 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { notifications, users, userSettings } from "@/db/schema";
+import { users, userSettings } from "@/db/schema";
 import { execSql } from "@/db/testing";
 import { createUser, resetDb, setPlan } from "@/lib/auth/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import type { EmailMessage, EmailSender } from "@/lib/notifications/email";
-import { setEmailReminders } from "@/lib/notifications/records";
 import { deleteUserData } from "@/lib/users";
 import { runTrialReminders } from "./trial-reminders";
 
@@ -34,10 +33,6 @@ async function trialist(email: string, endsAt: number, planStatus = "trialing") 
     await (await getDb()).update(users).set({ planStatus }).where(eq(users.id, user.id));
   }
   return user;
-}
-
-async function noticesOf(userId: string) {
-  return (await getDb()).select().from(notifications).where(eq(notifications.userId, userId));
 }
 
 // The trial end last reminded, as a list of none or one.
@@ -89,9 +84,9 @@ describe("runTrialReminders", () => {
       complete: true,
       failed: [],
     });
-    for (const user of [first, last, mock]) expect(await noticesOf(user.id)).toHaveLength(1);
+    for (const user of [first, last, mock]) expect(await remindersOf(user.id)).toHaveLength(1);
     for (const user of [tooSoon, tooLate, cancelling, pastDue, paying, free]) {
-      expect(await noticesOf(user.id)).toHaveLength(0);
+      expect(await remindersOf(user.id)).toHaveLength(0);
     }
     expect(sender.calls[0]!.messages.map((message) => message.to).sort()).toEqual([
       "first@example.com",
@@ -101,7 +96,7 @@ describe("runTrialReminders", () => {
 
     const nextDay = await runTrialReminders(context(NOW + DAY), { sender: fakeSender() });
     expect(nextDay.stats.users).toBe(1);
-    expect(await noticesOf(tooLate.id)).toHaveLength(1);
+    expect(await remindersOf(tooLate.id)).toHaveLength(1);
   });
 
   it("leaves no gap and no overlap between one day's run and the next", async () => {
@@ -130,8 +125,8 @@ describe("runTrialReminders", () => {
     const outcome = await runTrialReminders(context(), { sender });
 
     expect(outcome.stats).toMatchObject({ users: 1, emailsSent: 1 });
-    expect(await noticesOf(stillTime.id)).toHaveLength(1);
-    for (const user of [ended, tooLate]) expect(await noticesOf(user.id)).toHaveLength(0);
+    expect(await remindersOf(stillTime.id)).toHaveLength(1);
+    for (const user of [ended, tooLate]) expect(await remindersOf(user.id)).toHaveLength(0);
     expect(sender.calls[0]!.messages[0]!.text).toContain("Monday, November 16 at 14:00 UTC");
   });
 
@@ -147,7 +142,7 @@ describe("runTrialReminders", () => {
 
     expect((a.stats.users ?? 0) + (b.stats.users ?? 0)).toBe(1);
     expect(again.stats.users).toBe(0);
-    expect(await noticesOf(maya.id)).toHaveLength(1);
+    expect(await remindersOf(maya.id)).toHaveLength(1);
     expect(await remindersOf(maya.id)).toEqual([{ userId: maya.id, trialEndsAt: NOW + 25 * HOUR }]);
     expect(sender.calls.flatMap((call) => call.messages)).toHaveLength(1);
     expect(sender.calls[0]!.key).toMatch(/^trial-ending-[0-9a-f]{40}$/);
@@ -163,7 +158,7 @@ describe("runTrialReminders", () => {
       .set({ trialEndsAt: NOW + 31 * HOUR })
       .where(eq(users.id, maya.id));
     expect((await runTrialReminders(context(NOW + HOUR), { sender: null })).stats.users).toBe(0);
-    expect(await noticesOf(maya.id)).toHaveLength(1);
+    expect(await remindersOf(maya.id)).toHaveLength(1);
 
     const later = NOW + 30 * DAY;
     await db
@@ -171,35 +166,27 @@ describe("runTrialReminders", () => {
       .set({ trialEndsAt: later + 25 * HOUR })
       .where(eq(users.id, maya.id));
     expect((await runTrialReminders(context(later), { sender: null })).stats.users).toBe(1);
-    expect(await noticesOf(maya.id)).toHaveLength(2);
     expect(await remindersOf(maya.id)).toEqual([
       { userId: maya.id, trialEndsAt: later + 25 * HOUR },
     ]);
   });
 
-  it("puts it in the bell only when email isn't set up", async () => {
+  it("still marks the trial reminded when email isn't set up", async () => {
     const maya = await trialist("maya@example.com", NOW + 25 * HOUR);
 
     const outcome = await runTrialReminders(context(), { sender: null });
 
     expect(outcome.stats).toEqual({ users: 1, emailsSent: 0, emailsFailed: 0, emailsSkipped: 1 });
-    const [notice, ...others] = await noticesOf(maya.id);
-    expect(others).toHaveLength(0);
-    expect(notice).toMatchObject({
-      kind: "trial_ending",
-      title: "Your Pro trial ends on November 17",
-      body: "It ends on Tuesday, November 17 at 14:00 UTC. After that, Pro costs $19/month. You can cancel anytime before then from your account page.",
-      link: "/dashboard/account",
-      readAt: null,
-      createdAt: NOW,
-    });
+    expect(await remindersOf(maya.id)).toEqual([{ userId: maya.id, trialEndsAt: NOW + 25 * HOUR }]);
   });
 
   it("emails every trialist, reminder emails on or off, with the end, the price and the account link", async () => {
     const maya = await trialist("maya@example.com", NOW + 25 * HOUR);
     const sam = await trialist("sam@example.com", NOW + 25 * HOUR);
-    await setEmailReminders(maya.id, false);
-    await setEmailReminders(sam.id, true);
+    await (await getDb()).insert(userSettings).values([
+      { userId: maya.id, emailReminders: false, updatedAt: NOW },
+      { userId: sam.id, emailReminders: true, updatedAt: NOW },
+    ]);
     const sender = fakeSender();
 
     const outcome = await runTrialReminders(context(), { sender });
@@ -213,7 +200,7 @@ describe("runTrialReminders", () => {
     expect(email!.headers).toBeUndefined();
     for (const body of [email!.text, email!.html]) {
       expect(body).toContain("Tuesday, November 17 at 14:00 UTC");
-      expect(body).toContain("Pro costs $19/month");
+      expect(body).toContain("Pro costs $20/month");
       expect(body).toContain("https://otto.test/account");
       expect(body).toContain("cancel anytime before then");
     }
@@ -231,8 +218,6 @@ describe("runTrialReminders", () => {
 
     await runTrialReminders(context(), { sender });
 
-    const [notice] = await noticesOf(maya.id);
-    expect(notice?.body).toContain("Tuesday, November 17 at 19:30 GMT+5:30");
     expect(sender.calls[0]!.messages[0]!.text).toContain("Tuesday, November 17 at 19:30 GMT+5:30");
   });
 
@@ -269,14 +254,14 @@ describe("runTrialReminders", () => {
       `create function fail_one() returns trigger language plpgsql as $$ begin if new.user_id = '${maya.id}' then raise exception 'boom'; end if; return new; end $$`,
     );
     await execSql(
-      "create trigger fail_one before insert on public.notifications for each row execute function fail_one()",
+      "create trigger fail_one before insert or update on public.user_settings for each row execute function fail_one()",
     );
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const outcome = await runTrialReminders(context(), { sender: null });
       expect(outcome).toMatchObject({ failed: ["claim"], stats: { users: 1 } });
     } finally {
-      await execSql("drop trigger fail_one on public.notifications");
+      await execSql("drop trigger fail_one on public.user_settings");
       await execSql("drop function fail_one()");
     }
     const logged = JSON.stringify(errors.mock.calls);
@@ -288,8 +273,8 @@ describe("runTrialReminders", () => {
 
     const nextDay = await runTrialReminders(context(NOW + DAY), { sender: null });
     expect(nextDay).toMatchObject({ failed: [], stats: { users: 1 } });
-    expect(await noticesOf(maya.id)).toHaveLength(1);
-    expect(await noticesOf(sam.id)).toHaveLength(1);
+    expect(await remindersOf(maya.id)).toHaveLength(1);
+    expect(await remindersOf(sam.id)).toHaveLength(1);
   });
 
   it("finds nothing for a deleted account, and its reminders go with it", async () => {

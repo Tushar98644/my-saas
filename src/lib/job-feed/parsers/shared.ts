@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toTime } from "@/lib/jobs/posting";
+import type { Pay } from "../pay";
 import type { EmploymentType, Seniority } from "../types";
 
 export type RawJob = {
@@ -14,6 +15,9 @@ export type RawJob = {
   url: string;
   text: string;
   seniority?: Seniority | null;
+  // The pay range from the source's own salary fields (pay.ts payFromFields). Absent: normalize reads the text; null:
+  // the source's fields say the text's figure is no range (a lower bound only), so nothing is read.
+  pay?: Pay | null;
   // What the hash reads instead of the fields, for a source whose list has no post (Workday).
   hashKey?: string;
   // A list entry without its post: it keeps a stored job seen, and never adds or rewrites one.

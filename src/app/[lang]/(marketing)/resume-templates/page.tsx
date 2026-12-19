@@ -3,6 +3,7 @@ import { FormatImage } from "@/components/formats/format-image";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { ROUTES } from "@/components/site/routes";
 import k from "@/components/site-v2/kit.module.css";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
@@ -14,11 +15,11 @@ import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
 import { FaqList } from "../_components/faq-list";
 import { freeFormats } from "../_components/product-copy";
+import { MoreTools, ToolArt } from "../_components/section";
 import { seoRelated, templatesMeta } from "../_components/seo-copy";
 import {
   Band,
   Breadcrumbs,
-  CELLS_BLEED,
   CheckCta,
   H2_CLASSES,
   H3_CLASSES,
@@ -45,6 +46,7 @@ const IMAGE_SIZES =
 
 export default async function ResumeTemplatesPage() {
   const locale = await getLocale();
+  const frame = await toolFrame(locale, "resumeTemplates");
   const format = await getFormat();
   const href = await getLocalize();
   const t = await getMessages("resumeTemplates");
@@ -69,6 +71,7 @@ export default async function ResumeTemplatesPage() {
   return (
     <div className={PAGE_CLASSES}>
       <Breadcrumbs
+        back={frame.back}
         language={locale}
         label={product.common.breadcrumb}
         crumbs={[
@@ -77,6 +80,7 @@ export default async function ResumeTemplatesPage() {
         ]}
       />
       <PageIntro
+        art={<ToolArt src={frame.art} />}
         eyebrow={t.eyebrow}
         title={
           <>
@@ -93,13 +97,13 @@ export default async function ResumeTemplatesPage() {
           })}
         </p>
       </PageIntro>
-      <OttoNote live={false} message={t.tip} className="mx-auto mt-8 max-w-2xl" />
+      <OttoNote live={false} message={t.tip} className="mt-2 max-w-2xl" />
 
-      <section aria-labelledby="formats-title" className="mt-12 sm:mt-16">
+      <section aria-labelledby="formats-title" className="mt-8">
         <h2 id="formats-title" className="sr-only">
           {t.formatsTitle}
         </h2>
-        <ul role="list" className={cn(k.cells, CELLS_BLEED, "sm:grid-cols-2 lg:grid-cols-3")}>
+        <ul role="list" className={cn(k.cells, "sm:grid-cols-2 lg:grid-cols-3")}>
           {formats.map(({ info }) => {
             const titleId = `format-${info.id}`;
             return (
@@ -157,16 +161,16 @@ export default async function ResumeTemplatesPage() {
 
       <section
         aria-labelledby="templates-faq-title"
-        className="mt-24 grid gap-12 sm:mt-32 lg:grid-cols-3"
+        className="mt-16 grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)]"
       >
         <h2 id="templates-faq-title" className={H2_CLASSES}>
           {product.common.questions}
         </h2>
-        <FaqList items={content.faq} className="lg:col-span-2" />
+        <FaqList items={content.faq} />
       </section>
 
       <CheckCta
-        className="mt-24 sm:mt-32"
+        className="mt-16"
         title={seo.checkCta.title}
         labels={product.common.checkButtons}
         href={href}
@@ -174,8 +178,10 @@ export default async function ResumeTemplatesPage() {
         {seo.checkCta.text}
       </CheckCta>
 
+      <MoreTools frame={frame} className="mt-16" />
+
       <RelatedLinks
-        className="mt-24 sm:mt-32"
+        className="mt-16"
         title={product.common.keepReading}
         links={await seoRelated(product, seo, format, href, ["ats", "compare", "pricing"])}
       />

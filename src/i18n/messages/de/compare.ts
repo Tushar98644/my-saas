@@ -53,6 +53,9 @@ export default {
     tryTitle: "Teste es mit deinem Lebenslauf",
     matchCheck: "Kostenlosen Job-Abgleich starten",
     noSignIn: "Kostenlos, ohne Anmeldung.",
+    // First screen, for a product with a plain monthly price (src/lib/seo-pages/compare.ts monthly).
+    priceLine:
+      "Der Job-Abgleich von {short} ist kostenlos, ohne Konto. {plan} kostet {price} im Monat (Stand: {date}).",
     reasonsTitle: "Gründe für {brand}",
     sideBySide: "{short} und {name} nebeneinander",
     tableCaption: "{brand} und {name} nebeneinander",

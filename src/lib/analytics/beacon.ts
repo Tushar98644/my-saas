@@ -14,9 +14,14 @@ const CLIENT_EVENTS = [
   "docx_downloaded",
   "upgrade_clicked",
   "signup_started",
+  "guest_save_clicked",
+  "guest_jobs_shown",
+  "guest_jobs_save_clicked",
   "jobs_opened",
   "jobs_place_set",
   "company_tailor_clicked",
+  "company_match_clicked",
+  "company_alert_requested",
 ] as const satisfies readonly ClientEvent[];
 
 export const VITALS = ["LCP", "INP", "CLS", "TTFB"] as const;

@@ -217,7 +217,7 @@ const CHECKLIST = [
   "Then:",
   "- Make the app's API key: Write on Checkout Sessions, Subscriptions and Refunds; Read on Customers, Payments, Products and Disputes; no IP allowlist. Save it as DODO_API_KEY.",
   "- Set BILLING_SIGNING_SECRET to the output of openssl rand -hex 32.",
-  "- Give Vercel DODO_ENVIRONMENT, DODO_API_KEY, DODO_WEBHOOK_SECRET, BILLING_SIGNING_SECRET and the five plan DODO_*_PRODUCT_ID values.",
+  "- Give Vercel DODO_ENVIRONMENT, DODO_API_KEY, DODO_WEBHOOK_SECRET, BILLING_SIGNING_SECRET and the Pro product ids (DODO_PRO_2WEEK_PRODUCT_ID, DODO_PRO_MONTH_PRODUCT_ID, DODO_PRO_3MONTH_PRODUCT_ID).",
   "- Prepaid credit stays off until Vercel has DODO_TOPUP_PRODUCT_ID too: add it only once the owner says yes.",
   `- Check them: bun --env-file=${ENV_FILE} scripts/check-dodo-catalog.ts`,
 ];

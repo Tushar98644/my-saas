@@ -16,9 +16,11 @@ export default {
   trialEnding: {
     subject: "Deine {plan}-Testphase endet am {day}",
     at: "{day} um {time}",
-    price: { month: "{price} pro Monat", year: "{price} pro Jahr" },
-    noticeBody:
-      "Sie endet am {when}. Danach kostet {plan} {price}. Du kannst jederzeit vorher auf deiner Kontoseite kündigen.",
+    price: {
+      "2week": "{price}/2 Wochen",
+      month: "{price} pro Monat",
+      "3month": "{price}/3 Monate",
+    },
     lead: "Kurzer Hinweis: Deine {plan}-Testphase endet am {when}.",
     charge:
       "Danach kostet {plan} {price} (in US-Dollar, zuzüglich Sales Tax oder Mehrwertsteuer an deinem Wohnort), bis du kündigst. Wenn du {plan} behalten möchtest, musst du nichts tun.",
@@ -49,21 +51,20 @@ export default {
   },
   unsubscribePage: {
     title: "Abmelden",
-    invalid:
-      "Dieser Link ist nicht mehr gültig. Otto verschickt diese E-Mails nicht mehr; deine Erinnerungen findest du in der Glocke in deiner Übersicht.",
+    invalid: "Dieser Link ist nicht mehr gültig. Otto verschickt diese E-Mails nicht mehr.",
     failed: "Diese E-Mails konnten nicht abgeschaltet werden. Bitte versuch es noch einmal.",
     lists: {
       reminders: {
         name: "Erinnerungs-E-Mails zum Nachfassen",
-        ask: "Erinnerungs-E-Mails zum Nachfassen abschalten? Deine Erinnerungen bleiben in der Glocke in deiner Übersicht.",
+        ask: "Erinnerungs-E-Mails zum Nachfassen abschalten? Deine Nachfass-Daten bleiben auf deinem Bewerbungsboard.",
         press: "Erinnerungs-E-Mails abschalten",
-        done: "Erledigt. Du bekommst keine Erinnerungs-E-Mails zum Nachfassen mehr. Die Glocke in deiner Übersicht behält sie.",
+        done: "Erledigt. Du bekommst keine Erinnerungs-E-Mails zum Nachfassen mehr. Deine Nachfass-Daten bleiben auf deinem Bewerbungsboard.",
       },
       jobs: {
         name: "Die wöchentliche Jobs-E-Mail",
         ask: "Die wöchentliche E-Mail zu neuen Jobs, die zu deinem Lebenslauf passen, stoppen? Der Tab Jobs zeigt sie weiterhin.",
         press: "Wöchentliche E-Mail stoppen",
-        done: "Erledigt. Du bekommst die wöchentliche Jobs-E-Mail nicht mehr. Neue Treffer erscheinen in der Glocke in deiner Übersicht.",
+        done: "Erledigt. Du bekommst die wöchentliche Jobs-E-Mail nicht mehr. Neue Treffer erscheinen im Tab „Jobs“.",
       },
       tips: {
         name: "Tipps und Erinnerungen",
@@ -73,15 +74,15 @@ export default {
       },
       views: {
         name: "Aufrufe-E-Mails",
-        ask: "Die E-Mails stoppen, wenn jemand deine Lebenslauf-Links öffnet? Die Glocke in deiner Übersicht zeigt sie weiterhin.",
+        ask: "Aufrufe-E-Mails stoppen? Otto verschickt sie nicht mehr.",
         press: "Aufrufe-E-Mails stoppen",
-        done: "Erledigt. Du bekommst keine Aufrufe-E-Mails mehr. Die Glocke in deiner Übersicht behält sie.",
+        done: "Erledigt. Du bekommst keine Aufrufe-E-Mails mehr.",
       },
       career: {
         name: "E-Mails zum Karrieretagebuch",
-        ask: "E-Mails zum Karrieretagebuch stoppen? Otto verschickt sie nicht mehr, und deine Notizen bleiben in deinem Konto.",
+        ask: "E-Mails zum Karrieretagebuch stoppen? Otto verschickt sie nicht mehr.",
         press: "Tagebuch-E-Mails stoppen",
-        done: "Erledigt. Du bekommst keine E-Mails zum Karrieretagebuch. Deine Notizen bleiben in deinem Konto.",
+        done: "Erledigt. Du bekommst keine E-Mails zum Karrieretagebuch.",
       },
       updates: {
         name: "E-Mails mit passenden Jobs",
@@ -90,43 +91,6 @@ export default {
         done: "Erledigt. Du bekommst diese E-Mails nicht mehr. In deinen Kontoeinstellungen kannst du sie wieder einschalten.",
       },
     },
-  },
-  followUp: {
-    title: "Zeit, bei {company} nachzufassen?",
-    titleBlank: "Zeit zum Nachfassen?",
-    titleMany: {
-      one: "{count} Bewerbung ist bereit zum Nachfassen",
-      other: "{count} Bewerbungen sind bereit zum Nachfassen",
-    },
-    days: { one: "{count} Tag", other: "{count} Tage" },
-    sinceInterview:
-      "Dein Interview bei {company} ist {days} her. Eine kurze Nachricht hält dich in Erinnerung.",
-    sinceInterviewBlank:
-      "Dein Interview ist {days} her. Eine kurze Nachricht hält dich in Erinnerung.",
-    sinceApplied: "Deine Bewerbung bei {company} ist {days} her. Kurzes Nachfassen kann helfen.",
-    thatCompany: "dieser Firma",
-    many: "Zeit zum Nachfassen bei {who}. Eine kurze Nachricht kann helfen.",
-    applications: { one: "{count} Bewerbung", other: "{count} Bewerbungen" },
-    andMore: "{names} und {count} weiteren",
-    pair: "{first} und {second}",
-  },
-  interviewSoon: {
-    title: "Dein Interview bei {company} ist {day}",
-    titleBlank: "Dein Interview ist {day}",
-    today: "heute",
-    tomorrow: "morgen",
-    onDay: "am {weekday}",
-    role: "Für die Stelle als {role}.",
-    advice: "Lies dir die Stellenanzeige vorher noch einmal durch.",
-  },
-  views: {
-    count: { one: "{count} Aufruf", other: "{count} Aufrufe" },
-    shareTitle: "Jemand hat deinen Lebenslauf-Link geöffnet",
-    shareBody: "{link} hat bisher {views}.",
-    namedLink: "Dein Link für „{name}“",
-    resumeLink: "Dein Lebenslauf-Link",
-    thisWeek: "diese Woche",
-    since: "seit dem {day}",
   },
   // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
   updates: {
@@ -170,5 +134,45 @@ export default {
     single: "{name}.",
     free: "Mit Free zeigt Jobs nur deine besten Treffer.",
     alert: { one: "{count} neuer Job für „{name}“", other: "{count} neue Jobs für „{name}“" },
+  },
+  companyAlerts: {
+    confirm: {
+      subject: "Bestätige deine E-Mails zu Jobs bei {company}",
+      lead: "Tippe auf den Button, dann schreiben wir dir, wenn {company} neue Jobs ausschreibt, höchstens einmal am Tag.",
+      ignore: "Du hast das nicht angefordert? Ignoriere diese E-Mail, dann kommt nichts mehr.",
+      button: "Bestätigen",
+      reason:
+        "Du bekommst diese E-Mail, weil diese Adresse auf der Seite mit Jobs bei {company} von {brand} eingegeben wurde.",
+    },
+    digest: {
+      subject: {
+        one: "{count} neuer Job bei {company}",
+        other: "{count} neue Jobs bei {company}",
+      },
+      subjectMany: {
+        one: "{count} neuer Job bei Unternehmen, denen du folgst",
+        other: "{count} neue Jobs bei Unternehmen, denen du folgst",
+      },
+      lead: "Neu seit der letzten E-Mail. Prüf vor der Bewerbung, wie gut dein Lebenslauf passt.",
+      match: "Passt die Stelle zu dir?",
+      post: "Zur Anzeige",
+      remote: "Remote",
+      button: "Alle Jobs bei {company}",
+      reason:
+        "Du bekommst diese E-Mail, weil du {brand} gebeten hast, dir neue Jobs bei diesen Unternehmen zu schicken.",
+    },
+    page: {
+      confirmTitle: "Job-E-Mails bestätigen",
+      confirmAsk:
+        "Eine E-Mail bekommen, wenn {company} neue Jobs ausschreibt, höchstens einmal am Tag?",
+      confirmPress: "Ja, schreibt mir",
+      confirmDone: "Erledigt. Wir schreiben dir, wenn {company} neue Jobs ausschreibt.",
+      stopTitle: "Job-E-Mails abbestellen",
+      stopAsk: "Alle E-Mails zu Jobs bei Unternehmen an diese Adresse abbestellen?",
+      stopPress: "Abbestellen",
+      stopDone: "Erledigt. Du bekommst von uns keine E-Mails zu Jobs bei Unternehmen mehr.",
+      invalid: "Dieser Link gilt nicht mehr.",
+      failed: "Da ist etwas schiefgelaufen. Bitte versuch es noch einmal.",
+    },
   },
 } satisfies Translation<Messages["emails"]>;

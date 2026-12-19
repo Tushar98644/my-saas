@@ -3,7 +3,6 @@ import { writeCoverLetter } from "@/lib/ai/writing";
 import { LetterRequestSchema } from "@/lib/api/types";
 import { rejectCrossSite } from "@/lib/auth/route-guards";
 import { log } from "@/lib/log";
-import { readWritingStyle } from "@/lib/writing-style/records";
 import { runMetered, type MeteredCopy } from "../fix/metered";
 import { withApiLocale } from "@/lib/api/localize";
 
@@ -27,11 +26,10 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     feature: "letter",
     schema: LetterRequestSchema,
     copy: COPY,
-    run: async ({ resume, job, likes }, user, { ui }) =>
+    run: async ({ resume, job, likes }, _user, { ui }) =>
       writeCoverLetter(
         resume,
         { jobText: job.text, jobTitle: job.title, company: job.company },
-        await readWritingStyle(user.id),
         { ui, likes },
       ),
   });

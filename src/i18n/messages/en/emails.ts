@@ -14,9 +14,7 @@ export default {
   trialEnding: {
     subject: "Your {plan} trial ends on {day}",
     at: "{day} at {time}",
-    price: { month: "{price}/month", year: "{price}/year" },
-    noticeBody:
-      "It ends on {when}. After that, {plan} costs {price}. You can cancel anytime before then from your account page.",
+    price: { "2week": "{price}/2 weeks", month: "{price}/month", "3month": "{price}/3 months" },
     lead: "A quick heads-up: your {plan} trial ends on {when}.",
     charge:
       "After that, {plan} costs {price} (in US dollars, plus any sales tax or VAT where you live) until you cancel. If you'd like to keep {plan}, there's nothing to do.",
@@ -46,21 +44,20 @@ export default {
   },
   unsubscribePage: {
     title: "Unsubscribe",
-    invalid:
-      "That link isn't valid any more. Otto no longer sends these emails; your reminders are in the bell on your dashboard.",
+    invalid: "That link isn't valid any more. Otto no longer sends these emails.",
     failed: "Couldn't turn those emails off. Please try again.",
     lists: {
       reminders: {
         name: "Follow-up reminder emails",
-        ask: "Turn off follow-up reminder emails? Your reminders stay in the bell on your dashboard.",
+        ask: "Turn off follow-up reminder emails? Your follow-up dates stay on your applications board.",
         press: "Turn off reminder emails",
-        done: "Done. You won't get follow-up reminder emails any more. The bell on your dashboard keeps them.",
+        done: "Done. You won't get follow-up reminder emails any more. Your follow-up dates stay on your applications board.",
       },
       jobs: {
         name: "The weekly jobs email",
         ask: "Stop the weekly email about new jobs that match your resume? The Jobs tab still shows them.",
         press: "Stop the weekly email",
-        done: "Done. You won't get the weekly jobs email any more. New matches show in the bell on your dashboard.",
+        done: "Done. You won't get the weekly jobs email any more. New matches show in the Jobs tab.",
       },
       tips: {
         name: "Tips and reminders",
@@ -70,15 +67,15 @@ export default {
       },
       views: {
         name: "Views emails",
-        ask: "Stop the emails about people opening your resume links? The bell on your dashboard still shows them.",
+        ask: "Stop views emails? Otto no longer sends them.",
         press: "Stop views emails",
-        done: "Done. You won't get views emails any more. The bell on your dashboard keeps them.",
+        done: "Done. You won't get views emails any more.",
       },
       career: {
         name: "Career log emails",
-        ask: "Stop career log emails? Otto no longer sends them, and the notes you wrote stay in your account.",
+        ask: "Stop career log emails? Otto no longer sends them.",
         press: "Stop career log emails",
-        done: "Done. You won't get career log emails. The notes you wrote stay in your account.",
+        done: "Done. You won't get career log emails.",
       },
       updates: {
         name: "Job match emails",
@@ -87,42 +84,6 @@ export default {
         done: "Done. You won't get these emails any more. You can turn them back on in your account settings.",
       },
     },
-  },
-  followUp: {
-    title: "Time to follow up with {company}?",
-    titleBlank: "Time to follow up?",
-    titleMany: {
-      one: "{count} application is ready for a follow-up",
-      other: "{count} applications are ready for a follow-up",
-    },
-    days: { one: "{count} day", other: "{count} days" },
-    sinceInterview:
-      "It's been {days} since your interview with {company}. A short note keeps you in mind.",
-    sinceInterviewBlank: "It's been {days} since your interview. A short note keeps you in mind.",
-    sinceApplied: "It's been {days} since you applied to {company}. A short follow-up can help.",
-    thatCompany: "that company",
-    many: "{who} are ready for a follow-up. A short note can help.",
-    applications: { one: "{count} application", other: "{count} applications" },
-    andMore: "{names} and {count} more",
-    pair: "{first} and {second}",
-  },
-  interviewSoon: {
-    title: "Your interview with {company} is {day}",
-    titleBlank: "Your interview is {day}",
-    today: "today",
-    tomorrow: "tomorrow",
-    onDay: "on {weekday}",
-    role: "For the {role} role.",
-    advice: "Read the job post once more before you go.",
-  },
-  views: {
-    count: { one: "{count} view", other: "{count} views" },
-    shareTitle: "Someone opened your resume link",
-    shareBody: "{link} has {views} so far.",
-    namedLink: "Your link for “{name}”",
-    resumeLink: "Your resume link",
-    thisWeek: "this week",
-    since: "since {day}",
   },
   // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
   updates: {
@@ -160,5 +121,45 @@ export default {
     single: "{name}.",
     free: "On Free, Jobs shows your closest few.",
     alert: { one: "{count} new job for “{name}”", other: "{count} new jobs for “{name}”" },
+  },
+  // New jobs at one company for a visitor with no account (src/lib/company-alerts): the confirmation, the digest and
+  // the confirm and unsubscribe pages.
+  companyAlerts: {
+    confirm: {
+      subject: "Confirm your {company} job emails",
+      lead: "Press the button and we'll email you when {company} posts new jobs, at most once a day.",
+      ignore: "Didn't ask for this? Ignore this email and nothing more will be sent.",
+      button: "Confirm",
+      reason:
+        "You got this because this address was entered on the {company} jobs page of {brand}.",
+    },
+    digest: {
+      subject: {
+        one: "{count} new job at {company}",
+        other: "{count} new jobs at {company}",
+      },
+      subjectMany: {
+        one: "{count} new job at companies you follow",
+        other: "{count} new jobs at companies you follow",
+      },
+      lead: "New since the last email. Check how well your resume fits before you apply.",
+      match: "See your match",
+      post: "View the post",
+      remote: "Remote",
+      button: "See all {company} jobs",
+      reason: "You get this because you asked {brand} to email you new jobs at these companies.",
+    },
+    page: {
+      confirmTitle: "Confirm job emails",
+      confirmAsk: "Get an email when {company} posts new jobs, at most once a day?",
+      confirmPress: "Yes, email me",
+      confirmDone: "Done. We'll email you when {company} posts new jobs.",
+      stopTitle: "Stop job emails",
+      stopAsk: "Stop every company job email to this address?",
+      stopPress: "Unsubscribe",
+      stopDone: "Done. You won't get any more company job emails from us.",
+      invalid: "That link isn't valid anymore.",
+      failed: "Something went wrong. Please try again.",
+    },
   },
 } as const;

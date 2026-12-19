@@ -17,10 +17,9 @@ export default {
   features: {
     fix: "corrections de ligne",
     tailor: "versions adaptées",
-    letter: "lettres de motivation, messages de prise de contact et réponses",
+    letter: "lettres de motivation et réponses",
     import: "lectures par l'IA d'un CV importé",
     draft: "brouillons Créer avec Otto",
-    github: "brouillons de projets GitHub",
   },
   copy: {
     copied: "Copié",
@@ -45,10 +44,6 @@ export default {
     line: "Otto écrit ta ligne.",
     summary: "Otto réfléchit à un résumé.",
     letter: "Otto écrit ta lettre de motivation.",
-    answer: "Otto rédige ta réponse.",
-    outreach: "Otto écrit ton message.",
     draft: "Otto écrit ton premier brouillon.",
-    githubLookup: "Otto cherche ton travail public sur GitHub.",
-    github: "Otto transforme ton travail GitHub en lignes de projet.",
   },
 } satisfies Translation<Messages["app"]>;

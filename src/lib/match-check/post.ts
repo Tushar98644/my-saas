@@ -4,6 +4,7 @@ import { findSkills } from "@/lib/job-feed/skills";
 import { bulletText } from "@/lib/resume/sections";
 import { findTerm, termKey } from "@/lib/tailor/keywords";
 import { termTokens, textTokens } from "@/lib/tailor/tokens";
+import { namesDegree, YEARS_WORDS } from "./asks";
 import { acronymForms, findCandidates } from "./vocabulary";
 
 export type Importance = "must" | "nice" | null;
@@ -17,6 +18,8 @@ export type PostTerm = {
 export type PostRead = {
   terms: PostTerm[];
   asks: string[];
+  // Every years or degree ask not marked nice-to-have, whole, for the score (asks.ts).
+  required: string[];
   sorted: boolean;
 };
 
@@ -24,6 +27,7 @@ type Section = "must" | "nice" | "duties" | "intro" | "closing" | null;
 
 export const MAX_TERMS = 40;
 const MAX_ASKS = 4;
+const MAX_REQUIRED = 12;
 const ASK_CHARS = 160;
 const MAX_HEADING_WORDS = 8;
 const MAX_LABEL_WORDS = 5;
@@ -83,9 +87,7 @@ const NICE_WORDING =
 const MUST_WORDING =
   /\b(?:required|requires|require|must|essential|mandatory|need to have|you need|minimum of|at least)\b/i;
 
-const YEARS = /\b\d{1,2}\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?years?\b/i;
 const EXPERIENCE = /\bexperience[ds]?\b/i;
-const DEGREE = /\b(?:bachelor(?:['’]?s)?|master(?:['’]?s)?|ph\.?\s?d|doctorate|mba|degree)\b/i;
 
 const SENTENCE_BREAK = /;|(?<=[.!?])(?<!\b(?:e\.g|i\.e|etc|incl|vs|approx)\.)\s+(?=\p{Lu})/u;
 const CLAUSE_BREAK = /,\s+|\s+(?:and|but|while|whereas)\s+/i;
@@ -129,7 +131,8 @@ function headingSection(line: string, current: Section): Section | undefined {
 function namesCompany(line: string): boolean {
   const text = headingText(line);
   if (text === null || /(?:^|\s)\p{Ll}/u.test(text)) return false;
-  if ([MUST_WORDING, NICE_WORDING, YEARS, EXPERIENCE].some((asks) => asks.test(text))) return false;
+  if ([MUST_WORDING, NICE_WORDING, YEARS_WORDS, EXPERIENCE].some((asks) => asks.test(text)))
+    return false;
   const skills = [...findSkills(text), ...findCandidates(text).flatMap((found) => found.terms)];
   const known = new Set(skills.flatMap(termTokens));
   return textTokens(text).some((token) => !known.has(token.value));
@@ -183,6 +186,7 @@ export function readPost(jobText: string): PostRead {
   const text = typeof jobText === "string" ? jobText.slice(0, TEXT_LIMITS.jobPostChars) : "";
   const tallies = new Map<string, Tally>();
   const asks: string[] = [];
+  const required: string[] = [];
   let section: Section = null;
   let order = 0;
   // The post's top lines, until a heading or a sentence: its title, then the company and the place.
@@ -237,10 +241,13 @@ export function readPost(jobText: string): PostRead {
         note(candidate.label, candidate.terms, importance);
       }
 
-      const years = YEARS.test(clause) && (importance !== null || EXPERIENCE.test(clause));
-      const asksFor =
-        lineSection !== "duties" && asks.length < MAX_ASKS && (years || DEGREE.test(clause));
-      if (!asksFor) continue;
+      const years = YEARS_WORDS.test(clause) && (importance !== null || EXPERIENCE.test(clause));
+      if (lineSection === "duties" || !(years || namesDegree(clause))) continue;
+      const whole = oneLine(clause).replace(/^[\s,;:–—-]+/u, "");
+      if (importance !== "nice" && required.length < MAX_REQUIRED && !required.includes(whole)) {
+        required.push(whole);
+      }
+      if (asks.length >= MAX_ASKS) continue;
       const ask = clipWords(oneLine(clause), ASK_CHARS).replace(/^[\s,;:–—-]+/u, "");
       if (ask && !asks.includes(ask)) asks.push(ask);
     }
@@ -252,5 +259,5 @@ export function readPost(jobText: string): PostRead {
   const terms = all
     .slice(0, MAX_TERMS)
     .map(({ label, terms: forms, importance }) => ({ label, terms: forms, importance }));
-  return { terms, asks, sorted: terms.some((term) => term.importance !== null) };
+  return { terms, asks, required, sorted: terms.some((term) => term.importance !== null) };
 }

@@ -7,7 +7,8 @@ import { loadMessages } from "@/i18n/messages";
 import { localizer, pageKey, type Localize, type PageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import { hubAnchor } from "@/lib/seo-pages/free-tools";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { boardNav } from "./board-links";
 
 // The public nav's and footer's links and words as data, with no React: the App Router frame (site-nav.tsx,
 // site-footer.tsx) and the lean pages' shell (src/lean/shell.tsx) both draw from here, so they cannot drift.
@@ -32,32 +33,24 @@ export type SiteNavData = {
   links: SiteLink[];
   navLabel: string;
   menu: string;
+  pricing: SiteLink;
   signIn: SiteLink;
   dashboard: SiteLink;
   cta: { check: string; continueWith: string };
 };
 
-// The home page's nav (c4) on every other public page: its section links lead back to the home page.
+// The job board's bar on every other public page: Jobs, Companies, Salaries, Map and Tools, then Pricing and Sign in.
 export async function siteNavData(locale: Locale): Promise<SiteNavData> {
-  const [site, words, published] = await Promise.all([
+  const [site, words, board] = await Promise.all([
     loadMessages(locale, "site"),
     loadMessages(locale, "homeClose"),
-    publishedPages(locale),
+    boardNav(locale),
   ]);
-  const href = localizer(locale, published);
-  const { nav, footer } = site;
-  const links = [
-    { href: ROUTES.howItWorks, label: footer.groups.product },
-    { href: SEO_PATHS.startupJobs, label: nav.jobs },
-    { href: SEO_PATHS.freeTools, label: footer.links.freeTools },
-    { href: ROUTES.pricing, label: nav.pricing },
-  ].flatMap((link) => keepPublished(href, published, link));
+  const { nav } = site;
   return {
-    home: href(ROUTES.home),
-    links,
+    ...board,
     navLabel: nav.label,
     menu: nav.menu,
-    signIn: { href: href(ROUTES.login), label: nav.signIn },
     dashboard: { href: ROUTES.dashboard, label: nav.dashboard },
     cta: words.cta,
   };
@@ -65,7 +58,7 @@ export async function siteNavData(locale: Locale): Promise<SiteNavData> {
 
 export type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
 
-// The home page's footer columns (c4), with its in-page links pointed back at the home page.
+// The footer's columns: the job board first, then the tools, the guides, the company and the legal pages.
 export async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
   const [site, words, published] = await Promise.all([
     loadMessages(locale, "site"),
@@ -80,10 +73,12 @@ export async function siteFooterColumns(locale: Locale): Promise<SiteFooterColum
       id: "product",
       title: groups.product,
       links: [
-        { href: ROUTES.howItWorks, label: own.links.resumeCheck },
-        { href: ROUTES.jobsSection, label: own.links.jobs },
-        { href: `${ROUTES.home}#chrome`, label: own.links.chrome },
-        { href: ROUTES.pricing, label: links.pricing },
+        { href: BOARD_PATHS.jobs, label: site.nav.jobs },
+        { href: BOARD_PATHS.companies, label: site.nav.companies },
+        { href: BOARD_PATHS.salaries, label: site.nav.salaries },
+        { href: BOARD_PATHS.map, label: site.nav.map },
+        { href: BOARD_PATHS.extension, label: own.links.chrome },
+        { href: BOARD_PATHS.pricing, label: links.pricing },
       ],
     },
     {
@@ -106,14 +101,15 @@ export async function siteFooterColumns(locale: Locale): Promise<SiteFooterColum
         { href: SEO_PATHS.compare, label: links.comparisons },
         { href: SEO_PATHS.blog, label: links.blog },
         { href: SEO_PATHS.startupJobs, label: links.startupJobs },
-        { href: SEO_PATHS.companies, label: links.companies },
         { href: SEO_PATHS.hiringReport, label: links.hiringReport },
+        { href: SEO_PATHS.students, label: links.students },
       ],
     },
     {
       id: "company",
       title: own.groups.company,
       links: [
+        { href: SEO_PATHS.about, label: own.links.about },
         { href: hubAnchor("mcp"), label: own.links.connector },
         // A brand name, the same in every language.
         { href: LINKEDIN_URL, label: "LinkedIn" },

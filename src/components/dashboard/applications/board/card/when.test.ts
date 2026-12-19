@@ -57,10 +57,10 @@ describe("interviewWhen", () => {
       FORMAT_EN,
     );
     expect(when).toMatchObject({
-      month: "NOV",
+      month: "Nov",
       day: "23",
       lead: "Tomorrow",
-      detail: "Interview · Monday",
+      detail: "Interview on Monday",
       soon: true,
       past: false,
     });
@@ -89,21 +89,23 @@ describe("interviewWhen", () => {
   it("names the year when the interview falls in another one", () => {
     expect(
       interviewWhen(new Date(2027, 0, 4, 12, 0).getTime(), NOW, EN.applications, FORMAT_EN).detail,
-    ).toBe("Interview · Monday, 2027");
+    ).toBe("Interview on Monday, 2027");
   });
 });
 
 describe("stageTime", () => {
-  it("stays quiet while a card is fresh", () => {
-    expect(
-      stageTime(app({ appliedAt: NOW - 3 * DAY_MS }), NOW, EN.applications, FORMAT_EN),
-    ).toBeNull();
-    expect(stageTime(saved(NOW - 2 * DAY_MS), NOW, EN.applications, FORMAT_EN)).toBeNull();
-    expect(stageTime(app({ status: "rejected" }), NOW, EN.applications, FORMAT_EN)).toBeNull();
+  it("says it from the first day, and nothing once a job is closed", () => {
+    const text = (card: BoardCard) => stageTime(card, NOW, EN.applications, FORMAT_EN)?.text;
+    expect(text(app())).toBe("Applied today");
+    expect(text(app({ appliedAt: NOW - 3 * DAY_MS }))).toBe("Applied 3 days ago");
+    expect(text(saved(NOW))).toBe("Saved today");
+    expect(text(app({ status: "offer" }))).toBe("Offer came today");
+    expect(text(app({ status: "interview" }))).toBe("Moved here today");
+    expect(text(app({ status: "rejected" }))).toBeUndefined();
     expect(stageTime(app(), 0, EN.applications, FORMAT_EN)).toBeNull();
   });
 
-  it("says how long it has been, in words, once it matters", () => {
+  it("says how long it has been, in words", () => {
     expect(
       stageTime(app({ appliedAt: NOW - 9 * DAY_MS }), NOW, EN.applications, FORMAT_EN),
     ).toEqual({
@@ -111,7 +113,7 @@ describe("stageTime", () => {
       late: false,
     });
     expect(stageTime(saved(NOW - 15 * DAY_MS), NOW, EN.applications, FORMAT_EN)).toEqual({
-      text: "Tailored 2 weeks ago",
+      text: "Saved 2 weeks ago",
       late: false,
     });
     expect(

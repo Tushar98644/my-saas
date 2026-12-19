@@ -57,7 +57,6 @@ describe("planSlip", () => {
     expect(
       planSlip({ plan: "pro", trialEndsAt: null }, ON_SALE, NOW, EN.dashboard, FORMAT_EN),
     ).toBeNull();
-    expect(planSlip({ plan: "max" }, ON_SALE, NOW, EN.dashboard, FORMAT_EN)).toBeNull();
     expect(
       planSlip({ plan: "free" }, { offer: { pro: [] }, trial: true }, NOW, EN.dashboard, FORMAT_EN),
     ).toBeNull();

@@ -1,7 +1,6 @@
-import { ROUTES } from "@/components/site/routes";
 import type { StudioStep } from "@/lib/store/resume-store";
 
-export type TourName = "studio" | "dashboard";
+export type TourName = "studio";
 
 export type StopShape = "card" | "control";
 
@@ -26,13 +25,4 @@ export type StudioTourState = {
 export function studioTourEligible({ step, hasResume, hasReport }: StudioTourState): boolean {
   if (!hasResume) return false;
   return step === "fix" || (step === "review" && hasReport);
-}
-
-export type DashboardTourState = {
-  pathname: string;
-  hydrated: boolean;
-};
-
-export function dashboardTourEligible({ pathname, hydrated }: DashboardTourState): boolean {
-  return hydrated && pathname === ROUTES.dashboard;
 }

@@ -45,17 +45,15 @@ describe("looksLikeEmail", () => {
   });
 });
 
-const { signIn, login, upgrade } = englishMessages();
+const { signIn, upgrade } = englishMessages();
 
 // Otto's account lines in English.
 const ACCOUNT_OTTO = {
   signInDialog: signIn.dialog.otto,
-  login: login.otto,
   signedOut: signIn.account,
   upgradePitch: upgrade.otto.pitch,
   upgradeSignIn: signIn.upgrade.otto,
   billingOff: upgrade.otto.billingOff,
-  alreadyMax: upgrade.otto.alreadyMax,
 };
 
 describe("account copy", () => {

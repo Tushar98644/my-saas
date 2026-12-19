@@ -11,7 +11,6 @@ export default {
   checkConnection: "Check your connection, then try again.",
   saveFailed: "Couldn't save that",
   copied: "Copied",
-  copyLink: "Copy link",
   view: {
     loadFailed: "Couldn't load your account",
     settingUp: "Setting up your {plan} plan",
@@ -37,8 +36,8 @@ export default {
     // Under each tab's name in the side menu, from lg up.
     about: {
       plan: "Your plan, usage and payments",
-      preferences: "Writing, job search and reminders",
-      profile: "Your details, invites and data",
+      preferences: "Job search and emails",
+      profile: "Your details and data",
     },
   },
   plan: {
@@ -55,7 +54,7 @@ export default {
     },
     endsToday: "ends today",
     daysLeft: { one: "{count} day left", other: "{count} days left" },
-    per: { month: "/month", year: "/year" },
+    per: { "2week": "/2 weeks", month: "/month", "3month": "/3 months" },
     nothingMore: "Nothing more to pay",
     from: "from {day}",
     until: "until {day}",
@@ -67,41 +66,40 @@ export default {
     tryPro: "Try {pro}: {trial}",
     trialSentence: {
       month: "{price} for {days} days, then {plan} a month.",
-      year: "{price} for {days} days, then {plan} a year.",
     },
     trialEnding: "Your trial ends on {day} and {name} won't start, so you won't pay anything more.",
     trialStarts: {
+      "2week":
+        "You paid {trial} for the trial. On {day} {name} starts at {price} every 2 weeks. We remind you the day before.",
       month:
         "You paid {trial} for the trial. On {day} {name} starts at {price} a month. We remind you the day before.",
-      year: "You paid {trial} for the trial. On {day} {name} starts at {price} a year. We remind you the day before.",
+      "3month":
+        "You paid {trial} for the trial. On {day} {name} starts at {price} every 3 months. We remind you the day before.",
     },
     endsOn:
       "Your plan ends on {day}, and your account moves to Free then. You won't be charged again.",
     setToEnd:
       "Your plan is set to end, and your account moves to Free then. You won't be charged again.",
     renewsOn: {
+      "2week": "Your plan renews on {day} at {price} every 2 weeks. Cancel anytime before then.",
       month: "Your plan renews on {day} at {price} a month. Cancel anytime before then.",
-      year: "Your plan renews on {day} at {price} a year. Cancel anytime before then.",
+      "3month": "Your plan renews on {day} at {price} every 3 months. Cancel anytime before then.",
     },
     renewsEach: {
+      "2week": "Your plan renews every 2 weeks at {price}. Cancel anytime.",
       month: "Your plan renews each month at {price} a month. Cancel anytime.",
-      year: "Your plan renews each year at {price} a year. Cancel anytime.",
+      "3month": "Your plan renews every 3 months at {price}. Cancel anytime.",
     },
-    yearly: "Pay yearly instead: {price} a year.",
-    yearlySaves: "Pay yearly instead: {price} a year, {savings}% less than monthly.",
+    longer: "Pay every 3 months instead: {price} for 3 months.",
+    longerSaves: "Pay every 3 months instead: {price}, {saved} less than paying monthly.",
     how: {
       trial:
-        "A plan can't move between monthly and yearly partway through. Cancel your trial, then pick yearly on the pricing page once it ends.",
+        "A plan can't change length partway through. Cancel your trial, then pick 3 months on the pricing page once it ends.",
       trialBefore:
-        "A plan can't move between monthly and yearly partway through. Cancel your trial before {day}, then pick yearly on the pricing page once it ends.",
-      paid: "A plan can't move between monthly and yearly partway through. Cancel monthly, then pick yearly on the pricing page once it ends.",
+        "A plan can't change length partway through. Cancel your trial before {day}, then pick 3 months on the pricing page once it ends.",
+      paid: "A plan can't change length partway through. Cancel, then pick 3 months on the pricing page once your current period ends.",
       paidBefore:
-        "A plan can't move between monthly and yearly partway through. Cancel monthly before {day}, then pick yearly on the pricing page once it ends.",
-    },
-    max: {
-      triple: "Need more? {max} has at least triple every {pro} limit, for {price} a month.",
-      double: "Need more? {max} has at least double every {pro} limit, for {price} a month.",
-      more: "Need more? {max} has more than every {pro} limit, for {price} a month.",
+        "A plan can't change length partway through. Cancel before {day}, then pick 3 months on the pricing page once your current period ends.",
     },
     updateCard: "Update card",
     howToSwitch: "How to switch",
@@ -124,10 +122,7 @@ export default {
       fix: "Line fixes",
       import: "AI resume reads",
       draft: "Build with Otto drafts",
-      github: "GitHub project drafts",
     },
-    askMeter: "Questions for Otto",
-    askTotal: "In total, never resets",
     trialEnds: "This trial · ends {day}",
     trial: "This trial",
     monthResets: "This month · resets {day}",
@@ -151,14 +146,11 @@ export default {
     },
     none: "No credit yet",
     usable: "Used only once this month's allowance runs out.",
-    waits:
-      "Credit works on {pro} and {max}, once any trial has ended. Your balance waits until then.",
+    waits: "Credit works on {pro}, once any trial has ended. Your balance waits until then.",
     add: "Add credit",
     buys: "{price} = {list}",
     or: "{list} or {last}",
     from: "{buys}. From {min}, in whole dollars.",
-    maxHint:
-      "You've added {added} of credit this month. {max} costs {extra} more than {pro} and has {more} tailored versions a month to {pro}'s {less}.",
     hideHistory: "Hide credit history",
     showHistory: "Show credit history",
     historyFailed: "Couldn't load your credit history",
@@ -172,7 +164,6 @@ export default {
       fix: { one: "{count} line fix", other: "{count} line fixes" },
       import: { one: "{count} AI resume read", other: "{count} AI resume reads" },
       draft: { one: "{count} Build with Otto draft", other: "{count} Build with Otto drafts" },
-      github: { one: "{count} GitHub project draft", other: "{count} GitHub project drafts" },
     },
   },
   payment: {
@@ -217,47 +208,9 @@ export default {
     finishingDetail: "Your upgrade can take a minute to appear. This page checks again on its own.",
   },
   preferences: {
-    writingStyle: "Writing style",
-    writingStyleIntro: "Tone, length, spelling and sign-off for everything Otto writes for you.",
     jobSearch: "Job search",
     jobSearchIntro:
       "Where you can work and what you're looking for, so Jobs shows the right posts first.",
-    reminders: "Reminders",
-    remindersIntro: "Reminders to follow up on the jobs you apply to, in the bell.",
-  },
-  style: {
-    loadFailed: "Couldn't load your writing style",
-    intro:
-      "Used for your cover letters, application answers and outreach messages. Otto follows it, but your work history still comes only from your resume, and Otto never makes anything up.",
-    tone: "Tone",
-    length: "Length",
-    spelling: "Spelling",
-    tones: {
-      natural: { label: "Natural", hint: "Plain and friendly, like a careful person writes." },
-      warm: { label: "Warm", hint: "Friendly and personal, still professional." },
-      direct: { label: "Direct", hint: "Short sentences, straight to the point." },
-      formal: { label: "Formal", hint: "Polished and traditional, no contractions." },
-    },
-    lengths: {
-      standard: { label: "Standard", hint: "About 200 words for a letter, 120 for a message." },
-      shorter: { label: "Shorter", hint: "About 140 words for a letter, 80 for a message." },
-    },
-    spellings: {
-      us: { label: "US English", hint: "organize, color, résumé" },
-      uk: { label: "UK English", hint: "organise, colour, CV" },
-    },
-    signOff: "Sign-off",
-    signOffHint: "Ends your cover letters and messages.",
-    signOffPlaceholder: "Best regards",
-    notes: "Notes for Otto",
-    notesHint:
-      "Anything else to keep in mind, such as “Mention I'm open to relocating” or “Keep it modest, no superlatives.”",
-    notesLeft: "{count} characters left in your notes.",
-    saveFailed: "Couldn't save your writing style",
-    reset: "Reset to default",
-    saving: "Saving…",
-    saved: "Saved",
-    asYouGo: "Changes save as you go.",
   },
   work: {
     title: "Where you can work",
@@ -279,16 +232,6 @@ export default {
     on: "Match emails are on.",
     off: "Match emails are off.",
   },
-  reminders: {
-    saved: "Reminders now come {days} days after you apply.",
-    title: "Follow-up reminders",
-    intro:
-      "When you mark a job applied, Otto sets a reminder to follow up and shows it in the bell on your dashboard, with Done and Snooze {days} days. The day before an interview and on its morning, Otto reminds you there too, and the morning after asks how it went. New matches and views of your links show there as well.",
-    loadFailed: "Couldn't load your reminder settings",
-    after: "Remind me to follow up after",
-    counted: "Counted from the day you applied.",
-    days: "{count} days",
-  },
   profile: {
     title: "Email and sign-in",
     google: "You sign in with Google or a 6-digit code sent to this email. No password.",
@@ -296,36 +239,6 @@ export default {
     signOut: "Sign out",
     signOutFailed: "Couldn't sign you out",
     signedOut: "You're signed out.",
-  },
-  invite: {
-    title: "Invite friends",
-    intro:
-      "When a friend signs up with your link and checks a resume, you each get {fix} more line fixes and {tailor} more tailored versions that month.",
-    loadFailed: "Couldn't load your invite link",
-    shareText:
-      "I use {brand} to see what hiring software reads in my resume. Sign up with my link and check yours, and we both get {fix} more line fixes.",
-    copyFailed: "Couldn't copy the link",
-    copyYourself: "Select it and copy it yourself.",
-    yourLink: "Your invite link",
-    share: "Share",
-    linkCopied: "Invite link copied.",
-    progress: "Friends who earned you extras",
-    progressValue: "{done} of {total}",
-    nobody: "Nobody has joined with your link yet.",
-    joined: {
-      one: "{count} friend joined, {checked} checked a resume.",
-      other: "{count} friends joined, {checked} checked a resume.",
-    },
-    full: "That's the {max} friends that earn you extras. New friends still get theirs.",
-    upTo: "Extras for up to {max} friends.",
-    extrasTrial:
-      "During your trial you have {fix} more line fixes and {tailor} more tailored versions from invites.",
-    extrasMonth:
-      "This month you have {fix} more line fixes and {tailor} more tailored versions from invites.",
-    free: "On Free, each friend adds {fix} line fixes and {tailor} tailored versions to that month's limits. Start a trial or upgrade that month and every extra you haven't used moves with you.",
-    trial:
-      "Extras add to your trial's limits, and the ones you haven't used carry into your first paid month.",
-    paid: "Extras add to your {plan} limits.",
   },
   data: {
     title: "Your data",
@@ -403,37 +316,5 @@ export default {
       matches: "See your job matches",
       close: "Close this tab",
     },
-  },
-  reminder: {
-    meta: "Reminder",
-    title: "Reminders",
-    missing: "That link is missing a part. Open your applications instead.",
-    done: {
-      message: "Followed up on this one? Mark it done and I'll stop reminding you.",
-      label: "Mark done",
-    },
-    snooze: {
-      message: "Not ready to follow up yet? I'll remind you again in {days} days.",
-      label: "Snooze {days} days",
-    },
-    unsubscribe: {
-      message: "Turn off reminder emails? Your reminders stay in the bell in your dashboard.",
-      label: "Turn off reminder emails",
-    },
-    snoozeCompany:
-      "Not ready to follow up with {company} yet? I'll remind you again in {days} days.",
-    doneRole:
-      "Followed up with {company} about the {role} job? Mark it done and I'll stop reminding you.",
-    doneCompany: "Followed up with {company}? Mark it done and I'll stop reminding you.",
-    badUnsubscribe: "That unsubscribe link isn't valid. Turn emails off on your Account page.",
-    unsubscribed:
-      "Done. You won't get reminder emails any more. The bell in your dashboard keeps them.",
-    failed: "That didn't go through. Open your applications instead.",
-    failedShort: "That didn't go through.",
-    thatJob: "that job",
-    marked: "Marked done. I won't remind you about {name} again.",
-    movedOn: "{name} has moved on from Applied, so there's nothing to snooze.",
-    snoozed: "Snoozed for {days} days. I'll remind you about {name} on {day}.",
-    applications: "Open your applications",
   },
 } as const;

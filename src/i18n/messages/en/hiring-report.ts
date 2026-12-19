@@ -40,7 +40,8 @@ export default {
       "{percent}% of startup jobs are remote, against {others}% at the other companies Otto reads.",
     yc: {
       one: "Y Combinator companies post {percent}% of startup jobs: {jobs} jobs at {count} company.",
-      other: "Y Combinator companies post {percent}% of startup jobs: {jobs} jobs at {count} companies.",
+      other:
+        "Y Combinator companies post {percent}% of startup jobs: {jobs} jobs at {count} companies.",
     },
     city: {
       one: "{city} has the most startup jobs of any city, with {count} open job.",

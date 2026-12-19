@@ -1,15 +1,23 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
-import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { listings, rateLimits, users } from "@/db/schema";
+import { rateLimits, users } from "@/db/schema";
 import type { ApiErrorBody, JobPostResponse } from "@/lib/api/types";
-import { cookieJar, fakeAuth, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import {
+  cookieJar,
+  fakeAuth,
+  resetDb,
+  setPlan,
+  signInAs as signInFree,
+} from "@/lib/auth/test-helpers";
 import { jobById, saveJob } from "@/lib/job-feed/records";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
+import { addJobs, dropJobs, storedJobIds, storedJobs } from "@/lib/job-feed/test-fixtures";
 import { fakeNet } from "@/lib/jobs/test-network";
 import { GET } from "./route";
+
+// Pro reads the whole post (src/lib/job-feed/paywall.ts); "Free and signed-out" below covers the rest.
+const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
 vi.mock("node:dns", async (importOriginal) =>
@@ -87,7 +95,7 @@ async function seedClosedJob(): Promise<string> {
   const id = await seedOpenJob();
   for (const user of await db.select({ id: users.id }).from(users))
     expect(await saveJob(db, user.id, id, NOW)).toBe("saved");
-  await db.delete(listings);
+  await dropJobs(db);
   return id;
 }
 
@@ -227,12 +235,17 @@ describe("GET /api/jobs/[id]", () => {
     fakeNet.resolve("boards-api.greenhouse.io", "93.184.216.34");
     await seedOpenJob();
     const db = await getDb();
-    await db.execute(sql`
-      insert into public.listings (id, title, dedupe, posted, seen, grp, hash, board, level, ext,
-        location, facts, skills)
-      select id + n, title, dedupe + n, posted, seen, grp, hash, board, level,
-        (9000000000 + n)::text, location, facts, skills
-      from public.listings cross join generate_series(1, 1001) as n`);
+    const [job] = await storedJobs(db);
+    await addJobs(
+      db,
+      Array.from({ length: 1_001 }, (_, i) => ({
+        ...job!,
+        id: job!.id + i + 1,
+        dedupe: job!.dedupe + i + 1,
+        ext: String(9_000_000_001 + i),
+        url: "",
+      })),
+    );
     const live = (await storedJobIds(db))
       .filter((row) => row.externalId.startsWith("9"))
       .sort((a, b) => a.externalId.localeCompare(b.externalId));

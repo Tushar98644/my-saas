@@ -40,7 +40,6 @@ export default {
     fixAll: "{count} Zeilen mit Otto korrigieren",
     oneAtATime: "Eine nach der anderen",
     fixOne: "Mit Otto korrigieren",
-    github: "Projekte aus meinem GitHub hinzufügen",
   },
   review: {
     worthALook: { one: "{count} Punkt zum Ansehen", other: "{count} Punkte zum Ansehen" },

@@ -7,7 +7,8 @@ import { firstTarget, postLine, readTargetPost, writeTargets } from "./write-tar
 const api = vi.hoisted(() => ({ jobPost: vi.fn(), readJob: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ api }));
 
-const POST = "We are hiring a product marketer to own launches, pricing and the story sales tells customers.";
+const POST =
+  "We are hiring a product marketer to own launches, pricing and the story sales tells customers.";
 
 function application(id: string, patch: Partial<Application> = {}): Application {
   return {
@@ -34,13 +35,25 @@ function application(id: string, patch: Partial<Application> = {}): Application 
   };
 }
 
-function copy(id: string, company: string, createdAt: number, extra: Record<string, unknown> = {}): Resume {
+function copy(
+  id: string,
+  company: string,
+  createdAt: number,
+  extra: Record<string, unknown> = {},
+): Resume {
   return {
     ...emptyResume(1),
     id,
     title: `Designer at ${company || "?"}`,
     source: "tailored",
-    tailor: { baseResumeId: "base", jobTitle: "Designer", company, keywords: [], createdAt, ...extra },
+    tailor: {
+      baseResumeId: "base",
+      jobTitle: "Designer",
+      company,
+      keywords: [],
+      createdAt,
+      ...extra,
+    },
   };
 }
 
@@ -68,7 +81,11 @@ describe("jobs a letter can be for", () => {
     const targets = writeTargets(
       [application("a", { appliedAt: 5_000, status: "interview", company: "Initech" })],
       [savedJob("j-new", 9_000), savedJob("j-old", 100)],
-      [{ ...emptyResume(1), id: "base" }, copy("c", "Umbrella", 7_000), copy("nameless", "", 8_000)],
+      [
+        { ...emptyResume(1), id: "base" },
+        copy("c", "Umbrella", 7_000),
+        copy("nameless", "", 8_000),
+      ],
     );
     expect(targets.map((target) => [target.value, target.label])).toEqual([
       ["job:j-new", "Globex, Marketer (saved job)"],
@@ -108,7 +125,10 @@ describe("jobs a letter can be for", () => {
   });
 
   it("reads the post from what is already known, best source first", () => {
-    const sent = copy("c-sent", "Acme", 5_000, { jobText: POST, jobUrl: "https://acme.example.com/1" });
+    const sent = copy("c-sent", "Acme", 5_000, {
+      jobText: POST,
+      jobUrl: "https://acme.example.com/1",
+    });
     const [withText, fromFeed, fromLink, none] = [
       writeTargets([application("a", { resumeId: "c-sent", jobId: "j" })], [], [sent])[0],
       writeTargets([application("b", { jobId: "j-2" })], [], [])[0],
@@ -152,7 +172,9 @@ describe("reading a picked job's post", () => {
     api.readJob.mockResolvedValue({ posting: { text: POST } });
     await expect(readTargetPost({ kind: "saved", text: POST })).resolves.toBe(POST);
     await expect(readTargetPost({ kind: "feed", id: "j" })).resolves.toBe(POST);
-    await expect(readTargetPost({ kind: "link", url: "https://jobs.example.com/1" })).resolves.toBe(POST);
+    await expect(readTargetPost({ kind: "link", url: "https://jobs.example.com/1" })).resolves.toBe(
+      POST,
+    );
     expect(api.jobPost).toHaveBeenCalledWith("j");
     expect(api.readJob).toHaveBeenCalledWith({ url: "https://jobs.example.com/1" });
   });
@@ -162,6 +184,8 @@ describe("reading a picked job's post", () => {
     api.readJob.mockRejectedValue(new Error("blocked"));
     await expect(readTargetPost({ kind: "feed", id: "j" })).resolves.toBe("");
     await expect(readTargetPost({ kind: "paste" })).resolves.toBe("");
-    await expect(readTargetPost({ kind: "link", url: "https://jobs.example.com/1" })).rejects.toThrow("blocked");
+    await expect(
+      readTargetPost({ kind: "link", url: "https://jobs.example.com/1" }),
+    ).rejects.toThrow("blocked");
   });
 });

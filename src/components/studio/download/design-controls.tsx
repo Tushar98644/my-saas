@@ -37,7 +37,7 @@ const FORMAT_FONT: Record<TemplateId, DesignFont> = {
 const PAIR = "w-fit grid-cols-2";
 
 const OPTION =
-  "flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-muted transition-colors peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-control peer-checked:ring-1 peer-checked:ring-ink/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:text-ink";
+  "flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm font-medium text-muted transition-colors peer-checked:bg-surface peer-checked:text-(--paint-blue-ink) peer-checked:shadow-control peer-checked:ring-1 peer-checked:ring-ink/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:text-ink";
 
 type Choice<T extends string> = { value: T; label: ReactNode };
 
@@ -64,7 +64,7 @@ function Segmented<T extends string>({
       aria-describedby={hint ? hintId : undefined}
     >
       <legend className="mb-1.5 text-sm font-medium text-ink">{legend}</legend>
-      <div className={cn("grid gap-1 rounded-xl bg-surface-muted p-1", className)}>
+      <div className={cn("grid gap-1 rounded-full bg-surface-muted p-1", className)}>
         {choices.map((choice) => (
           <label key={choice.value} className="relative min-w-0">
             <input
@@ -132,7 +132,7 @@ function ColorPicker({
               aria-label={choice.label}
               className="peer sr-only"
             />
-            <span className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:bg-surface-muted">
+            <span className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors peer-checked:ring-2 peer-checked:ring-(--paint-blue) peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:bg-surface-muted">
               <span
                 aria-hidden
                 className={cn(

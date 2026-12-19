@@ -10,3 +10,7 @@ export function dayOffset(at: number, now: number): number {
   };
   return Math.round((day(at) - day(now)) / DAY_MS);
 }
+
+export function retryAfterHeader(retryAfterMs: number): Record<string, string> {
+  return { "Retry-After": String(Math.max(1, Math.ceil(retryAfterMs / 1000))) };
+}

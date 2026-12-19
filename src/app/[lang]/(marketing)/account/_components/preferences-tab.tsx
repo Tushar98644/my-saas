@@ -1,27 +1,19 @@
 "use client";
 
-import { BellRing, Compass, PenLine } from "lucide-react";
+import { Compass } from "lucide-react";
 import { WorkProfileCard } from "@/components/eligibility/work-profile-card";
-import { ReminderSettingsCard } from "@/components/notifications/reminder-settings-card";
+import { EmailUpdatesSwitch } from "@/components/notifications/email-updates";
+import { SECTION_SCROLL } from "@/components/settings/sections";
 import { SettingsGroup } from "@/components/settings/settings-group";
-import { WritingStyleCard } from "@/components/settings/writing-style-card";
 import { LookingForSettingsCard } from "@/components/setup/looking-for-settings-card";
 import { ACCOUNT_SECTIONS } from "@/components/setup/links";
+import { Card } from "@/components/ui/card";
 import { useMessages } from "@/i18n/client";
 
 export function PreferencesTab() {
   const words = useMessages("account").preferences;
   return (
     <div className="flex flex-col gap-10">
-      <SettingsGroup
-        id={ACCOUNT_SECTIONS.writingStyle}
-        title={words.writingStyle}
-        icon={PenLine}
-        tone="sepia"
-        description={words.writingStyleIntro}
-      >
-        <WritingStyleCard />
-      </SettingsGroup>
       <SettingsGroup
         id="job-search"
         title={words.jobSearch}
@@ -31,15 +23,9 @@ export function PreferencesTab() {
       >
         <WorkProfileCard />
         <LookingForSettingsCard />
-      </SettingsGroup>
-      <SettingsGroup
-        id="notifications"
-        title={words.reminders}
-        description={words.remindersIntro}
-        icon={BellRing}
-        tone="amber"
-      >
-        <ReminderSettingsCard />
+        <Card id={ACCOUNT_SECTIONS.reminders} className={SECTION_SCROLL}>
+          <EmailUpdatesSwitch />
+        </Card>
       </SettingsGroup>
     </div>
   );

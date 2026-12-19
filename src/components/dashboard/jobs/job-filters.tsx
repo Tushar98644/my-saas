@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Layers, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,25 +21,24 @@ import {
   type Point,
 } from "./filter-memory";
 import { LocationFilter, useRegionName, type PlacePick } from "./near-filter";
-import type { JobView } from "./use-job-matches";
 import { areaLabel, cityLabel } from "./view";
+import paint from "../my-jobs.module.css";
 
 export type JobLayout = "cards" | "map";
 
 const TYPE_DELAY_MS = 350;
 
-// The home page's view keys (hero .vt): a grey track, the pressed key a white tile on it.
-const TRACK =
-  "flex w-max shrink-0 gap-0.5 rounded-[10px] bg-(--surface-3) p-0.5 shadow-[inset_0_0_0_1px_var(--line)]";
+// Cards or Map: the pressed one carries the paint.
+const TRACK = "flex w-max shrink-0 gap-0.5 rounded-full border border-border bg-surface p-1";
 const SEGMENT =
-  "flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[length:var(--text-13,0.8125rem)] font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--ring),var(--sh-1)] pointer-coarse:h-10 [&>svg]:size-3.5";
+  "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-(--paint-blue-soft) aria-pressed:text-(--paint-blue-ink) pointer-coarse:h-11 [&>svg]:size-4";
 const CHECKBOX = "flex min-h-11 items-center gap-2 text-sm text-ink";
 // A short way back inside a line of text ("Undo", "Back to India").
 export const TEXT_BUTTON =
   "rounded-md px-1 font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:bg-ink/5";
 // The Looking for line's chips (looking-for-card.tsx), each with its own way out.
 const CHIP =
-  "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-lg bg-(--surface-2) py-0.5 pr-0.5 pl-2.5 text-[length:var(--text-13,0.8125rem)] font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)] pointer-coarse:min-h-10";
+  "inline-flex min-h-8 max-w-full items-center gap-0.5 rounded-full bg-(--paint-blue-soft) py-0.5 pr-0.5 pl-3 text-sm font-medium text-(--paint-blue-ink) pointer-coarse:min-h-10";
 
 // Cards or Map (the list view went 2026-12-16, owner), in the page header like the home page's Jobs map pane.
 export function LayoutToggle({
@@ -59,7 +58,7 @@ export function LayoutToggle({
         className={SEGMENT}
       >
         <Layers aria-hidden />
-        {t.cards}
+        <span className="max-sm:sr-only">{t.cards}</span>
       </button>
       <button
         type="button"
@@ -68,7 +67,7 @@ export function LayoutToggle({
         className={SEGMENT}
       >
         <MapIcon aria-hidden />
-        {t.map}
+        <span className="max-sm:sr-only">{t.map}</span>
       </button>
     </div>
   );
@@ -119,6 +118,7 @@ function SearchInput({ value, onCommit }: { value: string; onCommit: (value: str
         autoComplete="off"
         spellCheck={false}
         className={cn(
+          paint.field,
           "h-9 rounded-lg pl-9.5 text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:appearance-none",
           text && "pr-10",
         )}
@@ -145,9 +145,6 @@ export type JobFiltersBarProps = {
   resumes: readonly Resume[];
   resumeId: string | null;
   onResume: (id: string) => void;
-  view: JobView;
-  onView: (view: JobView) => void;
-  savedCount: number;
   filters: JobFilters;
   onFilters: (patch: Partial<Omit<FilterMemory, "resumeId">>) => void;
   onRemote: ((remote: boolean) => void) | null;
@@ -163,7 +160,6 @@ export type JobFiltersBarProps = {
   movedTo: string | null;
   onUndoMove: () => void;
   onClear: () => void;
-  alerts?: ReactNode;
 };
 
 function useChipLabel(memory: FilterMemory, filters: JobFilters, country: string | null) {
@@ -245,9 +241,6 @@ export function JobFiltersBar({
   resumes,
   resumeId,
   onResume,
-  view,
-  onView,
-  savedCount,
   filters,
   onFilters,
   onRemote,
@@ -260,7 +253,6 @@ export function JobFiltersBar({
   movedTo,
   onUndoMove,
   onClear,
-  alerts,
 }: JobFiltersBarProps) {
   const { filters: t, page } = useMessages("jobs");
   const format = useFormat();
@@ -283,57 +275,32 @@ export function JobFiltersBar({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div role="group" aria-label={t.show} className={TRACK}>
-          <button
-            type="button"
-            aria-pressed={view === "matches"}
-            onClick={() => onView("matches")}
-            className={SEGMENT}
-          >
-            {t.best}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "saved"}
-            onClick={() => onView("saved")}
-            className={SEGMENT}
-          >
-            {t.saved}
-            <span className="inline-flex h-5 min-w-5 items-center justify-center font-mono text-[11px]/none text-subtle tabular-nums">
-              {format.number(savedCount)}
+    <div className="flex min-w-0 flex-1 flex-col gap-3 lg:basis-72">
+      <div className="flex min-w-0 gap-2">
+        <SearchInput value={filters.q} onCommit={(q) => onFilters({ q })} />
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={`${ids}-panel`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <SlidersHorizontal aria-hidden />
+          {t.filters}
+          {active > 0 ? (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--paint-blue-soft) px-1.5 text-xs/none font-semibold text-(--paint-blue-ink) tabular-nums">
+              {format.number(active)}
+              <span className="sr-only">{t.on}</span>
             </span>
-          </button>
-        </div>
-        {view === "matches" ? (
-          <div className="flex min-w-0 flex-1 gap-2">
-            <SearchInput value={filters.q} onCommit={(q) => onFilters({ q })} />
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-expanded={open}
-              aria-controls={`${ids}-panel`}
-              onClick={() => setOpen((current) => !current)}
-            >
-              <SlidersHorizontal aria-hidden />
-              {t.filters}
-              {active > 0 ? (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-pass-soft px-1.5 font-mono text-[11px]/none text-pass-ink tabular-nums">
-                  {format.number(active)}
-                  <span className="sr-only">{t.on}</span>
-                </span>
-              ) : null}
-              <ChevronDown
-                aria-hidden
-                className={cn("text-muted transition-transform", open && "rotate-180")}
-              />
-            </Button>
-          </div>
-        ) : null}
+          ) : null}
+          <ChevronDown
+            aria-hidden
+            className={cn("text-muted transition-transform", open && "rotate-180")}
+          />
+        </Button>
       </div>
 
-      {view === "matches" && active > 0 ? (
+      {active > 0 ? (
         <ActiveFilters
           chips={chips}
           label={chipLabel}
@@ -344,7 +311,7 @@ export function JobFiltersBar({
         />
       ) : null}
 
-      {view === "matches" && movedTo ? (
+      {movedTo ? (
         <p role="status" className="text-sm/6 text-muted">
           {fmt(t.movedTo, { place: placeLabel(`c:${movedTo}`, undefined, regionName) })}{" "}
           <button type="button" onClick={onUndoMove} className={TEXT_BUTTON}>
@@ -354,8 +321,8 @@ export function JobFiltersBar({
       ) : null}
 
       <div id={`${ids}-panel`}>
-        {view === "matches" && open ? (
-          <div className="grid gap-x-6 gap-y-3 rounded-xl bg-(--surface-2) p-4 shadow-[inset_0_0_0_1px_var(--line)] motion-safe:animate-fade-in sm:grid-cols-2 sm:p-5">
+        {open ? (
+          <div className="grid gap-x-6 gap-y-3 rounded-2xl border border-border bg-surface p-4 motion-safe:animate-fade-in sm:grid-cols-2 sm:p-5">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`${ids}-posted`}>{t.posted}</Label>
               <Select
@@ -441,7 +408,6 @@ export function JobFiltersBar({
                 </label>
               ) : null}
             </div>
-            {alerts}
           </div>
         ) : null}
       </div>

@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import type { EmailMessage } from "./email";
-import { escapeHtml, INK, MUTED } from "./follow-up";
+import { escapeHtml, INK, MUTED } from "./email-style";
 import { letterEmail, type EmailBlock, type EmailLinks } from "./layout";
 import { emailMessages } from "./locale";
 
@@ -81,19 +81,20 @@ function jobList(input: MatchesEmailInput): EmailBlock {
       title: clip(job.title),
       detail: [clip(job.company), remote, place].filter(Boolean).join(" · "),
       tailor: tailorUrl(input.jobsUrl, job.id),
-      post: job.url,
+      // Apply links are for Pro (src/lib/job-feed/paywall.ts): Free's email links Otto only.
+      post: input.free ? "" : job.url,
     };
   });
   const text = items
     .map(
       (item) =>
-        `- ${item.title}\n  ${item.detail}\n  ${t.tailor}: ${item.tailor}\n  ${t.post}: ${item.post}`,
+        `- ${item.title}\n  ${item.detail}\n  ${t.tailor}: ${item.tailor}${item.post ? `\n  ${t.post}: ${item.post}` : ""}`,
     )
     .join("\n");
   const html = `<ul style="margin:0 0 16px;padding-left:20px">${items
     .map(
       (item) =>
-        `<li style="margin:0 0 12px"><a href="${escapeHtml(item.tailor)}" style="color:${INK};font-weight:600">${escapeHtml(item.title)}</a><br><span style="color:${MUTED};font-size:14px">${escapeHtml(item.detail)}</span><br><span style="font-size:14px"><a href="${escapeHtml(item.tailor)}" style="color:${INK};font-weight:600">${escapeHtml(t.tailor)}</a> <span style="color:${MUTED}">·</span> <a href="${escapeHtml(item.post)}" style="color:${MUTED}">${escapeHtml(t.post)}</a></span></li>`,
+        `<li style="margin:0 0 12px"><a href="${escapeHtml(item.tailor)}" style="color:${INK};font-weight:600">${escapeHtml(item.title)}</a><br><span style="color:${MUTED};font-size:14px">${escapeHtml(item.detail)}</span><br><span style="font-size:14px"><a href="${escapeHtml(item.tailor)}" style="color:${INK};font-weight:600">${escapeHtml(t.tailor)}</a>${item.post ? ` <span style="color:${MUTED}">·</span> <a href="${escapeHtml(item.post)}" style="color:${MUTED}">${escapeHtml(t.post)}</a>` : ""}</span></li>`,
     )
     .join("")}</ul>`;
   return { text, html };

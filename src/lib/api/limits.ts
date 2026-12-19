@@ -1,5 +1,5 @@
 import { fail } from "@/lib/api/respond";
-import { clientIp, getDeviceId } from "@/lib/http";
+import { clientIp, getDeviceId, ipBucket } from "@/lib/http";
 import { log } from "@/lib/log";
 import { rateLimit, retryAfterHeader, waitText, type RateLimitResult } from "@/lib/rate-limit";
 import { HOUR_MS } from "@/lib/time";
@@ -63,25 +63,5 @@ export async function limitHourlyWrites(
   );
 }
 
-// An IPv6 host usually gets a whole /64, so that prefix identifies one person.
-export function ipBucket(ip: string): string {
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
-  if (mapped?.[1]) return mapped[1];
-  if (!ip.includes(":")) return ip;
-  const groups = ipv6Groups(ip);
-  return groups ? `${groups.slice(0, 4).join(":")}::/64` : ip;
-}
-
-function ipv6Groups(ip: string): string[] | null {
-  const address = (ip.split("%")[0] ?? "").toLowerCase();
-  const halves = address.split("::");
-  if (halves.length > 2) return null;
-  const split = (part: string | undefined) => (part ? part.split(":") : []);
-  const head = split(halves[0]);
-  const tail = split(halves[1]);
-  const missing = 8 - head.length - tail.length;
-  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
-  const groups = [...head, ...Array.from({ length: missing }, () => "0"), ...tail];
-  if (!groups.every((group) => /^[0-9a-f]{1,4}$/.test(group))) return null;
-  return groups.map((group) => group.replace(/^0+(?=.)/, ""));
-}
+// Kept in @/lib/http so light routes (MCP) can bucket an address without loading the database.
+export { ipBucket };

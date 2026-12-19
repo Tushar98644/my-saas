@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { applications, listings, writings } from "@/db/schema";
+import { applications, writings } from "@/db/schema";
 import type {
   ApiErrorBody,
   Application,
@@ -14,7 +14,7 @@ import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/t
 import type { RawJob } from "@/lib/job-feed/parsers";
 import { saveJob } from "@/lib/job-feed/records";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
+import { dropJobs, storedJobIds } from "@/lib/job-feed/test-fixtures";
 import type { WritingResponse } from "@/lib/writings/schema";
 import { GET as listSaved } from "../jobs/saved/route";
 import { POST as saveWriting } from "../writings/route";
@@ -169,7 +169,7 @@ describe("the opening an application is for", () => {
       context(application.id),
     );
     const db = await getDb();
-    await db.delete(listings);
+    await dropJobs(db);
     const [row] = await db
       .select({ jobId: applications.jobId, company: applications.company, job: applications.job })
       .from(applications)
@@ -280,14 +280,8 @@ describe("letters and answers join their application by themselves", () => {
       applicationId: application.id,
     });
     expect(fromHub.applicationId).toBe(application.id);
-    const answer = await letter({
-      kind: "answer",
-      question: "Why do you want to work here?",
-      text: "Because your services keep hospitals running.",
-    });
-    expect(answer.applicationId).toBe(application.id);
     expect((await threadOf(application.id)).writings.map((writing) => writing.id).sort()).toEqual(
-      [byLink.id, byName.id, fromHub.id, answer.id].sort(),
+      [byLink.id, byName.id, fromHub.id].sort(),
     );
   });
 
@@ -371,5 +365,22 @@ describe("GET /api/jobs/saved", () => {
 
   it("needs sign-in", async () => {
     expect((await listSaved()).status).toBe(401);
+  });
+});
+
+describe("the job link on Free", () => {
+  it("isn't given for a job named only by its id; a link the person saved stays", async () => {
+    const ids = await seedJobs();
+    const user = await signInAs("free@example.com");
+    const byId = await create({ jobId: ids["1"], jobUrl: "" });
+    const withLink = await create({ resumeId: "copy-2", jobId: ids["1"], jobUrl: URL_1 });
+
+    const locked = await threadOf(byId.id);
+    expect(locked.job?.title).toBe("Backend Engineer");
+    expect(JSON.stringify(locked)).not.toContain(URL_1);
+    expect((await threadOf(withLink.id)).job?.url).toBe(URL_1);
+
+    await setPlan(user, "pro");
+    expect((await threadOf(byId.id)).job?.url).toBe(URL_1);
   });
 });

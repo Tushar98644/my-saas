@@ -118,7 +118,7 @@ describe("api requests", () => {
     });
 
     answer = () => Response.json({ ok: "true" });
-    expect((await failure(() => api.shares())).code).toBe("server_error");
+    expect((await failure(() => api.savedPosts())).code).toBe("server_error");
   });
 
   it("fills in what an error answer leaves out", async () => {
@@ -176,8 +176,6 @@ describe("api JSON requests", () => {
     ["draft", () => api.draft(BODY), "POST", "/api/draft"],
     ["fix", () => api.fix(BODY), "POST", "/api/fix"],
     ["letter", () => api.letter(BODY), "POST", "/api/letter"],
-    ["answer", () => api.answer(BODY), "POST", "/api/answer"],
-    ["outreach", () => api.outreach(BODY), "POST", "/api/outreach"],
     ["saveWriting", () => api.saveWriting(BODY), "POST", "/api/writings"],
     ["editWriting", () => api.editWriting("w/1", BODY), "PATCH", "/api/writings/w%2F1"],
     ["summary", () => api.summary(BODY), "POST", "/api/summary"],
@@ -193,22 +191,8 @@ describe("api JSON requests", () => {
     ["setApplicationsStatus", () => api.setApplicationsStatus(BODY), "PATCH", "/api/applications"],
     ["feedback", () => api.feedback(BODY), "POST", "/api/feedback"],
     ["saveWorkProfile", () => api.saveWorkProfile(BODY), "PUT", "/api/profile"],
-    ["connectGitHub", () => api.connectGitHub(BODY), "POST", "/api/github/connection"],
-    ["githubLookup", () => api.githubLookup(BODY), "POST", "/api/github/lookup"],
-    ["githubDraft", () => api.githubDraft(BODY), "POST", "/api/github/draft"],
-    ["markNotificationsRead", () => api.markNotificationsRead(BODY), "PATCH", "/api/notifications"],
-    ["followUpAction", () => api.followUpAction(BODY), "POST", "/api/notifications/follow-up"],
     ["saveAccountSetup", () => api.saveAccountSetup(BODY), "PUT", "/api/setup"],
     ["saveSetupDefaults", () => api.saveSetupDefaults(BODY), "POST", "/api/setup/defaults"],
-    ["saveWritingStyle", () => api.saveWritingStyle(BODY), "PUT", "/api/writing-style"],
-    [
-      "saveReminderSettings",
-      () => api.saveReminderSettings(BODY),
-      "PUT",
-      "/api/notifications/settings",
-    ],
-    ["share", () => api.share(BODY), "POST", "/api/share"],
-    ["updateShare", () => api.updateShare("s?1", BODY), "PATCH", "/api/share/s%3F1"],
   ];
 
   it.each(cases)("%s sends its body as JSON", async (_name, call, method, url) => {
@@ -234,26 +218,19 @@ describe("api JSON requests", () => {
 
     await api.googleSignIn("/studio?step=tailor");
     expect([last().url, jsonSent()]).toEqual(["/api/auth/google", { next: "/studio?step=tailor" }]);
-
-    await api.claimReferral();
-    expect([last().url, last().init.method, jsonSent()]).toEqual([
-      "/api/referrals/claim",
-      "POST",
-      {},
-    ]);
   });
 
   it("asks for Pro monthly unless told otherwise, with the page to come back to only when there is one", async () => {
     await api.checkout();
     expect(jsonSent()).toEqual({ plan: "pro", interval: "month" });
 
-    await api.checkout("max", "year", null);
-    expect(jsonSent()).toEqual({ plan: "max", interval: "year" });
+    await api.checkout("pro", "2week", null);
+    expect(jsonSent()).toEqual({ plan: "pro", interval: "2week" });
 
-    await api.checkout("pro", "year", "/studio");
+    await api.checkout("pro", "3month", "/studio");
     expect([last().url, jsonSent()]).toEqual([
       "/api/billing/checkout",
-      { plan: "pro", interval: "year", next: "/studio" },
+      { plan: "pro", interval: "3month", next: "/studio" },
     ]);
   });
 });
@@ -267,15 +244,9 @@ describe("api reads", () => {
     ["listResumes", () => api.listResumes(), "/api/resumes"],
     ["listApplications", () => api.listApplications(), "/api/applications"],
     ["applicationThread", () => api.applicationThread("a&b"), "/api/applications/a%26b"],
-    ["referrals", () => api.referrals(), "/api/referrals"],
     ["billingHistory", () => api.billingHistory(), "/api/billing/history"],
     ["workProfile", () => api.workProfile(), "/api/profile"],
-    ["githubConnection", () => api.githubConnection(), "/api/github/connection"],
-    ["notifications", () => api.notifications(), "/api/notifications"],
     ["accountSetup", () => api.accountSetup(), "/api/setup"],
-    ["writingStyle", () => api.writingStyle(), "/api/writing-style"],
-    ["reminderSettings", () => api.reminderSettings(), "/api/notifications/settings"],
-    ["shares", () => api.shares(), "/api/share"],
   ];
 
   it.each(cases)("%s reads fresh, never from the browser cache", async (_name, call, url) => {
@@ -288,12 +259,6 @@ describe("api reads", () => {
   it("pages applications by cursor", async () => {
     await api.listApplications("2026-11-01T00:00:00Z|app 9");
     expect(last().url).toBe("/api/applications?cursor=2026-11-01T00%3A00%3A00Z%7Capp%209");
-  });
-
-  it("looks up an outreach writing by job and application", async () => {
-    await api.outreachWriting({ job: "job 1", application: "app&2" });
-    expect(last().url).toBe("/api/writings/outreach?job=job+1&application=app%262");
-    expect(last().init.cache).toBe("no-store");
   });
 
   it("searches occupations with the query encoded and the caller's signal", async () => {
@@ -312,7 +277,6 @@ describe("api writes without a body", () => {
     ["deleteResume", () => api.deleteResume("r 1"), "DELETE", "/api/resumes/r%201"],
     ["portal", () => api.portal(), "POST", "/api/billing/portal"],
     ["deleteAccount", () => api.deleteAccount(), "DELETE", "/api/account"],
-    ["disconnectGitHub", () => api.disconnectGitHub(), "DELETE", "/api/github/connection"],
   ];
 
   it.each(cases)("%s uses its method and sends no body", async (_name, call, method, url) => {
@@ -325,11 +289,7 @@ describe("api writes without a body", () => {
   it("keeps a deletion alive past the page closing only when asked", async () => {
     const deletions = [
       (keepalive?: boolean) =>
-        api.deleteWriting("w1", keepalive === undefined ? undefined : { keepalive }),
-      (keepalive?: boolean) =>
         api.deleteApplication("a1", keepalive === undefined ? undefined : { keepalive }),
-      (keepalive?: boolean) =>
-        api.revokeShare("s1", keepalive === undefined ? undefined : { keepalive }),
     ];
     for (const remove of deletions) {
       await remove();
@@ -338,12 +298,8 @@ describe("api writes without a body", () => {
       expect(last().init.keepalive).toBe(true);
     }
     expect(sent.map((request) => request.url)).toEqual([
-      "/api/writings/w1",
-      "/api/writings/w1",
       "/api/applications/a1",
       "/api/applications/a1",
-      "/api/share/s1",
-      "/api/share/s1",
     ]);
   });
 });

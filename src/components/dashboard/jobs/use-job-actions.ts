@@ -24,13 +24,12 @@ import { formatDay } from "../i18n";
 import type { StudioActions } from "../use-studio-actions";
 import type { OpenedJobRef } from "./applied-prompt";
 import { logJobApplied } from "./job-actions";
-import type { JobView, SavedMark } from "./use-job-matches";
+import type { SavedMark } from "./use-job-matches";
 import { answerAppliedPrompt, rememberOpenedJob } from "./use-opened-jobs";
 import { readsLink, tailoredFor } from "./view";
 
 type JobActionsInput = {
   data: JobMatchesResponse | null;
-  view: JobView;
   resume: Resume | null;
   resumes: Resume[];
   applications: Application[];
@@ -42,7 +41,6 @@ type JobActionsInput = {
 
 export function useJobActions({
   data,
-  view,
   resume,
   resumes,
   applications,
@@ -62,7 +60,7 @@ export function useJobActions({
     detail: Pick<MatchActionInput, "reason" | "answer"> = {},
   ) {
     if (!data) return;
-    const shown = view === "matches" ? data.jobs.find((item) => item.id === job.id) : undefined;
+    const shown = data.jobs.find((item) => item.id === job.id);
     if (!shown && kind !== "asked_applied") return;
     void api
       .jobEvent({
@@ -171,10 +169,7 @@ export function useJobActions({
         (current) => ({
           ...current,
           savedCount,
-          jobs:
-            view === "saved" && !saved
-              ? current.jobs.filter((item) => item.id !== job.id)
-              : current.jobs.map((item) => (item.id === job.id ? { ...item, saved } : item)),
+          jobs: current.jobs.map((item) => (item.id === job.id ? { ...item, saved } : item)),
         }),
         mark(saved, savedCount),
       );

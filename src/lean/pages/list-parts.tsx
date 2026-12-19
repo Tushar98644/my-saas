@@ -1,5 +1,5 @@
 /** @jsxImportSource @/lean */
-// The parts the lean job list pages share (startup jobs and their facets, the companies hub, the hiring report)
+// The parts the lean job list pages share (startup jobs and their facets, the hiring report)
 // that the guide pages' parts (guide-parts.tsx: crumbs, link cards, the check panel, related links) don't have:
 // startup-jobs job-parts.tsx as plain HTML, in the company page's column (.co in site.css). Output depends only on
 // the arguments, so the same data prints the same bytes.

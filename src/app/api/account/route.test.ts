@@ -49,10 +49,9 @@ function useBilling(mode: "dodo" | "mock") {
     DODO_ENVIRONMENT: undefined,
     DODO_WEBHOOK_SECRET: DODO_WEBHOOK_TEST_SECRET,
     BILLING_SIGNING_SECRET: BILLING_TEST_SIGNING_SECRET,
-    DODO_PRO_MONTHLY_PRODUCT_ID: PRODUCT,
-    DODO_PRO_YEARLY_PRODUCT_ID: undefined,
-    DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
-    DODO_MAX_YEARLY_PRODUCT_ID: undefined,
+    DODO_PRO_MONTH_PRODUCT_ID: PRODUCT,
+    DODO_PRO_3MONTH_PRODUCT_ID: undefined,
+    DODO_PRO_2WEEK_PRODUCT_ID: undefined,
     DODO_PRO_TRIAL_PRODUCT_ID: undefined,
   })) {
     vi.stubEnv(name, value);

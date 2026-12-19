@@ -1,42 +1,36 @@
 import type { Locator, Page } from "@playwright/test";
-import { maxLine as maxLineIn } from "@/app/[lang]/(marketing)/account/_components/plan-copy";
-import { trialUpgradeCopy } from "@/components/account/trial-upgrade";
 import {
+  BILLING_INTERVALS,
   PLANS,
-  PRO_TRIAL,
+  PRICES_USD,
   type BillingInterval,
   type PaidPlanId,
   type PlanId,
 } from "@/config/plans";
-import type { MeResponse, UrlResponse } from "@/lib/api/types";
-import {
-  endsTrialSentence,
-  perMonth,
-  planPrice,
-  trialHeadline,
-  trialPrice,
-  trialSentence,
-  yearlySavingsPercent,
-} from "@/lib/billing/prices";
-import { trialEndDay } from "@/lib/usage-copy";
-import { formatFor } from "@/i18n/intl";
-import en from "@/i18n/messages/en";
+import type { PromoResponse } from "@/lib/api/types";
+import { planPrice, threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { expect, test } from "./fixtures";
-
-const maxLine = () => maxLineIn(en.account.plan, formatFor("en"));
-const trialUpgradeNotice = trialUpgradeCopy(en.upgrade.trial, formatFor("en")).notice;
+import { NURSE_BERLIN } from "./fixtures/board-jobs";
 import { signIn, subscribe, uniqueEmail } from "./helpers";
 
-// Trial end dates are shown in the browser's time zone, so both sides use UTC.
+// Dates are shown in the browser's time zone, so both sides use UTC.
 test.use({ timezoneId: "UTC" });
 
-const TRIAL_LANDING = "/account?checkout=success&plan=pro&trial=1";
 const landing = (plan: PaidPlanId) => `/account?checkout=success&plan=${plan}`;
+const PERIODS: Record<BillingInterval, string> = {
+  "2week": "2 weeks",
+  month: "1 month",
+  "3month": "3 months",
+};
+const price = (interval: BillingInterval) => `$${PRICES_USD.pro[interval]}`;
 const upgradeLink = (plan: PaidPlanId, interval: BillingInterval) =>
   `/account?upgrade=1&plan=${plan}&interval=${interval}`;
 const switchedTo = (plan: PaidPlanId) =>
   `You're on ${PLANS[plan].name} now. Your new limits apply straight away.`;
-const TRY_PRO = `Try ${PLANS.pro.name} for ${trialPrice()}`;
+const UPGRADE = "Upgrade to Pro";
+const SAVED = `$${threeMonthSavingsUsd("pro")}`;
+// The account page's offer of the 3-month length, shown on a monthly plan.
+const LONGER = `Pay every 3 months instead: ${planPrice("pro", "3month")}, ${SAVED} less than paying monthly.`;
 
 type CheckoutRequest = { plan: PaidPlanId; interval: BillingInterval; next?: string };
 
@@ -65,50 +59,10 @@ async function landsOn(page: Page, path: string, act: () => Promise<void>) {
   ]);
 }
 
-async function me(page: Page): Promise<MeResponse> {
-  const response = await page.request.get("/api/me");
-  expect(response.ok()).toBe(true);
-  return (await response.json()) as MeResponse;
-}
-
-async function trialEnd(page: Page): Promise<string> {
-  const { user } = await me(page);
-  if (!user?.trialEndsAt) throw new Error("This account is not on a trial");
-  return trialEndDay(user.trialEndsAt, "UTC");
-}
-
-// Mock billing's portal: it ends the plan on the spot.
-async function cancelPlan(page: Page) {
-  const response = await page.request.post("/api/billing/portal");
-  expect(response.ok(), await response.text()).toBe(true);
-  expect(((await response.json()) as UrlResponse).url).toBe("/account?portal=mock");
-}
-
-type PlanState = "trial" | "pro-monthly" | "pro-yearly" | "max";
-
-// A fresh account on the given plan, the way mock checkout leaves it; the first Pro monthly is always the trial.
-async function signedInOn(page: Page, state: PlanState) {
+// A fresh account on Pro for that long, the way mock checkout leaves it.
+async function signedInOnPro(page: Page, interval: BillingInterval) {
   await signIn(page);
-  if (state === "pro-yearly") {
-    expect(await subscribe(page, "pro", "year")).toBe(landing("pro"));
-    return;
-  }
-  if (state === "max") {
-    expect(await subscribe(page, "max", "month")).toBe(landing("max"));
-    return;
-  }
-  expect(await subscribe(page, "pro", "month")).toBe(TRIAL_LANDING);
-  if (state === "trial") return;
-  await cancelPlan(page);
-  expect(await subscribe(page, "pro", "month")).toBe(landing("pro"));
-}
-
-function pricingCard(page: Page, plan: string): Locator {
-  return page
-    .locator("div")
-    .filter({ has: page.getByRole("heading", { level: 2, name: plan, exact: true }) })
-    .filter({ has: page.getByRole("link") })
-    .last();
+  expect(await subscribe(page, "pro", interval)).toBe(landing("pro"));
 }
 
 const planPanel = (page: Page) => page.getByRole("tabpanel", { name: "Plan & billing" });
@@ -136,200 +90,200 @@ async function pick(scope: Page | Locator, name: string | RegExp) {
   await expect(radio).toBeChecked();
 }
 
-function offerCard(dialog: Locator, plan: PaidPlanId): Locator {
-  return dialog
-    .getByRole("listitem")
-    .filter({ has: dialog.page().getByRole("heading", { name: PLANS[plan].name, exact: true }) });
-}
+const proSheet = (page: Page) => page.getByRole("dialog", { name: "Get Pro" });
 
-// Signed out: the trial button opens the dialog on its sign-in step, then the dev code in the dialog's form.
-async function startTrialSignedOut(page: Page) {
-  await page.goto("/pricing");
-  await pricingCard(page, "Pro").getByRole("link", { name: trialHeadline() }).click();
-
-  const signInDialog = page.getByRole("dialog", { name: "Sign in to start your trial" });
-  await expect(
-    signInDialog.getByText("Sign in first. Then I'll take you straight to checkout."),
-  ).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Choose your plan" })).toHaveCount(0);
-  await signInDialog.getByLabel("Email", { exact: true }).fill(uniqueEmail("pricing"));
-  await signInDialog.getByRole("button", { name: "Email me a code" }).click();
-  const code = await signInDialog
+// The sign-in form of the page it is on, with the code dev mode shows.
+async function signInHere(page: Page, email: string) {
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  const code = await page
     .getByText(/Dev mode: your code is/)
     .locator("strong")
     .textContent();
-  if (!code) throw new Error("The dev code is not in the dialog");
-  await landsOn(page, TRIAL_LANDING, () => signInDialog.getByLabel("6-digit code").fill(code));
+  if (!code) throw new Error("The dev code is not on the page");
+  await page.getByLabel("6-digit code").fill(code);
 }
 
 const toasts = (page: Page) => page.getByRole("region", { name: "Notifications" });
 
 test.describe("pricing page", () => {
-  test("shows Free, Pro and Max, with the Pro trial on the monthly price @mobile", async ({
+  test("shows Free and Pro, and each length's price, with no trial @mobile", async ({ page }) => {
+    await page.goto("/pricing");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 2, name: "Free", exact: true })).toBeVisible();
+    await expect(main.getByText("$0", { exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Browse jobs" })).toHaveAttribute("href", "/");
+    await expect(main.getByRole("heading", { level: 2, name: "Pro", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Max", exact: true })).toHaveCount(0);
+    await expect(main.getByText(/trial/i)).toHaveCount(0);
+
+    const lengths = main.getByRole("group", { name: "How long do you need it?" });
+    await expect(lengths.getByRole("radio")).toHaveCount(BILLING_INTERVALS.length);
+    await expect(lengths.getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    await expect(lengths.getByText(`Save ${SAVED}`)).toBeVisible();
+    for (const interval of ["3month", "2week", "month"] as const) {
+      // A press before the page's script runs is tried again.
+      await expect(async () => {
+        await pick(lengths, new RegExp(`^${PERIODS[interval]}`));
+        await expect(
+          main.getByRole("button", { name: `Get Pro for ${PERIODS[interval]}` }),
+        ).toBeVisible({ timeout: 1_000 });
+      }).toPass();
+      await expect(main.getByText(new RegExp(`^\\${price(interval)} `))).toBeVisible();
+    }
+  });
+
+  test("a ?code= link shows what the code takes off, and an unknown code shows nothing", async ({
     page,
   }) => {
+    // The offer comes from the payment provider, which e2e can't reach, so its answer is written here.
+    const promo: NonNullable<PromoResponse["promo"]> = {
+      code: "SAVE20",
+      off: { kind: "percent", percent: 20, capCents: null },
+      cycles: 1,
+      interval: "month",
+      plans: [{ plan: "pro", interval: null }],
+      trial: null,
+      expiresAt: null,
+      customers: "any",
+    };
+    await page.route("**/api/billing/promo?*", (route) => {
+      const known = new URL(route.request().url()).searchParams.get("code") === promo.code;
+      return route.fulfill({ json: { ok: true, promo: known ? promo : null } });
+    });
+    const line = page.getByText("Code SAVE20: 20% off Pro for your first month.");
+    await page.goto("/pricing?code=save20");
+    await expect(line).toBeVisible();
+    // The cookie the link left keeps the line on the next visit, with no code in the address.
     await page.goto("/pricing");
+    await expect(line).toBeVisible();
 
-    const free = pricingCard(page, "Free");
-    await expect(free.getByText("$0", { exact: true })).toBeVisible();
-    await expect(free.getByRole("link", { name: "Check my resume, free" })).toHaveAttribute(
-      "href",
-      "/studio",
-    );
-
-    const pro = pricingCard(page, "Pro");
-    await expect(pro.getByText("Popular")).toBeVisible();
-    await expect(pro.getByText(planPrice("pro", "month"), { exact: true })).toBeVisible();
-    await expect(pro.getByText(trialSentence())).toBeVisible();
-    await expect(pro.getByRole("link", { name: trialHeadline() })).toHaveAttribute(
-      "href",
-      upgradeLink("pro", "month"),
-    );
-
-    const max = pricingCard(page, "Max");
-    await expect(max.getByText(planPrice("max", "month"), { exact: true })).toBeVisible();
-    await expect(max.getByRole("link", { name: "Get Max" })).toHaveAttribute(
-      "href",
-      upgradeLink("max", "month"),
-    );
-    await expect(page.getByText(trialSentence())).toHaveCount(1);
+    const asked = page.waitForResponse(/\/api\/billing\/promo\?code=NOSUCH/);
+    await page.goto("/pricing?code=nosuch");
+    await asked;
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/^Code /)).toHaveCount(0);
   });
 
-  test("yearly prices show the savings and drop the trial", async ({ page }) => {
-    await page.goto("/pricing");
-    const pro = pricingCard(page, "Pro");
-    const max = pricingCard(page, "Max");
-    await expect(pro.getByRole("link", { name: trialHeadline() })).toBeVisible();
-
-    await pick(page, "Yearly");
-
-    await expect(pro.getByText(planPrice("pro", "year"), { exact: true })).toBeVisible();
-    await expect(pro.getByText(`Save ${yearlySavingsPercent("pro")}% vs monthly`)).toBeVisible();
-    await expect(pro.getByText(`About ${perMonth("pro")} a month`)).toBeVisible();
-    await expect(pro.getByText(trialSentence())).toHaveCount(0);
-    await expect(pro.getByRole("link", { name: "Get Pro" })).toHaveAttribute(
-      "href",
-      upgradeLink("pro", "year"),
-    );
-    await expect(max.getByText(planPrice("max", "year"), { exact: true })).toBeVisible();
-    await expect(max.getByText(`Save ${yearlySavingsPercent("max")}% vs monthly`)).toBeVisible();
-    await expect(max.getByRole("link", { name: "Get Max" })).toHaveAttribute(
-      "href",
-      upgradeLink("max", "year"),
-    );
-
-    await pick(page, "Monthly");
-    await expect(pro.getByRole("link", { name: trialHeadline() })).toBeVisible();
-  });
-
-  test("a signed-out visitor picks the trial, signs in inside the dialog, and lands on the trial", async ({
+  test("a visitor picks 3 months, signs in, and comes back to the same choice and checkout", async ({
     page,
   }) => {
     const checkouts = watchCheckouts(page);
-    await startTrialSignedOut(page);
-
-    expect(checkouts[0]).toEqual({ plan: "pro", interval: "month" });
-    await expect(
-      page.getByText(`Your Pro trial runs until ${await trialEnd(page)}. Let's get to work.`),
-    ).toBeVisible();
-    await expect(toasts(page).getByText("Thanks for upgrading!")).toBeVisible();
-    await expect(yourPlan(page, "pro")).toBeVisible();
-    await expect(page).toHaveURL(/\/account$/);
-  });
-
-  test("signing in inside the upgrade dialog asks for checkout only once", async ({ page }) => {
-    const checkouts = watchCheckouts(page);
-    await startTrialSignedOut(page);
-    await expect(yourPlan(page, "pro")).toBeVisible();
-    expect(checkouts).toEqual([{ plan: "pro", interval: "month" }]);
-  });
-
-  // Product bug in next dev: Strict Mode replays AccountView's checkout effect, the cleanup clears the timer and the ref guard skips the restart.
-  test.fixme("a signed-in Free account goes from the trial button straight to checkout", async ({
-    page,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    await openAccount(page, "free");
     await page.goto("/pricing");
-    await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+    await pick(page.getByRole("main"), /^3 months/);
+    await page.getByRole("button", { name: "Get Pro for 3 months" }).click();
 
-    await landsOn(page, TRIAL_LANDING, () =>
-      pricingCard(page, "Pro").getByRole("link", { name: trialHeadline() }).click(),
-    );
+    const sheet = proSheet(page);
+    await expect(sheet.getByRole("radio", { name: /^3 months/ })).toBeChecked();
+    await sheet.getByRole("button", { name: "Sign in to get Pro" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/login");
+    await signInHere(page, uniqueEmail("pricing"));
 
-    await expect(
-      page.getByText(`Your Pro trial runs until ${await trialEnd(page)}. Let's get to work.`),
-    ).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === "/pricing" && url.search === "");
+    await expect(page.getByRole("banner").getByRole("button", { name: "Get Pro" })).toBeVisible();
+    // next dev runs each effect twice, which closes the sheet sign-in has just reopened (a build keeps it open).
+    // A full load of the address sign-in returns to isn't touched by that.
+    await page.goto("/pricing?pro=3month");
+    await expect(sheet.getByRole("radio", { name: /^3 months/ })).toBeChecked();
+    await expect(page).toHaveURL((url) => url.pathname === "/pricing" && url.search === "");
+    expect(checkouts).toEqual([]);
+
+    await sheet.getByRole("button", { name: `Continue, ${price("3month")}` }).click();
+    // Mock billing needs no card. The pricing page has nothing to go back to, so it ends on the account page.
+    await expect(yourPlan(page, "pro")).toBeVisible();
+    await expect(page.getByText(switchedTo("pro"))).toBeVisible();
+    await expect(planSummary(page).getByText("/3 months", { exact: true })).toBeVisible();
+    expect(checkouts).toEqual([{ plan: "pro", interval: "3month", next: "/pricing" }]);
   });
 
-  test("a trial account sees Start Max now, and the upgrade link asks before charging", async ({
-    page,
-  }) => {
-    await signedInOn(page, "trial");
+  test("someone on Pro has nothing more to buy", async ({ page }) => {
+    await signedInOnPro(page, "3month");
+    // A sales page asks who is signed in only in a browser that has opened the app signed in.
     await openAccount(page, "pro");
     const checkouts = watchCheckouts(page);
     await page.goto("/pricing");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Saved jobs" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Get Pro" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Get Pro for 1 month" }).click();
+    await expect(proSheet(page).getByText(/^You're already on Pro\./)).toBeVisible();
+    await expect(proSheet(page).getByRole("button", { name: /^Continue/ })).toHaveCount(0);
 
-    const max = pricingCard(page, "Max");
-    await expect(max.getByText(endsTrialSentence("max", "month"))).toBeVisible();
-    await max.getByRole("link", { name: "Start Max now" }).click();
-
-    const confirm = page.getByRole("dialog", { name: "Upgrade to Max" });
-    await expect(confirm.getByText(trialUpgradeNotice("max", "month"))).toBeVisible();
-    await expect(offerCard(confirm, "pro").getByText("Current plan")).toBeVisible();
-    await expect(confirm.getByRole("button", { name: "Start Max now" })).toBeVisible();
-    await confirm.getByRole("button", { name: "Not now" }).click();
-
-    await expect(confirm).toBeHidden();
+    await page.goto(upgradeLink("pro", "month"));
     await expect(yourPlan(page, "pro")).toBeVisible();
-    await expect(planSummary(page).getByText(/^Trial · /)).toBeVisible();
     expect(checkouts).toEqual([]);
-    expect((await me(page)).user?.plan).toBe("pro");
+  });
+});
+
+test.describe("Pro on the job board", () => {
+  test("a visitor who signs in for an apply link comes back to that job, and Pro opens it", async ({
+    page,
+  }) => {
+    const checkouts = watchCheckouts(page);
+    await page.goto("/?q=nurse");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+    await page.getByRole("button", { name: NURSE_BERLIN.title }).click();
+    const panel = page.getByRole("complementary", { name: NURSE_BERLIN.title });
+    await panel.getByRole("button", { name: "Get the apply link" }).click();
+    await proSheet(page).getByRole("button", { name: "Sign in to get Pro" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/login");
+    await signInHere(page, uniqueEmail("apply"));
+
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/" &&
+        url.searchParams.get("q") === "nurse" &&
+        url.searchParams.has("job") &&
+        !url.searchParams.has("pro"),
+    );
+    // next dev closes the reopened sheet (see the pricing page's test), so the link is pressed again.
+    await panel.getByRole("button", { name: "Get the apply link" }).click();
+    await expect(proSheet(page).getByRole("radio", { name: /^2 weeks/ })).toBeChecked();
+    await proSheet(page)
+      .getByRole("button", { name: `Continue, ${price("2week")}` })
+      .click();
+    await expect(
+      panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
+    ).toBeVisible();
+    expect(checkouts).toHaveLength(1);
+    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "2week" });
+
+    // Saving is on Pro too.
+    const save = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" && response.url().includes("/api/jobs/saved/"),
+    );
+    await panel.getByRole("button", { name: "Save", exact: true }).click();
+    expect((await save).ok()).toBe(true);
   });
 
-  test("a paid Pro account confirms Max on its own billing period", async ({ page }) => {
-    await signedInOn(page, "pro-yearly");
+  test("the bar's Saved link opens the jobs a Pro person saved", async ({ page }) => {
+    await signedInOnPro(page, "month");
+    const found = await page.request.get("/api/board?q=registered+nurse");
+    const id = /"id":"([0-9a-f-]{36})","title":"Registered Nurse"/.exec(await found.text())?.[1];
+    expect((await page.request.put(`/api/jobs/saved/${id}`)).ok()).toBe(true);
+
     await openAccount(page, "pro");
-    const checkouts = watchCheckouts(page);
-    await page.goto("/pricing");
-    await pricingCard(page, "Max").getByRole("link", { name: "Upgrade to Max" }).click();
-
-    const confirm = page.getByRole("dialog", { name: "Upgrade to Max" });
-    await expect(
-      confirm.getByText(
-        "Your subscription changes in place: you pay only the difference, never twice.",
-      ),
-    ).toBeVisible();
-    await expect(
-      offerCard(confirm, "max").getByText(planPrice("max", "year"), { exact: true }),
-    ).toBeVisible();
-    await expect(confirm.getByRole("radio")).toHaveCount(0);
-    expect(checkouts).toEqual([]);
-
-    await landsOn(page, landing("max"), () =>
-      confirm.getByRole("button", { name: "Upgrade to Max" }).click(),
-    );
-
-    expect(checkouts).toEqual([{ plan: "max", interval: "year" }]);
-    await expect(page.getByText(switchedTo("max"))).toBeVisible();
+    await page.goto("/companies");
+    await page.getByRole("banner").getByRole("link", { name: "Saved jobs" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/" && url.search === "?saved=1");
+    const list = page.getByRole("region", { name: "Jobs", exact: true });
+    await expect(list.getByText("1 saved")).toBeVisible();
+    await expect(list.getByRole("button", { name: NURSE_BERLIN.title, exact: true })).toBeVisible();
   });
 });
 
 test.describe("account page", () => {
-  test("a new Free account is offered the Pro trial and has nothing to cancel", async ({
-    page,
-    user,
-  }) => {
+  test("a new Free account is offered Pro and has nothing to cancel", async ({ page, user }) => {
     expect(user.plan).toBe("free");
     await openAccount(page, "free");
 
     await expect(panelTitles(page)).toHaveText(["Your plan: Free", "Usage"]);
     const plan = planSummary(page);
     await expect(plan.getByText("Current plan", { exact: true })).toBeVisible();
-    await expect(plan.getByText(`Try ${PLANS.pro.name}: ${trialSentence()}`)).toBeVisible();
     await expect(plan.getByText("No real payment. Your plan switches right away.")).toBeVisible();
-    await expect(plan.getByRole("button", { name: TRY_PRO })).toBeVisible();
+    await expect(plan.getByRole("button", { name: UPGRADE })).toBeVisible();
+    await expect(planPanel(page).getByText(/trial/i)).toHaveCount(0);
     await expect(plan.getByRole("link", { name: "Compare plans" })).toHaveAttribute(
       "href",
       "/pricing",
@@ -337,68 +291,32 @@ test.describe("account page", () => {
     await expect(portalButtons(page)).toHaveCount(0);
   });
 
-  test("starting the trial from the account page", async ({ page, user }) => {
+  test("the plan dialog: picking 3 months, and Pro starts at once", async ({ page, user }) => {
     expect(user.plan).toBe("free");
     const checkouts = watchCheckouts(page);
     await openAccount(page, "free");
+    await planSummary(page).getByRole("button", { name: UPGRADE }).click();
 
-    await landsOn(page, TRIAL_LANDING, () =>
-      planSummary(page).getByRole("button", { name: TRY_PRO }).click(),
-    );
-
-    expect(checkouts).toEqual([{ plan: "pro", interval: "month" }]);
-    const ends = await trialEnd(page);
+    const choose = page.getByRole("dialog", { name: UPGRADE });
     await expect(
-      page.getByText(`Your Pro trial runs until ${ends}. Let's get to work.`),
+      choose.getByText("Cancel anytime from your account.", { exact: true }),
     ).toBeVisible();
-    await expect(yourPlan(page, "pro")).toBeVisible();
-    await expect(
-      planSummary(page).getByText(
-        `You paid ${trialPrice()} for the trial. On ${ends} Pro starts at ${planPrice("pro", "month")} a month. We remind you the day before.`,
-      ),
-    ).toBeVisible();
-  });
-
-  test("the plan dialog: picking yearly drops the trial, picking Max changes the offer, and Max starts at once", async ({
-    page,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    const checkouts = watchCheckouts(page);
-    await page.goto("/dashboard/account");
-    await expect(yourPlan(page, "free")).toBeVisible();
-    await page.getByRole("complementary").getByRole("button", { name: TRY_PRO }).click();
-
-    const choose = page.getByRole("dialog", { name: "Choose your plan" });
-    await expect(choose.getByText("Cancel anytime from your account.")).toBeVisible();
     await expect(choose.getByText("No real payment. Your plan switches right away.")).toBeVisible();
-    const pro = offerCard(choose, "pro");
-    const max = offerCard(choose, "max");
-    await expect(pro.getByText(trialSentence())).toBeVisible();
-    await expect(pro.getByRole("button", { name: trialHeadline() })).toBeVisible();
+    const pro = choose.getByRole("radio", { name: /^Pro / });
+    await expect(pro).toHaveAccessibleName(new RegExp(`\\${price("month")} per month$`));
 
-    await pick(choose, "Yearly");
-    await expect(pro.getByText(planPrice("pro", "year"), { exact: true })).toBeVisible();
-    await expect(pro.getByText(`About ${perMonth("pro")} a month.`)).toBeVisible();
-    await expect(pro.getByText(trialSentence())).toHaveCount(0);
-    await expect(pro.getByRole("button", { name: "Upgrade to Pro" })).toBeVisible();
-    await expect(max.getByText(planPrice("max", "year"), { exact: true })).toBeVisible();
-
-    await pick(choose, "Monthly");
-    await expect(pro.getByRole("button", { name: trialHeadline() })).toBeVisible();
-    await expect(max.getByText(planPrice("max", "month"), { exact: true })).toBeVisible();
+    await pick(choose, /^3 months$/);
+    await expect(pro).toHaveAccessibleName(new RegExp(`\\${price("3month")}\\b`));
     expect(checkouts).toEqual([]);
+    await choose.getByRole("button", { name: UPGRADE }).click();
 
-    await landsOn(page, landing("max"), () =>
-      max.getByRole("button", { name: "Upgrade to Max" }).click(),
-    );
-
-    expect(checkouts).toEqual([{ plan: "max", interval: "month" }]);
-    await expect(page.getByText(switchedTo("max"))).toBeVisible();
-    await expect(yourPlan(page, "max")).toBeVisible();
+    await expect(yourPlan(page, "pro")).toBeVisible();
+    await expect(planSummary(page).getByText("/3 months", { exact: true })).toBeVisible();
+    expect(checkouts).toHaveLength(1);
+    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "3month" });
   });
 
-  test("an upgrade link opened in a new tab takes a Free account straight to a yearly plan, no trial", async ({
+  test("an upgrade link opened in a new tab takes a Free account straight to a 3-month plan", async ({
     page,
     user,
   }) => {
@@ -406,156 +324,68 @@ test.describe("account page", () => {
     const checkouts = watchCheckouts(page);
 
     await landsOn(page, landing("pro"), async () => {
-      await page.goto(upgradeLink("pro", "year"), { waitUntil: "commit" });
+      await page.goto(upgradeLink("pro", "3month"), { waitUntil: "commit" });
     });
 
-    expect(checkouts).toEqual([{ plan: "pro", interval: "year" }]);
+    expect(checkouts).toEqual([{ plan: "pro", interval: "3month" }]);
     await expect(page.getByText(switchedTo("pro"))).toBeVisible();
     await expect(yourPlan(page, "pro")).toBeVisible();
     const plan = planSummary(page);
     await expect(plan.getByText("Active", { exact: true })).toBeVisible();
-    await expect(plan.getByText("/year", { exact: true })).toBeVisible();
-    await expect(plan.getByRole("button", { name: "Cancel plan" })).toBeVisible();
-    await expect(plan.getByRole("button", { name: "Cancel trial" })).toHaveCount(0);
+    await expect(plan.getByText("/3 months", { exact: true })).toBeVisible();
     await expect(panelTitles(page)).toHaveText([
       "Your plan: Pro",
       "Usage",
       "Payment method",
       "Billing history",
     ]);
-    await expect(planPanel(page).getByText(maxLine())).toBeVisible();
+    await expect(planPanel(page).getByText(LONGER)).toHaveCount(0);
   });
 
-  test("on the Pro trial: trial dates, cancel and card, and Max ends the trial", async ({
+  for (const [interval, per, offersLonger] of [
+    ["month", "/month", true],
+    ["3month", "/3 months", false],
+  ] as const) {
+    test(`on Pro for ${PERIODS[interval]}: cancel and card, nothing to upgrade`, async ({
+      page,
+    }) => {
+      await signedInOnPro(page, interval);
+      await openAccount(page, "pro");
+
+      const plan = planSummary(page);
+      await expect(plan.getByText("Active", { exact: true })).toBeVisible();
+      await expect(plan.getByText(per, { exact: true })).toBeVisible();
+      await expect(plan.getByText(/trial/i)).toHaveCount(0);
+      await expect(panelTitles(page)).toHaveText([
+        "Your plan: Pro",
+        "Usage",
+        "Payment method",
+        "Billing history",
+      ]);
+      await expect(planPanel(page).getByText(LONGER)).toHaveCount(offersLonger ? 1 : 0);
+      await expect(plan.getByRole("button", { name: "Cancel plan" })).toBeVisible();
+      await expect(planPanel(page).getByRole("button", { name: "Update card" })).toBeVisible();
+      await expect(plan.getByText(TEST_MODE_PAID)).toBeVisible();
+      await expect(
+        planPanel(page).getByRole("button", { name: /^(Upgrade|Change plan|Try )/ }),
+      ).toHaveCount(0);
+    });
+  }
+
+  test("cancelling in test mode moves the account back to Free, with Pro on offer again", async ({
     page,
   }) => {
-    await signedInOn(page, "trial");
-    const ends = await trialEnd(page);
-    const checkouts = watchCheckouts(page);
-    await openAccount(page, "pro");
-
-    const plan = planSummary(page);
-    await expect(
-      plan.getByText(`Trial · ${PRO_TRIAL.days} days left`, { exact: true }),
-    ).toBeVisible();
-    await expect(plan.getByText(`from ${ends}`, { exact: true })).toBeVisible();
-    await expect(
-      plan.getByText(
-        `You paid ${trialPrice()} for the trial. On ${ends} Pro starts at ${planPrice("pro", "month")} a month. We remind you the day before.`,
-      ),
-    ).toBeVisible();
-    await expect(plan.getByText(TEST_MODE_PAID)).toBeVisible();
-    await expect(panelTitles(page)).toHaveText([
-      "Your plan: Pro",
-      "Usage",
-      "Payment method",
-      "Billing history",
-    ]);
-    await expect(plan.getByRole("button", { name: "Cancel trial" })).toBeVisible();
-    await expect(planPanel(page).getByRole("button", { name: "Update card" })).toBeVisible();
-
-    await plan.getByRole("button", { name: "Change plan" }).click();
-    const confirm = page.getByRole("dialog", { name: "Upgrade to Max" });
-    await expect(confirm.getByText(trialUpgradeNotice("max", "month"))).toBeVisible();
-    await expect(
-      offerCard(confirm, "max").getByText(endsTrialSentence("max", "month")),
-    ).toBeVisible();
-    expect(checkouts).toEqual([]);
-
-    await landsOn(page, landing("max"), () =>
-      confirm.getByRole("button", { name: "Start Max now" }).click(),
-    );
-
-    expect(checkouts).toEqual([{ plan: "max", interval: "month" }]);
-    await expect(page.getByText(switchedTo("max"))).toBeVisible();
-    await expect(yourPlan(page, "max")).toBeVisible();
-    await expect(planSummary(page).getByText("Active", { exact: true })).toBeVisible();
-    await expect(planSummary(page).getByRole("button", { name: "Cancel trial" })).toHaveCount(0);
-  });
-
-  test("on paid Pro: Max on the same period, cancel and card", async ({ page }) => {
-    await signedInOn(page, "pro-monthly");
-    const checkouts = watchCheckouts(page);
-    await openAccount(page, "pro");
-
-    const plan = planSummary(page);
-    await expect(plan.getByText("Active", { exact: true })).toBeVisible();
-    await expect(plan.getByText(/^Trial/)).toHaveCount(0);
-    await expect(panelTitles(page)).toHaveText([
-      "Your plan: Pro",
-      "Usage",
-      "Payment method",
-      "Billing history",
-    ]);
-    await expect(planPanel(page).getByText(maxLine())).toBeVisible();
-    await expect(plan.getByRole("button", { name: "Cancel plan" })).toBeVisible();
-    await expect(planPanel(page).getByRole("button", { name: "Update card" })).toBeVisible();
-    await expect(plan.getByText(TEST_MODE_PAID)).toBeVisible();
-
-    await plan.getByRole("button", { name: "Change plan" }).click();
-    const confirm = page.getByRole("dialog", { name: "Upgrade to Max" });
-    await expect(
-      confirm.getByText(
-        "Your subscription changes in place: you pay only the difference, never twice.",
-      ),
-    ).toBeVisible();
-    await expect(confirm.getByRole("group", { name: "How often to pay" })).toHaveCount(0);
-    await expect(
-      offerCard(confirm, "max").getByText(planPrice("max", "month"), { exact: true }),
-    ).toBeVisible();
-    await expect(confirm.getByRole("button", { name: "Upgrade to Max" })).toBeVisible();
-    await confirm.getByRole("button", { name: "Not now" }).click();
-    await expect(confirm).toBeHidden();
-    expect(checkouts).toEqual([]);
-  });
-
-  test("on Max: no upgrade offer, only cancel and card", async ({ page }) => {
-    await signedInOn(page, "max");
-    await openAccount(page, "max");
-
-    await expect(panelTitles(page)).toHaveText([
-      "Your plan: Max",
-      "Usage",
-      "Payment method",
-      "Billing history",
-    ]);
-    await expect(
-      planPanel(page).getByRole("button", { name: /^(Upgrade|Change plan|Try )/ }),
-    ).toHaveCount(0);
-    await expect(planSummary(page).getByRole("button", { name: "Cancel plan" })).toBeVisible();
-    await expect(planPanel(page).getByRole("button", { name: "Update card" })).toBeVisible();
-  });
-
-  test("cancelling the trial in test mode moves the account back to Free, and the trial is not offered again", async ({
-    page,
-  }) => {
-    await signedInOn(page, "trial");
+    await signedInOnPro(page, "month");
     await openAccount(page, "pro");
 
     await landsOn(page, "/account?portal=mock", () =>
-      planSummary(page).getByRole("button", { name: "Cancel trial" }).click(),
+      planSummary(page).getByRole("button", { name: "Cancel plan" }).click(),
     );
 
     await expect(toasts(page).getByText("Test mode: you're back on Free.")).toBeVisible();
     await expect(yourPlan(page, "free")).toBeVisible();
     await expect(panelTitles(page)).toHaveText(["Your plan: Free", "Usage"]);
-    const plan = planSummary(page);
-    await expect(plan.getByText(trialSentence())).toHaveCount(0);
-    await expect(plan.getByRole("button", { name: TRY_PRO })).toHaveCount(0);
     await expect(portalButtons(page)).toHaveCount(0);
-
-    await plan.getByRole("button", { name: "Upgrade to Pro" }).click();
-    const choose = page.getByRole("dialog", { name: "Choose your plan" });
-    await expect(
-      offerCard(choose, "pro").getByRole("button", { name: "Upgrade to Pro" }),
-    ).toBeVisible();
-    await expect(choose.getByRole("button", { name: trialHeadline() })).toHaveCount(0);
-    await choose.getByRole("button", { name: "Not now" }).click();
-
-    await page.goto("/pricing");
-    await expect(
-      pricingCard(page, "Pro").getByRole("link", { name: "Upgrade to Pro" }),
-    ).toBeVisible();
-    await expect(page.getByText(trialSentence())).toHaveCount(0);
+    await expect(planSummary(page).getByRole("button", { name: UPGRADE })).toBeVisible();
   });
 });

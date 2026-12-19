@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, blogPath } from "../../../paths";
@@ -175,7 +175,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto suit ${TRACKER_LIMITS.free} candidature avec un rappel de relance sur un compte gratuit. ${PLANS.pro.name} en suit jusqu'à ${TRACKER_LIMITS.pro.toLocaleString("fr")} et met chacune à jour à partir de tes mails de recrutement, pour voir celles qui attendent encore une relance.`,
+          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto suit jusqu'à ${TRACKER_LIMITS.free.toLocaleString("fr")} candidatures avec un rappel de relance sur un compte gratuit, pour voir celles qui attendent encore une relance.`,
         },
       ],
     },

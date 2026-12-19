@@ -1,8 +1,9 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { jobBoards, listings } from "@/db/schema";
-import { FLAG, familyCode, levelCode } from "./codes";
+import { jobBoards, packedJobs } from "@/db/schema";
+import { jobFilesOn } from "@/lib/job-files/layout";
+import { FLAG, familyCode, levelCode, toMinutes } from "./codes";
 import { readTitle } from "./occupations";
 import {
   POST_CHECK_LIMITS,
@@ -12,7 +13,8 @@ import {
   type YearsComparison,
 } from "./post-check-types";
 import { HIDDEN_SOURCE } from "./public-search";
-import { rowsOf, shownConditions, skillNames } from "./records";
+import { FACTS_SHIFT } from "./packs";
+import { FRESH_FOR_MS, rowsOf, shownConditions, skillNames } from "./records";
 import { minYearsOf, seniorityOf, skillsFamily } from "./roles";
 import { findSkills } from "./skills";
 import {
@@ -62,7 +64,9 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
 // Open postings of one role family and level: how many, the years each asks (index 0 is none named), its most common skills.
 export type SimilarPool = { total: number; years: number[]; skills: [string, number][] };
 
-const POOL_TIMEOUT = "3s";
+// Read once a day per role family and level (the route's cachedForDay), so a slow first read is worth waiting for:
+// at 3 s, a pool over 600K jobs could time out, and a failed read is never cached, so every check read it again.
+const POOL_TIMEOUT = "10s";
 const POOL_SKILLS = 40;
 
 export async function similarPool(
@@ -71,21 +75,22 @@ export async function similarPool(
   level: Level,
   now: number,
 ): Promise<SimilarPool> {
+  if (jobFilesOn()) return fileSimilarPool(family, level, now);
   // Each job once, open and fresh, never a source whose terms bar passing its jobs on (public-search.ts).
   const where = and(
     shownConditions(now),
-    sql`(${listings.flags} & ${sql.raw(String(FLAG.copy))}) = 0`,
+    sql`(${packedJobs.flags} & ${sql.raw(String(FLAG.copy))}) = 0`,
     sql`${jobBoards.source} <> ${HIDDEN_SOURCE}`,
-    eq(listings.family, familyCode(family)),
-    inArray(listings.level, LEVEL_SENIORITIES[level].map(levelCode)),
+    eq(packedJobs.family, familyCode(family)),
+    inArray(packedJobs.level, LEVEL_SENIORITIES[level].map(levelCode)),
   );
   return db.transaction(async (tx) => {
     await tx.execute(sql`set local statement_timeout = ${sql.raw(`'${POOL_TIMEOUT}'`)}`);
     const asked = rowsOf<{ years: number; n: number }>(
       await tx.execute(sql`
-        select ${listings.minYears} as years, count(*)::int as n
-        from ${listings}
-        join ${jobBoards} on ${jobBoards.id} = ${listings.board}
+        select ${packedJobs.minYears} as years, count(*)::int as n
+        from ${packedJobs}
+        join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}
         where ${where}
         group by 1
       `),
@@ -93,9 +98,9 @@ export async function similarPool(
     const common = rowsOf<{ sid: number; n: number }>(
       await tx.execute(sql`
         select k.sid as sid, count(*)::int as n
-        from ${listings}
-        join ${jobBoards} on ${jobBoards.id} = ${listings.board}
-        cross join lateral unnest(${listings.skills}) as k(sid)
+        from ${packedJobs}
+        join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}
+        cross join lateral unnest(${packedJobs.skills}) as k(sid)
         where ${where}
         group by k.sid
         order by n desc, k.sid
@@ -116,6 +121,39 @@ export async function similarPool(
     });
     return { total, years, skills };
   });
+}
+
+// similarPool over the job files' scan (src/lib/job-files): the same counts.
+async function fileSimilarPool(
+  family: RoleFamily,
+  level: Level,
+  now: number,
+): Promise<SimilarPool> {
+  const run = await (await import("@/lib/job-files/read")).jobFiles();
+  const { scan } = run;
+  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const familyWanted = familyCode(family);
+  const levels = new Set(LEVEL_SENIORITIES[level].map(levelCode));
+  const years = Array.from({ length: MAX_YEARS + 1 }, () => 0);
+  const counts = new Map<number, number>();
+  for (let i = 0; i < scan.n; i++) {
+    const facts = scan.facts[i]!;
+    if ((facts & (FLAG.evergreen | FLAG.copy)) !== 0 || scan.posted[i]! < fresh) continue;
+    if (((facts >> FACTS_SHIFT.family) & 31) !== familyWanted) continue;
+    if (!levels.has((facts >> FACTS_SHIFT.level) & 7)) continue;
+    if (run.boards.get(scan.board[i]!)?.source === HIDDEN_SOURCE) continue;
+    years[Math.min((facts >> FACTS_SHIFT.minYears) & 31, MAX_YEARS)]! += 1;
+    for (let k = scan.skillAt[i]!; k < scan.skillAt[i + 1]!; k++)
+      counts.set(scan.skills[k]!, (counts.get(scan.skills[k]!) ?? 0) + 1);
+  }
+  const skills = [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, POOL_SKILLS)
+    .flatMap(([sid, n]): [string, number][] => {
+      const name = run.skillNames.get(sid);
+      return name ? [[name, n]] : [];
+    });
+  return { total: sum(years), years, skills };
 }
 
 // The lower middle of the asks from 1 year up, as Postgres's percentile_disc(0.5) picks it.

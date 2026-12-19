@@ -6,18 +6,16 @@ export default {
   comesWithPro: {
     fix: "Mais ajustes de linha vêm com o Pro.",
     tailor: "Personalizar vem com o Pro.",
-    letter: "Cartas, mensagens de contato e respostas vêm com o Pro.",
+    letter: "Cartas e respostas vêm com o Pro.",
     import: "A leitura com IA de arquivos enviados vem com o Pro.",
     draft: "Criar rascunhos comigo vem com o Pro.",
-    github: "Rascunhos do GitHub vêm com o Pro.",
   },
   tool: {
-    resumes: "O Free guarda {free}. O {pro} guarda {proCount}, o {max}, {maxCount}.",
+    resumes: "O Free guarda {free}. O {pro} guarda {proCount}.",
     formats: "Este formato vem com o Pro. O Free tem Classic e Compact.",
     word: "Downloads em Word vêm com o Pro. Seu download em PDF continua grátis.",
-    tracker: "O Free acompanha até {free}. O {pro} adiciona atualizações por e-mail, o {max} acompanha {maxCount}.",
+    tracker: "O Free acompanha até {free}.",
     jobs: "Filtros, vagas salvas e todas as compatíveis vêm com o Pro.",
-    share: "Links de compartilhamento vêm com o Pro.",
     eligibility: "Verificar de onde uma vaga pode contratar vem com o Pro.",
   },
   resumes: { one: "{count} currículo", other: "{count} currículos" },
@@ -25,10 +23,9 @@ export default {
   labels: {
     fix: "ajustes de linha",
     tailor: "versões personalizadas",
-    letter: "cartas, respostas e preparações",
+    letter: "cartas e respostas",
     import: "leituras com IA",
     draft: "rascunhos",
-    github: "rascunhos do GitHub",
   },
   withTrial: "{line} Experimente o {plan} por {days} dias.",
   reached: {
@@ -49,8 +46,8 @@ export default {
   },
   signedOut: "Você saiu da conta. Entre de novo para continuar.",
   writing: {
-    none: "Não sobrou nenhuma carta, mensagem ou resposta {period}. {reset}",
-    left: "{left} de {limit} cartas, mensagens e respostas restantes {period}.",
+    none: "Não sobrou nenhuma carta ou resposta {period}. {reset}",
+    left: "{left} de {limit} cartas e respostas restantes {period}.",
   },
   errors: {
     generic: "Algo deu errado do meu lado. Pode tentar de novo?",

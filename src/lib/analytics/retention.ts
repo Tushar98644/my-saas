@@ -1,6 +1,5 @@
 import type { ApplicationStatus } from "@/lib/applications/status";
 import { log } from "@/lib/log";
-import type { PortfolioTemplateId } from "@/lib/portfolio/types";
 import type { ResumeSource } from "@/lib/resume/schema";
 import type { JobSaveSource } from "./events";
 import type { DashboardSection, EmailLanding } from "./landing";
@@ -70,18 +69,6 @@ export function trackJobsViewed(userId: string, props: { jobs: number; locked: b
 
 export function trackTailoredCopy(userId: string): void {
   captureServerEvent(userId, "tailored_copy_made", {});
-}
-
-export function trackPortfolioPublished(userId: string, template: PortfolioTemplateId): void {
-  captureServerEvent(userId, "portfolio_published", { template });
-}
-
-export function trackShareViewed(ownerId: string): void {
-  captureServerEvent(ownerId, "share_link_viewed", {});
-}
-
-export function trackPortfolioViewed(ownerId: string): void {
-  captureServerEvent(ownerId, "portfolio_viewed", {});
 }
 
 export function trackExtensionConnected(userId: string): void {

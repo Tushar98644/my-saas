@@ -20,6 +20,9 @@ import {
   type ApplicationStatus,
 } from "@/lib/applications/status";
 import { cn } from "@/lib/utils";
+import s from "./applications.module.css";
+import { columnOf } from "./board/board";
+import { stagePaint } from "./board/stage-paint";
 
 export const STATUS_ICONS: Record<ApplicationStatus, LucideIcon> = {
   applied: Hourglass,
@@ -80,13 +83,13 @@ export function StatusMenu({
       triggerClassName={buttonClasses({
         variant: "secondary",
         size: "sm",
-        className: "min-w-32 justify-start",
+        className: cn("min-w-32 justify-start", s.status, stagePaint(columnOf(application.status))),
       })}
       trigger={
         <>
-          <StatusIcon status={application.status} />
+          <StatusIcon status={application.status} className="text-inherit" />
           <span className="flex-1 text-left">{current}</span>
-          <ChevronDown aria-hidden className="text-muted" />
+          <ChevronDown aria-hidden />
         </>
       }
       items={APPLICATION_STATUSES.map((status) => ({

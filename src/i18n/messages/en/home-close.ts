@@ -1,63 +1,8 @@
-// The home page's pricing, closing call to action, nav and footer.
+// The public pages' bar and footer.
 export default {
   cta: {
     check: "Add my resume",
     continueWith: "Continue with {title}",
-  },
-  pricing: {
-    eyebrow: "Pricing",
-    title: "Start free.",
-    dim: "Pay when the hunt gets busy.",
-    lead: "<b>{free} covers the resume check and your {matches} closest jobs.</b> {pro} adds every job match, Fill with Otto and Draft with Otto in Chrome, and more tailoring.",
-    trialLead: "Try {pro} for {days} days for {price}.",
-    compare: "Compare every plan",
-    audience: {
-      free: "For a first look.",
-      pro: "For an active hunt.",
-      max: "For a heavy hunt.",
-    },
-    noCard: "No card needed",
-    perMonth: "/ month",
-    perMonthSpoken: "per month",
-    perYear: "/ year",
-    perYearSpoken: "per year",
-    yearly: "or {price} a year",
-    trialTag: "{price} for {days} days",
-    tryFor: "Try {plan} for {price}",
-    choose: "Choose {plan}",
-    eachMonth: "Each month",
-    features: {
-      check: "<b>Resume check</b>, as hiring software reads it",
-      fixes: { one: "<b>{count}</b> line fix", other: "<b>{count}</b> line fixes" },
-      matches: "Your <b>{count} closest</b> job matches",
-      freeFiles: "{resumes}, {templates}, PDF",
-      tailored: {
-        one: "<b>{count}</b> tailored resume",
-        other: "<b>{count}</b> tailored resumes",
-      },
-      fill: "<b>Fill with Otto</b> and <b>Draft with Otto</b> on application forms",
-      everyMatch: "<b>Every</b> job match, with filters",
-      proFiles: "{resumes} and Word files",
-      everything: "Everything in {plan}, and more:",
-      resumes: { one: "{count} resume", other: "{count} resumes" },
-      templates: { one: "{count} template", other: "{count} templates" },
-      tracked: { one: "{count} tracked job", other: "{count} tracked jobs" },
-    },
-    notes: {
-      dollars: "Prices in US dollars",
-      trial: {
-        one: "The {price} trial includes {count} tailored resume",
-        other: "The {price} trial includes {count} tailored resumes",
-      },
-      cancel: "Cancel any time",
-    },
-  },
-  closing: {
-    otterAlt: "Otto the otter",
-    title: "Let Otto find your next job.",
-    lead: "Add your resume once, then install the extension. <b>No card needed.</b>",
-    add: "Add my resume",
-    extension: "Get the Chrome extension",
   },
   footer: {
     tagline: "Your whole job hunt, in one place. Otto drafts. You decide.",
@@ -66,11 +11,10 @@ export default {
       company: "Company",
     },
     links: {
-      resumeCheck: "Resume check",
-      jobs: "Jobs and map",
       chrome: "Otto for Chrome",
       resumeChecker: "Resume checker",
       connector: "Otto Jobs connector",
+      about: "About",
       contact: "Contact",
     },
   },

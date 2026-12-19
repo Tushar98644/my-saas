@@ -1,0 +1,109 @@
+/* Small additions beside board.module.css and jobs.module.css. */
+
+/* job alert */
+.alertRole {
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: #fff;
+}
+.alertRole ul {
+  top: calc(100% + 6px);
+  max-height: 232px;
+  overflow-y: auto;
+}
+a.alertLink {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+/* company: what it does, and its site */
+
+/* salaries */
+.paySearch.paySearch {
+  max-width: 760px;
+  margin-top: 16px;
+}
+.posted.posted {
+  max-width: 760px;
+  margin-bottom: 48px;
+}
+.posted h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.posted p {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--slate);
+}
+.posted ul {
+  margin: 12px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.posted li {
+  border-top: 1px solid var(--rule-2);
+}
+.posted li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 16px;
+  padding: 9px 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.posted li a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.posted li b {
+  font-weight: 500;
+}
+.posted li span {
+  grid-row: 2;
+  color: var(--slate);
+}
+.posted li strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Phones: everything to tap is at least 44px high. */
+@media (max-width: 640px) {
+  /* A row's title button covers the whole row, so it keeps its own height. */
+  .touch button:not(h3 > button),
+  .touch select,
+  .touch input:not([type="radio"], [type="checkbox"]) {
+    min-height: 44px;
+  }
+  .touch nav {
+    align-items: center;
+  }
+  .touch nav a,
+  .touch section > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* The popular titles are one row that scrolls, so the answer stays near the top. */
+  .popular.popular {
+    flex-wrap: nowrap;
+    margin-top: 4px;
+    padding-bottom: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .popular > * {
+    flex: none;
+  }
+  .posted li a {
+    min-height: 44px;
+  }
+}

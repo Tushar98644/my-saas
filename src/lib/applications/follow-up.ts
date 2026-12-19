@@ -3,8 +3,6 @@ import type { ApplicationStatus } from "./status";
 
 export const FOLLOW_UP_DAYS = { default: 7, min: 1, max: 60 } as const;
 export const SNOOZE_DAYS = 3;
-export const FOLLOW_UP_DAY_CHOICES = [3, 5, 7, 10, 14, 21] as const;
-
 export function firstFollowUpAt(appliedAt: number, now: number, days: number): number {
   return Math.max(appliedAt + days * DAY_MS, now + DAY_MS);
 }

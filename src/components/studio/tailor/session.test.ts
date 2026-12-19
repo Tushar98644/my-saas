@@ -188,7 +188,7 @@ describe("tailor session", () => {
     expect(loadDraft()).toEqual({ title: "Designer", company: "Canva", text: "Post" });
   });
 
-  it("keeps choices, the letter and answers, and drops only the parts that are damaged", () => {
+  it("keeps choices and the letter, and drops only the parts that are damaged", () => {
     const full: SavedResult = {
       ...saved,
       demo: true,
@@ -203,7 +203,6 @@ describe("tailor session", () => {
         useSummary: true,
       },
       letter: { text: "Dear Canva team,", warnings: ["Fill in [number]."], demo: false },
-      answers: [{ id: "a1", question: "Why Canva?", text: "Because.", warnings: [], demo: false }],
       copyId: "copy-1",
     };
     saveTailorSession(EMPTY_DRAFT, full);
@@ -222,10 +221,6 @@ describe("tailor session", () => {
             useSummary: false,
           },
           letter: { text: 4 },
-          answers: [
-            { id: "a1", question: "Why?", text: "Fine.", warnings: [3, "Check it."] },
-            { id: 2 },
-          ],
           copyId: 9,
         },
       }),
@@ -234,9 +229,6 @@ describe("tailor session", () => {
       ...saved,
       demo: true,
       choices: { requirements: { r2: { kind: "no" } }, reorder: {}, useSummary: false },
-      answers: [
-        { id: "a1", question: "Why?", text: "Fine.", warnings: ["Check it."], demo: false },
-      ],
     });
   });
 

@@ -1,8 +1,8 @@
 // The lean pages' one shared script (docs/page-weight/REPORT.md 5 B5), bundled by scripts/lean-build.ts into
-// public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?ref=, ?code=,
-// where the visitor first came from (signup-source.ts) and a company page's tailor buttons.
+// public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?code=,
+// where the visitor first came from (signup-source.ts), a company page's job row actions and its alert form's script.
 // It does what the App Router frame's islands do (site-nav-menu.tsx, language-hint.tsx, analytics.tsx,
-// referral-tracker.tsx, signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
+// signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
 import { loginHref } from "@/components/account/next-path";
 import { SESSION_HINT_COOKIE } from "@/components/account/session-hint";
 import { ROUTES } from "@/components/site/routes";
@@ -17,14 +17,7 @@ import {
   PROMO_PARAM,
   parsePromoCode,
 } from "@/lib/billing/promo-code";
-import {
-  formatRefCookie,
-  isReferralCode,
-  parseRefCookie,
-  REF_COOKIE,
-  REF_COOKIE_MAX_AGE_S,
-  REF_PARAM,
-} from "@/lib/referrals/referrals";
+import { JOB_MATCH_PARAM } from "@/lib/seo-pages/paths";
 
 type HintCopy = { text: string; link: string; dismiss: string };
 
@@ -82,7 +75,7 @@ function menu(): void {
 // Signed in (the otto_si hint, src/components/account/session-hint.ts): Dashboard instead of Sign in and the CTA.
 function signedInSwap(): void {
   if (readCookie(SESSION_HINT_COOKIE) === null) return;
-  for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > a")) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > div > a")) {
     const dashboard = link.dataset.d;
     if (dashboard === undefined) {
       link.hidden = true;
@@ -98,25 +91,6 @@ export function keepPromo(url: URL): void {
   const code = parsePromoCode(url.searchParams.get(PROMO_PARAM));
   if (!code || url.pathname.startsWith("/auth/")) return;
   writeCookie(PROMO_COOKIE, code, PROMO_COOKIE_MAX_AGE_S);
-}
-
-// ?ref= lands an invite (referral-tracker.tsx); the claim and its toast load only while one is pending.
-export function captureInvite(url: URL): void {
-  const code = url.searchParams.get(REF_PARAM);
-  if (code !== null) {
-    url.searchParams.delete(REF_PARAM);
-    history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    if (isReferralCode(code) && !parseRefCookie(readCookie(REF_COOKIE))) {
-      writeCookie(REF_COOKIE, formatRefCookie({ code, stage: "landed" }), REF_COOKIE_MAX_AGE_S);
-    }
-  }
-  const cookie = parseRefCookie(readCookie(REF_COOKIE));
-  if (cookie && cookie.stage !== "joined" && readCookie(SESSION_HINT_COOKIE) !== null) {
-    import("./claim").then(
-      ({ claimReferral }) => claimReferral(),
-      () => {},
-    );
-  }
 }
 
 function browserLanguages(): readonly string[] {
@@ -205,35 +179,112 @@ export function tailorHref(job: string, signedIn: boolean, login: string = ROUTE
   return signedIn ? studio : `${login}${loginHref(studio).slice(ROUTES.login.length)}`;
 }
 
-// A company page's tailor actions (src/lean/pages/company.tsx: data-c the slug, data-l the sign-in page, data-t
-// the label): each job row gets a button, before its posted line, that takes the row's job link to the studio;
-// the call to action under the title scrolls to the rows. Both are counted with the slug (the beacon takes 40
-// characters).
+// The free match check with a job's post read in from its link (job-match-tool.tsx reads ?job=), at `check`, this
+// language's /job-match.
+export function matchHref(job: string, check: string): string {
+  return `${check}?${new URLSearchParams({ [JOB_MATCH_PARAM]: job })}`;
+}
+
+// Where a job row without its link (the paywall, src/lean/pages/job-rows.tsx Title) sends its tailor button: the Jobs
+// tab opens the job by its id ready to tailor (use-job-actions.ts tailorById), after sign-in when signed out.
+export function jobsTailorHref(
+  id: string,
+  signedIn: boolean,
+  login: string = ROUTES.login,
+): string {
+  const jobs = `${ROUTES.dashboardJobs}?${new URLSearchParams({ tailor: id })}`;
+  return signedIn ? jobs : `${login}${loginHref(jobs).slice(ROUTES.login.length)}`;
+}
+
+// A company page's job row actions (src/lean/pages/company.tsx: data-c the slug, data-l the sign-in page, data-m the
+// match check, data-s and data-t the labels): each row gets "See your match", a link to the free match check with the
+// row's post, and a button that takes the post to the studio, both before its posted line. Both are counted with the
+// slug (the beacon takes 40 characters).
 export function tailorButtons(root: Document = document): void {
   const page = root.querySelector<HTMLElement>(".co[data-c]");
   if (!page) return;
   const company = (page.dataset.c ?? "").slice(0, 40);
-  const label = page.dataset.t;
+  const { m: check, s: matchLabel, t: label } = page.dataset;
   if (label) {
     for (const row of page.querySelectorAll(".jb li")) {
       const p = root.createElement("p");
+      p.className = "ja";
+      const job = row.querySelector<HTMLAnchorElement>(":scope > a");
+      const title = row.querySelector(":scope > a, :scope > [data-j]")?.textContent ?? "";
+      if (check && matchLabel && job) {
+        const match = p.appendChild(root.createElement("a"));
+        match.href = matchHref(job.href, check);
+        match.textContent = matchLabel;
+        // Twenty links and buttons of one name: each says its job to a screen reader.
+        match.setAttribute("aria-label", `${matchLabel}: ${title}`);
+      }
       const button = p.appendChild(root.createElement("button"));
       button.type = "button";
       button.textContent = label;
-      // Twenty buttons of one name: each says its job to a screen reader.
-      button.setAttribute("aria-label", `${label}: ${row.querySelector("a")?.textContent ?? ""}`);
+      button.setAttribute("aria-label", `${label}: ${title}`);
       row.lastElementChild?.before(p);
     }
   }
   page.addEventListener("click", (event) => {
-    const action = event.target instanceof Element ? event.target.closest(".ha a, .jb button") : null;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".ja a")) {
+      track("company_match_clicked", { company });
+      return;
+    }
+    const action = target?.closest(".jb button");
     if (!action) return;
-    const job = action.closest("li")?.querySelector("a")?.href;
-    track("company_tailor_clicked", { company, place: job ? "job" : "top" });
-    if (!job) return;
+    const row = action.closest("li");
+    const job = row?.querySelector<HTMLAnchorElement>(":scope > a")?.href;
+    const id = row?.querySelector<HTMLElement>(":scope > [data-j]")?.dataset.j;
+    track("company_tailor_clicked", { company, place: "job" });
+    const signedIn = readCookie(SESSION_HINT_COOKIE) !== null;
+    const next = job
+      ? tailorHref(job, signedIn, page.dataset.l)
+      : id
+        ? jobsTailorHref(id, signedIn, page.dataset.l)
+        : null;
+    if (!next) return;
     action.setAttribute("aria-busy", "true");
-    location.assign(tailorHref(job, readCookie(SESSION_HINT_COOKIE) !== null, page.dataset.l));
+    location.assign(next);
   });
+}
+
+// The paywall: a list prints its rows' titles without links (src/lean/pages/job-rows.tsx); a signed-in Pro member's
+// browser asks /api/jobs/links for them and turns each title back into its link. Anyone else's answer is a 401 or
+// 402, and the rows stay as they are.
+export async function revealJobLinks(root: Document = document): Promise<void> {
+  if (readCookie(SESSION_HINT_COOKIE) === null) return;
+  const rows = [...root.querySelectorAll<HTMLElement>(".jb [data-j]")];
+  const ids = [...new Set(rows.map((row) => row.dataset.j ?? "").filter(Boolean))].slice(0, 100);
+  if (ids.length === 0) return;
+  const response = await fetch(`/api/jobs/links?${new URLSearchParams({ ids: ids.join(",") })}`, {
+    credentials: "same-origin",
+  });
+  if (!response.ok) return;
+  const { links } = (await response.json()) as { links?: Record<string, string> };
+  if (!links) return;
+  for (const row of rows) {
+    const href = links[row.dataset.j ?? ""];
+    if (!href || !/^https?:\/\//.test(href)) continue;
+    const link = root.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("aria-describedby", "nt");
+    link.textContent = row.textContent;
+    row.replaceWith(link);
+  }
+  for (const line of root.querySelectorAll(".jp")) line.remove();
+}
+
+// A company page's "Email me new <company> jobs" form loads its own small script only where it is.
+function companyAlert(): void {
+  const form = document.querySelector<HTMLFormElement>("form[data-ca]");
+  if (!form) return;
+  import("./company-alert").then(
+    ({ wireCompanyAlert }) => wireCompanyAlert(form),
+    () => {},
+  );
 }
 
 function run(step: () => void): void {
@@ -257,8 +308,9 @@ if (typeof document !== "undefined") {
   run(menu);
   run(signedInSwap);
   run(() => keepPromo(url));
-  run(() => captureInvite(url));
   run(analytics);
   run(languageHint);
   run(() => tailorButtons());
+  run(() => void revealJobLinks().catch(() => {}));
+  run(companyAlert);
 }

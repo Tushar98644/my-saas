@@ -109,8 +109,9 @@ export function websiteJsonLd(base: string, page: JsonLdLocale = ENGLISH_JSON_LD
 }
 
 const INTERVALS: Record<BillingInterval, { name: string; duration: string; unit: string }> = {
-  month: { name: "monthly", duration: "P1M", unit: "month" },
-  year: { name: "yearly", duration: "P1Y", unit: "year" },
+  "2week": { name: "2 weeks", duration: "P2W", unit: "2 weeks" },
+  month: { name: "1 month", duration: "P1M", unit: "month" },
+  "3month": { name: "3 months", duration: "P3M", unit: "3 months" },
 };
 
 function softwareNode(offer: BillingOffer, base: string, page: JsonLdLocale): JsonLdData {

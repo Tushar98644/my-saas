@@ -20,12 +20,12 @@ Abre una oferta de empleo en un sitio de empleo o en la página de empleos de un
 
 Después, un clic: Guardar agrega el empleo a tu tablero de Otto, con una copia de la oferta, porque las ofertas se borran.
 
-Rellenar con Otto (Pro y Max) completa los formularios de postulación con tu currículum y las respuestas que guardaste, y adjunta tu currículum: la copia que adaptaste para ese empleo en Otto, si hiciste una. Redactar con Otto escribe una primera respuesta a cada pregunta abierta a partir de tu currículum y la oferta, para que la edites. Tus respuestas guardadas viven en tu cuenta, así que las tienes en cualquier navegador. Tú revisas todo y pulsas Enviar: Otto nunca envía una postulación y nunca responde preguntas de autoidentificación o de consentimiento. Cuando la página de la empresa te da las gracias, Otto agrega la postulación a tu tablero.
+Rellenar con Otto (Pro) completa los formularios de postulación con tu currículum y las respuestas que guardaste, y adjunta tu currículum: la copia que adaptaste para ese empleo en Otto, si hiciste una. Redactar con Otto escribe una primera respuesta a cada pregunta abierta a partir de tu currículum y la oferta, para que la edites. Tus respuestas guardadas viven en tu cuenta, así que las tienes en cualquier navegador. Tú revisas todo y pulsas Enviar: Otto nunca envía una postulación y nunca responde preguntas de autoidentificación o de consentimiento. Cuando la página de la empresa te da las gracias, Otto agrega la postulación a tu tablero.
 
 Para que Otto se abra solo en ofertas de empleo y formularios de solicitud de cualquier web, pulsa una vez «Deja que Otto se abra en todas las webs de empleo» y permítelo. Otto solo lee una página para ver si es una oferta de empleo. En una página donde Otto no se abra, pulsa su botón en la barra de herramientas y selecciona el texto de la oferta.
 
 La comparación se hace en tu computadora. Revisar una oferta no envía nada a ningún lado; solo Guardar y Rellenar se comunican con tu cuenta de Otto.
 
-Gratis: la insignia, la comparación, la línea de permisos de trabajo y Guardar. Otto Pro y Max agregan Rellenar con Otto, Redactar con Otto y las respuestas guardadas.
+Gratis: la insignia, la comparación, la línea de permisos de trabajo y Guardar. Otto Pro agrega Rellenar con Otto, Redactar con Otto y las respuestas guardadas.
 
 Necesitas una cuenta gratis de Otto Sensei: la extensión abre la página de conexión cuando la agregas.

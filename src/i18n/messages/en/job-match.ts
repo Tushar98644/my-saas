@@ -10,7 +10,7 @@ export default {
   title: "Does your resume",
   titleEm: "match this job?",
   intro:
-    "See which skills the post names, where your resume shows each one, and what's missing. Counts, not a made-up score.",
+    "See which skills the post names, where your resume shows each one, and what's missing, with a score out of 100 that shows every point.",
   faqTitle: "What the check does",
   faq: {
     looksFor: {
@@ -23,15 +23,15 @@ export default {
       answer:
         "From the post's own headings and words. A skill under “Requirements” or “What you'll need”, or next to “required” or “must”, is a must-have. One under “Nice to have”, or next to “a plus” or “preferred”, is a nice-to-have. When a post doesn't say, Otto doesn't guess.",
     },
-    noScore: {
-      question: "Why is there no match score?",
+    score: {
+      question: "How is the score worked out?",
       answer:
-        "A percentage would claim more than a word check knows. Hiring software and recruiters each weigh things their own way, so Otto shows you the counts and the lines and leaves the judging to you.",
+        "From checks you can see. Must-have skills found are worth 40 points, found skills shown in a line about your work 15, nice-to-haves 10, the job title 10, years and degree 10, a file hiring software can read 10, and the place or work type 5. A part counts only when Otto can judge it: no file to check, or a post that names no place, and that part is left out and the rest is scaled to 100. Under the score, each change that would raise it shows the points it adds.",
     },
     meaning: {
       question: "What doesn't it check?",
       answer:
-        "Meaning. It matches the post's words, so “led a team of five” won't count as “leadership”. It can't judge years of experience, degrees or how good your work was either, so it quotes those asks from the post for you to check. Real recruiters read for all of it.",
+        "Meaning. It matches the post's words, so “led a team of five” won't count as “leadership”. It reads years and degrees only when the post asks plainly, like “5+ years” or “Bachelor's degree”, and it can't judge how good your work was. Real recruiters read for all of it.",
     },
     listed: {
       question: "What does “Listed, not shown” mean?",

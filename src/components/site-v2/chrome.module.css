@@ -1,91 +1,99 @@
-/* The public pages' nav and footer, copied from the home page's (home-v2/chrome.module.css, c4 mockup). */
+/* The public pages' nav and footer: the job board's bar (board.module.css .nav), so the two read as one site. */
 
 /* In-page targets land just under the sticky nav. */
 .main :global([id]) {
-  scroll-margin-top: 72px;
+  scroll-margin-top: 88px;
 }
 
-/* Nav */
+/* Nav: the logo, the board's sections in the middle, then pricing, sign in and the one button */
 .nav {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  backdrop-filter: saturate(1.6) blur(14px);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s;
+  background: var(--bg);
+  box-shadow: 0 1px 0 transparent;
+  transition: box-shadow 0.2s;
 }
 .nav.scrolled {
-  border-bottom-color: var(--line);
+  box-shadow: 0 1px 0 var(--line);
 }
 .nav .navIn {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 40px;
-  height: 64px;
-  border-inline: 1px solid var(--line);
+  height: 76px;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: none;
+  gap: 11px;
+  justify-self: start;
   border-radius: 8px;
-  font-weight: 600;
-  font-size: 16px;
-  letter-spacing: -0.015em;
+  font-family: var(--title);
+  font-size-adjust: 0.425;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: -0.005em;
   color: var(--ink);
 }
-/* The mark SVG padded on the app icon's tile colour, so it looks like the 512 px icon PNG it replaced. */
 .brand img {
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--color-surface-muted);
-  box-shadow: var(--ring);
+  width: 36px;
+  height: 36px;
 }
 .navLinks {
   display: flex;
-  gap: 32px;
-  font-size: 14px;
+  gap: 4px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
-.navLinks a:hover,
-.login:hover {
+.navLinks a {
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.navLinks a:hover {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+/* On a tool's page (its way back marks it) Tools is where you are. */
+:global(.site-v2:has([data-tool-back])) .navLinks a:last-child {
+  font-weight: 500;
   color: var(--ink);
 }
 .navR {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-left: auto;
+  justify-self: end;
+  gap: 18px;
 }
 .navR .login {
-  padding: 0 8px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--ink-2);
+}
+.login:hover {
+  color: var(--ink);
 }
 .menuBtn {
   display: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 999px;
   color: var(--ink);
-  background: var(--surface);
-  box-shadow: var(--ring), var(--sh-1), var(--hl);
 }
 .menuBtn svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .mnav {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--bg);
-  box-shadow: 0 24px 40px -24px rgba(11, 18, 15, 0.18);
+  box-shadow: var(--sh-2);
 }
 .mnav[hidden] {
   display: none;
@@ -138,18 +146,16 @@
 
 /* Footer */
 .foot {
-  padding-top: 88px;
+  padding-top: 56px;
   overflow: hidden;
 }
 .foot::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  width: var(--fw);
+  left: max(var(--px), calc((100% - 1160px) / 2));
+  right: max(var(--px), calc((100% - 1160px) / 2));
   height: 1px;
-  margin-inline: auto;
   background: var(--line);
 }
 .footGrid {
@@ -171,11 +177,10 @@
   gap: 32px;
 }
 .fcol h2 {
-  margin-bottom: 16px;
-  font: 500 12px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  margin-bottom: 10px;
+  font: 600 14px/1.4 var(--sans);
+  letter-spacing: -0.005em;
+  color: var(--ink);
 }
 .fcol ul {
   margin: 0;
@@ -198,33 +203,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 20px;
-  margin-top: 72px;
-  padding: 24px 0;
+  margin-top: 48px;
+  padding: 20px 0 28px;
   border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--ink-2);
 }
-.wordmark {
-  margin-top: 8px;
-  padding-bottom: 4px;
-  text-align: center;
-  white-space: nowrap;
-  font-size: clamp(64px, 14.5vw, 200px);
-  line-height: 0.78;
-  font-weight: 600;
-  letter-spacing: -0.06em;
-  color: transparent;
-  background-image: linear-gradient(180deg, var(--line-2) 10%, transparent 92%);
-  background-clip: text;
-  user-select: none;
-}
-@supports not (background-clip: text) {
-  .wordmark {
-    background: none;
-    color: var(--line-2);
-  }
-}
-
 @media (width <= 1180px) {
   .footGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -235,9 +219,9 @@
   }
 }
 
-@media (width <= 900px) {
+@media (width <= 1000px) {
   .nav .navIn {
-    gap: 16px;
+    grid-template-columns: 1fr auto;
   }
   .navLinks,
   .navR .login {
@@ -251,7 +235,7 @@
   }
 }
 
-@media (width >= 901px) {
+@media (width >= 1001px) {
   .mnav {
     display: none !important;
   }
@@ -259,20 +243,31 @@
 
 @media (width <= 640px) {
   .nav .navIn {
-    gap: 12px;
-    border-inline: 0;
+    height: 60px;
+  }
+  .brand {
+    gap: 9px;
+    min-height: 44px;
+    font-size: 21px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
   }
   .navR .navCta {
     display: none;
   }
   .foot {
-    padding-top: 64px;
+    padding-top: 44px;
   }
   .footGrid,
   .footNav {
-    gap: 32px 24px;
+    gap: 28px 24px;
   }
   .footNav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fcol a {
+    padding: 11px 0;
   }
 }

@@ -83,6 +83,17 @@ describe("the lean comparison pages", () => {
     },
   );
 
+  it("says the price contrast in the first screen, only for a plain monthly price", async () => {
+    const jobscan = text(await render("jobscan"));
+    const line =
+      "Otto's job-match check is free, with no account. Jobscan Premium is $49.95 a month (checked December 17, 2026).";
+    expect(jobscan).toContain(line);
+    expect(jobscan.indexOf(line)).toBeLessThan(jobscan.indexOf("Run the free match check"));
+    expect(text(await render("huntr"))).toContain("Huntr Pro is $40 a month");
+    expect(text(await render("teal"))).not.toContain("job-match check is free, with no account");
+    expect(text(await render("jobscan", "de"))).toContain("Jobscan Premium kostet 49,95");
+  });
+
   it("takes its title as written, marks up the article with the page's own h1 and date", async () => {
     const html = await render("rezi");
     const tags = headTags(html);

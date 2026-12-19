@@ -10,6 +10,7 @@ import { getFormat, getLocale, getMessages, MessagesFor } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { CHECK_IDS, CHECK_NAMES, RESUME_CHECKER_PAGE } from "@/lib/seo-pages/tools/resume-checker";
 import { cn } from "@/lib/utils";
 import {
@@ -47,10 +48,11 @@ export default async function ResumeCheckerPage() {
     path: href(PATH),
     description: intro,
   };
+  const frame = await toolFrame(locale, "resumeChecker");
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
+      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {intro}
       </ToolHero>
       <Frames>
@@ -87,6 +89,7 @@ export default async function ResumeCheckerPage() {
       </Frames>
       {/* The check above is this page's main action, so the jobs link here is a second one. */}
       <ClosingCta
+        frame={frame}
         titleId="resume-checker-end-title"
         title={t.closing.title}
         pose="read"

@@ -48,7 +48,7 @@ async function occupations(out: string) {
   const { titleVectorKey } = await import("@/lib/job-feed/title-vectors");
   const titles = rowsOf<{ title: string }>(
     await db.execute(
-      sql`select t.text as title from titles t where exists (select 1 from listings l where l.title = t.id) order by md5(t.text) limit ${SAMPLE}`,
+      sql`select t.text as title from titles t order by md5(t.text) limit ${SAMPLE}`,
     ),
   );
   const sample = [...new Set(titles.map((row) => titleVectorKey(row.title)))];
@@ -62,7 +62,7 @@ async function fill(modelDir: string) {
   const { saveTitleVectors, waitingTitles } = await import("@/lib/job-feed/title-vectors");
   const now = Date.now();
   // A rebuild first notes every open job's title, so the waiting list is complete.
-  await rebuildMatchIndex(db, now);
+  await rebuildMatchIndex(db, now, { full: true });
   const dir = mkdtempSync(path.join(tmpdir(), "title-vectors-"));
   let total = 0;
   for (;;) {
@@ -83,7 +83,7 @@ async function fill(modelDir: string) {
     console.log(`${total} titles embedded`);
   }
   const started = Date.now();
-  const indexed = await rebuildMatchIndex(db, Date.now());
+  const indexed = await rebuildMatchIndex(db, Date.now(), { full: true });
   console.log(`Rebuilt the index: ${indexed} openings in ${Date.now() - started} ms`);
 }
 

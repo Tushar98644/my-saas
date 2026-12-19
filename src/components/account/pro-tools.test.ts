@@ -45,17 +45,15 @@ describe("unlockProTool", () => {
     expect(openUpgradePrompt).toHaveBeenCalledExactlyOnceWith("word");
   });
 
-  it("lets Pro, Max and the trial (a Pro plan) straight through", async () => {
-    for (const plan of ["pro", "max"] as const) {
-      onPlan(plan);
-      expect(await unlockProTool("formats")).toBe(true);
-    }
+  it("lets Pro and the trial (a Pro plan) straight through", async () => {
+    onPlan("pro");
+    expect(await unlockProTool("formats")).toBe(true);
     expect(openUpgradePrompt).not.toHaveBeenCalled();
   });
 
   it("leaves it to the server when the plan can't be read", async () => {
     onPlan(null);
-    expect(await unlockProTool("share")).toBe(true);
+    expect(await unlockProTool("jobs")).toBe(true);
     expect(openUpgradePrompt).not.toHaveBeenCalled();
   });
 });
@@ -168,7 +166,7 @@ describe("unlockFeature", () => {
     onPlan("free");
     expect(await unlockFeature("draft")).toBe(false);
     expect(openFeaturePrompt).toHaveBeenCalledExactlyOnceWith("draft");
-    for (const plan of ["pro", "max", null] as const) {
+    for (const plan of ["pro", null] as const) {
       onPlan(plan);
       expect(await unlockFeature("draft")).toBe(true);
     }
@@ -183,13 +181,11 @@ function addOwn(total: number, from = 10_000) {
   }
 }
 
-describe("each paid plan's resume number", () => {
+describe("Pro's resume number", () => {
   it("stops Pro and the trial at Pro's number with the plan's own prompt, before anything is made", async () => {
     addOwn(resumeLimit("pro") - 1);
-    for (const plan of ["pro", "max"] as const) {
-      onPlan(plan);
-      expect(await roomForResume()).toBe(true);
-    }
+    onPlan("pro");
+    expect(await roomForResume()).toBe(true);
     addOwn(1, 50_000);
     onPlan("pro");
     const before = useStudioStore.getState().order.length;
@@ -197,17 +193,6 @@ describe("each paid plan's resume number", () => {
     expect(openFullPrompt).toHaveBeenCalledExactlyOnceWith("resumes", resumeLimit("pro"));
     expect(openUpgradePrompt).not.toHaveBeenCalled();
     expect(useStudioStore.getState().order).toHaveLength(before);
-    onPlan("max");
-    expect(await roomForResume()).toBe(true);
-  });
-
-  it("stops Max at its own number, samples included in the account's total", async () => {
-    addOwn(resumeLimit("max") - 1);
-    onPlan("max");
-    expect(await roomForResume()).toBe(true);
-    useStudioStore.getState().addResume(createSampleResume(90_000));
-    expect(await roomForResume()).toBe(false);
-    expect(openFullPrompt).toHaveBeenLastCalledWith("resumes", resumeLimit("max") - 1);
   });
 
   it("tells an account kept past Pro's number how many it has", async () => {
@@ -239,17 +224,13 @@ describe("roomForApplication", () => {
     expect(openUpgradePrompt).toHaveBeenCalledExactlyOnceWith("tracker");
   });
 
-  it("stops Pro and the trial at Pro's number, and Max at its own", async () => {
+  it("stops Pro and the trial at Pro's number", async () => {
     onPlan("pro");
     expect(await roomForApplication(applicationLimit("pro") - 1)).toBe(true);
     expect(await roomForApplication(applicationLimit("pro"))).toBe(false);
     expect(openFullPrompt).toHaveBeenLastCalledWith("tracker", applicationLimit("pro"));
     expect(await roomForApplication(1_800)).toBe(false);
     expect(openFullPrompt).toHaveBeenLastCalledWith("tracker", 1_800);
-
-    onPlan("max");
-    expect(await roomForApplication(1_800)).toBe(true);
-    expect(await roomForApplication(applicationLimit("max"))).toBe(false);
     expect(openUpgradePrompt).not.toHaveBeenCalled();
   });
 

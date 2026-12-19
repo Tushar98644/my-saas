@@ -1,29 +1,21 @@
 import type { TemplateId } from "@/lib/resume/schema";
 
-export type PlanId = "free" | "pro" | "max";
+export type PlanId = "free" | "pro";
 export type PaidPlanId = Exclude<PlanId, "free">;
 
-export type Feature = "fix" | "tailor" | "letter" | "import" | "draft" | "github";
+export type Feature = "fix" | "tailor" | "letter" | "import" | "draft";
 
-export const FEATURES: readonly Feature[] = [
-  "tailor",
-  "letter",
-  "fix",
-  "import",
-  "draft",
-  "github",
-];
+export const FEATURES: readonly Feature[] = ["tailor", "letter", "fix", "import", "draft"];
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   fix: "line fixes",
   tailor: "tailored versions",
-  letter: "cover letters, outreach messages and answers",
+  letter: "cover letters and answers",
   import: "AI reads of an uploaded resume",
   draft: "Build with Otto drafts",
-  github: "GitHub project drafts",
 };
 
-export const BLOCKING_FEATURES: readonly Feature[] = ["tailor", "letter", "fix", "draft", "github"];
+export const BLOCKING_FEATURES: readonly Feature[] = ["tailor", "letter", "fix", "draft"];
 
 type Plan = {
   id: PlanId;
@@ -37,19 +29,13 @@ export const PLANS = {
     id: "free",
     name: "Free",
     priceUsd: 0,
-    limits: { tailor: 2, letter: 0, fix: 3, import: 0, draft: 0, github: 0 },
+    limits: { tailor: 2, letter: 0, fix: 3, import: 0, draft: 0 },
   },
   pro: {
     id: "pro",
     name: "Pro",
-    priceUsd: 19,
-    limits: { tailor: 150, letter: 150, fix: 750, import: 100, draft: 50, github: 50 },
-  },
-  max: {
-    id: "max",
-    name: "Max",
-    priceUsd: 39,
-    limits: { tailor: 300, letter: 300, fix: 2000, import: 300, draft: 150, github: 150 },
+    priceUsd: 20,
+    limits: { tailor: 150, letter: 150, fix: 750, import: 100, draft: 50 },
   },
 } as const satisfies Record<PlanId, Plan>;
 
@@ -58,7 +44,7 @@ export const PRO_TRIAL = {
   interval: "month",
   days: 7,
   priceUsd: 1,
-  limits: { tailor: 10, letter: 15, fix: 50, import: 5, draft: 3, github: 3 },
+  limits: { tailor: 10, letter: 15, fix: 50, import: 5, draft: 3 },
 } as const satisfies {
   plan: PaidPlanId;
   interval: BillingInterval;
@@ -67,19 +53,11 @@ export const PRO_TRIAL = {
   limits: Record<Feature, number>;
 };
 
-// Abuse guard: heavy real use is ~3.1M a month on Pro and ~7.3M on Max.
-export const AI_TOKEN_BUDGETS = { pro: 5_000_000, max: 10_000_000, trial: 500_000 } as const;
+// Abuse guard: heavy real use is ~3.1M a month on Pro.
+export const AI_TOKEN_BUDGETS = { pro: 5_000_000, trial: 500_000 } as const;
 
-// Ask Otto, the dashboard assistant: Free's questions are in total and never reset; paid plans' renew each period.
-export const ASK_LIMITS = { free: 5, pro: 300, max: 600, trial: 30 } as const;
-
-export function askLimit(plan: PlanId, period: AllowancePeriod): number {
-  if (!isPaidPlan(plan)) return ASK_LIMITS.free;
-  return period === "month" ? ASK_LIMITS[plan] : ASK_LIMITS[period];
-}
-
-export const PLAN_ORDER: readonly PlanId[] = ["free", "pro", "max"];
-export const PAID_PLANS: readonly PaidPlanId[] = ["pro", "max"];
+export const PLAN_ORDER: readonly PlanId[] = ["free", "pro"];
+export const PAID_PLANS: readonly PaidPlanId[] = ["pro"];
 
 export function isPaidPlan(plan: PlanId): plan is PaidPlanId {
   return plan !== "free";
@@ -90,25 +68,50 @@ export function isTrialing(account: { plan: PlanId; trialEndsAt?: number | null 
 }
 
 export function nextPlan(plan: PlanId): PaidPlanId | null {
-  if (plan === "free") return "pro";
-  if (plan === "pro") return "max";
-  return null;
+  return plan === "free" ? "pro" : null;
 }
 
+// Pro is sold in three lengths (owner, 2026-12-18), each renewing until cancelled.
 // Dodo charges what each product says: change prices here and in Dodo together.
-export type BillingInterval = "month" | "year";
-export const BILLING_INTERVALS = ["month", "year"] as const satisfies readonly BillingInterval[];
+export type BillingInterval = "2week" | "month" | "3month";
+export const BILLING_INTERVALS = [
+  "2week",
+  "month",
+  "3month",
+] as const satisfies readonly BillingInterval[];
+export const DEFAULT_INTERVAL: BillingInterval = "month";
 export const PRICES_USD: Record<PaidPlanId, Record<BillingInterval, number>> = {
-  pro: { month: PLANS.pro.priceUsd, year: 180 },
-  max: { month: PLANS.max.priceUsd, year: 372 },
+  pro: { "2week": 12, month: PLANS.pro.priceUsd, "3month": 40 },
 };
+// Lowest price anyone can start Pro at, for "from $12" lines.
+export const PRO_FROM_USD = Math.min(...Object.values(PRICES_USD.pro));
 
-// Off: never-charged reference prices can count as a misleading discount (EU/UK/US rules).
-export const SHOW_REFERENCE_PRICES = false;
-export const REFERENCE_MONTHLY_USD: Record<PaidPlanId, number> = { pro: 30, max: 60 };
+// What older rows and Dodo products may still say: Max and yearly were sold until 2026-12-18.
+// Each reads as Pro; a yearly period reads as the longest length sold now.
+export type StoredPlan = PlanId | "max";
+export type StoredInterval = BillingInterval | "year";
+export function asPlan(stored: StoredPlan): PlanId;
+export function asPlan(stored: StoredPlan | null | undefined): PlanId | null;
+export function asPlan(stored: StoredPlan | null | undefined): PlanId | null {
+  if (stored == null) return null;
+  return stored === "free" ? "free" : "pro";
+}
+export function asInterval(stored: StoredInterval | null | undefined): BillingInterval | null {
+  if (stored == null) return null;
+  return stored === "year" ? "3month" : stored;
+}
 
-export function referenceDiscountPercent(plan: PaidPlanId): number {
-  return Math.round((1 - PRICES_USD[plan].month / REFERENCE_MONTHLY_USD[plan]) * 100);
+// A users row as stored, read as what is sold now.
+export function soldPlan<T extends { plan: StoredPlan }>(
+  row: T,
+): Omit<T, "plan"> & { plan: PlanId } {
+  return { ...row, plan: asPlan(row.plan) };
+}
+
+export function soldAccount<T extends { plan: StoredPlan; planInterval: StoredInterval | null }>(
+  row: T,
+): Omit<T, "plan" | "planInterval"> & { plan: PlanId; planInterval: BillingInterval | null } {
+  return { ...row, plan: asPlan(row.plan), planInterval: asInterval(row.planInterval) };
 }
 
 // From Rezi's own pricing page, checked 2026-11-08.
@@ -130,15 +133,16 @@ export function planIncludes(plan: PlanId, feature: Feature): boolean {
   return PLANS[plan].limits[feature] > 0;
 }
 
-export type ProTool = "resumes" | "formats" | "word" | "tracker" | "jobs" | "share" | "eligibility";
+export type ProTool = "resumes" | "formats" | "word" | "tracker" | "jobs" | "eligibility";
 
 // Tailored copies count as resumes; the trial is a Pro plan, so it has Pro's numbers.
-export const RESUME_LIMITS: Record<PlanId, number> = { free: 1, pro: 25, max: 50 };
+export const RESUME_LIMITS: Record<PlanId, number> = { free: 1, pro: 25 };
 // Free tracks as much as Pro: tracking is how a new account sees Otto work.
-export const TRACKER_LIMITS: Record<PlanId, number> = { free: 1_000, pro: 1_000, max: 2_000 };
-// The largest plan's numbers bound every read and response, so an account past its plan's number still fits.
-export const MAX_RESUMES_PER_USER = Math.max(...Object.values(RESUME_LIMITS));
-export const MAX_APPLICATIONS_PER_USER = Math.max(...Object.values(TRACKER_LIMITS));
+export const TRACKER_LIMITS: Record<PlanId, number> = { free: 1_000, pro: 1_000 };
+// These bound every read and response, so an account past its plan's number still fits:
+// they stay at the old Max numbers for anyone who saved that much before Max ended.
+export const MAX_RESUMES_PER_USER = 50;
+export const MAX_APPLICATIONS_PER_USER = 2_000;
 export const FREE_JOB_MATCHES = 5;
 export const FREE_TEMPLATES = ["classic", "compact"] as const satisfies readonly TemplateId[];
 

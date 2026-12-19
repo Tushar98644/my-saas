@@ -29,7 +29,6 @@ describe("returnTarget", () => {
         "/account?checkout=success&plan=pro",
       );
     }
-    expect(target("plan=max&status=active")).toBe("/account?checkout=success&plan=max");
   });
 
   it("reads Dodo's status leniently, ignoring case and stray spaces", () => {
@@ -71,8 +70,8 @@ describe("returnTarget", () => {
       "/account?checkout=success&plan=pro&trial=1&next=%2Fstudio",
     );
     const jobs = "/dashboard/jobs?q=design&remote=1#top";
-    expect(target(`plan=max&next=${encodeURIComponent(jobs)}&status=succeeded`)).toBe(
-      `/account?checkout=success&plan=max&next=${encodeURIComponent(jobs)}`,
+    expect(target(`plan=pro&next=${encodeURIComponent(jobs)}&status=succeeded`)).toBe(
+      `/account?checkout=success&plan=pro&next=${encodeURIComponent(jobs)}`,
     );
     expect(target("plan=pro&next=/studio&status=active")).toBe(
       "/account?checkout=success&plan=pro&next=%2Fstudio",
@@ -112,7 +111,7 @@ describe("returnTarget", () => {
   });
 
   it("sends a return with no plan we sell to the plain account page, whatever the status", () => {
-    for (const plan of ["", "free", "enterprise", "PRO", "pro&plan=max"]) {
+    for (const plan of ["", "free", "max", "enterprise", "PRO", "pro&plan=max"]) {
       for (const status of ["active", "failed"]) {
         expect(target(`plan=${plan}&status=${status}&trial=1`), `${plan} ${status}`).toBe(
           "/account",

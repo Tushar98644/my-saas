@@ -53,6 +53,9 @@ export default {
     tryTitle: "Teste no seu currículo",
     matchCheck: "Fazer a verificação de compatibilidade grátis",
     noSignIn: "Grátis, sem login.",
+    // First screen, for a product with a plain monthly price (src/lib/seo-pages/compare.ts monthly).
+    priceLine:
+      "A verificação de compatibilidade do {short} é grátis e sem conta. O {plan} custa {price} por mês (verificado em {date}).",
     reasonsTitle: "Por que escolher o {brand}",
     sideBySide: "{short} e {name}, lado a lado",
     tableCaption: "{brand} e {name}, lado a lado",

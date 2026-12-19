@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/lib/jobs/html";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import {
   eachItem,
   FeedShapeError,
@@ -30,6 +31,14 @@ const LeverPosting = z.object({
   additional: nullishString,
   additionalPlain: nullishString,
   createdAt: z.number().nullish(),
+  salaryRange: z
+    .object({
+      min: z.number().nullish(),
+      max: z.number().nullish(),
+      currency: nullishString,
+      interval: nullishString,
+    })
+    .nullish(),
 });
 
 export function parseLever(json: unknown, company: string): RawJob[] {
@@ -62,6 +71,14 @@ export function parseLever(json: unknown, company: string): RawJob[] {
         validThrough: null,
         url,
         text: sections.filter(Boolean).join("\n\n"),
+        pay: job.salaryRange
+          ? (payFromFields({
+              min: job.salaryRange.min,
+              max: job.salaryRange.max,
+              currency: job.salaryRange.currency,
+              period: job.salaryRange.interval,
+            }) ?? undefined)
+          : undefined,
       },
     ];
   });

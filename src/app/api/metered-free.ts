@@ -12,7 +12,7 @@ import { budgetReachedText } from "@/lib/ai-budget-copy";
 import { fail } from "@/lib/api/respond";
 import type { CreditNote } from "@/lib/api/types";
 import type { SessionUser } from "@/lib/auth/types";
-import { trialHeadline } from "@/lib/billing/prices";
+import { upgradeHeadline } from "@/lib/billing/upgrade-headline";
 import { log } from "@/lib/log";
 import { retryAfterHeader } from "@/lib/rate-limit";
 import { takeUnitOrCredit } from "@/lib/usage-credit";
@@ -28,15 +28,14 @@ export type AccountUnit = {
 const COMES_WITH_PRO: Record<Feature, string> = {
   fix: "More line fixes and summaries come with Pro.",
   tailor: "Tailoring comes with Pro.",
-  letter: "Cover letters, outreach messages and answers come with Pro.",
+  letter: "Cover letters and answers come with Pro.",
   import: "AI reading of uploads comes with Pro.",
   draft: "Build with Otto comes with Pro.",
-  github: "GitHub drafts come with Pro.",
 };
 
 export function upgradeRequired(user: SessionUser | null, feature: Feature): Response {
   log.info(`${feature}.upgrade_required`, { plan: user?.plan ?? "signed_out" });
-  return fail("upgrade_required", `${COMES_WITH_PRO[feature]} ${trialHeadline()}.`, 402);
+  return fail("upgrade_required", `${COMES_WITH_PRO[feature]} ${upgradeHeadline()}.`, 402);
 }
 
 export function requirePlanFeature(user: SessionUser | null, feature: Feature): Response | null {

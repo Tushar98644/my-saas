@@ -27,35 +27,4 @@ export default {
       body: "Dein PDF ist kostenlos, immer. Danach prüfe ich es noch einmal und zeige, was sich geändert hat.",
     },
   },
-  dashboard: {
-    setup: {
-      title: "Als Nächstes",
-      none: "Was als Nächstes ansteht, das Wichtigste zuerst. Jede Zeile verschwindet, sobald sie erledigt ist.",
-      steps: {
-        one: "Lebenslauf, Rolle und Ort, die Erweiterung, dann deine Treffer. Dein {count} Schritt hakt sich selbst ab.",
-        other:
-          "Lebenslauf, Rolle und Ort, die Erweiterung, dann deine Treffer. Deine {count} Schritte haken sich selbst ab.",
-      },
-    },
-    matches: {
-      title: "Deine neuen Treffer",
-      body: "Stellen, die zu deinem Lebenslauf passen, die besten zuerst. Otto sucht jeden Tag neue.",
-    },
-    extension: {
-      title: "Die Chrome-Erweiterung",
-      body: "Sie zeigt dein Match bei jeder Stellenanzeige. Dann füllt Mit Otto ausfüllen die Bewerbung aus.",
-    },
-    jobs: {
-      title: "Jobs für dich",
-      body: "Offene Stellen von Karriereseiten, sortiert danach, wie gut jede zu deinem Lebenslauf passt.",
-    },
-    applications: {
-      title: "Bewerbungen",
-      body: "Dein Board füllt sich von selbst aus Jobs und der Erweiterung. Schieb jede Stelle weiter, sobald du etwas hörst.",
-    },
-    ask: {
-      title: "Frag Otto",
-      body: "Dein persönlicher Assistent. Frag Otto alles zu Jobs, deinem Lebenslauf oder deinen Bewerbungen.",
-    },
-  },
 } satisfies Translation<Messages["onboarding"]>;

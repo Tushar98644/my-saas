@@ -6,18 +6,16 @@ export default {
   comesWithPro: {
     fix: "Mehr Zeilenkorrekturen gibt es mit Pro.",
     tailor: "Anpassen gibt es mit Pro.",
-    letter: "Anschreiben, Kontaktnachrichten und Antworten gibt es mit Pro.",
+    letter: "Anschreiben und Antworten gibt es mit Pro.",
     import: "Das Lesen von Uploads mit KI gibt es mit Pro.",
     draft: "Entwürfe mit mir erstellen gibt es mit Pro.",
-    github: "Entwürfe aus GitHub gibt es mit Pro.",
   },
   tool: {
-    resumes: "Free speichert {free}. {pro} speichert {proCount}, {max} {maxCount}.",
+    resumes: "Free speichert {free}. {pro} speichert {proCount}.",
     formats: "Dieses Format gibt es mit Pro. Free hat Classic und Compact.",
     word: "Word-Downloads gibt es mit Pro. Dein PDF-Download bleibt kostenlos.",
-    tracker: "Free verfolgt bis zu {free}. {pro} bringt Updates per E-Mail, {max} verfolgt {maxCount}.",
+    tracker: "Free verfolgt bis zu {free}.",
     jobs: "Filter, gespeicherte Jobs und alle Treffer gibt es mit Pro.",
-    share: "Teilen-Links gibt es mit Pro.",
     eligibility: "Prüfen, von wo ein Job einstellen kann, gibt es mit Pro.",
   },
   resumes: { one: "{count} Lebenslauf", other: "{count} Lebensläufe" },
@@ -25,10 +23,9 @@ export default {
   labels: {
     fix: "Zeilenkorrekturen",
     tailor: "angepasste Versionen",
-    letter: "Anschreiben, Antworten und Vorbereitungen",
+    letter: "Anschreiben und Antworten",
     import: "KI-Lesungen",
     draft: "Entwürfe",
-    github: "GitHub-Entwürfe",
   },
   withTrial: "{line} Teste {plan} {days} Tage lang.",
   reached: {
@@ -50,8 +47,8 @@ export default {
   },
   signedOut: "Du wurdest abgemeldet. Melde dich erneut an, um weiterzumachen.",
   writing: {
-    none: "Du hast {period} keine Anschreiben, Nachrichten oder Antworten mehr übrig. {reset}",
-    left: "{left} von {limit} Anschreiben, Nachrichten und Antworten {period} übrig.",
+    none: "Du hast {period} keine Anschreiben oder Antworten mehr übrig. {reset}",
+    left: "{left} von {limit} Anschreiben und Antworten {period} übrig.",
   },
   errors: {
     generic: "Bei mir ist etwas schiefgelaufen. Versuchst du es noch mal?",

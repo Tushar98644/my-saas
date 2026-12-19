@@ -34,7 +34,14 @@ const CURRENCY = "USD";
 const TAX_CATEGORY = "saas";
 // Dodo's longest subscription period; a shorter one stops renewing when it runs out.
 const PERIOD_YEARS = 20;
-const DODO_INTERVAL: Record<BillingInterval, string> = { month: "Month", year: "Year" };
+// How often each Pro length bills, in Dodo's words.
+const DODO_CYCLE: Record<BillingInterval, { count: number; unit: "Week" | "Month" }> = {
+  "2week": { count: 2, unit: "Week" },
+  month: { count: 1, unit: "Month" },
+  "3month": { count: 3, unit: "Month" },
+};
+const cycleText = (interval: BillingInterval) =>
+  every(DODO_CYCLE[interval].count, DODO_CYCLE[interval].unit);
 
 // Never empty: an endpoint with no event list receives every event type.
 export const DODO_WEBHOOK_EVENTS = [
@@ -63,12 +70,13 @@ export const DODO_WEBHOOK_EVENTS = [
   "dispute.lost",
 ] as const;
 
+// The old Pro and Max monthly and yearly products are no longer sold or checked here;
+// src/lib/billing/intervals.ts still reads their subscriptions as Pro.
 const PRODUCT_VARIABLES = [
-  "DODO_PRO_MONTHLY_PRODUCT_ID",
+  "DODO_PRO_2WEEK_PRODUCT_ID",
+  "DODO_PRO_MONTH_PRODUCT_ID",
+  "DODO_PRO_3MONTH_PRODUCT_ID",
   "DODO_PRO_TRIAL_PRODUCT_ID",
-  "DODO_PRO_YEARLY_PRODUCT_ID",
-  "DODO_MAX_MONTHLY_PRODUCT_ID",
-  "DODO_MAX_YEARLY_PRODUCT_ID",
 ] as const;
 
 export type ProductVariable = (typeof PRODUCT_VARIABLES)[number];
@@ -88,16 +96,15 @@ function slot(
   trial = false,
 ): ProductSlot {
   const name = PLANS[plan].name;
-  const label = trial ? `${name} trial` : `${name} ${INTERVAL_NAMES[interval].toLowerCase()}`;
+  const label = trial ? `${name} trial` : `${name} ${INTERVAL_NAMES[interval]}`;
   return { variable, plan, interval, trial, label };
 }
 
 export const PRODUCT_SLOTS: readonly ProductSlot[] = [
-  slot("DODO_PRO_MONTHLY_PRODUCT_ID", "pro", "month"),
+  slot("DODO_PRO_2WEEK_PRODUCT_ID", "pro", "2week"),
+  slot("DODO_PRO_MONTH_PRODUCT_ID", "pro", "month"),
+  slot("DODO_PRO_3MONTH_PRODUCT_ID", "pro", "3month"),
   slot("DODO_PRO_TRIAL_PRODUCT_ID", PRO_TRIAL.plan, PRO_TRIAL.interval, true),
-  slot("DODO_PRO_YEARLY_PRODUCT_ID", "pro", "year"),
-  slot("DODO_MAX_MONTHLY_PRODUCT_ID", "max", "month"),
-  slot("DODO_MAX_YEARLY_PRODUCT_ID", "max", "year"),
 ];
 
 export type CatalogConfig = {
@@ -259,13 +266,13 @@ const wantedTrialAmount = () => (PRO_TRIAL.priceUsd > 0 ? toMinor(PRO_TRIAL.pric
 
 export function productSpec(entry: ProductSlot) {
   const plan = PLANS[entry.plan].name;
-  const cycle = INTERVAL_NAMES[entry.interval].toLowerCase();
+  const cycle = INTERVAL_NAMES[entry.interval];
   const trialAmount = entry.trial ? wantedTrialAmount() : null;
   return {
     name: `Otto Sensei ${plan} (${cycle}${entry.trial ? `, ${PRO_TRIAL.days}-day trial` : ""})`,
     description: entry.trial
-      ? `Otto Sensei ${plan} with a ${PRO_TRIAL.days}-day trial, then billed every ${entry.interval} until you cancel.`
-      : `Otto Sensei ${plan}, billed every ${entry.interval} until you cancel.`,
+      ? `Otto Sensei ${plan} with a ${PRO_TRIAL.days}-day trial, then billed ${cycleText(entry.interval)} until you cancel.`
+      : `Otto Sensei ${plan}, billed ${cycleText(entry.interval)} until you cancel.`,
     tax_category: TAX_CATEGORY,
     price: {
       type: "recurring_price",
@@ -274,8 +281,8 @@ export function productSpec(entry: ProductSlot) {
       discount_bps: 0,
       purchasing_power_parity: false,
       tax_inclusive: false,
-      payment_frequency_count: 1,
-      payment_frequency_interval: DODO_INTERVAL[entry.interval],
+      payment_frequency_count: DODO_CYCLE[entry.interval].count,
+      payment_frequency_interval: DODO_CYCLE[entry.interval].unit,
       subscription_period_count: PERIOD_YEARS,
       subscription_period_interval: "Year",
       trial_period_days: entry.trial ? PRO_TRIAL.days : 0,
@@ -540,7 +547,7 @@ export function validateCatalog(config: CatalogConfig, reads: CatalogReads | nul
     for (const text of problems) checks.push(problem(`${where}: ${text}.`));
   }
   checks.push(...topupChecks(config, reads, archived));
-  checks.push(...missingMax(config), ...duplicateChecks(config));
+  checks.push(...duplicateChecks(config));
   if (reads) checks.push(...webhookChecks(config, reads));
   return [...new Map(checks.map((check) => [check.message, check])).values()];
 }
@@ -675,7 +682,7 @@ function environmentChecks(config: CatalogConfig): CatalogCheck[] {
 function idProblem(entry: ProductSlot, id: string | undefined): CatalogCheck | null {
   const where = `${entry.label}: ${entry.variable}`;
   if (!id) {
-    if (entry.variable === "DODO_PRO_MONTHLY_PRODUCT_ID") {
+    if (entry.variable === "DODO_PRO_MONTH_PRODUCT_ID") {
       return problem(`${where} is not set: billing stays off without it.`);
     }
     return ok(
@@ -750,8 +757,11 @@ export function productProblems(entry: ProductSlot, product: DodoProduct): strin
   const cycleUnit = price.payment_frequency_interval;
   const cycle = inMonths(cycleCount, cycleUnit);
   if (cycleCount === null || cycleUnit === null) problems.push("it has no billing cycle");
-  else if (cycleCount !== 1 || cycleUnit.toLowerCase() !== entry.interval) {
-    problems.push(`it bills ${every(cycleCount, cycleUnit)}, not every ${entry.interval}`);
+  else if (
+    cycleCount !== DODO_CYCLE[entry.interval].count ||
+    cycleUnit.toLowerCase() !== DODO_CYCLE[entry.interval].unit.toLowerCase()
+  ) {
+    problems.push(`it bills ${every(cycleCount, cycleUnit)}, not ${cycleText(entry.interval)}`);
   }
 
   const periodCount = price.subscription_period_count;
@@ -848,7 +858,7 @@ function trialProblems(entry: ProductSlot, product: DodoProduct): string[] {
 
 function describe(entry: ProductSlot, product: DodoProduct): string {
   const { price, currency, trial_period_days: days, trial_amount: amount } = product.price;
-  const charge = `${money(price ?? 0, currency)} every ${entry.interval} plus tax`;
+  const charge = `${money(price ?? 0, currency)} ${cycleText(entry.interval)} plus tax`;
   const trial = entry.trial
     ? `after a ${days}-day trial charging ${money(amount ?? 0, currency)}, card required`
     : "no trial";
@@ -861,17 +871,6 @@ function namedFor(name: string, plan: PaidPlanId): boolean {
   return PAID_PLANS.every(
     (other) => words.has(PLANS[other].name.toLowerCase()) === (other === plan),
   );
-}
-
-function missingMax(config: CatalogConfig): CatalogCheck[] {
-  const variables = PRODUCT_SLOTS.filter((entry) => entry.plan === "max").map(
-    (entry) => entry.variable,
-  );
-  if (variables.some((variable) => config.productIds[variable])) return [];
-  const name = PLANS.max.name;
-  return [
-    problem(`${name}: neither ${listOf(variables, "nor")} is set, so ${name} isn't offered.`),
-  ];
 }
 
 function duplicateChecks(config: CatalogConfig): CatalogCheck[] {

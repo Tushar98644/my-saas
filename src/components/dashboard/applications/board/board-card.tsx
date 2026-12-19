@@ -2,10 +2,11 @@
 
 import {
   ArrowRight,
+  Banknote,
   CircleX,
   Ellipsis,
   FileText,
-  GripVertical,
+  MapPin,
   PanelsTopLeft,
   SquareArrowOutUpRight,
   Trash2,
@@ -13,8 +14,9 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { Logo } from "@/components/board/logo";
+import { ROUTES } from "@/components/site/routes";
 import { buttonClasses } from "@/components/ui/button";
-import { CompanyMark } from "@/components/ui/company-mark";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -31,8 +33,10 @@ import {
   type BoardColumn,
   type CardFallbacks,
 } from "./board";
+import s from "./board.module.css";
 import { InterviewTicket } from "./card/interview-ticket";
 import { CardMarks } from "./card/marks";
+import { stagePaint } from "./stage-paint";
 
 export type CardAction =
   | { kind: "column"; column: BoardColumn }
@@ -40,13 +44,23 @@ export type CardAction =
   | { kind: "close" }
   | { kind: "delete" }
   | { kind: "remove-post"; postId: string }
+  | { kind: "unsave"; jobId: string }
   | { kind: "open-copy"; copyId: string };
+
+// What a card says about its job besides its name: each is left out when it isn't known.
+export type CardFacts = {
+  logo: string | null;
+  place: string;
+  pay: string | null;
+  // The resume that went out, or the one made for the job.
+  resume: string | null;
+};
 
 export type BoardCardProps = {
   card: BoardCard;
+  facts: CardFacts;
   now: number;
   hasLetter: boolean;
-  fromEmail?: boolean;
   lifted: boolean;
   holding: boolean;
   busy: boolean;
@@ -61,9 +75,9 @@ export type BoardCardProps = {
 
 export function BoardCardView({
   card,
+  facts,
   now,
   hasLetter,
-  fromEmail = false,
   lifted,
   holding,
   busy,
@@ -123,6 +137,17 @@ export function BoardCardView({
           },
         ]
       : []),
+    ...(card.kind === "to_apply" && card.item.job
+      ? [
+          "separator" as const,
+          {
+            label: words.removePost,
+            icon: Trash2,
+            tone: "danger" as const,
+            onSelect: () => onAction(card, { kind: "unsave", jobId: card.item.job?.id ?? "" }),
+          },
+        ]
+      : []),
     ...(card.kind === "to_apply" && card.item.postId
       ? [
           "separator" as const,
@@ -144,29 +169,20 @@ export function BoardCardView({
       : null;
 
   return (
-    <li className={cn("py-0.5", ENTER)}>
+    <li>
       <article
         ref={articleRef}
         data-card-key={card.key}
-        aria-labelledby={text.secondary ? `${titleId} ${roleId}` : titleId}
+        aria-labelledby={text.role ? `${titleId} ${roleId}` : titleId}
         aria-busy={busy || undefined}
         onPointerDown={(event) => onPointerDown(event, card)}
         onContextMenu={(event) => {
           event.preventDefault();
           articleRef.current?.querySelector<HTMLButtonElement>("[aria-haspopup=menu]")?.click();
         }}
-        className={cn(
-          "group/card relative flex flex-col gap-3 rounded-xl bg-surface p-3 ring-1 ring-ink/6 transition-[translate,box-shadow,opacity] duration-200 ease-out pointer-fine:cursor-grab",
-          "shadow-[0_1px_2px_rgb(18_36_29/0.04),0_3px_8px_-4px_rgb(18_36_29/0.1)]",
-          "hover:shadow-[0_2px_4px_rgb(18_36_29/0.04),0_14px_24px_-12px_rgb(18_36_29/0.28)] hover:ring-ink/8 motion-safe:hover:-translate-y-0.5",
-          holding &&
-            "shadow-[0_2px_4px_rgb(18_36_29/0.04),0_14px_24px_-12px_rgb(18_36_29/0.28)] ring-2 ring-ink hover:ring-ink motion-safe:-translate-y-0.5",
-          lifted &&
-            "bg-transparent shadow-none ring-0 outline-1 -outline-offset-1 outline-ink/20 outline-dashed hover:shadow-none motion-safe:hover:translate-y-0 [&>*]:opacity-0",
-          busy && "opacity-70",
-        )}
+        className={cn(s.card, holding && s.holding, lifted && s.lifted, busy && s.busy)}
       >
-        <div className="flex items-start gap-2.5">
+        <div className={s.top}>
           <button
             ref={handleRef}
             type="button"
@@ -176,73 +192,22 @@ export function BoardCardView({
             aria-pressed={holding}
             onKeyDown={(event) => onHandleKeyDown(event, card)}
             onBlur={() => onHandleBlur(card)}
-            className="group/handle relative -my-1 -ml-3 shrink-0 cursor-grab touch-none py-1 pl-3 outline-hidden"
+            className={s.handle}
           >
-            <GripVertical
-              aria-hidden
-              className="absolute top-1/2 left-px size-3 -translate-y-1/2 text-subtle opacity-0 transition-opacity group-hover/card:opacity-70 group-focus-visible/handle:opacity-100 group-aria-pressed/handle:opacity-100 pointer-coarse:opacity-50"
-            />
-            <CompanyMark
-              name={text.company || name}
-              size="md"
-              className="outline-2 outline-offset-2 outline-transparent transition-[scale,outline-color] group-focus-visible/handle:outline-ink group-aria-pressed/handle:outline-transparent motion-safe:group-active/handle:scale-95"
-            />
+            <Logo company={text.company || name} src={facts.logo} className={s.logo} />
           </button>
-          <div className="min-w-0 flex-1 pt-px pointer-coarse:pr-9">
-            <h3
-              id={titleId}
-              className="line-clamp-2 pr-7 text-sm/5 font-semibold text-pretty [overflow-wrap:anywhere] text-ink pointer-coarse:pr-0"
-            >
+          <div className={s.who}>
+            <h4 id={text.role ? roleId : titleId}>
               {card.kind === "application" ? (
-                <Link
-                  href={applicationHref(card.application.id)}
-                  className="decoration-ink/30 underline-offset-4 hover:underline"
-                >
-                  {text.primary}
-                </Link>
+                <Link href={applicationHref(card.application.id)}>{text.role || text.name}</Link>
               ) : (
-                text.primary
+                text.role || text.name
               )}
-            </h3>
-            {text.secondary ? (
-              <p
-                id={roleId}
-                className="mt-0.5 line-clamp-3 text-[length:var(--text-13,13px)]/[18px] text-pretty [overflow-wrap:anywhere] text-muted"
-              >
-                {text.secondary}
-              </p>
-            ) : null}
+            </h4>
+            {text.role ? <p id={titleId}>{text.name}</p> : null}
           </div>
         </div>
-
-        <div
-          className={cn(
-            "absolute top-2 right-2 flex items-center gap-0.5 rounded-lg transition-opacity duration-150",
-            "pointer-fine:bg-surface pointer-fine:p-0.5 pointer-fine:opacity-0 pointer-fine:shadow-control pointer-fine:ring-1 pointer-fine:ring-ink/6",
-            "group-focus-within/card:opacity-100 group-hover/card:opacity-100 has-aria-expanded:opacity-100",
-            lifted && "invisible",
-          )}
-        >
-          {next ? (
-            <button
-              type="button"
-              aria-label={fmt(words.moveOn, { column: board.columns[next] })}
-              title={fmt(words.moveOn, { column: board.columns[next] })}
-              aria-describedby={titleId}
-              onClick={() => onAction(card, { kind: "column", column: next })}
-              className={buttonClasses({
-                variant: "ghost",
-                size: "icon-sm",
-                className:
-                  "group/next size-6 rounded-md text-muted hover:text-ink pointer-coarse:hidden [&_svg]:size-3.5",
-              })}
-            >
-              <ArrowRight
-                aria-hidden
-                className="transition-transform motion-safe:group-hover/next:translate-x-0.5"
-              />
-            </button>
-          ) : null}
+        <div className={s.menu}>
           <Menu
             label={fmt(words.actionsFor, { name })}
             align="end"
@@ -250,34 +215,69 @@ export function BoardCardView({
             triggerClassName={buttonClasses({
               variant: "ghost",
               size: "icon-sm",
-              className:
-                "size-6 rounded-md text-muted hover:text-ink aria-expanded:bg-surface-muted aria-expanded:text-ink pointer-coarse:size-9",
+              className: "size-8 pointer-coarse:size-11",
             })}
             trigger={<Ellipsis aria-hidden />}
             items={menu}
           />
         </div>
 
+        {facts.place || facts.pay || facts.resume ? (
+          <ul className={s.facts}>
+            {facts.pay ? (
+              <li>
+                <Banknote aria-hidden />
+                <b>{facts.pay}</b>
+              </li>
+            ) : null}
+            {facts.place ? (
+              <li>
+                <MapPin aria-hidden />
+                <span>{facts.place}</span>
+              </li>
+            ) : null}
+            {facts.resume ? (
+              <li>
+                <FileText aria-hidden />
+                <span>{facts.resume}</span>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+
         {interviewAt !== null ? <InterviewTicket at={interviewAt} now={now} /> : null}
-        <CardMarks card={card} now={now} hasLetter={hasLetter} fromEmail={fromEmail} />
+        <CardMarks card={card} now={now} hasLetter={hasLetter} />
+        {next && isStep(next) ? (
+          <div className={s.foot}>
+            <button
+              type="button"
+              title={fmt(words.moveOn, { column: board.columns[next] })}
+              aria-describedby={titleId}
+              onClick={() => onAction(card, { kind: "column", column: next })}
+              className={cn(s.next, stagePaint(next))}
+            >
+              {words.next[STEP_FROM[next]]}
+            </button>
+          </div>
+        ) : null}
       </article>
     </li>
   );
 }
 
-// One entrance per card on first paint, staggered down each column; nth-child keeps the selectors exclusive.
-const ENTER =
-  "motion-safe:nth-1:animate-[fade-in_220ms_ease-out_backwards] motion-safe:nth-2:animate-[fade-in_220ms_ease-out_40ms_backwards] motion-safe:nth-3:animate-[fade-in_220ms_ease-out_80ms_backwards] motion-safe:nth-4:animate-[fade-in_220ms_ease-out_120ms_backwards] motion-safe:nth-5:animate-[fade-in_220ms_ease-out_160ms_backwards] motion-safe:nth-[n+6]:animate-[fade-in_220ms_ease-out_200ms_backwards]";
+// The step that leads to each stage, as the button that takes it says it: "I applied", "Got an interview".
+const STEP_FROM = { applied: "to_apply", interview: "applied", offer: "interview" } as const;
+const isStep = (column: BoardColumn): column is keyof typeof STEP_FROM => column in STEP_FROM;
 
 function cardText(card: BoardCard, fallback: CardFallbacks) {
-  const company = (
-    card.kind === "application" ? card.application.company : card.item.company
-  ).trim();
-  const role = (card.kind === "application" ? card.application.role : card.item.role).trim();
+  const from = card.kind === "application" ? card.application : card.item;
+  const company = from.company.trim();
+  const role = from.role.trim();
   return {
     company,
-    primary: company || role || cardName(card, fallback),
-    secondary: company && role ? role : "",
+    name: company || role || cardName(card, fallback),
+    // Only when the company is named too; a card with one of them shows just that.
+    role: company ? role : "",
   };
 }
 
@@ -303,6 +303,15 @@ function links(
       onSelect: () => onAction(card, { kind: "open-copy", copyId: copy.id }),
     });
   }
+  // Opens Matches with that job in the tailoring step (view.ts tailorLink).
+  if (card.kind === "to_apply" && card.item.job && !copy) {
+    const jobId = card.item.job.id;
+    out.push({
+      label: words.tailor,
+      icon: FileText,
+      onSelect: () => go(`${ROUTES.dashboardJobs}?tailor=${encodeURIComponent(jobId)}`),
+    });
+  }
   const url = card.kind === "application" ? card.application.jobUrl : card.item.jobUrl;
   if (url) {
     out.push({
@@ -323,21 +332,15 @@ function links(
   return out;
 }
 
-export function CardGhost({ card }: { card: BoardCard }) {
+export function CardGhost({ card, logo }: { card: BoardCard; logo: string | null }) {
   const words = useMessages("applications").card;
   const text = cardText(card, words);
   return (
-    <div className="flex items-start gap-2.5 rounded-xl bg-surface p-3 shadow-float ring-1 ring-ink/8 motion-safe:scale-[1.02] motion-safe:rotate-[1.5deg]">
-      <CompanyMark name={text.company || cardName(card, words)} size="md" />
-      <div className="min-w-0 pt-px">
-        <p className="line-clamp-2 text-sm/5 font-semibold text-pretty [overflow-wrap:anywhere] text-ink">
-          {text.primary}
-        </p>
-        {text.secondary ? (
-          <p className="mt-0.5 line-clamp-2 text-[length:var(--text-13,13px)]/[18px] text-pretty [overflow-wrap:anywhere] text-muted">
-            {text.secondary}
-          </p>
-        ) : null}
+    <div className={s.ghost}>
+      <Logo company={text.company || cardName(card, words)} src={logo} className={s.logo} />
+      <div className={s.who}>
+        <h4>{text.role || text.name}</h4>
+        {text.role ? <p>{text.name}</p> : null}
       </div>
     </div>
   );

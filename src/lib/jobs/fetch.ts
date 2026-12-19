@@ -32,7 +32,7 @@ export type Fetched = { url: URL; body: string };
 const MEDIA_TYPES: Record<FetchKind, readonly string[]> = {
   html: ["text/html"],
   json: ["application/json"],
-  xml: ["application/xml", "text/xml"],
+  xml: ["application/xml", "text/xml", "application/rss+xml", "application/atom+xml"],
   text: ["text/plain"],
 };
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
@@ -49,10 +49,13 @@ function errorCode(error: unknown): string | null {
   return null;
 }
 
-function statusError(status: number): JobReadError {
+function statusError(status: number, mitigated?: string | null): JobReadError {
   if (status === 401) return new JobReadError("login_required");
+  // A Cloudflare challenge ("cf-mitigated") or a 429 says slow down to the whole host or shard, not one page.
+  if (mitigated) return new JobReadError("blocked", { detail: "challenge" });
+  if (status === 429) return new JobReadError("blocked", { detail: "http_429" });
   // 999 is LinkedIn's answer to anything it takes for a bot.
-  if (status === 403 || status === 429 || status === 999) return new JobReadError("blocked");
+  if (status === 403 || status === 999) return new JobReadError("blocked");
   if (status === 404 || status === 410) return new JobReadError("not_found");
   return new JobReadError("unreachable", { detail: `http_${status}` });
 }
@@ -183,8 +186,9 @@ export async function safeFetch(
         continue;
       }
       if (res.status < 200 || res.status > 299) {
+        const mitigated = res.header("cf-mitigated");
         res.discard();
-        throw statusError(res.status);
+        throw statusError(res.status, mitigated);
       }
 
       const contentType = res.header("content-type") ?? "";

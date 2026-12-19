@@ -13,6 +13,12 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
       return null;
     }
   }
+  if (source === "zoho") {
+    const [host, portal] = token.split("/");
+    return host && portal && /^[a-z0-9-]+\.zohorecruit\.(?:com|in|eu|com\.au)$/.test(host)
+      ? `https://${host}/jobs/${encodeURIComponent(portal)}`
+      : null;
+  }
   if (!SLUG.test(token)) return null;
   const slug = encodeURIComponent(token);
   switch (source) {
@@ -32,6 +38,12 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
       return `https://jobs.gem.com/${slug}`;
     case "pinpoint":
       return `https://${slug}.pinpointhq.com/`;
+    case "teamtailor":
+      return `https://${slug}.teamtailor.com/jobs`;
+    case "homerun":
+      return `https://${slug}.homerun.co/`;
+    case "jazzhr":
+      return `https://${slug}.applytojob.com/apply`;
     default:
       return null;
   }

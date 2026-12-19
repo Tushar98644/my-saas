@@ -14,7 +14,6 @@ import { AIError } from "@/lib/ai/types";
 import type { ApiErrorBody, ImportResponse } from "@/lib/api/types";
 import { cookieJar, fakeAuth, resetDb, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { REF_COOKIE } from "@/lib/referrals/referrals";
 import { getUsage } from "@/lib/usage";
 import {
   blankPdf,
@@ -363,20 +362,6 @@ describe("AI reads of uploads", () => {
     expect(await read(await POST(upload(cleanFile())))).toMatchObject({ readWell: true });
     expect(getUser).not.toHaveBeenCalled();
     expect(completedLog(info)).toMatchObject({ signedIn: true, sessionChecked: false });
-    getUser.mockRestore();
-    info.mockRestore();
-  });
-
-  it("asks once for an AI read, also when the invite check already asked", async () => {
-    await signInOnTrial("maya@example.com");
-    const getUser = vi.spyOn(fakeAuth.server, "getUser");
-    const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    expect((await read(await POST(upload(weakFile)))).usedAI).toBe(true);
-    expect(getUser).toHaveBeenCalledOnce();
-    cookieJar.set(REF_COOKIE, "zzzz9999");
-    expect((await read(await POST(upload(weakFile)))).usedAI).toBe(true);
-    expect(getUser).toHaveBeenCalledTimes(2);
-    expect(completedLog(info)).toMatchObject({ signedIn: true, sessionChecked: true });
     getUser.mockRestore();
     info.mockRestore();
   });

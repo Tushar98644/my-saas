@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ReferralTracker } from "@/components/referrals/referral-tracker";
-import { SignupSourceTracker } from "@/components/referrals/signup-source-tracker";
+import { SignupSourceTracker } from "./signup-source-tracker";
 import { TITLE_SUFFIX } from "@/components/site/page-metadata";
 import { Toaster } from "@/components/ui/toast";
 import { BRAND } from "@/config/brand";
@@ -63,13 +62,11 @@ export const ROOT_VIEWPORT: Viewport = {
 export function RootFrame({
   lang,
   skipLabel,
-  referral,
   toast,
   children,
 }: {
   lang: string;
   skipLabel: string;
-  referral: Messages["common"]["referral"];
   toast?: Messages["common"]["toast"];
   children: ReactNode;
 }) {
@@ -87,7 +84,6 @@ export function RootFrame({
         <Toaster words={toast} />
         <SignupSourceTracker />
         <Analytics />
-        <ReferralTracker words={referral} />
       </body>
     </html>
   );

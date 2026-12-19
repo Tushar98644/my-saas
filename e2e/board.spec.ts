@@ -1,0 +1,340 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, stubMap, test } from "./fixtures";
+import { BOARD_JOBS, ENGINEER_REMOTE, NURSE_BERLIN } from "./fixtures/board-jobs";
+import { uniqueEmail } from "./helpers";
+
+// What a visitor does on the job board, on the sample jobs in fixtures/board-jobs.ts.
+
+const PER_PAGE = 20;
+
+function header(page: Page): Locator {
+  return page.getByRole("banner");
+}
+
+// The bar asks who is signed in once the page's script runs, so Sign in showing means the page answers to clicks.
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(header(page).getByRole("link", { name: "Sign in" })).toBeVisible();
+}
+
+// The jobs of the search itself, without the nearby roles under a short list.
+function results(page: Page): Locator {
+  return page.locator("#main").getByRole("article");
+}
+
+function filters(scope: Page | Locator): Locator {
+  return scope.getByRole("complementary", { name: "Filters" });
+}
+
+function jobPanel(page: Page, title: string): Locator {
+  return page.getByRole("complementary", { name: title, exact: true });
+}
+
+async function search(page: Page, what: string, where = "") {
+  const form = page.getByRole("search");
+  await form.getByLabel("What", { exact: true }).fill(what);
+  await form.getByLabel("Where", { exact: true }).fill(where);
+  await form.getByRole("button", { name: "Search" }).click();
+}
+
+function params(page: Page): Record<string, string> {
+  return Object.fromEntries(new URL(page.url()).searchParams);
+}
+
+test.describe("finding a job", () => {
+  test("the newest jobs are in the page itself, with no link to the post", async ({ page }) => {
+    const answer = await page.request.get("/");
+    const html = await answer.text();
+    expect(html).toContain(NURSE_BERLIN.title);
+    expect(html).toContain(ENGINEER_REMOTE.title);
+    expect(html).not.toContain("greenhouse.io");
+    const list = await (await page.request.get("/api/board")).text();
+    expect(list).toContain(NURSE_BERLIN.title);
+    expect(list).not.toContain("greenhouse.io");
+  });
+
+  test("a search and its filters stay in the address, and a reload brings them back", async ({
+    page,
+  }) => {
+    await open(page, "/");
+    await expect(results(page)).toHaveCount(PER_PAGE);
+    await search(page, "nurse", "berlin");
+
+    const title = page.getByRole("heading", { level: 1, name: "Nurse jobs in Berlin" });
+    await expect(title).toBeVisible();
+    await expect(results(page)).toHaveCount(2);
+    expect(params(page)).toEqual({ q: "nurse", where: "berlin" });
+
+    const pay = filters(page).getByRole("checkbox", { name: /^Shows the pay/ });
+    await pay.click();
+    await expect(pay).toBeChecked();
+    await expect(results(page)).toHaveCount(1);
+    await expect(results(page).getByRole("button", { name: NURSE_BERLIN.title })).toBeVisible();
+    await expect.poll(() => params(page)).toEqual({ q: "nurse", where: "berlin", pay: "1" });
+
+    await page.reload();
+    await expect(title).toBeVisible();
+    await expect(page.getByRole("search").getByLabel("What", { exact: true })).toHaveValue("nurse");
+    await expect(page.getByRole("search").getByLabel("Where", { exact: true })).toHaveValue(
+      "berlin",
+    );
+    await expect(pay).toBeChecked();
+    await expect(results(page)).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Remove filter: Shows the pay" }).click();
+    await expect(results(page)).toHaveCount(2);
+    await expect(pay).not.toBeChecked();
+    await expect.poll(() => params(page)).toEqual({ q: "nurse", where: "berlin" });
+  });
+
+  test("a job opens beside the list, keeps its own address, and Back closes it", async ({
+    page,
+  }) => {
+    await open(page, "/?q=nurse");
+    await results(page).getByRole("button", { name: NURSE_BERLIN.title }).click();
+
+    const panel = jobPanel(page, NURSE_BERLIN.title);
+    await expect(panel.getByRole("heading", { level: 2, name: NURSE_BERLIN.title })).toBeVisible();
+    await expect(panel.getByText("Harbour Clinic", { exact: true }).first()).toBeVisible();
+    await expect(panel.getByRole("definition").filter({ hasText: "48" }).first()).toBeVisible();
+    await expect(panel.getByRole("definition").filter({ hasText: "On-site" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Get the apply link" })).toBeVisible();
+    const { job } = params(page);
+    expect(job).toMatch(/^[0-9a-f-]{36}$/);
+    const shared = page.url();
+
+    await page.goBack();
+    await expect(panel).toHaveCount(0);
+    expect(params(page)).toEqual({ q: "nurse" });
+    await expect(results(page)).toHaveCount(3);
+
+    // The link someone was sent opens the same job.
+    await page.goto(shared);
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    expect(params(page)).toEqual({ q: "nurse" });
+  });
+
+  test("the apply link is on Pro, and a visitor is asked to sign in for it", async ({ page }) => {
+    await open(page, "/?q=nurse");
+    await results(page).getByRole("button", { name: NURSE_BERLIN.title }).click();
+    await jobPanel(page, NURSE_BERLIN.title)
+      .getByRole("button", { name: "Get the apply link" })
+      .click();
+
+    const sheet = page.getByRole("dialog", { name: "Get Pro" });
+    await expect(
+      sheet.getByText("The apply link for this job at Harbour Clinic is on Pro."),
+    ).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: /^2 weeks/ })).toBeChecked();
+    await expect(sheet.getByRole("button", { name: "Sign in to get Pro" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(jobPanel(page, NURSE_BERLIN.title)).toBeVisible();
+  });
+
+  test("the next page of jobs has its own address", async ({ page }) => {
+    await open(page, "/");
+    await expect(page.getByText("Page 1 of 2")).toBeVisible();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Page 2 of 2")).toBeVisible();
+    await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
+    await expect.poll(() => params(page)).toEqual({ page: "2" });
+    await page.reload();
+    await expect(page.getByText("Page 2 of 2")).toBeVisible();
+    await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
+  });
+
+  test("a search with no jobs says so and offers a way on", async ({ page }) => {
+    await open(page, "/?q=zzyqxv");
+    await expect(page.getByText("No jobs match all of these.")).toBeVisible();
+    await expect(page.getByText("Try a shorter title, a skill or another place.")).toBeVisible();
+    await expect(results(page)).toHaveCount(0);
+  });
+});
+
+test.describe("companies, places and pay", () => {
+  test("a company is found by name, and its page lists its jobs", async ({ page }) => {
+    await open(page, "/companies");
+    const list = page.getByRole("region", { name: "Companies", exact: true });
+    await expect(list.getByRole("listitem")).toHaveCount(3);
+    await page.getByRole("searchbox", { name: "Find a company by name" }).fill("harbour");
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect.poll(() => params(page)).toEqual({ q: "harbour" });
+
+    await list.getByRole("link", { name: /Harbour Clinic/ }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/company/harbour-clinic");
+    await expect(page.getByRole("heading", { level: 1, name: "Harbour Clinic" })).toBeVisible();
+    const jobs = page.getByRole("region", { name: "Jobs", exact: true });
+    await expect(jobs.getByRole("article")).toHaveCount(3);
+    await jobs.getByRole("button", { name: NURSE_BERLIN.title }).click();
+    await expect(jobPanel(page, NURSE_BERLIN.title)).toBeVisible();
+  });
+
+  test("under the companies, a letter for each page of the A to Z directory", async ({ page }) => {
+    await open(page, "/companies");
+    const letters = page.getByRole("navigation", { name: "Companies by letter" });
+    await expect(letters.getByRole("link")).toHaveCount(27);
+    await expect(letters.getByRole("link", { name: "H", exact: true })).toHaveAttribute(
+      "href",
+      "/companies/a-z/h",
+    );
+  });
+
+  test("a company that has no open jobs points to the others", async ({ page }) => {
+    await open(page, "/company/no-such-company");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "No open jobs here right now" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "See who is hiring" })).toHaveAttribute(
+      "href",
+      "/companies",
+    );
+  });
+
+  test("a city picked from the map's list opens beside the map, then on its own page", async ({
+    page,
+  }) => {
+    await stubMap(page);
+    await open(page, "/map");
+    const places = page.getByRole("complementary", { name: "Places" });
+    await expect(places.getByRole("listitem")).toHaveCount(6);
+    await places.getByRole("link", { name: /^Berlin/ }).click();
+
+    const berlin = page.getByRole("complementary", { name: "Berlin" });
+    await expect(berlin.getByRole("heading", { level: 2, name: "Berlin" })).toBeVisible();
+    await expect(berlin.getByRole("link", { name: /Harbour Clinic/ }).first()).toBeVisible();
+    expect(params(page)).toEqual({ city: "berlin" });
+    await page.reload();
+    await expect(berlin.getByRole("heading", { level: 2, name: "Berlin" })).toBeVisible();
+
+    await berlin.getByRole("link", { name: /^See .*Berlin/ }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/map/berlin");
+    await expect(page.getByRole("heading", { level: 1, name: "Jobs in Berlin" })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Jobs", exact: true }).getByRole("button", {
+        name: NURSE_BERLIN.title,
+      }),
+    ).toBeVisible();
+  });
+
+  test("a place typed on the map shows its cities, or the job list when the map has none", async ({
+    page,
+  }) => {
+    await stubMap(page);
+    await open(page, "/map");
+    const places = page.getByRole("complementary", { name: "Places" });
+    await expect(places.getByRole("listitem")).toHaveCount(6);
+    const where = page.getByRole("combobox", { name: "City or country" });
+
+    await where.fill("Germany");
+    await where.press("Enter");
+    await expect(places.getByRole("button", { name: "Remove Germany" })).toBeVisible();
+    await expect(places.getByRole("listitem")).toHaveCount(1);
+    expect(params(page)).toEqual({ country: "DE" });
+
+    await places.getByRole("button", { name: "Remove Germany" }).click();
+    await expect(places.getByRole("listitem")).toHaveCount(6);
+    await where.fill("Nairobi");
+    await where.press("Enter");
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    expect(params(page)).toEqual({ where: "Nairobi" });
+    await expect(page.getByRole("heading", { level: 1, name: "Jobs in Nairobi" })).toBeVisible();
+  });
+
+  test("the pay for a job shows what its posts say, and leads to them", async ({ page }) => {
+    await open(page, "/salaries");
+    await page.getByRole("combobox", { name: "Job title" }).fill("nurse");
+    await page.getByRole("button", { name: "See pay" }).click();
+    const posted = page.getByRole("region", { name: /what the posts say they pay$/ });
+    await expect(posted).toBeVisible();
+    await posted.getByRole("link", { name: new RegExp(NURSE_BERLIN.title) }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.has("job"));
+    await expect(jobPanel(page, NURSE_BERLIN.title)).toBeVisible();
+  });
+
+  test("a tool is found by a word for it", async ({ page }) => {
+    await open(page, "/free-tools");
+    const find = page.getByRole("searchbox", { name: "Find a tool" });
+    await find.fill("scam");
+    await expect(page.getByText(/^\d+ tools? found$/)).toBeVisible();
+    const tool = page.getByRole("main").getByRole("link", { name: /^Is this job a scam\?/ });
+    await expect(tool).toBeVisible();
+
+    await find.fill("zzyqxv");
+    await expect(page.getByText("No tool matches “zzyqxv”.")).toBeVisible();
+    await find.fill("scam");
+    await tool.click();
+    await expect(page).toHaveURL((url) => url.pathname === "/is-this-job-a-scam");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Is this job a scam?" }),
+    ).toBeVisible();
+  });
+});
+
+test.describe("signing in from the board", () => {
+  test("Sign in comes back to the board, signed in", async ({ page }) => {
+    const email = uniqueEmail("board");
+    await open(page, "/");
+    await header(page).getByRole("link", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/login" && url.searchParams.get("next") === "/",
+    );
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const code = await page
+      .getByText(/Dev mode: your code is/)
+      .locator("strong")
+      .textContent();
+    await page.getByLabel("6-digit code").fill(code ?? "");
+
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(header(page).getByRole("button", { name: `Account, ${email}` })).toBeVisible();
+    // Best fit needs a resume of their own.
+    await page
+      .getByRole("group", { name: "Sort" })
+      .getByRole("button", { name: "Best fit" })
+      .click();
+    const ask = page.getByRole("dialog", { name: "Sort by fit" });
+    await expect(ask.getByText("Add your resume to sort by fit.")).toBeVisible();
+    await expect(ask.getByRole("link", { name: "Add my resume" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+  });
+});
+
+test.describe("on a 390px phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("search, filter and read a job in sheets over the list @mobile", async ({ page }) => {
+    await page.goto("/");
+    await expect(results(page)).toHaveCount(PER_PAGE);
+    // The menu and filter buttons answer only once the page's script runs, so an early press is tried again.
+    const filterSheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(async () => {
+      await search(page, "nurse");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Nurse jobs", exact: true }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await expect(results(page)).toHaveCount(3);
+
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await filters(filterSheet)
+      .getByRole("checkbox", { name: /^Shows the pay/ })
+      .click();
+    await filterSheet.getByRole("button", { name: "Show 1 job" }).click();
+    await expect(filterSheet).toBeHidden();
+    await expect(results(page)).toHaveCount(1);
+
+    await results(page).getByRole("button", { name: NURSE_BERLIN.title }).click();
+    const sheet = page.getByRole("dialog", { name: NURSE_BERLIN.title });
+    await expect(sheet.getByRole("button", { name: "Get the apply link" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Back to jobs" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(results(page)).toHaveCount(1);
+    expect(params(page)).toEqual({ q: "nurse", pay: "1" });
+  });
+});

@@ -4,7 +4,7 @@ import { ROUTES } from "@/components/site/routes";
 import { useSignedIn } from "@/components/site/use-account-link";
 import { localizer } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { SiteNav } from "./site-nav";
 
 vi.mock("@/components/site/use-account-link", async (importOriginal) => ({
@@ -19,16 +19,23 @@ beforeEach(() => {
 });
 
 describe("the public pages' nav", () => {
-  it("links the home page's sections, the free tools and pricing, with Sign in and the resume check", async () => {
+  it("links the job board's pages and pricing, with Sign in and the resume check", async () => {
     const html = await nav();
     const main = html.slice(html.indexOf('<nav aria-label="Main"'), html.indexOf("</nav>"));
-    expect(main).toContain(`href="${ROUTES.howItWorks}">Product<`);
-    expect(main).toContain(`href="${SEO_PATHS.startupJobs}">Jobs<`);
-    expect(main).toContain(`href="${SEO_PATHS.freeTools}">Free tools<`);
-    expect(main).toContain(`href="${ROUTES.pricing}">Pricing<`);
-    expect(html).toMatch(/href="\/login"[^>]*>Sign in</);
+    for (const [name, label] of [
+      ["jobs", "Jobs"],
+      ["companies", "Companies"],
+      ["salaries", "Salaries"],
+      ["map", "Map"],
+      ["tools", "Tools"],
+    ] as const)
+      expect(main).toContain(`href="${BOARD_PATHS[name]}">${label}<`);
+    expect(html).toMatch(new RegExp(`href="${BOARD_PATHS.pricing}"[^>]*>Pricing<`));
+    expect(html).toMatch(new RegExp(`href="${BOARD_PATHS.signIn}[^"]*"[^>]*>Sign in<`));
     expect(html).toMatch(/href="\/studio"[^>]*>Add my resume</);
-    expect(html).toMatch(/<a [^>]*href="\/"[^>]*><img [^>]*alt=""[^>]*\/?>Otto Sensei<\/a>/);
+    expect(html).toMatch(
+      new RegExp(`<a [^>]*href="${BOARD_PATHS.jobs}"[^>]*><img [^>]*alt=""[^>]*/?>Otto Sensei</a>`),
+    );
   });
 
   it("keeps the phone menu closed and named, with no theme switch while the site is light only", async () => {
@@ -52,7 +59,7 @@ describe("the public pages' nav", () => {
   it("speaks the page's language and links its own pages", async () => {
     const html = await nav("de");
     const href = localizer("de", await publishedPages("de"));
-    expect(html).toContain(">Produkt<");
+    expect(html).toContain(">Unternehmen<");
     expect(html).toContain(`href="${href(SEO_PATHS.freeTools)}"`);
     expect(html).toContain(`href="${href(ROUTES.pricing)}"`);
     expect(html).toContain(">Lebenslauf hinzufügen<");

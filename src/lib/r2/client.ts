@@ -1,0 +1,150 @@
+import { httpRequest } from "./http";
+import { EMPTY_HASH, sha256Hex, signRequest, uriEncode, type Credentials } from "./sigv4";
+
+// A small S3 client for Cloudflare R2 (docs/job-files.md): get, put, delete and list, signed with SigV4.
+
+export type R2Config = Credentials & {
+  // https://<account>.r2.cloudflarestorage.com, or a fake S3 in tests.
+  endpoint: string;
+  region?: string;
+};
+
+export type R2Object = { key: string; size: number };
+
+export class R2Error extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "R2Error";
+  }
+}
+
+export const r2Endpoint = (accountId: string) => `https://${accountId}.r2.cloudflarestorage.com`;
+
+// The writer's keys (GitHub Actions) or the read-only ones (Vercel), from the environment; null when unset.
+export function r2ConfigFromEnv(kind: "write" | "read"): R2Config | null {
+  const env = process.env;
+  const accountId = env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = (kind === "read" ? env.R2_READ_ACCESS_KEY_ID : env.R2_ACCESS_KEY_ID)?.trim();
+  const secretAccessKey = (
+    kind === "read" ? env.R2_READ_SECRET_ACCESS_KEY : env.R2_SECRET_ACCESS_KEY
+  )?.trim();
+  const endpoint = env.R2_ENDPOINT?.trim() || (accountId ? r2Endpoint(accountId) : "");
+  if (!endpoint || !accessKeyId || !secretAccessKey) return null;
+  return { endpoint, accessKeyId, secretAccessKey };
+}
+
+export class R2Client {
+  constructor(private readonly config: R2Config) {}
+
+  private url(bucket: string, key = "", query: Record<string, string> = {}): URL {
+    const path = key
+      .split("/")
+      .map((part) => uriEncode(part))
+      .join("/");
+    const url = new URL(
+      `${this.config.endpoint.replace(/\/$/, "")}/${bucket}${key ? `/${path}` : ""}`,
+    );
+    for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+    return url;
+  }
+
+  private async send(
+    method: string,
+    url: URL,
+    body?: Uint8Array,
+    headers: Record<string, string> = {},
+  ) {
+    const signed = signRequest(
+      {
+        method,
+        url,
+        headers,
+        payloadHash: body ? sha256Hex(body) : EMPTY_HASH,
+        region: this.config.region ?? "auto",
+        at: new Date(),
+      },
+      this.config,
+    );
+    // A large body (the job database's state, scripts/job-db.ts) may take R2 longer than the default to take in.
+    const timeoutMs = body && body.byteLength > 8 * 1024 ** 2 ? 300_000 : undefined;
+    return httpRequest(url, { method, headers: signed, body, timeoutMs });
+  }
+
+  // The object's bytes, or null when there is none.
+  async get(bucket: string, key: string): Promise<Buffer | null> {
+    const reply = await this.send("GET", this.url(bucket, key));
+    if (reply.status === 404) return null;
+    if (reply.status !== 200) throw new R2Error(`R2 GET ${key}: ${reply.status}`, reply.status);
+    return reply.body;
+  }
+
+  async put(
+    bucket: string,
+    key: string,
+    body: Uint8Array,
+    meta: { type?: string; cache?: string } = {},
+  ): Promise<void> {
+    const headers: Record<string, string> = {
+      "content-type": meta.type ?? "application/octet-stream",
+    };
+    if (meta.cache) headers["cache-control"] = meta.cache;
+    for (let attempt = 1; ; attempt++) {
+      const reply = await this.send("PUT", this.url(bucket, key), body, headers);
+      if (reply.status === 200) return;
+      // R2 answers 429/5xx under load: a few tries, then give up loudly.
+      if (attempt >= 4 || (reply.status < 500 && reply.status !== 429))
+        throw new R2Error(
+          `R2 PUT ${key}: ${reply.status} ${reply.body.toString("utf8", 0, 200)}`,
+          reply.status,
+        );
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+    }
+  }
+
+  // Deleting a key that isn't there is not an error (S3 answers 204 either way).
+  async delete(bucket: string, key: string): Promise<void> {
+    const reply = await this.send("DELETE", this.url(bucket, key));
+    if (reply.status !== 204 && reply.status !== 200 && reply.status !== 404)
+      throw new R2Error(`R2 DELETE ${key}: ${reply.status}`, reply.status);
+  }
+
+  // Every object under the prefix with its size.
+  async list(bucket: string, prefix = ""): Promise<R2Object[]> {
+    const out: R2Object[] = [];
+    let token: string | null = null;
+    do {
+      const query: Record<string, string> = { "list-type": "2", "max-keys": "1000" };
+      if (prefix) query.prefix = prefix;
+      if (token) query["continuation-token"] = token;
+      const reply = await this.send("GET", this.url(bucket, "", query));
+      if (reply.status !== 200)
+        throw new R2Error(`R2 LIST ${bucket}: ${reply.status}`, reply.status);
+      const xml = reply.body.toString("utf8");
+      for (const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+        const key = /<Key>([\s\S]*?)<\/Key>/.exec(match[1]!)?.[1] ?? "";
+        const size = Number(/<Size>(\d+)<\/Size>/.exec(match[1]!)?.[1] ?? 0);
+        out.push({ key: unescapeXml(key), size });
+      }
+      token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
+        ? (/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1] ?? null)
+        : null;
+      if (token) token = unescapeXml(token);
+    } while (token);
+    return out;
+  }
+
+  async bucketBytes(bucket: string): Promise<number> {
+    return (await this.list(bucket)).reduce((sum, item) => sum + item.size, 0);
+  }
+}
+
+const unescapeXml = (text: string) =>
+  text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");

@@ -184,11 +184,11 @@ function PhoneSections({
   return (
     <nav
       aria-label={t.jump}
-      className="sticky top-14 z-20 -mx-4 bg-surface-muted px-4 py-2 sm:top-16 sm:-mx-6 sm:px-6 lg:hidden"
+      className="sticky top-14 z-20 -mx-4 bg-(--page) px-4 py-2 sm:top-16 sm:-mx-6 sm:px-6 lg:hidden"
     >
       <div
         ref={rowRef}
-        className="relative flex gap-1 overflow-x-auto rounded-xl bg-surface-strong p-1"
+        className="relative flex gap-1 overflow-x-auto rounded-full bg-surface p-1 ring-1 ring-border ring-inset"
       >
         {outline.map((section) => (
           <button
@@ -198,8 +198,8 @@ function PhoneSections({
             onClick={() => goTo(section.key)}
             aria-current={current === section.key ? "true" : undefined}
             className={cn(
-              "flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors pointer-coarse:h-11",
-              current === section.key && "bg-surface text-ink shadow-control ring-1 ring-ink/5",
+              "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors pointer-coarse:h-11",
+              current === section.key && "bg-(--paint-blue-soft) text-(--paint-blue-ink)",
             )}
           >
             {section.label}

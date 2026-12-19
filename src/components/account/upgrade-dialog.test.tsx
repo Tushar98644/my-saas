@@ -15,11 +15,8 @@ vi.mock("./use-me", () => ({
   refreshMe: async () => {},
 }));
 
-const { notice: trialUpgradeNotice, paymentIssue: PAYMENT_ISSUE_NOTICE } = trialUpgradeCopy(
-  EN_UPGRADE.trial,
-  formatFor("en"),
-);
-const OFFER = { pro: ["month", "year"], max: ["month", "year"] } satisfies Me["billing"]["offer"];
+const { paymentIssue: PAYMENT_ISSUE_NOTICE } = trialUpgradeCopy(EN_UPGRADE.trial, formatFor("en"));
+const OFFER = { pro: ["2week", "month", "3month"] } satisfies Me["billing"]["offer"];
 const TRIAL_END = Date.UTC(2026, 10, 23, 12);
 const ON_TRIAL = { plan: "pro", planInterval: "month", trialEndsAt: TRIAL_END } as const;
 
@@ -53,27 +50,11 @@ function dialog(
 }
 
 describe("UpgradeDialog", () => {
-  it("on the Pro trial, says Max starts now for the full price", () => {
+  it("on the Pro trial, sells nothing more and says it's the biggest plan", () => {
     const body = dialog(ON_TRIAL);
-    expect(body).toContain(trialUpgradeNotice("max", "month"));
-    expect(body).toContain("Start Max now");
-  });
-
-  it("on a Pro trial set to end, asks to resume it in Manage billing and charges nothing", () => {
-    const body = dialog(ON_TRIAL, { cancelScheduled: true });
-    expect(body).toContain("Upgrade to Max");
-    expect(body).toContain(
-      "Your trial is set to end. Resume it in Manage billing, then start Max.",
-    );
-    expect(body).toContain("Manage billing");
-    expect(body).not.toMatch(/Start Max now|right away|card on file|Pay \$/);
-  });
-
-  it("on a paid plan set to end, asks to resume it before changing plans", () => {
-    const body = dialog({ plan: "pro", planInterval: "month" }, { cancelScheduled: true });
-    expect(body).toContain("Your plan is set to end. Resume it in Manage billing to change plans.");
-    expect(body).toContain("Manage billing");
-    expect(body).not.toContain("you pay only the difference");
+    expect(body).toContain("You're on Pro");
+    expect(body).not.toMatch(/Upgrade to|Max/);
+    expect(dialog(ON_TRIAL, { cancelScheduled: true })).toContain("You're on Pro");
   });
 
   it("on hold after a failed payment, points to Manage billing instead of selling a plan", () => {
@@ -107,26 +88,15 @@ describe("UpgradeDialog", () => {
     );
   });
 
-  it("at Pro's resume number, says to delete one or move to Max, and offers Max", () => {
+  it("at Pro's number, sells nothing and only says to delete one", () => {
     const body = dialog({ plan: "pro", planInterval: "month" }, {}, undefined, { tool: "resumes" });
-    expect(body).toContain(
-      "Pro keeps 25 resumes. Delete one to save another, or move to Max for 50.",
-    );
-    expect(body).toContain("Upgrade to Max");
-    expect(body).not.toMatch(/Max has more|Replace it|Free keeps/);
+    expect(body).toContain("Pro keeps 25 resumes. Delete one to save another.");
+    expect(body).toContain("You're on Pro");
+    expect(body).not.toMatch(/move to|Upgrade to|Choose your plan|Max/);
 
     const trial = dialog(ON_TRIAL, {}, undefined, { tool: "tracker" });
-    expect(trial).toContain(
-      "Pro tracks 1,000 applications. Delete some old ones to add more, or move to Max for 2,000.",
-    );
-    expect(trial).toContain(trialUpgradeNotice("max", "month"));
-  });
-
-  it("at Max's number, sells nothing and only says to delete one", () => {
-    const body = dialog({ plan: "max", planInterval: "month" }, {}, undefined, { tool: "resumes" });
-    expect(body).toContain("Max keeps 50 resumes. Delete one to save another.");
-    expect(body).toContain("You're on Max");
-    expect(body).not.toMatch(/move to|Upgrade to|Choose your plan/);
+    expect(trial).toContain("Pro tracks 1,000 applications. Delete some old ones to add more.");
+    expect(trial).not.toContain("Max");
   });
 
   it("tells an account kept past Pro's number how many to delete", () => {
@@ -134,20 +104,7 @@ describe("UpgradeDialog", () => {
       tool: "resumes",
       held: 40,
     });
-    expect(body).toContain(
-      "Pro keeps 25 resumes; you have 40. Delete 16 to save another, or move to Max for 50.",
-    );
-  });
-
-  it("offers no move to Max at Pro's number when Max isn't on sale", () => {
-    const body = dialog(
-      { plan: "pro", planInterval: "month" },
-      { offer: { pro: ["month"], max: [] } },
-      undefined,
-      { tool: "tracker" },
-    );
-    expect(body).toContain("Pro tracks 1,000 applications. Delete some old ones to add more.");
-    expect(body).not.toContain("move to Max");
+    expect(body).toContain("Pro keeps 25 resumes; you have 40. Delete 16 to save another.");
   });
 
   it("on hold at Free's resume limit, still offers the replacement beside Manage billing", () => {

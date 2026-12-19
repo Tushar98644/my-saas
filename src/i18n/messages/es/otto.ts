@@ -6,18 +6,16 @@ export default {
   comesWithPro: {
     fix: "Más correcciones de línea vienen con Pro.",
     tailor: "Adaptar viene con Pro.",
-    letter: "Las cartas, los mensajes de contacto y las respuestas vienen con Pro.",
+    letter: "Las cartas y las respuestas vienen con Pro.",
     import: "La lectura con IA de archivos subidos viene con Pro.",
     draft: "Crear borradores conmigo viene con Pro.",
-    github: "Los borradores desde GitHub vienen con Pro.",
   },
   tool: {
-    resumes: "Free guarda {free}. {pro} guarda {proCount}; {max}, {maxCount}.",
+    resumes: "Free guarda {free}. {pro} guarda {proCount}.",
     formats: "Este formato viene con Pro. Free tiene Classic y Compact.",
     word: "Las descargas en Word vienen con Pro. Tu descarga en PDF sigue gratis.",
-    tracker: "Free registra hasta {free}. {pro} suma avisos por correo; {max} registra {maxCount}.",
+    tracker: "Free registra hasta {free}.",
     jobs: "Los filtros, los empleos guardados y todas las coincidencias vienen con Pro.",
-    share: "Los enlaces para compartir vienen con Pro.",
     eligibility: "Revisar desde dónde puede contratar un empleo viene con Pro.",
   },
   resumes: { one: "{count} currículum", other: "{count} currículums" },
@@ -25,10 +23,9 @@ export default {
   labels: {
     fix: "correcciones de línea",
     tailor: "versiones adaptadas",
-    letter: "cartas, mensajes y respuestas",
+    letter: "cartas y respuestas",
     import: "lecturas con IA",
     draft: "borradores",
-    github: "borradores de GitHub",
   },
   withTrial: "{line} Prueba {plan} por {days} días.",
   reached: {
@@ -49,8 +46,8 @@ export default {
   },
   signedOut: "Se cerró tu sesión. Vuelve a iniciar sesión para continuar.",
   writing: {
-    none: "No te quedan cartas, mensajes ni respuestas {period}. {reset}",
-    left: "Te quedan {left} de {limit} cartas, mensajes y respuestas {period}.",
+    none: "No te quedan cartas ni respuestas {period}. {reset}",
+    left: "Te quedan {left} de {limit} cartas y respuestas {period}.",
   },
   errors: {
     generic: "Algo salió mal de mi lado. ¿Lo intentas de nuevo?",

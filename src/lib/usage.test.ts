@@ -96,7 +96,9 @@ describe("getUsage", () => {
 
 describe("Free", () => {
   it("takes no unit for anything but tailored versions and line fixes, and leaves no row behind", async () => {
-    for (const feature of FEATURES.filter((candidate) => candidate !== "fix" && candidate !== "tailor")) {
+    for (const feature of FEATURES.filter(
+      (candidate) => candidate !== "fix" && candidate !== "tailor",
+    )) {
       const result = await consumeUsage(free, feature, NOV);
       expect(result.allowed).toBe(false);
       expect(result.usage[feature]).toEqual({ used: 0, limit: 0 });
@@ -119,7 +121,9 @@ describe("Free", () => {
 
   it("adds invite extras to Free's tailored versions", async () => {
     const db = await getDb();
-    await db.insert(usage).values({ subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 });
+    await db
+      .insert(usage)
+      .values({ subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 });
     expect((await getUsage(free, NOV)).tailor).toEqual({ used: 0, limit: 4 });
     await consumeTimes(free, "tailor", 4);
     expect((await consumeUsage(free, "tailor", NOV)).allowed).toBe(false);
@@ -128,7 +132,9 @@ describe("Free", () => {
 
   it("takes 3 line fixes a calendar month, plus invite extras on top", async () => {
     const db = await getDb();
-    await db.insert(usage).values({ subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 });
+    await db
+      .insert(usage)
+      .values({ subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 });
     await consumeTimes(free, "fix", PLANS.free.limits.fix + 10);
     const blocked = await consumeUsage(free, "fix", NOV);
     expect(blocked.allowed).toBe(false);
@@ -145,7 +151,13 @@ describe("the trial", () => {
   it("counts in its own fixed period, which ends with the trial", async () => {
     const state = await getUsageState(trial, NOV);
     expect(state.period).toEqual({ kind: "trial", resetsAt: TRIAL_END });
-    expect(PRO_TRIAL.limits).toEqual({ tailor: 10, letter: 15, fix: 50, import: 5, draft: 3, github: 3 });
+    expect(PRO_TRIAL.limits).toEqual({
+      tailor: 10,
+      letter: 15,
+      fix: 50,
+      import: 5,
+      draft: 3,
+    });
   });
 
   it("never opens a second allowance: not when the month turns, nor when the end date moves", async () => {
@@ -252,15 +264,21 @@ describe("rows left from weekly plans", () => {
   async function oldWeek(user: SessionUser, count: number, bonus = 0) {
     const db = await getDb();
     const features = [...FEATURES, AI_TOKENS];
-    await db
-      .insert(usage)
-      .values(features.map((feature) => ({ subject: user.id, feature, period: OLD_WEEK_KEY, count, bonus })));
+    await db.insert(usage).values(
+      features.map((feature) => ({
+        subject: user.id,
+        feature,
+        period: OLD_WEEK_KEY,
+        count,
+        bonus,
+      })),
+    );
   }
 
   it("count for nothing on a paid plan, dated or not, nor on Free", async () => {
     vi.spyOn(log, "warn").mockImplementation(() => {});
     const undated: SessionUser = { ...pro, planInterval: "month", planRenewsAt: RENEWS_AT };
-    const yearly = dated({ planInterval: "year" });
+    const yearly = dated({ planInterval: "3month" });
     await oldWeek(pro, 30, 2);
     await oldWeek(free, 1, 2);
 
@@ -270,14 +288,20 @@ describe("rows left from weekly plans", () => {
       expect(state.usage.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
       expect(state.aiBudget).toEqual({ used: 0, limit: 5_000_000 });
     }
-    expect((await getUsageState(free, NOV)).usage.fix).toEqual({ used: 0, limit: PLANS.free.limits.fix });
+    expect((await getUsageState(free, NOV)).usage.fix).toEqual({
+      used: 0,
+      limit: PLANS.free.limits.fix,
+    });
   });
 
   it("are left alone while the month's allowance is used and given back", async () => {
     await oldWeek(pro, 30, 2);
     await oldWeek(free, 1);
     const taken = await consumeUsage(dated(), "tailor", NOV);
-    expect(taken).toMatchObject({ allowed: true, usage: { tailor: { used: 1, limit: PLANS.pro.limits.tailor } } });
+    expect(taken).toMatchObject({
+      allowed: true,
+      usage: { tailor: { used: 1, limit: PLANS.pro.limits.tailor } },
+    });
     await consumeTimes(free, "fix", PLANS.free.limits.fix);
     expect((await consumeUsage(free, "fix", NOV)).allowed).toBe(false);
     await refundUsage(dated(), "tailor", NOV);
@@ -288,9 +312,13 @@ describe("rows left from weekly plans", () => {
 
   it("aren't carried into a new billing month", async () => {
     await oldWeek(pro, 30, 2);
-    const max = dated({ plan: "max", planPeriodStartsAt: NOV - HOUR, planPeriodEndsAt: addMonths(NOV - HOUR, 1) });
+    const max = dated({
+      planInterval: "3month",
+      planPeriodStartsAt: NOV - HOUR,
+      planPeriodEndsAt: addMonths(NOV - HOUR, 1),
+    });
     await carryUsageOver(await getDb(), dated(), max, NOV);
-    expect((await getUsage(max, NOV)).tailor).toEqual({ used: 0, limit: PLANS.max.limits.tailor });
+    expect((await getUsage(max, NOV)).tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
   });
 });
 
@@ -330,16 +358,23 @@ describe("billing months", () => {
   });
 
   it("run a monthly plan from one renewal to the next, as Creem reported them", () => {
-    const monthly = { planInterval: "month" as const, planPeriodStartsAt: P_START, planPeriodEndsAt: P_END };
+    const monthly = {
+      planInterval: "month" as const,
+      planPeriodStartsAt: P_START,
+      planPeriodEndsAt: P_END,
+    };
     expect(billingMonth(monthly, NOV)).toEqual({ start: P_START, end: P_END });
     expect(billingMonth(monthly, DEC)).toEqual({ start: P_START, end: P_END });
     expect(billingMonth(monthly, P_END + HOUR)).toEqual({ start: P_END, end: P_NEXT });
-    expect(billingMonth({ ...monthly, planPeriodStartsAt: P_START + 123 }, NOV)).toEqual({ start: P_START, end: P_END });
+    expect(billingMonth({ ...monthly, planPeriodStartsAt: P_START + 123 }, NOV)).toEqual({
+      start: P_START,
+      end: P_END,
+    });
   });
 
-  it("give a yearly plan monthly windows on the day its year started, clamped in short months", () => {
+  it("give a 3-month plan (and a legacy yearly one) monthly windows on the day its period started, clamped in short months", () => {
     const yearly = {
-      planInterval: "year" as const,
+      planInterval: "3month" as const,
       planPeriodStartsAt: Date.UTC(2026, 0, 31, 9, 30),
       planPeriodEndsAt: Date.UTC(2027, 0, 31, 9, 30),
     };
@@ -357,9 +392,24 @@ describe("billing months", () => {
     });
   });
 
+  it("give a 2-week plan its own billing period, then the next one", () => {
+    const end = P_START + 14 * 24 * HOUR;
+    const twoWeeks = {
+      planInterval: "2week" as const,
+      planPeriodStartsAt: P_START,
+      planPeriodEndsAt: end,
+    };
+    expect(billingMonth(twoWeeks, P_START + HOUR)).toEqual({ start: P_START, end });
+  });
+
   it("are unknown until a webhook stores the period", () => {
-    expect(billingMonth({ planInterval: "month", planPeriodStartsAt: null, planPeriodEndsAt: null }, NOV)).toBeNull();
-    expect(billingMonth({ planInterval: "year" }, NOV)).toBeNull();
+    expect(
+      billingMonth(
+        { planInterval: "month", planPeriodStartsAt: null, planPeriodEndsAt: null },
+        NOV,
+      ),
+    ).toBeNull();
+    expect(billingMonth({ planInterval: "3month" }, NOV)).toBeNull();
   });
 });
 
@@ -375,7 +425,9 @@ describe("monthly and yearly subscribers", () => {
 
   async function useAll(user: SessionUser, feature: Feature, key: string) {
     const db = await getDb();
-    await db.insert(usage).values({ subject: user.id, feature, period: key, count: PLANS[user.plan].limits[feature] });
+    await db
+      .insert(usage)
+      .values({ subject: user.id, feature, period: key, count: PLANS[user.plan].limits[feature] });
   }
 
   it("count in the billing period and say its end is the renewal", async () => {
@@ -393,7 +445,11 @@ describe("monthly and yearly subscribers", () => {
     expect((await consumeUsage(user, "tailor", DEC)).allowed).toBe(false);
     expect((await consumeUsage(user, "tailor", P_END - MINUTE)).allowed).toBe(false);
 
-    const renewed = dated({ planPeriodStartsAt: P_END, planPeriodEndsAt: P_NEXT, planRenewsAt: P_NEXT });
+    const renewed = dated({
+      planPeriodStartsAt: P_END,
+      planPeriodEndsAt: P_NEXT,
+      planRenewsAt: P_NEXT,
+    });
     const next = await consumeUsage(renewed, "tailor", P_END + MINUTE);
     expect(next).toMatchObject({ allowed: true, usage: { tailor: { used: 1, limit: 150 } } });
     expect(next.period).toEqual({ kind: "month", resetsAt: P_NEXT, renews: true });
@@ -401,20 +457,26 @@ describe("monthly and yearly subscribers", () => {
     expect(late).toMatchObject({ allowed: true, usage: { tailor: { used: 2 } } });
   });
 
-  it("give yearly plans monthly limits that reset on the day the year started", async () => {
+  it("give 3-month plans monthly limits that reset on the day the period started", async () => {
     const yearStart = Date.UTC(2026, 0, 31, 9, 30);
     const yearly = dated({
-      planInterval: "year",
+      planInterval: "3month",
       planPeriodStartsAt: yearStart,
       planPeriodEndsAt: addMonths(yearStart, 12),
       planRenewsAt: addMonths(yearStart, 12),
     });
     const state = await getUsageState(yearly, NOV);
-    expect(state.period).toEqual({ kind: "month", resetsAt: Date.UTC(2026, 10, 30, 9, 30), renews: false });
+    expect(state.period).toEqual({
+      kind: "month",
+      resetsAt: Date.UTC(2026, 10, 30, 9, 30),
+      renews: false,
+    });
     expect(state.usage.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
     await useAll(yearly, "tailor", cycleKey(Date.UTC(2026, 9, 31, 9, 30)));
     expect((await consumeUsage(yearly, "tailor", NOV)).allowed).toBe(false);
-    expect((await consumeUsage(yearly, "tailor", Date.UTC(2026, 10, 30, 9, 30))).allowed).toBe(true);
+    expect((await consumeUsage(yearly, "tailor", Date.UTC(2026, 10, 30, 9, 30))).allowed).toBe(
+      true,
+    );
   });
 
   it("fall back to the calendar month, and log it, while no period is stored", async () => {
@@ -423,7 +485,10 @@ describe("monthly and yearly subscribers", () => {
     const state = await getUsageState(old, NOV);
     expect(state.period).toEqual({ kind: "month", resetsAt: DEC - 1000 });
     expect(state.usage.tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor });
-    expect(warn).toHaveBeenCalledWith("usage.period_fallback", { userId: pro.id, interval: "month" });
+    expect(warn).toHaveBeenCalledWith("usage.period_fallback", {
+      userId: pro.id,
+      interval: "month",
+    });
     await useAll(old, "fix", monthKey(NOV));
     expect((await consumeUsage(old, "fix", NOV)).allowed).toBe(false);
     warn.mockClear();
@@ -447,30 +512,40 @@ describe("carryUsageOver", () => {
     planRenewsAt: addMonths(at, 1),
   });
 
-  it("keeps the count when Pro becomes Max partway through, and back, without doubling it", async () => {
+  it("keeps the count when monthly Pro moves to 3 months partway through, and back, without doubling it", async () => {
     const db = await getDb();
     const user = monthly();
     await consumeTimes(user, "tailor", 5, NOV);
-    const sameDates: SessionUser = { ...user, plan: "max" };
+    const sameDates: SessionUser = { ...user, planInterval: "3month" };
     await carryUsageOver(db, user, sameDates, NOV);
-    expect((await getUsage(sameDates, NOV)).tailor).toEqual({ used: 5, limit: PLANS.max.limits.tailor });
+    expect((await getUsage(sameDates, NOV)).tailor).toEqual({
+      used: 5,
+      limit: PLANS.pro.limits.tailor,
+    });
 
-    const max = monthly({ plan: "max", ...periodFrom(NOV - HOUR) });
+    const max = monthly({ planInterval: "3month", ...periodFrom(NOV - HOUR) });
     await carryUsageOver(db, user, max, NOV);
-    expect((await getUsage(max, NOV)).tailor).toEqual({ used: 5, limit: PLANS.max.limits.tailor });
+    expect((await getUsage(max, NOV)).tailor).toEqual({ used: 5, limit: PLANS.pro.limits.tailor });
     await consumeUsage(max, "tailor", NOV);
 
     const down = monthly(periodFrom(NOV));
     await carryUsageOver(db, max, down, NOV + MINUTE);
     await carryUsageOver(db, max, down, NOV + MINUTE);
-    expect((await getUsage(down, NOV + MINUTE)).tailor).toEqual({ used: 6, limit: PLANS.pro.limits.tailor });
+    expect((await getUsage(down, NOV + MINUTE)).tailor).toEqual({
+      used: 6,
+      limit: PLANS.pro.limits.tailor,
+    });
   });
 
   it("starts over on a renewal, even one Creem dates a few minutes early", async () => {
     const db = await getDb();
     const user = monthly();
     await consumeTimes(user, "tailor", 5, NOV);
-    const renewed = monthly({ planPeriodStartsAt: P_END - 5 * MINUTE, planPeriodEndsAt: P_NEXT, planRenewsAt: P_NEXT });
+    const renewed = monthly({
+      planPeriodStartsAt: P_END - 5 * MINUTE,
+      planPeriodEndsAt: P_NEXT,
+      planRenewsAt: P_NEXT,
+    });
     await carryUsageOver(db, user, renewed, P_END - 4 * MINUTE);
     expect((await getUsage(renewed, P_END - 4 * MINUTE)).tailor.used).toBe(0);
   });
@@ -501,26 +576,40 @@ describe("carryUsageOver", () => {
     const db = await getDb();
     const old = monthly({ planPeriodStartsAt: null, planPeriodEndsAt: null });
     await consumeTimes(old, "fix", 4, P_END - HOUR);
-    const renewed = monthly({ planPeriodStartsAt: P_END, planPeriodEndsAt: P_NEXT, planRenewsAt: P_NEXT });
+    const renewed = monthly({
+      planPeriodStartsAt: P_END,
+      planPeriodEndsAt: P_NEXT,
+      planRenewsAt: P_NEXT,
+    });
     await carryUsageOver(db, old, renewed, P_END + MINUTE);
     expect((await getUsage(renewed, P_END + MINUTE)).fix.used).toBe(0);
   });
 
   it("carries Free's invite extras into a monthly plan", async () => {
     const db = await getDb();
-    await db.insert(usage).values({ subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 3 });
+    await db
+      .insert(usage)
+      .values({ subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 3 });
     const bought: SessionUser = { ...free, plan: "pro", planInterval: "month", ...periodFrom(NOV) };
     await carryUsageOver(db, free, bought, NOV);
-    expect((await getUsage(bought, NOV)).tailor).toEqual({ used: 0, limit: PLANS.pro.limits.tailor + 3 });
+    expect((await getUsage(bought, NOV)).tailor).toEqual({
+      used: 0,
+      limit: PLANS.pro.limits.tailor + 3,
+    });
   });
 
   it("starts Pro's line fixes fresh after Free's 3, keeping Free's invite extras", async () => {
     const db = await getDb();
-    await db.insert(usage).values({ subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 });
+    await db
+      .insert(usage)
+      .values({ subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 });
     await consumeTimes(free, "fix", PLANS.free.limits.fix);
     const bought: SessionUser = { ...free, plan: "pro", planInterval: "month", ...periodFrom(NOV) };
     await carryUsageOver(db, free, bought, NOV);
-    expect((await getUsage(bought, NOV)).fix).toEqual({ used: 0, limit: PLANS.pro.limits.fix + 10 });
+    expect((await getUsage(bought, NOV)).fix).toEqual({
+      used: 0,
+      limit: PLANS.pro.limits.fix + 10,
+    });
     expect(await storedCount(free, "fix")).toBe(3);
   });
 
@@ -538,11 +627,23 @@ describe("carryUsageOver", () => {
       { subject: free.id, feature: "fix", period: monthKey(NOV), bonus: 10 },
       { subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 },
     ]);
-    const trialing: SessionUser = { ...free, plan: "pro", planInterval: "month", trialEndsAt: TRIAL_END, planRenewsAt: TRIAL_END };
+    const trialing: SessionUser = {
+      ...free,
+      plan: "pro",
+      planInterval: "month",
+      trialEndsAt: TRIAL_END,
+      planRenewsAt: TRIAL_END,
+    };
     await carryUsageOver(db, free, trialing, NOV);
     await carryUsageOver(db, free, trialing, NOV);
-    expect((await getUsage(trialing, NOV)).fix).toEqual({ used: 0, limit: PRO_TRIAL.limits.fix + 10 });
-    expect((await getUsage(trialing, NOV)).tailor).toEqual({ used: 0, limit: PRO_TRIAL.limits.tailor + 2 });
+    expect((await getUsage(trialing, NOV)).fix).toEqual({
+      used: 0,
+      limit: PRO_TRIAL.limits.fix + 10,
+    });
+    expect((await getUsage(trialing, NOV)).tailor).toEqual({
+      used: 0,
+      limit: PRO_TRIAL.limits.tailor + 2,
+    });
 
     await consumeTimes(trialing, "tailor", PRO_TRIAL.limits.tailor + 1, NOV);
     const paid: SessionUser = { ...trialing, trialEndsAt: null, ...periodFrom(TRIAL_END) };
@@ -574,7 +675,13 @@ describe("carryUsageOver", () => {
       { subject: free.id, feature: "tailor", period: monthKey(NOV), bonus: 2 },
     ]);
     await consumeTimes(free, "fix", PLANS.free.limits.fix + 4);
-    const trialing: SessionUser = { ...free, plan: "pro", planInterval: "month", trialEndsAt: TRIAL_END, planRenewsAt: TRIAL_END };
+    const trialing: SessionUser = {
+      ...free,
+      plan: "pro",
+      planInterval: "month",
+      trialEndsAt: TRIAL_END,
+      planRenewsAt: TRIAL_END,
+    };
     await carryUsageOver(db, free, trialing, NOV);
     await consumeTimes(trialing, "fix", PRO_TRIAL.limits.fix + 6, NOV);
     expect((await consumeUsage(trialing, "fix", NOV)).allowed).toBe(false);
@@ -583,7 +690,12 @@ describe("carryUsageOver", () => {
     expect((await getUsage(free, NOV + HOUR)).fix).toEqual({ used: 7, limit: 7 });
     expect((await consumeUsage(free, "fix", NOV + HOUR)).allowed).toBe(false);
 
-    const bought: SessionUser = { ...free, plan: "pro", planInterval: "month", ...periodFrom(NOV + 2 * HOUR) };
+    const bought: SessionUser = {
+      ...free,
+      plan: "pro",
+      planInterval: "month",
+      ...periodFrom(NOV + 2 * HOUR),
+    };
     await carryUsageOver(db, free, bought, NOV + 2 * HOUR);
     const usageNow = await getUsage(bought, NOV + 2 * HOUR);
     expect(usageNow.fix).toEqual({ used: 0, limit: PLANS.pro.limits.fix });

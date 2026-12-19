@@ -1,5 +1,4 @@
 import type { BillingHistoryResponse } from "@/lib/billing/history-types";
-import type { JobAlertsResponse, NewJobAlert } from "@/lib/job-feed/alert-types";
 import { accountApi, postJson, request } from "@/lib/api/account";
 import { REQUEST_ID_HEADER, RESUME_HEADER, type MeteredRun } from "@/lib/api/request-id";
 import {
@@ -15,37 +14,9 @@ import type {
   SavedPostResponse,
   SavedPostsResponse,
 } from "@/lib/extension/types";
-import type { GitHubConnectionResponse } from "@/lib/github/connect";
-import type {
-  EmailTrackingAction,
-  EmailTrackingResponse,
-  HandleCheckResponse,
-  UndoEmailResponse,
-} from "@/lib/inbound/types";
-import type { InterviewOutcomeBody, InterviewOutcomeResponse } from "@/lib/interviews/types";
 import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
 import type { ImpressionBatchInput } from "@/lib/job-feed/types";
-import type {
-  GitHubConnectBody,
-  GitHubDraftBody,
-  GitHubDraftResponse,
-  GitHubLookupBody,
-  GitHubLookupResponse,
-} from "@/lib/github/types";
-import type {
-  EmailUpdatesBody,
-  EmailUpdatesResponse,
-  FollowUpActionResponse,
-  MarkNotificationsReadBody,
-  MarkNotificationsReadResponse,
-  NotificationsResponse,
-  ReminderSettingsBody,
-  ReminderSettingsResponse,
-  SessionFollowUpActionBody,
-} from "@/lib/notifications/types";
-import type { PointsResponse } from "@/lib/points/types";
-import type { RecapIndexResponse, RecapResponse, RecapSeenResponse } from "@/lib/recap/types";
-import type { EnsureRecapBody, RecapSeenBody } from "@/lib/recap/validation";
+import type { EmailUpdatesBody, EmailUpdatesResponse } from "@/lib/notifications/types";
 import type { Resume } from "@/lib/resume/schema";
 import type {
   KnownResumes,
@@ -60,23 +31,12 @@ import type {
   SetupDefaultsResponse,
 } from "@/lib/setup/types";
 import type {
-  CreateShareBody,
-  ShareResponse,
-  SharesResponse,
-  UpdateShareBody,
-} from "@/lib/share/types";
-import type {
   CreateWritingBody,
-  OutreachLookup,
-  OutreachWritingResponse,
   UpdateWritingBody,
   WritingResponse,
   WritingsResponse,
 } from "@/lib/writings/schema";
-import type { WritingStyleBody, WritingStyleResponse } from "@/lib/writing-style/schema";
 import type {
-  AnswerRequestBody,
-  AnswerResponse,
   ApplicationResponse,
   ApplicationsResponse,
   ApplicationThreadResponse,
@@ -95,6 +55,8 @@ import type {
   GoogleSignInResponse,
   ImportResponse,
   JobMatchesRequestBody,
+  GuestJobsRequestBody,
+  GuestJobsResponse,
   LookingForChoice,
   LookingForResponse,
   OccupationSearchResponse,
@@ -108,10 +70,7 @@ import type {
   JobResponse,
   LetterRequestBody,
   LetterResponse,
-  OutreachRequestBody,
-  OutreachResponse,
   PromoResponse,
-  ReferralSummaryResponse,
   RequestCodeResponse,
   SavedJobResponse,
   SavedJobsResponse,
@@ -179,21 +138,12 @@ export const api = {
   tailor: (body: TailorRequestBody, run: MeteredRun) =>
     request<TailorResponse>("/api/tailor", withRun(postJson(body), run)),
   letter: (body: LetterRequestBody) => request<LetterResponse>("/api/letter", postJson(body)),
-  answer: (body: AnswerRequestBody) => request<AnswerResponse>("/api/answer", postJson(body)),
-  outreach: (body: OutreachRequestBody) =>
-    request<OutreachResponse>("/api/outreach", postJson(body)),
   writings: () =>
     seeded("writings", () => request<WritingsResponse>("/api/writings", { cache: "no-store" })),
   saveWriting: (body: CreateWritingBody) =>
     request<WritingResponse>("/api/writings", postJson(body)),
   editWriting: (id: string, body: UpdateWritingBody) =>
     request<WritingResponse>(`/api/writings/${encodeURIComponent(id)}`, postJson(body, "PATCH")),
-  deleteWriting: (id: string, { keepalive = false }: { keepalive?: boolean } = {}) =>
-    request<EmptyOk>(`/api/writings/${encodeURIComponent(id)}`, { method: "DELETE", keepalive }),
-  outreachWriting: (lookup: OutreachLookup) =>
-    request<OutreachWritingResponse>(`/api/writings/outreach?${new URLSearchParams(lookup)}`, {
-      cache: "no-store",
-    }),
   summary: (body: SummaryRequestBody) => request<SummaryResponse>("/api/summary", postJson(body)),
   readJob: (body: JobRequestBody) => request<JobResponse>("/api/job", postJson(body)),
   jobMatches: (body: JobMatchesRequestBody, { prefetch = false }: { prefetch?: boolean } = {}) =>
@@ -203,6 +153,8 @@ export const api = {
         ? { headers: { "content-type": "application/json", [JOBS_PREFETCH_HEADER]: "1" } }
         : {}),
     }),
+  guestJobs: (body: GuestJobsRequestBody, signal?: AbortSignal) =>
+    request<GuestJobsResponse>("/api/jobs/guest", { ...postJson(body), signal }),
   jobMap: (body: Omit<JobMatchesRequestBody, "view" | "page">, signal?: AbortSignal) =>
     request<JobMapResponse>("/api/jobs/map", { ...postJson(body), signal }),
   companyJobs: (name: string, signal?: AbortSignal) =>
@@ -210,11 +162,6 @@ export const api = {
       cache: "no-store",
       signal,
     }),
-  jobAlerts: () => request<JobAlertsResponse>("/api/jobs/alerts", { cache: "no-store" }),
-  addJobAlert: (body: NewJobAlert) =>
-    request<JobAlertsResponse>("/api/jobs/alerts", postJson(body)),
-  removeJobAlert: (id: string) =>
-    request<JobAlertsResponse>(`/api/jobs/alerts/${encodeURIComponent(id)}`, { method: "DELETE" }),
   searchCities: (query: string, signal?: AbortSignal) =>
     request<CitySearchResponse>(`/api/jobs/cities?q=${encodeURIComponent(query)}`, { signal }),
   jobPost: (id: string) =>
@@ -249,9 +196,6 @@ export const api = {
     }),
   jobEvent: (body: MatchActionInput) =>
     request<EmptyOk>("/api/jobs/events", { ...postJson(body), keepalive: true }),
-  points: () => request<PointsResponse>("/api/points"),
-  likeJob: (jobId: string) =>
-    request<EmptyOk>("/api/points", { ...postJson({ kind: "like", jobId }), keepalive: true }),
   jobImpressions: (body: ImpressionBatchInput) =>
     request<EmptyOk>("/api/jobs/events", { ...postJson(body), keepalive: true }),
   me: accountApi.me,
@@ -300,28 +244,6 @@ export const api = {
     }),
   createApplication: (body: CreateApplicationBody) =>
     request<ApplicationResponse>("/api/applications", postJson(body)),
-  emailTracking: () =>
-    seeded("emailTracking", () =>
-      request<EmailTrackingResponse>("/api/email-tracking", { cache: "no-store" }),
-    ),
-  emailTrackingAction: (body: EmailTrackingAction) =>
-    request<EmailTrackingResponse>("/api/email-tracking", postJson(body)),
-  checkEmailHandle: (handle: string, signal?: AbortSignal) =>
-    request<HandleCheckResponse>(`/api/email-tracking/handle?h=${encodeURIComponent(handle)}`, {
-      cache: "no-store",
-      signal,
-    }),
-  stopEmailTracking: () =>
-    request<EmailTrackingResponse>("/api/email-tracking", { method: "DELETE" }),
-  changeFromEmail: (id: string, action: "undo" | "apply") =>
-    request<UndoEmailResponse>(
-      `/api/email-tracking/${encodeURIComponent(id)}`,
-      postJson({ action }, "PATCH"),
-    ),
-  dismissEmail: (id: string) =>
-    request<UndoEmailResponse>(`/api/email-tracking/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }),
   updateApplication: (id: string, body: UpdateApplicationBody) =>
     request<ApplicationResponse>(
       `/api/applications/${encodeURIComponent(id)}`,
@@ -344,8 +266,6 @@ export const api = {
       postJson({ plan, interval, ...(next ? { next } : {}) } satisfies CheckoutRequestBody),
     ),
   feedback: (body: FeedbackRequestBody) => request<EmptyOk>("/api/feedback", postJson(body)),
-  referrals: () => request<ReferralSummaryResponse>("/api/referrals", { cache: "no-store" }),
-  claimReferral: accountApi.claimReferral,
   promo: (code: string) =>
     request<PromoResponse>(`/api/billing/promo?code=${encodeURIComponent(code)}`),
   portal: () => request<UrlResponse>("/api/billing/portal", { method: "POST" }),
@@ -360,31 +280,6 @@ export const api = {
     ),
   saveWorkProfile: (body: WorkProfileBody) =>
     request<WorkProfileResponse>("/api/profile", postJson(body, "PUT")),
-  githubConnection: () =>
-    seeded("githubConnection", () =>
-      request<GitHubConnectionResponse>("/api/github/connection", { cache: "no-store" }),
-    ),
-  connectGitHub: (body: GitHubConnectBody) =>
-    request<UrlResponse>("/api/github/connection", postJson(body)),
-  disconnectGitHub: () =>
-    request<GitHubConnectionResponse>("/api/github/connection", { method: "DELETE" }),
-  githubLookup: (body: GitHubLookupBody) =>
-    request<GitHubLookupResponse>("/api/github/lookup", postJson(body)),
-  githubDraft: (body: GitHubDraftBody) =>
-    request<GitHubDraftResponse>("/api/github/draft", postJson(body)),
-  notifications: () =>
-    seeded("notifications", () =>
-      request<NotificationsResponse>("/api/notifications", { cache: "no-store" }),
-    ),
-  markNotificationsRead: (body: MarkNotificationsReadBody) =>
-    request<MarkNotificationsReadResponse>("/api/notifications", postJson(body, "PATCH")),
-  followUpAction: (body: SessionFollowUpActionBody) =>
-    request<FollowUpActionResponse>("/api/notifications/follow-up", postJson(body)),
-  ensureRecap: (body: EnsureRecapBody) => request<RecapIndexResponse>("/api/recap", postJson(body)),
-  markRecapSeen: (body: RecapSeenBody) =>
-    request<RecapSeenResponse>("/api/recap", postJson(body, "PATCH")),
-  recap: (week: string) =>
-    request<RecapResponse>(`/api/recap/${encodeURIComponent(week)}`, { cache: "no-store" }),
   accountSetup: () =>
     seeded("accountSetup", () =>
       request<AccountSetupResponse>("/api/setup", { cache: "no-store" }),
@@ -393,29 +288,8 @@ export const api = {
     request<AccountSetupResponse>("/api/setup", postJson(body, "PUT")),
   saveSetupDefaults: (body: SetupDefaults) =>
     request<SetupDefaultsResponse>("/api/setup/defaults", postJson(body)),
-  writingStyle: () => request<WritingStyleResponse>("/api/writing-style", { cache: "no-store" }),
-  saveWritingStyle: (body: WritingStyleBody) =>
-    request<WritingStyleResponse>("/api/writing-style", postJson(body, "PUT")),
-  reminderSettings: () =>
-    seeded("reminderSettings", () =>
-      request<ReminderSettingsResponse>("/api/notifications/settings", { cache: "no-store" }),
-    ),
-  saveReminderSettings: (body: ReminderSettingsBody) =>
-    request<ReminderSettingsResponse>("/api/notifications/settings", postJson(body, "PUT")),
   emailUpdates: () =>
     request<EmailUpdatesResponse>("/api/notifications/updates", { cache: "no-store" }),
   saveEmailUpdates: (body: EmailUpdatesBody) =>
     request<EmailUpdatesResponse>("/api/notifications/updates", postJson(body, "PUT")),
-  interviewOutcome: (id: string, body: InterviewOutcomeBody) =>
-    request<InterviewOutcomeResponse>(
-      `/api/applications/${encodeURIComponent(id)}/outcome`,
-      postJson(body),
-    ),
-  shares: () =>
-    seeded("shares", () => request<SharesResponse>("/api/share", { cache: "no-store" })),
-  share: (body: CreateShareBody) => request<ShareResponse>("/api/share", postJson(body)),
-  updateShare: (id: string, body: UpdateShareBody) =>
-    request<ShareResponse>(`/api/share/${encodeURIComponent(id)}`, postJson(body, "PATCH")),
-  revokeShare: (id: string, { keepalive = false }: { keepalive?: boolean } = {}) =>
-    request<EmptyOk>(`/api/share/${encodeURIComponent(id)}`, { method: "DELETE", keepalive }),
 };

@@ -14,7 +14,6 @@ export default {
     upgrade: "Connecte-toi pour changer de forfait",
     jobs: "Connecte-toi pour voir tes offres compatibles",
   },
-  otto: "Utilise Google, ou je t'envoie un code à 6 chiffres par e-mail. Aucun mot de passe à retenir.",
   studio: "Tu veux juste vérifier un CV ? <link>Ouvre le studio</link>. Pas besoin de compte.",
   googleFailed: "La connexion avec Google n'a pas abouti. Réessaie, ou utilise ton adresse e-mail.",
   signingIn: "Connexion en cours",

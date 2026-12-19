@@ -15,10 +15,9 @@ export default {
   features: {
     fix: "line fixes",
     tailor: "tailored versions",
-    letter: "cover letters, outreach messages and answers",
+    letter: "cover letters and answers",
     import: "AI reads of an uploaded resume",
     draft: "Build with Otto drafts",
-    github: "GitHub project drafts",
   },
   copy: {
     copied: "Copied",
@@ -43,10 +42,6 @@ export default {
     line: "Otto is writing your line.",
     summary: "Otto is thinking up a summary.",
     letter: "Otto is writing your cover letter.",
-    answer: "Otto is drafting your answer.",
-    outreach: "Otto is writing your message.",
     draft: "Otto is writing your first draft.",
-    githubLookup: "Otto is looking up your public work on GitHub.",
-    github: "Otto is turning your GitHub work into project lines.",
   },
 } as const;

@@ -39,7 +39,7 @@ export default {
       },
       start: {
         title: "Start from any of them",
-        text: "“Start from this example” opens a copy in the studio as your own resume. On {free}, it uses your one resume; {pro} keeps up to {proResumes} and {max} up to {maxResumes}.",
+        text: "“Start from this example” opens a copy in the studio as your own resume. On {free}, it uses your one resume; {pro} keeps up to {proResumes}.",
       },
     },
     ctaTitle: "No example for your job?",

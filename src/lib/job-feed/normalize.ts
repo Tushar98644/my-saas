@@ -10,7 +10,9 @@ import { hash32 } from "./codes";
 import { jobPlaces } from "./job-places";
 import type { RawJob } from "./parsers";
 import { readTitle } from "./occupations";
-import { minYearsOf, seniorityOf } from "./roles";
+import { encodePay, payFromText, withOte } from "./pay";
+import { jobSeniority, minYearsOf } from "./roles";
+import { locationSaysRemote, titleSaysRemote } from "./workplace";
 import { findSkills } from "./skills";
 import { titleVectorKey } from "./title-vectors";
 import type { EmploymentType, RoleFamily, Seniority } from "./types";
@@ -48,6 +50,8 @@ export type NormalizedJob = {
   description: string;
   // The work-rights facts (eligibility/facts.ts).
   facts: string;
+  // The pay range (pay.ts encodePay): the source's salary fields, else the post's text; "" for none.
+  pay: string;
   keywords: string[];
   dedupeKey: number;
   groupKey: number;
@@ -103,7 +107,9 @@ export function dedupeKey(company: string, title: string, location: string): num
 }
 
 // Bump when normalizing writes something new: every job row is then rewritten (docs/handoff.md §5, database space).
-const NORMALIZE_VERSION = "5";
+// 6: the pay range (2026-12-18). 7: levels checked against the title, remote read from the title, OTE pay marked,
+// cities that are only region names dropped (2026-12-19).
+const NORMALIZE_VERSION = "7";
 
 // 32 bits of sha256: a change missed by a collision is 1 in 4 billion.
 export function contentHash(job: RawJob): number {
@@ -125,6 +131,7 @@ function fieldParts(job: RawJob): string[] {
     job.url,
     job.seniority ?? "",
     job.text,
+    job.pay === undefined ? "" : job.pay === null ? "-" : encodePay(job.pay),
   ];
 }
 
@@ -234,20 +241,20 @@ export function normalizeJob(
   const keywords = findSkills(`${title}\n${own}`, JOB_LIMITS.keywords + 1)
     .filter((skill) => searchWords(skill) !== brand)
     .slice(0, JOB_LIMITS.keywords);
-  const fromTitle = seniorityOf(title);
   const kind = readTitle(title);
   const postedAt = job.postedAt !== null && job.postedAt <= now ? job.postedAt : now;
   const rules = ruleLines(text, JOB_LIMITS.rulesChars);
+  const places = jobPlaces(location, rules).join(" ");
   return {
     externalId: job.externalId.slice(0, 300),
     company,
     title,
     titleKey: titleVectorKey(title),
     location,
-    places: jobPlaces(location, rules).join(" "),
-    remote: job.remote,
+    places,
+    remote: job.remote || titleSaysRemote(title) || locationSaysRemote(location),
     employmentType: job.employmentType,
-    seniority: fromTitle === "mid" && job.seniority ? job.seniority : fromTitle,
+    seniority: jobSeniority(title, job.seniority, job.employmentType === "internship"),
     family: kind.family,
     occupation: kind.occupation,
     minYears: minYearsOf(own),
@@ -257,6 +264,8 @@ export function normalizeJob(
     url: job.url.slice(0, JOB_LIMITS.urlChars),
     description: textChars > 0 ? capText(text, textChars) : "",
     facts: postFacts({ location, text: rules }),
+    // The text's own reader leaves on-target amounts out; a board's salary fields may be them.
+    pay: encodePay(job.pay !== undefined ? withOte(job.pay, text) : payFromText(text, places)),
     keywords,
     dedupeKey: dedupeKey(company, title, location),
     groupKey: groupKey(company, title, location, text),

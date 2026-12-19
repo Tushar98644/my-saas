@@ -124,6 +124,7 @@ export function headTags({
       <link rel="icon" href="/icon.svg" />
       <link rel="apple-touch-icon" href="/apple-icon" />
       <link rel="preload" href={assets.font} as="font" crossorigin />
+      <link rel="preload" href={assets.title} as="font" crossorigin />
       <link rel="stylesheet" href={assets.css} />
       <script type="module" src={assets.js}></script>
       {scripts.map((src) => (

@@ -10,23 +10,23 @@ original's layout, styles and interaction code; never its owner's text, photos, 
 logos or paid fonts. MIT asks for the notice to travel with the code, which this file and each
 folder's `LICENSE.txt` do; published pages carry no credit line (owner, 2026-11-11).
 
-| Template | Based on | Copyright | Licence | Source commit | Code here | Font swaps |
-|---|---|---|---|---|---|---|
-| Navy (`navy`) | [bchiang7/v4](https://github.com/bchiang7/v4) | (c) 2018 Brittany Chiang | MIT | `539cef0` | `src/components/portfolio/templates/navy/` | Calibre → Inter, SF Mono → Fira Code |
-| Dock (`dock`) | [dillionverma/portfolio](https://github.com/dillionverma/portfolio) (magicui) | (c) 2024 Dillion Verma | MIT | `5ef12e4` | `src/components/portfolio/templates/dock/` | none (Geist, as the original) |
-| Reel (`reel`) | [HamishMW/portfolio](https://github.com/HamishMW/portfolio) | (c) 2020 Hamish Williams | MIT | `b7444bc` | `src/components/portfolio/templates/reel/` | Gotham → Montserrat; IPA Gothic (decoder glyphs) → the system's Japanese face |
-| Bento (`bento`) | [Ladvace/astro-bento-portfolio](https://github.com/Ladvace/astro-bento-portfolio) | (c) 2024 Gianmarco Cavallo and others | MIT | `4b74318` | `src/components/portfolio/templates/bento/` | Satoshi, Cabinet Grotesk → Figtree |
-| Blueprint (`cv`) | [ncdai/chanhdai.com](https://github.com/ncdai/chanhdai.com) | (c) 2026 Chánh Đại | MIT (name and logo excluded) | `e812f32` | `src/components/portfolio/templates/cv/` | Paper Mono → Geist Mono; ChanhDai Notes (handwriting) → Caveat |
-| Prose (`prose`) | [antfu/antfu.me](https://github.com/antfu/antfu.me) | (c) 2020-2021 Anthony Fu | MIT (code only) | `0be14a9` | `src/components/portfolio/templates/prose/` | none (Inter, DM Mono, Roboto Condensed, as the original) |
-| Notes (`folio`) | [alanagoyal/alanagoyal](https://github.com/alanagoyal/alanagoyal) (its Notes app) | (c) 2024 Alana Goyal | MIT | `0ae715e` | `src/components/portfolio/templates/folio/` | none (the system font, as the original; Inter where there is no San Francisco) |
-| Sketchbook (`paper`) | [umutxyp/Personal-Website](https://github.com/umutxyp/Personal-Website) | (c) 2026 umutxyp | MIT | `5f8f26a` | `src/components/portfolio/templates/paper/` | none (Gochi Hand, Shantell Sans, as the original) |
-| Gazette (`gazette`) | [JoaccoG/portfolio-v2](https://github.com/JoaccoG/portfolio-v2) ("The Daily Godoy") | (c) 2026 Joaquín Godoy | MIT | `3f9e968` | `src/components/portfolio/templates/gazette/` | none (UnifrakturMaguntia, Abril Fatface, Old Standard TT, Caveat, as the original); its subset ornament font → small inline SVG marks |
-| Terminal (`terminal`) | [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm) | (c) 2022 Vincent Wu | MIT | `2e2c2d8` | `src/components/portfolio/templates/terminal/` | Hack Nerd Font → Fira Code |
-| Brutal (`brutal`) | [ElianCodes/brutal](https://github.com/ElianCodes/brutal) and [ElianCodes/brutal-ui](https://github.com/ElianCodes/brutal-ui) | (c) 2023 Elian Van Cutsem | MIT | `fe01084`, brutal-ui `717d020` | `src/components/portfolio/templates/brutal/` | none (Outfit, DM Serif Display, Sanchez, Poppins, Righteous, as the original) |
-| Card (`card`) | [codewithsadee/vcard-personal-portfolio](https://github.com/codewithsadee/vcard-personal-portfolio) | (c) 2022 codewithsadee | MIT | `927f09a` | `src/components/portfolio/templates/card/` | none (Poppins, as the original) |
-| Retro (`retro`) | [mirkoschubert/retro-os](https://github.com/mirkoschubert/retro-os) | (c) 2026 Mirko Schubert | MIT | `de99063` | `src/components/portfolio/templates/retro/` | none (IBM Plex Mono, IBM Plex Sans, JetBrains Mono, Source Serif 4, Inter, as the original's three eras) |
-| Headliner (`starring`) | [pipozzz/starring](https://github.com/pipozzz/starring) (its Acid theme) | (c) 2026 Peter Gonda and Starring contributors | MIT | `c051934` | `src/components/portfolio/templates/starring/` | none (Anton, Space Grotesk, JetBrains Mono, as the original) |
-| Bubblegum (`bubble`) | [Nuu-maan/portfolio-template](https://github.com/Nuu-maan/portfolio-template) | (c) 2026 Numan Khan | MIT | `3fe06e3` | `src/components/portfolio/templates/bubble/` | none (Lilita One, Sora, as the original) |
+| Template               | Based on                                                                                                                      | Copyright                                      | Licence                      | Source commit                  | Code here                                      | Font swaps                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------- | ------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Navy (`navy`)          | [bchiang7/v4](https://github.com/bchiang7/v4)                                                                                 | (c) 2018 Brittany Chiang                       | MIT                          | `539cef0`                      | `src/components/portfolio/templates/navy/`     | Calibre → Inter, SF Mono → Fira Code                                                                                                  |
+| Dock (`dock`)          | [dillionverma/portfolio](https://github.com/dillionverma/portfolio) (magicui)                                                 | (c) 2024 Dillion Verma                         | MIT                          | `5ef12e4`                      | `src/components/portfolio/templates/dock/`     | none (Geist, as the original)                                                                                                         |
+| Reel (`reel`)          | [HamishMW/portfolio](https://github.com/HamishMW/portfolio)                                                                   | (c) 2020 Hamish Williams                       | MIT                          | `b7444bc`                      | `src/components/portfolio/templates/reel/`     | Gotham → Montserrat; IPA Gothic (decoder glyphs) → the system's Japanese face                                                         |
+| Bento (`bento`)        | [Ladvace/astro-bento-portfolio](https://github.com/Ladvace/astro-bento-portfolio)                                             | (c) 2024 Gianmarco Cavallo and others          | MIT                          | `4b74318`                      | `src/components/portfolio/templates/bento/`    | Satoshi, Cabinet Grotesk → Figtree                                                                                                    |
+| Blueprint (`cv`)       | [ncdai/chanhdai.com](https://github.com/ncdai/chanhdai.com)                                                                   | (c) 2026 Chánh Đại                             | MIT (name and logo excluded) | `e812f32`                      | `src/components/portfolio/templates/cv/`       | Paper Mono → Geist Mono; ChanhDai Notes (handwriting) → Caveat                                                                        |
+| Prose (`prose`)        | [antfu/antfu.me](https://github.com/antfu/antfu.me)                                                                           | (c) 2020-2021 Anthony Fu                       | MIT (code only)              | `0be14a9`                      | `src/components/portfolio/templates/prose/`    | none (Inter, DM Mono, Roboto Condensed, as the original)                                                                              |
+| Notes (`folio`)        | [alanagoyal/alanagoyal](https://github.com/alanagoyal/alanagoyal) (its Notes app)                                             | (c) 2024 Alana Goyal                           | MIT                          | `0ae715e`                      | `src/components/portfolio/templates/folio/`    | none (the system font, as the original; Inter where there is no San Francisco)                                                        |
+| Sketchbook (`paper`)   | [umutxyp/Personal-Website](https://github.com/umutxyp/Personal-Website)                                                       | (c) 2026 umutxyp                               | MIT                          | `5f8f26a`                      | `src/components/portfolio/templates/paper/`    | none (Gochi Hand, Shantell Sans, as the original)                                                                                     |
+| Gazette (`gazette`)    | [JoaccoG/portfolio-v2](https://github.com/JoaccoG/portfolio-v2) ("The Daily Godoy")                                           | (c) 2026 Joaquín Godoy                         | MIT                          | `3f9e968`                      | `src/components/portfolio/templates/gazette/`  | none (UnifrakturMaguntia, Abril Fatface, Old Standard TT, Caveat, as the original); its subset ornament font → small inline SVG marks |
+| Terminal (`terminal`)  | [Cveinnt/LiveTerm](https://github.com/Cveinnt/LiveTerm)                                                                       | (c) 2022 Vincent Wu                            | MIT                          | `2e2c2d8`                      | `src/components/portfolio/templates/terminal/` | Hack Nerd Font → Fira Code                                                                                                            |
+| Brutal (`brutal`)      | [ElianCodes/brutal](https://github.com/ElianCodes/brutal) and [ElianCodes/brutal-ui](https://github.com/ElianCodes/brutal-ui) | (c) 2023 Elian Van Cutsem                      | MIT                          | `fe01084`, brutal-ui `717d020` | `src/components/portfolio/templates/brutal/`   | none (Outfit, DM Serif Display, Sanchez, Poppins, Righteous, as the original)                                                         |
+| Card (`card`)          | [codewithsadee/vcard-personal-portfolio](https://github.com/codewithsadee/vcard-personal-portfolio)                           | (c) 2022 codewithsadee                         | MIT                          | `927f09a`                      | `src/components/portfolio/templates/card/`     | none (Poppins, as the original)                                                                                                       |
+| Retro (`retro`)        | [mirkoschubert/retro-os](https://github.com/mirkoschubert/retro-os)                                                           | (c) 2026 Mirko Schubert                        | MIT                          | `de99063`                      | `src/components/portfolio/templates/retro/`    | none (IBM Plex Mono, IBM Plex Sans, JetBrains Mono, Source Serif 4, Inter, as the original's three eras)                              |
+| Headliner (`starring`) | [pipozzz/starring](https://github.com/pipozzz/starring) (its Acid theme)                                                      | (c) 2026 Peter Gonda and Starring contributors | MIT                          | `c051934`                      | `src/components/portfolio/templates/starring/` | none (Anton, Space Grotesk, JetBrains Mono, as the original)                                                                          |
+| Bubblegum (`bubble`)   | [Nuu-maan/portfolio-template](https://github.com/Nuu-maan/portfolio-template)                                                 | (c) 2026 Numan Khan                            | MIT                          | `3fe06e3`                      | `src/components/portfolio/templates/bubble/`   | none (Lilita One, Sora, as the original)                                                                                              |
 
 Some of these sites license only their code under MIT. antfu.me's words and pictures are CC
 BY-NC-SA 4.0, and chanhdai.com's trademark policy keeps Chánh Đại's name and logo out of its MIT
@@ -78,12 +78,12 @@ in our own React code, for the user's own content. No LaTeX, Typst or template c
 and none of their sample text, names or images; the layouts are credited here because the designs
 are followed closely.
 
-| Format | Design followed | Copyright | Licence | Source |
-|---|---|---|---|---|
-| Developer (`developer`) | Jake's Resume | (c) 2020 Jake Gutierrez | MIT | [jakegut/resume](https://github.com/jakegut/resume) |
-| Minimal (`minimal`) | RenderCV "engineeringresumes" theme | (c) 2023 to present Sina Atalay and individual contributors | MIT | [rendercv/rendercv](https://github.com/rendercv/rendercv) |
-| Modern (`modern`) | Awesome-CV | Claud D. Park (Byungjin Park), author | LPPL 1.3c | [posquit0/Awesome-CV](https://github.com/posquit0/Awesome-CV) |
-| Executive (`executive`) | moderncv, "banking" style | (c) 2006-2015 Xavier Danaux, 2020-2026 moderncv maintainers | LPPL 1.3c | [moderncv/moderncv](https://github.com/moderncv/moderncv) |
+| Format                  | Design followed                     | Copyright                                                   | Licence   | Source                                                        |
+| ----------------------- | ----------------------------------- | ----------------------------------------------------------- | --------- | ------------------------------------------------------------- |
+| Developer (`developer`) | Jake's Resume                       | (c) 2020 Jake Gutierrez                                     | MIT       | [jakegut/resume](https://github.com/jakegut/resume)           |
+| Minimal (`minimal`)     | RenderCV "engineeringresumes" theme | (c) 2023 to present Sina Atalay and individual contributors | MIT       | [rendercv/rendercv](https://github.com/rendercv/rendercv)     |
+| Modern (`modern`)       | Awesome-CV                          | Claud D. Park (Byungjin Park), author                       | LPPL 1.3c | [posquit0/Awesome-CV](https://github.com/posquit0/Awesome-CV) |
+| Executive (`executive`) | moderncv, "banking" style           | (c) 2006-2015 Xavier Danaux, 2020-2026 moderncv maintainers | LPPL 1.3c | [moderncv/moderncv](https://github.com/moderncv/moderncv)     |
 
 Classic follows the layout conventions in public university career-office resume guides, and
 Compact the business-school "resume book" format; neither copies a document, and neither format's
@@ -94,15 +94,15 @@ name or copy mentions a school.
 Bundled in `public/fonts/pdf/` with each project's licence file beside it, and embedded (as
 subsets) in the PDFs users download. All files are unmodified upstream releases.
 
-| Family | Files | Copyright | Licence | Source |
-|---|---|---|---|---|
-| Carlito 1.104 | `carlito/Carlito-{Regular,Bold,Italic}.ttf` | (c) 2013 The Carlito Project Authors | SIL OFL 1.1 (`OFL.txt`) | [google/fonts](https://github.com/google/fonts/tree/main/ofl/carlito) |
-| Tinos 1.340 | `tinos/Tinos-{Regular,Bold,Italic}.ttf` | (c) 2026 The Tinos Project Authors | SIL OFL 1.1 (`OFL.txt`) | [google/fonts](https://github.com/google/fonts/tree/main/ofl/tinos) |
-| CMU Serif 0.7.0 (Computer Modern Unicode) | `cmu-serif/cmun{rm,bx,ti}.ttf` | (c) 2003-2009 Andrey V. Panov, from Donald E. Knuth's Computer Modern and others | SIL OFL 1.1 (`OFL.txt`) | [cm-unicode on SourceForge](https://sourceforge.net/projects/cm-unicode/) |
-| TeX Gyre Pagella 2.501 | `tex-gyre-pagella/texgyrepagella-{regular,bold,italic}.otf` | (c) 2006-2018 B. Jackowski, J. M. Nowacki and others (GUST e-foundry) | GUST Font License, i.e. LPPL 1.3c (`GUST-FONT-LICENSE.txt`, `LPPL-1.3c.txt`) | [CTAN tex-gyre](https://ctan.org/pkg/tex-gyre) |
-| Roboto 3.016 | `roboto/Roboto-{Light,Regular,Bold,Italic}.ttf` | (c) 2011 The Roboto Project Authors | SIL OFL 1.1 (`OFL.txt`) | [googlefonts/roboto-3-classic](https://github.com/googlefonts/roboto-3-classic) |
-| Source Sans 3 3.052 | `source-sans-3/SourceSans3-{Light,LightIt,Regular,Bold}.ttf` | (c) 2010-2024 Adobe, Reserved Font Name "Source" | SIL OFL 1.1 (`LICENSE.md`) | [adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans) |
-| Charis 7.000 | `charis/Charis-{Regular,Bold,Italic}.ttf` | (c) 1997-2025 SIL Global, Reserved Font Names "Charis" and "SIL" | SIL OFL 1.1 (`OFL.txt`) | [software.sil.org/charis](https://software.sil.org/charis/) |
+| Family                                    | Files                                                        | Copyright                                                                        | Licence                                                                      | Source                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Carlito 1.104                             | `carlito/Carlito-{Regular,Bold,Italic}.ttf`                  | (c) 2013 The Carlito Project Authors                                             | SIL OFL 1.1 (`OFL.txt`)                                                      | [google/fonts](https://github.com/google/fonts/tree/main/ofl/carlito)           |
+| Tinos 1.340                               | `tinos/Tinos-{Regular,Bold,Italic}.ttf`                      | (c) 2026 The Tinos Project Authors                                               | SIL OFL 1.1 (`OFL.txt`)                                                      | [google/fonts](https://github.com/google/fonts/tree/main/ofl/tinos)             |
+| CMU Serif 0.7.0 (Computer Modern Unicode) | `cmu-serif/cmun{rm,bx,ti}.ttf`                               | (c) 2003-2009 Andrey V. Panov, from Donald E. Knuth's Computer Modern and others | SIL OFL 1.1 (`OFL.txt`)                                                      | [cm-unicode on SourceForge](https://sourceforge.net/projects/cm-unicode/)       |
+| TeX Gyre Pagella 2.501                    | `tex-gyre-pagella/texgyrepagella-{regular,bold,italic}.otf`  | (c) 2006-2018 B. Jackowski, J. M. Nowacki and others (GUST e-foundry)            | GUST Font License, i.e. LPPL 1.3c (`GUST-FONT-LICENSE.txt`, `LPPL-1.3c.txt`) | [CTAN tex-gyre](https://ctan.org/pkg/tex-gyre)                                  |
+| Roboto 3.016                              | `roboto/Roboto-{Light,Regular,Bold,Italic}.ttf`              | (c) 2011 The Roboto Project Authors                                              | SIL OFL 1.1 (`OFL.txt`)                                                      | [googlefonts/roboto-3-classic](https://github.com/googlefonts/roboto-3-classic) |
+| Source Sans 3 3.052                       | `source-sans-3/SourceSans3-{Light,LightIt,Regular,Bold}.ttf` | (c) 2010-2024 Adobe, Reserved Font Name "Source"                                 | SIL OFL 1.1 (`LICENSE.md`)                                                   | [adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans)           |
+| Charis 7.000                              | `charis/Charis-{Regular,Bold,Italic}.ttf`                    | (c) 1997-2025 SIL Global, Reserved Font Names "Charis" and "SIL"                 | SIL OFL 1.1 (`OFL.txt`)                                                      | [software.sil.org/charis](https://software.sil.org/charis/)                     |
 
 ## Not-found page fonts
 
@@ -110,17 +110,28 @@ The latin subsets of Inter 4.001 and EB Garamond 1.003, as Google Fonts serves t
 `src/app/fonts/` with the licence beside them (`OFL.txt`): (c) 2016 The Inter Project Authors and
 (c) 2017 The EB Garamond Project Authors, SIL OFL 1.1. Unmodified.
 
+## Lean page fonts
+
+Latin subsets in `src/lean/fonts/`, all SIL OFL 1.1. The job board and the signed-in pages load the same
+families from Google Fonts through `next/font`.
+
+| Family           | File                                                                                        | Copyright                               | Source                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
+| Geist 1.800      | `geist-latin.woff2`                                                                         | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
+| Geist Mono 1.701 | `geist-mono-latin.woff2`                                                                    | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
+| Newsreader 1.003 | `newsreader-title-latin.woff2`, cut down to one weight and size by `scripts/title-font.mjs` | (c) 2020 The Newsreader Project Authors | [productiontype/Newsreader](https://github.com/productiontype/Newsreader) |
+
 ## Occupation data
 
 The Jobs tab reads every job title (and the titles on a resume) as an occupation, using a lookup
 built by `scripts/occupations-build.ts` into `src/lib/job-feed/occupations/data.json`. It ships
 only in server code; the browser sees an occupation's name, never the lookup.
 
-| Data | Version | Owner | Licence | Source |
-|---|---|---|---|---|
-| O*NET® Database: Occupation Data, Job Titles, Sample of Reported Titles, Related Occupations, Job Zones | 31.0 (August 2026) | U.S. Department of Labor, Employment and Training Administration (USDOL/ETA) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [onetcenter.org/database.html](https://www.onetcenter.org/database.html) |
-| ESCO to O*NET-SOC 2019 crosswalk (`ESCO_to_ONET-SOC.xlsx`) | As downloaded 2026-11-10 | USDOL/ETA ("Crosswalk Files"), built with the European Commission's ESCO team | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [onetcenter.org/crosswalks.html](https://www.onetcenter.org/crosswalks.html#esco) |
-| ESCO occupations (English preferred and alternative labels) | v1.2.1 | European Commission | Free reuse for any purpose under Commission Decision 2011/833/EU, with the statement below | [ESCO API](https://ec.europa.eu/esco/api), [reuse terms](https://esco.ec.europa.eu/en/about-esco/faq) |
+| Data                                                                                                    | Version                  | Owner                                                                         | Licence                                                                                    | Source                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| O*NET® Database: Occupation Data, Job Titles, Sample of Reported Titles, Related Occupations, Job Zones | 31.0 (August 2026)       | U.S. Department of Labor, Employment and Training Administration (USDOL/ETA)  | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)                                  | [onetcenter.org/database.html](https://www.onetcenter.org/database.html)                              |
+| ESCO to O*NET-SOC 2019 crosswalk (`ESCO_to_ONET-SOC.xlsx`)                                              | As downloaded 2026-11-10 | USDOL/ETA ("Crosswalk Files"), built with the European Commission's ESCO team | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)                                  | [onetcenter.org/crosswalks.html](https://www.onetcenter.org/crosswalks.html#esco)                     |
+| ESCO occupations (English preferred and alternative labels)                                             | v1.2.1                   | European Commission                                                           | Free reuse for any purpose under Commission Decision 2011/833/EU, with the statement below | [ESCO API](https://ec.europa.eu/esco/api), [reuse terms](https://esco.ec.europa.eu/en/about-esco/faq) |
 
 Credit lines, as each licence asks (shown in the app under the occupation search on the Jobs tab):
 
@@ -157,10 +168,10 @@ from it: `src/lib/job-feed/occupations/vectors.json` (one vector per occupation,
 occupation names above) and `scripts/title-vectors.basis` (the fixed 256-dimension basis the stored
 vectors use).
 
-| Model | Version | Owner | Licence | Source |
-|---|---|---|---|---|
-| JobBERT-v2 | Revision `a480476` (dense "anchor" layer) | TechWolf | MIT | [huggingface.co/TechWolf/JobBERT-v2](https://huggingface.co/TechWolf/JobBERT-v2) |
-| JobBERT-v2 ONNX build (int8, tokenizer) | Revision `c684fd6` | ONNX Community | MIT | [huggingface.co/onnx-community/JobBERT-v2-ONNX](https://huggingface.co/onnx-community/JobBERT-v2-ONNX) |
+| Model                                   | Version                                   | Owner          | Licence | Source                                                                                                 |
+| --------------------------------------- | ----------------------------------------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| JobBERT-v2                              | Revision `a480476` (dense "anchor" layer) | TechWolf       | MIT     | [huggingface.co/TechWolf/JobBERT-v2](https://huggingface.co/TechWolf/JobBERT-v2)                       |
+| JobBERT-v2 ONNX build (int8, tokenizer) | Revision `c684fd6`                        | ONNX Community | MIT     | [huggingface.co/onnx-community/JobBERT-v2-ONNX](https://huggingface.co/onnx-community/JobBERT-v2-ONNX) |
 
 ## City data
 
@@ -169,9 +180,9 @@ built by `scripts/geo-cities.ts` into `src/lib/geo/cities.json` from GeoNames' `
 (every place of 15,000 people or more). It ships only in server code; the browser gets a city's
 name, country and rounded position in the answers that need one.
 
-| Data | Version | Owner | Licence | Source |
-|---|---|---|---|---|
-| GeoNames `cities15000` | As downloaded 2026-11-25 (34,246 places) | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [download.geonames.org/export/dump](https://download.geonames.org/export/dump/) |
+| Data                            | Version                                       | Owner    | Licence                                                   | Source                                                                          |
+| ------------------------------- | --------------------------------------------- | -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| GeoNames `cities15000`          | As downloaded 2026-11-25 (34,246 places)      | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [download.geonames.org/export/dump](https://download.geonames.org/export/dump/) |
 | GeoNames `admin1CodesASCII.txt` | As downloaded 2026-11-30 (2,763 regions kept) | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [download.geonames.org/export/dump](https://download.geonames.org/export/dump/) |
 
 Credit line (shown on the Jobs tab's map): "City data © GeoNames (CC BY 4.0)."
@@ -190,14 +201,58 @@ names none, and its README says it copies Y Combinator's own company search inde
 copying it isn't allowed, and Y Combinator's terms forbid copying its site content for commercial use
 (job-sources.md, Hacker News). So Otto shows no YC batch, team size or "YC-backed" filter.
 
+## Job board lists
+
+`scripts/discover-more-boards.ts` finds employers' public job boards to read (docs/job-sources.md,
+"More boards"). Only each board's system, token and company name are used to ask that board's own
+API; no job, count or other field from these lists is shown or stored.
+
+| Data                                                                                                       | Version                              | Owner                 | Licence                                                       | Source                                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| StoreSignal ATS job boards directory (`boards.csv`)                                                        | Verified 2026-12-04, read 2026-12-18 | StoreSignal           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     | [github.com/storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards) |
+| Wikidata (companies founded 2010 or later, private, with a website), read through QLever's public endpoint | Read 2026-12-18                      | Wikidata contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [wikidata.org](https://www.wikidata.org), [qlever.dev](https://qlever.dev)                 |
+
+Credit line, as StoreSignal asks: "Company board list: StoreSignal ATS job boards directory
+(https://github.com/storesignalhq/ats-job-boards), CC BY 4.0." What Otto changed: kept only the
+boards on the systems it reads that weren't already in its seed lists, dropped second boards and
+staffing firms, and re-checked each board live.
+
+## Job registers and seed lists (worldwide round, 2026-12-18)
+
+Read only by the daily workflow's own job database (`JOB_DB_IN_CI`; docs/job-sources.md, "Worldwide round").
+
+| Data                                                                                    | Version                  | Owner                                       | Licence                                                                                         | Source                                                           |
+| --------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| JobSearch job ads (Sweden)                                                              | Live, read daily         | Arbetsförmedlingen (JobTech Development)    | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ("Ads are licensed under CC0")    | [jobtechdev.se](https://jobtechdev.se/en/components/jobsearch)   |
+| Volná pracovní místa v ČR (Czech vacancy register)                                      | Nightly dump, read daily | Ministerstvo práce a sociálních věcí (MPSV) | Open data; the dataset states no copyright and no database right                                | [data.mpsv.cz](https://data.mpsv.cz/web/data/vypis-datovych-sad) |
+| JazzHR job sitemaps (`app.jazz.co/feeds/google/xml/0..4`), for the employer list only   | Read 2026-12-18          | Employ Inc. (JazzHR)                        | Listed in `robots.txt` for crawlers; no licence stated. Only each employer's subdomain is kept. | [app.jazz.co/robots.txt](https://app.jazz.co/robots.txt)         |
+| Common Crawl URL index (Workday and Zoho Recruit career sites), for the site lists only | CC-MAIN-2026-17 to -47   | Common Crawl Foundation                     | [Terms of use](https://commoncrawl.org/terms-of-use)                                            | [commoncrawl.org](https://commoncrawl.org)                       |
+
+Credit on each job: "via Arbetsförmedlingen" and "via Úřad práce ČR" (`SOURCE_INFO` in
+`src/lib/job-feed/sources.ts`). Neither licence asks for one; it is shown so a job always names its source. What
+Otto changed: the Czech register's contact people, e-mail addresses and phone numbers are never read or kept, and
+its region codes are written as English region names.
+
 ## Map
 
 The Jobs tab's map loads only when someone opens it.
 
-| Part | Version | Owner | Licence | Source |
-|---|---|---|---|---|
-| MapLibre GL JS (`maplibre-gl`) | See `package.json` | MapLibre contributors (and Mapbox for the code before 2020-12) | BSD-3-Clause | [github.com/maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js) |
-| OpenFreeMap tiles and the "Positron" style | Live, from `tiles.openfreemap.org` | OpenFreeMap (Zsolt Ero) | Free to use, no key; the map data is © OpenStreetMap contributors under the [ODbL](https://opendatacommons.org/licenses/odbl/), the tile schema © OpenMapTiles | [openfreemap.org](https://openfreemap.org/) |
+| Part                                       | Version                            | Owner                                                          | Licence                                                                                                                                                        | Source                                                                           |
+| ------------------------------------------ | ---------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| MapLibre GL JS (`maplibre-gl`)             | See `package.json`                 | MapLibre contributors (and Mapbox for the code before 2020-12) | BSD-3-Clause                                                                                                                                                   | [github.com/maplibre/maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js) |
+| OpenFreeMap tiles and the "Positron" style | Live, from `tiles.openfreemap.org` | OpenFreeMap (Zsolt Ero)                                        | Free to use, no key; the map data is © OpenStreetMap contributors under the [ODbL](https://opendatacommons.org/licenses/odbl/), the tile schema © OpenMapTiles | [openfreemap.org](https://openfreemap.org/)                                      |
 
 The map shows the attribution the style carries ("OpenFreeMap © OpenMapTiles Data from
 OpenStreetMap") in its corner, as the ODbL and OpenFreeMap ask.
+
+The Map page (`/map`, `src/components/board/city-map.tsx`) uses the same two, on a globe, and loads them only there.
+
+### City photos
+
+`src/lib/geo/city-photos.json` (`scripts/city-photos.ts`) names one photo per city on Wikimedia Commons, matched by
+GeoNames id through Wikidata (CC0), or chosen by eye for the few cities listed in the script. Only free licences (CC0, CC BY, CC BY-SA, public domain, FAL) are kept, each with its photographer and licence.
+
+- **Where they load from:** the visitor's browser gets them from `upload.wikimedia.org`, at widths Commons already
+  makes (250, 500, 960), so they use none of our own bandwidth.
+- **Credit:** the large photo of a city shows "Photo: <author>, <licence>" with a link to its page on Commons; the list
+  of cities says where the photos come from.

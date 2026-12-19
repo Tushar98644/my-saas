@@ -1,23 +1,11 @@
-import type { Browser, Locator, Page, Response } from "@playwright/test";
-import type { MeResponse, ReferralSummaryResponse, ResumesResponse } from "@/lib/api/types";
-import type { ReminderSettingsResponse } from "@/lib/notifications/types";
-import { MAX_REWARDED_REFERRALS, REFERRAL_BONUS } from "@/lib/referrals/referrals";
-import type { WritingStyleBody, WritingStyleResponse } from "@/lib/writing-style/schema";
-import { E2E_BASE_URL } from "./env";
-import { blockOutsideHosts, clientIpHeader, expect, holdDevUpdates, test } from "./fixtures";
-import {
-  resumePdf,
-  sampleResume,
-  seedResume,
-  signInWithForm,
-  subscribe,
-  uniqueEmail,
-} from "./helpers";
+import type { Locator, Page, Response } from "@playwright/test";
+import type { MeResponse, ResumesResponse } from "@/lib/api/types";
+import { expect, test } from "./fixtures";
+import { sampleResume, seedResume, signInWithForm, subscribe, uniqueEmail } from "./helpers";
 
 // next dev compiles a page or API route on its first visit, which can outlast the expect timeout.
 const COMPILE = { timeout: 60_000 };
 const STUDIO_KEY = "otto-studio-v1";
-const EMAIL_ROUTES = new Set(["/api/notifications/settings"]);
 
 type AccountTab = "Plan & billing" | "Preferences" | "Profile";
 
@@ -49,10 +37,6 @@ function region(page: Page, name: string | RegExp): Locator {
   return page.getByRole("region", { name, exact: typeof name === "string" });
 }
 
-function toasts(page: Page): Locator {
-  return page.getByRole("region", { name: "Notifications" });
-}
-
 async function getJson<T>(page: Page, url: string): Promise<T> {
   const response = await page.request.get(url);
   expect(response.ok(), `GET ${url}: ${response.status()}`).toBe(true);
@@ -79,12 +63,6 @@ async function signInHere(page: Page, email: string) {
   await page.getByLabel("6-digit code").fill(code ?? "");
 }
 
-// The radios are visually hidden inside their labels, so a person clicks the label's text.
-async function pick(group: Locator, option: string) {
-  await group.getByText(option, { exact: true }).click();
-  await expect(group.getByRole("radio", { name: option, exact: true })).toBeChecked();
-}
-
 function stamp(): string {
   return Math.random().toString(36).slice(2, 8);
 }
@@ -97,12 +75,12 @@ test.describe("account tabs", () => {
     await openAccount(page);
     await expect(accountTab(page, "Plan & billing")).toHaveAttribute("aria-selected", "true");
     await expect(region(page, "Your plan: Free")).toBeVisible();
-    await expect(region(page, "Writing style")).toHaveCount(0);
+    await expect(region(page, "Job search")).toHaveCount(0);
     await expect(region(page, "Email and sign-in")).toHaveCount(0);
 
     const preferences = await openTab(page, "Preferences");
     await expect(page).toHaveURL(/\/dashboard\/account\?tab=preferences$/);
-    for (const name of ["Writing style", "Job search", "Reminders"]) {
+    for (const name of ["Job search"]) {
       await expect(preferences.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     }
     await expect(region(page, /^Your plan: /)).toHaveCount(0);
@@ -110,7 +88,7 @@ test.describe("account tabs", () => {
     await page.reload();
     await expect(accountTab(page, "Preferences")).toHaveAttribute("aria-selected", "true", COMPILE);
     await expect(
-      tabPanel(page, "Preferences").getByRole("heading", { level: 2, name: "Writing style" }),
+      tabPanel(page, "Preferences").getByRole("heading", { level: 2, name: "Job search" }),
     ).toBeVisible();
 
     const profile = await openTab(page, "Profile");
@@ -118,10 +96,10 @@ test.describe("account tabs", () => {
     await expect(profile.getByRole("region", { name: "Email and sign-in" })).toContainText(
       user.email,
     );
-    for (const name of ["Invite friends", "Your data", "Delete account"]) {
+    for (const name of ["Your data", "Delete account"]) {
       await expect(profile.getByRole("region", { name, exact: true })).toBeVisible();
     }
-    await expect(region(page, "Writing style")).toHaveCount(0);
+    await expect(region(page, "Job search")).toHaveCount(0);
 
     await openTab(page, "Plan & billing");
     await expect(page).toHaveURL(/\/dashboard\/account$/);
@@ -137,7 +115,7 @@ test.describe("account tabs", () => {
     await page.keyboard.press("ArrowRight");
     await expect(accountTab(page, "Preferences")).toBeFocused();
     await expect(accountTab(page, "Preferences")).toHaveAttribute("aria-selected", "true");
-    await expect(region(page, "Writing style")).toBeVisible();
+    await expect(region(page, "Job search")).toBeVisible();
 
     await page.keyboard.press("End");
     await expect(accountTab(page, "Profile")).toBeFocused();
@@ -157,9 +135,7 @@ test.describe("account tabs", () => {
   // The page used to be one long list with an on-this-page nav; its anchors are still in emails, hints and bookmarks.
   const SECTION_LINKS: ReadonlyArray<{ path: string; tab: AccountTab; section: string | RegExp }> =
     [
-      { path: "/dashboard/account#writing-style", tab: "Preferences", section: "Writing style" },
-      { path: "/dashboard/account#reminders", tab: "Preferences", section: "Follow-up reminders" },
-      { path: "/dashboard/account#invite", tab: "Profile", section: "Invite friends" },
+      { path: "/dashboard/account#your-data", tab: "Profile", section: "Your data" },
       { path: "/dashboard/account#delete-account", tab: "Profile", section: "Delete account" },
       { path: "/account?tab=profile#plan", tab: "Plan & billing", section: /^Your plan: / },
     ];
@@ -178,53 +154,38 @@ test.describe("account tabs", () => {
     });
   }
 
-  test("the account menu's link to a card switches the open tab and lands on it", async ({
-    page,
-    user,
-  }) => {
-    await openAccount(page);
-    await openTab(page, "Profile");
-
-    const trigger = page.getByRole("button", { name: `Account menu for ${user.email}` });
-    const choose = async (name: string | RegExp) => {
-      const item = page.getByRole("menuitem", { name });
-      // The menu only opens once the page has hydrated, so an early click can do nothing.
-      await expect(async () => {
-        if (!(await item.isVisible())) await trigger.click();
-        await expect(item).toBeVisible({ timeout: 1_000 });
-      }).toPass();
-      await item.click();
-    };
-
-    await choose("Settings");
-    await expect(page).toHaveURL(/\/dashboard\/account\?tab=preferences$/);
-    await expect(accountTab(page, "Preferences")).toHaveAttribute("aria-selected", "true");
-
-    await choose(/^Plan & billing/);
-    await expect(page).toHaveURL(/\/dashboard\/account#plan$/);
+  test("the account menu opens Plan & billing from any page of the app", async ({ page, user }) => {
+    await page.goto("/dashboard/resumes");
+    const trigger = page.getByRole("button", { name: `Account, ${user.email}` });
+    const item = page.getByRole("menuitem", { name: "Account and billing" });
+    // The menu only opens once the page has hydrated, so an early click can do nothing.
+    await expect(async () => {
+      if (!(await item.isVisible())) await trigger.click();
+      await expect(item).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await item.click();
+    await expect(page).toHaveURL((url) => url.pathname === "/dashboard/account", COMPILE);
     await expect(accountTab(page, "Plan & billing")).toHaveAttribute("aria-selected", "true");
-    const card = region(page, /^Your plan: /);
-    await expect(card).toBeFocused();
-    await expect(card).toBeInViewport();
+    await expect(region(page, "Your plan: Free")).toBeVisible();
   });
 
   test("signed out, a section link signs in on the page and then opens that section", async ({
     page,
   }) => {
     const email = uniqueEmail("account-link");
-    await page.goto("/account#invite");
+    await page.goto("/account#your-data");
     await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible(COMPILE);
     await expect(page.getByRole("tablist", { name: "Account" })).toHaveCount(0);
 
     await signInHere(page, email);
     await expect(accountTab(page, "Profile")).toHaveAttribute("aria-selected", "true", COMPILE);
-    const invite = region(page, "Invite friends");
-    await expect(invite).toBeFocused();
-    await expect(invite).toBeInViewport();
+    const data = region(page, "Your data");
+    await expect(data).toBeFocused();
+    await expect(data).toBeInViewport();
     await expect(region(page, "Email and sign-in")).toContainText(email);
   });
 
-  test("signed out, a reminder email's settings link still lands on the reminders after sign-in", async ({
+  test("signed out, an old email's settings link still lands on Preferences after sign-in", async ({
     page,
   }) => {
     const email = uniqueEmail("email-link");
@@ -234,289 +195,6 @@ test.describe("account tabs", () => {
     await signInHere(page, email);
     await expect(page).toHaveURL((url) => url.pathname === "/dashboard/account", COMPILE);
     await expect(accountTab(page, "Preferences")).toHaveAttribute("aria-selected", "true");
-    await expect(region(page, "Follow-up reminders")).toBeInViewport();
-  });
-});
-
-function writingStyle(page: Page): Locator {
-  return region(page, "Writing style");
-}
-
-type StyleGroup = "Tone" | "Length" | "Spelling";
-
-function segments(scope: Locator, group: StyleGroup): Locator {
-  return scope.getByRole("group", { name: group, exact: true });
-}
-
-function choice(scope: Locator, group: StyleGroup, option: string): Locator {
-  return segments(scope, group).getByRole("radio", { name: option, exact: true });
-}
-
-function styleSaved(page: Page, matches: (body: WritingStyleBody) => boolean) {
-  return page.waitForResponse(
-    (response) =>
-      isCall(response, "PUT", "/api/writing-style") &&
-      matches(response.request().postDataJSON() as WritingStyleBody),
-    COMPILE,
-  );
-}
-
-test.describe("writing style", () => {
-  test("each choice saves as you go, comes back after a reload, and Reset to default undoes them all", async ({
-    page,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    const signOff = "Cheers, Sam";
-    const notes = "Mention I'm open to relocating.";
-    await openAccount(page, "/dashboard/account?tab=preferences");
-    const style = writingStyle(page);
-    const status = style.getByRole("status");
-    const reset = style.getByRole("button", { name: "Reset to default" });
-    await expect(choice(style, "Tone", "Natural")).toBeChecked(COMPILE);
-    await expect(choice(style, "Length", "Standard")).toBeChecked();
-    await expect(choice(style, "Spelling", "US English")).toBeChecked();
-    await expect(status).toHaveText("Changes save as you go.");
-    await expect(reset).toHaveAttribute("aria-disabled", "true");
-
-    let saved = styleSaved(page, (body) => body.tone === "warm");
-    await pick(segments(style, "Tone"), "Warm");
-    expect((await saved).ok()).toBe(true);
-    await expect(style.getByText("Friendly and personal, still professional.")).toBeVisible();
-    await expect(status).toHaveText("Saved");
-    await expect(reset).not.toHaveAttribute("aria-disabled", "true");
-
-    saved = styleSaved(page, (body) => body.length === "shorter");
-    await pick(segments(style, "Length"), "Shorter");
-    expect((await saved).ok()).toBe(true);
-    saved = styleSaved(page, (body) => body.spelling === "uk");
-    await pick(segments(style, "Spelling"), "UK English");
-    expect((await saved).ok()).toBe(true);
-    await expect(style.getByText("organise, colour, CV")).toBeVisible();
-
-    // Typing saves once it pauses; leaving the notes box sends them at once.
-    saved = styleSaved(page, (body) => body.signOff === signOff);
-    await style.getByLabel("Sign-off").fill(signOff);
-    expect((await saved).ok()).toBe(true);
-    saved = styleSaved(page, (body) => body.notes === notes);
-    await style.getByLabel("Notes for Otto").fill(notes);
-    await style.getByLabel("Notes for Otto").blur();
-    expect((await saved).ok()).toBe(true);
-    await expect(status).toHaveText("Saved");
-    await expect(style.getByText(`${notes.length}/500`)).toBeVisible();
-
-    const { style: stored } = await getJson<WritingStyleResponse>(page, "/api/writing-style");
-    expect(stored).toMatchObject({
-      tone: "warm",
-      length: "shorter",
-      spelling: "uk",
-      signOff,
-      notes,
-    });
-
-    await page.reload();
-    await expect(choice(style, "Tone", "Warm")).toBeChecked(COMPILE);
-    await expect(choice(style, "Length", "Shorter")).toBeChecked();
-    await expect(choice(style, "Spelling", "UK English")).toBeChecked();
-    await expect(style.getByLabel("Sign-off")).toHaveValue(signOff);
-    await expect(style.getByLabel("Notes for Otto")).toHaveValue(notes);
-
-    saved = styleSaved(page, (body) => body.tone === "natural" && body.signOff === "");
-    await reset.click();
-    expect((await saved).ok()).toBe(true);
-    await expect(choice(style, "Tone", "Natural")).toBeChecked();
-    await expect(choice(style, "Length", "Standard")).toBeChecked();
-    await expect(choice(style, "Spelling", "US English")).toBeChecked();
-    await expect(style.getByLabel("Sign-off")).toHaveValue("");
-    await expect(style.getByLabel("Notes for Otto")).toHaveValue("");
-    await expect(reset).toHaveAttribute("aria-disabled", "true");
-
-    await page.reload();
-    await expect(choice(style, "Tone", "Natural")).toBeChecked(COMPILE);
-    await expect(style.getByLabel("Notes for Otto")).toHaveValue("");
-    expect((await getJson<WritingStyleResponse>(page, "/api/writing-style")).style).toMatchObject({
-      tone: "natural",
-      length: "standard",
-      spelling: "us",
-      signOff: "",
-      notes: "",
-    });
-  });
-});
-
-function reminders(page: Page): Locator {
-  return region(page, "Follow-up reminders");
-}
-
-// The e2e server has no email service; this answers as if it had one, while the settings still save for real.
-async function withEmailService(page: Page) {
-  await page.route(
-    (url) => EMAIL_ROUTES.has(url.pathname),
-    async (route) => {
-      const response = await route.fetch();
-      const body = (await response.json()) as Record<string, unknown>;
-      await route.fulfill({ response, json: { ...body, emailAvailable: true } });
-    },
-  );
-}
-
-test.describe("reminders", () => {
-  test("the follow-up delay saves and stays after a reload, and no email choice is offered", async ({
-    page,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    await openAccount(page, "/dashboard/account?tab=preferences");
-    const card = reminders(page);
-    const delay = card.getByLabel("Remind me to follow up after");
-    await expect(delay).toHaveValue("7", COMPILE);
-    await expect(delay.locator("option")).toHaveText([
-      "3 days",
-      "5 days",
-      "7 days",
-      "10 days",
-      "14 days",
-      "21 days",
-    ]);
-    await expect(card.getByRole("radiogroup")).toHaveCount(0);
-    await expect(card.getByText("Email me reminders")).toHaveCount(0);
-    await expect(card.getByText("Weekly jobs email")).toHaveCount(0);
-
-    await delay.selectOption("14");
-    await expect(
-      toasts(page).getByText("Reminders now come 14 days after you apply."),
-    ).toBeVisible();
-    const settings = await getJson<ReminderSettingsResponse>(page, "/api/notifications/settings");
-    expect(settings.followUpDays).toBe(14);
-    expect(settings.emailReminders).toBe(false);
-
-    await page.reload();
-    await expect(reminders(page).getByLabel("Remind me to follow up after")).toHaveValue(
-      "14",
-      COMPILE,
-    );
-  });
-
-  test("even with an email service, reminders stay in the bell and no email is offered", async ({
-    page,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    await withEmailService(page);
-    await openAccount(page, "/dashboard/account#reminders");
-    const card = reminders(page);
-    await expect(card.getByLabel("Remind me to follow up after")).toHaveValue("7", COMPILE);
-    await expect(card.getByRole("radiogroup")).toHaveCount(0);
-    await expect(card.getByText("Email me reminders")).toHaveCount(0);
-    await expect(card.getByText("Weekly jobs email")).toHaveCount(0);
-    await expect(card.getByText("Tips and reminders")).toHaveCount(0);
-  });
-});
-
-// A friend's own browser, with the same guards as the fixtures.
-async function friendBrowser(browser: Browser) {
-  const context = await browser.newContext({
-    baseURL: E2E_BASE_URL,
-    extraHTTPHeaders: clientIpHeader(),
-  });
-  const leaks = await blockOutsideHosts(context);
-  await holdDevUpdates(context);
-  const page = await context.newPage();
-  return {
-    page,
-    close: async () => {
-      await context.close();
-      expect(leaks, "the friend's browser asked for something outside localhost").toEqual([]);
-    },
-  };
-}
-
-function inviteCard(page: Page): Locator {
-  return region(page, "Invite friends");
-}
-
-test.describe("invite friends", () => {
-  test("the invite link copies, and a friend who joins with it and checks a resume earns you both extras", async ({
-    page,
-    context,
-    browser,
-    user,
-  }) => {
-    expect(user.plan).toBe("free");
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await openAccount(page, "/dashboard/account?tab=profile");
-    const card = inviteCard(page);
-    const field = card.getByRole("textbox", { name: "Your invite link" });
-    await expect(field).toHaveValue(/\/\?ref=\w+$/, COMPILE);
-    const link = await field.inputValue();
-    expect(link.startsWith(`${E2E_BASE_URL}/?ref=`)).toBe(true);
-    await expect(card.getByText("Nobody has joined with your link yet.")).toBeVisible();
-    const progress = card.getByRole("progressbar", { name: "Friends who earned you extras" });
-    await expect(progress).toHaveAttribute("aria-valuenow", "0");
-    await expect(progress).toHaveAttribute("aria-valuemax", String(MAX_REWARDED_REFERRALS));
-
-    await card.getByRole("button", { name: "Copy link" }).click();
-    await expect(card.getByRole("button", { name: "Copied" })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-    await expect(card.getByRole("button", { name: "Copy link" })).toBeVisible();
-
-    const friend = await friendBrowser(browser);
-    try {
-      const tip = friend.page
-        .getByRole("dialog")
-        .filter({ has: friend.page.getByRole("button", { name: /^(Skip tips|Got it)$/ }) });
-      await friend.page.addLocatorHandler(tip, async () => {
-        const skip = tip.getByRole("button", { name: "Skip tips" });
-        await (
-          (await skip.isVisible()) ? skip : tip.getByRole("button", { name: "Got it" })
-        ).click();
-      });
-
-      await friend.page.goto(link);
-      await expect(friend.page).toHaveURL(
-        (url) => url.pathname === "/" && !url.searchParams.has("ref"),
-        COMPILE,
-      );
-      await signInWithForm(friend.page, uniqueEmail("friend"));
-      await expect(toasts(friend.page).getByText("You joined through an invite")).toBeVisible(
-        COMPILE,
-      );
-
-      await page.reload();
-      await expect(inviteCard(page).getByText("1 friend joined, 0 checked a resume.")).toBeVisible(
-        COMPILE,
-      );
-      await expect(progress).toHaveAttribute("aria-valuenow", "0");
-
-      await friend.page.goto("/studio");
-      const dropzone = friend.page.getByRole("button", {
-        name: "Upload your resume, a PDF or Word file",
-      });
-      await expect(dropzone).toBeVisible(COMPILE);
-      const [chooser] = await Promise.all([
-        friend.page.waitForEvent("filechooser"),
-        dropzone.click(),
-      ]);
-      await chooser.setFiles(await resumePdf());
-      await expect(friend.page.getByRole("button", { name: "Next: Fix my lines" })).toBeVisible(
-        COMPILE,
-      );
-    } finally {
-      await friend.close();
-    }
-
-    await page.reload();
-    await expect(inviteCard(page).getByText("1 friend joined, 1 checked a resume.")).toBeVisible(
-      COMPILE,
-    );
-    await expect(progress).toHaveAttribute("aria-valuenow", "1");
-    await expect(
-      inviteCard(page).getByText(
-        `This month you have ${REFERRAL_BONUS.fix} more line fixes and ${REFERRAL_BONUS.tailor} more tailored versions from invites.`,
-      ),
-    ).toBeVisible();
-    const { referrals } = await getJson<ReferralSummaryResponse>(page, "/api/referrals");
-    expect(referrals).toMatchObject({ joined: 1, checked: 1, rewarded: 1 });
   });
 });
 
@@ -590,21 +268,7 @@ test.describe("deleting an account", () => {
     user,
   }) => {
     const title = `Delete check ${stamp()}`;
-    await seedResume(page, { ...sampleResume(), title });
-    const styled = await page.request.put("/api/writing-style", {
-      data: {
-        tone: "formal",
-        length: "shorter",
-        spelling: "uk",
-        signOff: "Yours",
-        notes: "Brief.",
-      },
-    });
-    expect(styled.ok()).toBe(true);
-    const reminded = await page.request.put("/api/notifications/settings", {
-      data: { followUpDays: 21 },
-    });
-    expect(reminded.ok()).toBe(true);
+    await seedResume(page, { ...sampleResume(), title, source: "import" });
 
     // The account's resume is on the dashboard and kept in this browser too.
     await page.goto("/dashboard/resumes");
@@ -613,12 +277,8 @@ test.describe("deleting an account", () => {
       .poll(() => page.evaluate((key) => localStorage.getItem(key) ?? "", STUDIO_KEY))
       .toContain(title);
 
-    await openAccount(page, "/dashboard/account?tab=preferences");
-    await expect(choice(writingStyle(page), "Tone", "Formal")).toBeChecked(COMPILE);
-    await expect(reminders(page).getByLabel("Remind me to follow up after")).toHaveValue("21");
-
     const oldCookies = await context.cookies();
-    await openTab(page, "Profile");
+    await openAccount(page, "/dashboard/account?tab=profile");
     await confirmDelete(page, await openDeleteDialog(page));
 
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible(
@@ -653,25 +313,18 @@ test.describe("deleting an account", () => {
     expect((await getJson<ResumesResponse>(page, "/api/resumes")).resumes).toEqual([]);
 
     await page.goto("/dashboard/resumes");
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Your resumes will live here" }),
-    ).toBeVisible(COMPILE);
+    await expect(page.getByLabel("Upload your resume, a PDF or Word file")).toBeAttached(COMPILE);
     await expect(page.getByText(title)).toHaveCount(0);
     expect(await page.evaluate((key) => localStorage.getItem(key) ?? "", STUDIO_KEY)).not.toContain(
       title,
     );
-
-    await openAccount(page, "/dashboard/account?tab=preferences");
-    await expect(choice(writingStyle(page), "Tone", "Natural")).toBeChecked(COMPILE);
-    await expect(writingStyle(page).getByLabel("Sign-off")).toHaveValue("");
-    await expect(reminders(page).getByLabel("Remind me to follow up after")).toHaveValue("7");
   });
 
-  test("a Pro account is told deleting also ends the plan, and the same email comes back on Free with no second trial", async ({
+  test("a Pro account is told deleting also ends the plan, and the same email comes back on Free", async ({
     page,
     user,
   }) => {
-    expect(await subscribe(page, "pro", "month")).toContain("trial=1");
+    await subscribe(page, "pro", "month");
     expect((await signedInUser(page))?.plan).toBe("pro");
 
     await openAccount(page, "/account?tab=profile");
@@ -690,7 +343,5 @@ test.describe("deleting an account", () => {
     expect(again?.plan).toBe("free");
     await openAccount(page, "/account");
     await expect(region(page, "Your plan: Free")).toBeVisible(COMPILE);
-    // One trial per email outlives a deleted account, so checkout now charges for Pro straight away.
-    expect(await subscribe(page, "pro", "month")).not.toContain("trial=1");
   });
 });

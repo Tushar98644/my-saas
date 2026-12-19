@@ -19,29 +19,46 @@ import { chargeableSubscriptionId } from "./entitlements";
 import { dodoId, installFakeDodo, type FakeDodo } from "./dodo-testing";
 import { trialRows } from "./log-testing";
 import { recordTrialHistory } from "./trial";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 const APP_URL = "https://otto.example";
 const KEY = "dodo_test_apikey";
 const SIGNING_SECRET = "billing_signing_secret_for_tests";
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
-const PRO_YEAR = dodoId("pdt", "proyear");
-const MAX_MONTH = dodoId("pdt", "maxmonth");
-const MAX_YEAR = dodoId("pdt", "maxyear");
+const PRO_2WEEK = dodoId("pdt", "pro2week");
+const PRO_3MONTH = dodoId("pdt", "pro3month");
+// Products of the plans no longer sold: their subscriptions still count as Pro.
+const OLD_MAX_MONTH = dodoId("pdt", "maxmonth");
+const OLD_PRO_YEAR = dodoId("pdt", "proyear");
 const EBOOK = dodoId("pdt", "ebook");
 const DODO = {
   DODO_API_KEY: KEY,
   DODO_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
   BILLING_SIGNING_SECRET: SIGNING_SECRET,
-  DODO_PRO_MONTHLY_PRODUCT_ID: PRO_MONTH,
+  DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
   DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
 } as const;
-const MAX = { DODO_MAX_MONTHLY_PRODUCT_ID: MAX_MONTH, DODO_MAX_YEARLY_PRODUCT_ID: MAX_YEAR };
+const OLD = {
+  DODO_MAX_MONTHLY_PRODUCT_ID: OLD_MAX_MONTH,
+  DODO_PRO_YEARLY_PRODUCT_ID: OLD_PRO_YEAR,
+};
 const UNSET = {
   DODO_API_KEY: undefined,
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
+  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_3MONTH_PRODUCT_ID: undefined,
   DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
   DODO_PRO_YEARLY_PRODUCT_ID: undefined,
   DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
@@ -62,13 +79,6 @@ const hosted = (n: number) =>
   `https://test.checkout.dodopayments.com/session/cks_${String(n).padStart(21, "0")}`;
 const portal = (customer: string) => `https://customer-portal.dodo.test/${customer}`;
 const signed = (id: string) => signBillingId(id, SIGNING_SECRET);
-const changeBody = (product: string, mode: string) => ({
-  product_id: product,
-  quantity: 1,
-  proration_billing_mode: mode,
-  effective_at: "immediately",
-  on_payment_failure: "prevent_change",
-});
 
 type Row = typeof users.$inferSelect;
 let sequence = 0;
@@ -136,7 +146,7 @@ describe("billingMode", () => {
     expect(billingMode()).toBe("mock");
     useDodo({ DODO_WEBHOOK_SECRET: "" });
     expect(billingMode()).toBe("mock");
-    useDodo({ DODO_PRO_MONTHLY_PRODUCT_ID: undefined });
+    useDodo({ DODO_PRO_MONTH_PRODUCT_ID: undefined, DODO_PRO_MONTHLY_PRODUCT_ID: PRO_MONTH });
     expect(billingMode()).toBe("mock");
     useDodo();
     expect(billingMode()).toBe("dodo");
@@ -185,7 +195,7 @@ describe("mock mode", () => {
     expect(dodo.calls).toEqual([]);
   });
 
-  it("gives someone who already had a trial the plain plan, and Max or yearly never trial", async () => {
+  it("gives someone who already had a trial the plain plan, and the other lengths never trial", async () => {
     const returning = await createUser({ planStatus: "mock_cancelled" });
     expect(await createCheckoutUrl(returning, "pro", "month")).toBe(
       "/account?checkout=success&plan=pro",
@@ -196,15 +206,18 @@ describe("mock mode", () => {
       trialEndsAt: null,
     });
 
-    const fresh = await createUser();
-    expect(await createCheckoutUrl(fresh, "max", "year")).toBe(
-      "/account?checkout=success&plan=max",
-    );
-    expect(await reload(fresh.id)).toMatchObject({
-      plan: "max",
-      planInterval: "year",
-      trialEndsAt: null,
-    });
+    for (const interval of ["2week", "3month"] as const) {
+      const fresh = await createUser();
+      expect(await createCheckoutUrl(fresh, "pro", interval)).toBe(
+        "/account?checkout=success&plan=pro",
+      );
+      expect(await reload(fresh.id)).toMatchObject({
+        plan: "pro",
+        planInterval: interval,
+        planStatus: "mock_active",
+        trialEndsAt: null,
+      });
+    }
   });
 
   it("portal downgrades a subscribed user and ends the trial; it refuses someone who never subscribed", async () => {
@@ -345,34 +358,40 @@ describe("dodo mode", () => {
     expect(fetched().some((url) => url.includes("test.dodopayments.com"))).toBe(false);
   });
 
-  it("checks out the yearly or Max product only once it's set, never on the trial", async () => {
-    useDodo();
+  it("checks out the 2-week or 3-month product only once it's set, never on the trial", async () => {
+    useDodo(OLD);
     const user = await createUser();
-    await expect(createCheckoutUrl(user, "pro", "year")).rejects.toMatchObject({
-      code: "unavailable",
+    for (const interval of ["2week", "3month"] as const) {
+      await expect(createCheckoutUrl(user, "pro", interval)).rejects.toMatchObject({
+        code: "unavailable",
+      });
+    }
+    useDodo({
+      ...OLD,
+      DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK,
+      DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH,
     });
-    await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-      code: "unavailable",
-    });
-    useDodo({ DODO_PRO_YEARLY_PRODUCT_ID: PRO_YEAR, DODO_MAX_MONTHLY_PRODUCT_ID: MAX_MONTH });
-    expect(await createCheckoutUrl(user, "pro", "year")).toBe(hosted(1));
+    expect(await createCheckoutUrl(user, "pro", "2week")).toBe(hosted(1));
     expect(checkoutBody()).toMatchObject({
-      product_cart: [{ product_id: PRO_YEAR, quantity: 1 }],
+      product_cart: [{ product_id: PRO_2WEEK, quantity: 1 }],
       billing_currency: "USD",
-      metadata: { plan: "pro", interval: "year", trial: "false" },
+      metadata: { plan: "pro", interval: "2week", trial: "false" },
+      return_url: `${APP_URL}/api/billing/return?plan=pro`,
     });
-    expect(await createCheckoutUrl(user, "max", "month")).toBe(hosted(2));
+    expect(await createCheckoutUrl(user, "pro", "3month")).toBe(hosted(2));
     expect(checkoutBody()).toMatchObject({
-      product_cart: [{ product_id: MAX_MONTH, quantity: 1 }],
+      product_cart: [{ product_id: PRO_3MONTH, quantity: 1 }],
       billing_currency: "USD",
-      metadata: { plan: "max", interval: "month", trial: "false" },
-      return_url: `${APP_URL}/api/billing/return?plan=max`,
+      metadata: { plan: "pro", interval: "3month", trial: "false" },
     });
+    // The old products are never sold again.
+    expect(sentAnywhere(OLD_MAX_MONTH)).toBe(false);
+    expect(sentAnywhere(OLD_PRO_YEAR)).toBe(false);
   });
 
   it("refuses a product id that isn't Dodo's (a Paddle price left in the env) before writing anything", async () => {
     const paddlePrice = `pri_${"c3".repeat(13)}`;
-    useDodo({ DODO_PRO_MONTHLY_PRODUCT_ID: paddlePrice, DODO_PRO_TRIAL_PRODUCT_ID: undefined });
+    useDodo({ DODO_PRO_MONTH_PRODUCT_ID: paddlePrice, DODO_PRO_TRIAL_PRODUCT_ID: undefined });
     await expect(createCheckoutUrl(await createUser(), "pro", "month")).rejects.toMatchObject({
       code: "unavailable",
     });
@@ -380,62 +399,40 @@ describe("dodo mode", () => {
     expect(sentAnywhere(paddlePrice)).toBe(false);
   });
 
-  it("moves an active Pro subscription to Max in place, charging the difference now and keeping the renewal date", async () => {
-    useDodo(MAX);
-    const user = await createUser({
-      plan: "pro",
-      planInterval: "month",
-      planStatus: "active",
-      billingCustomerId: cus(1),
-      billingSubscriptionId: sub(1),
-    });
-    dodo.subscriptions.push({ id: sub(1), customer: cus(1), product: PRO_MONTH, status: "active" });
-    expect(await createCheckoutUrl(user, "max", "month")).toBe(
-      "/account?checkout=success&plan=max",
-    );
-    expect(changes()).toEqual([
-      [
-        `/subscriptions/${sub(1)}/change-plan`,
-        changeBody(MAX_MONTH, "prorated_immediately_keep_cycle"),
-      ],
-    ]);
-    expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-  });
-
-  it("refuses Max to Pro and a switch between monthly and yearly, before asking Dodo anything", async () => {
-    useDodo({ ...MAX, DODO_PRO_YEARLY_PRODUCT_ID: PRO_YEAR });
+  it("refuses Pro, at any length, to anyone already on Pro or on an old Max or yearly plan, before asking Dodo anything", async () => {
+    useDodo({ DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
     const paid = { planStatus: "active", billingCustomerId: cus(1), billingSubscriptionId: sub(1) };
-    const max = await createUser({ plan: "max", planInterval: "month", ...paid });
     const pro = await createUser({ plan: "pro", planInterval: "month", ...paid });
-    const yearly = await createUser({ plan: "pro", planInterval: "year", ...paid });
-    await expect(createCheckoutUrl(max, "pro", "month")).rejects.toMatchObject({
-      code: "change_not_offered",
-    });
-    await expect(createCheckoutUrl(pro, "max", "year")).rejects.toMatchObject({
-      code: "change_not_offered",
-    });
-    await expect(createCheckoutUrl(yearly, "max", "month")).rejects.toMatchObject({
-      code: "change_not_offered",
-    });
+    const oldMax = await createUser({ plan: "max", planInterval: "month", ...paid });
+    const oldYearly = await createUser({ plan: "pro", planInterval: "year", ...paid });
+    expect(oldMax).toMatchObject({ plan: "pro", planInterval: "month" });
+    expect(oldYearly).toMatchObject({ plan: "pro", planInterval: "3month" });
+    for (const user of [pro, oldMax, oldYearly]) {
+      for (const interval of ["2week", "month", "3month"] as const) {
+        await expect(createCheckoutUrl(user, "pro", interval)).rejects.toMatchObject({
+          code: "already_subscribed",
+        });
+      }
+    }
     expect(dodo.calls).toEqual([]);
   });
 
-  it("finds the subscription under the same-email customer too, and only on our products", async () => {
-    useDodo(MAX);
-    const user = await createUser({ plan: "pro", planStatus: "active", email: "ada@example.com" });
+  it("finds the subscription under the same-email customer too, on our products and the old ones", async () => {
+    useDodo(OLD);
+    const user = await createUser({ email: "ada@example.com" });
     dodo.customers.push(
       { id: cus("ada"), email: "ada@example.com" },
       { id: cus("nada"), email: "nada@example.com" },
     );
     dodo.subscriptions.push(
       { id: sub("other"), customer: cus("ada"), product: EBOOK, status: "active" },
-      { id: sub("ada"), customer: cus("ada"), product: PRO_MONTH, status: "active" },
+      { id: sub("ada"), customer: cus("ada"), product: OLD_MAX_MONTH, status: "active" },
       { id: sub("nada"), customer: cus("nada"), product: PRO_MONTH, status: "active" },
     );
-    await createCheckoutUrl(user, "max", "year");
-    expect(changes()).toEqual([
-      [`/subscriptions/${sub("ada")}/change-plan`, changeBody(MAX_YEAR, expect.any(String))],
-    ]);
+    // A live old Max subscription is still a plan: the portal opens, not a second checkout.
+    expect(await createCheckoutUrl(user, "pro", "month")).toBe(portal(cus("ada")));
+    expect(dodo.callsTo("POST /checkouts")).toEqual([]);
+    expect(changes()).toEqual([]);
     const lookup = dodo.callsTo("GET /customers")[0]?.query;
     expect(lookup?.get("email")).toBe("ada@example.com");
     const listed = dodo.callsTo("GET /subscriptions").map((call) => call.query);
@@ -455,10 +452,9 @@ describe("dodo mode", () => {
     });
 
     it("still finds a Dodo subscription under the same email", async () => {
-      useDodo(MAX);
+      useDodo();
       const user = await createUser({
-        plan: "pro",
-        planStatus: "active",
+        planStatus: "paused",
         email: "ada@example.com",
         ...PADDLE,
       });
@@ -469,9 +465,7 @@ describe("dodo mode", () => {
         product: PRO_MONTH,
         status: "active",
       });
-      expect(await createCheckoutUrl(user, "max", "month")).toBe(
-        "/account?checkout=success&plan=max",
-      );
+      expect(await createCheckoutUrl(user, "pro", "month")).toBe(portal(cus("ada")));
       expect(dodo.callsTo("GET /subscriptions")[0]?.query.get("customer_id")).toBe(cus("ada"));
       expect(sentAnywhere(PADDLE.billingSubscriptionId)).toBe(false);
     });
@@ -492,221 +486,6 @@ describe("dodo mode", () => {
       await expect(createPortalUrl(user)).rejects.toMatchObject({ code: "no_subscription" });
       expect(dodo.calls).toEqual([]);
     });
-  });
-
-  describe("on the Pro trial", () => {
-    const trialist = (overrides: Partial<typeof users.$inferInsert> = {}) =>
-      createUser({
-        plan: "pro",
-        planInterval: "month",
-        planStatus: "trialing",
-        trialEndsAt: Date.now() + DAY_MS,
-        billingCustomerId: cus(1),
-        billingSubscriptionId: sub("trial"),
-        ...overrides,
-      });
-
-    it("moves the trial to Max in place: the trial ends, the full price is charged now, and no checkout opens", async () => {
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.subscriptions.push({
-        id: sub("trial"),
-        customer: cus(1),
-        product: PRO_TRIAL,
-        status: "active",
-        trial: true,
-      });
-      expect(await createCheckoutUrl(user, "max", "year")).toBe(
-        "/account?checkout=success&plan=max",
-      );
-      expect(changes()).toEqual([
-        [`/subscriptions/${sub("trial")}/change-plan`, changeBody(MAX_YEAR, "full_immediately")],
-      ]);
-      expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-      expect(dodo.callsTo("PATCH /subscriptions")).toEqual([]);
-      // The new plan arrives by webhook.
-      expect((await reload(user.id))?.planStatus).toBe("trialing");
-    });
-
-    it("refuses monthly to yearly once Dodo says the trial has turned into paid Pro, before its webhook lands here", async () => {
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.subscriptions.push({
-        id: sub("trial"),
-        customer: cus(1),
-        product: PRO_TRIAL,
-        status: "active",
-      });
-      await expect(createCheckoutUrl(user, "max", "year")).rejects.toMatchObject({
-        code: "change_not_offered",
-      });
-      expect(writes()).toEqual([]);
-
-      expect(await createCheckoutUrl(user, "max", "month")).toBe(
-        "/account?checkout=success&plan=max",
-      );
-      expect(changes()).toEqual([
-        [
-          `/subscriptions/${sub("trial")}/change-plan`,
-          changeBody(MAX_MONTH, "prorated_immediately_keep_cycle"),
-        ],
-      ]);
-    });
-
-    it("sends a trial set to cancel, and a paid plan set to end, to the portal: Dodo refuses to change either", async () => {
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.subscriptions.push({
-        id: sub("trial"),
-        customer: cus(1),
-        product: PRO_TRIAL,
-        status: "active",
-        trial: true,
-        cancelAtNextBillingDate: true,
-      });
-      expect(await createCheckoutUrl(user, "max", "month")).toBe(portal(cus(1)));
-
-      const paid = await trialist({
-        email: "paid@example.com",
-        planStatus: "scheduled_cancel",
-        trialEndsAt: null,
-        billingCustomerId: cus(2),
-        billingSubscriptionId: sub("paid"),
-      });
-      dodo.subscriptions.push({
-        id: sub("paid"),
-        customer: cus(2),
-        product: PRO_MONTH,
-        status: "active",
-        cancelAtNextBillingDate: true,
-      });
-      expect(await createCheckoutUrl(paid, "max", "month")).toBe(portal(cus(2)));
-      const opened = dodo.callsTo(`POST /customers/${cus(2)}/customer-portal/session`)[0];
-      expect(opened?.query.get("return_url")).toBe(`${APP_URL}/account`);
-      expect(opened?.query.get("send_email")).toBe("false");
-      expect(changes()).toEqual([]);
-      expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-    });
-
-    it("goes to the portal while a plan bought a moment ago is still on its way", async () => {
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.subscriptions.push(
-        { id: sub("trial"), customer: cus(1), product: PRO_TRIAL, status: "active", trial: true },
-        { id: sub("max"), customer: cus(1), product: MAX_MONTH, status: "active" },
-      );
-      expect(await createCheckoutUrl(user, "max", "month")).toBe(portal(cus(1)));
-      expect(changes()).toEqual([]);
-      expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-    });
-
-    it("asks to try again when Dodo can't list the subscriptions, rather than risk a second plan", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => undefined);
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.failNext("GET /customers", 500, 10);
-      await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-        code: "provider_error",
-      });
-      expect(writes()).toEqual([]);
-    });
-
-    it("passes on why Dodo refused the change, so the copy can say so", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => undefined);
-      useDodo(MAX);
-      const user = await trialist();
-      dodo.subscriptions.push({
-        id: sub("trial"),
-        customer: cus(1),
-        product: PRO_TRIAL,
-        status: "active",
-        trial: true,
-      });
-      const route = `POST /subscriptions/${sub("trial")}/change-plan`;
-      dodo.failNext(route, 409, 1, "PENDING_PLAN_CHANGE_EXISTS");
-      await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-        code: "refused",
-        details: {
-          operation: "change_plan",
-          providerStatus: 409,
-          providerCode: "pending_plan_change_exists",
-          reason: "busy",
-        },
-      });
-      expect(dodo.callsTo(route)).toHaveLength(1);
-    });
-  });
-
-  it("refuses a plan change while a renewal is past due, without writing to Dodo", async () => {
-    useDodo(MAX);
-    const user = await createUser({
-      plan: "pro",
-      planStatus: "past_due",
-      billingCustomerId: cus(1),
-      billingSubscriptionId: sub(1),
-    });
-    dodo.subscriptions.push({
-      id: sub(1),
-      customer: cus(1),
-      product: PRO_MONTH,
-      status: "past_due",
-    });
-    await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-      code: "payment_overdue",
-    });
-    expect(writes()).toEqual([]);
-  });
-
-  it("sends someone whose plan is on hold to the portal to fix the card, never into a second subscription", async () => {
-    useDodo(MAX);
-    const user = await createUser({
-      plan: "free",
-      planStatus: "on_hold",
-      billingCustomerId: cus(1),
-      billingSubscriptionId: sub(1),
-    });
-    dodo.subscriptions.push({
-      id: sub(1),
-      customer: cus(1),
-      product: PRO_MONTH,
-      status: "on_hold",
-    });
-    expect(await createCheckoutUrl(user, "pro", "month")).toBe(portal(cus(1)));
-    expect(await createCheckoutUrl(user, "max", "month")).toBe(portal(cus(1)));
-    expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-    expect(changes()).toEqual([]);
-  });
-
-  it("tells a refused change (4xx, with Dodo's code) apart from Dodo being down (5xx), never retrying the write", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    useDodo(MAX);
-    const user = await createUser({
-      plan: "pro",
-      planStatus: "active",
-      billingCustomerId: cus(1),
-      billingSubscriptionId: sub(1),
-    });
-    dodo.subscriptions.push({ id: sub(1), customer: cus(1), product: PRO_MONTH, status: "active" });
-    const route = `POST /subscriptions/${sub(1)}/change-plan`;
-    dodo.failNext(route, 422, 1, "SubscriptionInactive");
-    await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-      code: "refused",
-      details: {
-        operation: "change_plan",
-        providerStatus: 422,
-        providerCode: "subscription_inactive",
-        reason: "inactive",
-      },
-    });
-    dodo.failNext(route, 502);
-    await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-      code: "provider_error",
-    });
-    dodo.failNext(route, 0);
-    await expect(createCheckoutUrl(user, "max", "month")).rejects.toMatchObject({
-      code: "provider_error",
-    });
-    expect(dodo.callsTo(route)).toHaveLength(3);
   });
 
   it("routes each status to a plan change", () => {
@@ -863,14 +642,14 @@ describe("cancelSubscriptionForDeletion", () => {
     });
 
   it("cancels the stored subscription right away and every other live one for the person, on hold and pending too", async () => {
-    useDodo(MAX);
+    useDodo(OLD);
     const user = await subscriber({ email: "ada@example.com" });
     dodo.customers.push({ id: cus(2), email: "ada@example.com" });
     dodo.subscriptions.push(
       { id: sub(1), customer: cus(1), product: PRO_MONTH, status: "active" },
       { id: sub(2), customer: cus(2), product: PRO_TRIAL, status: "active", trial: true },
       { id: sub(3), customer: cus(2), product: PRO_MONTH, status: "on_hold" },
-      { id: sub(4), customer: cus(2), product: MAX_MONTH, status: "pending" },
+      { id: sub(4), customer: cus(2), product: OLD_MAX_MONTH, status: "pending" },
       { id: sub(5), customer: cus(2), product: PRO_MONTH, status: "cancelled" },
       { id: sub(6), customer: cus(2), product: EBOOK, status: "active" },
     );

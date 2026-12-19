@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import k from "./kit.module.css";
 
-// The home page's line icons (home-v2/icons.tsx) that the shared chrome and blocks draw.
+// The line icons the shared chrome and blocks draw.
 const SHAPES = {
   check: <path d="M20 6 9 17l-5-5" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,

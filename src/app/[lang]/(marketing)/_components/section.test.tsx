@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Otto } from "@/components/mascot/otto";
 import { OttoClient } from "@/components/mascot/otto-client";
+import k from "@/components/site-v2/kit.module.css";
 import { ClosingCta } from "./section";
 
 // Every element in a tree, props included, without rendering any of them.
@@ -27,7 +28,7 @@ describe("the closing call to action", () => {
   it("still draws Otto's whole SVG into the HTML", () => {
     const html = renderToStaticMarkup(<ClosingCta {...props} />);
     const otto = renderToStaticMarkup(
-      <Otto pose="read" size={144} title="Otto reading" className="size-28 sm:size-36" />,
+      <Otto pose="read" size={144} title="Otto reading" className={k.ctaOtto} />,
     );
     expect(otto).toMatch(/^<svg [^>]*aria-label="Otto reading"/);
     expect(html).toContain(otto);

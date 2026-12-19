@@ -20,7 +20,6 @@ import { EMPTY_HISTORY } from "./history-types";
 const NOW = Date.UTC(2026, 10, 21, 12);
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL_PRODUCT = dodoId("pdt", "protrial");
-const MAX_MONTH = dodoId("pdt", "maxmonth");
 const MINE = dodoId("cus", "mine");
 const THEIRS = dodoId("cus", "theirs");
 const MY_SUB = dodoId("sub", "mine");
@@ -117,10 +116,9 @@ function useBilling(mode: "dodo" | "mock" | "disabled") {
     DODO_ENVIRONMENT: undefined,
     DODO_WEBHOOK_SECRET: dodo ? "whsec_aGlzdG9yeS10ZXN0LXdlYmhvb2sta2V5" : undefined,
     BILLING_SIGNING_SECRET: dodo ? "billing_signing_secret_for_history" : undefined,
-    DODO_PRO_MONTHLY_PRODUCT_ID: dodo ? PRO_MONTH : undefined,
-    DODO_PRO_YEARLY_PRODUCT_ID: undefined,
-    DODO_MAX_MONTHLY_PRODUCT_ID: dodo ? MAX_MONTH : undefined,
-    DODO_MAX_YEARLY_PRODUCT_ID: undefined,
+    DODO_PRO_MONTH_PRODUCT_ID: dodo ? PRO_MONTH : undefined,
+    DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+    DODO_PRO_3MONTH_PRODUCT_ID: undefined,
     DODO_PRO_TRIAL_PRODUCT_ID: dodo ? PRO_TRIAL_PRODUCT : undefined,
   })) {
     vi.stubEnv(name, value);
@@ -182,7 +180,12 @@ beforeEach(async () => {
       created_at: "2026-11-21T12:00:00Z",
       metadata: { plan: "pro", interval: "month", trial: "true" },
     },
-    { payment_id: MY_FAILED, customer: MINE, status: "requires_payment_method", created_at: "2026-11-20T12:00:00Z" },
+    {
+      payment_id: MY_FAILED,
+      customer: MINE,
+      status: "requires_payment_method",
+      created_at: "2026-11-20T12:00:00Z",
+    },
     {
       payment_id: THEIR_PAY,
       customer: THEIRS,
@@ -212,11 +215,12 @@ describe("billingHistory with Dodo", () => {
     const history = await billingHistory(await account(), NOW);
 
     expect(history.payments.map((payment) => payment.id)).toEqual([MY_RENEWAL, MY_PAY]);
-    expect(history.payments.map((payment) => payment.item)).toEqual(["Pro, monthly", TRIAL_ITEM]);
+    expect(history.payments.map((payment) => payment.item)).toEqual(["Pro, 1 month", TRIAL_ITEM]);
     expect(history.payments[1]).toMatchObject({ amountMinor: 100, status: "paid", invoice: true });
     expect(history.upcoming).toEqual({
       at: Date.UTC(2026, 11, 21, 12),
-      item: "Pro, monthly",
+      item: "Pro, 1 month",
+      // What Dodo will charge: an old subscriber keeps the price they signed up at.
       amountMinor: 1900,
       currency: "USD",
       taxIncluded: false,
@@ -292,7 +296,7 @@ describe("billing history in test mode", () => {
       amountMinor: PRO_TRIAL.priceUsd * 100,
       status: "paid",
     });
-    expect(history.upcoming).toMatchObject({ at: endsAt, item: "Pro, monthly", amountMinor: 1900 });
+    expect(history.upcoming).toMatchObject({ at: endsAt, item: "Pro, 1 month", amountMinor: 2000 });
     expect(history.card?.last4).toBe("4242");
   });
 
@@ -310,13 +314,13 @@ describe("billing history in test mode", () => {
   });
 
   it("gives each account only its own sample invoices", async () => {
-    const mine = await account({ planInterval: "year" });
+    const mine = await account({ planInterval: "3month" });
     const theirs = await account();
     const [payment] = mockHistory(mine, NOW).payments;
     if (!payment) throw new Error("no sample payment");
 
     const invoice = await invoiceFor(mine, payment.id, NOW);
-    expect(new TextDecoder().decode(invoice?.pdf)).toContain("Pro, yearly");
+    expect(new TextDecoder().decode(invoice?.pdf)).toContain("Pro, 3 months");
     expect(new TextDecoder().decode(invoice?.pdf)).toContain("test mode");
     expect(await invoiceFor(theirs, payment.id, NOW)).toBeNull();
   });
@@ -338,7 +342,7 @@ describe("payment rows", () => {
     status: "succeeded",
     customer: { customer_id: MINE },
     subscription_id: MY_SUB,
-    total_amount: 2900,
+    total_amount: 2000,
     currency: "USD",
     created_at: "2026-11-01T00:00:00Z",
   };
@@ -346,9 +350,18 @@ describe("payment rows", () => {
   it("names a plan change after the plan it moved to", () => {
     const item = paymentItem(
       { ...base, charge_type: "plan_change", metadata: { plan: "pro", interval: "month" } },
-      { id: MY_SUB, term: { plan: "max", interval: "month" }, trialProduct: false },
+      { id: MY_SUB, term: { plan: "pro", interval: "3month" }, trialProduct: false },
     );
-    expect(item).toBe("Change to Max, monthly");
+    expect(item).toBe("Change to Pro, 3 months");
+  });
+
+  it("names a payment from an old Max or yearly checkout as Pro", () => {
+    const item = (metadata: Record<string, string>) =>
+      paymentItem({ ...base, subscription_id: null, charge_type: "new", metadata }, null);
+    expect(item({ plan: "max", interval: "month" })).toBe("Pro, 1 month");
+    expect(item({ plan: "pro", interval: "year" })).toBe("Pro, 3 months");
+    expect(item({ plan: "max", interval: "year" })).toBe("Pro, 3 months");
+    expect(item({ plan: "pro", interval: "2week" })).toBe("Pro, 2 weeks");
   });
 
   it("only lists payments that charged or tried to", () => {

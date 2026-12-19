@@ -1,11 +1,21 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { asPlan } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
 import type { SessionUser } from "@/lib/auth/types";
 import type { BillingMode } from "@/lib/billing";
 import { mePayload } from "./payload";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 const mocks = vi.hoisted(() => ({ mode: "dodo" as BillingMode }));
 
@@ -23,7 +33,11 @@ const TRIAL_END = Date.UTC(2026, 10, 23);
 async function userWith(fields: Partial<typeof users.$inferInsert>): Promise<SessionUser> {
   const user = await createUser("ada@example.com");
   await (await getDb()).update(users).set(fields).where(eq(users.id, user.id));
-  return { ...user, plan: fields.plan ?? user.plan, trialEndsAt: fields.trialEndsAt ?? null };
+  return {
+    ...user,
+    plan: fields.plan ? asPlan(fields.plan) : user.plan,
+    trialEndsAt: fields.trialEndsAt ?? null,
+  };
 }
 
 async function flags(user: SessionUser | null) {
@@ -121,8 +135,8 @@ describe("mePayload with the session's billing fields", () => {
     const read = await mePayload(user);
     const select = vi.spyOn(await getDb(), "select");
     expect(await mePayload(user, held)).toEqual(read);
-    // Only the allowance counts and Ask Otto's: an account with a billing status can't start a trial.
-    expect(select).toHaveBeenCalledTimes(2);
+    // Only the allowance counts: an account with a billing status can't start a trial.
+    expect(select).toHaveBeenCalledTimes(1);
     select.mockRestore();
 
     await resetDb();
@@ -131,7 +145,7 @@ describe("mePayload with the session's billing fields", () => {
     const fresh = await mePayload(plain);
     const again = vi.spyOn(await getDb(), "select");
     expect(await mePayload(plain, none)).toEqual(fresh);
-    // The allowance counts, Ask Otto's and the one-trial-per-email check.
-    expect(again).toHaveBeenCalledTimes(3);
+    // The allowance counts and the one-trial-per-email check.
+    expect(again).toHaveBeenCalledTimes(2);
   });
 });

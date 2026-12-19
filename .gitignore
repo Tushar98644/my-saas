@@ -21,3 +21,13 @@ blob-report
 extension/dist
 # Lean pages and their assets, written by scripts/lean-build.ts before next build
 public/_l
+# Company page shards, copied from the database by scripts/company-pages-files.ts before next build
+/generated
+# Job files built locally by bun scripts/jobs-export.ts --local (docs/job-files.md)
+/.jobs-data
+# Planning notes and measurements: kept on the laptop, not in the public repository
+/docs/ai-panel
+/docs/funnel.sql
+/docs/keyword-research.md
+/docs/paid-users-plan.md
+/docs/seo-log.md

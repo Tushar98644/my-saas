@@ -10,17 +10,10 @@ export default {
     baseDescription:
       "Des outils gratuits pour ta recherche d'emploi, sans compte : compare ton CV à une offre et utilise des modèles et des exemples de CV gratuits par métier.",
   },
-  crumb: "Outils gratuits",
-  eyebrow: "Sans compte ni carte",
-  title: "Des outils gratuits pour",
-  titleEm: "ta recherche d'emploi",
   intro:
     "Vérifie ton CV, teste ses lignes et compare-le à une offre d'emploi. Les outils de cette page marchent sans compte et sans carte.",
   baseIntro:
     "Compare ton CV à une offre d'emploi et utilise des modèles et des exemples gratuits. Les outils de cette page marchent sans compte et sans carte.",
-  seekersTitle: "Pour les candidats",
-  hiringTitle: "Pour les fondateurs et les recruteurs",
-  comesWith: "Inclus dans {pro}",
   tools: {
     resumeChecker: {
       name: "Vérificateur de CV",
@@ -81,17 +74,12 @@ export default {
   },
   chrome: {
     title: "Otto pour Chrome",
-    intro: "Otto compare les offres d'emploi à ton CV, sur la page même où tu les lis.",
-    free: "Gratuit : le badge Otto sur chaque offre, la compatibilité des compétences et Enregistrer dans ton tableau.",
-    pro: "Avec {pro} et {max} : la vérification du droit de travailler, Remplir avec Otto, qui remplit les formulaires de candidature à partir de ton CV, et Rédiger avec Otto, qui écrit les réponses à leurs questions.",
     submit:
       "Otto n'appuie jamais sur Envoyer. Tu vérifies chaque formulaire et tu l'envoies toi-même.",
     account: "Nécessite un compte {brand} gratuit.",
-    cta: "Ajouter à Chrome",
     soon: "Bientôt sur le Chrome Web Store.",
-    newTab: "(s'ouvre dans un nouvel onglet)",
     summary:
-      "Une extension Chrome qui compare les offres d'emploi à ton CV, sur la page. Le badge, la compatibilité et Enregistrer sont gratuits ; la vérification du droit de travailler, Remplir avec Otto et Rédiger avec Otto viennent avec {pro} et {max}.",
+      "Une extension Chrome qui compare les offres d'emploi à ton CV, sur la page. Le badge, la compatibilité et Enregistrer sont gratuits ; la vérification du droit de travailler, Remplir avec Otto et Rédiger avec Otto viennent avec {pro}.",
   },
   mcp: {
     title: "Otto Jobs dans Claude et ChatGPT",

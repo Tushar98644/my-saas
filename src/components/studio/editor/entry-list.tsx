@@ -15,7 +15,6 @@ export type EntryListProps = {
   addLabel: string;
   onAdd: () => void;
   limit: number;
-  more?: ReactNode;
   children: ReactNode;
 };
 
@@ -26,7 +25,6 @@ export function EntryList({
   addLabel,
   onAdd,
   limit,
-  more,
   children,
 }: EntryListProps) {
   const full = count >= limit;
@@ -46,7 +44,6 @@ export function EntryList({
           <Plus />
           {addLabel}
         </Button>
-        {full ? null : more}
         {full ? <p className="text-sm text-muted">{fmt(t.full, { max: limit })}</p> : null}
       </div>
     </div>

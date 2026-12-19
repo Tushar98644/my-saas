@@ -92,7 +92,7 @@ function copy(id: string, tailor: Partial<NonNullable<Resume["tailor"]>> = {}): 
 
 const base: Resume = { ...emptyResume(), id: "base", title: "Ada Lovelace" };
 
-describe("the To apply column", () => {
+describe("the Saved column", () => {
   it("lists saved jobs and copies with no application yet, newest first", () => {
     const items = toApplyItems(
       [saved(JOB_A, { savedAt: 5_000 }), saved(JOB_B, { savedAt: 1_000 })],
@@ -145,7 +145,7 @@ function post(id: string, overrides: Partial<SavedPost> = {}): SavedPost {
 }
 
 describe("jobs saved from Otto for Chrome", () => {
-  it("wait in To apply with the copy tailored for them, newest first", () => {
+  it("wait in Saved with the copy tailored for them, newest first", () => {
     const tailored = copy("c-post", { jobUrl: "https://www.linkedin.com/jobs/view/111111/" });
     const items = toApplyItems(
       [saved(JOB_A, { savedAt: 5_000 })],
@@ -199,7 +199,10 @@ describe("the board's columns", () => {
       0,
     );
     expect(columns.applied.map((card) => card.key)).toEqual(["application:new", "application:old"]);
-    expect(columns.closed.map((card) => card.key).sort()).toEqual(["application:n", "application:r"]);
+    expect(columns.closed.map((card) => card.key).sort()).toEqual([
+      "application:n",
+      "application:r",
+    ]);
     expect(columns.to_apply).toHaveLength(1);
     const interview = columns.interview[0];
     expect(interview?.kind === "application" && interview.copy?.id).toBe("c1");
@@ -244,26 +247,37 @@ describe("moving a card", () => {
     item: toApplyItems([saved(JOB_A)], [], [])[0]!,
   };
 
-  it("moves an application on, asks at Interviewing and Closed, and never back to To apply", () => {
+  it("moves an application on, asks at Interview and Closed, and never back to Saved", () => {
     expect(planDrop(applied, "offer")).toEqual({
       kind: "status",
       application: applied.application,
       status: "offer",
     });
-    expect(planDrop(applied, "interview")).toEqual({ kind: "ask", card: applied, column: "interview" });
+    expect(planDrop(applied, "interview")).toEqual({
+      kind: "ask",
+      card: applied,
+      column: "interview",
+    });
     expect(planDrop(applied, "closed")).toEqual({ kind: "ask", card: applied, column: "closed" });
     expect(planDrop(applied, "applied")).toEqual({ kind: "none" });
     expect(planDrop(applied, "to_apply")).toEqual({ kind: "none" });
-    expect(planDrop(applied, "delete")).toEqual({ kind: "delete", application: applied.application });
+    expect(planDrop(applied, "delete")).toEqual({
+      kind: "delete",
+      application: applied.application,
+    });
     expect(canDrop(applied, "to_apply")).toBe(false);
     expect(onward(applied)).toBe("interview");
     expect(menuStatuses(applied)).toEqual(["interview", "offer", "rejected", "no_reply"]);
   });
 
-  it("turns a To apply card into an application where it's dropped", () => {
+  it("turns a Saved card into an application where it's dropped", () => {
     const item = waiting.kind === "to_apply" ? waiting.item : null;
     expect(planDrop(waiting, "applied")).toEqual({ kind: "create", item, status: "applied" });
-    expect(planDrop(waiting, "interview")).toEqual({ kind: "ask", card: waiting, column: "interview" });
+    expect(planDrop(waiting, "interview")).toEqual({
+      kind: "ask",
+      card: waiting,
+      column: "interview",
+    });
     expect(planStatus(waiting, "no_reply")).toEqual({ kind: "create", item, status: "no_reply" });
     expect(planDrop(waiting, "to_apply")).toEqual({ kind: "none" });
     expect(canDrop(waiting, "delete")).toBe(false);
@@ -300,7 +314,10 @@ describe("moving a card", () => {
       status: "interview",
       interviewAt: 9_000,
     });
-    expect(createBody(plain, "applied", 7_000, null)).toMatchObject({ resumeId: null, resumeTitle: "" });
+    expect(createBody(plain, "applied", 7_000, null)).toMatchObject({
+      resumeId: null,
+      resumeTitle: "",
+    });
     const nameless = toApplyItems([], [copy("c", { company: " " })], [])[0]!;
     expect(createBody(nameless, "applied", 7_000, base)).toBeNull();
   });
@@ -316,7 +333,9 @@ describe("moving a card", () => {
 
   it("names the card and draws its initials", () => {
     expect(cardName(applied)).toBe("Company a");
-    expect(cardName({ ...applied, application: app("x", { company: "", role: "Chef" }) })).toBe("Chef");
+    expect(cardName({ ...applied, application: app("x", { company: "", role: "Chef" }) })).toBe(
+      "Chef",
+    );
     expect(cardName(waiting)).toBe("Acme");
     expect(initials("Northwind Traders")).toBe("NT");
     expect(initials("acme")).toBe("AC");

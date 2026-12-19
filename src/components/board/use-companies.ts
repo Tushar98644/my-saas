@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { CompaniesQuery, CompaniesResponse, CompanyDetail, CompanyFounders } from "./types";
+
+const dev = (fixture: boolean) => fixture && process.env.NODE_ENV !== "production";
+
+export const NO_FILTERS = {
+  role: [],
+  workplace: [],
+  country: [],
+  level: [],
+  type: [],
+  size: [],
+  week: false,
+  startup: false,
+  pay: false,
+  visa: false,
+} satisfies Partial<CompaniesQuery>;
+export const ALL_COMPANIES: CompaniesQuery = { q: "", sort: "jobs", ...NO_FILTERS };
+
+const LISTS = ["role", "workplace", "country", "level", "type", "size"] as const;
+const FLAGS = ["startup", "pay", "visa"] as const;
+
+// The address the API and the page share, in the API's one canonical order.
+export function companiesParams(query: CompaniesQuery, page = 1): string {
+  const out: [string, string][] = [];
+  const q = query.q.trim().toLowerCase();
+  if (q) out.push(["q", q]);
+  for (const key of LISTS) if (query[key].length) out.push([key, [...query[key]].sort().join(",")]);
+  for (const key of FLAGS) if (query[key]) out.push([key, "1"]);
+  if (query.week) out.push(["posted", "7d"]);
+  if (query.sort !== "jobs") out.push(["sort", query.sort]);
+  if (page > 1) out.push(["page", String(page)]);
+  return new URLSearchParams(out.sort(([a], [b]) => (a < b ? -1 : 1))).toString();
+}
+
+// The page's address read back. The API refuses a value it doesn't know, so only known shapes pass.
+export function companiesFrom(search: string): CompaniesQuery {
+  const params = new URLSearchParams(search);
+  const list = <T extends string>(key: string) =>
+    (params.get(key) ?? "").split(",").filter((value) => /^[\w-]{1,20}$/.test(value)) as T[];
+  const sort = params.get("sort");
+  return {
+    q: (params.get("q") ?? "").slice(0, 100),
+    role: list("role"),
+    workplace: list("workplace"),
+    country: list("country"),
+    level: list("level"),
+    type: list("type"),
+    size: list("size"),
+    week: params.get("posted") === "7d",
+    startup: params.get("startup") === "1",
+    pay: params.get("pay") === "1",
+    visa: params.get("visa") === "1",
+    sort: sort === "new" || sort === "pay" || sort === "name" ? sort : "jobs",
+  };
+}
+
+// The companies list: newest answer wins, older requests are dropped. Page 2 and on add to what is shown, and keep
+// page 1's filter counts. `query` null: the page's address is still being read. `initial` is the plain page's list.
+export function useCompanies(
+  fixture: boolean,
+  query: CompaniesQuery | null,
+  page = 1,
+  initial: CompaniesResponse | null = null,
+) {
+  const [data, setData] = useState<CompaniesResponse | null>(initial);
+  const first = useRef(initial !== null);
+  const [failed, setFailed] = useState(false);
+  const params = query && companiesParams(query, page);
+  useEffect(() => {
+    if (params === null || !query) return;
+    const have = first.current;
+    first.current = false;
+    if (have && !params) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          if (dev(fixture)) {
+            const { devCompanies } = await import("./dev-fixture");
+            if (!controller.signal.aborted)
+              setData(devCompanies(query.q, query.sort === "name" ? "name" : "jobs"));
+            return;
+          }
+          const res = await fetch(`/api/board/companies${params ? `?${params}` : ""}`, {
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            setFailed(true);
+            return;
+          }
+          const next = (await res.json()) as CompaniesResponse;
+          setFailed(false);
+          setData((prev) =>
+            page > 1 && prev
+              ? { ...next, facets: prev.facets, companies: [...prev.companies, ...next.companies] }
+              : next,
+          );
+        } catch (error) {
+          if ((error as Error).name !== "AbortError") setFailed(true);
+        }
+      },
+      page > 1 ? 0 : 150,
+    );
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+    // `params` says everything `query` does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixture, params, page]);
+  return { data, failed };
+}
+
+// One company's summary; null while loading, "missing" when there is no such company.
+export function useCompany(fixture: boolean, slug: string) {
+  const [data, setData] = useState<CompanyDetail | "missing" | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        if (dev(fixture)) {
+          const { devCompany } = await import("./dev-fixture");
+          setData(devCompany(slug) ?? "missing");
+          return;
+        }
+        const res = await fetch(`/api/board/companies/${encodeURIComponent(slug)}`, {
+          signal: controller.signal,
+        });
+        setData(res.ok ? ((await res.json()) as CompanyDetail) : "missing");
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") console.warn(error);
+      }
+    })();
+    return () => controller.abort();
+  }, [fixture, slug]);
+  return data;
+}
+
+// A company's founders for a Pro account, read only when there are some; null for everyone else and while loading.
+export function useFounders(fixture: boolean, slug: string, ask: boolean) {
+  const [data, setData] = useState<{ slug: string; founders: CompanyFounders } | null>(null);
+  useEffect(() => {
+    if (!ask) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        if (dev(fixture)) {
+          const { devFounders } = await import("./dev-fixture");
+          setData({ slug, founders: devFounders() });
+          return;
+        }
+        const res = await fetch(`/api/board/companies/${encodeURIComponent(slug)}/founders`, {
+          signal: controller.signal,
+        });
+        if (res.ok) setData({ slug, ...((await res.json()) as { founders: CompanyFounders }) });
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") console.warn(error);
+      }
+    })();
+    return () => controller.abort();
+  }, [fixture, slug, ask]);
+  return ask && data?.slug === slug && !data.founders.locked ? data.founders.people : null;
+}

@@ -21,7 +21,7 @@ export function SummaryChoice({ suggestion, current, checked, onChange }: Summar
           type="checkbox"
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
-          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink"
+          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-(--paint-blue)"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium text-ink">{t.useSummary}</span>

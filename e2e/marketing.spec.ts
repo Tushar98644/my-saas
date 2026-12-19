@@ -1,19 +1,35 @@
 import type { Page } from "@playwright/test";
 import { BRAND } from "@/config/brand";
-import { expect, test } from "./fixtures";
+import { expect, stubMap, test } from "./fixtures";
 
 type PublicPage = { name: string; path: string; heading: string | RegExp };
 
-const HOME: PublicPage = {
-  name: "home",
-  path: "/",
-  heading: /^Your whole job hunt, in one place\.$/,
+const HOME: PublicPage = { name: "home", path: "/", heading: /^Every open job/ };
+const COMPANIES: PublicPage = {
+  name: "companies",
+  path: "/companies",
+  heading: "Companies hiring now",
 };
+// The company and city come from the sample jobs (fixtures/board-jobs.ts).
+const COMPANY: PublicPage = {
+  name: "company",
+  path: "/company/harbour-clinic",
+  heading: "Harbour Clinic",
+};
+const SALARIES: PublicPage = { name: "salaries", path: "/salaries", heading: "What jobs pay" };
+const MAP: PublicPage = { name: "map", path: "/map", heading: "Jobs by city" };
+const CITY: PublicPage = { name: "city", path: "/map/berlin", heading: "Jobs in Berlin" };
 const PRICING: PublicPage = {
   name: "pricing",
   path: "/pricing",
-  heading: /^Free for the basics\. More when the hunt gets busy\.$/,
+  heading: "Free to browse. Pro to apply.",
 };
+const EXTENSION: PublicPage = {
+  name: "Chrome extension",
+  path: "/chrome-extension",
+  heading: "Apply on the company's own site. Otto fills in the form.",
+};
+const SIGN_IN: PublicPage = { name: "sign-in", path: "/login", heading: "Sign in or start free" };
 const TERMS: PublicPage = { name: "terms", path: "/terms", heading: "Terms of service" };
 const PRIVACY: PublicPage = { name: "privacy", path: "/privacy", heading: "Privacy policy" };
 const REFUNDS: PublicPage = { name: "refunds", path: "/refunds", heading: "Refund policy" };
@@ -55,7 +71,7 @@ const JOB_MATCH: PublicPage = {
 const FREE_TOOLS: PublicPage = {
   name: "free tools",
   path: "/free-tools",
-  heading: "Free tools for your job hunt",
+  heading: "Free tools for your job search",
 };
 const RESUME_CHECKER: PublicPage = {
   name: "resume checker",
@@ -75,30 +91,34 @@ const RESUME_BUILDER: PublicPage = {
 const APPLICATION_TRACKER: PublicPage = {
   name: "application tracker",
   path: "/job-application-tracker",
-  heading: "A job application tracker that keeps up with your inbox.",
+  heading: "A job application tracker that reminds you to follow up.",
 };
+
+const BLOG: PublicPage = {
+  name: "blog",
+  path: "/blog",
+  heading: "Job search guides with something to use today.",
+};
+const STARTUP_JOBS: PublicPage = {
+  name: "startup jobs",
+  path: "/startup-jobs",
+  heading: "Jobs at startups, from their own job boards",
+};
+const STUDENTS: PublicPage = {
+  name: "students",
+  path: "/students",
+  heading: /^Free job search tools for students/,
+};
+const HIRING_REPORT: PublicPage = {
+  name: "startup hiring report",
+  path: "/startup-hiring-report",
+  heading: /^Startup hiring report, /,
+};
+const ABOUT: PublicPage = { name: "about", path: "/about", heading: "Who makes Otto Sensei" };
 
 // A part of a page that an in-page link scrolls to, found by its heading.
 type PageSection = { path: string; hash: string; level: number; heading: RegExp };
 
-const HOW_IT_WORKS: PageSection = {
-  path: "/",
-  hash: "#how",
-  level: 2,
-  heading: /^Every step of the hunt\./,
-};
-const JOBS_SECTION: PageSection = {
-  path: "/",
-  hash: "#jobs",
-  level: 3,
-  heading: /^Jobs ranked for your resume\.$/,
-};
-const CHROME_SECTION: PageSection = {
-  path: "/",
-  hash: "#chrome",
-  level: 2,
-  heading: /^Otto fills the forms\./,
-};
 const CONNECTOR_SECTION: PageSection = {
   path: "/free-tools",
   hash: "#mcp",
@@ -106,11 +126,27 @@ const CONNECTOR_SECTION: PageSection = {
   heading: /^Otto Jobs in Claude and ChatGPT$/,
 };
 
-const NAV_LINKS = ["Product", "Jobs", "Free tools", "Pricing"];
+// The same links in the job board's bar and in the one on every other public page.
+const NAV: readonly (readonly [label: string, to: PublicPage])[] = [
+  ["Jobs", HOME],
+  ["Companies", COMPANIES],
+  ["Salaries", SALARIES],
+  ["Map", MAP],
+  ["Tools", FREE_TOOLS],
+];
+const NAV_LINKS = NAV.map(([label]) => label);
 
 const PUBLIC_PAGES: readonly PublicPage[] = [
   HOME,
+  COMPANIES,
+  COMPANY,
+  SALARIES,
+  MAP,
+  CITY,
   PRICING,
+  FREE_TOOLS,
+  EXTENSION,
+  SIGN_IN,
   TERMS,
   PRIVACY,
   REFUNDS,
@@ -123,12 +159,14 @@ const PUBLIC_PAGES: readonly PublicPage[] = [
   JOB_MATCH,
 ];
 
-type FooterLink = { label: string; to: PublicPage | PageSection } | { label: string; mail: string };
+type FooterLink = { label: string; to: PublicPage | PageSection } | { label: string; href: string };
 
 const FOOTER_LINKS: readonly FooterLink[] = [
-  { label: "Resume check", to: HOW_IT_WORKS },
-  { label: "Jobs and map", to: JOBS_SECTION },
-  { label: "Otto for Chrome", to: CHROME_SECTION },
+  { label: "Jobs", to: HOME },
+  { label: "Companies", to: COMPANIES },
+  { label: "Salaries", to: SALARIES },
+  { label: "Map", to: MAP },
+  { label: "Otto for Chrome", to: EXTENSION },
   { label: "Pricing", to: PRICING },
   { label: "Resume checker", to: RESUME_CHECKER },
   { label: "Resume templates", to: TEMPLATES },
@@ -138,8 +176,14 @@ const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "Application tracker", to: APPLICATION_TRACKER },
   { label: "ATS guides", to: ATS_INDEX },
   { label: "Comparisons", to: COMPARE_INDEX },
+  { label: "Blog", to: BLOG },
+  { label: "Startup jobs", to: STARTUP_JOBS },
+  { label: "Startup hiring report", to: HIRING_REPORT },
+  { label: "For students", to: STUDENTS },
+  { label: "About", to: ABOUT },
   { label: "Otto Jobs connector", to: CONNECTOR_SECTION },
-  { label: "Contact", mail: BRAND.supportEmail },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/ottosensei" },
+  { label: "Contact", href: `mailto:${BRAND.supportEmail}` },
   { label: "Privacy", to: PRIVACY },
   { label: "Terms", to: TERMS },
   { label: "Refunds", to: REFUNDS },
@@ -162,6 +206,12 @@ function watchForProblems(page: Page, { navigates = false } = {}): string[] {
     problems.push(`failed request: ${request.method()} ${request.url()} (${reason})`);
   });
   page.on("response", (response) => {
+    // next dev runs each effect twice, so a page cancels its first read and asks again. A cancelled read is fine
+    // only once the same address has answered.
+    const cancelled = problems.indexOf(
+      `failed request: ${response.request().method()} ${response.url()} (net::ERR_ABORTED)`,
+    );
+    if (response.ok() && cancelled >= 0) problems.splice(cancelled, 1);
     if (response.status() >= 400) {
       problems.push(`HTTP ${response.status()}: ${response.request().method()} ${response.url()}`);
     }
@@ -204,7 +254,7 @@ async function expectArrived(page: Page, target: PublicPage | PageSection) {
 
 // The menu button only toggles once the page has hydrated, so a click that came too early is tried again.
 async function openMenu(page: Page) {
-  const menu = page.getByRole("button", { name: "Menu" });
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
   await expect(async () => {
     if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
@@ -256,6 +306,8 @@ async function sidewaysOverflow(page: Page) {
   });
 }
 
+test.beforeEach(async ({ page }) => stubMap(page));
+
 test.describe("each public page loads cleanly", () => {
   for (const target of PUBLIC_PAGES) {
     test(`the ${target.name} page loads with no console errors or failed requests`, async ({
@@ -274,7 +326,7 @@ test.describe("each public page loads cleanly", () => {
 });
 
 test.describe("navigation", () => {
-  test("the main navigation reaches each section of the home page and each page", async ({
+  test("the main navigation opens each page, from the guides' bar and from the board's", async ({
     page,
   }) => {
     const problems = watchForProblems(page, { navigates: true });
@@ -282,50 +334,56 @@ test.describe("navigation", () => {
     await expect(pageHeading(page, TERMS)).toBeVisible();
     await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
 
-    await mainNav(page).getByRole("link", { name: "Pricing", exact: true }).click();
+    // The first click leaves a guide page; the rest go from one board page to the next.
+    for (const [label, to] of NAV) {
+      await mainNav(page).getByRole("link", { name: label, exact: true }).click();
+      await expectOn(page, to);
+      const here = mainNav(page).getByRole("link", { name: label, exact: true });
+      await expect(here).toHaveAttribute("aria-current", "page");
+      await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
+    }
+
+    await header(page).getByRole("link", { name: "Pricing", exact: true }).click();
     await expectOn(page, PRICING);
-
-    await mainNav(page).getByRole("link", { name: "Free tools", exact: true }).click();
-    await expectOn(page, FREE_TOOLS);
-
-    await mainNav(page).getByRole("link", { name: "Product", exact: true }).click();
-    await expectAt(page, HOW_IT_WORKS);
-
-    await mainNav(page).getByRole("link", { name: "Jobs", exact: true }).click();
-    await expectAt(page, JOBS_SECTION);
-
     await header(page).getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/login");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
-
+    await expectOn(page, SIGN_IN);
     await header(page).getByRole("link", { name: "Otto Sensei" }).click();
     await expectOn(page, HOME);
     expect(problems).toEqual([]);
   });
 
-  test("the header's Check my resume opens the studio", async ({ page }) => {
+  test("Add my resume opens the studio from a guide, and sign-in from the board", async ({
+    page,
+  }) => {
     const problems = watchForProblems(page, { navigates: true });
     await page.goto(PRICING.path);
-    await expect(pageHeading(page, PRICING)).toBeVisible();
-    await header(page).getByRole("link", { name: "Check my resume" }).click();
+    await header(page).getByRole("link", { name: "Add my resume" }).click();
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/login" && url.searchParams.get("next") === "/dashboard",
+    );
+    await expect(pageHeading(page, SIGN_IN)).toBeVisible();
+
+    await page.goto(TERMS.path);
+    await header(page).getByRole("link", { name: "Add my resume" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/studio");
-    await expect(
-      page.getByRole("button", { name: "Upload your resume, a PDF or Word file" }),
-    ).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByLabel("Upload your resume, a PDF or Word file")).toBeAttached({
+      timeout: 45_000,
+    });
     expect(problems).toEqual([]);
   });
 
   test("every footer link opens its page", async ({ page }) => {
+    // Two dozen pages, some compiled on this first visit.
+    test.setTimeout(300_000);
     const problems = watchForProblems(page, { navigates: true });
-    await page.goto(HOME.path);
-    await expect(pageHeading(page, HOME)).toBeVisible();
+    await page.goto(TERMS.path);
     await expect(footerNav(page).getByRole("link")).toHaveText(
       FOOTER_LINKS.map(({ label }) => label),
     );
     for (const link of FOOTER_LINKS) {
       const anchor = footerNav(page).getByRole("link", { name: link.label, exact: true });
-      if ("mail" in link) {
-        await expect(anchor).toHaveAttribute("href", `mailto:${link.mail}`);
+      if ("href" in link) {
+        await expect(anchor).toHaveAttribute("href", link.href);
         continue;
       }
       await anchor.click();
@@ -374,28 +432,88 @@ test.describe("navigation", () => {
     expect(problems).toEqual([]);
   });
 
-  test("signed in, the header offers the dashboard instead of Sign in", async ({ page, user }) => {
+  test("signed in, the bar offers the person's own pages instead of Sign in", async ({
+    page,
+    user,
+  }) => {
     expect(user.plan).toBe("free");
     const problems = watchForProblems(page, { navigates: true });
     await page.goto(TEMPLATES.path);
     await expect(pageHeading(page, TEMPLATES)).toBeVisible();
-    const dashboard = header(page).getByRole("link", { name: "Dashboard", exact: true });
-    await expect(dashboard).toBeVisible();
+    await expect(header(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
     await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
     await expect(header(page).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
-    await expect(header(page).getByRole("link", { name: "Check my resume" })).toHaveCount(0);
-    await expect(footerNav(page).getByRole("link")).toHaveCount(FOOTER_LINKS.length);
+    await expect(header(page).getByRole("link", { name: "Add my resume" })).toHaveCount(0);
 
-    await dashboard.click();
-    await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
-
-    // Home is the signed-out sales page, so the logo takes a signed-in visitor to the dashboard.
-    await page.goto(PRICING.path);
-    await expect(header(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+    // The logo opens the job board, which signed-in people keep too.
     await header(page).getByRole("link", { name: "Otto Sensei" }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
+    await expect(
+      header(page).getByRole("button", { name: `Account, ${user.email}` }),
+    ).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(header(page).getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+    await expect(mainNav(page).getByRole("link")).toHaveText([
+      "Jobs",
+      "My jobs",
+      "Resumes",
+      ...NAV_LINKS.slice(1),
+    ]);
+    await mainNav(page).getByRole("link", { name: "Resumes", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/dashboard/resumes");
     expect(problems).toEqual([]);
   });
+});
+
+test.describe("addresses", () => {
+  for (const { path, lang, h1 } of [
+    { path: "/es", lang: "es", h1: /^Todos los empleos abiertos/ },
+    { path: "/pt-br", lang: "pt-BR", h1: /\S/ },
+    { path: "/fr", lang: "fr", h1: /\S/ },
+    { path: "/de", lang: "de", h1: /\S/ },
+  ]) {
+    test(`${path} is the job board in that language, and keeps it from page to page`, async ({
+      page,
+    }) => {
+      const problems = watchForProblems(page, { navigates: true });
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveText(h1);
+      await expect(title).not.toHaveText(HOME.heading);
+      await header(page).locator(`a[href="${path}/companies"]`).first().click();
+      await expect(page).toHaveURL((url) => url.pathname === `${path}/companies`);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+
+      await page.getByRole("contentinfo").getByRole("link", { name: "English" }).click();
+      await expectOn(page, COMPANIES);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      expect(problems).toEqual([]);
+    });
+  }
+
+  for (const [from, to] of [
+    ["/en", "/"],
+    ["/en/pricing", "/pricing"],
+    ["/startup-jobs/map", "/map"],
+    ["/es/startup-jobs/map", "/es/map"],
+    ["/jobs", "/startup-jobs"],
+  ] as const) {
+    test(`${from} moved to ${to} for good`, async ({ page }) => {
+      const answer = await page.request.get(from, { maxRedirects: 0 });
+      expect(answer.status()).toBe(308);
+      expect(new URL(answer.headers().location ?? "", answer.url()).pathname).toBe(to);
+    });
+  }
+
+  for (const path of ["/", "/es", "/pricing", "/de/pricing", "/terms"]) {
+    test(`a ?code= link to ${path} keeps the code for checkout`, async ({ page, context }) => {
+      await page.goto(`${path}?code=save20`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const kept = (await context.cookies()).find(({ name }) => name === "otto_promo");
+      expect(kept?.value).toBe("SAVE20");
+      expect((kept?.expires ?? 0) * 1000).toBeGreaterThan(Date.now() + 13 * 24 * 60 * 60 * 1000);
+    });
+  }
 });
 
 test.describe("resume bullet checker", () => {
@@ -440,40 +558,50 @@ test.describe("on a 390px phone", () => {
     });
   }
 
-  test("the menu opens, navigates and closes @mobile", async ({ page }) => {
+  test("the menu on a guide page opens, navigates and closes @mobile", async ({ page }) => {
     const problems = watchForProblems(page, { navigates: true });
     await page.goto(PRIVACY.path);
     await expect(pageHeading(page, PRIVACY)).toBeVisible();
     await expect(mainNav(page)).toBeHidden();
-    const menu = page.getByRole("button", { name: "Menu" });
 
     await openMenu(page);
     await expect(mainNav(page).getByRole("link")).toHaveText([
       ...NAV_LINKS,
-      "Check my resume",
+      "Pricing",
+      "Add my resume",
       "Sign in",
     ]);
-    await mainNav(page).getByRole("link", { name: "Pricing", exact: true }).click();
-    await expectOn(page, PRICING);
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await page.keyboard.press("Escape");
     await expect(mainNav(page)).toBeHidden();
-
-    await openMenu(page);
-    await mainNav(page).getByRole("link", { name: "Product", exact: true }).click();
-    await expectAt(page, HOW_IT_WORKS);
-    await expect(mainNav(page)).toBeHidden();
-
-    // A link to a section of the page already open doesn't navigate, so the menu has to close itself.
-    await openMenu(page);
-    await mainNav(page).getByRole("link", { name: "Jobs", exact: true }).click();
-    await expectAt(page, JOBS_SECTION);
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(mainNav(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeFocused();
 
     await openMenu(page);
     await mainNav(page).getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/login");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    await expectOn(page, SIGN_IN);
+    expect(problems).toEqual([]);
+  });
+
+  test("the menu on the job board opens, navigates and closes @mobile", async ({ page }) => {
+    const problems = watchForProblems(page, { navigates: true });
+    await page.goto(HOME.path);
+    await expect(pageHeading(page, HOME)).toBeVisible();
+    await expect(mainNav(page)).toBeHidden();
+
+    await openMenu(page);
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      ...NAV_LINKS,
+      "Pricing",
+    ]);
+    await expect(menu.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Add my resume" })).toBeVisible();
+    await menu.getByRole("button", { name: "Close menu" }).click();
+    await expect(menu).toBeHidden();
+
+    await openMenu(page);
+    await menu.getByRole("link", { name: "Companies", exact: true }).click();
+    await expectOn(page, COMPANIES);
+    await expect(menu).toBeHidden();
     expect(problems).toEqual([]);
   });
 });

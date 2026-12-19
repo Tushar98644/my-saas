@@ -20,12 +20,12 @@ Open een vacature op een vacaturesite of op de carrièrepagina van een bedrijf. 
 
 Dan één klik: Bewaren zet de vacature op je Otto-bord, met een kopie van de tekst, want vacatures worden offline gehaald.
 
-Invullen met Otto (Pro en Max) vult sollicitatieformulieren in met je cv en de antwoorden die je hebt bewaard, en voegt je cv toe: de kopie die je in Otto op die baan hebt afgestemd, als je er een hebt gemaakt. Schrijf met Otto schrijft een eerste antwoord op elke open vraag op basis van je cv en de vacature, zodat jij het kunt aanpassen. Je bewaarde antwoorden staan in je account, dus elke browser heeft ze. Jij controleert alles en drukt zelf op Verzenden: Otto verstuurt nooit een sollicitatie en beantwoordt nooit vragen over zelfidentificatie of toestemming. Zodra de pagina van het bedrijf je bedankt, zet Otto de sollicitatie op je bord.
+Invullen met Otto (Pro) vult sollicitatieformulieren in met je cv en de antwoorden die je hebt bewaard, en voegt je cv toe: de kopie die je in Otto op die baan hebt afgestemd, als je er een hebt gemaakt. Schrijf met Otto schrijft een eerste antwoord op elke open vraag op basis van je cv en de vacature, zodat jij het kunt aanpassen. Je bewaarde antwoorden staan in je account, dus elke browser heeft ze. Jij controleert alles en drukt zelf op Verzenden: Otto verstuurt nooit een sollicitatie en beantwoordt nooit vragen over zelfidentificatie of toestemming. Zodra de pagina van het bedrijf je bedankt, zet Otto de sollicitatie op je bord.
 
 Wil je dat Otto vanzelf opent op vacatures en sollicitatieformulieren op elke site? Druk één keer op "Laat Otto openen op elke vacaturesite" en sta het toe. Otto leest een pagina alleen om te zien of het een vacature is. Op een pagina waar Otto niet opent, druk je op zijn knop in de werkbalk en selecteer je de tekst van de vacature.
 
 De vergelijking draait op je computer. Een vacature checken stuurt nergens iets heen; alleen Bewaren en Invullen praten met je Otto-account.
 
-Gratis: de badge, de vergelijking, de regel over je werkvergunning en Bewaren. Otto Pro en Max voegen Invullen met Otto, Schrijf met Otto en bewaarde antwoorden toe.
+Gratis: de badge, de vergelijking, de regel over je werkvergunning en Bewaren. Otto Pro voegt Invullen met Otto, Schrijf met Otto en bewaarde antwoorden toe.
 
 Je hebt een gratis account bij Otto Sensei nodig: de extensie opent de koppelpagina wanneer je hem toevoegt.

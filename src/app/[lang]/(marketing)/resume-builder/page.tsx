@@ -6,6 +6,7 @@ import { TextLink } from "@/components/site/text-link";
 import { siteButton } from "@/components/site-v2/button";
 import { Icon } from "@/components/site-v2/icons";
 import k from "@/components/site-v2/kit.module.css";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { displayItalic } from "../_components/display-italic";
 import { FaqList } from "../_components/faq-list";
 import { NoteRows } from "../_components/note-rows";
-import { PlanCard, plansPanelClasses } from "../_components/plan-card";
+import { PLANS_PANEL, PlanCard } from "../_components/plan-card";
 import { planCopy } from "../_components/plan-features";
 import { priceCopy, type PriceCopy, type PricingMessages } from "../_components/price-copy";
 import {
@@ -31,6 +32,7 @@ import {
   relatedLinks,
   type ProductMessages,
 } from "../_components/product-copy";
+import { MoreTools, ToolArt } from "../_components/section";
 import {
   Band,
   Breadcrumbs,
@@ -74,18 +76,17 @@ function Plans({
 }) {
   const month = pricing.plans.period.month;
   return (
-    <section aria-labelledby="plans-title" className="mt-24 sm:mt-32">
+    <section aria-labelledby="plans-title" className="mt-16">
       <h2 id="plans-title" className={H2_CLASSES}>
         {fmt(t.title, { pro: PLAN_NAMES.pro })}
       </h2>
       <p className={INTRO_CLASSES}>
-        {fmt(t.intro, { max: PLAN_NAMES.max, price: prices.planPrice("max", "month") })}
+        {fmt(t.intro, { pro: PLAN_NAMES.pro, price: prices.fromPrice() })}
       </p>
-      <div className={cn("mt-8", plansPanelClasses(2))}>
+      <div className={cn("mt-8", PLANS_PANEL)}>
         <PlanCard
           planId="free"
           copy={planCopy(pricing, format, "free")}
-          labels={pricing.plans}
           price={{ amount: prices.usd(0), period: month.short, spoken: pricing.plans.free }}
           cta={{ href: href(ROUTES.studio), label: t.freeCta, primary: true }}
           notes={[t.freeNote]}
@@ -93,7 +94,6 @@ function Plans({
         <PlanCard
           planId="pro"
           copy={planCopy(pricing, format, "pro", "month", NO_COUNT)}
-          labels={pricing.plans}
           price={{
             amount: prices.planPrice("pro", "month"),
             period: month.short,
@@ -101,7 +101,7 @@ function Plans({
           }}
           cta={{
             href: href(ROUTES.pricing),
-            label: fmt(t.paidCta, { pro: PLAN_NAMES.pro, max: PLAN_NAMES.max }),
+            label: fmt(t.paidCta, { pro: PLAN_NAMES.pro }),
             primary: false,
           }}
           notes={[trialOffered() ? prices.trialHeadline() : t.cancelAnytime]}
@@ -114,18 +114,18 @@ function Plans({
 function ClosingPanel({ t, href }: { t: BuilderMessages["closing"]; href: Localize }) {
   return (
     <section aria-labelledby="builder-end-title" className={k.cta}>
-      <Otto pose="read" size={144} title={t.otto} className="size-28 sm:size-36" />
-      <h2 id="builder-end-title" className={cn(k.ctaTitle, "mt-8")}>
+      <Otto pose="read" size={144} title={t.otto} className={k.ctaOtto} />
+      <h2 id="builder-end-title" className={k.ctaTitle}>
         {t.title}
       </h2>
       <IntentLink
         href={href(ROUTES.studio)}
-        className={siteButton({ size: "lg", className: "mt-10 w-full sm:w-auto" })}
+        className={siteButton({ size: "lg", className: "max-sm:mt-3 max-sm:w-full" })}
       >
         {t.cta}
         <Icon name="arrow" />
       </IntentLink>
-      <p className="mt-4 max-w-prose text-sm/6 text-pretty text-subtle">{t.note}</p>
+      <p className="max-w-prose text-sm/6 text-pretty text-subtle">{t.note}</p>
     </section>
   );
 }
@@ -146,7 +146,7 @@ function Examples({
     <TextLink href={href(RESUME_EXAMPLES_PAGE.path)}>{chunk}</TextLink>
   );
   return (
-    <section aria-labelledby="examples-title" className="mt-24 sm:mt-32">
+    <section aria-labelledby="examples-title" className="mt-16">
       <h2 id="examples-title" className={H2_CLASSES}>
         {t.examplesTitle}
       </h2>
@@ -168,11 +168,13 @@ export default async function ResumeBuilderPage() {
   const page = t.builder;
   const content = builderContent(page, format, href, prices);
   const locale = await getLocale();
+  const frame = await toolFrame(locale, "resumeBuilder");
   const examples = await isPublished(locale, SEO_PATHS.resumeExamples);
   const related = await publishedRelated(["examples", "templates", "jobMatch", "ats", "compare"]);
   return (
     <div className={PAGE_CLASSES}>
       <Breadcrumbs
+        back={frame.back}
         language={locale}
         label={t.common.breadcrumb}
         crumbs={[
@@ -181,6 +183,7 @@ export default async function ResumeBuilderPage() {
         ]}
       />
       <PageIntro
+        art={<ToolArt src={frame.art} />}
         eyebrow={page.eyebrow}
         title={
           <>
@@ -220,14 +223,14 @@ export default async function ResumeBuilderPage() {
 
       <Plans t={page.plans} pricing={pricing} format={format} href={href} prices={prices} />
 
-      <section aria-labelledby="who-title" className="mt-24 sm:mt-32">
+      <section aria-labelledby="who-title" className="mt-16">
         <h2 id="who-title" className={H2_CLASSES}>
           {page.audiencesTitle}
         </h2>
         <NoteRows notes={content.audiences} className="mt-8" />
       </section>
 
-      <section aria-labelledby="india-title" className="mt-24 sm:mt-32">
+      <section aria-labelledby="india-title" className="mt-16">
         <h2 id="india-title" className={H2_CLASSES}>
           {page.indiaTitle}
         </h2>
@@ -241,20 +244,22 @@ export default async function ResumeBuilderPage() {
 
       <section
         aria-labelledby="builder-faq-title"
-        className="mt-24 grid gap-12 sm:mt-32 lg:grid-cols-3"
+        className="mt-16 grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)]"
       >
         <h2 id="builder-faq-title" className={H2_CLASSES}>
           {t.common.questions}
         </h2>
-        <FaqList items={content.faq} className="lg:col-span-2" />
+        <FaqList items={content.faq} />
       </section>
 
       <Band />
 
       <ClosingPanel t={page.closing} href={href} />
 
+      <MoreTools frame={frame} className="mt-16" />
+
       <RelatedLinks
-        className="mt-24 sm:mt-32"
+        className="mt-16"
         title={t.common.keepReading}
         links={relatedLinks(t.related, format, href, related)}
       />

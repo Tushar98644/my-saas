@@ -10,7 +10,7 @@ import { FIX_SYSTEM_PROMPT, LETTER_SYSTEM_PROMPT, STRUCTURE_SYSTEM_PROMPT } from
 import { writeSummary } from "./summary";
 import { tailorResume } from "./tailor";
 import { isSilenceGuess, transcribeAudio } from "./transcribe";
-import { writeCoverLetter, writeOutreach } from "./writing";
+import { writeCoverLetter } from "./writing";
 import { clichesIn, unbackedIn, unwrapKnown } from "./writing-guards";
 
 const runStructured = vi.hoisted(() =>
@@ -178,23 +178,15 @@ describe("the languages tag in requests", () => {
   });
 
   it("greets in German for a German post, without a comma after the closing", async () => {
-    runStructured.mockResolvedValue({
-      subject: "Backend-Stelle bei Kestrel Labs",
-      email: [
-        "Ich bewerbe mich auf die Stelle als Backend-Entwickler.",
-        "Hätten Sie Zeit für ein kurzes Gespräch?",
-      ],
-      note: "Ich bewerbe mich auf die Backend-Stelle.",
-    });
-    const message = await writeOutreach(ENGLISH, {
+    runStructured.mockResolvedValue({ paragraphs: ["Eins.", "Zwei.", "Drei."] });
+    const letter = await writeCoverLetter(ENGLISH, {
       jobText: POSTS.de,
       jobTitle: "Backend-Entwickler",
       company: "Kestrel Labs",
     });
     expect(sentUser().startsWith('<languages resume="en" ui="en" post="de"/>')).toBe(true);
-    expect(message.email.startsWith("Hallo [Vorname],")).toBe(true);
-    expect(message.email.endsWith("Viele Grüße\nSam Rivera")).toBe(true);
-    expect(message.note.startsWith("Hallo [Vorname], ")).toBe(true);
+    expect(letter.letter.startsWith("Sehr geehrtes Team von Kestrel Labs,")).toBe(true);
+    expect(letter.letter.endsWith("Mit freundlichen Grüßen\nSam Rivera")).toBe(true);
   });
 
   it("opens a tailor request for a Spanish resume", async () => {

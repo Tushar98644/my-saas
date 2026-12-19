@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { listingId, publicJobId } from "@/lib/job-feed/codes";
 import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
 import { listingRows, listSavedJobs } from "@/lib/job-feed/records";
+import { storedJobs } from "@/lib/job-feed/test-fixtures";
 import { titleId } from "@/lib/job-feed/title-vectors";
 import type { Db } from "./client";
 import { LOCAL_ONLY_DDL } from "./local-schema";
@@ -260,24 +261,14 @@ describe("compact jobs migration", { timeout: MIGRATIONS_TIMEOUT_MS }, () => {
     // The new app runs on every later migration too.
     for (const migration of migrations.filter((m) => m.version > VERSION))
       await client.exec(migration.sql);
-    // The new app's first rebuild reads the old rules text into compact facts, and pages read it all.
+    // The packed store's migration moved the jobs out of listings, rules text and all; the new app's first build
+    // reads the old rules text into compact facts, and pages read it all.
     const db = drizzle(client, { schema }) as unknown as Db;
     const legacy = async () =>
-      (
-        await client.query<{ n: number }>(
-          "select count(*)::int as n from public.listings where left(facts, 1) = chr(1)",
-        )
-      ).rows[0]!.n;
-    // With no time for finishing, the rebuild still builds the index and leaves the rows for the next.
-    expect(await rebuildMatchIndex(db, NOW, { finishMs: 0 })).toBeGreaterThan(0);
+      (await storedJobs(db)).filter((stored) => stored.facts.startsWith("\u0001")).length;
     expect(await legacy()).toBe(5);
     expect(await rebuildMatchIndex(db, NOW)).toBeGreaterThan(0);
-    const facts = (
-      await client.query<{ n: number }>(
-        "select count(*)::int as n from public.listings where left(facts, 1) = chr(1)",
-      )
-    ).rows[0]!.n;
-    expect(facts).toBe(0);
+    expect(await legacy()).toBe(0);
     const [read] = await listingRows(db, [listingId(acme, "1")]);
     expect(read).toMatchObject({
       title: "Backend Engineer",

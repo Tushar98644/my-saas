@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, blogPath } from "../../../paths";
@@ -237,7 +237,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto garde les mêmes informations sur un tableau, avec le CV envoyé et un rappel de relance. Un compte gratuit suit ${TRACKER_LIMITS.free} candidature. ${PLANS.pro.name} en suit jusqu'à ${TRACKER_LIMITS.pro.toLocaleString("fr")} et se met à jour à partir de tes mails de recrutement : tu les transfères vers ta propre adresse Otto avec un filtre Gmail, et un mail « merci pour votre candidature » ajoute le poste tandis qu'une invitation à un entretien le fait avancer ([voir les offres](/pricing)).`,
+          text: `Le [suivi de candidatures](${SEO_PATHS.applicationTracker}) d'Otto garde les mêmes informations sur un tableau, avec le CV envoyé et un rappel de relance. Un compte gratuit suit jusqu'à ${TRACKER_LIMITS.free.toLocaleString("fr")} candidatures ([voir les offres](/pricing)).`,
         },
         {
           type: "tool",

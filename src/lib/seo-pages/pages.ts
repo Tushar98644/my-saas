@@ -4,6 +4,7 @@ import { BRAND } from "@/config/brand";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import blogEn from "@/i18n/messages/en/blog";
+import boardMetaEn from "@/i18n/messages/en/board-meta";
 import freeToolsEn from "@/i18n/messages/en/free-tools";
 import aiResumeCheckEn from "@/i18n/messages/en/ai-resume-check";
 import interviewEmailEn from "@/i18n/messages/en/interview-email";
@@ -11,6 +12,8 @@ import noticePeriodEn from "@/i18n/messages/en/notice-period";
 import resignationLetterEn from "@/i18n/messages/en/resignation-letter";
 import salaryCalculatorEn from "@/i18n/messages/en/salary-calculator";
 import scamCheckEn from "@/i18n/messages/en/scam-check";
+import studentsEn from "@/i18n/messages/en/students";
+import aboutEn from "@/i18n/messages/en/about";
 import { amountMeta } from "@/lib/pay/amount-copy";
 import { monthlyAmountsFor, PAY_AMOUNTS, type PayAmount, payAmountPath } from "@/lib/pay/amounts";
 import { BR_NET_SLUG } from "@/lib/pay/br-net-words";
@@ -30,7 +33,8 @@ import {
 } from "@/lib/pay/in-copy";
 import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 import { IN_LPAS } from "@/lib/pay/in-tax";
-import { FREE_TEMPLATES, PLANS, PRO_TRIAL } from "@/config/plans";
+import { FREE_JOB_MATCHES, FREE_TEMPLATES, PLANS, PRO_TRIAL, RESUME_LIMITS } from "@/config/plans";
+import { fmt } from "@/i18n/format";
 import { pageKey } from "@/i18n/pages";
 import { planPrice, trialPrice } from "@/lib/billing/prices";
 import { TEMPLATE_INFO } from "@/lib/pdf/templates";
@@ -49,10 +53,12 @@ import { BLOG_ARTICLES, type BlogArticle, latestBlogUpdate } from "./blog";
 import { COMPETITORS, COMPETITORS_CHECKED, type Competitor, compareTitle } from "./compare";
 import { ROLE_EXAMPLES, type RoleExample, latestExampleUpdate } from "./examples";
 import {
+  ABOUT_PAGE_UPDATED,
   FREE_TOOLS_UPDATED,
   PRODUCT_PAGES_UPDATED,
   SEO_PAGES_UPDATED,
   SEO_PATHS,
+  STUDENTS_PAGE_UPDATED,
   atsPath,
   blogPath,
   comparePath,
@@ -117,21 +123,19 @@ export function fitTitle(title: string): Pick<SeoPage, "title" | "absoluteTitle"
 
 export const HOME_PAGE: SeoPage = {
   path: ROUTES.home,
-  title: `Job matching made fun: swipe, tailor, apply${TITLE_SUFFIX}`,
-  absoluteTitle: true,
-  description: `Swipe through jobs that fit your resume, new every day. Say yes and ${BRAND.mascotName} tailors your resume and cover letter, and fills in the application. Free to start.`,
+  ...boardMetaEn.jobs,
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 
 export function pricingPage(trial: boolean): SeoPage {
-  const { free, pro, max } = PLANS;
+  const { free, pro } = PLANS;
   const close = trial
     ? `Try ${pro.name} ${PRO_TRIAL.days} days for ${trialPrice()}.`
     : "Cancel anytime.";
   return {
     path: ROUTES.pricing,
-    title: `Pricing and plans: ${free.name}, ${pro.name} and ${max.name}`,
-    description: `Free shows your closest job matches. ${pro.name} is ${planPrice("pro", "month")} a month for every match and Fill with Otto on application forms; ${max.name} is ${planPrice("max", "month")}. ${close}`,
+    title: `Pricing and plans: ${free.name} and ${pro.name}`,
+    description: `Free shows your closest job matches. ${pro.name} from ${planPrice("pro", "2week")}: every match, every apply link, saved jobs and Fill with Otto on job forms. ${close}`,
     lastModified: PRODUCT_PAGES_UPDATED,
   };
 }
@@ -175,8 +179,8 @@ export const RESUME_BUILDER_PAGE: SeoPage = {
 
 export const TRACKER_PAGE: SeoPage = {
   path: SEO_PATHS.applicationTracker,
-  ...fitTitle("Job application tracker with email updates"),
-  description: `Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. On ${PLANS.pro.name}, it updates from your job emails.`,
+  ...fitTitle("Job application tracker with reminders"),
+  description: `Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews.`,
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 
@@ -263,6 +267,34 @@ export const HIRING_SIGNALS_PAGE: SeoPage = {
   description:
     "See which companies are hiring for a role or skill right now, counted from their own careers pages, or ask Claude or ChatGPT through Otto Jobs. Free.",
   lastModified: FREE_TOOLS_UPDATED,
+};
+
+// The numbers the students page names (src/i18n/messages/en/students.ts), all from the Free plan's config.
+export function studentValues(number: (value: number) => string = String) {
+  return {
+    matches: number(FREE_JOB_MATCHES),
+    tailor: number(PLANS.free.limits.tailor),
+    fix: number(PLANS.free.limits.fix),
+    resumes: number(RESUME_LIMITS.free),
+    pro: PLANS.pro.name,
+    brand: BRAND.name,
+  };
+}
+
+// For students and new grads, and the career centres that link them to Otto: the Free plan only.
+export const STUDENTS_PAGE: SeoPage = {
+  path: SEO_PATHS.students,
+  ...fitTitle(studentsEn.meta.title),
+  description: fmt(studentsEn.meta.description, studentValues()),
+  lastModified: STUDENTS_PAGE_UPDATED,
+};
+
+// Who makes Otto, what it does and never does, and how it's paid for (src/i18n/messages/en/about.ts).
+export const ABOUT_PAGE: SeoPage = {
+  path: SEO_PATHS.about,
+  ...fitTitle(aboutEn.meta.title),
+  description: fmt(aboutEn.meta.description, { pro: PLANS.pro.name }),
+  lastModified: ABOUT_PAGE_UPDATED,
 };
 
 // A page another branch builds is listed only once src/i18n/pages.ts serves its path, so nothing links to a 404.
@@ -464,6 +496,8 @@ export function seoPages(): SeoPage[] {
     FREE_TOOLS_PAGE,
     ...FREE_TOOL_PAGES.filter(isServed),
     ...(isServed(SALARY_CALCULATOR_PAGE) ? PAY_AMOUNTS.map(payAmountPage) : []),
+    STUDENTS_PAGE,
+    ABOUT_PAGE,
     RESUME_EXAMPLES_PAGE,
     ...ROLE_EXAMPLES.map(examplePage),
     RESUME_TEMPLATES_PAGE,
@@ -515,7 +549,7 @@ export const RELATED: Record<
   pricing: {
     href: ROUTES.pricing,
     title: "Pricing",
-    text: "What's free, and what Pro and Max add.",
+    text: "What's free, and what Pro adds.",
   },
 
   tracker: {

@@ -16,9 +16,7 @@ export default {
   trialEnding: {
     subject: "Ton essai {plan} se termine le {day}",
     at: "{day} à {time}",
-    price: { month: "{price} par mois", year: "{price} par an" },
-    noticeBody:
-      "Il se termine le {when}. Ensuite, {plan} coûte {price}. Tu peux annuler à tout moment avant cette date depuis la page de ton compte.",
+    price: { "2week": "{price}/2 semaines", month: "{price} par mois", "3month": "{price}/3 mois" },
     lead: "Petit rappel : ton essai {plan} se termine le {when}.",
     charge:
       "Ensuite, {plan} coûte {price} (en dollars américains, plus la taxe sur les ventes ou la TVA de ton pays) jusqu'à ce que tu annules. Si tu veux garder {plan}, tu n'as rien à faire.",
@@ -49,21 +47,20 @@ export default {
   },
   unsubscribePage: {
     title: "Se désabonner",
-    invalid:
-      "Ce lien n'est plus valide. Otto n'envoie plus ces e-mails ; tes rappels sont dans la cloche de ton tableau de bord.",
+    invalid: "Ce lien n'est plus valide. Otto n'envoie plus ces e-mails.",
     failed: "Impossible de désactiver ces e-mails. Réessaie.",
     lists: {
       reminders: {
         name: "E-mails de rappel de relance",
-        ask: "Désactiver les e-mails de rappel de relance ? Tes rappels restent dans la cloche de ton tableau de bord.",
+        ask: "Désactiver les e-mails de rappel de relance ? Tes dates de relance restent sur ton tableau de candidatures.",
         press: "Désactiver les e-mails de rappel",
-        done: "C'est fait. Tu ne recevras plus d'e-mails de rappel de relance. La cloche de ton tableau de bord les garde.",
+        done: "C'est fait. Tu ne recevras plus d'e-mails de rappel de relance. Tes dates de relance restent sur ton tableau de candidatures.",
       },
       jobs: {
         name: "L'e-mail hebdomadaire des emplois",
         ask: "Arrêter l'e-mail hebdomadaire sur les nouveaux emplois qui correspondent à ton CV ? L'onglet Emplois les affiche toujours.",
         press: "Arrêter l'e-mail hebdomadaire",
-        done: "C'est fait. Tu ne recevras plus l'e-mail hebdomadaire des emplois. Les nouvelles correspondances s'affichent dans la cloche de ton tableau de bord.",
+        done: "C'est fait. Tu ne recevras plus l'e-mail hebdomadaire des emplois. Les nouvelles correspondances s'affichent dans l'onglet Emplois.",
       },
       tips: {
         name: "Conseils et rappels",
@@ -73,15 +70,15 @@ export default {
       },
       views: {
         name: "E-mails de vues",
-        ask: "Arrêter les e-mails quand quelqu'un ouvre les liens de ton CV ? La cloche de ton tableau de bord les affiche toujours.",
+        ask: "Arrêter les e-mails de vues ? Otto ne les envoie plus.",
         press: "Arrêter les e-mails de vues",
-        done: "C'est fait. Tu ne recevras plus d'e-mails de vues. La cloche de ton tableau de bord les garde.",
+        done: "C'est fait. Tu ne recevras plus d'e-mails de vues.",
       },
       career: {
         name: "E-mails du journal de carrière",
-        ask: "Arrêter les e-mails du journal de carrière ? Otto ne les envoie plus, et les notes que tu as écrites restent dans ton compte.",
+        ask: "Arrêter les e-mails du journal de carrière ? Otto ne les envoie plus.",
         press: "Arrêter les e-mails du journal",
-        done: "C'est fait. Tu ne recevras pas d'e-mails du journal de carrière. Les notes que tu as écrites restent dans ton compte.",
+        done: "C'est fait. Tu ne recevras pas d'e-mails du journal de carrière.",
       },
       updates: {
         name: "E-mails de correspondances",
@@ -90,42 +87,6 @@ export default {
         done: "C'est fait. Tu ne recevras plus ces e-mails. Tu peux les réactiver dans les réglages de ton compte.",
       },
     },
-  },
-  followUp: {
-    title: "C'est le moment de relancer {company} ?",
-    titleBlank: "C'est le moment de relancer ?",
-    titleMany: {
-      one: "{count} candidature est prête à être relancée",
-      other: "{count} candidatures sont prêtes à être relancées",
-    },
-    days: { one: "{count} jour", other: "{count} jours" },
-    sinceInterview:
-      "Ton entretien avec {company} remonte à {days}. Un petit mot aide à ne pas être oublié.",
-    sinceInterviewBlank: "Ton entretien remonte à {days}. Un petit mot aide à ne pas être oublié.",
-    sinceApplied: "Ta candidature chez {company} remonte à {days}. Une petite relance peut aider.",
-    thatCompany: "cette entreprise",
-    many: "Tu peux relancer {who}. Un petit mot peut aider.",
-    applications: { one: "{count} candidature", other: "{count} candidatures" },
-    andMore: "{names} et {count} autres",
-    pair: "{first} et {second}",
-  },
-  interviewSoon: {
-    title: "Ton entretien avec {company} est {day}",
-    titleBlank: "Ton entretien est {day}",
-    today: "aujourd'hui",
-    tomorrow: "demain",
-    onDay: "{weekday}",
-    role: "Pour le poste de {role}.",
-    advice: "Relis l'offre d'emploi avant d'y aller.",
-  },
-  views: {
-    count: { one: "{count} vue", other: "{count} vues" },
-    shareTitle: "Quelqu'un a ouvert le lien de ton CV",
-    shareBody: "{link} compte {views} jusqu'ici.",
-    namedLink: "Ton lien pour « {name} »",
-    resumeLink: "Le lien de ton CV",
-    thisWeek: "cette semaine",
-    since: "depuis le {day}",
   },
   // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
   updates: {
@@ -172,6 +133,46 @@ export default {
     alert: {
       one: "{count} nouvelle offre pour « {name} »",
       other: "{count} nouvelles offres pour « {name} »",
+    },
+  },
+  companyAlerts: {
+    confirm: {
+      subject: "Confirme tes e-mails d'offres chez {company}",
+      lead: "Appuie sur le bouton et on t'écrira quand {company} publiera de nouvelles offres, au plus une fois par jour.",
+      ignore: "Tu n'as rien demandé ? Ignore cet e-mail et tu ne recevras rien d'autre.",
+      button: "Confirmer",
+      reason:
+        "Tu reçois ceci parce que cette adresse a été saisie sur la page des offres de {company} de {brand}.",
+    },
+    digest: {
+      subject: {
+        one: "{count} nouvelle offre chez {company}",
+        other: "{count} nouvelles offres chez {company}",
+      },
+      subjectMany: {
+        one: "{count} nouvelle offre dans les entreprises que tu suis",
+        other: "{count} nouvelles offres dans les entreprises que tu suis",
+      },
+      lead: "Nouvelles depuis le dernier e-mail. Vérifie si ton CV correspond avant de postuler.",
+      match: "Voir si ça matche",
+      post: "Voir l'offre",
+      remote: "Télétravail",
+      button: "Toutes les offres de {company}",
+      reason:
+        "Tu reçois ceci parce que tu as demandé à {brand} de t'envoyer les nouvelles offres de ces entreprises.",
+    },
+    page: {
+      confirmTitle: "Confirmer les e-mails d'offres",
+      confirmAsk:
+        "Recevoir un e-mail quand {company} publie de nouvelles offres, au plus une fois par jour ?",
+      confirmPress: "Oui, écrivez-moi",
+      confirmDone: "C'est fait. On t'écrira quand {company} publiera de nouvelles offres.",
+      stopTitle: "Arrêter les e-mails d'offres",
+      stopAsk: "Arrêter tous les e-mails d'offres d'entreprises envoyés à cette adresse ?",
+      stopPress: "Se désabonner",
+      stopDone: "C'est fait. Tu ne recevras plus d'e-mails d'offres d'entreprises de notre part.",
+      invalid: "Ce lien n'est plus valable.",
+      failed: "Un problème est survenu. Réessaie.",
     },
   },
 } satisfies Translation<Messages["emails"]>;

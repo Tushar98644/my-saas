@@ -1,12 +1,29 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, describe, expect, it } from "vitest";
-import { PORTFOLIO_TEMPLATE_IDS } from "@/lib/portfolio/types";
 import { LOCAL_ONLY_DDL } from "./local-schema";
 import { readMigrations } from "./migration-files";
 import { MIGRATIONS_TIMEOUT_MS } from "./test-template";
 
 const VERSION = "20261122001100";
 const VALIDATE = "20261122001110";
+// The designs this migration allowed (the portfolio page is gone; 20261218230000 drops the table).
+const PORTFOLIO_TEMPLATE_IDS = [
+  "navy",
+  "dock",
+  "reel",
+  "bento",
+  "cv",
+  "prose",
+  "folio",
+  "paper",
+  "gazette",
+  "terminal",
+  "brutal",
+  "card",
+  "retro",
+  "starring",
+  "bubble",
+] as const;
 
 describe("fifteen portfolio templates migration", { timeout: MIGRATIONS_TIMEOUT_MS }, () => {
   const client = new PGlite();

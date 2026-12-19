@@ -12,7 +12,7 @@ import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import { optionalEmailRoom } from "./budget";
 import { EMAIL_BATCH_MAX, type EmailMessage, type EmailSender } from "./email";
-import { escapeHtml, FONT, FOREST, INK, MUTED, OTTO_HEAD_EMAIL_PATH, RULE } from "./follow-up";
+import { escapeHtml, FONT, FOREST, INK, MUTED, OTTO_HEAD_EMAIL_PATH, RULE } from "./email-style";
 import { emailLocale, emailMessages, localizedPath, signOff as signOffIn } from "./locale";
 import type { NoticeEmailKind } from "./types";
 

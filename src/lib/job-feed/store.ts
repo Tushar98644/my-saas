@@ -1,9 +1,10 @@
 import { and, count, eq, gt, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { jobBoards, listings, skills, titles } from "@/db/schema";
+import { jobBoards, jobPacks, jobPosts, packedJobs, skills, titles } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
 import {
   boardRange,
+  MAX_BOARD_ID,
   familyCode,
   levelCode,
   listingId,
@@ -13,33 +14,83 @@ import {
   toMinutes,
 } from "./codes";
 import { noteNewPosts, pruneHistory } from "./history";
+import { noteBytes, noteRead } from "./egress";
 import { jobCity } from "./job-city";
 import {
   boilerplateLines,
   contentHash,
   JOB_LIMITS,
   normalizeJob,
-  searchText,
   type NormalizedJob,
 } from "./normalize";
+import {
+  boardJobs,
+  boardOfId,
+  dropPosts,
+  lockBoards,
+  partJobs,
+  putPosts,
+  writeBoards,
+  type PackJob,
+} from "./packs";
 import type { RawJob } from "./parsers";
 import { packPost } from "./post-bytes";
 import { rowsOf } from "./records";
+import { settleBoard, settleContext } from "./settle";
 import { SOURCE_INFO } from "./sources";
-import { titleId, today } from "./title-vectors";
-import { BOARD_SOURCES, FEED_SOURCES, type BoardSeed, type JobSourceId } from "./types";
+import { jobTitleSeen, titleId } from "./title-vectors";
+import {
+  BOARD_SOURCES,
+  FEED_SOURCES,
+  REGISTER_SOURCES,
+  type BoardSeed,
+  type JobSourceId,
+} from "./types";
+
+// The daily workflow's own job database (JOB_DB_DIR, set only when the repository variable JOB_DB_IN_CI is 1;
+// docs/job-files.md): the jobs no longer count against Supabase's 500 MB, so the caps are sized for the owner's 2
+// million jobs worldwide (2026-12-18). The limit there is R2's: the job database's 3 archives plus 3 days of job
+// files under the 5 GB bucket guard (sink.ts R2_MAX_BYTES).
+const IN_CI_JOB_DB = Boolean(process.env.JOB_DB_DIR?.trim());
+
+const CI_JOB_DB_LIMITS = {
+  perBoard: 10_000,
+  perOtherBoard: 10_000,
+  maxRows: 2_200_000,
+  // A Workday list entry adds a job (title, place, date, link) before its post is read; the post fills it in on a
+  // later run (WORKDAY_LIMITS.postsPerRead) or live when someone opens the job (full-post.ts).
+  listOnlyRows: true,
+  // The worldwide round's sources and boards (JazzHR, Zoho, the registers, the new Workday sites): CI only, so the
+  // Supabase path keeps today's boards and its 175 MB guard.
+  worldwide: true,
+  // About 250 bytes a job (scripts/packs-size.ts) is 500 MB at 2M; 900 MB leaves room for free space between vacuums.
+  maxDatabaseBytes: 900 * 1024 * 1024,
+} as const;
 
 export const STORE_LIMITS = {
   perBoard: 1_000,
-  // Other company boards keep fewer, so startup jobs are most of the list (owner decision 2026-12-10).
-  perOtherBoard: 200,
+  // Other company boards keep fewer, so startup jobs are most of the list (owner decision 2026-12-10: 200; raised to
+  // 1,000 on 2026-12-18 with the packed store, when the owner asked for 500K jobs in 200 MB).
+  perOtherBoard: 1_000,
   missedRunsToClose: 2,
   notFoundToClose: 2,
   feedMaxAgeMs: 30 * DAY_MS,
-  // About 250 bytes a listing with its titles (2026-11-24): ~45 MB at the cap, of Supabase Free's 500 MB.
-  maxRows: 150_000,
+  // 2026-12-18: the owner wants 500K jobs with the whole database under 200 MB. A job costs about 250 bytes in the
+  // packed store (job_packs, job_words, job_posts and a share of titles: scripts/packs-size.ts); the guard below
+  // holds the real limit.
+  maxRows: 550_000,
+  // The guard (jobRoom): a run adds jobs only while the whole database stays under this, of Supabase Free's 500 MB:
+  // 175 MB keeps 25 MB of the owner's 200 MB free for everything else to grow.
+  maxDatabaseBytes: 175 * 1024 * 1024,
+  // The least a job is counted at when the tables are too small to measure it.
+  minJobBytes: 250,
   writeChunk: 200,
-} as const;
+  // A register (JobTech, MPSV) is one board holding a whole country's list.
+  perRegister: 200_000,
+  listOnlyRows: false,
+  worldwide: false,
+  ...(IN_CI_JOB_DB ? CI_JOB_DB_LIMITS : {}),
+};
 
 const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   greenhouse: 0,
@@ -52,10 +103,17 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   gem: 0,
   pinpoint: 0,
   jobvite: 0,
+  teamtailor: 0,
+  homerun: 0,
+  jazzhr: 0,
+  zoho: 0,
   himalayas: 1,
   jobicy: 1,
   remoteok: 2,
   usajobs: 0,
+  // Registers repeat posts employers also put on their own boards (Teamtailor, Varbi): the board's copy wins.
+  jobtech: 1,
+  mpsv: 1,
 };
 
 export const FEED_TOKEN = "feed";
@@ -66,7 +124,46 @@ export type SaveStats = {
   seen: number;
   duplicates: number;
   closed: number;
+  // New jobs left out because the run's room (jobRoom) was used up; a later run adds them once jobs close.
+  skipped: number;
 };
+
+// How many more jobs one run may add: up to STORE_LIMITS.maxRows, and only as many as fit under maxDatabaseBytes at
+// what a job costs now (the job tables with their indexes and free space, per job). Each add
+// takes one, each close gives one back, so the jobs never grow past it mid-run. 0 once the database is full.
+export type JobRoom = { left: number; cap: number };
+
+export type RoomFacts = { rows: number; databaseBytes: number; jobTablesBytes: number };
+
+export function roomFor({ rows, databaseBytes, jobTablesBytes }: RoomFacts): JobRoom {
+  const perJob = Math.max(STORE_LIMITS.minJobBytes, rows > 0 ? jobTablesBytes / rows : 0);
+  const spare = STORE_LIMITS.maxDatabaseBytes - databaseBytes;
+  const fits = spare > 0 ? Math.floor(spare / perJob) : 0;
+  // Never below today's jobs (a full database keeps them, it just stops growing) unless they pass maxRows.
+  const cap = Math.min(STORE_LIMITS.maxRows, rows + fits);
+  return { left: Math.max(0, cap - rows), cap };
+}
+
+// Every table the jobs fill, with indexes, TOAST and free space.
+const JOB_TABLES_BYTES = sql.raw(
+  ["job_packs", "job_words", "job_words_next", "job_posts", "titles", "job_history_packs"]
+    .map((table) => `pg_total_relation_size('public.${table}'::regclass)`)
+    .join(" + "),
+);
+
+export async function jobRoom(db: Db): Promise<JobRoom> {
+  const [row] = rowsOf<{ rows: number; db: number; jobs: number }>(
+    await db.execute(sql`
+      select (select coalesce(sum(n), 0) from ${jobPacks})::int as rows,
+        pg_database_size(current_database())::float8 as db,
+        (${JOB_TABLES_BYTES})::float8 as jobs`),
+  );
+  return roomFor({
+    rows: Number(row?.rows ?? 0),
+    databaseBytes: Number(row?.db ?? 0),
+    jobTablesBytes: Number(row?.jobs ?? 0),
+  });
+}
 
 function chunks<T>(items: readonly T[], size: number = STORE_LIMITS.writeChunk): T[][] {
   const out: T[][] = [];
@@ -116,8 +213,8 @@ export async function boardOf(db: Db | Tx, source: JobSourceId, token: string): 
 }
 
 const BOARD_ID_TRIES = 5;
-// listings.board is a smallint, and a listing's id carries its board, so a board keeps its number for life.
-const MAX_BOARD_ID = 32_767;
+// Board numbers run 1 to MAX_BOARD_ID (65,534, codes.ts), and a job's id carries its board, so a board keeps its number
+// for life.
 
 // Numbers no board holds, from the one after the last number given out, wrapping round at the end:
 // a dropped board's number isn't given again until the rest have been, since a listing's id (and
@@ -165,7 +262,7 @@ function templateOf(board: Board, pairs: readonly { ext: string; url: string }[]
   return best.length <= 2_048 ? best : "";
 }
 
-// Ids stay small (ranking sends one weight per id) and never change, since listings.skills holds them.
+// Ids stay small (ranking sends one weight per id) and never change, since the packs' skills hold them.
 export async function skillIds(
   db: Db,
   named: Iterable<string>,
@@ -208,27 +305,59 @@ export async function skillIds(
 export type DedupeKeys = Map<number, { id: number; priority: number }>;
 
 export async function openDedupeKeys(db: Db, keys?: readonly number[]): Promise<DedupeKeys> {
+  if (!keys) return allDedupeKeys(db);
   const out: DedupeKeys = new Map();
   const read = async (where: SQL | undefined) => {
     const rows = await db
-      .select({ id: listings.id, dedupe: listings.dedupe, source: jobBoards.source })
-      .from(listings)
-      .innerJoin(jobBoards, eq(jobBoards.id, listings.board))
+      .select({ id: packedJobs.id, dedupe: packedJobs.dedupe, source: jobBoards.source })
+      .from(packedJobs)
+      .innerJoin(jobBoards, eq(jobBoards.id, packedJobs.board))
       .where(where);
     for (const row of rows)
       out.set(row.dedupe, { id: row.id, priority: SOURCE_PRIORITY[row.source] });
   };
-  if (!keys) await read(undefined);
-  else for (const part of chunks(keys, 500)) await read(inArray(listings.dedupe, part));
+  for (const part of chunks(keys, 500)) await read(inArray(packedJobs.dedupe, part));
+  return out;
+}
+
+// Every open key, packed by the database as 16 bytes a job (its key and id) in base64: about 21 bytes a job sent,
+// not the 60 three text columns a row took (at 600K jobs, 13 MB a run instead of 36). The board, and so the
+// source's priority, is the id's top bits (codes.ts listingId).
+async function allDedupeKeys(db: Db): Promise<DedupeKeys> {
+  const sources = new Map(
+    (await db.select({ id: jobBoards.id, source: jobBoards.source }).from(jobBoards)).map(
+      (board) => [board.id, board.source],
+    ),
+  );
+  const [row] = await db.transaction(async (tx) => {
+    await tx.execute(sql`set local statement_timeout = '120s'`);
+    return rowsOf<{ packed: string | null }>(
+      await tx.execute(
+        sql`select encode(string_agg(int8send(d) || int8send(i), ''), 'base64') as packed
+          from ${jobPacks} p cross join lateral unnest(p.dedupes, p.ids) as k(d, i)`,
+      ),
+    );
+  });
+  const out: DedupeKeys = new Map();
+  if (!row?.packed) return out;
+  noteBytes(row.packed.length + 11);
+  const bytes = Buffer.from(row.packed, "base64");
+  for (let at = 0; at + 16 <= bytes.length; at += 16) {
+    const id = Number(bytes.readBigInt64BE(at + 8));
+    // As the join to the boards did: a job whose board is gone is no one's duplicate.
+    const source = sources.get(boardOfId(id));
+    if (source)
+      out.set(Number(bytes.readBigInt64BE(at)), { id, priority: SOURCE_PRIORITY[source] });
+  }
   return out;
 }
 
 type Prepared = { id: number; ext: string; job: NormalizedJob };
 
-type Row = Omit<
-  typeof listings.$inferInsert,
-  "id" | "ext" | "seen" | "missed" | "board" | "oplaces"
->;
+// A job's fields from its post; the store adds its id, ext, times seen and missed, and the build its opening's.
+type Row = Omit<PackJob, "id" | "ext" | "seen" | "missed" | "oplaces" | "search"> & {
+  postBr: Buffer;
+};
 
 function rowOf(
   job: NormalizedJob,
@@ -236,12 +365,13 @@ function rowOf(
   ext: string,
   template: string,
   sids: ReadonlyMap<string, number>,
-  canonical: ReadonlyMap<number, string>,
+  codes: ReadonlyMap<number, Uint8Array | null>,
 ): Row {
-  const title = titleId(job.titleKey);
-  const named = job.keywords.filter((skill) => sids.has(skill));
+  const tid = titleId(job.titleKey);
   return {
-    title,
+    tid,
+    title: job.title,
+    code: codes.get(tid) ?? null,
     dedupe: job.dedupeKey,
     posted: toMinutes(job.postedAt),
     valid: job.validThrough === null ? 0 : Math.max(0, toMinutes(job.validThrough)),
@@ -252,74 +382,24 @@ function rowOf(
     family: familyCode(job.family),
     minYears: job.minYears ?? 0,
     flags: readFlags(job),
-    titleText: canonical.get(title) === job.title ? "" : job.title,
     location: job.location,
     places: job.places,
     company: job.company === board.company ? "" : job.company,
     url: template && template.replaceAll("{id}", ext) === job.url ? "" : job.url,
     facts: job.facts,
+    pay: job.pay,
     skills: job.keywords.flatMap((skill) => sids.get(skill) ?? []),
-    post: "",
     postBr: packPost(job.description),
     city: jobCity(job.location, job.places),
-    // Its own words only: the rebuild that ends the run adds its copies' places to an opening's.
-    search: searchText([job.title, job.company || board.company, job.location, ...named]),
   };
 }
 
-// The type each rewritten column is sent as.
-const REWRITE_TYPES = {
-  title: "bigint",
-  dedupe: "bigint",
-  posted: "integer",
-  valid: "integer",
-  grp: "integer",
-  hash: "integer",
-  occ: "integer",
-  level: "smallint",
-  family: "smallint",
-  minYears: "smallint",
-  flags: "smallint",
-  titleText: "text",
-  location: "text",
-  places: "text",
-  company: "text",
-  url: "text",
-  facts: "text",
-  skills: "smallint[]",
-  post: "text",
-  postBr: "bytea",
-  city: "integer",
-  search: "text",
-} as const satisfies Record<keyof Row, string>;
-
-const REWRITE_KEYS = Object.keys(REWRITE_TYPES) as (keyof typeof REWRITE_TYPES)[];
-
-function rewriteSet(): Record<string, SQL> {
-  const set: Record<string, SQL> = {};
-  for (const key of REWRITE_KEYS) {
-    const name = sql.identifier(listings[key].name);
-    set[key] =
-      key === "flags" ? sql`(${listings.flags} & ${REBUILD_FLAGS}) | v.${name}` : sql`v.${name}`;
-  }
-  return set;
+function jobOf(id: number, ext: string, row: Row, seen: number): PackJob {
+  const fields: Omit<Row, "postBr"> & { postBr?: Buffer } = { ...row };
+  delete fields.postBr;
+  return { ...fields, id, ext, seen, missed: 0, oplaces: "", search: "" };
 }
 
-function rewriteValues(part: { id: number; row: Row }[]): SQL {
-  const rows = part.map(({ id, row }) => {
-    const cells = REWRITE_KEYS.map(
-      (key) => sql`${sql.param(row[key], listings[key])}::${sql.raw(REWRITE_TYPES[key])}`,
-    );
-    return sql`(${id}::bigint, ${sql.join(cells, sql`, `)})`;
-  });
-  const names = sql.join(
-    ["id", ...REWRITE_KEYS.map((key) => listings[key].name)].map((name) => sql.identifier(name)),
-    sql`, `,
-  );
-  return sql`(values ${sql.join(rows, sql`, `)}) as v(${names})`;
-}
-
-// `changed` counts boards added, renamed or newly marked a startup: a rename reaches its jobs' companies and search words in the rebuild.
 export async function syncBoards(
   db: Db,
   seeds: readonly BoardSeed[],
@@ -332,7 +412,7 @@ export async function syncBoards(
       startup: seed.startup === true,
       yc: seed.yc ?? null,
     })),
-    ...FEED_SOURCES.map((source) => ({
+    ...[...FEED_SOURCES, ...(STORE_LIMITS.worldwide ? REGISTER_SOURCES : [])].map((source) => ({
       source,
       token: FEED_TOKEN,
       company: "",
@@ -353,6 +433,7 @@ export async function syncBoards(
   fresh.forEach((row, index) => held.set(`${row.source}\t${row.token}`, free[index]!));
   const numbered = rows.map((row) => ({ ...row, id: held.get(`${row.source}\t${row.token}`)! }));
   let changed = 0;
+  const touched: number[] = [];
   for (const part of chunks(numbered, 500)) {
     const written = await db
       .insert(jobBoards)
@@ -368,7 +449,14 @@ export async function syncBoards(
       })
       .returning({ id: jobBoards.id });
     changed += written.length;
+    touched.push(...written.map((board) => board.id));
   }
+  // A renamed board's jobs carry its name in their search words: the next index build settles them again.
+  if (touched.length > 0)
+    await db
+      .update(jobPacks)
+      .set({ dirty: true })
+      .where(and(inArray(jobPacks.board, touched), sql`not ${jobPacks.dirty}`));
   let dropped = 0;
   for (const source of BOARD_SOURCES) {
     const tokens = seeds.filter((seed) => seed.ats === source).map((seed) => seed.token);
@@ -388,38 +476,104 @@ export async function syncBoards(
   return { dropped, changed };
 }
 
-const inBoard = (board: number) => {
-  const [low, high] = boardRange(board);
-  return sql`${listings.id} between ${low} and ${high}`;
-};
-
 // A closed job is deleted at once: saved jobs and applications keep their own snapshot of it.
-async function closeBoard(db: Db | Tx, board: number): Promise<number> {
-  const closed = await db.delete(listings).where(inBoard(board)).returning({ id: listings.id });
-  return closed.length;
+async function closeBoard(db: Db, board: number): Promise<number> {
+  const [low, high] = boardRange(board);
+  return db.transaction(async (tx) => {
+    await lockBoards(tx, [board]);
+    const [held] = await tx
+      .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
+      .from(jobPacks)
+      .where(eq(jobPacks.board, board));
+    await writeBoards(tx, new Map([[board, []]]));
+    await tx.delete(jobPosts).where(sql`${jobPosts.id} between ${low} and ${high}`);
+    return Number(held?.n ?? 0);
+  });
 }
 
-export type SaveOptions = { snapshot: boolean; dedupe?: DedupeKeys };
+// These jobs closed (any boards): each board's parts written again without them, its jobs settled again.
+export async function removeJobs(db: Db, ids: readonly number[], now: number): Promise<number> {
+  const byBoard = new Map<number, Set<number>>();
+  for (const id of ids) {
+    const board = boardOfId(id);
+    byBoard.set(board, (byBoard.get(board) ?? new Set()).add(id));
+  }
+  const boards = [...byBoard.keys()];
+  let removed = 0;
+  for (let at = 0; at < boards.length; at += REMOVE_BOARDS) {
+    const batch = boards.slice(at, at + REMOVE_BOARDS);
+    removed += await db.transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = '120s'`);
+      await lockBoards(tx, batch);
+      const held = await boardJobs(tx, batch);
+      const kept = new Map<number, PackJob[]>();
+      const gone: number[] = [];
+      for (const [board, jobs] of held) {
+        const drop = byBoard.get(board)!;
+        const left = jobs.filter((job) => !drop.has(job.id)).map((job) => ({ ...job }));
+        if (left.length === jobs.length) continue;
+        gone.push(...jobs.filter((job) => drop.has(job.id)).map((job) => job.id));
+        kept.set(board, left);
+      }
+      const ctx = await settleContext(tx, [...kept.values()].flat());
+      for (const jobs of kept.values()) settleBoard(jobs, ctx, now);
+      await writeBoards(tx, kept);
+      await dropPosts(tx, gone);
+      return gone.length;
+    });
+  }
+  return removed;
+}
+// Boards written again in one transaction by removeJobs.
+const REMOVE_BOARDS = 40;
+
+export type SaveOptions = {
+  snapshot: boolean;
+  dedupe?: DedupeKeys;
+  room?: JobRoom;
+  // The read listed only the board's newest jobs (a Workday day read): what it lists is seen or added, and nothing
+  // it left out is missed or over the cap. The weekly full read closes jobs as a snapshot does.
+  incremental?: boolean;
+  // The board's shared lines, worked out by a collector that sent only the new and changed posts (collect.ts).
+  boilerplate?: ReadonlySet<string>;
+};
+
+const isRegister = (source: JobSourceId) =>
+  (REGISTER_SOURCES as readonly string[]).includes(source);
+
+// A list entry stored without its post has a hash no read can give, so the next read of its board fetches the post.
+export const listedOnlyHash = (raw: RawJob): number => (contentHash(raw) ^ 0x5a5a5a5a) | 0;
 
 export async function saveJobs(
   db: Db,
   scope: { source: JobSourceId; board: string },
   raws: readonly RawJob[],
   now: number,
-  { snapshot, dedupe }: SaveOptions,
+  { snapshot, dedupe, room, incremental = false, boilerplate: shared }: SaveOptions,
 ): Promise<SaveStats> {
-  const stats: SaveStats = { added: 0, updated: 0, seen: 0, duplicates: 0, closed: 0 };
+  const stats: SaveStats = {
+    added: 0,
+    updated: 0,
+    seen: 0,
+    duplicates: 0,
+    closed: 0,
+    skipped: 0,
+  };
   const board = await boardOf(db, scope.source, scope.board || FEED_TOKEN);
   const byId = new Map<string, RawJob>();
   for (const raw of [...raws].sort((a, b) => (b.postedAt ?? now) - (a.postedAt ?? now))) {
     if (raw.title.trim() && !byId.has(raw.externalId)) byId.set(raw.externalId, raw);
   }
-  const cap = board.startup ? STORE_LIMITS.perBoard : STORE_LIMITS.perOtherBoard;
+  const cap = isRegister(scope.source)
+    ? STORE_LIMITS.perRegister
+    : board.startup
+      ? STORE_LIMITS.perBoard
+      : STORE_LIMITS.perOtherBoard;
   const newest = [...byId.values()];
   const batch = newest.slice(0, snapshot ? cap : newest.length);
   // Jobs the board still lists but the cap leaves out: deleted at once, never counted as missed.
   // Counting them rewrote hundreds of rows a board a run, and the daily read timed out (2026-12-11).
-  const overCap = (snapshot ? newest.slice(cap) : []).map((raw) =>
+  const overCap = (snapshot && !incremental ? newest.slice(cap) : []).map((raw) =>
     listingId(board.id, listingExt(scope.source, board.token, raw.externalId)),
   );
   const feedCutoff = now - STORE_LIMITS.feedMaxAgeMs;
@@ -435,7 +589,11 @@ export async function saveJobs(
   });
 
   const read = fresh.filter(({ raw }) => !raw.listingOnly).map(({ raw }) => raw.text);
-  const boilerplate = snapshot ? boilerplateLines(read) : new Set<string>();
+  const boilerplate = shared
+    ? new Set(shared)
+    : snapshot
+      ? boilerplateLines(read)
+      : new Set<string>();
   const textChars = SOURCE_INFO[scope.source].liveText ? 0 : JOB_LIMITS.feedDescriptionChars;
   const template = templateOf(
     board,
@@ -445,30 +603,43 @@ export async function saveJobs(
     await db.update(jobBoards).set({ urlTemplate: template }).where(eq(jobBoards.id, board.id));
   }
 
-  const existing = new Map<number, number>();
-  for (const part of chunks(
-    fresh.map(({ id }) => id),
-    500,
-  )) {
-    const rows = await db
-      .select({ id: listings.id, hash: listings.hash })
-      .from(listings)
-      .where(inArray(listings.id, part));
-    for (const row of rows) existing.set(row.id, row.hash);
+  // The database compares the hashes and answers with only the jobs it lacks (stored false) or holds with another
+  // hash (true): a board read every day sends back its few new and changed jobs, not every job's hash (at 600K
+  // jobs about 1 MB a run instead of 24). A job not in the answer is stored and the same.
+  const differs = new Map<number, boolean>();
+  for (const part of chunks(fresh, 500)) {
+    const values = part.map(
+      ({ raw, id }) => sql`(${id}::bigint, ${raw.listingOnly ? null : contentHash(raw)}::integer)`,
+    );
+    const rows = noteRead(
+      rowsOf<{ id: number | string; stored: boolean }>(
+        await db.execute(sql`
+          select v.id, l.id is not null as stored
+          from (values ${sql.join(values, sql`, `)}) as v(id, hash)
+          left join (select id, hash from ${packedJobs} where board = ${board.id}::integer) l on l.id = v.id
+          where l.id is null or (v.hash is not null and l.hash <> v.hash)
+        `),
+      ),
+    );
+    for (const row of rows) differs.set(Number(row.id), Boolean(row.stored));
   }
 
   const seenIds: number[] = [];
   const additions: Prepared[] = [];
   const changed: Prepared[] = [];
   for (const { raw, ext, id } of fresh) {
-    const known = existing.get(id);
-    if (known === undefined) {
-      if (!raw.listingOnly)
+    const stored = differs.get(id);
+    if (stored === false) {
+      if (!raw.listingOnly) {
         additions.push({ id, ext, job: normalizeJob(raw, now, boilerplate, textChars) });
+      } else if (STORE_LIMITS.listOnlyRows) {
+        const job = normalizeJob(raw, now, boilerplate, textChars);
+        additions.push({ id, ext, job: { ...job, contentHash: listedOnlyHash(raw) } });
+      }
       continue;
     }
     seenIds.push(id);
-    if (raw.listingOnly || known === contentHash(raw)) continue;
+    if (stored === undefined || raw.listingOnly) continue;
     changed.push({ id, ext, job: normalizeJob(raw, now, boilerplate, textChars) });
   }
   const written = [...additions, ...changed];
@@ -477,13 +648,13 @@ export async function saveJobs(
     written.flatMap(({ job }) => job.keywords),
     now,
   );
-  const canonical = await noteJobTitles(db, written, now);
+  const codes = await noteJobTitles(db, written, now);
 
   // Earlier boards and feeds win a tie; a feed's copy of a board's job is dropped either way.
   const keys =
     dedupe ?? (await openDedupeKeys(db, [...new Set(additions.map(({ job }) => job.dedupeKey))]));
   const mine = SOURCE_PRIORITY[scope.source];
-  const inserts: (typeof listings.$inferInsert)[] = [];
+  const inserts: { job: PackJob; postBr: Buffer }[] = [];
   const displaced: number[] = [];
   for (const { id, ext, job } of additions) {
     const other = keys.get(job.dedupeKey);
@@ -491,128 +662,166 @@ export async function saveJobs(
       stats.duplicates += 1;
       continue;
     }
+    // Taken in this synchronous loop, so boards saving at once never share the same room. Newest first.
+    if (room) {
+      if (room.left <= 0) {
+        stats.skipped += 1;
+        continue;
+      }
+      room.left -= 1;
+    }
     if (other && other.id !== id) displaced.push(other.id);
     keys.set(job.dedupeKey, { id, priority: mine });
-    inserts.push({
-      id,
-      board: board.id,
-      ext,
-      seen: toMinutes(now),
-      ...rowOf(job, board, ext, template, sids, canonical),
-    });
+    const row = rowOf(job, board, ext, template, sids, codes);
+    inserts.push({ job: jobOf(id, ext, row, toMinutes(now)), postBr: row.postBr });
   }
 
-  await db.transaction(async (tx) => {
-    for (const part of chunks(changed)) {
-      const rewritten = await tx
-        .update(listings)
-        .set(rewriteSet())
-        .from(
-          rewriteValues(
-            part.map(({ id, ext, job }) => ({
-              id,
-              row: rowOf(job, board, ext, template, sids, canonical),
-            })),
+  const rewritten = changed.map(({ id, ext, job }) => ({
+    id,
+    ext,
+    row: rowOf(job, board, ext, template, sids, codes),
+  }));
+
+  // Whether the board's parts change at all: most boards most days only confirm what they hold.
+  const [held] = rowsOf<{ n: number; missed: number }>(
+    await db.execute(sql`
+      select coalesce(sum(n), 0)::int as n, coalesce(sum(missed), 0)::int as missed
+      from ${jobPacks} where board = ${board.id}::integer`),
+  );
+  const heldJobs = Number(held?.n ?? 0);
+  const rewrite =
+    inserts.length > 0 ||
+    changed.length > 0 ||
+    displaced.length > 0 ||
+    overCap.length > 0 ||
+    Number(held?.missed ?? 0) > 0 ||
+    (snapshot && !incremental && heldJobs > seenIds.length);
+
+  const taken = room ? inserts.length : 0;
+  try {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = '120s'`);
+      let open = heldJobs;
+      if (rewrite) {
+        const others = [...new Set(displaced.map(boardOfId))].filter((id) => id !== board.id);
+        await lockBoards(tx, [board.id, ...others]);
+        const boards = await boardJobs(tx, [board.id, ...others]);
+        const jobs = new Map((boards.get(board.id) ?? []).map((job) => [job.id, { ...job }]));
+        const closed: number[] = [];
+
+        for (const { id, ext, row } of rewritten) {
+          const old = jobs.get(id);
+          if (!old) continue;
+          jobs.set(id, {
+            ...jobOf(id, ext, row, old.seen),
+            missed: old.missed,
+            oplaces: old.oplaces,
+            flags: (old.flags & REBUILD_FLAGS) | row.flags,
+          });
+          stats.updated += 1;
+        }
+        for (const id of seenIds) {
+          const job = jobs.get(id);
+          if (job && job.missed > 0) job.missed = 0;
+        }
+        stats.seen = seenIds.length;
+
+        const touched = new Map<number, PackJob[]>();
+        for (const board of others) {
+          const drop = new Set(displaced);
+          const list = boards.get(board) ?? [];
+          const left = list.filter((job) => !drop.has(job.id)).map((job) => ({ ...job }));
+          closed.push(...list.filter((job) => drop.has(job.id)).map((job) => job.id));
+          touched.set(board, left);
+        }
+        for (const id of displaced) if (jobs.delete(id)) closed.push(id);
+
+        const added: PackJob[] = [];
+        for (const { job } of inserts) {
+          // A racing run with the same job already stored it.
+          if (jobs.has(job.id)) continue;
+          jobs.set(job.id, { ...job });
+          added.push(job);
+          seenIds.push(job.id);
+        }
+        stats.added = added.length;
+
+        for (const id of overCap) if (jobs.delete(id)) closed.push(id);
+
+        if (snapshot && !incremental) {
+          const seen = new Set(seenIds);
+          for (const job of [...jobs.values()]) {
+            if (seen.has(job.id)) continue;
+            if (job.missed + 1 >= STORE_LIMITS.missedRunsToClose) {
+              jobs.delete(job.id);
+              closed.push(job.id);
+            } else job.missed += 1;
+          }
+        }
+        stats.closed += closed.length;
+
+        touched.set(board.id, [...jobs.values()]);
+        const ctx = await settleContext(tx, [...touched.values()].flat());
+        for (const list of touched.values()) settleBoard(list, ctx, now);
+        await writeBoards(tx, touched);
+        const addedIds = new Set(added.map((job) => job.id));
+        await putPosts(tx, [
+          ...inserts
+            .filter(({ job }) => addedIds.has(job.id))
+            .map(({ job, postBr }) => ({ id: job.id, br: postBr })),
+          ...rewritten.flatMap(({ id, row }) => (jobs.has(id) ? [{ id, br: row.postBr }] : [])),
+        ]);
+        await dropPosts(tx, [
+          ...closed,
+          ...rewritten.flatMap(({ id, row }) =>
+            jobs.has(id) && row.postBr.length === 0 ? [id] : [],
           ),
-        )
-        .where(sql`${listings.id} = v.id`)
-        .returning({ id: listings.id });
-      stats.updated += rewritten.length;
-    }
-
-    for (const part of chunks(seenIds, 500)) {
-      await tx
-        .update(listings)
-        .set({ missed: 0 })
-        .where(and(inArray(listings.id, part), gt(listings.missed, 0)));
-    }
-    stats.seen = seenIds.length;
-
-    for (const part of chunks(displaced, 500)) {
-      const gone = await tx
-        .delete(listings)
-        .where(inArray(listings.id, part))
-        .returning({ id: listings.id });
-      stats.closed += gone.length;
-    }
-    for (const part of chunks(inserts)) {
-      // A racing run with the same job just skips it.
-      const added = await tx
-        .insert(listings)
-        .values(part)
-        .onConflictDoNothing({ target: listings.id })
-        .returning({ id: listings.id });
-      stats.added += added.length;
-      for (const row of added) seenIds.push(row.id);
-      const kept = new Set(added.map((row) => row.id));
-      await noteNewPosts(
-        tx,
-        part
-          .filter((row) => kept.has(row.id))
-          .map((row) => ({
-            dedupe: row.dedupe,
-            listing: row.id,
-            posted: row.posted,
-            seen: row.seen,
+        ]);
+        await noteNewPosts(
+          tx,
+          added.map((job) => ({
+            dedupe: job.dedupe,
+            listing: job.id,
+            posted: job.posted,
+            seen: job.seen,
           })),
-      );
-    }
+        );
+        open = jobs.size;
+      } else stats.seen = seenIds.length;
 
-    for (const part of chunks(overCap, 500)) {
-      const gone = await tx
-        .delete(listings)
-        .where(inArray(listings.id, part))
-        .returning({ id: listings.id });
-      stats.closed += gone.length;
-    }
-
-    if (snapshot) {
-      const unseen = seenIds.length > 0 ? notInArray(listings.id, seenIds) : undefined;
-      const gone = await tx
-        .delete(listings)
-        .where(
-          and(
-            inBoard(board.id),
-            unseen,
-            sql`${listings.missed} + 1 >= ${STORE_LIMITS.missedRunsToClose}`,
-          ),
-        )
-        .returning({ id: listings.id });
-      stats.closed += gone.length;
       await tx
-        .update(listings)
-        .set({ missed: sql`${listings.missed} + 1` })
-        .where(and(inBoard(board.id), unseen));
-    }
-
-    const [open] = await tx.select({ n: count() }).from(listings).where(inBoard(board.id));
-    await tx
-      .update(jobBoards)
-      .set({ lastFetchedAt: now, lastStatus: "ok", failures: 0, openJobs: open?.n ?? 0 })
-      .where(eq(jobBoards.id, board.id));
-  });
+        .update(jobBoards)
+        .set({ lastFetchedAt: now, lastStatus: "ok", failures: 0, openJobs: open })
+        .where(eq(jobBoards.id, board.id));
+    });
+  } catch (error) {
+    if (room) room.left += taken;
+    throw error;
+  }
+  // Room a racing run took first, and jobs this save closed, go back for the next board.
+  if (room) room.left += taken - stats.added + stats.closed;
   return stats;
 }
 
-// Each title is noted once; a job that writes it differently from its first writing keeps its own text.
+// Each title is noted once (title-vectors.ts embeds it); the jobs keep its vector code once it has one.
 async function noteJobTitles(
   db: Db,
   jobs: readonly Prepared[],
   now: number,
-): Promise<Map<number, string>> {
+): Promise<Map<number, Uint8Array | null>> {
   const first = new Map<number, string>();
   for (const { job } of jobs) {
     const id = titleId(job.titleKey);
-    if (!first.has(id)) first.set(id, job.title);
+    if (!first.has(id)) first.set(id, job.titleKey);
   }
-  const canonical = new Map<number, string>();
+  const codes = new Map<number, Uint8Array | null>();
   for (const part of chunks([...first], 500)) {
     await db
       .insert(titles)
-      .values(part.map(([id, text]) => ({ id, text, seen: today(now) })))
+      .values(part.map(([id, text]) => ({ id, text, seen: jobTitleSeen(now) })))
       .onConflictDoNothing({ target: titles.id });
     const rows = await db
-      .select({ id: titles.id, text: titles.text })
+      .select({ id: titles.id, code: titles.code })
       .from(titles)
       .where(
         inArray(
@@ -620,9 +829,9 @@ async function noteJobTitles(
           part.map(([id]) => id),
         ),
       );
-    for (const row of rows) canonical.set(row.id, row.text);
+    for (const row of rows) codes.set(row.id, row.code);
   }
-  return canonical;
+  return codes;
 }
 
 // The content hashes of a Workday site's stored jobs, by the ids its list gives.
@@ -641,9 +850,9 @@ export async function storedHashes(
   const out = new Map<string, number>();
   for (const part of chunks([...byId.keys()], 500)) {
     const rows = await db
-      .select({ id: listings.id, hash: listings.hash })
-      .from(listings)
-      .where(inArray(listings.id, part));
+      .select({ id: packedJobs.id, hash: packedJobs.hash })
+      .from(packedJobs)
+      .where(and(eq(packedJobs.board, board.id), inArray(packedJobs.id, part)));
     for (const row of rows) {
       const externalId = byId.get(row.id);
       if (externalId !== undefined) out.set(externalId, row.hash);
@@ -688,71 +897,98 @@ export async function boardFailed(
 
 export type TidyStats = { expired: number; aged: number; trimmed: number; history: number };
 
-export async function tidyJobs(db: Db, now: number): Promise<TidyStats> {
-  const expired = await db
-    .delete(listings)
-    .where(sql`${listings.valid} > 0 and ${listings.valid} < ${toMinutes(now)}`)
-    .returning({ id: listings.id });
-  const feeds = await db
-    .select({ id: jobBoards.id })
-    .from(jobBoards)
-    .where(and(inArray(jobBoards.source, [...FEED_SOURCES]), eq(jobBoards.token, FEED_TOKEN)));
-  let aged = 0;
-  for (const feed of feeds) {
-    const gone = await db
-      .delete(listings)
-      .where(
-        and(
-          inBoard(feed.id),
-          sql`${listings.posted} < ${toMinutes(now - STORE_LIMITS.feedMaxAgeMs)}`,
-        ),
-      )
-      .returning({ id: listings.id });
-    aged += gone.length;
-  }
+// cap: the run's jobRoom cap, so a database at its size limit trims back to it; STORE_LIMITS.maxRows by default.
+export async function tidyJobs(
+  db: Db,
+  now: number,
+  cap: number = STORE_LIMITS.maxRows,
+): Promise<TidyStats> {
+  const ids = async (where: SQL, limit?: number) =>
+    (
+      await db
+        .select({ id: packedJobs.id })
+        .from(packedJobs)
+        .where(where)
+        .orderBy(packedJobs.posted)
+        .limit(limit ?? Math.max(1_000_000, STORE_LIMITS.maxRows))
+    ).map((row) => row.id);
+  // Valid-through is in cold: only the parts whose soonest one has passed are read.
+  const due = await db
+    .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
+    .from(jobPacks)
+    .where(sql`${jobPacks.expires} > 0 and ${jobPacks.expires} < ${toMinutes(now)}`);
+  const expired = await removeJobs(
+    db,
+    (await partJobs(db, due))
+      .filter((job) => job.valid > 0 && job.valid < toMinutes(now))
+      .map((job) => job.id),
+    now,
+  );
+  const feeds = (
+    await db
+      .select({ id: jobBoards.id })
+      .from(jobBoards)
+      .where(and(inArray(jobBoards.source, [...FEED_SOURCES]), eq(jobBoards.token, FEED_TOKEN)))
+  ).map((feed) => feed.id);
+  const aged =
+    feeds.length === 0
+      ? 0
+      : await removeJobs(
+          db,
+          await ids(
+            and(
+              inArray(packedJobs.board, feeds),
+              sql`${packedJobs.posted} < ${toMinutes(now - STORE_LIMITS.feedMaxAgeMs)}`,
+            )!,
+          ),
+          now,
+        );
 
-  const [total] = await db.select({ n: count() }).from(listings);
-  const excess = (total?.n ?? 0) - STORE_LIMITS.maxRows;
-  let trimmed = 0;
-  if (excess > 0) {
-    const oldest = db
-      .select({ id: listings.id })
-      .from(listings)
-      .orderBy(listings.posted)
-      .limit(excess);
-    const cut = await db
-      .delete(listings)
-      .where(sql`${listings.id} in ${oldest}`)
-      .returning({ id: listings.id });
-    trimmed = cut.length;
-  }
-  return { expired: expired.length, aged, trimmed, history: await pruneHistory(db, now) };
+  const [total] = await db
+    .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
+    .from(jobPacks);
+  const excess = Number(total?.n ?? 0) - Math.min(cap, STORE_LIMITS.maxRows);
+  const trimmed = excess > 0 ? await removeJobs(db, await ids(sql`true`, excess), now) : 0;
+  return { expired, aged, trimmed, history: await pruneHistory(db, now) };
 }
 
 export type JobsFileStats = {
   jobsFileMb: number;
   jobsDeadRows: number;
-  // Everything a job costs (listings and titles with their indexes and TOAST), per job, and the whole database:
-  // read from the daily run's log before raising STORE_LIMITS.maxRows (scripts/listings-size.ts measures locally).
+  // Everything a job costs (the job tables with their indexes and TOAST), per job, and the whole database: jobRoom
+  // counts jobs by it (scripts/packs-size.ts measures locally). jobsFileMb and jobsDeadRows are job_packs'.
   jobBytes: number;
   databaseMb: number;
+  historyRows: number;
 };
 
-const NO_STATS: JobsFileStats = { jobsFileMb: -1, jobsDeadRows: -1, jobBytes: -1, databaseMb: -1 };
+const NO_STATS: JobsFileStats = {
+  jobsFileMb: -1,
+  jobsDeadRows: -1,
+  jobBytes: -1,
+  databaseMb: -1,
+  historyRows: -1,
+};
 
 // Rewritten rows leave space the file keeps until a vacuum full, and the 500 MB database cap counts it.
 export async function jobsFileStats(db: Db): Promise<JobsFileStats> {
   try {
-    const [row] = rowsOf<{ mb: number; dead: number; bytes: number; db: number }>(
+    const [row] = rowsOf<{ mb: number; dead: number; bytes: number; db: number; history: number }>(
       await db.execute(sql`
-        select round(pg_table_size('public.listings'::regclass) / 1048576.0, 1)::float8 as mb,
-          coalesce((select n_dead_tup from pg_stat_user_tables where relid = 'public.listings'::regclass), 0)::int as dead,
-          round((pg_total_relation_size('public.listings'::regclass) + pg_total_relation_size('public.titles'::regclass))
-            / greatest((select reltuples from pg_class where oid = 'public.listings'::regclass), 1))::float8 as bytes,
-          round(pg_database_size(current_database()) / 1048576.0, 1)::float8 as db`),
+        select round(pg_table_size('public.job_packs'::regclass) / 1048576.0, 1)::float8 as mb,
+          coalesce((select n_dead_tup from pg_stat_user_tables where relid = 'public.job_packs'::regclass), 0)::int as dead,
+          round((${JOB_TABLES_BYTES}) / greatest((select sum(n) from public.job_packs), 1))::float8 as bytes,
+          round(pg_database_size(current_database()) / 1048576.0, 1)::float8 as db,
+          (select coalesce(sum(cardinality(keys)), 0) from public.job_history_packs)::int as history`),
     );
     if (!row) return NO_STATS;
-    return { jobsFileMb: row.mb, jobsDeadRows: row.dead, jobBytes: row.bytes, databaseMb: row.db };
+    return {
+      jobsFileMb: row.mb,
+      jobsDeadRows: row.dead,
+      jobBytes: row.bytes,
+      databaseMb: row.db,
+      historyRows: row.history,
+    };
   } catch {
     return NO_STATS;
   }
@@ -767,9 +1003,9 @@ export async function refreshSkillWeights(db: Db, now: number): Promise<number> 
     await tx.execute(sql`set local statement_timeout = '120s'`);
     const counts = await tx
       .select({ sid: sql<number>`k.sid`, n: sql<number>`count(*)::int` })
-      .from(sql`${listings} cross join lateral unnest(${listings.skills}) as k(sid)`)
+      .from(sql`${packedJobs} cross join lateral unnest(${packedJobs.skills}) as k(sid)`)
       .groupBy(sql`k.sid`);
-    const [open] = await tx.select({ n: count() }).from(listings);
+    const [open] = await tx.select({ n: count() }).from(packedJobs);
     return { counts, open };
   });
   const total = open?.n ?? 0;

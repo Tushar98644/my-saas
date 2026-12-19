@@ -10,6 +10,8 @@ const STATE_LIKE = new Set(
 );
 const CODE_PREFIX = /^([A-Z]{2})\s+[-–]\s+\S/;
 
+const CITY_AFTER = /^\s+city\b/i;
+
 const placeCache = new Map<string, string[]>();
 const PLACE_CACHE_MAX = 20_000;
 
@@ -19,7 +21,21 @@ export function jobPlaceTokens(location: string): string[] {
   const known = placeCache.get(key);
   if (known) return known;
   const tokens = new Set<string>();
-  for (const spot of findPlaces(key, { cities: true })) tokens.add(placeToken(spot.place));
+  const spots = findPlaces(key, { cities: true });
+  const countries = new Set(
+    spots.flatMap((spot) => (spot.place.kind === "country" ? [spot.place.code] : [])),
+  );
+  for (const spot of spots) {
+    // "Panama City, Florida" is in the US: a country's name that starts a city's ("Panama City", "Mexico City") only
+    // counts when nothing else names a country.
+    if (
+      spot.place.kind === "country" &&
+      countries.size > 1 &&
+      CITY_AFTER.test(key.slice(spot.index + spot.text.length))
+    )
+      continue;
+    tokens.add(placeToken(spot.place));
+  }
   for (const part of key.split(/\s*[·•|;]\s*/)) {
     const code = CODE_PREFIX.exec(part)?.[1]?.replace("UK", "GB");
     if (!code || !isCountryCode(code) || STATE_LIKE.has(code)) continue;

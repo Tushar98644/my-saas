@@ -13,31 +13,33 @@ const {
 
 const usd = (amount: number) => `$${amount}`;
 
-describe("trial to Max copy", () => {
+describe("trial upgrade copy", () => {
   it("says the full price is charged now to the card on file, with the trial fee not taken off", () => {
-    expect(trialUpgradeCharge("max", "month")).toBe(
-      `You pay ${usd(PRICES_USD.max.month)} (plus any tax) right away, charged to your card on file. The ${usd(PRO_TRIAL.priceUsd)} trial charge isn't taken off.`,
+    expect(trialUpgradeCharge("pro", "month")).toBe(
+      `You pay ${usd(PRICES_USD.pro.month)} (plus any tax) right away, charged to your card on file. The ${usd(PRO_TRIAL.priceUsd)} trial charge isn't taken off.`,
     );
-    expect(trialUpgradeCharge("max", "year")).toContain(
-      `You pay ${usd(PRICES_USD.max.year)} (plus any tax) right away`,
+    expect(trialUpgradeCharge("pro", "3month")).toContain(
+      `You pay ${usd(PRICES_USD.pro["3month"])} (plus any tax) right away`,
     );
   });
 
-  it("says Max starts now and the trial ends, before the charge", () => {
-    expect(trialUpgradeNotice("max", "month")).toBe(
-      `Max starts now and your Pro trial ends. ${trialUpgradeCharge("max", "month")}`,
+  it("says the plan starts now and the trial ends, before the charge", () => {
+    expect(trialUpgradeNotice("pro", "month")).toBe(
+      `Pro starts now and your Pro trial ends. ${trialUpgradeCharge("pro", "month")}`,
     );
   });
 
   it("puts the amount on the button", () => {
-    expect(trialUpgradeButton("max", "month")).toBe(
-      `Pay ${usd(PRICES_USD.max.month)} and start Max`,
+    expect(trialUpgradeButton("pro", "month")).toBe(
+      `Pay ${usd(PRICES_USD.pro.month)} and start Pro`,
     );
-    expect(trialUpgradeButton("max", "year")).toBe(`Pay ${usd(PRICES_USD.max.year)} and start Max`);
+    expect(trialUpgradeButton("pro", "3month")).toBe(
+      `Pay ${usd(PRICES_USD.pro["3month"])} and start Pro`,
+    );
   });
 
   it("never promises money back or calls the trial free", () => {
-    for (const line of [trialUpgradeCharge("max", "month"), trialUpgradeNotice("max", "year")]) {
+    for (const line of [trialUpgradeCharge("pro", "month"), trialUpgradeNotice("pro", "3month")]) {
       expect(line).not.toMatch(/refund|credit|free|difference/i);
     }
   });
@@ -45,10 +47,10 @@ describe("trial to Max copy", () => {
 
 describe("copy when the plan can't change in place", () => {
   it("asks to resume a trial or plan that's set to end, in Manage billing", () => {
-    expect(resumeFirstNotice("max", true)).toBe(
-      "Your trial is set to end. Resume it in Manage billing, then start Max.",
+    expect(resumeFirstNotice("pro", true)).toBe(
+      "Your trial is set to end. Resume it in Manage billing, then start Pro.",
     );
-    expect(resumeFirstNotice("max", false)).toBe(
+    expect(resumeFirstNotice("pro", false)).toBe(
       "Your plan is set to end. Resume it in Manage billing to change plans.",
     );
   });
@@ -56,8 +58,8 @@ describe("copy when the plan can't change in place", () => {
   it("never promises a charge or a refund", () => {
     for (const line of [
       PAYMENT_ISSUE_NOTICE,
-      resumeFirstNotice("max", true),
-      resumeFirstNotice("max", false),
+      resumeFirstNotice("pro", true),
+      resumeFirstNotice("pro", false),
     ]) {
       expect(line).toContain("Manage billing");
       expect(line).not.toMatch(/\$|pay |charge|refund|right away/i);

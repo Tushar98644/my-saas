@@ -1,4 +1,5 @@
 import type { Browser, Locator, Page } from "@playwright/test";
+import { PLANS } from "@/config/plans";
 import type { ResumesResponse } from "@/lib/api/types";
 import type { Resume } from "@/lib/resume/schema";
 import { E2E_BASE_URL } from "./env";
@@ -273,14 +274,27 @@ test("tailoring results come back after a reload and warn once the post changes"
   await expect(page.getByRole("textbox", { name: "Job link" })).toHaveValue("");
 });
 
-test("a Free account gets the skills check instead of a tailored copy", async ({ page, user }) => {
+test("a Free account has a few tailored versions a month", async ({ page, user }) => {
   expect(user.plan).toBe("free");
+  const limit = PLANS.free.limits.tailor;
+  await openTailorStep(page, await seedBase(page));
+  await expect(
+    page.getByText(new RegExp(`^${limit} of ${limit} tailored versions left`)).first(),
+  ).toBeVisible();
+});
+
+test("a signed-out visitor gets the skills check instead of a tailored copy", async ({ page }) => {
   const calls = tailorCalls(page);
-  const base = await seedBase(page);
-  await openTailorStep(page, base);
+  await page.goto("/studio");
+  await page.getByRole("button", { name: /^Try a sample/ }).click();
+  await page
+    .getByRole("navigation", { name: "Studio steps" })
+    .getByRole("button", { name: "Tailor", exact: true })
+    .click();
+  await expect(currentStep(page)).toHaveAccessibleName("Tailor");
   await expect(
     page.getByText(
-      "Free shows which skills the post names and where you show them. Tailoring comes with Pro.",
+      `Without an account, you see which skills the post names and where you show them. A free account gets ${PLANS.free.limits.tailor} tailored versions a month.`,
     ),
   ).toBeVisible();
 
@@ -290,7 +304,7 @@ test("a Free account gets the skills check instead of a tailored copy", async ({
   await expect(
     page.getByText("Here's each skill this post names, and where your resume shows it."),
   ).toBeVisible();
-  await expect(page.getByText("Tailoring on Pro goes further")).toBeVisible();
+  await expect(page.getByText("Tailoring goes further")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tailored version" })).toHaveCount(0);
   expect(calls).toEqual([]);
 });

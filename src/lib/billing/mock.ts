@@ -1,9 +1,9 @@
 import { and, eq, isNotNull, or } from "drizzle-orm";
-import { PRO_TRIAL, type BillingInterval, type PaidPlanId } from "@/config/plans";
+import { PRO_TRIAL, soldAccount, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
-import { addMonths, carryUsageOver, type PeriodAccount } from "@/lib/usage";
+import { addPeriod, carryUsageOver, type PeriodAccount } from "@/lib/usage";
 import { recordTrialHistory } from "./trial";
 
 export const MOCK_STATUS = {
@@ -23,7 +23,7 @@ export async function mockSubscribe(
   const db = await getDb();
   const trialEndsAt = trial ? now + PRO_TRIAL.days * DAY_MS : null;
   await db.transaction(async (tx) => {
-    const [before] = await tx
+    const [found] = await tx
       .select({
         id: users.id,
         plan: users.plan,
@@ -36,7 +36,8 @@ export async function mockSubscribe(
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
-    if (!before) return;
+    if (!found) return;
+    const before = soldAccount(found);
     const after: PeriodAccount = {
       ...before,
       plan,
@@ -79,9 +80,12 @@ function mockPeriod(
     before.planPeriodEndsAt != null &&
     before.planPeriodEndsAt > now;
   if (running) {
-    return { planPeriodStartsAt: before.planPeriodStartsAt, planPeriodEndsAt: before.planPeriodEndsAt };
+    return {
+      planPeriodStartsAt: before.planPeriodStartsAt,
+      planPeriodEndsAt: before.planPeriodEndsAt,
+    };
   }
-  return { planPeriodStartsAt: now, planPeriodEndsAt: addMonths(now, interval === "year" ? 12 : 1) };
+  return { planPeriodStartsAt: now, planPeriodEndsAt: addPeriod(now, interval) };
 }
 
 export async function mockCancel(userId: string, now = Date.now()): Promise<boolean> {

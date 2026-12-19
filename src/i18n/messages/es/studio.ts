@@ -284,6 +284,43 @@ export default {
       one: "{count} revisión del archivo superada",
       other: "{count} revisiones del archivo superadas",
     },
+    guestSave: {
+      title: "Guarda tu currículum y corrígelo gratis",
+      keep: "Regístrate gratis y este currículum queda en tu cuenta, no solo en este dispositivo.",
+      problems: {
+        one: "Luego corrige el {count} problema que encontró Otto.",
+        other: "Luego corrige los {count} problemas que encontró Otto.",
+      },
+      button: "Guardar mi currículum",
+      reason: "Guarda tu currículum en tu cuenta y corrígelo desde cualquier dispositivo.",
+    },
+    // Signed out, right after the upload: the first real matches (studio/review/guest-jobs.tsx).
+    guestJobs: {
+      title: "Empleos que encajan con este currículum",
+      lead: "Abiertos ahora, ordenados por las habilidades y los puestos de este currículum.",
+      widened: "Aún no hay ninguno abierto en tu país, así que estos son de cualquier lugar.",
+      loading: "Buscando empleos abiertos para este currículum…",
+      none: "Aún no hay empleos abiertos que encajen con este currículum. Guárdalo gratis y Otto sigue buscando a medida que se abren nuevos.",
+      skills: {
+        one: "Tu currículum tiene {found} de la {count} habilidad que pide esta oferta",
+        other: "Tu currículum tiene {found} de las {count} habilidades que pide esta oferta",
+      },
+      labels: { strong: "Coincidencia fuerte", good: "Buena coincidencia", stretch: "Un desafío" },
+      remote: "Remoto",
+      postedToday: "Publicada hoy",
+      postedYesterday: "Publicada ayer",
+      postedDaysAgo: { one: "Publicada hace {count} día", other: "Publicada hace {count} días" },
+      postedOn: "Publicada el {date}",
+      opensPost: "(abre la oferta)",
+      unlock: "Desbloquea los enlaces para postularte — desde {price}",
+      unlockNote: "Leer una oferta es gratis. El enlace para postular está en Pro.",
+      note: "Gratis: regístrate y este currículum queda guardado, con nuevas coincidencias cada día.",
+      see: {
+        one: "Ver tu {count} coincidencia y deslizarla",
+        other: "Ver las {count} coincidencias y deslizarlas",
+      },
+      reason: "Regístrate gratis para guardar tu currículum y deslizar todas tus coincidencias.",
+    },
   },
   checks: {
     title: "Lo que revisamos",

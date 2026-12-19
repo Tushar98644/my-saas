@@ -105,23 +105,12 @@ describe("retention events", () => {
     expect(await sent()).toEqual([]);
   });
 
-  it("tailored_copy_made, extension_connected and the view events carry no properties", async () => {
+  it("tailored_copy_made and extension_connected carry no properties", async () => {
     retention.trackTailoredCopy("user-1");
     retention.trackExtensionConnected("user-1");
-    retention.trackShareViewed("owner-1");
-    retention.trackPortfolioViewed("owner-1");
     expect(await sent()).toEqual([
       { distinctId: "user-1", event: "tailored_copy_made", properties: {} },
       { distinctId: "user-1", event: "extension_connected", properties: {} },
-      { distinctId: "owner-1", event: "share_link_viewed", properties: {} },
-      { distinctId: "owner-1", event: "portfolio_viewed", properties: {} },
-    ]);
-  });
-
-  it("portfolio_published names the design", async () => {
-    retention.trackPortfolioPublished("user-1", "gazette");
-    expect(await sent()).toEqual([
-      { distinctId: "user-1", event: "portfolio_published", properties: { template: "gazette" } },
     ]);
   });
 });

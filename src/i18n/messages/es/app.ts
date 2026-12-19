@@ -17,10 +17,9 @@ export default {
   features: {
     fix: "correcciones de línea",
     tailor: "versiones adaptadas",
-    letter: "cartas de presentación, mensajes de contacto y respuestas",
+    letter: "cartas de presentación y respuestas",
     import: "lecturas con IA de un currículum subido",
     draft: "borradores de Construir con Otto",
-    github: "borradores de proyectos de GitHub",
   },
   copy: {
     copied: "Copiado",
@@ -45,10 +44,6 @@ export default {
     line: "Otto está escribiendo tu línea.",
     summary: "Otto está pensando un resumen.",
     letter: "Otto está escribiendo tu carta de presentación.",
-    answer: "Otto está redactando tu respuesta.",
-    outreach: "Otto está escribiendo tu mensaje.",
     draft: "Otto está escribiendo tu primer borrador.",
-    githubLookup: "Otto está buscando tu trabajo público en GitHub.",
-    github: "Otto está convirtiendo tu trabajo de GitHub en líneas de proyecto.",
   },
 } satisfies Translation<Messages["app"]>;

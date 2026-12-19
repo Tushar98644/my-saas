@@ -21,11 +21,15 @@ export const DODO_TEST_IDS = {
 } as const;
 
 export const DODO_TEST_PRODUCTS = {
+  pro2Week: "pdt_TestPro2Week00000001",
   proMonth: "pdt_TestProMonth00000001",
-  proYear: "pdt_TestProYear000000001",
-  maxMonth: "pdt_TestMaxMonth00000001",
-  maxYear: "pdt_TestMaxYear000000001",
+  pro3Month: "pdt_TestPro3Month0000001",
   proTrial: "pdt_TestProTrial00000001",
+  // Products of the plans no longer sold: their subscriptions still read as Pro.
+  legacyProMonthly: "pdt_TestOldProMonth00001",
+  legacyProYearly: "pdt_TestOldProYear000001",
+  legacyMaxMonthly: "pdt_TestOldMaxMonth00001",
+  legacyMaxYearly: "pdt_TestOldMaxYear000001",
 } as const;
 
 // Dodo writes microseconds, like 2026-11-08T10:00:00.000000Z.

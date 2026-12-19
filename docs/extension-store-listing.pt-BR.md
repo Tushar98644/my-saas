@@ -20,12 +20,12 @@ Abra uma vaga em um site de empregos ou na página de carreiras de uma empresa. 
 
 Depois, um clique: Salvar adiciona a vaga ao seu quadro no Otto, com uma cópia do anúncio, porque vagas saem do ar.
 
-Preencher com o Otto (Pro e Max) preenche formulários de candidatura com seu currículo e as respostas que você salvou, e anexa seu currículo: a cópia que você adaptou para aquela vaga no Otto, se tiver feito uma. Escrever com o Otto escreve uma primeira resposta para cada pergunta aberta a partir do seu currículo e da vaga, para você editar. Suas respostas salvas ficam na sua conta, então todo navegador tem acesso a elas. Você confere tudo e toca em Enviar: o Otto nunca envia uma candidatura e nunca responde perguntas de autoidentificação ou de consentimento. Quando a página da empresa agradece, o Otto adiciona a candidatura ao seu quadro.
+Preencher com o Otto (Pro) preenche formulários de candidatura com seu currículo e as respostas que você salvou, e anexa seu currículo: a cópia que você adaptou para aquela vaga no Otto, se tiver feito uma. Escrever com o Otto escreve uma primeira resposta para cada pergunta aberta a partir do seu currículo e da vaga, para você editar. Suas respostas salvas ficam na sua conta, então todo navegador tem acesso a elas. Você confere tudo e toca em Enviar: o Otto nunca envia uma candidatura e nunca responde perguntas de autoidentificação ou de consentimento. Quando a página da empresa agradece, o Otto adiciona a candidatura ao seu quadro.
 
 Para o Otto abrir sozinho em vagas e formulários de candidatura de qualquer site, toque uma vez em "Deixe o Otto abrir em todos os sites de vagas" e permita. O Otto só lê uma página para ver se é uma vaga. Numa página em que o Otto não abre, toque no botão dele na barra de ferramentas e selecione o texto da vaga.
 
 A comparação roda no seu computador. Analisar uma vaga não envia nada para lugar nenhum; só o Salvar e o Preencher falam com sua conta do Otto.
 
-Grátis: o selo, a comparação, a linha de autorização de trabalho e o Salvar. O Otto Pro e o Max adicionam Preencher com o Otto, Escrever com o Otto e as respostas salvas.
+Grátis: o selo, a comparação, a linha de autorização de trabalho e o Salvar. O Otto Pro adiciona Preencher com o Otto, Escrever com o Otto e as respostas salvas.
 
 Você precisa de uma conta grátis do Otto Sensei: a extensão abre a página de conexão quando você a adiciona.

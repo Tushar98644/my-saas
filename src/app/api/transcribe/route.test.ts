@@ -211,7 +211,6 @@ describe("POST /api/transcribe", () => {
   it.each([
     ["free", 5, "You've used today's 5 voice clips. Try again in 15 hours. Pro has 30 a day."],
     ["pro", 30, "You've used today's 30 voice clips. Try again in 15 hours."],
-    ["max", 60, "You've used today's 60 voice clips. Try again in 15 hours."],
   ] as const)("stops %s at %i clips a day", async (plan, perDay, message) => {
     const signedIn = await signInAs();
     const user = plan === "free" ? signedIn : await setPlan(signedIn, plan);

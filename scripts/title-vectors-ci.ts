@@ -3,8 +3,15 @@
 //   bun scripts/title-vectors-ci.ts waiting OUT.json [--limit N]   the titles still waiting, as {"keys": [...]}
 //   bun scripts/title-vectors-ci.ts save VECTORS.json               what scripts/title-vectors.py embed wrote
 //   bun scripts/title-vectors-ci.ts rebuild                         the match index and counts
-// Uses DATABASE_URL or POSTGRES_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host.
-import { openDb, type Db } from "@/db/client";
+// Uses DATABASE_URL or POSTGRES_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host; with
+// JOB_DB_DIR, the workflow's own job database (src/db/job-db.ts). --app steps use APP_DATABASE_URL, the app's database,
+// for the titles people chose (docs/job-files.md).
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { schema, type Db } from "@/db/client";
+import { appPoolOptions, connectionTarget } from "@/db/connection";
+import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
+import { codedTitles, shareTitles } from "@/lib/job-feed/title-vectors";
 import {
   parseTitleVectorsStep,
   runTitleVectorsStep,
@@ -14,27 +21,51 @@ import {
 // The app's own pool size, so the rebuild runs as it did inside the site.
 const CONNECTIONS = 5;
 
-type Closable = { $client: { end: (options: { timeout: number }) => Promise<void> } };
-
 async function main(): Promise<number> {
   const step = parseTitleVectorsStep(process.argv.slice(2));
   if (!step) {
     console.error(TITLE_VECTORS_USAGE);
     return 1;
   }
-  if (!process.env.POSTGRES_URL?.trim() && !process.env.DATABASE_URL?.trim()) {
+  if ("app" in step && step.app) {
+    const url = process.env.APP_DATABASE_URL?.trim();
+    if (!url) {
+      console.error("Set APP_DATABASE_URL (the app's database) for an --app step.");
+      return 1;
+    }
+    const target = connectionTarget(url);
+    const client = postgres(target.url, appPoolOptions(target, 1));
+    try {
+      const app = drizzle(client, { schema }) as unknown as Db;
+      if (step.step === "share") {
+        if (!jobDbConfigured())
+          throw new Error("share needs JOB_DB_DIR (or DATABASE_URL), the job database.");
+        const rows = await codedTitles(await openJobDb(1));
+        await closeJobDb();
+        console.log(
+          `${await shareTitles(app, rows)} of ${rows.length} job titles' codes shared with the app's database`,
+        );
+        return 0;
+      }
+      console.log(await runTitleVectorsStep(app, step, Date.now()));
+      return 0;
+    } finally {
+      await client.end({ timeout: 5 }).catch(() => undefined);
+    }
+  }
+  if (!jobDbConfigured()) {
     console.error(
-      "Set DATABASE_URL (Supabase's pooled connection string) to the production database.",
+      "Set DATABASE_URL (Supabase's pooled connection string) to the production database, or JOB_DB_DIR.",
     );
     return 1;
   }
-  const db: Db = openDb(CONNECTIONS);
+  const db: Db = await openJobDb(CONNECTIONS);
   try {
     console.log(await runTitleVectorsStep(db, step, Date.now()));
     return 0;
   } finally {
-    // Closed so the step ends as soon as the work does; a failed close mustn't hide the step's result.
-    await (db as unknown as Closable).$client.end({ timeout: 5 }).catch(() => undefined);
+    // Closed so the step ends as soon as the work does (and PGlite writes its last pages).
+    await closeJobDb();
   }
 }
 

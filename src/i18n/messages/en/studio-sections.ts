@@ -68,8 +68,6 @@ export default {
   projects: {
     empty: "No projects yet. Side projects, open source and school work all count.",
     add: "Add a project",
-    github: "Add from GitHub",
-    githubMine: "Add from my GitHub",
     newItem: "New project",
     remove: "Remove this project?",
     removeWithLines: {

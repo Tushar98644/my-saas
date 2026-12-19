@@ -103,7 +103,7 @@ describe("code a page loads before anyone clicks", () => {
       "components/dashboard/applications/applications-page.tsx",
       "components/dashboard/applications/application-dialog.tsx",
     ],
-    ["components/dashboard/sidebar.tsx", "components/feedback/feedback-dialog.tsx"],
+    ["components/dashboard/dashboard-nav.tsx", "components/feedback/feedback-dialog.tsx"],
     ["components/studio/account-menu.tsx", "components/feedback/feedback-dialog.tsx"],
     [
       "app/[lang]/(marketing)/account/_components/account-view.tsx",

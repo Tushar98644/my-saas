@@ -238,7 +238,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Ou laisse Otto s'en charger. Le [suivi des candidatures](${SEO_PATHS.applicationTracker}) suit ${TRACKER_LIMITS.free} candidature avec un rappel de relance sur un compte gratuit. Avec ${PLANS.pro.name}, il en suit jusqu'à ${TRACKER_LIMITS.pro.toLocaleString("fr")} et déplace chaque carte quand tes e-mails de recrutement arrivent. ${PLANS.pro.name} active aussi Remplir avec Otto dans Otto pour Chrome, qui remplit les formulaires Workday et Greenhouse à partir de ton CV ; c'est toi qui vérifies et envoies ([voir les offres](/pricing)).`,
+          text: `Ou laisse Otto s'en charger. Le [suivi des candidatures](${SEO_PATHS.applicationTracker}) suit jusqu'à ${TRACKER_LIMITS.free.toLocaleString("fr")} candidatures avec un rappel de relance sur un compte gratuit. ${PLANS.pro.name} active Remplir avec Otto dans Otto pour Chrome, qui remplit les formulaires Workday et Greenhouse à partir de ton CV ; c'est toi qui vérifies et envoies ([voir les offres](/pricing)).`,
         },
       ],
     },

@@ -25,12 +25,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   if (!isEnabledLocale(locale)) notFound();
   const common = await getMessages("common");
   return (
-    <RootDocument
-      lang={locale}
-      skipLabel={common.skipToContent}
-      referral={common.referral}
-      toast={common.toast}
-    >
+    <RootDocument lang={locale} skipLabel={common.skipToContent} toast={common.toast}>
       {children}
     </RootDocument>
   );

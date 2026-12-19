@@ -12,6 +12,16 @@ type RouteModule = { GET?: Handler };
 
 // Answers that are the same for everyone, or that hold no account's data.
 const PUBLIC = new Set([
+  // The job board: the same jobs, companies and pay for everyone, cached.
+  "./board/route.ts",
+  "./board/[id]/route.ts",
+  "./board/[id]/more/route.ts",
+  "./board/[id]/post/route.ts",
+  "./board/places/route.ts",
+  "./board/suggest/route.ts",
+  "./board/companies/route.ts",
+  "./board/companies/[slug]/route.ts",
+  "./board/salaries/route.ts",
   "./health/route.ts",
   "./jobs/occupations/route.ts",
   "./jobs/cities/route.ts",

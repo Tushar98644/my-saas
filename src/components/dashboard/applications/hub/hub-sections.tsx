@@ -1,19 +1,21 @@
 "use client";
 
-import { ArrowUpRight, Check, FileText, PanelsTopLeft, PenLine } from "lucide-react";
+import { PanelsTopLeft, PenLine } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Application } from "@/lib/applications/schema";
 import type { ApplicationThread } from "@/lib/applications/thread";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import { resumeTitle } from "@/lib/resume/ops";
 import type { Resume } from "@/lib/resume/schema";
 import { cn } from "@/lib/utils";
 import { formatDay } from "../../i18n";
-import { StatusIcon } from "../status-menu";
+import paint from "../../my-jobs.module.css";
+import { placeOnly } from "../../jobs/view";
+import { columnOf } from "../board/board";
+import { stagePaint } from "../board/stage-paint";
+import s from "./hub.module.css";
 import type { TimelineStep } from "./timeline";
 
 export function HubCard({
@@ -30,81 +32,71 @@ export function HubCard({
   className?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(
-        "flex scroll-mt-6 flex-col gap-4 rounded-2xl bg-surface p-4 sm:p-6 app:border app:border-border",
-        className,
-      )}
-    >
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="font-sans text-base/6 font-semibold text-ink">{title}</h2>
-        {meta ? <p className="text-sm/5 text-subtle">{meta}</p> : null}
+    <section id={id} className={cn(s.card, className)}>
+      <header>
+        <h2>{title}</h2>
+        {meta ? <p>{meta}</p> : null}
       </header>
       {children}
     </section>
   );
 }
 
-export function TimelineCard({ steps, now }: { steps: TimelineStep[]; now: number }) {
+// The steps taken and to come, each in its stage's paint, then what to do next in one line.
+export function StepsCard({
+  steps,
+  interviewAt,
+  now,
+  line,
+  action,
+}: {
+  steps: TimelineStep[];
+  interviewAt: number | null;
+  now: number;
+  line: string;
+  action: ReactNode;
+}) {
   const t = useMessages("applications");
+  const { hub } = t;
   const format = useFormat();
   return (
-    <HubCard title={t.hub.timeline}>
-      <ol className="flex flex-col">
-        {steps.map((step, index) => {
-          const last = index === steps.length - 1;
+    <HubCard title={hub.timeline}>
+      <ol className={s.steps}>
+        {steps.map((step) => {
+          const at = step.status === "interview" ? (interviewAt ?? step.at) : step.at;
           return (
-            <li key={step.status} className="relative flex gap-3 pb-5 last:pb-0">
-              {last ? null : (
-                <span aria-hidden className="absolute top-7 bottom-0 left-3 w-px bg-border" />
-              )}
-              <span
-                aria-hidden
-                className={cn(
-                  "relative flex size-6 shrink-0 items-center justify-center rounded-full",
-                  step.state === "done" && "bg-surface-muted text-ink",
-                  step.state === "current" && "bg-ink text-white",
-                  step.state === "next" && "inset-ring inset-ring-border-strong",
-                )}
-              >
-                {step.state === "done" ? <Check className="size-3.5" /> : null}
-                {step.state === "current" ? (
-                  <StatusIcon status={step.status} className="size-3.5 text-white" />
-                ) : null}
-              </span>
-              <div className="min-w-0 pt-0.5">
-                <p
-                  className={cn(
-                    "text-sm/5",
-                    step.state === "current"
-                      ? "font-medium text-ink"
-                      : step.state === "done"
-                        ? "text-ink"
-                        : "text-muted",
-                  )}
-                >
-                  {t.statuses[step.status]}
-                  <span className="sr-only">
-                    {step.state === "current"
-                      ? t.hub.now
-                      : step.state === "next"
-                        ? t.hub.notYet
-                        : t.hub.done}
-                  </span>
-                </p>
-                {step.at !== null ? (
-                  <p className="text-xs/5 text-subtle">
-                    {formatDay(format, step.at, now || step.at)}
-                  </p>
-                ) : step.state === "done" ? (
-                  <p className="text-xs/5 text-subtle">{t.hub.noDate}</p>
-                ) : null}
-              </div>
+            <li
+              key={step.status}
+              data-state={step.state}
+              aria-current={step.state === "current" ? "step" : undefined}
+              className={stagePaint(columnOf(step.status))}
+            >
+              <b>
+                {t.statuses[step.status]}
+                <span className="sr-only">
+                  {step.state === "current"
+                    ? hub.now
+                    : step.state === "next"
+                      ? hub.notYet
+                      : hub.done}
+                </span>
+              </b>
+              {at !== null ? (
+                <small>{formatDay(format, at, now || at)}</small>
+              ) : step.state === "done" ? (
+                <small>{hub.noDate}</small>
+              ) : null}
             </li>
           );
         })}
       </ol>
+      <div className={s.nextStep}>
+        <div>
+          <h3 className={s.strong}>{hub.nextUp}</h3>
+          <p>{line}</p>
+        </div>
+        {action}
+      </div>
     </HubCard>
   );
 }
@@ -124,26 +116,19 @@ export function JobCard({
   const format = useFormat();
   const url = job?.url || application.jobUrl;
   const place = job
-    ? [job.remote && !/remote/i.test(job.location) ? hub.remote : "", job.location]
-        .filter(Boolean)
-        .join(" · ")
+    ? [job.remote ? hub.remote : "", placeOnly(job)].filter(Boolean).join(", ")
     : "";
   return (
     <HubCard title={hub.job}>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm/6 font-medium text-ink">
-          {job?.title || application.role || hub.roleNotNamed}
-        </p>
-        <p className="text-sm/5 text-muted">{job?.company || application.company}</p>
-        {place ? <p className="text-sm/5 text-muted">{place}</p> : null}
+      <div>
+        <p className={s.strong}>{job?.title || application.role || hub.roleNotNamed}</p>
+        <p>{job?.company || application.company}</p>
+        {place ? <p>{place}</p> : null}
         {job ? (
-          <p className="text-xs/5 text-subtle">
-            {fmt(hub.postedVia, {
-              source: fmt(hub.via, { source: SOURCE_INFO[job.source].name }),
-              day: formatDay(format, job.postedAt, now || job.postedAt),
-            })}
-            {job.closed ? hub.postClosed : ""}
-          </p>
+          <p>{fmt(hub.postedVia, { day: formatDay(format, job.postedAt, now || job.postedAt) })}</p>
+        ) : null}
+        {job?.closed ? (
+          <p className={`${paint.tag} ${paint.coral} mt-2`}>{hub.postClosed}</p>
         ) : null}
       </div>
       {url ? (
@@ -154,12 +139,11 @@ export function JobCard({
           className={buttonClasses({ variant: "secondary", size: "sm", className: "self-start" })}
         >
           {hub.openPost}
-          <ArrowUpRight aria-hidden />
           <span className="sr-only">{hub.newTab}</span>
         </a>
       ) : (
         <div className="flex flex-col items-start gap-2">
-          <p className="text-sm/6 text-muted">{hub.noLink}</p>
+          <p>{hub.noLink}</p>
           <Button variant="ghost" size="sm" onClick={onEdit}>
             <PenLine aria-hidden />
             {hub.addLink}
@@ -184,13 +168,10 @@ export function ResumeSentCard({
     <HubCard title={hub.resumeSent}>
       {sent ? (
         <>
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate text-sm/6 font-medium text-ink">{resumeTitle(sent)}</p>
+          <div className="min-w-0">
+            <p className={s.strong}>{resumeTitle(sent)}</p>
             {sent.tailor ? (
-              <Badge className="mt-0.5">
-                <FileText aria-hidden />
-                {hub.tailored}
-              </Badge>
+              <p className={`${paint.tag} ${paint.blue} mt-2`}>{hub.tailored}</p>
             ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -204,7 +185,7 @@ export function ResumeSentCard({
           </div>
         </>
       ) : (
-        <p className="text-sm/6 text-muted">
+        <p>
           {application.resumeId
             ? application.resumeTitle
               ? fmt(hub.notInBrowserTitled, { title: application.resumeTitle })
@@ -220,11 +201,7 @@ export function NotesCard({ notes, onEdit }: { notes: string; onEdit: () => void
   const { hub } = useMessages("applications");
   return (
     <HubCard title={hub.notes}>
-      {notes ? (
-        <p className="text-sm/6 whitespace-pre-line text-ink">{notes}</p>
-      ) : (
-        <p className="text-sm/6 text-muted">{hub.notesHint}</p>
-      )}
+      {notes ? <p className="whitespace-pre-line text-ink">{notes}</p> : <p>{hub.notesHint}</p>}
       <Button variant="ghost" size="sm" className="self-start" onClick={onEdit}>
         <PenLine aria-hidden />
         {notes ? hub.editNotes : hub.addNotes}

@@ -71,8 +71,6 @@ export default {
   projects: {
     empty: "Aucun projet pour l’instant. Projets perso, open source et travaux d’études comptent.",
     add: "Ajouter un projet",
-    github: "Ajouter depuis GitHub",
-    githubMine: "Ajouter depuis mon GitHub",
     newItem: "Nouveau projet",
     remove: "Retirer ce projet ?",
     removeWithLines: {

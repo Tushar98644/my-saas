@@ -16,8 +16,5 @@ export const STUDIO_NAMESPACES = [
   "fileChecks",
   "matchCheck",
   "workProfile",
-  "share",
-  "shareLinks",
   "formats",
-  "github",
 ] as const satisfies readonly Namespace[];

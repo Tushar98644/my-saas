@@ -171,7 +171,7 @@ describe("checkResume", () => {
     });
   });
 
-  it("leaves the job match's reader as it was: text and words, or why there's none", async () => {
+  it("gives the job match's reader the text, words and file checks, or why there's none", async () => {
     const words = englishMessages().matchCheck.upload;
     answer(200, { ok: true, report });
     expect(await readResumeFile(file)).toEqual({
@@ -179,6 +179,7 @@ describe("checkResume", () => {
       file,
       text: "Maya Chen\nProduct designer",
       words: 412,
+      report,
     });
     answer(200, { ok: true, report: { ...report, readText: "  " } });
     expect(await readResumeFile(file)).toEqual({ status: "failed", message: words.pictureOnly });

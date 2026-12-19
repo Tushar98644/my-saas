@@ -14,8 +14,7 @@ describe("loginHeading", () => {
   it("says trial only for the plan and period the trial is on, and only while it's offered", () => {
     expect(heading(upgradeHref("pro", "month"), true)).toBe("Sign in to start your trial");
     expect(heading("/dashboard/account?upgrade=1", true)).toBe("Sign in to start your trial");
-    expect(heading(upgradeHref("pro", "year"), true)).toBe("Sign in to upgrade");
-    expect(heading(upgradeHref("max", "month"), true)).toBe("Sign in to upgrade");
+    expect(heading(upgradeHref("pro", "3month"), true)).toBe("Sign in to upgrade");
     expect(heading(upgradeHref("pro", "month"), false)).toBe("Sign in to upgrade");
   });
 

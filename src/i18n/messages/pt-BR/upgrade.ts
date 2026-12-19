@@ -8,12 +8,9 @@ export default {
       "Todas as vagas compatíveis, o Preencher com o Otto nos formulários e mais ajuda do Otto todo mês.",
     billingOff:
       "Os pagamentos ainda não estão ativos, mas você pode nos mandar um e-mail sobre um plano.",
-    alreadyMax: "Você está no Max, o maior plano. Mande um e-mail se precisar de mais.",
     biggest:
       "Você está no {plan}, o maior plano à venda aqui. Mande um e-mail se precisar de mais.",
     hasMore: "{line} O {plan} tem mais.",
-    monthCredit:
-      "Você adicionou {spent} de crédito este mês, mais do que os {extra} que o {max} custa a mais que o {pro}.",
   },
   title: {
     reached: {
@@ -61,16 +58,19 @@ export default {
   },
   offer: {
     howOften: "Com que frequência pagar",
-    intervals: { month: "Mensal", year: "Anual" },
-    spoken: { month: "por mês", year: "por ano" },
-    per: { month: "/mês", year: "/ano" },
+    intervals: { "2week": "2 semanas", month: "1 mês", "3month": "3 meses" },
+    spoken: { "2week": "a cada 2 semanas", month: "por mês", "3month": "a cada 3 meses" },
+    per: { "2week": "/2 semanas", month: "/mês", "3month": "/3 meses" },
     current: "Plano atual",
-    popular: "Popular",
-    save: "Economize {percent}%",
-    referencePrice: "Preço de referência",
+    popular: "A mais escolhida",
+    save: "Economize {amount}",
+    // Under the plan picker's button.
+    noCommitment: {
+      trial: "Sem compromisso. Cancele quando quiser antes do fim do teste.",
+      plan: "Sem compromisso. Cancele quando quiser na sua conta.",
+    },
     monthlyOnly: "Por enquanto, só no mensal.",
     aboutMonth: "Cerca de {price} por mês.",
-    everythingInPro: "Tudo do Pro, e mais:",
     highlight: {
       month: "{count} {label} por mês",
       trial: "{count} {label} durante o teste",
@@ -78,16 +78,14 @@ export default {
     labels: {
       fix: "ajustes de linha",
       tailor: "versões personalizadas",
-      letter: "cartas de apresentação, mensagens de contato e respostas",
+      letter: "cartas de apresentação e respostas",
       import: "leituras com IA de um currículo enviado",
       draft: "rascunhos do Criar com o Otto",
-      github: "rascunhos de projetos do GitHub",
     },
     // Pro's card, in the pricing page's words.
     // The plan picker: each plan's one line, and the side panel's heading.
     summary: {
       pro: "Todas as vagas compatíveis, e formulários preenchidos para você.",
-      max: "Para uma busca longa ou para vários cargos.",
     },
     gets: "O que o {plan} te dá",
     proPoints: {
@@ -95,8 +93,9 @@ export default {
       apply:
         "O Preencher com o Otto preenche formulários de candidatura, e o Escrever com o Otto escreve as respostas",
       jobs: "Vagas abertas compatíveis com seu currículo, com filtros e vagas salvas",
+      links: "O link de candidatura de cada vaga",
     },
-    tryPlan: "Experimente o {plan} por {days} dias",
+    tryPlan: "Experimente o {plan} {days} dias por {price}",
     upgradeTo: "Mude para o {plan}",
     startNow: "Começar o {plan} agora",
     // The trial card's price, big, then its terms under it.
@@ -104,12 +103,13 @@ export default {
     trialThen: "Depois {planPrice} {perInterval}.",
     trialSentence:
       "{price} por {days} dias, depois {planPrice} {perInterval}. Cancele quando quiser antes do fim do teste.",
-    perInterval: { month: "por mês", year: "por ano" },
+    perInterval: { "2week": "a cada 2 semanas", month: "por mês", "3month": "a cada 3 meses" },
     endsTrial: "Encerra hoje seu teste do {trialPlan} e inicia o {plan} por {priceLabel}.",
     monthly: "{price} por mês. Cancele quando quiser.",
-    yearly:
-      "{price} uma vez por ano, cerca de {perMonth} por mês. {savings}% a menos do que pagar mensalmente.",
-    yearlyFlat: "{price} uma vez por ano.",
+    twoWeeks: "{price} a cada 2 semanas. Cancele quando quiser.",
+    threeMonths:
+      "{price} a cada 3 meses, cerca de {perMonth} por mês. {saved} a menos do que pagar mensalmente.",
+    threeMonthsFlat: "{price} a cada 3 meses. Cancele quando quiser.",
   },
   billing: {
     testMode: "Modo de teste",
@@ -141,7 +141,6 @@ export default {
       fix: "ajustes de linha",
       import: "leituras de currículo com IA",
       draft: "rascunhos do Criar com o Otto",
-      github: "rascunhos de projetos do GitHub",
     },
   },
 } satisfies Translation<Messages["upgrade"]>;

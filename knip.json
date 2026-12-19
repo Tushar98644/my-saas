@@ -3,12 +3,12 @@
   "entry": [
     "scripts/**/*.{ts,tsx,mjs}",
     "e2e/offline.ts",
+    "e2e/seed.ts",
     "extension/scripts/*.ts",
     "extension/src/{background,content,bridge,scout,permission}.ts",
     "src/lean/client/*.ts",
     "src/lean/jsx-dev-runtime.ts",
-    "src/lean/site.css",
-    "workers/inbound-email/src/index.ts"
+    "src/lean/site.css"
   ],
-  "ignoreDependencies": ["server-only", "@react-pdf/reconciler", "@react-pdf/hyphenate"]
+  "ignoreDependencies": ["server-only", "@react-pdf/reconciler", "@react-pdf/hyphenate", "fontkit"]
 }

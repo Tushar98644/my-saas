@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
-import { PLANS } from "@/config/plans";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
@@ -15,8 +14,23 @@ import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { TEST_ASSETS } from "../assets";
 import live from "../fixtures/live-company.json";
 import { isLeanPath } from "../paths";
-import { decode, DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../testing";
-import { companyPageFor, companyRoute, renderCompany, type CompanyReader } from "./company";
+import {
+  decode,
+  DROPPED,
+  headTags,
+  OLD_FOOTER_WORDS,
+  ORIGIN,
+  siteLinks,
+  visibleText,
+  words,
+} from "../testing";
+import {
+  companyAlertsOn,
+  companyPageFor,
+  companyRoute,
+  renderCompany,
+  type CompanyReader,
+} from "./company";
 import { JobRows } from "./job-rows";
 
 beforeAll(() => {
@@ -31,8 +45,9 @@ afterAll(() => {
 // PwC's row as the saved live pages (en and de, 2026-12-13) showed it.
 const ROW = live.row as CompanyPageData;
 const copy = (row: CompanyPageData): CompanyPageData => JSON.parse(JSON.stringify(row));
-const render = (locale: Locale, row: CompanyPageData = ROW) =>
-  renderCompany(locale, row, TEST_ASSETS);
+// With the email box, as production renders it once email and the postal address are set.
+const render = (locale: Locale, row: CompanyPageData = ROW, alerts = true) =>
+  renderCompany(locale, row, TEST_ASSETS, { alerts });
 // Eight related companies, as the daily build stores them (relatedCompanies).
 const RELATED = Array.from({ length: 8 }, (_, index) => ({
   slug: `pacific-company-${index}`,
@@ -94,16 +109,21 @@ describe("a lean company page", () => {
       const html = await render(locale);
       const labels = [...html.matchAll(/<button aria-label="?([^">]+)/g)].map(([, label]) => label);
       const lean = words(`${visibleText(html)} ${labels.join(" ")}`);
-      const missing = [...words(live[locale].text)].filter((word) => !lean.has(word));
+      // The jobs moved above "how to apply" (2026-12-17), so its line points up now.
+      // The link to the employer's own job board is gone (2026-12-19): apply links are Pro's.
+      const moved = new Set(["below", "unten", "opening", "page"]);
+      const missing = [...words(live[locale].text)].filter(
+        (word) => !lean.has(word) && !moved.has(word) && !OLD_FOOTER_WORDS.has(word),
+      );
       expect(missing, locale).toEqual([]);
     }
   });
 
-  it("lists the 20 jobs in the row's order, each a followed new-tab link described by one note", async () => {
+  it("lists the 20 jobs in the row's order, their apply links behind Pro, with one new-tab note", async () => {
     const html = await render("en");
-    const titles = [
-      ...html.matchAll(/<a href=\S+ target=_blank rel=noopener aria-describedby=nt>([^<]*)<\/a>/g),
-    ];
+    // The paywall (src/lib/job-feed/paywall.ts): Workday's posts print the title and the job's id, not the link.
+    expect(html).not.toMatch(/<li><a href=\S+ target=_blank rel=noopener aria-describedby/);
+    const titles = [...html.matchAll(/<li><span data-j=[^>]+>([^<]*)<\/span>/g)];
     expect(titles.map(([, title]) => decode(title!))).toEqual(
       ROW.detail.jobs.map((job) => job.title),
     );
@@ -116,27 +136,94 @@ describe("a lean company page", () => {
     expect(await render("de")).toMatch(/<html lang=de>.*data-r="\/\[lang\]\/companies\/\[slug\]"/s);
   });
 
-  it("offers to tailor a resume for each job, and once under the title with Free's allowance", async () => {
+  it("puts the jobs first: the title block, then the list, then the numbers and how to apply", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      const html = await render(locale);
+      const at = (needle: string) => html.indexOf(needle);
+      expect(at("<h1>"), locale).toBeGreaterThan(0);
+      expect(at("<h1>"), locale).toBeLessThan(at("id=jobs-title"));
+      expect(at("id=jobs-title"), locale).toBeLessThan(at("class=st"));
+      expect(at("class=st"), locale).toBeLessThan(at("id=apply-title"));
+      expect(html, locale).not.toContain("class=ha");
+    }
+  });
+
+  it("gives each job row a match check and a tailor action through the page's data, added by the script", async () => {
     const html = await render("en");
-    // The slug for analytics, this language's sign-in and the rows' button label, read by src/lean/client/a.ts
-    // tailorButtons, which adds the buttons.
-    expect(html).toContain("<div class=co data-c=pwc data-l=/login data-t=\"Tailor my resume\">");
-    expect(html).toContain('<a class="b p l" href=#jobs-title>Tailor your resume for a PwC job</a>');
-    expect(html.includes("<p>Your first one is free.</p>")).toBe(PLANS.free.limits.tailor > 0);
+    // The slug for analytics, this language's sign-in and match check, and the labels, read by src/lean/client/a.ts
+    // tailorButtons, which adds the link and button to each row.
+    expect(html).toContain(
+      '<div class=co data-c=pwc data-l=/login data-m=/job-match data-s="See your match" data-t="Tailor my resume">',
+    );
     expect(html).not.toContain("<button type=button>");
     for (const locale of ENABLED_LOCALES) {
       const t = await loadMessages(locale, "jobPages");
       const page = decode(await render(locale));
       expect(page, locale).toContain(`data-l=${localizedPath(locale, ROUTES.login)} `);
+      expect(page, locale).toContain(`data-s="${t.company.matchJob}"`);
       expect(page, locale).toContain(`data-t="${t.company.tailorJob}"`);
-      expect(page, locale).toContain(`${t.company.tailorCta.replace("{company}", "PwC")}</a>`);
     }
     const empty = copy(ROW);
     empty.jobs = 0;
     empty.detail = { jobs: [], families: [], cities: [] };
     const none = await render("en", empty);
-    expect(none).not.toContain("#jobs-title");
     expect(none).not.toContain("data-t=");
+    expect(none).not.toContain("data-m=");
+  });
+
+  it("offers 'Email me new <company> jobs' after the first 5 jobs, with no account, in every language", async () => {
+    const html = await render("en");
+    const rows = (part: string) => part.match(/<li><span data-j=/g)?.length ?? 0;
+    const form = html.indexOf("<div class=ca ");
+    expect(form).toBeGreaterThan(0);
+    expect(rows(html.slice(0, form))).toBe(5);
+    expect(rows(html.slice(form))).toBe(ROW.detail.jobs.length - 5);
+    expect(html).toContain("<h3 id=alert-title>Email me new PwC jobs</h3>");
+    expect(html).toContain(
+      "<form novalidate method=post action=/api/company-alerts data-ca=pwc data-g=en ",
+    );
+    expect(html).toContain("<input type=email name=email id=ae autocomplete=email required");
+    // The field only bots fill, hidden from people and screen readers.
+    expect(html).toContain(
+      "<label class=hp aria-hidden=true>Leave this empty<input name=website tabindex=-1",
+    );
+    expect(html).toContain("Every email has a one-click unsubscribe. <a href=/privacy>Privacy</a>");
+    for (const locale of ENABLED_LOCALES) {
+      const t = await loadMessages(locale, "jobPages");
+      const page = decode(await render(locale));
+      expect(page, locale).toContain(`data-ca=pwc data-g=${locale} `);
+      expect(page, locale).toContain(t.company.alert.title.replace("{company}", "PwC"));
+      expect(page, locale).toContain(`>${t.company.alert.button}</button>`);
+    }
+    // A company with no open job still takes sign-ups: it says so, then the form.
+    const empty = copy(ROW);
+    empty.jobs = 0;
+    empty.detail = { jobs: [], families: [], cities: [] };
+    const none = await render("en", empty);
+    expect(none.indexOf("No open jobs right now.")).toBeLessThan(none.indexOf("<div class=ca "));
+  });
+
+  it("leaves the email box out while alert emails can't be sent (no email service or postal address)", async () => {
+    const html = await render("en", ROW, false);
+    expect(html).not.toContain("class=ca");
+    expect(html).not.toContain("/api/company-alerts");
+    expect(html.match(/<ul role=list class=jb>/g)).toHaveLength(2);
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("MAIL_POSTAL_ADDRESS", "");
+    vi.stubEnv("EMAIL_POSTAL_ADDRESS", "");
+    resetEnvForTests();
+    expect(companyAlertsOn()).toBe(false);
+    expect(await renderCompany("en", ROW, TEST_ASSETS)).not.toContain("class=ca");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("EMAIL_FROM", "Otto <otto@example.com>");
+    resetEnvForTests();
+    expect(companyAlertsOn()).toBe(false);
+    vi.stubEnv("MAIL_POSTAL_ADDRESS", "1 Test Street");
+    expect(companyAlertsOn()).toBe(true);
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_FROM", "");
+    vi.stubEnv("MAIL_POSTAL_ADDRESS", "");
+    resetEnvForTests();
   });
 
   it("prints the same bytes for the same row, so an unchanged company never rewrites its cache entry", async () => {
@@ -146,13 +233,14 @@ describe("a lean company page", () => {
     }
   });
 
-  // 8 related companies and the A to Z link (2026-12-15) added about 0.7 KB raw.
-  it("stays in its byte budget with 20 jobs and 8 related companies: English 15 KB, the others 16 KB", async () => {
+  // 8 related companies and the A to Z link (2026-12-15) added about 0.7 KB raw; the email alert form (2026-12-17)
+  // about 1.4 KB more.
+  it("stays in its byte budget with 20 jobs and 8 related companies: English 16.5 KB, the others 17.5 KB", async () => {
     for (const locale of ENABLED_LOCALES) {
       const html = await render(locale, withRelated());
       const raw = Buffer.byteLength(html);
-      expect(raw, locale).toBeLessThanOrEqual(locale === "en" ? 15 * 1024 : 16 * 1024);
-      expect(gzipSync(html).length, locale).toBeLessThanOrEqual(4.5 * 1024);
+      expect(raw, locale).toBeLessThanOrEqual(locale === "en" ? 16.5 * 1024 : 17.5 * 1024);
+      expect(gzipSync(html).length, locale).toBeLessThanOrEqual(5 * 1024);
     }
   });
 
@@ -164,8 +252,8 @@ describe("a lean company page", () => {
     expect(html).toContain('<meta name=robots content="noindex, follow">');
     expect(html).toContain("No open jobs right now. New ones come in every day.");
     expect(html).not.toContain("class=jb");
-    // The careers link still opens a new tab, so its note stays.
-    expect(html).toContain("<p id=nt hidden>");
+    // Nothing opens a new tab, so no note says so.
+    expect(html).not.toContain("<p id=nt hidden>");
     const page = await companyPageFor("en", "pwc", reader(empty), TEST_ASSETS);
     expect(page).toMatchObject({ status: 200, noindex: true });
   });
@@ -241,7 +329,9 @@ describe("a company page's search title and links to other companies", () => {
       return { description: description(html), text: visibleText(html) };
     };
     const careers = await from("en", ["workday", "greenhouse"]);
-    expect(careers.text).toContain("392 open jobs at PwC, read every day from its own careers page.");
+    expect(careers.text).toContain(
+      "392 open jobs at PwC, read every day from its own careers page.",
+    );
     const mixed = await from("en", ["workday", "jobicy"]);
     expect(mixed.text).toContain(
       "392 open jobs at PwC, read every day from its careers page and public job boards.",

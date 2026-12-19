@@ -41,8 +41,6 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
       free: format.plural(tool === "resumes" ? otto.resumes : otto.applications, limit("free")),
       pro: PLANS.pro.name,
       proCount: number(limit("pro")),
-      max: PLANS.max.name,
-      maxCount: number(limit("max")),
     });
   };
   return {
@@ -96,7 +94,7 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
     },
     errors: otto.errors,
     signedOut: otto.signedOut,
-    // Cover letters, messages and answers left; its own line so the writing dialogs don't pull in the screener.
+    // Cover letters and answers left; its own line so the writing dialogs don't pull in the screener.
     writing: (
       plan: PlanId | null | undefined,
       left: Usage | null | undefined,

@@ -8,11 +8,8 @@ export default {
       "Toutes les offres compatibles, Remplir avec Otto sur les formulaires et plus d'aide d'Otto chaque mois.",
     billingOff:
       "Les paiements ne sont pas encore activés, mais tu peux quand même nous écrire au sujet d'un forfait.",
-    alreadyMax: "Tu es sur Max, le plus grand forfait. Écris-nous s'il te faut plus.",
     biggest: "Tu es sur {plan}, le plus grand forfait en vente ici. Écris-nous s'il te faut plus.",
     hasMore: "{line} {plan} en a plus.",
-    monthCredit:
-      "Tu as ajouté {spent} de crédit ce mois-ci, plus que les {extra} que {max} coûte en plus de {pro}.",
   },
   title: {
     reached: {
@@ -60,16 +57,19 @@ export default {
   },
   offer: {
     howOften: "Fréquence de paiement",
-    intervals: { month: "Mensuel", year: "Annuel" },
-    spoken: { month: "par mois", year: "par an" },
-    per: { month: "/mois", year: "/an" },
+    intervals: { "2week": "2 semaines", month: "1 mois", "3month": "3 mois" },
+    spoken: { "2week": "toutes les 2 semaines", month: "par mois", "3month": "tous les 3 mois" },
+    per: { "2week": "/2 semaines", month: "/mois", "3month": "/3 mois" },
     current: "Forfait actuel",
-    popular: "Populaire",
-    save: "−{percent} %",
-    referencePrice: "Prix de référence",
+    popular: "Le plus choisi",
+    save: "{amount} d'économie",
+    // Under the plan picker's button.
+    noCommitment: {
+      trial: "Sans engagement. Annulez à tout moment avant la fin de l'essai.",
+      plan: "Sans engagement. Annulez à tout moment depuis votre compte.",
+    },
     monthlyOnly: "Vendu au mois uniquement, pour l'instant.",
     aboutMonth: "Environ {price} par mois.",
-    everythingInPro: "Tout Pro, et plus encore :",
     highlight: {
       month: "{count} {label} par mois",
       trial: "{count} {label} pendant l'essai",
@@ -77,16 +77,14 @@ export default {
     labels: {
       fix: "corrections de ligne",
       tailor: "versions adaptées",
-      letter: "lettres de motivation, messages de prise de contact et réponses",
+      letter: "lettres de motivation et réponses",
       import: "lectures par l'IA d'un CV importé",
       draft: "brouillons Créer avec Otto",
-      github: "brouillons de projets GitHub",
     },
     // Pro's card, in the pricing page's words.
     // The plan picker: each plan's one line, and the side panel's heading.
     summary: {
       pro: "Toutes les offres compatibles, et des formulaires remplis pour toi.",
-      max: "Pour une longue recherche ou de nombreux postes.",
     },
     gets: "Ce que {plan} t'apporte",
     proPoints: {
@@ -94,8 +92,9 @@ export default {
       apply:
         "Remplir avec Otto remplit les formulaires de candidature, et Rédiger avec Otto écrit les réponses",
       jobs: "Des offres ouvertes associées à ton CV, avec filtres et offres enregistrées",
+      links: "Le lien pour postuler de chaque offre",
     },
-    tryPlan: "Essaie {plan} pendant {days} jours",
+    tryPlan: "Essaie {plan} pendant {days} jours pour {price}",
     upgradeTo: "Passer à {plan}",
     startNow: "Démarrer {plan} maintenant",
     // The trial card's price, big, then its terms under it.
@@ -103,12 +102,17 @@ export default {
     trialThen: "Puis {planPrice} {perInterval}.",
     trialSentence:
       "{price} pendant {days} jours, puis {planPrice} {perInterval}. Annule quand tu veux avant la fin de l'essai.",
-    perInterval: { month: "par mois", year: "par an" },
+    perInterval: {
+      "2week": "toutes les 2 semaines",
+      month: "par mois",
+      "3month": "tous les 3 mois",
+    },
     endsTrial: "Met fin aujourd'hui à ton essai {trialPlan} et démarre {plan} à {priceLabel}.",
     monthly: "{price} par mois. Annule quand tu veux.",
-    yearly:
-      "{price} une fois par an, soit environ {perMonth} par mois. {savings} % de moins qu'en payant au mois.",
-    yearlyFlat: "{price} une fois par an.",
+    twoWeeks: "{price} toutes les 2 semaines. Annule quand tu veux.",
+    threeMonths:
+      "{price} tous les 3 mois, soit environ {perMonth} par mois. {saved} de moins qu'en payant au mois.",
+    threeMonthsFlat: "{price} tous les 3 mois. Annule quand tu veux.",
   },
   billing: {
     testMode: "Mode test",
@@ -140,7 +144,6 @@ export default {
       fix: "corrections de ligne",
       import: "lectures de CV par l'IA",
       draft: "brouillons Créer avec Otto",
-      github: "brouillons de projets GitHub",
     },
   },
 } satisfies Translation<Messages["upgrade"]>;

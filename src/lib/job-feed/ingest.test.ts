@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, type Db } from "@/db/client";
 import { appPoolOptions, connectionTarget } from "@/db/connection";
 import * as schema from "@/db/schema";
-import { companyVisa, jobBoards, jobCountsRow, listings } from "@/db/schema";
+import { companyVisa, jobBoards, jobCountsRow } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { fakeNet } from "@/lib/jobs/test-network";
@@ -29,6 +29,7 @@ import {
   JOBVITE_FEED,
   LEVER_POSTINGS,
   PERSONIO_FEED,
+  storedJobs as packedStore,
   PINPOINT_FEED,
   RECRUITEE_OFFERS,
   REMOTE_OK_FEED,
@@ -54,7 +55,7 @@ vi.mock(
 // Every stored job as the pages read it, with its kept post text as description.
 async function storedJobs() {
   const db = await getDb();
-  const ids = (await db.select({ id: listings.id }).from(listings)).map((row) => row.id);
+  const ids = (await packedStore(db)).map((row) => row.id);
   return (await listingRows(db, ids)).map((row) => ({ ...row, description: row.post }));
 }
 

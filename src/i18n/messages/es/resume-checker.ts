@@ -28,7 +28,7 @@ export default {
     },
     builder: {
       title: "Corrige lo que encontró el revisor",
-      body: "El estudio gratuito lee este archivo y muestra estas revisiones junto a tu currículum. Corrige líneas a mano o con Otto ({fixes} correcciones de línea al mes gratis) y luego descarga un PDF limpio.",
+      body: "El estudio gratuito lee este archivo y muestra estas revisiones junto a tu currículum. Corrige líneas a mano o con Otto ({fixes} correcciones de línea al mes gratis) y luego descarga un PDF limpio. También te muestra empleos abiertos que encajan con este currículum, sin cuenta.",
       cta: "Corregir en el estudio",
       failed: "El estudio no se abrió. Revisa tu conexión e inténtalo de nuevo.",
     },
@@ -48,7 +48,7 @@ export default {
     noScore: {
       question: "¿Por qué no hay puntuación?",
       answer:
-        "Un solo número diría más de lo que sabe una revisión del archivo. Cada sistema de selección lee y ordena los currículums a su manera, así que el revisor te muestra cada revisión y el texto que sacó, y te deja juzgar a ti.",
+        "Un solo número diría más de lo que sabe una revisión del archivo. Cada sistema de selección lee y ordena los currículums a su manera, así que el revisor te muestra cada revisión y el texto que sacó, y te deja juzgar a ti. Para una puntuación de compatibilidad sobre 100 frente a una oferta, con cada punto a la vista, usa la verificación de compatibilidad gratis.",
     },
     readText: {
       question: "¿Qué es “Lo que lee el software”?",

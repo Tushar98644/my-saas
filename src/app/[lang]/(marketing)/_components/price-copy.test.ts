@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PAID_PLANS } from "@/config/plans";
+import { BILLING_INTERVALS, PAID_PLANS } from "@/config/plans";
 import * as topup from "@/config/topup";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
 import * as prices from "@/lib/billing/prices";
-import { trialEndDay } from "@/lib/usage-copy";
 import { creditCopy, joinList, priceCopy, usd } from "./price-copy";
 
 const en = priceCopy(englishMessages().pricing, formatFor("en"));
@@ -12,21 +11,12 @@ const credit = creditCopy(englishMessages().pricing.credit, formatFor("en"));
 
 describe("credit words", () => {
   it("say in English exactly what src/config/topup.ts says", () => {
-    expect(credit.pricingLine()).toBe(topup.creditPricingLine());
     expect(credit.priceList()).toBe(topup.creditPriceList());
     for (const amount of [1, 5, 20, 100]) {
       expect(credit.buysSentence(amount)).toBe(topup.buysSentence(amount));
     }
     for (const cents of [1, 10, 99, 100, 150, 1_000]) {
       expect(credit.centsText(cents)).toBe(topup.centsText(cents));
-    }
-  });
-});
-
-describe("the trial's end day", () => {
-  it("reads in English as src/lib/usage-copy.ts writes it", () => {
-    for (const at of [Date.UTC(2026, 10, 24, 12), Date.UTC(2027, 0, 1, 3)]) {
-      expect(en.trialEndDay(at)).toBe(trialEndDay(at));
     }
   });
 });
@@ -39,15 +29,11 @@ describe("price words", () => {
     expect(en.trialSentence()).toBe(prices.trialSentence());
     for (const plan of PAID_PLANS) {
       expect(en.perMonth(plan)).toBe(prices.perMonth(plan));
-      for (const interval of ["month", "year"] as const) {
+      for (const interval of BILLING_INTERVALS) {
         expect(en.planPrice(plan, interval)).toBe(prices.planPrice(plan, interval));
         expect(en.planPriceLabel(plan, interval)).toBe(prices.planPriceLabel(plan, interval));
         expect(en.priceSentence(plan, interval)).toBe(prices.priceSentence(plan, interval));
-        expect(en.endsTrialSentence(plan, interval)).toBe(prices.endsTrialSentence(plan, interval));
       }
-    }
-    for (const intervals of [[], ["month"], ["month", "year"]] as const) {
-      expect(en.renewalPeriods(intervals)).toBe(prices.renewalPeriods(intervals));
     }
   });
 

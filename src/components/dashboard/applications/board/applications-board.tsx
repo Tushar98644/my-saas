@@ -1,7 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { ChevronDown, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { roomForApplication } from "@/components/account/pro-tools";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,13 @@ import { fmt } from "@/i18n/format";
 import type { Application } from "@/lib/applications/schema";
 import { copyLetter, writingsByApplication } from "@/lib/applications/thread";
 import { savedPostFromHash } from "@/lib/extension/links";
+import { resumeTitle } from "@/lib/resume/ops";
 import type { Resume } from "@/lib/resume/schema";
 import { cn } from "@/lib/utils";
 import type { Writing } from "@/lib/writings/schema";
-import { defaultResumeId } from "../../jobs/view";
+import { payLine, useJobFacts } from "../../jobs/use-job-facts";
+import { defaultResumeId, placeOnly } from "../../jobs/view";
+import { sentLine } from "../copy";
 import { useStudioActions } from "../../use-studio-actions";
 import {
   addApplication,
@@ -41,23 +44,22 @@ import {
   type Move,
   type ToApplyItem,
 } from "./board";
-import { BoardCardView, CardGhost, type CardAction } from "./board-card";
+import { BoardCardView, CardGhost, type CardAction, type CardFacts } from "./board-card";
+import s from "./board.module.css";
 import { MovePopover, type MoveAnswer, type MoveAsk } from "./move-popover";
-import { hideSavedPost, removeSavedPost, restoreSavedPosts } from "./use-board-extras";
+import { stagePaint } from "./stage-paint";
+import {
+  hideSavedJob,
+  hideSavedPost,
+  removeSavedJob,
+  removeSavedPost,
+  restoreSavedJobs,
+  restoreSavedPosts,
+} from "./use-board-extras";
 import { useBoardDrag, type DragMode, type DropPoint } from "./use-board-drag";
 
-// Written out in full so Tailwind sees every class.
-const STAGE: Record<BoardColumn, { bar: string; tint: string; over: string }> = {
-  to_apply: {
-    bar: "bg-border-strong",
-    tint: "from-border-strong/10",
-    over: "border-border-strong",
-  },
-  applied: { bar: "bg-primary", tint: "from-primary/8", over: "border-primary" },
-  interview: { bar: "bg-otter", tint: "from-otter/10", over: "border-otter" },
-  offer: { bar: "bg-pass", tint: "from-pass/10", over: "border-pass" },
-  closed: { bar: "bg-fail", tint: "from-fail/8", over: "border-fail" },
-};
+// The four stages stand side by side; closed ones wait under them.
+const STAGES = BOARD_COLUMNS.filter((name) => name !== "closed");
 
 type MoveMode = DragMode | "menu";
 
@@ -70,20 +72,19 @@ export type ApplicationsBoardProps = {
   resumes: readonly Resume[];
   toApply: readonly ToApplyItem[];
   writings: readonly Writing[];
-  emailed?: ReadonlySet<string>;
   now: number;
+  // The stage the address asked for: shown first on a phone, scrolled to when the columns don't all fit.
+  focus?: BoardColumn;
   onNeedsDetails: (resumeId: string | null) => void;
 };
-
-const NONE: ReadonlySet<string> = new Set();
 
 export function ApplicationsBoard({
   applications,
   resumes,
   toApply,
   writings,
-  emailed = NONE,
   now,
+  focus,
   onNeedsDetails,
 }: ApplicationsBoardProps) {
   const t = useMessages("applications");
@@ -95,17 +96,60 @@ export function ApplicationsBoard({
   const [linkedPost] = useState(() =>
     typeof window === "undefined" ? null : savedPostFromHash(window.location.hash),
   );
-  const [tab, setTab] = useState<BoardColumn>(linkedPost ? "to_apply" : "applied");
+  const [tab, setTab] = useState<BoardColumn>(
+    linkedPost ? "to_apply" : (focus ?? (applications.length > 0 ? "applied" : "to_apply")),
+  );
+  const [closedOpen, setClosedOpen] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // A link from Otto for Chrome (#saved-<id>) lands on that job's card.
   const [focusKey, setFocusKey] = useState<string | null>(linkedPost ? `post:${linkedPost}` : null);
   const [ask, setAsk] = useState<MoveAsk | null>(null);
   const [shown, setShown] = useState<Partial<Record<BoardColumn, number>>>({});
+  // A stage tab brings its column into view inside the board's own scroller, not the page.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const column = focus
+      ? scroller?.querySelector<HTMLElement>(`section[data-drop-target="${focus}"]`)
+      : null;
+    if (!scroller || !column || scroller.scrollWidth <= scroller.clientWidth) return;
+    const left = column.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+    scroller.scrollTo({ left: scroller.scrollLeft + left });
+  }, [focus]);
 
   const columns = useMemo(
     () => boardColumns(applications, toApply, resumes, now),
     [applications, toApply, resumes, now],
   );
+  const jobs = useMessages("jobs");
+  const { factsOf, logoOf } = useJobFacts(
+    [...applications.map(({ jobId }) => jobId), ...toApply.map(({ jobId }) => jobId)].filter(
+      (id) => id !== null,
+    ),
+    [...applications, ...toApply].map(({ company }) => company),
+  );
+  const titles = useMemo(
+    () => new Map(resumes.map((resume) => [resume.id, { title: resumeTitle(resume) }])),
+    [resumes],
+  );
+  function cardFacts(card: BoardCard): CardFacts {
+    const from = card.kind === "application" ? card.application : card.item;
+    const facts = factsOf(from.jobId);
+    const location = (card.kind === "to_apply" && card.item.job?.location) || (facts?.place ?? "");
+    const remote = facts?.workplace === "remote" ? jobs.cards.remote : "";
+    return {
+      logo: facts?.logo ?? logoOf(from.company),
+      place: [remote, placeOnly({ location })].filter(Boolean).join(", "),
+      pay: payLine(facts?.pay ?? null, jobs),
+      resume:
+        card.kind === "to_apply"
+          ? card.item.copy
+            ? resumeTitle(card.item.copy)
+            : null
+          : card.application.resumeId
+            ? fmt(t.card.sent, { title: sentLine(card.application, titles, t) })
+            : null,
+    };
+  }
   const letters = useMemo(
     () => writingsByApplication(applications, writings),
     [applications, writings],
@@ -222,7 +266,7 @@ export function ApplicationsBoard({
       remove(move.application);
       return;
     }
-    setTab(columnOf(move.status));
+    showStage(columnOf(move.status));
     const reply = answer ?? {
       status: move.status,
       interviewAt: null,
@@ -230,6 +274,12 @@ export function ApplicationsBoard({
     };
     if (move.kind === "status") changeStatus(move.application, reply, mode);
     else void create({ kind: "to_apply", key: move.item.key, item: move.item }, reply, mode);
+  }
+
+  // A phone shows one stage at a time, and closed ones sit folded under the board.
+  function showStage(name: BoardColumn) {
+    if (name === "closed") setClosedOpen(true);
+    else setTab(name);
   }
 
   function onAction(card: BoardCard, action: CardAction) {
@@ -249,10 +299,29 @@ export function ApplicationsBoard({
       case "remove-post":
         removePost(card, action.postId);
         return;
+      case "unsave":
+        unsave(card, action.jobId);
+        return;
       case "open-copy":
         actions.open(action.copyId, "download");
         return;
     }
+  }
+
+  function unsave(card: BoardCard, jobId: string) {
+    const name = card.kind === "to_apply" ? card.item.company || card.item.role : "";
+    hideSavedJob(jobId);
+    drag.announce(fmt(board.removedSr, { name: name || board.theJob }));
+    undoToast({
+      title: board.removed,
+      description: name || undefined,
+      onUndo: restoreSavedJobs,
+      onCommit: () => {
+        removeSavedJob(jobId).catch((error: unknown) =>
+          toast({ title: board.cantRemove, description: errorMessage(error), variant: "error" }),
+        );
+      },
+    });
   }
 
   function removePost(card: BoardCard, postId: string) {
@@ -278,7 +347,7 @@ export function ApplicationsBoard({
   const drag = useBoardDrag({
     onDrop: (card, target, mode, point) => run(planDrop(card, target), mode, point),
     onKeyboardTarget: (target) => {
-      if (target !== "delete") setTab(target);
+      if (target !== "delete" && target !== "closed") setTab(target);
     },
     scrollerRef,
   });
@@ -296,88 +365,60 @@ export function ApplicationsBoard({
     run(planStatus(card, answer.status), "menu", null, answer);
   }
 
-  function column(name: BoardColumn) {
+  function cardList(name: BoardColumn) {
     const cards = columns[name];
     const limit = shown[name] ?? COLUMN_PAGE;
-    const stage = STAGE[name];
-    const over = held !== null && held.target === name && canDrop(held.card, name);
-    const blocked = held !== null && name !== cardColumn(held.card) && !canDrop(held.card, name);
+    if (cards.length === 0)
+      return (
+        <p className={s.none}>
+          <span className="sr-only">{fmt(board.nothingIn, { column: board.columns[name] })}. </span>
+          {board.hints[name]}
+        </p>
+      );
     return (
-      <section
-        key={name}
-        aria-labelledby={`${instructionsId}-${name}`}
-        data-drop-target={name}
-        className={cn(
-          "relative flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-hover transition-[opacity,filter,border-color,box-shadow] md:h-[min(42rem,calc(100dvh-13rem))] md:w-76 md:shrink-0",
-          over && [stage.over, "shadow-card"],
-          blocked && "opacity-40 grayscale",
-          name !== tab && "max-md:hidden",
-        )}
-      >
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b to-transparent",
-            stage.tint,
-          )}
-        />
-        <header className="relative flex h-10 shrink-0 items-center gap-2 px-3 pt-1">
-          <span aria-hidden className={cn("h-4 w-1 rounded-full", stage.bar)} />
-          <h3 id={`${instructionsId}-${name}`} className="flex-1 text-sm/5 font-semibold text-ink">
-            {board.columns[name]}
-          </h3>
-          <span className="text-xs font-medium text-muted tabular-nums">
-            {format.number(cards.length)}
-          </span>
-        </header>
-        <div className="relative flex-1 px-2 pt-2 pb-2 md:overflow-y-auto">
-          {cards.length > 0 ? (
-            <ul className="flex flex-col gap-1">
-              {cards.slice(0, limit).map((card) => (
-                <BoardCardView
-                  key={card.key}
-                  card={card}
-                  now={now}
-                  hasLetter={hasLetter(card)}
-                  fromEmail={card.kind === "application" && emailed.has(card.application.id)}
-                  lifted={held?.mode === "pointer" && held.card.key === card.key}
-                  holding={held?.mode === "keyboard" && held.card.key === card.key}
-                  busy={busyKey === card.key}
-                  instructionsId={instructionsId}
-                  focusHandle={focusKey === card.key}
-                  onFocused={clearFocus}
-                  onAction={onAction}
-                  onPointerDown={drag.onCardPointerDown}
-                  onHandleKeyDown={drag.onHandleKeyDown}
-                  onHandleBlur={drag.onHandleBlur}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p className="px-1 py-3 text-center text-sm text-subtle">
-              <span aria-hidden>—</span>
-              <span className="sr-only">
-                {fmt(board.nothingIn, { column: board.columns[name] })}
-              </span>
-            </p>
-          )}
-          {cards.length > limit ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-1 w-full text-muted hover:text-ink"
-              onClick={() => setShown({ ...shown, [name]: limit + COLUMN_PAGE })}
-            >
-              {fmt(board.loadMore, { count: format.number(cards.length - limit) })}
-            </Button>
-          ) : null}
-        </div>
-      </section>
+      <>
+        <ul className={s.list}>
+          {cards.slice(0, limit).map((card) => (
+            <BoardCardView
+              key={card.key}
+              card={card}
+              facts={cardFacts(card)}
+              now={now}
+              hasLetter={hasLetter(card)}
+              lifted={held?.mode === "pointer" && held.card.key === card.key}
+              holding={held?.mode === "keyboard" && held.card.key === card.key}
+              busy={busyKey === card.key}
+              instructionsId={instructionsId}
+              focusHandle={focusKey === card.key}
+              onFocused={clearFocus}
+              onAction={onAction}
+              onPointerDown={drag.onCardPointerDown}
+              onHandleKeyDown={drag.onHandleKeyDown}
+              onHandleBlur={drag.onHandleBlur}
+            />
+          ))}
+        </ul>
+        {cards.length > limit ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={s.load}
+            onClick={() => setShown({ ...shown, [name]: limit + COLUMN_PAGE })}
+          >
+            {fmt(board.loadMore, { count: format.number(cards.length - limit) })}
+          </Button>
+        ) : null}
+      </>
     );
   }
 
+  const isOver = (name: BoardColumn) =>
+    held !== null && held.target === name && canDrop(held.card, name);
+  const isBlocked = (name: BoardColumn) =>
+    held !== null && name !== cardColumn(held.card) && !canDrop(held.card, name);
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className={s.board}>
       <p id={instructionsId} className="sr-only">
         {board.instructions}
       </p>
@@ -385,52 +426,78 @@ export function ApplicationsBoard({
         {drag.announcement}
       </p>
 
-      <div className="-mx-4 overflow-x-auto px-4 md:hidden">
-        <div
-          role="group"
-          aria-label={board.stage}
-          className="flex w-max gap-1 rounded-xl bg-surface-strong p-1"
-        >
-          {BOARD_COLUMNS.map((name) => (
-            <button
+      <div role="group" aria-label={board.stage} className={s.tabs}>
+        {STAGES.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={held ? held.target === name : tab === name}
+            data-drop-target={held ? name : undefined}
+            onClick={() => setTab(name)}
+            className={stagePaint(name)}
+          >
+            <b>{format.number(columns[name].length)}</b>
+            <span>{board.columns[name]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div ref={scrollerRef} className={s.scroller}>
+        <div className={s.columns}>
+          {STAGES.map((name) => (
+            <section
               key={name}
-              type="button"
-              aria-pressed={held ? held.target === name : tab === name}
-              data-drop-target={held ? name : undefined}
-              onClick={() => setTab(name)}
-              className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted -outline-offset-2 transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-control"
+              aria-labelledby={`${instructionsId}-${name}`}
+              data-drop-target={name}
+              data-off={name !== tab || undefined}
+              className={cn(
+                s.column,
+                stagePaint(name),
+                isOver(name) && s.over,
+                isBlocked(name) && s.blocked,
+              )}
             >
-              <span aria-hidden className={cn("h-3 w-1 rounded-full", STAGE[name].bar)} />
-              {board.columns[name]}
-              <span className="text-xs text-muted tabular-nums">
-                {format.number(columns[name].length)}
-              </span>
-            </button>
+              <header>
+                <h3 id={`${instructionsId}-${name}`}>{board.columns[name]}</h3>
+                <span className={s.count}>{format.number(columns[name].length)}</span>
+              </header>
+              {cardList(name)}
+            </section>
           ))}
         </div>
       </div>
 
-      {/* 2rem, not the column's 2.5rem: 100vw counts a classic scrollbar, which must not widen the page. */}
-      <div
-        ref={scrollerRef}
-        className="md:-mr-8 md:overflow-x-auto md:pr-8 md:pb-3 lg:-mr-[calc(max(0px,(100vw-15rem-72rem)/2)+2rem)] lg:pr-[calc(max(0px,(100vw-15rem-72rem)/2)+2rem)]"
+      <section
+        aria-labelledby={`${instructionsId}-closed`}
+        data-drop-target="closed"
+        className={cn(s.closed, stagePaint("closed"), isOver("closed") && s.over)}
       >
-        <div className="flex flex-col md:w-max md:flex-row md:gap-3">
-          {BOARD_COLUMNS.map((name) => column(name))}
+        <h3 className={s.closedHead}>
+          <button
+            type="button"
+            aria-expanded={closedOpen}
+            aria-controls={`${instructionsId}-closed-list`}
+            onClick={() => setClosedOpen((open) => !open)}
+          >
+            <span id={`${instructionsId}-closed`}>{board.columns.closed}</span>
+            <span className={s.count}>{format.number(columns.closed.length)}</span>
+            <small>{board.closedHint}</small>
+            <span className="sr-only">{closedOpen ? board.hideClosed : board.showClosed}</span>
+            <ChevronDown aria-hidden />
+          </button>
+        </h3>
+        <div id={`${instructionsId}-closed-list`} hidden={!closedOpen} className={s.closedBody}>
+          {closedOpen ? cardList("closed") : null}
         </div>
-      </div>
+      </section>
 
       {held?.mode === "pointer" && held.card.kind === "application" ? (
         <div
           data-drop-target="delete"
-          className={cn(
-            "fixed bottom-6 left-1/2 z-40 flex h-12 -translate-x-1/2 items-center gap-2 rounded-xl border-2 border-dashed px-5 text-sm font-medium shadow-float transition-colors",
-            held.target === "delete"
-              ? "border-fail bg-fail-soft text-fail-ink"
-              : "border-border-strong bg-surface text-muted",
-          )}
+          data-over={held.target === "delete" || undefined}
+          className={s.bin}
         >
-          <Trash2 aria-hidden className="size-4 text-fail" />
+          <Trash2 aria-hidden />
           {board.dropDelete}
         </div>
       ) : null}
@@ -442,7 +509,7 @@ export function ApplicationsBoard({
           className="pointer-events-none fixed top-0 left-0 z-50"
           style={{ width: drag.ghost.width }}
         >
-          <CardGhost card={held.card} />
+          <CardGhost card={held.card} logo={cardFacts(held.card).logo} />
         </div>
       ) : null}
 

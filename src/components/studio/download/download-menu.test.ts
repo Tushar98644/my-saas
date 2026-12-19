@@ -10,7 +10,6 @@ function input(overrides: Partial<DownloadMenuInput> = {}): DownloadMenuInput {
     previewUrl: "blob:preview",
     onWord: vi.fn(),
     onCopyText: vi.fn(),
-    onShare: vi.fn(),
     onPreview: vi.fn(),
     ...overrides,
   };
@@ -25,13 +24,12 @@ describe("downloadMenuItems", () => {
   it("holds everything but the PDF download, in one menu", () => {
     expect(
       actions(downloadMenuItems(EN.studioDownload.menu, input())).map((entry) => entry.label),
-    ).toEqual(["Download Word", "Copy plain text", "Copy share link", "Preview"]);
+    ).toEqual(["Download Word", "Copy plain text", "Preview"]);
   });
 
-  it("marks Word and the share link as Pro on Free, and not on a paid plan or while loading", () => {
+  it("marks Word as Pro on Free, and not on a paid plan or while loading", () => {
     const free = downloadMenuItems(EN.studioDownload.menu, input({ pro: false }));
     expect(item(free, "Download Word").pro).toBe(true);
-    expect(item(free, "Copy share link").pro).toBe(true);
     expect(item(free, "Copy plain text").pro).toBeFalsy();
     for (const pro of [true, null]) {
       const items = downloadMenuItems(EN.studioDownload.menu, input({ pro }));

@@ -1,27 +1,31 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { eq, getTableColumns, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, type Db } from "@/db/client";
 import * as schema from "@/db/schema";
-import { applications, jobBoards, listings, savedJobs, titles } from "@/db/schema";
+import { applications, jobBoards, jobPosts, savedJobs, titles } from "@/db/schema";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
-import { listingIdOf, publicJobId } from "./codes";
+import { FLAG, listingIdOf, publicJobId } from "./codes";
 import { rebuildMatchIndex } from "./match-index";
 import type { RawJob } from "./parsers";
 import { jobCounts, keptJob, listingRows, listSavedJobs, saveJob, skillWeights } from "./records";
 import { JOB_LIMITS } from "./normalize";
+import { boardOfId } from "./packs";
 import { unpackPost } from "./post-bytes";
 import {
   boardFailed,
   boardOf,
+  jobRoom,
   refreshSkillWeights,
+  roomFor,
   saveJobs,
   STORE_LIMITS,
   storedHashes,
   syncBoards,
   tidyJobs,
 } from "./store";
+import { changeJobs, storedJobs } from "./test-fixtures";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 8, 6);
@@ -45,17 +49,24 @@ function raw(id: string, overrides: Partial<RawJob> = {}): RawJob {
 const ACME = { source: "greenhouse" as const, board: "acme" };
 const SEEDS = [{ ats: "greenhouse" as const, token: "acme", company: "Acme" }];
 
+// Every stored job by its source's id (packs.ts decodes them).
+async function stored() {
+  return (await storedJobs(await getDb())).sort((a, b) =>
+    a.ext < b.ext ? -1 : a.ext > b.ext ? 1 : 0,
+  );
+}
+
 async function rows() {
-  const db = await getDb();
-  return db
-    .select({ ext: listings.ext, board: listings.board, missed: listings.missed })
-    .from(listings)
-    .orderBy(listings.ext);
+  return (await stored()).map((job) => ({
+    ext: job.ext,
+    board: boardOfId(job.id),
+    missed: job.missed,
+  }));
 }
 
 async function jobOf(ext: string) {
   const db = await getDb();
-  const [row] = await db.select({ id: listings.id }).from(listings).where(eq(listings.ext, ext));
+  const row = (await stored()).find((job) => job.ext === ext);
   const [job] = row ? await listingRows(db, [row.id]) : [];
   return job;
 }
@@ -92,8 +103,16 @@ describe("job store", () => {
     expect((await boardOf(db, "workable", "epsilon")).id).not.toBe(beta);
     expect(gamma).not.toBe(delta);
 
-    // The sequence at its end (as production's was): numbers start again from the lowest free one.
+    // Past the old smallint end the numbers go on (boards 32,768 on get negative listing ids, lib/job-feed/codes.ts)...
     await db.execute(sql`select setval('public.job_boards_id_seq', 32767)`);
+    await syncBoards(db, [
+      ...SEEDS,
+      { ats: "ashby" as const, token: "gamma", company: "Gamma" },
+      { ats: "lever" as const, token: "eta", company: "Eta" },
+    ]);
+    expect(await idOf("eta")).toBe(32768);
+    // ...and at the sequence's end (65,534) they start again from the lowest free one.
+    await db.execute(sql`select setval('public.job_boards_id_seq', 65534)`);
     await syncBoards(db, [
       ...SEEDS,
       { ats: "ashby" as const, token: "gamma", company: "Gamma" },
@@ -103,6 +122,7 @@ describe("job store", () => {
     expect(zeta).toBeGreaterThan(0);
     expect(zeta).toBeLessThan(32767);
     expect(await idOf("acme")).toBe(acme);
+    expect(await idOf("eta")).toBeUndefined();
   });
 
   it("adds new jobs once and only marks unchanged ones as seen", async () => {
@@ -135,7 +155,7 @@ describe("job store", () => {
     });
   });
 
-  it("keeps a link only when the board's pattern doesn't make it, and a title only when written otherwise", async () => {
+  it("keeps a link only when the board's pattern doesn't make it, and each title as written", async () => {
     const db = await getDb();
     await saveJobs(
       db,
@@ -149,26 +169,23 @@ describe("job store", () => {
       NOW,
       { snapshot: true },
     );
-    const stored = await db
-      .select({ ext: listings.ext, url: listings.url, titleText: listings.titleText })
-      .from(listings)
-      .orderBy(listings.ext);
-    expect(stored).toEqual([
-      { ext: "1", url: "", titleText: "" },
-      { ext: "2", url: "", titleText: "" },
-      { ext: "3", url: "https://acme.example/careers/3", titleText: "" },
-      { ext: "4", url: "", titleText: "backend engineer 1" },
+    expect((await stored()).map(({ ext, url, title }) => ({ ext, url, title }))).toEqual([
+      { ext: "1", url: "", title: "Backend Engineer 1" },
+      { ext: "2", url: "", title: "Backend Engineer 2" },
+      { ext: "3", url: "https://acme.example/careers/3", title: "Backend Engineer 3" },
+      { ext: "4", url: "", title: "backend engineer 1" },
     ]);
     expect((await jobOf("3"))?.url).toBe("https://acme.example/careers/3");
     expect((await jobOf("4"))?.title).toBe("backend engineer 1");
+    // titles keeps each title's key once: jobs 1 and 4 share one.
     expect(await db.select({ text: titles.text }).from(titles).orderBy(titles.text)).toEqual([
-      { text: "Backend Engineer 1" },
-      { text: "Backend Engineer 2" },
-      { text: "Backend Engineer 3" },
+      { text: "backend engineer 1" },
+      { text: "backend engineer 2" },
+      { text: "backend engineer 3" },
     ]);
   });
 
-  it("rewrites changed jobs to exactly what a fresh read stores, one statement per chunk", async () => {
+  it("rewrites changed jobs to exactly what a fresh read stores, the board's parts in one statement", async () => {
     const base = await getDb();
     const statements: string[] = [];
     const db: Db = drizzle((base as unknown as { $client: PGlite }).$client, {
@@ -180,30 +197,26 @@ describe("job store", () => {
         text: `Ship C++, C# and Node.js services. Job ${i} pays "well"; it's remote.`,
       }),
     );
-    // Every column a read writes; seen and missed are kept from the first read.
-    const content = Object.fromEntries(
-      Object.entries(getTableColumns(listings)).filter(
-        ([key]) => key !== "seen" && key !== "missed",
-      ),
-    ) as Omit<ReturnType<typeof getTableColumns<typeof listings>>, "seen" | "missed">;
+    // Every field a read writes; seen and missed are kept from the first read.
+    const content = async () => (await stored()).map((job) => ({ ...job, seen: 0, missed: 0 }));
     await saveJobs(db, ACME, posts, NOW, { snapshot: true });
-    const fresh = await db.select(content).from(listings).orderBy(listings.ext);
-    await db.update(listings).set({ skills: [], grp: 0, flags: 0, hash: 1, facts: "" });
+    const fresh = await content();
+    await changeJobs(
+      db,
+      () => true,
+      (job) => Object.assign(job, { skills: [], grp: 0, flags: 0, hash: 1, facts: "" }),
+    );
 
-    const chunk = STORE_LIMITS.writeChunk;
-    Object.assign(STORE_LIMITS, { writeChunk: 2 });
     statements.length = 0;
-    try {
-      expect(await saveJobs(db, ACME, posts, NOW + DAY, { snapshot: true })).toMatchObject({
-        added: 0,
-        updated: 5,
-        seen: 5,
-      });
-    } finally {
-      Object.assign(STORE_LIMITS, { writeChunk: chunk });
-    }
-    expect(statements.filter((query) => query.includes("from (values")).length).toBe(3);
-    expect(await db.select(content).from(listings).orderBy(listings.ext)).toEqual(fresh);
+    expect(await saveJobs(db, ACME, posts, NOW + DAY, { snapshot: true })).toMatchObject({
+      added: 0,
+      updated: 5,
+      seen: 5,
+    });
+    expect(
+      statements.filter((query) => /^insert into "job_packs"/i.test(query.trim())),
+    ).toHaveLength(1);
+    expect(await content()).toEqual(fresh);
   });
 
   it("keeps fewer jobs from a non-startup company board than from a startup's", async () => {
@@ -215,7 +228,7 @@ describe("job store", () => {
       expect(await saveJobs(db, ACME, posts, NOW, { snapshot: true })).toMatchObject({ added: 2 });
       await db.update(jobBoards).set({ startup: true }).where(eq(jobBoards.token, ACME.board));
       expect(await saveJobs(db, ACME, posts, NOW, { snapshot: true })).toMatchObject({ added: 2 });
-      expect(await db.$count(listings)).toBe(4);
+      expect(await stored()).toHaveLength(4);
     } finally {
       Object.assign(STORE_LIMITS, limits);
     }
@@ -229,7 +242,7 @@ describe("job store", () => {
       // The board held five jobs before the cap came down to two.
       Object.assign(STORE_LIMITS, { perOtherBoard: 5 });
       await saveJobs(db, ACME, posts, NOW, { snapshot: true });
-      expect(await db.$count(listings)).toBe(5);
+      expect(await stored()).toHaveLength(5);
       Object.assign(STORE_LIMITS, { perOtherBoard: 2 });
       expect(await saveJobs(db, ACME, posts, NOW, { snapshot: true })).toMatchObject({
         closed: 3,
@@ -255,8 +268,8 @@ describe("job store", () => {
     await saveJobs(db, ACME, [raw("1", { title: "Senior Backend Engineer 1" })], NOW, {
       snapshot: true,
     });
-    const [row] = await db.select({ flags: listings.flags }).from(listings);
-    expect(row!.flags & 4).toBe(4);
+    const [row] = await stored();
+    expect(row!.flags & FLAG.lead).toBe(FLAG.lead);
   });
 
   it("leaves a board's row alone while its company name stays the same", async () => {
@@ -323,7 +336,7 @@ describe("job store", () => {
     ).toMatchObject({ added: 0, duplicates: 1 });
     const left = await listingRows(
       db,
-      (await db.select({ id: listings.id }).from(listings)).map((row) => row.id),
+      (await stored()).map((row) => row.id),
     );
     expect(left.map((row) => row.source)).toEqual(["greenhouse"]);
   });
@@ -344,28 +357,27 @@ describe("job store", () => {
     await saveJobs(db, { source: "remoteok", board: "" }, [raw("feed", { text })], NOW, {
       snapshot: false,
     });
-    const stored = await db
-      .select({ ext: listings.ext, post: listings.post, postBr: listings.postBr })
-      .from(listings)
-      .orderBy(listings.ext);
-    expect(stored[0]).toMatchObject({ ext: "board", post: "" });
-    expect(stored[0]!.postBr.length).toBe(0);
+    const [board, feed] = await stored();
+    expect(board).toMatchObject({ ext: "board" });
+    expect(feed).toMatchObject({ ext: "feed" });
+    const posts = await db.select().from(jobPosts);
+    // Only the feed's job keeps a post.
+    expect(posts.map((row) => row.id)).toEqual([feed!.id]);
     // Brotli bytes, not text: this repetitive post packs to a sliver of its length.
-    expect(stored[1]!.post).toBe("");
-    expect(stored[1]!.postBr.length).toBeLessThan(500);
-    const post = unpackPost(stored[1]!.postBr, stored[1]!.post);
+    expect(posts[0]!.text).toBe("");
+    expect(posts[0]!.br.length).toBeLessThan(500);
+    const post = unpackPost(posts[0]!.br, posts[0]!.text);
     expect(post.length).toBeGreaterThan(5_000);
     expect(post.length).toBeLessThanOrEqual(JOB_LIMITS.feedDescriptionChars);
     expect(post).toContain("Run the warehouse floor and train new pickers every week.");
-    const [feed] = await db
-      .select({ id: listings.id })
-      .from(listings)
-      .where(eq(listings.ext, "feed"));
     const [read] = await listingRows(db, [feed!.id]);
     expect(read!.post).toBe(post);
 
-    // A row the app before post_br stored keeps its text in post, and reads it from there.
-    await db.update(listings).set({ post: "Old text" }).where(eq(listings.ext, "feed"));
+    // A post stored as text before 2026-12-16 is read from its text.
+    await db
+      .update(jobPosts)
+      .set({ text: "Old text", br: sql`''::bytea` })
+      .where(eq(jobPosts.id, feed!.id));
     const [old] = await listingRows(db, [read!.listing]);
     expect(old!.post).toBe("Old text");
   });
@@ -384,9 +396,8 @@ describe("job store", () => {
       NOW,
       { snapshot: true },
     );
-    const [row] = await db
-      .select({ facts: listings.facts, places: listings.places })
-      .from(listings);
+    const [job] = await stored();
+    const row = { facts: job!.facts, places: job!.places };
     expect(row).toEqual({ facts: "PGB;!m;R0GB;Un::", places: "GB" });
   });
 
@@ -512,6 +523,58 @@ describe("job store", () => {
     expect((await rows()).map((row) => row.ext)).toEqual(["2", "3", "4"]);
   });
 
+  it("trims to the run's cap when the database has no room", async () => {
+    const db = await getDb();
+    const many = Array.from({ length: 4 }, (_, i) =>
+      raw(String(i), { postedAt: NOW - (10 - i) * DAY }),
+    );
+    await saveJobs(db, ACME, many, NOW, { snapshot: true });
+    expect((await tidyJobs(db, NOW, 3)).trimmed).toBe(1);
+    expect((await rows()).map((row) => row.ext)).toEqual(["1", "2", "3"]);
+  });
+
+  it("gives a run room up to the row cap and what fits under the database limit", () => {
+    const MB = 1024 * 1024;
+    const limit = STORE_LIMITS.maxDatabaseBytes;
+    // 100 MB free at 1,000 bytes a job.
+    expect(
+      roomFor({ rows: 100_000, databaseBytes: limit - 100 * MB, jobTablesBytes: 100_000_000 }),
+    ).toEqual({ left: 104_857, cap: 204_857 });
+    // An empty database counts a job at minJobBytes, and never past the row cap.
+    const fits = Math.floor(limit / STORE_LIMITS.minJobBytes);
+    const cap = Math.min(STORE_LIMITS.maxRows, 10 + fits);
+    expect(roomFor({ rows: 10, databaseBytes: 0, jobTablesBytes: 0 })).toEqual({
+      left: cap - 10,
+      cap,
+    });
+    // A full database keeps its jobs and adds none.
+    expect(
+      roomFor({ rows: 500_000, databaseBytes: limit + MB, jobTablesBytes: 300_000_000 }),
+    ).toEqual({ left: 0, cap: 500_000 });
+    // Past the row cap, the cap trims back to it.
+    expect(
+      roomFor({ rows: STORE_LIMITS.maxRows + 5, databaseBytes: 0, jobTablesBytes: 0 }).cap,
+    ).toBe(STORE_LIMITS.maxRows);
+  });
+
+  it("adds only as many new jobs as the room holds, newest first, and gives back what closes", async () => {
+    const db = await getDb();
+    const room = await jobRoom(db);
+    expect(room.left).toBeGreaterThan(0);
+    const jobs = Array.from({ length: 4 }, (_, i) =>
+      raw(String(i), { postedAt: NOW - (10 - i) * DAY }),
+    );
+    const small = { left: 2, cap: 2 };
+    const stats = await saveJobs(db, ACME, jobs, NOW, { snapshot: true, room: small });
+    expect(stats).toMatchObject({ added: 2, skipped: 2 });
+    expect(small.left).toBe(0);
+    expect((await rows()).map((row) => row.ext)).toEqual(["2", "3"]);
+    // Two runs without job 3 close it, and its place goes back to the room.
+    await saveJobs(db, ACME, [jobs[2]!], NOW + DAY, { snapshot: true, room: small });
+    await saveJobs(db, ACME, [jobs[2]!], NOW + DAY + 60_000, { snapshot: true, room: small });
+    expect(small.left).toBe(1);
+  });
+
   it("weighs skills by how rare they are among open jobs", async () => {
     const db = await getDb();
     const old = raw("old", {
@@ -548,17 +611,20 @@ describe("job store", () => {
       NOW,
       { snapshot: true },
     );
-    await db
-      .update(listings)
-      .set({ seen: sql`${listings.seen} - ${95 * 24 * 60}` })
-      .where(eq(listings.ext, "redated"));
+    await changeJobs(
+      db,
+      (job) => job.ext === "redated",
+      (job) => {
+        job.seen -= 95 * 24 * 60;
+      },
+    );
     expect((await jobCounts(db, NOW)).open).toBe(2);
   });
 
   it("gives each job a public id in the shape of a UUID", async () => {
     const db = await getDb();
     await saveJobs(db, ACME, [raw("1")], NOW, { snapshot: true });
-    const [row] = await db.select({ id: listings.id }).from(listings);
+    const [row] = await stored();
     const id = publicJobId(row!.id);
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(listingIdOf(id)).toBe(row!.id);

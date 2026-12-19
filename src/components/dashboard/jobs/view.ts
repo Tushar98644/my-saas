@@ -112,7 +112,22 @@ export function placeParts(job: Placed, { card }: JobsMessages): string[] {
 }
 
 export function placeLine(job: Placed, t: JobsMessages): string {
-  return placeParts(job, t).join(" · ");
+  return placeParts(job, t).join(", ");
+}
+
+// The place alone, for a card that says remote in its own cell: "Remote · UK" reads "UK".
+export function placeOnly(job: Pick<Placed, "location" | "otherPlaces" | "morePlaces">): string {
+  const places = [job.location, ...(job.otherPlaces ?? [])]
+    .map((place) =>
+      place
+        .split("·")
+        .map((part) => part.trim())
+        .filter((part) => part && !/^remote$/i.test(part))
+        .join(", "),
+    )
+    .filter(Boolean)
+    .join(", ");
+  return places && job.morePlaces ? `${places} (+${job.morePlaces})` : places;
 }
 
 export type SkillList = { shown: string[]; more: number };
@@ -137,19 +152,6 @@ export function splitLead(message: string): { lead: string; rest: string } {
   const at = message.search(/[.!?]\s/);
   if (at === -1) return { lead: message, rest: "" };
   return { lead: message.slice(0, at + 1), rest: message.slice(at + 2).trim() };
-}
-
-export function checkedLabel(
-  checkedAt: number | null,
-  now: number,
-  { page }: JobsMessages,
-  format: Format,
-): string | null {
-  if (checkedAt === null || now === 0) return null;
-  const hours = Math.floor((now - checkedAt) / (60 * 60 * 1_000));
-  if (hours < 1) return page.underHour;
-  if (hours < 24) return format.relativeTime(-hours, "hour");
-  return format.relativeTime(-Math.floor(hours / 24), "day", { numeric: "auto" });
 }
 
 // "Austin, TX" in the US, "Berlin, Germany" elsewhere, the country in the reader's language.

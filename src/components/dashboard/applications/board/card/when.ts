@@ -32,7 +32,7 @@ export function interviewWhen(
 ): InterviewWhen {
   const { when } = t;
   const date = new Date(at);
-  const month = format.date(date, MONTH).toLocaleUpperCase(format.locale);
+  const month = format.date(date, MONTH);
   const day = String(date.getDate());
   const weekday = format.date(date, WEEKDAY);
   const sameYear = now <= 0 || date.getFullYear() === new Date(now).getFullYear();
@@ -59,7 +59,7 @@ export function interviewWhen(
 
 export type StageTime = { text: string; late: boolean };
 
-// Fresh cards say nothing: time only shows once it starts to mean something for that stage.
+// How long the card has been at its stage; nothing for closed ones, or once an interview day says it better.
 export function stageTime(
   card: BoardCard,
   now: number,
@@ -68,34 +68,33 @@ export function stageTime(
 ): StageTime | null {
   const { when } = t;
   if (now <= 0) return null;
+  const say = (days: number, today: string, past: string) =>
+    days === 0 ? today : fmt(past, { span: span(days, t, format) });
+  const days = daysInStage(card, now);
   if (card.kind === "to_apply") {
-    const days = daysInStage(card, now);
-    return days >= 7
-      ? {
-          text: fmt(card.item.job ? when.saved : when.tailored, { span: span(days, t, format) }),
-          late: false,
-        }
-      : null;
+    return {
+      text:
+        card.item.copy && !card.item.job && !card.item.postId
+          ? say(days, when.tailoredToday, when.tailored)
+          : say(days, when.savedToday, when.saved),
+      late: false,
+    };
   }
   const { application } = card;
-  const days = daysInStage(card, now);
   switch (cardColumn(card)) {
     case "applied": {
       const since = Math.max(0, Math.floor((now - application.appliedAt) / DAY_MS));
-      if (since < 7) return null;
       return {
-        text: fmt(when.applied, { span: span(since, t, format) }),
+        text: say(since, when.appliedToday, when.applied),
         late: isOverdue(card, now) && !needsAction(card, now),
       };
     }
     case "interview":
-      return application.interviewAt === null && days >= 7
-        ? { text: fmt(when.interviewing, { span: span(days, t, format) }), late: false }
+      return application.interviewAt === null
+        ? { text: say(days, when.interviewingToday, when.interviewing), late: false }
         : null;
     case "offer":
-      return days >= 3
-        ? { text: fmt(when.offer, { span: span(days, t, format) }), late: false }
-        : null;
+      return { text: say(days, when.offerToday, when.offer), late: false };
     default:
       return null;
   }

@@ -57,7 +57,7 @@ beforeEach(async () => {
   vi.stubEnv("DODO_API_KEY", undefined);
   vi.stubEnv("DODO_WEBHOOK_SECRET", SECRET);
   vi.stubEnv("BILLING_SIGNING_SECRET", BILLING_TEST_SIGNING_SECRET);
-  vi.stubEnv("DODO_PRO_MONTHLY_PRODUCT_ID", DODO_TEST_PRODUCTS.proMonth);
+  vi.stubEnv("DODO_PRO_MONTH_PRODUCT_ID", DODO_TEST_PRODUCTS.proMonth);
   resetEnvForTests();
   currentUser.mockReset();
   await resetDb();

@@ -47,7 +47,7 @@ const DODO = {
   DODO_API_KEY: "dodo_test_apikey_for_topup_tests",
   DODO_WEBHOOK_SECRET: `whsec_${Buffer.from("otto-topup-test-webhook-key").toString("base64")}`,
   BILLING_SIGNING_SECRET: SIGNING_SECRET,
-  DODO_PRO_MONTHLY_PRODUCT_ID: dodoId("pdt", "promonth"),
+  DODO_PRO_MONTH_PRODUCT_ID: dodoId("pdt", "promonth"),
   DODO_TOPUP_PRODUCT_ID: TOPUP,
 };
 const DODO_UNSET = Object.fromEntries(Object.keys(DODO).map((name) => [name, undefined]));
@@ -285,7 +285,7 @@ describe("Dodo's checkout answer", () => {
         userId: crypto.randomUUID(),
         email: "buyer@example.com",
         customerId: null,
-        productId: DODO.DODO_PRO_MONTHLY_PRODUCT_ID,
+        productId: DODO.DODO_PRO_MONTH_PRODUCT_ID,
         plan: "pro",
         interval: "month",
         trial: false,

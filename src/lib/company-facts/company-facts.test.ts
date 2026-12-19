@@ -1,0 +1,479 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobReadError } from "@/lib/jobs/errors";
+import { fakeNet } from "@/lib/jobs/test-network";
+import { companyDomain, domainFits, nameHints, registrable } from "./domain";
+import { PoliteFetcher } from "./fetch";
+import { parseHtml } from "./html";
+import { iconUrls, jobPageLogo, logoPicture } from "./logo";
+import { founderRole, personName, profileUrl, sameName } from "./names";
+import { dueCompanies, refreshCompanies, type Company } from "./refresh";
+import { aboutPages, foundersOn, isCompanySite, siteFacts } from "./site";
+import { keptFounders, localStore, parseRemovals, readState } from "./store";
+import type { FactsRecord } from "./types";
+import { matchItems, readFacts, sitesOf, WIKIDATA_ENDPOINT, type SparqlReply } from "./wikidata";
+
+vi.mock("node:dns", async (importOriginal) =>
+  (await import("@/lib/jobs/test-network")).dnsMock(
+    await importOriginal<typeof import("node:dns")>(),
+  ),
+);
+vi.mock(
+  "@/lib/jobs/transport",
+  async () => (await import("@/lib/jobs/test-network")).transportMock,
+);
+
+const NOW = Date.UTC(2026, 11, 19);
+const PUBLIC_IP = "93.184.215.14";
+const uri = (id: string) => `http://www.wikidata.org/entity/${id}`;
+const reply = (rows: Record<string, string>[]): SparqlReply => ({
+  results: {
+    bindings: rows.map((row) =>
+      Object.fromEntries(Object.entries(row).map(([k, value]) => [k, { value }])),
+    ),
+  },
+});
+
+const HOME = `<html><head><title>Acme | Rockets for everyone</title></head><body>
+  <a href="/about">About</a><a href="/team/">Team</a><a href="/blog/about-us">Post</a><a href="https://other.com/team">Other</a>
+  <div class="testimonial"><h3>Tom Other</h3><p>Founder</p></div></body></html>`;
+const TEAM = `<html><head><title>Team | Acme</title></head><body><h2>Meet the team</h2>
+  <div class="grid">
+    <div class="card"><img src="a.jpg"><h3>Ada Lovelace</h3><p>Co-Founder &amp; CEO</p><a href="https://www.linkedin.com/in/ada-l/?x=1">in</a><a href="mailto:ada@acme.com">mail</a></div>
+    <div class="card"><h3>Grace Hopper</h3><p>CO-FOUNDER</p></div>
+    <div class="card"><h3>Alan Turing</h3><p>Founding Engineer</p></div>
+  </div>
+  <h2>Our investors</h2><div class="card"><h3>Ivan Vestor</h3><p>Founder</p></div>
+  <h2>Friends</h2><div class="card"><h3>Pat Else</h3><p>Founder, Other Inc</p></div></body></html>`;
+
+describe("names", () => {
+  it("compares company names without their legal form, and nothing looser", () => {
+    expect(sameName("Acme GmbH", "ACME")).toBe(true);
+    expect(sameName("Acme", "Acme Foundation")).toBe(false);
+    expect(sameName("", "")).toBe(false);
+  });
+  it("takes people, not headings or places", () => {
+    for (const name of ["Ada Lovelace", "J. R. Smith", "Ludwig van der Berg", "Zoë O'Neil-Brown"])
+      expect(personName(name)).toBe(name);
+    for (const text of [
+      "Our Team",
+      "Read More",
+      "San Francisco",
+      "New York City",
+      "Ada",
+      "Series A",
+      "ada lovelace",
+    ])
+      expect(personName(text)).toBeNull();
+  });
+  it("takes a founder's role only when it is all the text says", () => {
+    expect(founderRole("CO-FOUNDER & CEO", "Acme")).toBe("Co-founder and CEO");
+    expect(founderRole("Founder, Acme Inc", "Acme")).toBe("Founder");
+    for (const text of [
+      "Founding Engineer",
+      "Founder, Other Inc",
+      "Founder of Other",
+      "Former co-founder",
+      "Founder's office",
+    ])
+      expect(founderRole(text, "Acme")).toBeNull();
+  });
+  it("keeps a person's profile link in one form, and no other link", () => {
+    expect(profileUrl("https://uk.linkedin.com/in/ada-l/?trk=x")).toBe(
+      "https://www.linkedin.com/in/ada-l",
+    );
+    expect(profileUrl("https://twitter.com/ada")).toBe("https://x.com/ada");
+    for (const url of [
+      "https://www.linkedin.com/company/acme",
+      "mailto:ada@acme.com",
+      "https://evil.com/in/ada",
+      "javascript:alert(1)",
+    ])
+      expect(profileUrl(url)).toBeNull();
+  });
+});
+
+describe("the company's domain", () => {
+  it("comes from its own posts and must read like its name", () => {
+    expect(registrable("careers.acme.co.uk")).toBe("acme.co.uk");
+    expect(registrable("jobs.ashbyhq.com")).toBeNull();
+    expect(domainFits("acme.io", ["Acme GmbH"])).toBe(2);
+    expect(domainFits("datadoghq.com", ["Datadog"])).toBe(1);
+    expect(domainFits("acmepartners.com", ["Acme"])).toBe(0);
+    expect(
+      companyDomain(
+        ["See https://bigcustomer.com and https://careers.acme.com/x, ask jobs@acme.com"],
+        ["Acme"],
+      ),
+    ).toEqual({
+      domain: "acme.com",
+      fit: 2,
+    });
+    expect(companyDomain(["See https://bigcustomer.com"], ["Acme"])).toBeNull();
+    // An agency's board that holds another company's jobs (seen in the real data) says nothing about that company.
+    expect(nameHints("FLZR GmbH", "1sp-agency")).toEqual(["FLZR GmbH"]);
+    expect(nameHints("3MG Roofing & Solar", "3mgroofing")).toEqual([
+      "3MG Roofing & Solar",
+      "3mgroofing",
+    ]);
+    expect(domainFits("3mg.com", ["3MG Roofing & Solar"])).toBe(1);
+  });
+});
+
+describe("Wikidata", () => {
+  const wanted = [{ slug: "acme", names: ["Acme"], domain: "acme.com" }];
+  const item = (id: string, site: string, name: string, more: Record<string, string>[] = []) => [
+    { item: uri(id), site, k: "name", v: name },
+    ...more.map((row) => ({ item: uri(id), site, ...row })),
+  ];
+  it("matches on the website's domain and the name together, and only one item", () => {
+    const match = (rows: Record<string, string>[]) => matchItems(wanted, reply(rows)).get("acme");
+    expect(match(item("Q1", "https://www.acme.com/", "Acme, Inc."))).toBe("Q1");
+    expect(match(item("Q1", "https://acme.org/", "Acme"))).toBeUndefined();
+    expect(match(item("Q1", "https://acme.com/", "Acme Foundation"))).toBeUndefined();
+    expect(
+      match(item("Q1", "https://acme.com/", "Acme", [{ k: "ended", v: "2019-01-01T00:00:00Z" }])),
+    ).toBeUndefined();
+    expect(
+      match([
+        ...item("Q1", "https://acme.com/", "Acme"),
+        ...item("Q2", "https://acme.com", "Acme"),
+      ]),
+    ).toBeUndefined();
+  });
+  it("asks for the domain's own addresses only", () => {
+    expect(sitesOf({ domain: "acme.com", home: "about.acme.com" })).toContain(
+      "https://about.acme.com/",
+    );
+    expect(sitesOf({ domain: "acme.com", home: "evil.com" }).join()).not.toContain("evil");
+  });
+  it("reads facts, and leaves out what is unsure", () => {
+    const row = (k: string, v: string, more = {}) => ({ item: uri("Q1"), k, v, ...more });
+    const facts = readFacts(
+      reply([
+        row("summary", "rocket maker"),
+        row("founded", "2012-01-01T00:00:00Z", { x: "9" }),
+        row("hq", "Berlin", { x: "Germany" }),
+        row("founder", "Ada Lovelace", { x: "ada-l", z: uri("Q7") }),
+      ]),
+    ).get("Q1");
+    expect(facts).toEqual({
+      about: { summary: "Rocket maker", founded: 2012, hq: "Berlin, Germany" },
+      founders: [
+        { name: "Ada Lovelace", role: "Founder", profile: "https://www.linkedin.com/in/ada-l" },
+      ],
+    });
+    const dc = readFacts(reply([row("hq", "Washington, D.C.", { x: "United States" })])).get("Q1");
+    expect(dc?.about.hq).toBe("Washington, D.C., United States");
+    const unsure = readFacts(
+      reply([
+        row("summary", "company"),
+        row("founded", "1900-01-01T00:00:00Z", { x: "7" }),
+        row("hq", "Berlin", { x: "Germany" }),
+        row("hq", "Paris", { x: "France" }),
+      ]),
+    ).get("Q1");
+    expect(unsure).toEqual({ about: {}, founders: [] });
+  });
+});
+
+describe("the company's own pages", () => {
+  it("names only the people whose own card says founder", () => {
+    expect(foundersOn(parseHtml(TEAM), "Acme")).toEqual([
+      {
+        name: "Ada Lovelace",
+        role: "Co-founder and CEO",
+        profile: "https://www.linkedin.com/in/ada-l",
+      },
+      { name: "Grace Hopper", role: "Co-founder" },
+    ]);
+  });
+  it("gives nobody when a card is ambiguous, or the page lists a portfolio", () => {
+    const flat = "<div><p>Ada Lovelace</p><p>Founder</p><p>Grace Hopper</p><p>Founder</p></div>";
+    expect(foundersOn(parseHtml(flat), "Acme")).toEqual([]);
+    const many = ["Ann", "Ben", "Cat", "Dan", "Eve", "Fay", "Gus"]
+      .map((first) => `<li><b>${first} Example</b><i>Founder</i></li>`)
+      .join("");
+    expect(foundersOn(parseHtml(`<ul>${many}</ul>`), "Acme")).toEqual([]);
+  });
+  it("checks whose site it is and finds its team pages", () => {
+    const home = parseHtml(HOME);
+    expect(isCompanySite(home, "Acme GmbH")).toBe(true);
+    expect(isCompanySite(home, "Apex")).toBe(false);
+    expect(aboutPages(home, new URL("https://acme.com/")).map((url) => url.href)).toEqual([
+      "https://acme.com/team/",
+      "https://acme.com/about",
+    ]);
+  });
+  it("reads the year and place from statements about the company itself", () => {
+    const read = (html: string) => {
+      const facts = siteFacts(
+        [
+          { url: "home", doc: parseHtml("") },
+          { url: "about", doc: parseHtml(html) },
+        ],
+        "Acme",
+        NOW,
+      );
+      for (const fact of Object.values(facts)) expect(fact.url).toBe("about");
+      return Object.fromEntries(Object.entries(facts).map(([key, fact]) => [key, fact.value]));
+    };
+    expect(
+      read("<p>Acme was founded in 2012. We are headquartered in Berlin, Germany.</p>"),
+    ).toEqual({
+      founded: 2012,
+      hq: "Berlin, Germany",
+    });
+    expect(
+      read(
+        "<p>Our customer Apex was founded in 1999.</p><p>We were founded in 2012. Acme was founded in 2013.</p>",
+      ),
+    ).toEqual({});
+    const ld = {
+      "@type": "Organization",
+      name: "Acme",
+      foundingDate: "2011-05-01",
+      founder: { "@type": "Person", name: "Ada Lovelace" },
+    };
+    const html = `<script type="application/ld+json">${JSON.stringify(ld)}</script>`;
+    expect(read(html)).toEqual({ founded: 2011 });
+    expect(foundersOn(parseHtml(html), "Acme")).toEqual([
+      { name: "Ada Lovelace", role: "Founder" },
+    ]);
+    expect(foundersOn(parseHtml(html), "Apex")).toEqual([]);
+  });
+});
+
+describe("the polite fetcher", () => {
+  const robots = (host: string, body: string, status = 200) =>
+    fakeNet.route(`https://${host}/robots.txt`, {
+      status,
+      headers: { "content-type": "text/plain" },
+      body,
+    });
+  beforeEach(() => {
+    fakeNet.reset();
+    fakeNet.resolve("acme.com", PUBLIC_IP);
+    fakeNet.html("https://acme.com/", HOME);
+    fakeNet.html("https://acme.com/team", TEAM);
+  });
+  const read = (url: string) => new PoliteFetcher(0).page(url);
+  const refused = (url: string) =>
+    read(url).then(
+      () => "read",
+      (error: JobReadError) => `${error.reason}:${error.detail ?? ""}`,
+    );
+
+  it("reads what robots.txt allows, says who it is, and nothing about us", async () => {
+    robots("acme.com", "User-agent: *\nDisallow: /team");
+    expect((await read("https://acme.com/")).body).toContain("Rockets");
+    expect(fakeNet.requests.map((r) => r.headers["user-agent"])).toEqual([
+      "CompanyFactsBot/1.0",
+      "CompanyFactsBot/1.0",
+    ]);
+    expect(await refused("https://acme.com/team")).toBe("blocked:robots");
+    expect(fakeNet.urls()).not.toContain("https://acme.com/team");
+  });
+  it("reads nothing when robots.txt is refused or broken, and everything when there is none", async () => {
+    for (const status of [401, 403, 429, 500, 503]) {
+      robots("acme.com", "", status);
+      expect(await refused("https://acme.com/")).toBe("blocked:robots_unread");
+    }
+    robots("acme.com", "", 404);
+    expect(await refused("https://acme.com/")).toBe("read");
+  });
+  it("asks the other host's robots.txt before following a redirect", async () => {
+    fakeNet.resolve("www.acme.com", PUBLIC_IP);
+    fakeNet.redirect("https://acme.com/", "https://www.acme.com/");
+    fakeNet.html("https://www.acme.com/", HOME);
+    robots("www.acme.com", "User-agent: *\nDisallow: /");
+    expect(await refused("https://acme.com/")).toBe("blocked:robots");
+    expect(fakeNet.urls()).not.toContain("https://www.acme.com/");
+  });
+  it("never reaches a private address, by name, by number or after a redirect", async () => {
+    fakeNet.resolve("inside.com", PUBLIC_IP, "10.0.0.5");
+    expect(await refused("https://inside.com/")).toBe("blocked:robots_unread");
+    expect(await refused("http://169.254.169.254/latest")).toBe("private_address:");
+    expect(await refused("http://localhost/")).toBe("private_address:");
+    fakeNet.redirect("https://acme.com/", "http://127.0.0.1/admin");
+    expect(await refused("https://acme.com/")).toBe("private_address:");
+    fakeNet.redirect("https://acme.com/", "https://inside.com/");
+    expect(await refused("https://acme.com/")).toBe("blocked:robots_unread");
+    expect(fakeNet.urls().every((url) => url.startsWith("https://acme.com/"))).toBe(true);
+  });
+  it("stops at 2 MB and waits its turn per host", async () => {
+    fakeNet.route("https://acme.com/big", {
+      headers: { "content-type": "text/html" },
+      body: [new Uint8Array(1.5 * 1024 ** 2), new Uint8Array(1024 ** 2)],
+    });
+    expect(await refused("https://acme.com/big")).toBe("too_large:");
+    const started = Date.now();
+    const fetcher = new PoliteFetcher(60);
+    await Promise.all([fetcher.page("https://acme.com/"), fetcher.page("https://acme.com/team")]);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(115);
+  });
+});
+
+describe("removals", () => {
+  const founders = [
+    { name: "Ada Lovelace", role: "Founder" },
+    { name: "Grace Hopper", role: "Founder" },
+  ];
+  it("leaves out a person here or everywhere, and whole companies", () => {
+    const list = (value: unknown) => parseRemovals(Buffer.from(JSON.stringify(value)));
+    const one = list({ companies: ["gone"], people: [{ name: "ADA LOVELACE", slug: "acme" }] });
+    expect(keptFounders(one, "acme", founders).map((f) => f.name)).toEqual(["Grace Hopper"]);
+    expect(keptFounders(one, "beta", founders)).toHaveLength(2);
+    expect(keptFounders(one, "gone", founders)).toEqual([]);
+    expect(
+      keptFounders(list({ companies: [], people: [{ name: "Ada Lovelace" }] }), "beta", founders),
+    ).toHaveLength(1);
+    expect(parseRemovals(null)).toEqual({ companies: [], people: [] });
+    for (const bad of [
+      null,
+      {},
+      { companies: [], people: ["Ada"] },
+      { companies: [], people: [{ name: " " }] },
+    ])
+      expect(() => list(bad)).toThrow();
+    expect(() => parseRemovals(Buffer.from("{"))).toThrow();
+  });
+});
+
+describe("the refresh", () => {
+  let dir = "";
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(os.tmpdir(), "company-facts-"));
+    fakeNet.reset();
+    fakeNet.resolve("acme.com", PUBLIC_IP);
+    fakeNet.resolve("qlever.dev", PUBLIC_IP);
+    fakeNet.html("https://acme.com/", HOME);
+    fakeNet.html("https://acme.com/team/", TEAM);
+    fakeNet.route(WIKIDATA_ENDPOINT, ({ body }) => ({
+      headers: { "content-type": "application/sparql-results+json" },
+      body: JSON.stringify(
+        body!.includes("P856")
+          ? reply([{ item: uri("Q1"), site: "https://acme.com/", k: "name", v: "Acme" }])
+          : reply([
+              { item: uri("Q1"), k: "summary", v: "rocket maker" },
+              { item: uri("Q1"), k: "founder", v: "Ada Lovelace" },
+            ]),
+      ),
+    }));
+  });
+  afterEach(() => rm(dir, { recursive: true, force: true }));
+  const companies: Company[] = [
+    { slug: "acme", name: "Acme", jobs: 5 },
+    { slug: "beta", name: "Beta", jobs: 9 },
+  ];
+  const run = (more: Partial<Parameters<typeof refreshCompanies>[0]> = {}) => {
+    const state = more.state ?? new Map<string, FactsRecord>();
+    return refreshCompanies({
+      companies,
+      state,
+      removals: { companies: [], people: [] },
+      store: localStore(dir),
+      fetcher: new PoliteFetcher(0),
+      limit: 10,
+      now: () => NOW,
+      postingOf: async ({ slug }) => ({
+        page: null,
+        token: "",
+        texts: slug === "acme" ? ["Apply at https://acme.com/jobs"] : [],
+      }),
+      ...more,
+    }).then(() => state);
+  };
+
+  it("joins the site and Wikidata, with sources kept in the private state only", async () => {
+    await run();
+    const state = await readState(localStore(dir));
+    expect(state.get("acme")).toMatchObject({
+      at: NOW,
+      domain: "acme.com",
+      about: { summary: "Rocket maker", website: "https://acme.com" },
+      founders: [
+        {
+          name: "Ada Lovelace",
+          role: "Co-founder and CEO",
+          profile: "https://www.linkedin.com/in/ada-l",
+        },
+        { name: "Grace Hopper", role: "Co-founder" },
+      ],
+      sources: { summary: "Q1", "founder:Ada Lovelace": "https://acme.com/team/" },
+    });
+    expect(state.get("beta")).toEqual({ at: NOW, about: {}, founders: [], sources: {} });
+    expect(JSON.stringify([...state])).not.toContain("mailto");
+  });
+  it("takes the never seen first, then the oldest, up to the limit", () => {
+    const state = new Map([["acme", { at: 5, about: {}, founders: [], sources: {} }]]);
+    expect(dueCompanies(companies, state, 10).map((c) => c.slug)).toEqual(["beta", "acme"]);
+    state.set("beta", { at: 9, about: {}, founders: [], sources: {} });
+    expect(dueCompanies(companies, state, 1).map((c) => c.slug)).toEqual(["acme"]);
+  });
+  it("never reads a removed company, and takes removed people out of what was kept", async () => {
+    const state = await run();
+    fakeNet.requests.length = 0;
+    await run({ state, removals: { companies: ["acme"], people: [] } });
+    expect(fakeNet.urls().some((url) => url.includes("acme"))).toBe(false);
+    expect((await readState(localStore(dir))).get("acme")).toEqual({
+      at: NOW,
+      about: {},
+      founders: [],
+      sources: {},
+    });
+    const again = await run({ removals: { companies: [], people: [{ name: "Ada Lovelace" }] } });
+    expect(again.get("acme")!.founders.map((f) => f.name)).toEqual(["Grace Hopper"]);
+    expect(JSON.stringify([...again])).not.toContain("Lovelace");
+  });
+  it("keeps the last good record when the site is down, and stops when Wikidata is", async () => {
+    const state = await run();
+    fakeNet.route("https://acme.com/", { status: 503 });
+    await run({ state });
+    expect(state.get("acme")).toMatchObject({
+      misses: 1,
+      founders: [{ name: "Ada Lovelace" }, { name: "Grace Hopper" }],
+    });
+    fakeNet.html("https://acme.com/", HOME);
+    fakeNet.route(WIKIDATA_ENDPOINT, { status: 500 });
+    await expect(run({ state: new Map() })).rejects.toThrow();
+  });
+});
+
+describe("logos", () => {
+  const home = new URL("https://acme.com/en/");
+  it("asks for the large square icons first", () => {
+    const html = `<link rel="icon" href="/favicon.ico"><link rel="icon" type="image/svg+xml" href="/mark.svg">
+      <link rel="apple-touch-icon" sizes="180x180" href="touch.png"><link rel="stylesheet" href="/a.css">`;
+    expect(iconUrls(html, home).map((url) => url.pathname)).toEqual([
+      "/en/touch.png",
+      "/mark.svg",
+      "/apple-touch-icon.png",
+      "/favicon.ico",
+    ]);
+  });
+  it("takes a job page's logo only for this company", () => {
+    const page = (name: string) =>
+      `<script type="application/ld+json">{"@type":"JobPosting","hiringOrganization":{"name":"${name}","logo":"/l.png"}}</script>`;
+    expect(jobPageLogo(page("Acme Inc"), home, "Acme")?.href).toBe("https://acme.com/l.png");
+    expect(jobPageLogo(page("Other Staffing"), home, "Acme")).toBeNull();
+  });
+  it("makes a square picture, and refuses empty, tiny, long and unreadable ones", async () => {
+    const draw = (width: number, height: number, svg: string) =>
+      sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${svg}</svg>`))
+        .png()
+        .toBuffer();
+    const mark = `<circle cx="20" cy="20" r="12" fill="#fff"/>`;
+    const made = await logoPicture(await draw(64, 64, mark));
+    expect(await sharp(made!).metadata()).toMatchObject({ width: 112, height: 112, format: "webp" });
+    // A white mark gets a dark ground.
+    expect((await sharp(made!).raw().toBuffer())[0]).toBeLessThan(60);
+    expect(await logoPicture(await draw(64, 64, ""))).toBeNull();
+    expect(await logoPicture(await draw(16, 16, mark))).toBeNull();
+    expect(await logoPicture(await draw(300, 40, mark))).toBeNull();
+    expect(await logoPicture(Buffer.from("<html>"))).toBeNull();
+  });
+});

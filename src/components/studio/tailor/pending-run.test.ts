@@ -29,7 +29,10 @@ describe("a pending tailor run", () => {
   it("keeps one id per run, trimmed fields and resume version included", () => {
     const { id } = sendRun(source, job, NOW);
     expect(sendRun(source, { ...job, text: ` ${job.text} ` }, NOW + 5)).toEqual({ id });
-    expect(interruptedRun(source, NOW + 5)).toEqual({ job: { ...job, text: ` ${job.text} ` }, run: { id, resume: true } });
+    expect(interruptedRun(source, NOW + 5)).toEqual({
+      job: { ...job, text: ` ${job.text} ` },
+      run: { id, resume: true },
+    });
 
     expect(sendRun(source, { ...job, company: "Figma" }, NOW).id).not.toBe(id);
     expect(sendRun({ ...source, updatedAt: 6_000 }, job, NOW).id).not.toBe(id);

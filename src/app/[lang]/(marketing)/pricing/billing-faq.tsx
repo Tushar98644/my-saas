@@ -15,6 +15,7 @@ import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { rich } from "@/i18n/rich";
 import type { FaqItem } from "../_components/faq-list";
+import { trialOffered } from "@/lib/billing/intervals";
 import { MERCHANT } from "../_components/merchant";
 import { creditCopy, priceCopy, usd, type PricingMessages } from "../_components/price-copy";
 
@@ -46,26 +47,26 @@ function limitsAnswer(t: PricingMessages, format: Format): string {
         fmt(words.monthlyItem, {
           label: labels[feature],
           pro: count(PLANS.pro.limits[feature]),
-          max: count(PLANS.max.limits[feature]),
         }),
       ).join("; "),
     }),
-    fmt(words.trial, {
-      days: count(PRO_TRIAL.days),
-      list: FEATURES.map((feature) =>
-        fmt(words.trialItem, { count: count(PRO_TRIAL.limits[feature]), label: labels[feature] }),
-      ).join(", "),
-    }),
+    trialOffered() &&
+      fmt(words.trial, {
+        days: count(PRO_TRIAL.days),
+        list: FEATURES.map((feature) =>
+          fmt(words.trialItem, { count: count(PRO_TRIAL.limits[feature]), label: labels[feature] }),
+        ).join(", "),
+      }),
     fmt(words.kept, {
       freeResumes: count(resumeLimit("free")),
       proResumes: count(resumeLimit("pro")),
-      maxResumes: count(resumeLimit("max")),
       freeApplications: count(applicationLimit("free")),
       proApplications: count(applicationLimit("pro")),
-      maxApplications: count(applicationLimit("max")),
     }),
     words.uploads,
-  ].join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function creditFaq(t: PricingMessages, format: Format): FaqItem {
@@ -74,7 +75,6 @@ function creditFaq(t: PricingMessages, format: Format): FaqItem {
     question: t.faq.credit.question,
     answer: fmt(t.faq.credit.answer, {
       pro: PLANS.pro.name,
-      max: PLANS.max.name,
       min: usd(format, TOPUP_LIMITS.minUsd),
       maxUsd: usd(format, TOPUP_LIMITS.maxUsd),
       buys: credit.buysSentence(1),
@@ -126,9 +126,11 @@ export function billingFaq(
       { merchant: MERCHANT.name },
     ),
     limits: limitsAnswer(t, format),
-    switch: fmt(faq.switch.answer, { price: prices.trialPrice() }),
+    switch: faq.switch.answer,
     cancelled: faq.cancelled.answer,
   };
-  const items = ORDER.map((key) => ({ question: faq[key].question, answer: answers[key] }));
+  // The trial question goes while no trial is offered.
+  const order = trialOffered() ? ORDER : ORDER.filter((key) => key !== "trial");
+  const items = order.map((key) => ({ question: faq[key].question, answer: answers[key] }));
   return credit ? [...items, creditFaq(t, format)] : items;
 }

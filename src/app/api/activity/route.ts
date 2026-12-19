@@ -13,7 +13,7 @@ import { appUrl } from "@/lib/env";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { rateLimit } from "@/lib/rate-limit";
-import { isAutomatedAgent } from "@/lib/share/visits";
+import { isAutomatedAgent } from "@/lib/analytics/agents";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";

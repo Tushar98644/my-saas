@@ -164,7 +164,7 @@ describe("softwareJsonLd", () => {
   type Offer = { name: string; price: string; priceCurrency: string; url: string };
 
   it("offers Free and every billing option on sale, priced from PRICES_USD", () => {
-    const data = softwareJsonLd({ pro: ["month", "year"], max: ["month"] }, BASE);
+    const data = softwareJsonLd({ pro: ["2week", "month", "3month"] }, BASE);
     expect(data).toMatchObject({
       "@type": "WebApplication",
       name: BRAND.name,
@@ -174,26 +174,32 @@ describe("softwareJsonLd", () => {
     const offers = data.offers as Offer[];
     expect(offers.map((offer) => [offer.name, offer.price])).toEqual([
       ["Free", "0"],
-      ["Pro monthly", String(PRICES_USD.pro.month)],
-      ["Pro yearly", String(PRICES_USD.pro.year)],
-      ["Max monthly", String(PRICES_USD.max.month)],
+      ["Pro 2 weeks", String(PRICES_USD.pro["2week"])],
+      ["Pro 1 month", String(PRICES_USD.pro.month)],
+      ["Pro 3 months", String(PRICES_USD.pro["3month"])],
     ]);
     for (const offer of offers) {
       expect(offer.priceCurrency).toBe("USD");
       expect(offer.url).toBe(`${BASE}/pricing`);
     }
-    expect(offers[2]).toMatchObject({
-      priceSpecification: { billingDuration: "P1Y", price: PRICES_USD.pro.year },
+    expect(offers[1]).toMatchObject({
+      priceSpecification: { billingDuration: "P2W", price: PRICES_USD.pro["2week"] },
+    });
+    expect(offers[3]).toMatchObject({
+      priceSpecification: { billingDuration: "P3M", price: PRICES_USD.pro["3month"] },
     });
   });
 
   it("leaves out a plan with nothing on sale", () => {
-    const offers = softwareJsonLd({ pro: ["month"], max: [] }, BASE).offers as Offer[];
-    expect(offers.map((offer) => offer.name)).toEqual(["Free", "Pro monthly"]);
+    expect((softwareJsonLd({ pro: ["month"] }, BASE).offers as Offer[]).map((o) => o.name)).toEqual(
+      ["Free", "Pro 1 month"],
+    );
+    const offers = softwareJsonLd({ pro: [] }, BASE).offers as Offer[];
+    expect(offers.map((offer) => offer.name)).toEqual(["Free"]);
   });
 
   it("claims no rating or review", () => {
-    const data = softwareJsonLd({ pro: ["month"], max: ["month"] }, BASE);
+    const data = softwareJsonLd({ pro: ["month"] }, BASE);
     expect(data).not.toHaveProperty("aggregateRating");
     expect(data).not.toHaveProperty("review");
   });

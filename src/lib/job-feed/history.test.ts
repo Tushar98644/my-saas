@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { jobHistory } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { publicJobId } from "./codes";
-import { HISTORY_KEPT_MS, historyFor, historyNote, LONG_OPEN_MS } from "./history";
+import {
+  HISTORY_KEPT_MS,
+  historyFor,
+  historyNote,
+  historyRows,
+  LONG_OPEN_MS,
+  pruneHistory,
+} from "./history";
 import type { RawJob } from "./parsers";
 import { saveJobs, syncBoards, tidyJobs } from "./store";
-import { listings } from "@/db/schema";
+import { storedJobs } from "./test-fixtures";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 8, 1, 6);
@@ -41,7 +47,7 @@ async function close(at: number) {
 
 async function openIds(): Promise<string[]> {
   const db = await getDb();
-  const rows = await db.select({ id: listings.id }).from(listings);
+  const rows = await storedJobs(db);
   return rows.map((row) => publicJobId(row.id));
 }
 
@@ -59,7 +65,7 @@ describe("a job's history", () => {
     await close(NOW + 21 * DAY);
     await run([raw("3")], NOW + 40 * DAY);
     const db = await getDb();
-    const [row] = await db.select().from(jobHistory);
+    const [row] = await historyRows(db);
     expect(row).toMatchObject({ posts: 3, first: Math.floor(NOW / 60_000) });
     const [id] = await openIds();
     expect(await historyFor(db, [id!], NOW + 40 * DAY)).toEqual(
@@ -74,14 +80,14 @@ describe("a job's history", () => {
     await close(NOW + 3 * DAY);
     await run([raw("2")], NOW + 5 * DAY);
     const db = await getDb();
-    const [row] = await db.select().from(jobHistory);
+    const [row] = await historyRows(db);
     expect(row?.posts).toBe(1);
   });
 
   it("keeps different jobs apart", async () => {
     await run([raw("1"), raw("2", { title: "Frontend Engineer" })], NOW);
     const db = await getDb();
-    expect(await db.select().from(jobHistory)).toHaveLength(2);
+    expect(await historyRows(db)).toHaveLength(2);
   });
 
   it("says something only for a repost or a long-open job", () => {
@@ -90,11 +96,29 @@ describe("a job's history", () => {
     expect(historyNote(2, NOW, NOW + DAY)).toEqual({ posts: 2, firstAt: NOW });
   });
 
+  it("keeps at most the row cap, dropping the keys with the oldest new post, and still dates an open job", async () => {
+    await run([raw("1")], NOW);
+    await run([raw("1"), raw("2", { title: "Frontend Engineer" })], NOW + DAY);
+    const db = await getDb();
+    expect(await pruneHistory(db, NOW + 2 * DAY, 1)).toBe(1);
+    expect((await historyRows(db)).map((row) => row.last)).toEqual([
+      Math.floor((NOW + DAY) / 60_000),
+    ]);
+    // Job 1 lost its key, and still says how long it has been open.
+    const ids = await openIds();
+    const notes = await historyFor(db, ids, NOW + LONG_OPEN_MS + DAY);
+    expect([...notes.values()]).toContainEqual({
+      posts: 1,
+      firstAt: Math.floor(NOW / 60_000) * 60_000,
+    });
+    expect(notes.size).toBe(2);
+  });
+
   it("drops keys with no new post for over a year", async () => {
     await run([raw("1")], NOW);
     const db = await getDb();
     expect((await tidyJobs(db, NOW + DAY)).history).toBe(0);
     expect((await tidyJobs(db, NOW + HISTORY_KEPT_MS + DAY)).history).toBe(1);
-    expect(await db.select().from(jobHistory)).toHaveLength(0);
+    expect(await historyRows(db)).toHaveLength(0);
   });
 });

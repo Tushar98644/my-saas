@@ -1,14 +1,11 @@
-import { sql } from "drizzle-orm";
-import type { Db } from "@/db/client";
-import { publicCompanyPages } from "@/db/schema";
 import type { HiringSystemId } from "@/lib/ats/types";
 import { isAtsId } from "@/lib/seo-pages/ats";
-import { rowsOf } from "./records";
+import type { DirectoryRow } from "./company-page-files";
 import { BOARD_SOURCES, type BoardSource } from "./types";
 
 // The A to Z company directory (/companies/a-z/<letter>) and the hiring-system lists (/companies/ats/<system>):
-// links to every company page, so crawlers find them by links and not only the sitemap. Both read the light
-// columns of public_company_pages (slug, name, jobs), never a page's jsonb, in one query per page.
+// links to every company page, so crawlers find them by links and not only the sitemap. Both filter the deployment's
+// directory file (company-page-files.ts): every company with an open job by slug, with its name, jobs and system.
 
 export const DIGITS = "0-9";
 export const LETTERS: readonly string[] = [..."abcdefghijklmnopqrstuvwxyz", DIGITS];
@@ -27,57 +24,37 @@ export function lettersOf(slugs: Iterable<string>): string[] {
 
 // The hiring systems the job read knows companies by (a board, not a remote job feed) that have a guide page.
 export type ListedSystem = BoardSource & HiringSystemId;
-const LISTED_SYSTEMS = BOARD_SOURCES.filter((source): source is ListedSystem =>
-  isAtsId(source),
-);
+const LISTED_SYSTEMS = BOARD_SOURCES.filter((source): source is ListedSystem => isAtsId(source));
 export const isListedSystem = (value: string): value is ListedSystem =>
   (LISTED_SYSTEMS as readonly string[]).includes(value);
 
 export type DirectoryCompany = { slug: string; name: string; jobs: number };
 
-// A row built before the columns existed (20261215120000) has its name and count in data only, until the next run.
-const NAME = sql`coalesce(${publicCompanyPages.name}, ${publicCompanyPages.data}->>'name')`;
-const JOBS = sql`coalesce(${publicCompanyPages.jobs}, (${publicCompanyPages.data}->>'jobs')::int)`;
+const toCompany = (row: DirectoryRow): DirectoryCompany => ({
+  slug: row.slug,
+  name: row.name,
+  jobs: row.jobs,
+});
 
-// Every company with an open job whose slug starts with the letter, A to Z. Only companies with an open job have
-// a row, and the count is checked too, so the directory never links a noindex page.
-export async function readLetter(db: Db, letter: string): Promise<DirectoryCompany[]> {
+// Every company with an open job whose slug starts with the letter, A to Z (the rows are in slug order). The count
+// is checked too, so the directory never links a noindex page.
+export function readLetter(rows: readonly DirectoryRow[], letter: string): DirectoryCompany[] {
   if (!isLetter(letter)) return [];
-  const starts =
-    letter === DIGITS
-      ? sql`${publicCompanyPages.slug} ~ '^[0-9]'`
-      : sql`left(${publicCompanyPages.slug}, 1) = ${letter}`;
-  const rows = rowsOf<DirectoryCompany>(
-    await db.execute(sql`
-      select ${publicCompanyPages.slug} as slug, ${NAME} as name, ${JOBS} as jobs
-      from ${publicCompanyPages}
-      where ${starts} and ${JOBS} > 0
-      order by ${publicCompanyPages.slug} collate "C"
-    `),
-  );
-  return rows.map((row) => ({ slug: row.slug, name: row.name, jobs: Number(row.jobs) }));
+  return rows.filter((row) => row.jobs > 0 && letterOf(row.slug) === letter).map(toCompany);
 }
 
 export type SystemCompanies = { companies: DirectoryCompany[]; total: number };
 
 // The companies that hire through a system, the most open jobs first, and how many there are in all.
-export async function readSystemCompanies(
-  db: Db,
+export function readSystemCompanies(
+  rows: readonly DirectoryRow[],
   system: ListedSystem,
   limit: number,
-): Promise<SystemCompanies> {
-  const rows = rowsOf<DirectoryCompany & { total: number }>(
-    await db.execute(sql`
-      select ${publicCompanyPages.slug} as slug, ${NAME} as name, ${JOBS} as jobs,
-        (count(*) over ())::int as total
-      from ${publicCompanyPages}
-      where ${publicCompanyPages.source} = ${system} and ${JOBS} > 0
-      order by ${JOBS} desc, ${publicCompanyPages.slug} collate "C"
-      limit ${limit}
-    `),
-  );
-  return {
-    companies: rows.map((row) => ({ slug: row.slug, name: row.name, jobs: Number(row.jobs) })),
-    total: Number(rows[0]?.total ?? 0),
-  };
+): SystemCompanies {
+  const found = rows.filter((row) => row.source === system && row.jobs > 0);
+  const companies = [...found]
+    .sort((a, b) => b.jobs - a.jobs || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0))
+    .slice(0, limit)
+    .map(toCompany);
+  return { companies, total: found.length };
 }

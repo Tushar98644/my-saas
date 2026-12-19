@@ -29,7 +29,7 @@ export default {
     },
     builder: {
       title: "Corrige ce que le vérificateur a trouvé",
-      body: "Le studio gratuit lit ce fichier et affiche ces vérifications à côté de ton CV. Corrige les lignes à la main ou avec Otto ({fixes} corrections de ligne gratuites par mois), puis télécharge un PDF propre.",
+      body: "Le studio gratuit lit ce fichier et affiche ces vérifications à côté de ton CV. Corrige les lignes à la main ou avec Otto ({fixes} corrections de ligne gratuites par mois), puis télécharge un PDF propre. Il te montre aussi des offres ouvertes qui correspondent à ce CV, sans compte.",
       cta: "Corriger dans le studio",
       failed: "Le studio ne s'est pas ouvert. Vérifie ta connexion, puis réessaie.",
     },
@@ -49,7 +49,7 @@ export default {
     noScore: {
       question: "Pourquoi n'y a-t-il pas de note ?",
       answer:
-        "Un seul chiffre prétendrait en savoir plus qu'une vérification de fichier. Chaque logiciel de recrutement lit et classe les CV à sa façon, alors le vérificateur te montre chaque vérification et le texte extrait, et te laisse juger.",
+        "Un seul chiffre prétendrait en savoir plus qu'une vérification de fichier. Chaque logiciel de recrutement lit et classe les CV à sa façon, alors le vérificateur te montre chaque vérification et le texte extrait, et te laisse juger. Pour un score de compatibilité sur 100 face à une offre, avec chaque point expliqué, utilise le test de compatibilité gratuit.",
     },
     readText: {
       question: "Qu'est-ce que « Ce que lit le logiciel » ?",

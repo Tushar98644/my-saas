@@ -7,21 +7,16 @@ export const DASHBOARD_NAMESPACES = [
   // Otto's name, for every picture of him drawn without a title.
   "common",
   "dashboard",
-  // Your week with Otto: the Home card and its slides.
-  "recap",
   "jobs",
   "jobsShared",
   "applications",
   "letters",
-  "share",
-  "shareLinks",
-  "onboarding",
   "workProfile",
   // The phone bar's account menu.
   "accountMenu",
+  // The nav and the Get Pro sheet shared with the job board.
+  "boardFrame",
 ] as const satisfies readonly Namespace[];
 
 // Read by one page's parts only, so the page sends them in its own MessagesFor and every other page stays lighter.
-export const PAGE_NAMESPACES = {
-  applications: ["email"],
-} as const satisfies Record<string, readonly Namespace[]>;
+export const PAGE_NAMESPACES: Readonly<Record<string, readonly Namespace[]>> = {};

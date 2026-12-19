@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, atsPath, blogPath } from "../../../paths";
@@ -257,7 +257,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) speichert mit einem kostenlosen Konto ${TRACKER_LIMITS.free} Bewerbung mit Erinnerung zum Nachfassen. ${PLANS.pro.name} verfolgt bis zu ${TRACKER_LIMITS.pro.toLocaleString("de")} und aktualisiert jede aus deinen Bewerbungs-E-Mails, sodass eine Absage-E-Mail den Status für dich ändert.`,
+          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) speichert mit einem kostenlosen Konto bis zu ${TRACKER_LIMITS.free.toLocaleString("de")} Bewerbungen mit Erinnerung zum Nachfassen. Verschieb die Karte, wenn sich der Status ändert.`,
         },
       ],
     },

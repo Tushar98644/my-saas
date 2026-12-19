@@ -13,11 +13,11 @@ bun dev            # http://localhost:3000
 
 No keys and no database server needed. Sign in with any email: the code shows on screen ("Dev mode: your code is 123456"). Data lives in `.pglite/` (a local Postgres in a folder; delete it to start over).
 
-| Missing                            | What happens instead                                                                                                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase keys                      | Development: on-screen sign-in codes and the local `.pglite/` database. Production: "Sign-in isn't set up yet"                                                                    |
-| `OPENROUTER_API_KEY`               | Rule-based import; fixes and tailoring return demo output                                                                                                                         |
-| `DODO_*`, `BILLING_SIGNING_SECRET` | "Upgrade" switches the account to the plan instantly, and a new account to the 3-day Pro trial (mock billing, development only). Production: "Payments aren't live yet, email us" |
+| Missing                            | What happens instead                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase keys                      | Development: on-screen sign-in codes and the local `.pglite/` database. Production: "Sign-in isn't set up yet"                     |
+| `OPENROUTER_API_KEY`               | Rule-based import; fixes and tailoring return demo output                                                                          |
+| `DODO_*`, `BILLING_SIGNING_SECRET` | "Upgrade" switches the account to Pro instantly (mock billing, development only). Production: "Payments aren't live yet, email us" |
 
 To test real email codes and Google sign-in on your laptop, put the Supabase values in `.env.local` (docs/setup.md, steps 2 to 8) and run `DEV_AUTH=supabase bun dev`. Production never uses dev codes or `.pglite/`.
 
@@ -49,7 +49,7 @@ Database changes: add a new `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql` (n
 ## Limits that matter in production
 
 - Uploads are capped at 4 MB, under Vercel's 4.5 MB request body limit.
-- Free: the basics with no AI. Pro trial, Pro and Max: real limits in [src/config/plans.ts](src/config/plans.ts).
-- Deleting an account cancels Pro or Max (or the trial) at Dodo Payments first, immediately. If Dodo can't cancel, the account is kept and the user sees an error. Then our rows go, then the Supabase Auth user (which signs it out everywhere).
+- Free and Pro limits are in [src/config/plans.ts](src/config/plans.ts).
+- Deleting an account cancels Pro at Dodo Payments first, immediately. If Dodo can't cancel, the account is kept and the user sees an error. Then our rows go, then the Supabase Auth user (which signs it out everywhere).
 - Sign-out ends the session at Supabase too, and every API request checks the session with Supabase, so a copied cookie stops working.
 - Rate limits and usage counters live in the database. If the database becomes the bottleneck, move rate limits to Redis first.

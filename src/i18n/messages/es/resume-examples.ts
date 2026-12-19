@@ -41,7 +41,7 @@ export default {
       },
       start: {
         title: "Empieza con cualquiera",
-        text: "“Empezar con este ejemplo” abre una copia en el estudio como tu propio currículum. En {free}, usa tu único currículum; {pro} guarda hasta {proResumes} y {max} hasta {maxResumes}.",
+        text: "“Empezar con este ejemplo” abre una copia en el estudio como tu propio currículum. En {free}, usa tu único currículum; {pro} guarda hasta {proResumes}.",
       },
     },
     ctaTitle: "¿No hay un ejemplo para tu empleo?",

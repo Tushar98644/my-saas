@@ -3,7 +3,8 @@
 // written to public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5, wave 4). The resume itself is drawn
 // at build time by the share page's own component (ResumeWeb), so it reads exactly as the studio's web view.
 import { createElement } from "react";
-import { ResumeWeb } from "@/components/share/resume-web";
+import { ResumeWeb } from "@/components/resume-web/resume-web";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS, resumeLimit } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
@@ -25,6 +26,7 @@ import { lineCheckNote } from "../../app/[lang]/(marketing)/resume-examples/_com
 import type { LeanAssets } from "../assets";
 import { Fragment, raw, type Html } from "../jsx-runtime";
 import { LOGO_SRC } from "../shell";
+import { MoreTools } from "../tool-parts";
 import {
   Band,
   CheckCta,
@@ -89,10 +91,11 @@ function StartButton({
 }
 
 export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): Promise<string> {
-  const [ctx, all, examples] = await Promise.all([
+  const [ctx, all, examples, frame] = await Promise.all([
     guideContext(locale),
     loadMessages(locale, "resumeExamples"),
     examplesIn(locale),
+    toolFrame(locale, "resumeExamples"),
   ]);
   const { format, href, product } = ctx;
   const t = all.index;
@@ -104,9 +107,7 @@ export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): P
     count: format.number(TEMPLATE_IDS.length),
     free: PLANS.free.name,
     pro: PLANS.pro.name,
-    max: PLANS.max.name,
     proResumes: format.number(resumeLimit("pro")),
-    maxResumes: format.number(resumeLimit("max")),
   };
   // In the English file's order, so a translation can't reorder the notes (product-copy.ts noteList).
   const how = (Object.keys(en.index.how) as (keyof typeof en.index.how)[]).map((key) => ({
@@ -119,8 +120,9 @@ export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): P
   }));
   const main = (
     <div class="gu">
-      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
+      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} back={frame.back} />
       <Intro
+        art={frame.art}
         eyebrow={t.eyebrow}
         title={
           <Fragment>
@@ -155,6 +157,7 @@ export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): P
           links={await relatedIn(ctx, ["builder", "templates", "jobMatch", "ats"])}
         />
       </div>
+      <MoreTools frame={frame} />
     </div>
   );
   return renderGuide({

@@ -19,6 +19,8 @@ vi.mock("next/font/google", () => {
   });
   const names = [
     "Caveat",
+    "Instrument_Serif",
+    "Newsreader",
     "Inter",
     "EB_Garamond",
     "DM_Mono",
@@ -66,6 +68,9 @@ for (const name of [
   "DODO_API_KEY",
   "DODO_WEBHOOK_SECRET",
   "DODO_ENVIRONMENT",
+  "DODO_PRO_2WEEK_PRODUCT_ID",
+  "DODO_PRO_MONTH_PRODUCT_ID",
+  "DODO_PRO_3MONTH_PRODUCT_ID",
   "DODO_PRO_MONTHLY_PRODUCT_ID",
   "DODO_PRO_YEARLY_PRODUCT_ID",
   "DODO_MAX_MONTHLY_PRODUCT_ID",
@@ -91,8 +96,6 @@ vi.mock("@/i18n/client", async (importOriginal) => {
     "letters",
     "onboarding",
     "otto",
-    "share",
-    "shareLinks",
     "signIn",
     "ui",
     "upgrade",

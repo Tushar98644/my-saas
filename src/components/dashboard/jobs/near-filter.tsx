@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { NO_PLACE, POINT_KM, type FilterMemory, type Point } from "./filter-memory";
 import { locate } from "./geolocate";
 import { areaLabel, cityLabel } from "./view";
+import paint from "../my-jobs.module.css";
 
 const TYPING_PAUSE_MS = 200;
 const COUNTRIES_SHOWN = 2;
@@ -294,7 +295,7 @@ export function LocationFilter({
                 aria-activedescendant={listed ? optionId(active) : undefined}
                 autoComplete="off"
                 spellCheck={false}
-                className="pl-10"
+                className={cn(paint.field, "pl-10")}
               />
               <div
                 className={cn(

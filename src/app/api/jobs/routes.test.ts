@@ -139,6 +139,9 @@ describe("the Jobs tab on Free", () => {
       "Senior Frontend Engineer",
       "Platform Engineer",
     ]);
+    // Apply links are Pro's (src/lib/job-feed/paywall.ts): Free gets none, not even in the JSON.
+    expect(preview.jobs.map((job) => job.url)).toEqual(["", "", ""]);
+    expect(JSON.stringify(preview)).not.toContain("greenhouse.io/acme/jobs");
     expect(preview.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(await (await getDb()).select().from(matchEvents)).toHaveLength(3);
 
@@ -149,7 +152,7 @@ describe("the Jobs tab on Free", () => {
     expect(put.status).toBe(402);
     expect(((await put.json()) as ApiErrorBody).error).toEqual({
       code: "upgrade_required",
-      message: "Filters, saved jobs and every match come with Pro. Try Pro for 7 days.",
+      message: "Filters, saved jobs and every match come with Pro. Get Pro from $12.",
     });
     await setPlan(user, "trial");
     const full = await ranked({ filters: { remote: true } });
@@ -158,6 +161,7 @@ describe("the Jobs tab on Free", () => {
       "Backend Engineer",
       "Senior Frontend Engineer",
     ]);
+    expect(full.jobs.every((job) => job.url.startsWith("https://"))).toBe(true);
   });
 
   it("lets Free set what it's looking for, and ranks its few for it", async () => {
@@ -206,6 +210,37 @@ describe("the Jobs tab on Free", () => {
       }),
     );
     expect(bad.status).toBe(400);
+  });
+
+  it("keeps a role typed in words, reads it as a title, and refuses one that is too long", async () => {
+    await signInFree();
+    await seedJobs();
+    const save = (title: string) =>
+      putLookingFor(
+        new Request("http://localhost/api/jobs/looking-for", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            role: { title, family: null, occupation: null },
+            level: null,
+            place: "anywhere",
+            remote: false,
+          }),
+        }),
+      );
+    const res = await save("  data analyst ");
+    expect(res.status).toBe(200);
+    const { choice } = (await res.json()) as LookingForResponse;
+    expect(choice.role).toEqual({ title: "data analyst", family: null, occupation: null });
+    const typed = {
+      title: "backend engineer",
+      family: null,
+      level: null,
+      place: "anywhere" as const,
+    };
+    const read = await ranked({ lookingFor: { ...typed, remote: false } });
+    expect(read.lookingFor?.occupation).toMatch(/^15-/);
+    expect((await save("a".repeat(81))).status).toBe(400);
   });
 
   it(`shows Free at most ${FREE_JOB_MATCHES} and counts the rest`, async () => {

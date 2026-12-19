@@ -3,16 +3,7 @@ import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_APPLICATIONS_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
-import {
-  applications,
-  feedback,
-  portfolios,
-  resumes,
-  savedJobs,
-  shares,
-  userSettings,
-  writings,
-} from "@/db/schema";
+import { applications, feedback, resumes, savedJobs, userSettings, writings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { SessionUser } from "@/lib/auth/types";
 import { insertUserRow, resetDb } from "@/lib/auth/test-helpers";
@@ -73,7 +64,7 @@ async function person(name: string): Promise<SessionUser> {
     {
       id: crypto.randomUUID(),
       userId: user.id,
-      kind: "outreach",
+      kind: "letter",
       company: "Sample Co",
       body: "A sample message that isn't theirs.",
       demo: true,
@@ -154,7 +145,7 @@ describe("GET /api/account/export", () => {
     expect(csv).toContain('"Said ""call me"""');
   });
 
-  it("adds the settings, portfolio, share links, saved jobs and feedback when there are any", async () => {
+  it("adds the settings, saved jobs and feedback when there are any", async () => {
     const ada = await person("ada");
     const db = await getDb();
     await db.insert(userSettings).values({
@@ -162,30 +153,8 @@ describe("GET /api/account/export", () => {
       country: "PT",
       timeZone: "Europe/Lisbon",
       workUpdatedAt: AT,
-      writingSignOff: "Cheers, Ada",
-      writingUpdatedAt: AT,
       applyAnswers: { v: 1, noticePeriod: "2 weeks" },
       applyAnswersAt: AT,
-      updatedAt: AT,
-    });
-    await db.insert(portfolios).values({
-      id: crypto.randomUUID(),
-      userId: ada.id,
-      resumeId: "ada-1",
-      slug: "ada-lovelace",
-      snapshot: { id: "ada-1" } as unknown as Resume,
-      content: { v: 1, pitch: "I make engines think." },
-      createdAt: AT,
-      updatedAt: AT,
-    });
-    await db.insert(shares).values({
-      id: crypto.randomUUID(),
-      userId: ada.id,
-      resumeId: "ada-1",
-      slug: "AbCdEfGhIjKl",
-      snapshot: { id: "ada-1" } as unknown as Resume,
-      views: 3,
-      createdAt: AT,
       updatedAt: AT,
     });
     // A saved job that has since closed: the export reads what the save kept of it.
@@ -221,7 +190,6 @@ describe("GET /api/account/export", () => {
     expect(await json("settings.json")).toMatchObject({
       country: "PT",
       timeZone: "Europe/Lisbon",
-      writingSignOff: "Cheers, Ada",
       followUpDays: 7,
     });
     expect(await json("settings.json")).not.toHaveProperty("userId");
@@ -230,14 +198,6 @@ describe("GET /api/account/export", () => {
       answers: { v: 1, noticePeriod: "2 weeks" },
       updatedAt: AT,
     });
-    expect(await json("portfolio.json")).toMatchObject({
-      address: "ada-lovelace",
-      content: { pitch: "I make engines think." },
-    });
-    expect(await json("portfolio.json")).not.toHaveProperty("snapshot");
-    expect(await json("share-links.json")).toEqual([
-      expect.objectContaining({ address: "AbCdEfGhIjKl", views: 3, revokedAt: null }),
-    ]);
     expect(await json("saved-jobs.json")).toEqual([
       {
         title: "Engineer",
@@ -251,13 +211,7 @@ describe("GET /api/account/export", () => {
       { kind: "idea", message: "A dark mode, please.", pagePath: null, createdAt: AT },
     ]);
     const readme = (await zip.file("README.txt")?.async("string")) ?? "";
-    for (const name of [
-      "settings.json",
-      "portfolio.json",
-      "share-links.json",
-      "saved-jobs.json",
-      "feedback.json",
-    ]) {
+    for (const name of ["settings.json", "saved-jobs.json", "feedback.json"]) {
       expect(readme).toContain(name);
     }
   });

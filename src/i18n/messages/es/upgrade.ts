@@ -7,11 +7,8 @@ export default {
     pitch:
       "Todos los empleos compatibles, Rellenar con Otto en los formularios y más ayuda de Otto cada mes.",
     billingOff: "Los pagos aún no están activos, pero igual puedes escribirnos sobre un plan.",
-    alreadyMax: "Estás en Max, el plan más grande. Escríbenos si necesitas más.",
     biggest: "Estás en {plan}, el plan más grande a la venta aquí. Escríbenos si necesitas más.",
     hasMore: "{line} {plan} tiene más.",
-    monthCredit:
-      "Este mes agregaste {spent} de crédito, más de los {extra} que {max} cuesta por encima de {pro}.",
   },
   title: {
     reached: {
@@ -58,16 +55,19 @@ export default {
   },
   offer: {
     howOften: "Cada cuánto pagar",
-    intervals: { month: "Mensual", year: "Anual" },
-    spoken: { month: "al mes", year: "al año" },
-    per: { month: "/mes", year: "/año" },
+    intervals: { "2week": "2 semanas", month: "1 mes", "3month": "3 meses" },
+    spoken: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
+    per: { "2week": "/2 semanas", month: "/mes", "3month": "/3 meses" },
     current: "Plan actual",
-    popular: "Popular",
-    save: "Ahorra {percent} %",
-    referencePrice: "Precio de referencia",
+    popular: "La más elegida",
+    save: "Ahorra {amount}",
+    // Under the plan picker's button.
+    noCommitment: {
+      trial: "Sin compromiso. Cancela cuando quieras antes de que acabe la prueba.",
+      plan: "Sin compromiso. Cancela cuando quieras desde tu cuenta.",
+    },
     monthlyOnly: "Por ahora solo se vende mensual.",
     aboutMonth: "Unos {price} al mes.",
-    everythingInPro: "Todo lo de Pro, y más:",
     highlight: {
       month: "{count} {label} al mes",
       trial: "{count} {label} durante la prueba",
@@ -75,16 +75,14 @@ export default {
     labels: {
       fix: "correcciones de línea",
       tailor: "versiones adaptadas",
-      letter: "cartas de presentación, mensajes de contacto y respuestas",
+      letter: "cartas de presentación y respuestas",
       import: "lecturas con IA de un currículum subido",
       draft: "borradores de Construir con Otto",
-      github: "borradores de proyectos de GitHub",
     },
     // Pro's card, in the pricing page's words.
     // The plan picker: each plan's one line, and the side panel's heading.
     summary: {
       pro: "Todos los empleos compatibles, y formularios rellenados para ti.",
-      max: "Para una búsqueda larga o varios puestos.",
     },
     gets: "Lo que te da {plan}",
     proPoints: {
@@ -92,8 +90,9 @@ export default {
       apply:
         "Rellenar con Otto completa los formularios de postulación, y Redactar con Otto escribe las respuestas",
       jobs: "Vacantes que encajan con tu currículum, con filtros y empleos guardados",
+      links: "El enlace para postular de cada empleo",
     },
-    tryPlan: "Prueba {plan} por {days} días",
+    tryPlan: "Prueba {plan} {days} días por {price}",
     upgradeTo: "Pásate a {plan}",
     startNow: "Empezar {plan} ahora",
     // The trial card's price, big, then its terms under it.
@@ -101,12 +100,12 @@ export default {
     trialThen: "Luego {planPrice} {perInterval}.",
     trialSentence:
       "{price} por {days} días, luego {planPrice} {perInterval}. Cancela cuando quieras antes de que termine la prueba.",
-    perInterval: { month: "al mes", year: "al año" },
+    perInterval: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
     endsTrial: "Termina hoy tu prueba de {trialPlan} y empieza {plan} a {priceLabel}.",
     monthly: "{price} al mes. Cancela cuando quieras.",
-    yearly:
-      "{price} una vez al año, unos {perMonth} al mes. {savings} % menos que pagar mes a mes.",
-    yearlyFlat: "{price} una vez al año.",
+    twoWeeks: "{price} cada 2 semanas. Cancela cuando quieras.",
+    threeMonths: "{price} cada 3 meses, unos {perMonth} al mes. {saved} menos que pagar mes a mes.",
+    threeMonthsFlat: "{price} cada 3 meses. Cancela cuando quieras.",
   },
   billing: {
     testMode: "Modo de prueba",
@@ -138,7 +137,6 @@ export default {
       fix: "correcciones de línea",
       import: "lecturas de currículum con IA",
       draft: "borradores de Construir con Otto",
-      github: "borradores de proyectos de GitHub",
     },
   },
 } satisfies Translation<Messages["upgrade"]>;

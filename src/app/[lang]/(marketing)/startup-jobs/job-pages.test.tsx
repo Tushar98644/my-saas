@@ -1,8 +1,12 @@
-import { sql } from "drizzle-orm";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
 import { resetDb } from "@/lib/auth/test-helpers";
+import { setCompanyPageFiles } from "@/lib/job-feed/company-page-files";
+import { exportCompanyPages } from "@/lib/job-feed/company-page-shards";
 import { buildCompanyPages } from "@/lib/job-feed/company-pages";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import type { RawJob } from "@/lib/job-feed/parsers";
@@ -14,7 +18,6 @@ import { TEST_ASSETS } from "@/lean/assets";
 import * as companyRoute from "../companies/[slug]/route";
 import * as letterRoute from "../companies/a-z/[letter]/route";
 import * as systemRoute from "../companies/ats/[system]/route";
-import * as companiesRoute from "../companies/route";
 import * as facetRoute from "./[facet]/route";
 import * as hubRoute from "./route";
 
@@ -76,6 +79,15 @@ async function seed() {
   );
 }
 
+// The daily run's shards, then the deploy's copy of them, which the company pages and lists read.
+const FILES = mkdtempSync(path.join(tmpdir(), "company-pages-"));
+async function buildPages() {
+  const db = await dbClient.getDb();
+  await buildCompanyPages(db, Date.now());
+  await exportCompanyPages(db, FILES);
+  setCompanyPageFiles(FILES);
+}
+
 // A lean page from its route handler, as Next calls it: the address's params, the built asset names (next.config.ts
 // inlines them at build time; here they stand in).
 async function routePage<P extends Record<string, string>>(
@@ -99,7 +111,6 @@ const letterPage = (letter: string, lang = "en") => routePage(letterRoute.GET, {
 const systemPage = (system: string, lang = "en") => routePage(systemRoute.GET, { lang, system });
 const hubPage = (lang = "en") => routePage(hubRoute.GET, { lang });
 const facetPage = (facet: string, lang = "en") => routePage(facetRoute.GET, { lang, facet });
-const companiesPage = (lang = "en") => routePage(companiesRoute.GET, { lang });
 const description = (html: string) =>
   /<meta name=description content="([^"]*)"/.exec(html)?.[1] ?? "";
 const leanJsonLd = (html: string) =>
@@ -110,16 +121,15 @@ const leanJsonLd = (html: string) =>
 describe("the startup jobs pages", () => {
   beforeEach(resetDb);
 
-  it("lists startup jobs only, linking each original post as a followed link, never its text", async () => {
+  it("lists startup jobs only, each title without its apply link (Pro's, src/lib/job-feed/paywall.ts), never its text", async () => {
     await seed();
     const { status, headers, html } = await hubPage();
     expect(status).toBe(200);
     expect(headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(headers.get("x-robots-tag")).toBeNull();
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toMatch(
-      /<a href=https:\/\/jobs\.ashbyhq\.com\/rocket\/1 target=_blank rel=noopener[^>]*>Senior Software Engineer/,
-    );
+    expect(html).toMatch(/<span data-j=[^>]+>Senior Software Engineer/);
+    expect(html).not.toContain("https://jobs.ashbyhq.com/rocket/1");
     expect(html).not.toContain("nofollow");
     expect(html).not.toContain("Data Analyst");
     expect(html).not.toContain(POST_TEXT);
@@ -170,7 +180,7 @@ describe("the startup jobs pages", () => {
   });
 
   it("are kept a day, the hubs rendered at build time in each language and facets on their first visit", async () => {
-    for (const route of [hubRoute, facetRoute, companiesRoute]) {
+    for (const route of [hubRoute, facetRoute]) {
       expect(route.dynamic).toBe("force-static");
       expect(route.revalidate).toBe(86400);
     }
@@ -184,22 +194,11 @@ describe("the startup jobs pages", () => {
 describe("the company pages", () => {
   beforeEach(resetDb);
 
-  it("lists every company with open jobs, startups first, with the hiring system linked to its guide", async () => {
-    await seed();
-    const { status, html } = await companiesPage();
-    expect(status).toBe(200);
-    expect(html).toContain("Startups hiring now");
-    expect(html).toContain("href=/companies/rocket-labs>");
-    expect(html).toContain("href=/companies/bigco>");
-    expect(html).toContain("href=/ats/ashby>");
-  });
-
   it("explains how to apply from the day's row, with Organization data, for search in every language", async () => {
     await seed();
-    const db = await dbClient.getDb();
-    await buildCompanyPages(db, Date.now());
-    // The row alone is enough: the page never reads the jobs themselves.
-    await db.execute(sql`delete from public.listings`);
+    await buildPages();
+    // The files alone are enough: the page never reads the database.
+    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     const { status, headers, html } = await companyPage("rocket-labs");
     expect(status).toBe(200);
     expect(headers.get("content-type")).toBe("text/html; charset=utf-8");
@@ -208,18 +207,14 @@ describe("the company pages", () => {
     expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
     expect(html).toContain("Most of them are in San Francisco.");
     expect(html).toContain("href=/ats/ashby>");
-    expect(html).toContain("href=https://jobs.ashbyhq.com/rocket ");
     expect(html).toContain("Y Combinator W24");
-    expect(html).toMatch(
-      /<a href=https:\/\/jobs\.ashbyhq\.com\/rocket\/\w+ target=_blank rel=noopener /,
-    );
+    // The paywall: the day's jobs print without their apply links, and nothing leads to the employer's own job board.
+    expect(html).toMatch(/<span data-j=[^>]+>/);
+    expect(html).not.toContain("jobs.ashbyhq.com");
     expect(html).not.toContain("nofollow");
     expect(html).not.toContain(POST_TEXT);
     const organization = leanJsonLd(html).find((node) => node["@type"] === "Organization");
-    expect(organization).toMatchObject({
-      name: "Rocket Labs",
-      sameAs: ["https://jobs.ashbyhq.com/rocket"],
-    });
+    expect(organization).toMatchObject({ name: "Rocket Labs" });
     expect(html).toMatch(
       /<title>Rocket Labs careers: 6 open jobs \([A-Z][a-z]{2} 20\d\d\) · Otto Sensei<\/title>/,
     );
@@ -232,11 +227,12 @@ describe("the company pages", () => {
     expect(de.html).toMatch(/<html lang=de>/);
     const big = await companyPage("bigco");
     expect(big.html).not.toContain("<meta name=robots");
+    down.mockRestore();
   });
 
   it("is a lean 404, kept out of search, for a slug no company has, once the rows are built", async () => {
     await seed();
-    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await buildPages();
     const missing = await companyPage("no-such-company");
     expect(missing.status).toBe(404);
     expect(missing.headers.get("x-robots-tag")).toBe("noindex");
@@ -244,21 +240,27 @@ describe("the company pages", () => {
     expect((await companyPage("rocket-labs", "xx")).status).toBe(404);
   });
 
-  it("reads a company with no row live, before the first build and when it is new since the last", async () => {
+  it("is a 404 for a company new since the deploy, with no database read, and a 500 without the files", async () => {
     await seed();
-    const live = async () => {
-      const { html } = await companyPage("rocket-labs");
-      expect(html).toContain("Rocket Labs takes applications through Ashby, its hiring system.");
-      expect(html).toContain("Most of them are in San Francisco.");
-      expect(html).toContain("Y Combinator W24");
-    };
-    await live();
-    expect((await companyPage("no-such-company")).status).toBe(404);
-    // Built, then its row gone (a build that stopped part-way, or a company new since it): never a 404.
+    await buildPages();
     const db = await dbClient.getDb();
-    await buildCompanyPages(db, Date.now());
-    await db.execute(sql`delete from public.public_company_pages where slug = 'rocket-labs'`);
-    await live();
+    await syncBoards(db, [{ ats: "lever", token: "newco", company: "NewCo" }]);
+    await saveJobs(
+      db,
+      { source: "lever", board: "newco" },
+      [job("7", "Engineer", "Paris")],
+      Date.now(),
+      {
+        snapshot: true,
+      },
+    );
+    expect((await companyPage("newco")).status).toBe(404);
+    // A deployment built without them (no database on the build) answers 500, which the CDN never keeps.
+    setCompanyPageFiles(path.join(FILES, "missing"));
+    await expect(companyPage("rocket-labs")).rejects.toThrow("the read failed");
+    await exportCompanyPages(null, path.join(FILES, "empty"));
+    setCompanyPageFiles(path.join(FILES, "empty"));
+    await expect(companyPage("rocket-labs")).rejects.toThrow("the read failed");
   });
 
   it("is kept 3 days by the CDN, not ISR, so a visit after a deploy costs no ISR write", async () => {
@@ -267,7 +269,7 @@ describe("the company pages", () => {
     expect(config.revalidate).toBeUndefined();
     expect(config.generateStaticParams).toBeUndefined();
     await seed();
-    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await buildPages();
     const found = await companyPage("rocket-labs");
     expect(found.status).toBe(200);
     expect(found.headers.get("cache-control")).toBe(
@@ -280,29 +282,22 @@ describe("the company pages", () => {
 
   it("throws when a read fails, so the page kept for a day is never an empty one or a 404", async () => {
     await seed();
-    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await buildPages();
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      await expect(companyPage("rocket-labs")).rejects.toThrow("the read failed");
+      expect((await companyPage("rocket-labs")).status).toBe(200);
       await expect(hubPage()).rejects.toThrow("the read failed");
       await expect(facetPage("engineering")).rejects.toThrow("the read failed");
-      await expect(companiesPage()).rejects.toThrow("the read failed");
     } finally {
       down.mockRestore();
     }
   });
 
-  it("lists no company when a read fails during `next build`, so the build goes on", async () => {
+  it("shows no job when a read fails during `next build`, so the build goes on", async () => {
     await seed();
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
     const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
     try {
-      const { html } = await companiesPage();
-      expect(html).toContain(
-        "Companies with open jobs on their own careers pages, read every day.",
-      );
-      expect(html).not.toContain("Rocket Labs");
-      expect(description(html)).toMatch(/^0 companies with open jobs/);
       expect(description((await hubPage()).html)).toMatch(/^Open jobs at startups, from each/);
     } finally {
       down.mockRestore();
@@ -321,7 +316,7 @@ describe("the A to Z directory and the hiring-system lists", () => {
       expect(route.generateStaticParams).toBeUndefined();
     }
     await seed();
-    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await buildPages();
     const r = await letterPage("r");
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe(
@@ -348,7 +343,7 @@ describe("the A to Z directory and the hiring-system lists", () => {
 
   it("link the companies on each hiring system, the most jobs first, and its guide", async () => {
     await seed();
-    await buildCompanyPages(await dbClient.getDb(), Date.now());
+    await buildPages();
     const ashby = await systemPage("ashby");
     expect(ashby.status).toBe(200);
     expect(ashby.html).toContain("<title>Companies that hire with Ashby · Otto Sensei</title>");
@@ -367,24 +362,10 @@ describe("the A to Z directory and the hiring-system lists", () => {
       expect((await systemPage(system)).status, system).toBe(404);
   });
 
-  it("read the name from the page's data on a row built before the name column", async () => {
-    await seed();
-    const db = await dbClient.getDb();
-    await buildCompanyPages(db, Date.now());
-    await db.execute(sql`update public.public_company_pages set name = null, jobs = null`);
-    expect((await letterPage("r")).html).toContain(
-      "<a href=/companies/rocket-labs>Rocket Labs</a><span>6 jobs</span>",
-    );
-  });
-
-  it("throw when the read fails, so no page is kept from it", async () => {
-    const down = vi.spyOn(dbClient, "getDb").mockRejectedValue(new Error("db down"));
-    try {
-      await expect(letterPage("r")).rejects.toThrow("the read failed");
-      await expect(systemPage("ashby")).rejects.toThrow("the read failed");
-    } finally {
-      down.mockRestore();
-    }
+  it("throw when the files can't be read, so no page is kept from it", async () => {
+    setCompanyPageFiles(path.join(FILES, "missing"));
+    await expect(letterPage("r")).rejects.toThrow("the read failed");
+    await expect(systemPage("ashby")).rejects.toThrow("the read failed");
   });
 });
 

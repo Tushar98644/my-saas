@@ -16,6 +16,7 @@ export type SiteCtaCopy = { check: string; continueWith: string };
 export type SiteNavCopy = {
   navLabel: string;
   menu: string;
+  pricing: SiteLink;
   signIn: SiteLink;
   dashboard: SiteLink;
   cta: SiteCtaCopy;
@@ -30,7 +31,7 @@ export type SiteNavClasses = { wrap: string; barCta: string; menuCta: string };
 // Past this many pixels the nav draws its bottom line.
 const SCROLLED_AT = 8;
 
-// The home page's resume check without its file picker: it opens the studio, or the resume saved there.
+// The resume check without its file picker: it opens the studio, or the resume saved there.
 function CheckResumeLink({
   copy,
   className,
@@ -118,9 +119,11 @@ export function SiteNavMenu({
             </PageLink>
           ) : (
             <>
-              <PageLink href={copy.signIn.href} prefetch={false} className={c.login}>
-                {copy.signIn.label}
-              </PageLink>
+              {[copy.pricing, copy.signIn].map((link) => (
+                <PageLink key={link.href} href={link.href} prefetch={false} className={c.login}>
+                  {link.label}
+                </PageLink>
+              ))}
               <CheckResumeLink copy={copy.cta} className={classes.barCta} />
             </>
           )}
@@ -139,7 +142,7 @@ export function SiteNavMenu({
       </div>
       <div id={panelId} hidden={!open} onClick={closeOnLink} className={c.mnav}>
         <nav aria-label={copy.navLabel} className={cn(classes.wrap, c.mnavIn)}>
-          {links.map((link) => (
+          {[...links, copy.pricing].map((link) => (
             <PageLink key={link.href} href={link.href} prefetch={false} className={c.ml}>
               {link.label}
               {icons.chev}

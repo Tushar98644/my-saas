@@ -166,12 +166,12 @@ describe("refusing at the budget", () => {
 
   it("lets a call that starts just under the budget finish over it", async () => {
     withAIKey();
-    const user = await setPlan(await signInAs("max@example.com"), "max");
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.max - 1);
+    const user = await setPlan(await signInAs("pro@example.com"), "pro");
+    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro - 1);
     openRouterReplies(completion({ total_tokens: 2_000 }));
 
     expect((await fix()).status).toBe(200);
-    expect(await storedTokens(user, monthKey(NOW))).toBe(AI_TOKEN_BUDGETS.max + 1_999);
+    expect(await storedTokens(user, monthKey(NOW))).toBe(AI_TOKEN_BUDGETS.pro + 1_999);
     expect((await fix()).status).toBe(429);
   });
 
@@ -194,11 +194,11 @@ describe("refusing at the budget", () => {
     expect((await getUsageState(user)).aiBudget).toBeNull();
   });
 
-  it("refuses drafts and GitHub drafts the same way, without taking a unit", async () => {
+  it("refuses drafts the same way, without taking a unit", async () => {
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
     await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
 
-    for (const feature of ["draft", "github"] as const) {
+    for (const feature of ["draft"] as const) {
       const unit = await takeAccountUnit(user, feature, NOW);
       if (!(unit instanceof Response)) throw new Error("expected a refusal");
       expect(unit.status).toBe(429);

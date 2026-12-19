@@ -1,7 +1,4 @@
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getDb } from "@/db/client";
-import { userSettings } from "@/db/schema";
 import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
 import type { BatchEvent } from "./server";
 
@@ -103,19 +100,6 @@ describe("recordActivity", () => {
       [user.id, "home", null],
       [user.id, "applications", 3],
     ]);
-  });
-
-  it("keeps each day for the weekly recap, the date only", async () => {
-    const user = await signInAs();
-    await recordActivity(user.id, { section: "home", timeZone: "Asia/Kolkata" }, NOON_UTC);
-    await recordActivity(user.id, { section: "jobs", timeZone: "Asia/Kolkata" }, NOON_UTC + 60_000);
-    await recordActivity(user.id, { section: "home", timeZone: "UTC" }, NOON_UTC + 86_400_000);
-    const db = await getDb();
-    const [row] = await db
-      .select({ days: userSettings.activeDays })
-      .from(userSettings)
-      .where(eq(userSettings.userId, user.id));
-    expect(row?.days).toEqual(["2026-11-22", "2026-11-23"]);
   });
 
   it("notes the email link that led here", async () => {
@@ -283,7 +267,14 @@ describe("POST /api/activity", () => {
   });
 
   it("counts a page too short to scroll as read to the end", async () => {
-    const scroll = { lastY: 0, maxY: 0, maxHeight: 0, lastContent: 800, maxContent: 800, contentHeight: 700 };
+    const scroll = {
+      lastY: 0,
+      maxY: 0,
+      maxHeight: 0,
+      lastContent: 800,
+      maxContent: 800,
+      contentHeight: 700,
+    };
     await post(beacon([{ type: "leave", route: "/", seconds: 3, scroll }]));
     expect(forwarded()[0]?.properties).toMatchObject({
       $prev_pageview_max_scroll_percentage: 1,

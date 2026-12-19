@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/lib/jobs/html";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import {
   eachItem,
   FeedShapeError,
@@ -23,6 +24,11 @@ const PinpointPosting = z.object({
   employment_type: nullishString,
   workplace_type: nullishString,
   deadline_at: nullishString,
+  compensation_visible: z.boolean().nullish(),
+  compensation_minimum: z.number().nullish(),
+  compensation_maximum: z.number().nullish(),
+  compensation_currency: nullishString,
+  compensation_frequency: nullishString,
   location: z
     .object({ name: nullishString, city: nullishString, province: nullishString })
     .nullish(),
@@ -63,6 +69,15 @@ export function parsePinpoint(json: unknown, company: string, host: string): Raw
           .map((part) => htmlToText(part ?? ""))
           .filter(Boolean)
           .join("\n\n"),
+        pay:
+          job.compensation_visible === true
+            ? (payFromFields({
+                min: job.compensation_minimum,
+                max: job.compensation_maximum,
+                currency: job.compensation_currency,
+                period: job.compensation_frequency,
+              }) ?? undefined)
+            : undefined,
       },
     ];
   });

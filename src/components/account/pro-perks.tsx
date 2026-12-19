@@ -1,6 +1,5 @@
 import { Check } from "lucide-react";
 import {
-  applicationLimit,
   FEATURE_LABELS,
   FEATURES,
   FREE_JOB_MATCHES,
@@ -39,8 +38,7 @@ function Perk({ title, detail }: { title: string; detail: string }) {
 
 export function PlanPerks({ plan, interval = "month", trial = false, className }: PlanPerksProps) {
   const limits = planLimits(plan, "month");
-  const belowId = plan === "max" ? "pro" : "free";
-  const below = planLimits(belowId, "month");
+  const below = planLimits("free", "month");
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <ul className="flex flex-col gap-3">
@@ -56,36 +54,19 @@ export function PlanPerks({ plan, interval = "month", trial = false, className }
               trial
                 ? `Then ${count.format(limits[feature])} ${perPeriod("month")} on ${PLANS[plan].name}.`
                 : below[feature] === 0
-                  ? `Not on ${PLANS[belowId].name}.`
-                  : belowId === "free"
-                    ? `${PLANS.free.name} has ${count.format(below[feature])} ${perPeriod("month")}.`
-                    : `${PLANS[belowId].name} has ${count.format(below[feature])}.`
+                  ? `Not on ${PLANS.free.name}.`
+                  : `${PLANS.free.name} has ${count.format(below[feature])} ${perPeriod("month")}.`
             }
           />
         ))}
-        {belowId === "free" ? (
-          <>
-            <Perk
-              title={`All ${TEMPLATE_IDS.length} formats, up to ${count.format(resumeLimit(plan))} resumes and Word downloads`}
-              detail={`Free has ${pluralize(resumeLimit("free"), "resume")}, Classic and Compact, and PDFs.`}
-            />
-            <Perk
-              title="Every job match, tracking updates from your job emails, share links and the work-rights check"
-              detail={`Free has your ${FREE_JOB_MATCHES} closest matches.`}
-            />
-            <Perk
-              title="A portfolio page from your resume"
-              detail={
-                trial ? "Build and preview it now. It goes public once Pro starts." : "Not on Free."
-              }
-            />
-          </>
-        ) : (
-          <Perk
-            title={`Up to ${count.format(resumeLimit(plan))} resumes and ${count.format(applicationLimit(plan))} tracked applications`}
-            detail={`${PLANS[belowId].name} has ${count.format(resumeLimit(belowId))} and ${count.format(applicationLimit(belowId))}.`}
-          />
-        )}
+        <Perk
+          title={`All ${TEMPLATE_IDS.length} formats, up to ${count.format(resumeLimit(plan))} resumes and Word downloads`}
+          detail={`Free has ${pluralize(resumeLimit("free"), "resume")}, Classic and Compact, and PDFs.`}
+        />
+        <Perk
+          title="Every job match with its apply link, and the work-rights check"
+          detail={`Free has your ${FREE_JOB_MATCHES} closest matches.`}
+        />
       </ul>
       <p className="text-xs text-muted">
         {trial

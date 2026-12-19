@@ -36,13 +36,20 @@ describe("emailSender", () => {
   });
 
   it("sends one batch from the configured address with the idempotency key", async () => {
-    send.mockResolvedValue({ data: { data: [{ id: "e1" }], errors: [] }, error: null, headers: null });
+    send.mockResolvedValue({
+      data: { data: [{ id: "e1" }], errors: [] },
+      error: null,
+      headers: null,
+    });
     const result = await emailSender()!.sendBatch([MESSAGE], "follow-up-abc");
     expect(result).toEqual({ sent: 1, failed: 0 });
     expect(send).toHaveBeenCalledTimes(1);
     const [payload, options] = send.mock.calls[0]!;
     expect(payload).toEqual([{ from: "Otto Sensei <otto@example.com>", ...MESSAGE }]);
-    expect(options).toMatchObject({ idempotencyKey: "follow-up-abc", batchValidation: "permissive" });
+    expect(options).toMatchObject({
+      idempotencyKey: "follow-up-abc",
+      batchValidation: "permissive",
+    });
   });
 
   it("counts messages Resend rejected one by one", async () => {
@@ -63,14 +70,17 @@ describe("emailSender", () => {
         error: { name: "rate_limit_exceeded", statusCode: 429, message: "Too many" },
         headers: null,
       })
-      .mockResolvedValueOnce({ data: { data: [{ id: "e1" }], errors: [] }, error: null, headers: null });
+      .mockResolvedValueOnce({
+        data: { data: [{ id: "e1" }], errors: [] },
+        error: null,
+        headers: null,
+      });
     const pending = emailSender()!.sendBatch([MESSAGE], "k");
     await vi.runAllTimersAsync();
     expect(await pending).toEqual({ sent: 1, failed: 0 });
-    expect(send.mock.calls.map((call) => (call[1] as { idempotencyKey: string }).idempotencyKey)).toEqual([
-      "k",
-      "k",
-    ]);
+    expect(
+      send.mock.calls.map((call) => (call[1] as { idempotencyKey: string }).idempotencyKey),
+    ).toEqual(["k", "k"]);
   });
 
   it("doesn't retry a request Resend will never accept", async () => {
@@ -79,7 +89,11 @@ describe("emailSender", () => {
       error: { name: "invalid_from_address", statusCode: 422, message: "Bad from" },
       headers: null,
     });
-    expect(await emailSender()!.sendBatch([MESSAGE], "k")).toEqual({ sent: 0, failed: 1, refused: true });
+    expect(await emailSender()!.sendBatch([MESSAGE], "k")).toEqual({
+      sent: 0,
+      failed: 1,
+      refused: true,
+    });
     expect(send).toHaveBeenCalledTimes(1);
   });
 

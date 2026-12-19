@@ -1,5 +1,11 @@
 import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
-import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
+import {
+  soldAccount,
+  soldPlan,
+  type BillingInterval,
+  type PaidPlanId,
+  type PlanId,
+} from "@/config/plans";
 import { getDb, type Db, type Tx } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { billingLog, users, type UserRow } from "@/db/schema";
@@ -119,7 +125,7 @@ export function findUserQuery(db: Db, lookup: UserLookup) {
 
 async function findUser(db: Db, lookup: UserLookup) {
   const email = lookup.email ? normalizeEmail(lookup.email) : undefined;
-  const rows = await findUserQuery(db, { ...lookup, email });
+  const rows = (await findUserQuery(db, { ...lookup, email })).map(soldAccount);
   return (
     rows.find((row) => lookup.userId !== undefined && row.id === lookup.userId) ??
     rows.find(
@@ -335,7 +341,7 @@ async function mayTrial(tx: Tx, userId: string, subscriptionId: string): Promise
     .where(eq(users.id, userId))
     .limit(1);
   if (!row) return false;
-  return row.billingSubscriptionId === subscriptionId || (await isTrialEligible(row, tx));
+  return row.billingSubscriptionId === subscriptionId || (await isTrialEligible(soldPlan(row), tx));
 }
 
 // Once per key: false when it was already claimed.
@@ -400,7 +406,7 @@ export async function getBillingRecord(userId: string): Promise<BillingRecord | 
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  return row ?? null;
+  return row ? soldPlan(row) : null;
 }
 
 export function chargeableSubscriptionId(record: BillingRecord): string | null {

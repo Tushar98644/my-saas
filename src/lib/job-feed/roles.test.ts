@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { lookingForOf, roleOptions } from "./looking-for";
 import { readTitle } from "./occupations";
-import { roleFamily, SKILL_FAMILIES, skillsFamily } from "./roles";
+import { jobSeniority, roleFamily, seniorityOf, SKILL_FAMILIES, skillsFamily } from "./roles";
 import { SKILL_LABELS } from "./skills";
-import type { RoleFamily } from "./types";
+import type { RoleFamily, Seniority } from "./types";
 
 describe("the kind of role a title names", () => {
   it.each<[string, RoleFamily | null]>([
@@ -130,5 +130,57 @@ describe("guessing the role from a resume", () => {
     const listed = Object.values(SKILL_FAMILIES).flat();
     expect(listed.filter((skill) => !SKILL_LABELS.has(skill))).toEqual([]);
     expect(new Set(listed).size).toBe(listed.length);
+  });
+});
+
+describe("a job's level", () => {
+  it.each<[string, Seniority]>([
+    ["Staff Accountant", "junior"],
+    ["Senior Staff Accountant", "mid"],
+    ["Staff Engineer", "lead"],
+    ["Staff Software Engineer, Payments", "lead"],
+    ["Staff Account Executive", "lead"],
+    ["Staff Nurse", "mid"],
+    ["Kitchen Staff", "mid"],
+    ["Support Staff Specialist", "mid"],
+    ["Junior Sales Manager", "junior"],
+    ["Sr Dir, Product Marketing", "director"],
+    ["Senior Director of Engineering", "director"],
+    ["Assistant Director of Nursing", "lead"],
+    ["Executive Assistant to the CEO", "mid"],
+    ["Analyst, Office of the CFO", "mid"],
+    ["Director, Analyst Relations", "director"],
+    ["Lead Analyst", "lead"],
+    ["Senior Analyst", "senior"],
+    ["Marketing Specialist", "mid"],
+    ["Sales Development Representative", "mid"],
+    ["Engineering Manager", "lead"],
+    ["Account Manager", "mid"],
+  ])("%s reads as %s", (title, level) => {
+    expect(seniorityOf(title)).toBe(level);
+  });
+
+  // Boards file sales representatives, specialists and analysts as directors (Panopto, Submittable, GitLab, Wasabi).
+  it.each<[string, Seniority, Seniority]>([
+    ["Sales Development Representative", "director", "mid"],
+    ["Business Development Representative", "director", "mid"],
+    ["Marketing Specialist", "director", "mid"],
+    ["Account Manager", "director", "mid"],
+    ["Strategic Finance Analyst", "director", "mid"],
+    ["Partner Development Manager", "director", "mid"],
+    ["Finance & Strategy Manager", "director", "lead"],
+    ["Account Executive", "director", "mid"],
+    ["Teamleiter Vertrieb", "lead", "lead"],
+    ["Customer Support Specialist", "lead", "mid"],
+    ["Software Engineer", "senior", "senior"],
+    ["Software Engineer", "junior", "junior"],
+    ["Staff Accountant", "director", "junior"],
+    ["Senior Product Designer", "director", "senior"],
+    ["Sales Representative", "intern", "junior"],
+    ["Regional Director, Los Angeles", "intern", "director"],
+    ["Werkstudent Operations", "intern", "intern"],
+    ["Praktikum Marketing", "mid", "intern"],
+  ])("%s filed as %s reads as %s", (title, board, level) => {
+    expect(jobSeniority(title, board)).toBe(level);
   });
 });

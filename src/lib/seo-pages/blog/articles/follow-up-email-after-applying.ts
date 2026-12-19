@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { SEO_PATHS, blogPath } from "../../paths";
 import { BLOG_AUTHOR } from "../author";
 import type { BlogArticle } from "../types";
@@ -77,7 +77,11 @@ export const followUpEmailAfterApplying: BlogArticle = {
               "Applying early matters more than following up early",
             ],
             ["About day 7 to 14", "Email 1", "Long enough for a first review pass"],
-            ["About day 21 to 30", "Email 2, in the same thread", "Adds something new instead of repeating yourself"],
+            [
+              "About day 21 to 30",
+              "Email 2, in the same thread",
+              "Adds something new instead of repeating yourself",
+            ],
             ["After that", "Email 3, once", "Closes the loop politely, then move on"],
           ],
         },
@@ -127,7 +131,8 @@ export const followUpEmailAfterApplying: BlogArticle = {
       blocks: [
         {
           type: "p",
-          text: "Silence usually isn't personal. Indeed lists common reasons employers go quiet: too many applications, hiring schedules that slip, budgets that are delayed and plans that change ([Indeed](https://www.indeed.com/news/releases/ghost-jobs-explained)). Some posts aren't being filled at all; see [how to tell if it's a ghost job](" +
+          text:
+            "Silence usually isn't personal. Indeed lists common reasons employers go quiet: too many applications, hiring schedules that slip, budgets that are delayed and plans that change ([Indeed](https://www.indeed.com/news/releases/ghost-jobs-explained)). Some posts aren't being filled at all; see [how to tell if it's a ghost job](" +
             blogPath("is-it-a-ghost-job") +
             ").",
         },
@@ -163,13 +168,14 @@ export const followUpEmailAfterApplying: BlogArticle = {
       blocks: [
         {
           type: "p",
-          text: "Follow-ups only work if you remember them. Keep each application with its date, contact and the day your next follow-up is due. A [Google Sheets tracker template](" +
+          text:
+            "Follow-ups only work if you remember them. Keep each application with its date, contact and the day your next follow-up is due. A [Google Sheets tracker template](" +
             blogPath("job-application-tracker-google-sheets") +
             ") is enough.",
         },
         {
           type: "p",
-          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) tracks ${TRACKER_LIMITS.free} application with a follow-up reminder on a free account. ${PLANS.pro.name} tracks up to ${TRACKER_LIMITS.pro.toLocaleString("en-US")} and updates each one from your job emails, so you can see which ones still need a nudge.`,
+          text: `Otto's [job application tracker](${SEO_PATHS.applicationTracker}) tracks up to ${TRACKER_LIMITS.free.toLocaleString("en-US")} applications with a follow-up reminder for each, on a free account, so you can see which ones still need a nudge.`,
         },
       ],
     },
@@ -202,5 +208,9 @@ export const followUpEmailAfterApplying: BlogArticle = {
     },
   ],
   tools: ["jobMatch", "resumeChecker"],
-  related: ["workday-application-status", "greenhouse-icims-taleo-application-status", "job-application-tracker-google-sheets"],
+  related: [
+    "workday-application-status",
+    "greenhouse-icims-taleo-application-status",
+    "job-application-tracker-google-sheets",
+  ],
 };

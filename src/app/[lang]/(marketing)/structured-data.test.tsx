@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageMetadata, TITLE_SUFFIX } from "@/components/site/page-metadata";
 import { BRAND } from "@/config/brand";
 import { CHROME_STORE_URL } from "@/lib/extension/store";
-import { JOB_COUNTS_FALLBACK } from "@/lib/job-feed/counts";
 import { noAccountTools } from "@/lib/seo-pages/free-tools";
 import { TEMPLATE_LIST } from "@/lib/pdf/templates";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { TEST_ASSETS } from "@/lean/assets";
-import { pricingMetadata as leanPricingMetadata, renderPricing } from "@/lean/pages/pricing";
-import { billingOffer, creditOffered, trialOffered } from "@/lib/billing/intervals";
+import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
+import { boardPageHtml } from "@/i18n/messages-testing";
+import { localizedPath } from "@/i18n/pages";
+import { setRootLang } from "@/i18n/testing";
+import { billingOffer } from "@/lib/billing/intervals";
 import { ATS_GUIDES } from "@/lib/seo-pages/ats";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
+import { absoluteUrl } from "@/lib/seo/urls";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
 import {
   atsGuideMeta,
@@ -26,9 +29,20 @@ import {
 } from "./_components/seo-copy";
 import { generateMetadata as acceptableUseMetadata } from "./acceptable-use/page";
 import TrackerPage, { generateMetadata as trackerMetadata } from "./job-application-tracker/page";
-import FreeToolsPage, { generateMetadata as freeToolsMetadata } from "./free-tools/page";
+import { generateMetadata as studentsMetadata } from "./students/page";
+import { generateMetadata as aboutMetadata } from "./about/page";
 import JobMatchPage, { generateMetadata as jobMatchMetadata } from "./job-match/page";
-import HomePage, { generateMetadata as homeMetadata } from "../(home)/page";
+import ExtensionPage, {
+  generateMetadata as extensionMetadata,
+} from "../(site)/chrome-extension/page";
+import CompaniesPage, { generateMetadata as companiesMetadata } from "../(site)/companies/page";
+import CompanyPage, { generateMetadata as companyMetadata } from "../(site)/company/page";
+import FreeToolsPage, { generateMetadata as freeToolsMetadata } from "../(site)/free-tools/page";
+import LoginPage, { generateMetadata as loginMetadata } from "../(site)/login/page";
+import MapPage, { generateMetadata as mapMetadata } from "../(site)/map/page";
+import HomePage, { generateMetadata as homeMetadata } from "../(site)/page";
+import PricingPage, { generateMetadata as pricingMetadata } from "../(site)/pricing/page";
+import SalariesPage, { generateMetadata as salariesMetadata } from "../(site)/salaries/page";
 import { generateMetadata as privacyMetadata } from "./privacy/page";
 import { generateMetadata as refundsMetadata } from "./refunds/page";
 import ResumeBuilderPage, { generateMetadata as builderMetadata } from "./resume-builder/page";
@@ -39,17 +53,29 @@ import { generateMetadata as termsMetadata } from "./terms/page";
 
 vi.mock("next/font/google", () => {
   const font = () => () => ({ className: "face", variable: "", style: { fontFamily: "serif" } });
-  return { Inter: font(), EB_Garamond: font(), Geist_Mono: font() };
+  return {
+    EB_Garamond: font(),
+    Geist: font(),
+    Geist_Mono: font(),
+    Inter: font(),
+    Newsreader: font(),
+  };
 });
 
-vi.mock("@/lib/job-feed/live-counts", () => ({
-  loadJobCounts: async () => JOB_COUNTS_FALLBACK,
+// No database here: the board's pages show their loading state.
+vi.mock("@/lib/board/first-jobs", () => ({
+  firstJobs: async () => null,
+  firstCompanies: async () => null,
 }));
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ prefetch: () => {}, push: () => {} }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
 }));
+
+afterEach(() => setRootLang("en"));
 
 type Node = Record<string, unknown>;
 
@@ -89,33 +115,14 @@ function visibleFaq(html: string): { question: string; answer: string }[] {
   });
 }
 
-// The home page's sections are async server components, so it streams the way Next renders it.
-async function homeHtml(): Promise<string> {
-  const stream = await renderToReadableStream(await HomePage());
-  await stream.allReady;
-  return new Response(stream).text();
-}
-
-// The pricing page is lean HTML now (src/lean/pages/pricing.tsx), printed from the same offer and words.
-const pricingHtml = () =>
-  renderPricing(
-    "en",
-    {
-      offer: billingOffer(),
-      trial: trialOffered(),
-      credit: creditOffered(),
-      jobCounts: JOB_COUNTS_FALLBACK,
-    },
-    TEST_ASSETS,
-  );
-const pricingMetadata = () => leanPricingMetadata("en", trialOffered());
+const homeHtml = () => boardPageHtml(HomePage());
+const pricingHtml = () => boardPageHtml(PricingPage());
 
 // FAQPage earns no rich result for a site like this one, so pages show their questions and mark none up.
 describe("FAQ markup", () => {
   it.each([
     ["pricing", pricingHtml],
     ["job match", async () => renderToStaticMarkup(await JobMatchPage())],
-    ["free tools", async () => renderToStaticMarkup(await FreeToolsPage())],
     ["resume templates", async () => renderToStaticMarkup(await ResumeTemplatesPage())],
     ["resume builder", async () => renderToStaticMarkup(await ResumeBuilderPage())],
     ["job application tracker", async () => renderToStaticMarkup(await TrackerPage())],
@@ -126,8 +133,7 @@ describe("FAQ markup", () => {
   });
 
   it("stays off pages that show no questions and answers, the home page included", async () => {
-    const home = await homeHtml();
-    for (const html of [home]) {
+    for (const html of [await homeHtml(), await boardPageHtml(MapPage())]) {
       expect(visibleFaq(html)).toEqual([]);
       expect(ofType(html, "FAQPage")).toEqual([]);
     }
@@ -141,8 +147,15 @@ describe("page JSON-LD", () => {
     expect(organization).toMatchObject({ name: BRAND.name, logo: { "@type": "ImageObject" } });
     const [app] = ofType(html, "WebApplication");
     expect(app).toMatchObject({ applicationCategory: "BusinessApplication" });
-    const [pricingApp] = ofType(await pricingHtml(), "WebApplication");
-    expect(app?.offers).toEqual(pricingApp?.offers);
+    // Free, then each length of Pro on sale, at the price the pricing page shows.
+    const offers = app?.offers as { price: string; url: string }[];
+    expect(offers).toHaveLength(1 + billingOffer().pro.length);
+    // React puts an empty comment between the $ and the number.
+    const pricing = (await pricingHtml()).replaceAll("<!-- -->", "");
+    for (const { price, url } of offers) {
+      expect(pricing).toContain(`$${price}<`);
+      expect(url).toBe(absoluteUrl("/pricing"));
+    }
   });
 
   it("job match is a free web app described by the words under its heading", async () => {
@@ -155,9 +168,14 @@ describe("page JSON-LD", () => {
     expect(words(html)).toContain(String(app?.description));
   });
 
-  it("free tools files Otto for Chrome as a free browser app, and links every no-account tool", async () => {
-    const html = renderToStaticMarkup(await FreeToolsPage());
-    expect(ofType(html, "WebApplication")).toEqual([]);
+  it("free tools links every no-account tool, with no ItemList", async () => {
+    const html = await boardPageHtml(FreeToolsPage());
+    for (const tool of noAccountTools()) expect(html).toContain(`href="${tool.page.path}"`);
+    expect(ofType(html, "ItemList")).toEqual([]);
+  });
+
+  it("the Chrome extension's page files it as a free browser app, with the way to the store", async () => {
+    const html = await boardPageHtml(ExtensionPage());
     const extensions = ofType(html, "SoftwareApplication");
     if (!CHROME_STORE_URL) {
       expect(extensions).toEqual([]);
@@ -171,13 +189,7 @@ describe("page JSON-LD", () => {
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0" },
     });
-    expect(String(extensions[0]?.description)).toMatch(
-      /Fill with Otto and Draft with Otto come with Pro/,
-    );
     expect(html).toContain(`href="${CHROME_STORE_URL}"`);
-    for (const tool of noAccountTools()) expect(html).toContain(`href="${tool.page.path}"`);
-    expect(ofType(html, "ItemList")).toEqual([]);
-    expect(ofType(html, "BreadcrumbList")).toHaveLength(1);
   });
 
   it("the templates page shows every format, in order, with no ItemList", async () => {
@@ -218,10 +230,16 @@ async function publicMetadata(): Promise<[string, Metadata][]> {
   return [
     ["/", await homeMetadata()],
     ["/pricing", await pricingMetadata()],
+    ["/companies", await companiesMetadata()],
+    ["/map", await mapMetadata()],
+    ["/salaries", await salariesMetadata()],
+    ["/chrome-extension", await extensionMetadata()],
     ["/job-match", await jobMatchMetadata()],
     ["/free-tools", await freeToolsMetadata()],
     ["/resume-builder", await builderMetadata()],
     ["/job-application-tracker", await trackerMetadata()],
+    ["/students", await studentsMetadata()],
+    ["/about", await aboutMetadata()],
     ["/resume-templates", await templatesMetadata()],
     ...(await guideMetadata()),
     ["/privacy", await privacyMetadata()],
@@ -264,5 +282,50 @@ describe("public page metadata", () => {
       });
       expect(meta.twitter, path).toEqual({ card: "summary_large_image", images: [] });
     }
+  });
+});
+
+// The job board's pages (src/app/[lang]/(site)), in every language.
+const BOARD: [path: string, page: () => Promise<unknown>, meta: () => Promise<Metadata>][] = [
+  ["/", HomePage, homeMetadata],
+  ["/companies", CompaniesPage, companiesMetadata],
+  ["/map", MapPage, mapMetadata],
+  ["/salaries", SalariesPage, salariesMetadata],
+  ["/pricing", PricingPage, pricingMetadata],
+  ["/free-tools", FreeToolsPage, freeToolsMetadata],
+  ["/chrome-extension", ExtensionPage, extensionMetadata],
+  ["/login", LoginPage, loginMetadata],
+];
+
+describe("the job board's pages", () => {
+  it.each(BOARD)(
+    "%s has one h1 and its own address in every language",
+    async (path, page, meta) => {
+      for (const locale of ENABLED_LOCALES) {
+        setRootLang(localeSegment(locale));
+        const html = await boardPageHtml((await page()) as ReactNode);
+        expect(html.match(/<h1[\s>]/g), `${locale} ${path}`).toHaveLength(1);
+        const { alternates, robots } = await meta();
+        if (path === "/login") {
+          expect(robots).toMatchObject({ index: false });
+          continue;
+        }
+        expect(robots, locale).toBeUndefined();
+        expect(alternates?.canonical, locale).toBe(localizedPath(locale, path));
+        expect(alternates?.languages, locale).toEqual({
+          ...Object.fromEntries(
+            ENABLED_LOCALES.map((other) => [other, localizedPath(other, path)]),
+          ),
+          "x-default": path,
+        });
+      }
+    },
+  );
+
+  it("/company/<slug>, one static page for every company, stays out of search", async () => {
+    const meta = await companyMetadata();
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(meta.alternates).toBeUndefined();
+    expect(await boardPageHtml(CompanyPage())).not.toContain("application/ld+json");
   });
 });

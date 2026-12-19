@@ -55,12 +55,10 @@ export default {
       fix: "Connecte-toi pour corriger des lignes avec moi. Avec Free, tu en as {limit} par mois.",
       tailor: "Connecte-toi pour adapter avec moi. Avec Free, tu en as {limit} par mois.",
       letter:
-        "Connecte-toi, puis essaie {plan} pendant {days} jours pour les lettres, les messages et les réponses.",
+        "Connecte-toi, puis essaie {plan} pendant {days} jours pour les lettres et les réponses.",
       import: "Connecte-toi, puis essaie {plan} pendant {days} jours pour les lectures par l'IA.",
       draft:
         "Connecte-toi, puis essaie {plan} pendant {days} jours pour créer des brouillons avec moi.",
-      github:
-        "Connecte-toi, puis essaie {plan} pendant {days} jours pour rédiger à partir de GitHub.",
     },
   },
 } satisfies Translation<Messages["signIn"]>;

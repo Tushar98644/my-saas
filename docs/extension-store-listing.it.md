@@ -20,12 +20,12 @@ Apri un annuncio di lavoro su un sito di annunci o sulla pagina carriere di un'a
 
 Poi un clic: Salva aggiunge l'offerta alla tua bacheca di Otto, con una copia dell'annuncio, perché gli annunci vengono rimossi.
 
-Compila con Otto (Pro e Max) compila i moduli di candidatura con il tuo CV e le risposte che hai salvato, e allega il tuo CV: la copia che hai adattato a quell'offerta in Otto, se ne hai fatta una. Scrivi con Otto scrive una prima risposta a ogni domanda aperta partendo dal tuo CV e dall'annuncio, da modificare come vuoi. Le risposte salvate restano nel tuo account, così le hai su ogni browser. Controlli tutto e premi tu Invia: Otto non invia mai una candidatura e non risponde mai a domande di autoidentificazione o di consenso. Quando la pagina dell'azienda ti ringrazia, Otto aggiunge la candidatura alla tua bacheca.
+Compila con Otto (Pro) compila i moduli di candidatura con il tuo CV e le risposte che hai salvato, e allega il tuo CV: la copia che hai adattato a quell'offerta in Otto, se ne hai fatta una. Scrivi con Otto scrive una prima risposta a ogni domanda aperta partendo dal tuo CV e dall'annuncio, da modificare come vuoi. Le risposte salvate restano nel tuo account, così le hai su ogni browser. Controlli tutto e premi tu Invia: Otto non invia mai una candidatura e non risponde mai a domande di autoidentificazione o di consenso. Quando la pagina dell'azienda ti ringrazia, Otto aggiunge la candidatura alla tua bacheca.
 
 Per far aprire Otto da solo sugli annunci e sui moduli di candidatura di qualsiasi sito, premi una volta «Fai aprire Otto su ogni sito di lavoro» e dai il permesso. Otto legge una pagina solo per capire se è un annuncio di lavoro. Su una pagina in cui Otto non si apre, premi il suo pulsante nella barra degli strumenti e seleziona il testo dell'annuncio.
 
 Il confronto avviene sul tuo computer. Controllare un annuncio non invia nulla da nessuna parte; solo Salva e Compila comunicano con il tuo account Otto.
 
-Gratis: il badge, il confronto, la riga sul permesso di lavoro e Salva. Otto Pro e Max aggiungono Compila con Otto, Scrivi con Otto e le risposte salvate.
+Gratis: il badge, il confronto, la riga sul permesso di lavoro e Salva. Otto Pro aggiunge Compila con Otto, Scrivi con Otto e le risposte salvate.
 
 Serve un account Otto Sensei gratuito: l'estensione apre la pagina di collegamento quando la aggiungi.

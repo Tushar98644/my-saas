@@ -38,47 +38,40 @@ export default {
           "<b>Tu dirección de correo electrónico,</b> si inicias sesión, ya sea con Google o con un código que te enviamos por correo. La usamos para iniciar tu sesión y para enviarte avisos importantes sobre tu cuenta o tu facturación. No hay contraseñas. Si usas Google, también comparte tu nombre y tu foto de perfil con nuestro proveedor de inicio de sesión; nosotros no los usamos.",
         resumes:
           "<b>Tus currículums.</b> Se guardan en el almacenamiento local de tu navegador, en tu dispositivo. Si inicias sesión, también guardamos una copia de respaldo en nuestra base de datos para que puedas abrirlos en otros dispositivos.",
-        shareLinks:
-          "<b>Enlaces para compartir.</b> Si compartes un currículum, guardamos una copia de esa versión (sin las líneas ocultas ni las notas de adaptación) para que cualquiera con el enlace pueda leerla y descargarla en PDF. Tu correo y tu teléfono solo se muestran si lo activas, y se les pide a los buscadores que omitan la página a menos que lo permitas. Contamos las visitas: para contar a cada lector una sola vez, guardamos durante unos dos días un código ofuscado creado a partir de su dirección de red y su navegador (no la dirección en sí). Desactivar el enlace elimina la copia.",
         applications:
           "<b>Postulaciones que registras.</b> Si haces seguimiento de postulaciones, guardamos lo que ingresas (empresa, título del puesto, enlace del empleo, fecha, estado y notas) y qué currículum enviaste, para que puedas ver tu propia tasa de entrevistas. Las guías de preparación para entrevistas que creaste antes de que quitáramos esa función siguen guardadas con su postulación. Nadie más la ve.",
-        jobEmails:
-          "<b>Correos de empleo que reenvías a Otto.</b> Si activas el seguimiento por correo, eliges un identificador para una dirección privada, y los correos que tu filtro de Gmail le reenvía pasan por Cloudflare, que nos entrega cada uno como texto junto con el resultado de sus verificaciones de firma. Lo leemos con reglas fijas, no con IA, y guardamos solo el dominio del remitente, el asunto, qué tipo de actualización era, la empresa, el título del puesto, el enlace del empleo y la fecha de entrevista que leímos en él, y lo que cambiamos en tu tablero o te pedimos que revises. También guardamos tus identificadores y la dirección de Gmail que confirmas que reenvía a ella. El resto del correo, sus adjuntos y sus encabezados se descartan en cuanto se lee; ni Cloudflare ni nosotros guardamos una copia. Estos registros se eliminan después de seis meses o cuando eliminas tu cuenta, y están en tu descarga de datos. Un identificador que cambias o desactivas no se le asigna a nadie más durante 90 días.",
         letters:
-          "<b>Cartas y mensajes que guardas.</b> Cuando escribes una carta de presentación, una respuesta de postulación o un mensaje de contacto con la sesión iniciada, lo guardamos con la empresa, el título del puesto y el enlace del empleo para el que era, y el título del currículum del que salió, para que puedas encontrarlo de nuevo. Los cambios que haces en un mensaje de contacto se guardan mientras escribes. Otto no busca a nadie, pero lo que escribes en un mensaje, como el nombre de la persona a la que le escribes, se guarda con él. Eliminar uno lo elimina. Nadie más los ve.",
+          "<b>Cartas que guardas.</b> Cuando escribes una carta de presentación con la sesión iniciada, la guardamos con la empresa, el título del puesto y el enlace del empleo para el que era, y el título del currículum del que salió, para que puedas encontrarla de nuevo. Eliminar una la elimina. Nadie más las ve.",
         reminders:
-          "<b>Recordatorios.</b> Cuando marcas un empleo como postulado, guardamos una fecha de seguimiento (7 días después, a menos que elijas otro número). Cuando llega, agregamos una nota a la campana de tu panel; Otto no envía recordatorios por correo. Guardamos la nota, si la leíste, la fecha y tu configuración de recordatorios. Las notas leídas se eliminan después de 90 días, y las no leídas, después de un año.",
+          "<b>Fechas de seguimiento.</b> Cuando marcas un empleo como postulado, guardamos una fecha de seguimiento (7 días después, a menos que elijas otro número), y tu tablero la muestra en esa postulación. Otto no envía recordatorios. Guardamos la fecha con la postulación y el número de días que eliges.",
         matches:
-          "<b>Nuevos empleos compatibles.</b> Una vez por semana, Otto busca nuevos empleos que encajan con tu currículum y agrega una nota a la campana diciendo cuántos hay. Guardamos cuándo salió la última nota y cuándo buscamos por última vez; usa tu currículum y tu perfil laboral igual que la pestaña Empleos, y deja fuera los empleos que guardaste o a los que postulaste. Otto solo te envía correos sobre empleos compatibles si los activas con un toque en la app; hasta entonces están desactivados para todos. Una vez activados, recibes los nuevos empleos compatibles por correo los lunes y algún consejo ocasional, como en la primera semana de enero: como máximo uno de estos cada tres días. Guardamos cuándo los activaste y desde dónde (la tarjeta del panel o tu cuenta), cuándo salió el último y cuáles te enviamos (la semana o la campaña), nunca el texto del correo. Desactívalos en los ajustes de tu cuenta o con el enlace para darte de baja con un clic que trae cada uno. Otto ya no envía los antiguos correos de consejos o de visitas. Conservamos las preferencias de correo que elegiste antes y el registro de qué consejos te enviamos y cuándo (nunca el texto del correo), pero ya no tienen ningún efecto. Los correos enviados antes siguen teniendo un enlace que funciona para darte de baja con un clic.",
-        careerLog:
-          "<b>Tu bitácora profesional.</b> Si llevaste una antes de que la quitáramos, seguimos guardando el texto que escribiste para cada mes (lo que lanzaste, cifras, lo que aprendiste o lideraste, o que no hubo nada nuevo) y tu antigua configuración del aviso mensual: el día, tu zona horaria y si estaba activado o en pausa. Otto ya no agrega avisos ni envía correos de la bitácora. Está en tu descarga de datos y se elimina con tu cuenta.",
-        portfolio:
-          "<b>Tu portafolio.</b> Si creaste uno antes de que quitáramos los portafolios, seguimos guardando su configuración y su contenido (su dirección, su diseño, qué currículum usaba y qué mostraba). Ya no está en línea. Está en tu descarga de datos y se elimina con tu cuenta.",
-        week: "<b>Tu semana con Otto.</b> Para mostrarte tu resumen semanal, guardamos los días en que tu cuenta abrió la app (solo la fecha, nunca la hora ni la página) y una copia del resumen de cada semana, que incluye los nombres de empresas y empleos de tus propias postulaciones y empleos guardados. Guardamos ambos durante unas 10 semanas. Los días solo se registran donde se permiten los eventos de uso: si tu navegador envía Do Not Track o Global Privacy Control, no los registramos, y el resumen cuenta solo lo que guardaste en Otto. Ambos están en tu descarga de datos y se eliminan con tu cuenta.",
+          "<b>Correos sobre nuevos empleos compatibles.</b> Otto solo te envía correos sobre empleos compatibles si los activas con un toque en la app; hasta entonces están desactivados para todos. Para elegirlos, usa tu currículum y tu perfil laboral igual que la pestaña Empleos, y deja fuera los empleos que guardaste o a los que postulaste. Una vez activados, recibes los nuevos empleos compatibles por correo los lunes y algún consejo ocasional, como en la primera semana de enero: como máximo uno de estos cada tres días. Guardamos cuándo los activaste y desde dónde (la tarjeta del panel o tu cuenta), cuándo salió el último y cuáles te enviamos (la semana o la campaña), nunca el texto del correo. Desactívalos en los ajustes de tu cuenta o con el enlace para darte de baja con un clic que trae cada uno. Otto ya no envía los antiguos correos de consejos o de visitas. Conservamos las preferencias de correo que elegiste antes y el registro de qué consejos te enviamos y cuándo (nunca el texto del correo), pero ya no tienen ningún efecto. Los correos enviados antes siguen teniendo un enlace que funciona para darte de baja con un clic.",
+        companyAlerts:
+          "<b>Correos de empleos de una empresa.</b> En la página de empleos de una empresa puedes pedir un correo cuando esa empresa publique empleos nuevos, sin cuenta. Guardamos tu correo, la empresa, tu idioma, un código aleatorio para los enlaces de confirmar y darte de baja, cuándo te apuntaste, cuándo confirmaste y cuándo salió el último correo. No enviamos nada hasta que pulses Confirmar en el primer correo; las solicitudes sin confirmar se borran a los 7 días. Recibes como mucho un correo al día. El enlace para darte de baja con un clic, en cada correo, lo borra todo.",
+        lastVisit:
+          "<b>El último día que abriste la app.</b> Guardamos solo la fecha (nunca la hora ni la página), para contar los días entre visitas. Solo se registra donde se permiten los eventos de uso: si tu navegador envía Do Not Track o Global Privacy Control, no lo registramos.",
         workProfile:
           "<b>Tu perfil laboral.</b> Si lo completas, guardamos el país donde vives, tu zona horaria, dónde puedes trabajar sin una visa patrocinada, si quieres trabajo de tiempo completo o por contrato, y si solo quieres empleos remotos. Otto compara las ofertas de empleo con él en tu navegador, y en nuestro servidor al ordenar la pestaña Empleos. Nadie más lo ve.",
-        writingStyle:
-          "<b>Tu estilo de escritura.</b> Si configuras uno, guardamos el tono, la extensión, la ortografía y la despedida que eliges, y las notas que le escribes a Otto. Dan forma a tus cartas de presentación, respuestas de postulación y mensajes de contacto. Nadie más los ve.",
         jobs: "<b>Empleos que comparas y guardas.</b> Para ordenarte las vacantes, tu navegador envía las habilidades, los títulos de puesto y los años de experiencia que lee de tu currículum, nunca el currículum en sí ni tus datos de contacto. Los usamos solo para esa solicitud y no los guardamos ni los enviamos a una IA. Si guardas un empleo, guardamos cuál y cuándo. Los empleos vienen de las páginas públicas de empleo y de las fuentes de empleo de las empresas, cada uno enlazado a su oferta original.",
         jobsNear:
           "<b>Empleos cerca de ti y el mapa.</b> Si buscas empleos cerca de tu ubicación, tu navegador te pregunta primero y luego nos envía tu posición redondeada a cerca de 1 km para esa única búsqueda. No la guardamos: no queda con tu cuenta, ni en nuestros registros, ni en las listas guardadas del día. La ciudad que eliges para buscar cerca y tus demás filtros se recuerdan solo en tu navegador. Lo que una tarjeta de empleo dice de la empresa (cuántos empleos tiene abiertos, dónde está la mayoría, si está contratando ahora) viene de las ofertas de empleo públicas, no de ti.",
         files:
           "<b>Archivos que subes.</b> Los leemos en memoria para extraer el texto y hacer las revisiones. No guardamos los archivos.",
         usage:
-          "<b>Recuentos de uso.</b> Para los usuarios con sesión iniciada, cuántas correcciones de línea, versiones adaptadas, cartas de presentación y respuestas usaste este mes (o durante tu prueba), más cualquier extra que te haya dado una invitación, para que funcionen los límites del plan.",
+          "<b>Recuentos de uso.</b> Para los usuarios con sesión iniciada, cuántas correcciones de línea, versiones adaptadas, cartas de presentación y respuestas usaste este mes (o durante tu prueba), más cualquier extra que te haya dado una invitación antes de que quitáramos las invitaciones, para que funcionen los límites del plan.",
         billing:
           "<b>Plan y estado de facturación.</b> Si te suscribes o empiezas una prueba, guardamos tu plan y los datos de la suscripción que nos envía {merchant}, como si está activa, cuándo termina tu prueba y cuándo se renueva. Nunca vemos el número completo de tu tarjeta.",
         trial:
           "<b>Registro de prueba.</b> Para que cada persona reciba la prueba de Pro una sola vez, guardamos una huella unidireccional (un hash SHA-256) del correo de cualquier persona que haya empezado una prueba o pagado. No se puede volver a convertir en tu correo, y la conservamos después de que eliminas tu cuenta, solo para comprobar si ese correo ya tuvo una prueba.",
         feedback:
           "<b>Comentarios que envías.</b> Tu nota, si es un problema o una idea, y la página desde la que la enviaste. Si iniciaste sesión, queda vinculada a tu cuenta.",
-        invites:
-          "<b>Invitaciones.</b> Tu código de invitación, qué cuenta se unió con el enlace de quién, y los identificadores de la cookie de dispositivo (ver abajo) de los navegadores usados, para que nadie pueda invitarse a sí mismo. Quienes invitan solo ven recuentos, nunca quién se unió. Una vez que tienes un enlace de invitación, el enlace “Hecho con Otto Sensei” al pie de tus enlaces para compartir lleva tu código de invitación, así que las personas que se registran desde ahí cuentan como tus invitaciones. El código por sí solo no dice quién eres.",
+        removed:
+          "<b>Funciones que quitamos.</b> Los enlaces para compartir, los portafolios, la bitácora profesional, el seguimiento con correos de empleo reenviados, las invitaciones, el estilo de escritura, los mensajes de contacto, las respuestas de postulación guardadas en la app, los resúmenes semanales, los puntos y las notas de la campana del panel ya no existen, y eliminamos lo que guardaban.",
         abuse:
           "<b>Contadores de prevención de abuso.</b> Para frenar el abuso, contamos las solicitudes por dirección IP, dispositivo y dirección de correo en ventanas de tiempo cortas. Estos contadores se eliminan después de unos dos días.",
         logs: "<b>Registros técnicos.</b> Nuestros servidores registran eventos como errores. Los registros nunca incluyen el texto de tu currículum, y las direcciones de correo que aparecen en ellos están enmascaradas.",
         events:
-          "<b>Eventos de uso.</b> Qué páginas abren las personas y qué pasos dan, como subir un currículum, descargar un PDF o mejorar de plan, con recuentos simples como cuántas revisiones fallaron. Para una página, eso es el tipo de página (nunca la dirección de un enlace para compartir), el nombre del sitio que te envió, las etiquetas de campaña del enlace, si estás en un celular, una tableta o una computadora, cuánto tiempo te quedaste en ella y, en algunas visitas, qué tan rápido cargó la página. Nunca incluyen el texto de tu currículum, ofertas de empleo, tu nombre ni tu dirección de correo. Si iniciaste sesión, se vinculan con el identificador aleatorio de tu cuenta. Si tu navegador envía Do Not Track o Global Privacy Control, no enviamos ninguno.",
+          "<b>Eventos de uso.</b> Qué páginas abren las personas y qué pasos dan, como subir un currículum, descargar un PDF o mejorar de plan, con recuentos simples como cuántas revisiones fallaron. Para una página, eso es el tipo de página, el nombre del sitio que te envió, las etiquetas de campaña del enlace, si estás en un celular, una tableta o una computadora, cuánto tiempo te quedaste en ella y, en algunas visitas, qué tan rápido cargó la página. Nunca incluyen el texto de tu currículum, ofertas de empleo, tu nombre ni tu dirección de correo. Si iniciaste sesión, se vinculan con el identificador aleatorio de tu cuenta. Si tu navegador envía Do Not Track o Global Privacy Control, no enviamos ninguno.",
       },
     },
     ai: {
@@ -93,24 +86,20 @@ export default {
         summary:
           "<b>Escribir tu resumen profesional:</b> tu currículum sin sus datos de contacto, o solo el resumen que le pediste a Otto que ajustara.",
         tailoring:
-          "<b>Adaptación, cartas de presentación, mensajes de contacto y respuestas de postulación:</b> tu currículum, la oferta de empleo, en el caso de una respuesta, la pregunta, y tu estilo de escritura si configuraste uno (con los datos de contacto de tus notas reemplazados por marcadores).",
+          "<b>Adaptación, cartas de presentación y Redactar con Otto:</b> tu currículum, la oferta de empleo y, en el caso de una respuesta, la pregunta.",
         build:
           "<b>“Crear con Otto”:</b> el empleo que quieres y lo que escribiste sobre cada empleo, nunca tu nombre.",
-        github:
-          "<b>Importar desde GitHub:</b> la descripción, el README y el texto de los pull requests de los repositorios y pull requests que elijas.",
       },
       notes: {
         placeholders:
           "Antes de que algo de esto vaya a la IA, Otto reemplaza tu nombre, correo, número de teléfono y enlaces por marcadores, y después los vuelve a poner. Los detecta por sus patrones habituales, así que un formato poco común puede escaparse. OpenRouter pasa el texto al proveedor del modelo y devuelve el resultado. Le indicamos a OpenRouter que use solo proveedores que no entrenan con estos datos. Los proveedores pueden conservarlos por un tiempo limitado según sus propias políticas, por ejemplo para detectar abusos.",
         safety:
-          "<b>Controles de seguridad:</b> el texto que escribe Otto, y el texto de los enlaces de currículum compartidos, lo revisa un modelo de seguridad a través de OpenRouter, con la recopilación de datos desactivada, para bloquear contenido sexual o explícito.",
+          "<b>Controles de seguridad:</b> el texto que escribe Otto, lo revisa un modelo de seguridad a través de OpenRouter, con la recopilación de datos desactivada, para bloquear contenido sexual o explícito.",
         noAi: "Las revisiones del reclutador, el editor y las descargas en PDF no usan IA. Las revisiones de líneas y los PDF se generan directamente en tu navegador.",
         inBrowser:
           "Una exportación de datos de LinkedIn o un archivo JSON Resume que importes se lee en tu navegador y nunca se sube. La verificación de elegibilidad de las ofertas de empleo también se hace en tu navegador, sin IA.",
         voice:
           "<b>Dictado por voz:</b> cuando presionas un botón de micrófono, tu navegador escucha solo mientras está activado. En Chrome, Edge y Safari, el servicio de voz del propio navegador (Google en Chrome, Microsoft en Edge, Apple en Safari) convierte tu voz en texto, según la política de privacidad de esa empresa. En otros navegadores, o cuando ese servicio no está disponible, el navegador graba un clip que va a nuestro proveedor de voz a texto a través de OpenRouter, con la recopilación de datos desactivada. Nunca guardamos el audio, solo el texto que conservas.",
-        github:
-          "“Importar desde GitHub” lee solo datos públicos de GitHub (tus repositorios y pull requests fusionados) a partir del nombre de usuario que escribes, sin tu inicio de sesión de GitHub. No se agrega nada a tu currículum hasta que lo confirmes. No guardamos los datos de GitHub: un servidor los mantiene en memoria hasta una hora, para que una segunda consulta no tenga que pedírselos de nuevo a GitHub.",
       },
     },
     chrome: {
@@ -147,8 +136,6 @@ export default {
           "<b>Las cookies de inicio de sesión</b> mantienen tu sesión iniciada. Se renuevan mientras usas la app y se eliminan cuando cierras sesión.",
         device:
           "<b>Una cookie de dispositivo</b> guarda un identificador aleatorio que limita las subidas y revisiones gratis por dispositivo. No está vinculada a tu nombre ni a tu correo, y dura un año.",
-        invite:
-          "<b>Una cookie de invitación</b> guarda el código de invitación de un amigo durante 30 días después de que abres su enlace, para que la invitación cuente aunque te registres más tarde. Se elimina una vez que la invitación se resuelve.",
         promo:
           "<b>Una cookie de código de descuento</b> guarda un código durante {promoDays} días después de que abres un enlace que lo trae, para que se aplique al pagar. Solo guarda el código.",
         language:
@@ -177,11 +164,9 @@ export default {
         resend:
           "<b>Resend</b> entrega nuestros códigos de inicio de sesión y los avisos sobre tu cuenta, como el fin de una prueba.",
         google: "<b>Google</b>, solo si eliges iniciar sesión con tu cuenta de Google.",
-        github:
-          "<b>GitHub</b> recibe el nombre de usuario que buscas, solo si usas Importar desde GitHub.",
         vercel: "<b>Vercel</b> aloja la app en sí.",
         cloudflare:
-          "<b>Cloudflare</b> recibe los correos de empleo que reenvías a tu dirección de Otto y nos los pasa, solo si activas el seguimiento por correo.",
+          "<b>Cloudflare</b> gestiona nuestros dominios y almacena las ofertas de empleo públicas que reúne Otto. Guardamos en él los nombres, cargos y enlaces a perfiles de fundadores de empresas (consulta «Fundadores de empresas») y ningún otro dato personal.",
         sentry:
           "<b>Sentry</b> recibe informes de errores cuando algo falla, después de quitarles los correos, los números de teléfono y el texto de los currículums.",
         posthog:
@@ -192,32 +177,43 @@ export default {
       outro:
         "Estos proveedores pueden procesar datos fuera de tu país, incluso en Estados Unidos. También podemos compartir información si la ley lo exige.",
     },
+    founders: {
+      title: "Fundadores de empresas",
+      intro:
+        "Nuestras páginas de empresa muestran quién fundó la empresa, para que quienes se postulan sepan para quién podrían trabajar. Si fundaste una empresa con ofertas abiertas en {brand}, es posible que guardemos lo siguiente sobre ti:",
+      items: {
+        what: "<b>Qué guardamos:</b> tu nombre, tu cargo en la empresa y un enlace a tu perfil profesional público, si existe. También anotamos de qué página salió cada dato y cuándo la leímos. Para esto no recogemos tu correo, teléfono, foto ni domicilio.",
+        where:
+          "<b>De dónde viene:</b> solo de fuentes públicas: Wikidata y el sitio web de la propia empresa. Leemos un sitio solo donde permite la lectura automática. No recogemos datos de LinkedIn; solo guardamos un enlace a un perfil que Wikidata o el sitio de la empresa ya ofrecen.",
+        who: "<b>Quién lo ve:</b> los miembros con sesión iniciada y un plan de pago o una prueba. Los demás solo ven cuántos fundadores tenemos registrados.",
+        why: "<b>Por qué podemos usarlo:</b> por nuestro interés legítimo, y el de quienes buscan trabajo, en saber quién está detrás de una empresa que contrata. Puedes oponerte en cualquier momento.",
+        long: "<b>Cuánto tiempo:</b> volvemos a revisar las empresas de vez en cuando y borramos los datos de una empresa que lleva unos 60 días sin ofertas abiertas con nosotros.",
+      },
+      outro:
+        "Para corregir o eliminar tus datos, u oponerte, escribe a <link>{email}</link> con tu nombre y la empresa. Una vez eliminados, quedas en una lista privada que evita que volvamos a añadirte.",
+    },
     retention: {
       title: "Cuánto tiempo guardamos los datos",
       items: {
         account:
-          "Datos de la cuenta, respaldos de currículums, postulaciones registradas, preparación para entrevistas, tu perfil laboral, tu estilo de escritura, y una bitácora profesional o un portafolio de antes de que los quitáramos: hasta que los elimines o elimines tu cuenta.",
-        shareLinks: "Enlaces para compartir: hasta que desactives el enlace o elimines tu cuenta.",
+          "Datos de la cuenta, respaldos de currículums, postulaciones registradas, preparación para entrevistas de antes de que la quitáramos y tu perfil laboral: hasta que los elimines o elimines tu cuenta.",
         savedJobs:
           "Empleos guardados: hasta que los quites, o 30 días después de que cierre el empleo.",
         chromeJobs:
           "Empleos guardados desde la extensión de Otto: hasta que los quites o elimines tu cuenta.",
         chromeKey:
           "La clave de la extensión de Otto: hasta que la desconectes, o 90 días después de su último uso.",
-        reminders: "Notas de recordatorio: 90 días una vez leídas, un año si nunca se leen.",
-        recaps:
-          "Los días en que abriste la app y tus resúmenes semanales: unas 10 semanas, o hasta que elimines tu cuenta.",
+        lastVisit: "El último día que abriste la app: hasta que elimines tu cuenta.",
         codes: "Códigos de inicio de sesión: funcionan una vez y vencen después de 10 minutos.",
         feedback:
-          "Comentarios y registros de invitaciones: hasta que se elimine tu cuenta. Los comentarios enviados sin sesión iniciada no se vinculan a ninguna cuenta.",
+          "Comentarios: hasta que se elimine tu cuenta. Los comentarios enviados sin sesión iniciada no se vinculan a ninguna cuenta.",
         abuse: "Contadores de prevención de abuso: unos dos días.",
         uploads: "Archivos subidos: no se guardan en absoluto.",
         emailChoices:
           "Tus preferencias de correo y el registro de qué consejos te enviamos: hasta que elimines tu cuenta.",
         trialEnd:
           "Una copia de la fecha de fin de tu prueba: 30 días después de que termine la prueba, o hasta que desactives los consejos.",
-        letters:
-          "Cartas, respuestas y mensajes de contacto que guardas: hasta que los elimines o elimines tu cuenta.",
+        letters: "Cartas de presentación que guardas: hasta que las elimines o elimines tu cuenta.",
       },
     },
     choices: {
@@ -226,7 +222,7 @@ export default {
         resumes:
           "Elimina cualquier currículum en el estudio cuando quieras. Su respaldo se borra de inmediato; la copia en este navegador espera en Eliminados recientemente durante 30 días, o hasta que cierres sesión o vacíes esa sección.",
         account:
-          "Elimina tu cuenta desde la <link>página de tu cuenta</link>. Esto borra de inmediato tu correo, tu registro de inicio de sesión, los respaldos de currículums, las postulaciones registradas y su preparación, tu perfil laboral, tu estilo de escritura, cartas y mensajes, bitácora profesional, portafolio, empleos guardados, la conexión de la extensión de Otto, enlaces para compartir, recordatorios y preferencias de correo, registros de invitaciones, comentarios y registros de uso, y cierra tu sesión en todos los dispositivos. Eliminar tu cuenta cancela de inmediato tu plan de pago o tu prueba, y no se te volverá a cobrar. Solo queda la huella de prueba mencionada arriba.",
+          "Elimina tu cuenta desde la <link>página de tu cuenta</link>. Esto borra de inmediato tu correo, tu registro de inicio de sesión, los respaldos de currículums, las postulaciones registradas y su preparación, tu perfil laboral, cartas de presentación, respuestas guardadas, empleos guardados, la conexión de la extensión de Otto, preferencias de correo, comentarios y registros de uso, y cierra tu sesión en todos los dispositivos. Eliminar tu cuenta cancela de inmediato tu plan de pago o tu prueba, y no se te volverá a cobrar. Solo queda la huella de prueba mencionada arriba.",
         data: "Pídenos una copia de tus datos, o que los corrijamos o eliminemos, escribiendo a <link>{email}</link>. También puedes presentar una queja ante tu autoridad local de protección de datos.",
       },
     },
@@ -256,8 +252,7 @@ export default {
       yours: "Tus currículums y todo lo que escribes o subes siguen siendo tuyos.",
       guidance:
         "Las revisiones y sugerencias de Otto son una orientación, no una garantía de entrevista ni de empleo.",
-      price:
-        "Pro cuesta {month} al mes o {year} al año. Las cuentas nuevas pueden probarlo {days} días por {trialPrice}, una vez por persona.",
+      price: "Pro cuesta {twoWeeks} cada 2 semanas, {month} al mes o {threeMonths} cada 3 meses.",
       cancel:
         "Cancela cuando quieras desde la página de tu cuenta, y conservas tu plan hasta el final del período que pagaste.",
       kept: "Si termina un plan de pago, no se elimina nada de lo que creaste.",
@@ -296,22 +291,22 @@ export default {
     ai: {
       title: "Las herramientas de escritura con IA",
       intro:
-        "Las herramientas de IA (correcciones de línea, adaptación, resúmenes, cartas de presentación, mensajes de contacto, respuestas a preguntas de postulación y Crear con Otto) son solo para textos de búsqueda de empleo.",
+        "Las herramientas de IA (correcciones de línea, adaptación, resúmenes, cartas de presentación, respuestas a preguntas de postulación y Crear con Otto) son solo para textos de búsqueda de empleo.",
       items: {
         explicit:
           "No las uses para crear contenido sexual, sexualmente explícito ni ningún otro tipo de contenido NSFW (no apto para el trabajo).",
         hateful: "No las uses para crear contenido de odio, acoso, violento, ilegal o engañoso.",
       },
       outro:
-        "La IA está configurada para rechazar esas solicitudes y dejar fuera ese material. Además, controles de seguridad automáticos bloquean el contenido sexual o explícito en lo que escribe Otto y en las páginas que publicas. Podemos eliminar el contenido que incumpla esta regla y suspender o cerrar la cuenta que lo pidió. Nuestra <link>política de uso aceptable</link> tiene la lista completa.",
+        "La IA está configurada para rechazar esas solicitudes y dejar fuera ese material. Además, controles de seguridad automáticos bloquean el contenido sexual o explícito en lo que escribe Otto. Podemos eliminar el contenido que incumpla esta regla y suspender o cerrar la cuenta que lo pidió. Nuestra <link>política de uso aceptable</link> tiene la lista completa.",
     },
     plans: {
       title: "Planes y sus límites",
       includes: {
         title: "Qué incluye cada plan",
         free: "<b>Free:</b> el lector básico para archivos subidos, la vista del reclutador, la edición a mano, {fixes} correcciones de línea (la ayuda con el resumen profesional cuenta como una) y {tailors} versiones adaptadas al mes con Otto, {resumes} más tus versiones adaptadas, los formatos Classic y Compact, las descargas en PDF, los {matches} empleos más compatibles, tu compatibilidad en ofertas de empleo con Otto para Chrome y hasta {applications} con recordatorios de seguimiento.",
-        paid: "<b>Pro y Max</b> suman todos los empleos compatibles con filtros y empleos guardados, Rellenar con Otto y Redactar con Otto en los formularios de postulación, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto (cartas, respuestas, Crear con Otto, borradores desde GitHub y lectura con IA de los archivos subidos), los demás formatos, las descargas en Word, los enlaces para compartir y la verificación del permiso de trabajo. {pro} y la prueba guardan hasta {proResumes} currículums y siguen hasta {proApplications} postulaciones; {max} guarda hasta {maxResumes} y sigue hasta {maxApplications}. Las versiones adaptadas cuentan como currículums.",
-        ends: "<b>Si termina un plan de pago,</b> no se elimina nada de lo que creaste. Puedes seguir abriéndolo, editándolo y descargándolo, y los enlaces que compartiste siguen activos, pero no puedes agregar más hasta que vuelvas a mejorar tu plan. Pasar a un plan más pequeño funciona igual: los currículums y las postulaciones que superen sus límites se quedan, y puedes agregar más cuando estés por debajo de ellos.",
+        paid: "<b>Pro</b> suma todos los empleos compatibles con filtros y empleos guardados, todos los enlaces para postular y la descripción completa, Rellenar con Otto y Redactar con Otto en los formularios de postulación, más correcciones de línea y versiones adaptadas, el resto de la ayuda con IA de Otto (cartas, respuestas, Crear con Otto y lectura con IA de los archivos subidos), los demás formatos, las descargas en Word y la verificación del permiso de trabajo. {pro} y la prueba guardan hasta {proResumes} currículums y siguen hasta {proApplications} postulaciones. Las versiones adaptadas cuentan como currículums.",
+        ends: "<b>Si termina un plan de pago,</b> no se elimina nada de lo que creaste. Puedes seguir abriéndolo, editándolo y descargándolo, pero no puedes agregar más allá de los límites de Free hasta que vuelvas a mejorar tu plan.",
       },
       resumes: { one: "{count} currículum", other: "{count} currículums" },
       trackedApplications: {
@@ -325,13 +320,13 @@ export default {
         items: {
           free: "<b>Free:</b> las correcciones de línea y las versiones adaptadas se reinician al inicio de cada mes calendario (UTC).",
           monthly:
-            "<b>Planes mensuales:</b> los límites van de una renovación a la siguiente y se reinician cuando se renueva tu plan.",
-          yearly:
-            "<b>Planes anuales:</b> los mismos límites por mes, que se reinician el día del mes en que empezó el plan. En un mes más corto se reinician su último día: un plan que empezó el día 31 se reinicia el 30 en un mes de 30 días.",
+            "<b>Planes de 2 semanas y mensuales:</b> los límites van de una renovación a la siguiente y se reinician cuando se renueva tu plan.",
+          threeMonth:
+            "<b>Planes de 3 meses:</b> los mismos límites por mes, que se reinician el día del mes en que empezó el plan. En un mes más corto se reinician su último día: un plan que empezó el día 31 se reinicia el 30 en un mes de 30 días.",
           trial: "<b>La prueba de Pro:</b> sus propios límites, más bajos, para toda la prueba.",
           unused: "Los límites no usados no se acumulan.",
           invites:
-            "<b>Los extras por invitación</b> se suman al mes actual o a la prueba. En Free, cuentan para ese mes calendario, y los extras que no hayas usado pasan contigo cuando empiezas una prueba o mejoras tu plan ese mes.",
+            "<b>Los extras por invitación que te queden</b>, de antes de que quitáramos las invitaciones, se suman al mes actual o a la prueba. En Free, cuentan para ese mes calendario, y los extras que no hayas usado pasan contigo cuando empiezas una prueba o mejoras tu plan ese mes.",
         },
         next: "La página de tu cuenta muestra la fecha del próximo reinicio de tus límites.",
       },
@@ -341,38 +336,37 @@ export default {
         none: "Ninguno",
         features: {
           tailor: "Versiones adaptadas",
-          letter: "Cartas de presentación, mensajes de contacto y respuestas",
+          letter: "Cartas de presentación y respuestas",
           fix: "Correcciones de línea",
           import: "Lecturas con IA de un currículum subido",
           draft: "Borradores de Crear con Otto",
-          github: "Borradores de proyectos de GitHub",
         },
       },
       atLimit: {
         title: "Al llegar a un límite",
         pauses:
-          "Esa función se pausa hasta que se reinicien tus límites (en Free, al inicio del mes siguiente; en un plan mensual, en tu próxima renovación; en un plan anual, en el próximo día de reinicio mensual; en la prueba, hasta que empiece Pro), o hasta que pases a un plan más grande. Pasar de Pro a Max entre renovaciones no reinicia ningún límite: lo que usaste este mes cuenta en el nuevo plan. Las subidas nunca se detienen: pasadas las lecturas con IA, el lector básico lee tu archivo. La edición, las revisiones del reclutador y las descargas en PDF no tienen límite en ningún plan.",
+          "Esa función se pausa hasta que se reinicien tus límites (en Free, al inicio del mes siguiente; en un plan de 2 semanas o mensual, en tu próxima renovación; en un plan de 3 meses, en el próximo día de reinicio mensual; en la prueba, hasta que empiece Pro) o, en Free, hasta que pases a Pro. Las subidas nunca se detienen: pasadas las lecturas con IA, el lector básico lee tu archivo. La edición, las revisiones del reclutador y las descargas en PDF no tienen límite en ningún plan.",
         budget:
-          "Cada plan de pago también tiene un presupuesto mensual de IA ({proTokens} tokens en {pro}, {maxTokens} en {max}, {trialTokens} en la prueba) que cubre el uso completo de los límites de arriba y solo frena el uso automatizado o abusivo.",
+          "Cada plan de pago también tiene un presupuesto de IA para cada período de sus límites ({proTokens} tokens en {pro}, {trialTokens} en la prueba) que cubre el uso completo de los límites de arriba y solo frena el uso automatizado o abusivo.",
         halfMillion: "medio millón",
       },
       voice: {
         title: "Dictado por voz",
-        body: "El dictado por voz es gratis e ilimitado en navegadores con reconocimiento de voz integrado (Chrome, Edge y Safari). En otros navegadores, como Brave y Firefox, usa nuestro servicio de voz: hasta {freeClips} clips al día en Free, {proClips} en {pro} y en la prueba, y {maxClips} en {max}, cada uno de hasta 2 minutos.",
+        body: "El dictado por voz es gratis e ilimitado en navegadores con reconocimiento de voz integrado (Chrome, Edge y Safari). En otros navegadores, como Brave y Firefox, usa nuestro servicio de voz: hasta {freeClips} clips al día en Free y {proClips} en {pro} y en la prueba, cada uno de hasta 2 minutos.",
       },
     },
     payments: {
       title: "Pagos y cancelación",
       prices:
-        "Pro cuesta {proMonth} al mes o {proYear} al año. Max cuesta {maxMonth} al mes o {maxYear} al año. Los precios están en dólares estadounidenses, más los impuestos que apliquen donde vives.",
+        "Pro cuesta {twoWeeks} cada 2 semanas, {month} al mes o {threeMonths} cada 3 meses. Los precios están en dólares estadounidenses, más los impuestos que apliquen donde vivas.",
       trial:
         "Las cuentas nuevas pueden tener una prueba de Pro de {days} días por {price}, una vez por persona. Agregas una tarjeta al pagar, y el cargo de {price} (más los impuestos que apliquen) se cobra cuando empieza la prueba. Cuando termina la prueba, Pro empieza a {proMonth} al mes, a menos que canceles antes.",
       merchant:
         "{disclosure} Sus <link>términos para compradores</link> también se aplican a la compra.",
       renewal:
-        "Un plan de pago se renueva cada período que elegiste hasta que canceles. Cancela cuando quieras desde la <link>página de tu cuenta</link>, y lo conservas hasta el final del período que pagaste. Puedes pasar de Pro a Max en el período de facturación que ya tienes: tu suscripción cambia en el momento, así que nunca se te cobra dos veces, y la diferencia por el resto del período se cobra de inmediato. Durante la prueba de Pro puedes empezar Max en su lugar: la prueba termina en ese momento, el precio completo de Max por el período que elijas (más los impuestos que apliquen) se cobra de inmediato a tu tarjeta registrada, y el cargo de {price} de la prueba no se descuenta. Para pasar a Pro, o entre mensual y anual, cancela y elige el nuevo plan cuando termine tu período actual.",
+        "Pro se renueva al final de cada período que elegiste (2 semanas, 1 mes o 3 meses) hasta que canceles. Cancela cuando quieras desde la <link>página de tu cuenta</link>, y lo conservas hasta el final del período que pagaste. Un plan no puede cambiar de duración a mitad de período: para pagar otra duración, cancela y elígela cuando termine tu período actual.",
       credit:
-        "Un plan de pago {pro} o {max}, pasada cualquier prueba, puede agregar crédito prepago, de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. Paga la ayuda con IA solo cuando se agota la asignación del mes para esa ayuda, o el presupuesto de IA, a los precios vigentes en el momento de usarlo. El crédito es prepago y no es reembolsable una vez usado. No vence mientras exista tu cuenta, solo se puede usar mientras tengas un plan de pago y se elimina cuando se borra tu cuenta.",
+        "Un plan de pago {pro}, pasada cualquier prueba, puede agregar crédito prepago, de {min} a {maxUsd} cada vez, en dólares enteros, más los impuestos que apliquen. Paga la ayuda con IA solo cuando se agota la asignación del mes para esa ayuda, o el presupuesto de IA, a los precios vigentes en el momento de usarlo. El crédito es prepago y no es reembolsable una vez usado. No vence mientras exista tu cuenta, solo se puede usar mientras tengas un plan de pago y se elimina cuando se borra tu cuenta.",
       failed:
         "Si un pago falla cuando se renueva tu plan o termina tu prueba, conservas el plan unos días mientras se vuelve a intentar el pago. Si sigue fallando, tu cuenta pasa a Free hasta que actualices tu tarjeta desde la página de tu cuenta y el pago se complete.",
       changes:
@@ -399,13 +393,13 @@ export default {
   },
   refunds: {
     meta: {
-      title: "Política de reembolsos: cancelar Pro y Max",
+      title: "Política de reembolsos: cancelar Pro",
       description:
-        "{merchant}, nuestro comerciante registrado, gestiona los reembolsos de Pro y Max según sus términos para compradores. Cancela cuando quieras y no se te cobrará de nuevo.",
+        "{merchant}, nuestro comerciante registrado, gestiona los reembolsos de Pro según sus términos para compradores. Cancela cuando quieras y no se te cobrará de nuevo.",
     },
     title: "Política de reembolsos",
     intro:
-      "{merchant} es nuestro comerciante registrado, y en el estado de cuenta de tu tarjeta el cargo aparece a su nombre, empezando con <b>{prefix}</b>. Así funcionan los pagos, los reembolsos y la cancelación en Pro y Max.",
+      "{merchant} es nuestro comerciante registrado, y en el estado de cuenta de tu tarjeta el cargo aparece a su nombre, empezando con <b>{prefix}</b>. Así funcionan los pagos, los reembolsos y la cancelación en Pro.",
     summary: {
       cancel:
         "Cancela cuando quieras desde la página de tu cuenta. Conservas tu plan hasta el final del período que pagaste.",
@@ -428,7 +422,7 @@ export default {
       anytime:
         "Cancela desde la <link>página de tu cuenta</link> cuando quieras. Conservas tu plan hasta el final del período que pagaste, y luego tu cuenta pasa al plan Free. Tus currículums siguen siendo tuyos en cualquier caso.",
       trial:
-        "La prueba de Pro de {days} días cuesta {price}, que se cobra cuando empieza. Cancela antes de que termine la prueba y no pagarás nada más; si no, tu primer pago de Pro se cobra cuando termine. Si empiezas Max durante la prueba, el precio completo de Max se cobra de inmediato y el cargo de {price} de la prueba no se descuenta.",
+        "La prueba de Pro de {days} días cuesta {price}, que se cobra cuando empieza. Cancela antes de que termine la prueba y no pagarás nada más; si no, tu primer pago de Pro se cobra cuando termine.",
     },
     deleting: {
       title: "Eliminar tu cuenta",
@@ -471,7 +465,7 @@ export default {
     },
     enforcement: {
       title: "Cómo la hacemos cumplir",
-      body: "La IA tiene instrucciones de escribir solo textos profesionales de búsqueda de empleo y de rechazar o dejar fuera todo lo que esta política prohíbe. Además, controles de seguridad automáticos bloquean el contenido sexual o explícito en lo que escribe Otto y en los enlaces de currículum compartidos. Podemos eliminar el contenido que incumpla esta política, y suspender o cerrar la cuenta que lo creó.",
+      body: "La IA tiene instrucciones de escribir solo textos profesionales de búsqueda de empleo y de rechazar o dejar fuera todo lo que esta política prohíbe. Además, controles de seguridad automáticos bloquean el contenido sexual o explícito en lo que escribe Otto. Podemos eliminar el contenido que incumpla esta política, y suspender o cerrar la cuenta que lo creó.",
     },
     models: {
       title: "La IA detrás",

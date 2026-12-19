@@ -23,7 +23,7 @@ describe("nearestLimit", () => {
   });
 
   it("only looks at the meters it's given, and skips missing or zero limits", () => {
-    const counts = usage({ import: [10, 10], github: [3, 0] });
+    const counts = usage({ import: [10, 10], draft: [3, 0] });
     expect(nearestLimit(counts, ["tailor", "fix"])).toBeNull();
     expect(nearestLimit(counts, FEATURES)?.feature).toBe("import");
   });

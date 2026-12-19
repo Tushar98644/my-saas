@@ -26,15 +26,32 @@ export function hash32(text: string): number {
 }
 
 const BOARD_SHIFT = 2 ** 38;
+// Boards 1 to 32,767 take the positive ids (board << 38 | 38 bits of hash), the whole safe range above 0. Boards
+// 32,768 to 65,534 (2026-12-18, the worldwide round) take the mirror image below 0: -1 - ((board - 32,768) << 38 | hash).
+// Every id stays a safe integer, the ids of boards already stored never change, and a board's ids stay one range.
+export const NEGATIVE_BOARDS = 32_768;
+export const MAX_BOARD_ID = 65_534;
 
 // The board in the top bits, so one board's rows are one primary key range.
 export function listingId(board: number, ext: string): number {
-  return board * BOARD_SHIFT + Number(top64(`${board}:${ext}`) >> 26n);
+  const low = Number(top64(`${board}:${ext}`) >> 26n);
+  return board < NEGATIVE_BOARDS
+    ? board * BOARD_SHIFT + low
+    : -1 - ((board - NEGATIVE_BOARDS) * BOARD_SHIFT + low);
 }
 
 export function boardRange(board: number): [number, number] {
-  return [board * BOARD_SHIFT, (board + 1) * BOARD_SHIFT - 1];
+  if (board < NEGATIVE_BOARDS) return [board * BOARD_SHIFT, (board + 1) * BOARD_SHIFT - 1];
+  const k = board - NEGATIVE_BOARDS;
+  return [-(k + 1) * BOARD_SHIFT, -k * BOARD_SHIFT - 1];
 }
+
+export const boardOfId = (id: number): number =>
+  id >= 0 ? Math.floor(id / BOARD_SHIFT) : NEGATIVE_BOARDS + Math.floor((-1 - id) / BOARD_SHIFT);
+
+// The same in SQL, for a bigint id expression.
+export const BOARD_OF_ID_SQL = (id: string) =>
+  `(case when ${id} >= 0 then ${id} >> 38 else ${NEGATIVE_BOARDS} + ((-1 - ${id}) >> 38) end)::integer`;
 
 // A listing's link: its own when it keeps one, else its board's pattern with its id.
 export const jobUrlOf = (template: string, ext: string, url: string) =>
@@ -43,16 +60,22 @@ export const jobUrlOf = (template: string, ext: string, url: string) =>
 // The public id keeps the UUID shape every route, uuid column and resume already carries.
 const PUBLIC_ID = /^00000000-0000-4([0-9a-f]{3})-8([0-9a-f]{3})-([0-9a-f]{12})$/i;
 
+// 72 bits of hex: a negative id (a board above 32,767) is written as its two's complement, so it starts with f.
+const PUBLIC_BITS = 72n;
+
 export function publicJobId(id: number): string {
-  const hex = id.toString(16).padStart(18, "0");
+  const value = id >= 0 ? BigInt(id) : (1n << PUBLIC_BITS) + BigInt(id);
+  const hex = value.toString(16).padStart(18, "0");
   return `00000000-0000-4${hex.slice(0, 3)}-8${hex.slice(3, 6)}-${hex.slice(6)}`;
 }
 
 export function listingIdOf(publicId: string): number | null {
   const match = PUBLIC_ID.exec(publicId);
   if (!match) return null;
-  const id = Number.parseInt(`${match[1]}${match[2]}${match[3]}`, 16);
-  return Number.isSafeInteger(id) ? id : null;
+  const value = BigInt(`0x${match[1]}${match[2]}${match[3]}`);
+  const signed = value >= 1n << (PUBLIC_BITS - 1n) ? value - (1n << PUBLIC_BITS) : value;
+  const id = Number(signed);
+  return Number.isSafeInteger(id) && BigInt(id) === signed ? id : null;
 }
 
 // "15-1252.00" as 150,125,200 (an X after the dash is 10), so the minor group is code / 1e5, the major / 1e7.
@@ -93,7 +116,8 @@ export const levelCode = (seniority: Seniority) => SENIORITIES.indexOf(seniority
 export const seniorityOf = (code: number): Seniority => SENIORITIES[code] ?? "mid";
 
 // Listing flags: what the read set (low bits), what the rebuild set, the job type in bits 6-8 and
-// the post's language in bits 9-11 (0: not known, read as English).
+// the post's language in bits 9-11 (0: not known, read as English). Bit 12, dirty, marks a job written since the
+// last match index build: the daily build reads only those jobs' openings (match-index.ts), not every job.
 export const FLAG = {
   remote: 1,
   evergreen: 2,
@@ -101,6 +125,7 @@ export const FLAG = {
   openingRemote: 8,
   copy: 16,
   hasCopies: 32,
+  dirty: 4096,
 } as const;
 export const REBUILD_FLAGS = FLAG.lead | FLAG.openingRemote | FLAG.copy | FLAG.hasCopies;
 const TYPE_SHIFT = 6;

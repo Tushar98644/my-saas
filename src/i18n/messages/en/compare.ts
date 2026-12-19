@@ -51,6 +51,9 @@ export default {
     tryTitle: "Try it on your resume",
     matchCheck: "Run the free match check",
     noSignIn: "Free, with no sign-in.",
+    // First screen, for a product with a plain monthly price (src/lib/seo-pages/compare.ts monthly).
+    priceLine:
+      "{short}'s job-match check is free, with no account. {plan} is {price} a month (checked {date}).",
     reasonsTitle: "Why pick {brand}",
     sideBySide: "{short} and {name}, side by side",
     tableCaption: "{brand} and {name}, side by side",

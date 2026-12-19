@@ -54,9 +54,9 @@ const LANGUAGE_NAMES: Record<ContentLang, string> = {
 const TRIGGER =
   "inline-flex min-w-0 items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-medium text-ink underline decoration-ink/30 decoration-dotted underline-offset-4 transition-colors hover:bg-ink/5 pointer-coarse:py-1.5 [&>svg]:shrink-0";
 
-// At the top of the Jobs list each part is a chip like the home page's Jobs map pane (hero .chips), so the line reads as the search it is.
+// Above My jobs' cards each part is a chip, so the line reads as the search it is.
 const CHIP =
-  "inline-flex min-h-8 max-w-full min-w-0 items-center gap-1 rounded-lg bg-(--surface-2) px-2.5 py-1 text-left text-[length:var(--text-13,0.8125rem)] font-medium text-ink shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-(--surface-3) aria-expanded:bg-(--surface-3) pointer-coarse:min-h-10 [&>svg]:shrink-0";
+  "inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 sm:px-3.5 text-left text-[15px] font-medium text-ink transition-colors hover:border-(--line-2) aria-expanded:border-(--paint-blue) pointer-coarse:min-h-11 [&>svg]:shrink-0";
 
 const COMMON_PLACES: readonly PlaceChoice[] = [
   "c:US",
@@ -201,11 +201,13 @@ export function LookingForCard({
       <div
         className={
           tone === "inset"
-            ? "flex flex-wrap items-center gap-1.5 text-[length:var(--text-13,0.8125rem)]/5 text-muted sm:flex-nowrap"
+            ? "flex flex-wrap items-center gap-2 text-[15px]/6 text-muted"
             : "flex flex-wrap items-center gap-x-1 gap-y-1 text-sm/6 text-muted sm:flex-nowrap"
         }
       >
-        <span className={tone === "inset" ? "mr-1 shrink-0" : "shrink-0"}>{card.lookingFor}</span>
+        <span className={tone === "inset" ? "mr-1 shrink-0 max-sm:sr-only" : "shrink-0"}>
+          {card.lookingFor}
+        </span>
         <Menu
           label={card.level}
           triggerLabel={fmt(card.levelTrigger, {
@@ -266,10 +268,13 @@ export function LookingForCard({
           />
         ) : null}
       </div>
-      <p className="text-xs/5 text-subtle">
-        {footnote}
-        {` ${card.credit}`}
-      </p>
+      {/* My jobs says it at the foot of its page. */}
+      {tone === "inset" ? null : (
+        <p className="text-xs/5 text-subtle">
+          {footnote}
+          {` ${card.credit}`}
+        </p>
+      )}
       <OccupationSearch
         open={searching}
         onOpenChange={setSearching}

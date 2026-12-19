@@ -11,6 +11,13 @@ export async function getLocale(): Promise<Locale> {
   return isEnabledLocale(locale) ? locale : DEFAULT_LOCALE;
 }
 
+// A [lang] segment that names no live language: a file-like address the proxy never sees (/favicon.png,
+// /apple-touch-icon.png) reaches [lang] as one. False outside [lang] (portfolios).
+export async function isStrayLanguage(): Promise<boolean> {
+  const segment = await lang();
+  return segment !== undefined && !isEnabledLocale(localeFromSegment(segment));
+}
+
 export async function getMessages<N extends Namespace>(namespace: N): Promise<Messages[N]> {
   return loadMessages(await getLocale(), namespace);
 }

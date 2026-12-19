@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { useProTools, useTryProLabel } from "@/components/account/pro-tools";
-import { openFeaturePrompt } from "@/components/account/upgrade-prompt";
 import { useSessionUserId } from "@/components/account/session-user";
 import { saveLookingForChoice, useWorkProfile } from "@/components/eligibility/use-work-profile";
 import { finishFirstMatches, useFirstMatchesVisit } from "@/components/setup/first-matches";
@@ -13,7 +12,7 @@ import { useSetupGuess } from "@/components/setup/use-account-setup";
 import { useNow } from "@/components/studio/use-now";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { preload, useLazy } from "@/components/ui/lazy";
+import { lazyModule, preload, useLazy } from "@/components/ui/lazy";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
@@ -23,8 +22,7 @@ import { track } from "@/lib/analytics/client";
 import { deviceTimeZone } from "@/lib/eligibility/options";
 import { countryOfTimeZone } from "@/lib/setup/guess";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/api/client";
-import type { JobMatchesResponse, MatchedJob } from "@/lib/api/types";
+import type { JobMatchesResponse } from "@/lib/api/types";
 import { isProfileStarted } from "@/lib/eligibility/profile";
 import {
   acceptedPlaces,
@@ -45,8 +43,7 @@ import { useResumeList, useStudioHydrated } from "@/lib/store/resume-store";
 import { useFirstLoadPending } from "@/lib/sync/use-cloud-sync";
 import { useApplications } from "../applications/use-applications";
 import type { JobsMessages } from "../i18n";
-import { jobCards, jobDeck } from "../page-code";
-import { LazyOutreachDialog } from "./lazy-outreach-dialog";
+import { jobCards } from "../page-code";
 import { useStudioActions } from "../use-studio-actions";
 import { AppliedAnnouncer, AppliedStrip } from "./applied-question";
 import {
@@ -63,17 +60,13 @@ import {
   firstPlaceGuess,
   type FirstPlace,
 } from "./first-matches-place";
-import { JobAlerts } from "./job-alerts";
 import { JobFiltersBar, LayoutToggle, TEXT_BUTTON, type JobLayout } from "./job-filters";
 import { keepLayout, usePreferredLayout } from "./layout-memory";
 import { createJobFocus, serverFocus } from "./job-focus";
-import { JobsArt } from "./jobs-art";
 import { LazyCompanyPanel } from "./lazy-company-panel";
 import {
   JOB_PANEL,
-  JobsHeader,
   JobsPager,
-  JobsStatus,
   LookingForSkeleton,
   LoadingRows,
   MapSkeleton,
@@ -85,14 +78,14 @@ import {
 import { LookingForCard } from "./looking-for-card";
 import type { PlacePick } from "./near-filter";
 import { rememberFilters, useFilterMemory } from "./use-filter-memory";
-import { StreakBadge } from "./streak-badge";
-import { usePoints } from "./use-points";
 import { useJobActions } from "./use-job-actions";
-import { pageFilters, useJobMatches, type JobView } from "./use-job-matches";
+import { pageFilters, useJobMatches } from "./use-job-matches";
 import { useAppliedPrompts } from "./use-opened-jobs";
 import { useTailorLink } from "./use-tailor-link";
 import { useWiderCount, WIDER_BELOW, widerWorthIt } from "./use-wider-count";
-import { appliedFor, checkedLabel, matchingResumeId, moreWithProCopy, tailoredFor } from "./view";
+import { appliedFor, matchingResumeId, moreWithProCopy, tailoredFor } from "./view";
+
+const matchDeck = lazyModule(() => import("./match-deck"));
 
 preload(jobCards);
 
@@ -148,11 +141,10 @@ export function JobsPage() {
   const guess = useSetupGuess();
 
   const memory = useFilterMemory(userId);
-  const [view, setView] = useState<JobView>("matches");
   const [picked, setPicked] = useState<JobLayout | null>(null);
   const preferred = usePreferredLayout();
   const layout = picked ?? preferred;
-  const deckCode = useLazy(jobDeck, layout === "cards");
+  const deckCode = useLazy(matchDeck, layout === "cards");
   const [page, setPage] = useState(1);
   // The person's own location, rounded; it stays in this page and is never stored.
   const [point, setPoint] = useState<Point | null>(null);
@@ -188,7 +180,7 @@ export function JobsPage() {
   const { state, retry, patch, profile, lookingFor, body } = useJobMatches({
     userId,
     resume: profileSettled ? resume : null,
-    view,
+    view: "matches",
     filters,
     page,
     choice: asked,
@@ -216,11 +208,7 @@ export function JobsPage() {
     userId,
     body,
     workProfile,
-    view === "matches" &&
-      !free &&
-      !wide &&
-      state.status === "ready" &&
-      state.data.matching < WIDER_BELOW,
+    !free && !wide && state.status === "ready" && state.data.matching < WIDER_BELOW,
   );
   const pageJobIds = useMemo(() => data?.jobs.map((job) => job.id) ?? null, [data]);
   const mapJobs = useMemo(
@@ -262,9 +250,7 @@ export function JobsPage() {
     markApplied,
     openJob,
     answerApplied,
-  } = useJobActions({ data, view, resume, resumes, applications, userId, patch, actions, free });
-  const { points, bump } = usePoints(Boolean(userId));
-  const [outreach, setOutreach] = useState<MatchedJob | null>(null);
+  } = useJobActions({ data, resume, resumes, applications, userId, patch, actions, free });
   // On a new device the resumes arrive from the cloud after hydration, and the link needs one.
   useTailorLink(hydrated && !loadingResumes, (id) => void tailorById(id));
 
@@ -305,11 +291,6 @@ export function JobsPage() {
   function widen(next: boolean) {
     setWide(next);
     setPage(1);
-  }
-
-  function writeOutreach(job: MatchedJob) {
-    if (free) openFeaturePrompt("letter");
-    else setOutreach(job);
   }
 
   async function changeLookingFor(next: LookingForChoice) {
@@ -369,9 +350,6 @@ export function JobsPage() {
   let message: string | null = null;
   if (data) {
     if (data.openJobs === 0) message = t.otto.noJobs;
-    else if (view === "saved")
-      message =
-        data.savedCount > 0 ? format.plural(t.otto.saved, data.savedCount) : t.otto.savedNone;
     else if (data.total === 0 && filtered) message = t.otto.filtered;
     else if (data.total === 0 && state.status === "ready" && resume && isBare(resume))
       message = t.otto.noSkills;
@@ -381,20 +359,11 @@ export function JobsPage() {
     message = foundLine(t, format, data.matching, data.jobs.length, 0, 0);
   }
   // A new choice, filter or page keeps the last list up while it loads, so Otto says what it's reading.
-  const refreshing = state.status === "loading" && data !== null && view === "matches";
+  const refreshing = state.status === "loading" && data !== null;
   const occupation =
     data?.lookingFor?.title === lookingFor?.title ? (data?.occupation?.name ?? null) : null;
   if (refreshing && lookingFor)
     message = searchingLine(lookingFor, occupation, choice.role !== null, shared);
-  const checked = data ? checkedLabel(data.checkedAt, now, t, format) : null;
-  const meta = data
-    ? [
-        fmt(t.page.openJobs, { count: format.number(data.openJobs) }),
-        checked ? fmt(t.page.checked, { when: checked }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : null;
   const pages = data
     ? Math.min(MAX_JOB_PAGE, Math.max(1, Math.ceil(data.total / data.pageSize)))
     : 1;
@@ -405,26 +374,24 @@ export function JobsPage() {
   const waiting = !data && state.status !== "error";
   const homeName = placeLabel(savedPlace, shared, regionName);
   // When the place narrows the list a lot, one plain line says so and offers the rest, for this visit.
-  const placeHint =
-    view !== "matches" || locked ? null : wide ? (
-      <p role="status" className="text-sm/6 text-muted">
-        {t.page.anywhereNow}{" "}
-        <button type="button" onClick={() => widen(false)} className={TEXT_BUTTON}>
-          {fmt(t.page.backTo, { place: homeName })}
-        </button>
-      </p>
-    ) : data && lookingFor && wider !== null && widerWorthIt(data.matching, wider) ? (
-      <p className="text-sm/6 text-muted">
-        {fmt(t.page.inPlace, {
-          count: format.number(data.matching),
-          place: placeLabel(lookingFor.place, shared, regionName),
-        })}
-        <span aria-hidden> · </span>
-        <button type="button" onClick={() => widen(true)} className={TEXT_BUTTON}>
-          {fmt(t.page.seeAnywhere, { count: format.number(wider) })}
-        </button>
-      </p>
-    ) : null;
+  const placeHint = locked ? null : wide ? (
+    <p role="status" className="text-sm/6 text-muted">
+      {t.page.anywhereNow}{" "}
+      <button type="button" onClick={() => widen(false)} className={TEXT_BUTTON}>
+        {fmt(t.page.backTo, { place: homeName })}
+      </button>
+    </p>
+  ) : data && lookingFor && wider !== null && widerWorthIt(data.matching, wider) ? (
+    <p className="text-sm/6 text-muted">
+      {fmt(t.page.inPlace, {
+        count: format.number(data.matching),
+        place: placeLabel(lookingFor.place, shared, regionName),
+      })}{" "}
+      <button type="button" onClick={() => widen(true)} className={TEXT_BUTTON}>
+        {fmt(t.page.seeAnywhere, { count: format.number(wider) })}
+      </button>
+    </p>
+  ) : null;
   // A picked city or state that moved the Looking for place says so, with a way back.
   const movedTo =
     moved &&
@@ -436,12 +403,12 @@ export function JobsPage() {
       : null;
   // Free users get the map too, pinned for just their 5 matches (owner, 2026-12-16).
   const freePins = free ? (data?.pins ?? null) : null;
-  const showMap = layout === "map" && view === "matches" && (free ? freePins !== null : !locked);
-  // Cards: the matches one at a time, a swipe to keep or pass each (job-deck.tsx).
-  const showDeck = layout === "cards" && view === "matches";
+  const showMap = layout === "map" && (free ? freePins !== null : !locked);
+  // Cards: the matches one at a time, to keep or pass each (match-deck.tsx).
+  const showDeck = layout === "cards";
   const firstRank = data ? (data.page - 1) * data.pageSize + 1 : 1;
   const lookingForLine =
-    lookingFor && profile && view === "matches" ? (
+    lookingFor && profile ? (
       <LookingForCard
         tone="inset"
         value={lookingFor}
@@ -465,30 +432,30 @@ export function JobsPage() {
       />
     ) : null;
 
-  // Cards: the phone stands alone on the left, and this card, with the filters, sits to its right.
   const deckShown = Boolean(
     showDeck && deckCode && userId && data && data.jobs.length > 0 && state.status !== "error",
   );
   // From the first paint on wider screens, so the filters and list keep their place; a phone's wraps too unevenly to hold.
-  const panelTop = (
-    <div className={cn("flex gap-5 px-4 py-4 sm:px-5", waiting && "max-sm:hidden")}>
-      <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+  const toolbar = (
+    <div className={cn("flex flex-col gap-3.5", waiting && "max-sm:hidden")}>
+      <div className="flex items-start justify-between gap-x-6 gap-y-3 sm:items-center">
         {message || waiting ? (
           <OttoLine message={message} loading={waiting} busy={refreshing} />
+        ) : (
+          <span />
+        )}
+        {(pro === true ? !locked : data?.pins !== undefined) ? (
+          <LayoutToggle layout={layout} onLayout={changeLayout} />
         ) : null}
-        {placeHint}
-        {lookingForLine ?? (waiting && view === "matches" ? <LookingForSkeleton /> : null)}
+      </div>
+      {placeHint}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
+        {lookingForLine ?? (waiting ? <LookingForSkeleton /> : null)}
         {locked ? null : (
           <JobFiltersBar
             resumes={resumes}
             resumeId={resumeId}
             onResume={(id) => changeFilters({ resumeId: id })}
-            view={view}
-            onView={(next) => {
-              setView(next);
-              setPage(1);
-            }}
-            savedCount={data?.savedCount ?? 0}
             filters={filters}
             onFilters={changeFilters}
             memory={memory}
@@ -499,19 +466,6 @@ export function JobsPage() {
             movedTo={movedTo}
             onUndoMove={() => changePlace({ ...NO_PLACE, point: null })}
             onClear={clearFilters}
-            alerts={
-              pro === true && userId ? (
-                <JobAlerts
-                  userId={userId}
-                  filters={filters}
-                  memory={memory}
-                  point={point}
-                  choice={asked}
-                  role={lookingFor?.title ?? null}
-                  resumeId={resumeId}
-                />
-              ) : undefined
-            }
             onRemote={
               work.status === "ready"
                 ? (remote) => void changeLookingFor({ ...choice, remote })
@@ -521,10 +475,6 @@ export function JobsPage() {
           />
         )}
       </div>
-      {/* The page's one full-body Otto; beside the map the map is the picture. */}
-      {!showMap && !deckShown && (message || waiting) ? (
-        <JobsArt className="h-auto min-h-36 w-72 shrink-0 self-start max-lg:hidden" />
-      ) : null}
     </div>
   );
 
@@ -532,7 +482,7 @@ export function JobsPage() {
     !data || !cards || (showDeck && !deckCode) ? (
       <LoadingRows />
     ) : showDeck && deckCode && userId && data.jobs.length > 0 ? (
-      <deckCode.JobDeck
+      <deckCode.MatchDeck
         jobs={data.jobs}
         now={now}
         free={free}
@@ -546,30 +496,19 @@ export function JobsPage() {
         onNext={() => goTo(data.page + 1)}
         onSave={toggleSave}
         onPass={(target, reason) => note(target, "not_fit", { reason })}
-        onTailor={(target) => {
-          if (resume) bump("tailor");
-          void tailor(target);
-        }}
+        onTailor={(target) => void tailor(target)}
         onOpenTailored={openTailored}
-        onMarkApplied={(target) =>
-          void markApplied(target).then((result) => {
-            if (result === "logged") bump("applied");
-          })
-        }
+        onMarkApplied={(target) => void markApplied(target)}
         onOpen={openJob}
-        points={points}
-        onEarn={bump}
         onPick={(target) => note(target, "save")}
-        onLike={(target) => void api.likeJob(target.id).catch(() => undefined)}
-        side={<div className={JOB_PANEL}>{panelTop}</div>}
       />
     ) : data.jobs.length === 0 ? (
-      filtered && view === "matches" ? (
+      filtered ? (
         <NoFilterMatches onClear={clearFilters} />
       ) : null
     ) : (
       <>
-        <h2 className="sr-only">{view === "saved" ? t.page.savedTab : t.page.matchesTab}</h2>
+        <h2 className="sr-only">{t.page.matchesTab}</h2>
         <ul
           aria-busy={state.status === "loading"}
           className={cn(
@@ -595,15 +534,10 @@ export function JobsPage() {
                 onToggleSave={toggleSave}
                 onMarkApplied={(target) => void markApplied(target)}
                 onOpen={openJob}
-                onOutreach={writeOutreach}
                 onCompany={free ? undefined : (target) => setCompany(target.company)}
                 asking={askingIds.has(job.id)}
                 onAnswer={(target, answer) => void answerApplied(target, answer)}
-                onNotFit={
-                  view === "matches"
-                    ? (target, reason) => note(target, "not_fit", { reason })
-                    : undefined
-                }
+                onNotFit={(target, reason) => note(target, "not_fit", { reason })}
                 onHover={showMap ? (target) => focus.set({ hover: target?.id ?? null }) : undefined}
                 onPick={showMap ? (target) => focus.set({ picked: target.id }) : undefined}
                 selected={showMap && pickedId === job.id}
@@ -615,23 +549,10 @@ export function JobsPage() {
     );
 
   return (
-    // A little wider than other pages, so the Looking for row stays on one line (owner, 2026-12-16).
-    <div data-wide className="flex flex-col gap-6 sm:gap-8">
-      <JobsHeader
-        status={
-          <JobsStatus tab={view === "saved" ? t.page.savedTab : t.page.matchesTab} meta={meta} />
-        }
-        actions={
-          <div className="flex items-center gap-3">
-            {points ? <StreakBadge days={points.streak} label={t.deck.streak} /> : null}
-            {view === "matches" && (pro === true ? !locked : data?.pins !== undefined) ? (
-              <LayoutToggle layout={layout} onLayout={changeLayout} />
-            ) : null}
-          </div>
-        }
-      />
+    <div className="flex flex-col gap-6">
+      {toolbar}
 
-      {firstVisit && userId && work.status === "ready" && view === "matches" && data ? (
+      {firstVisit && userId && work.status === "ready" && data ? (
         <FirstMatchesPlace
           key={`${firstPlace.country}:${String(firstPlace.remote)}`}
           initial={firstPlace}
@@ -645,9 +566,7 @@ export function JobsPage() {
 
       {work.status === "ready" && pro === true && data && !locked ? (
         <JobsWorkPrompt
-          due={
-            view === "matches" && jobsWorkPromptShows({ pro, locked, profile: work.profile, guess })
-          }
+          due={jobsWorkPromptShows({ pro, locked, profile: work.profile, guess })}
           userId={work.userId}
           profile={work.profile}
           saved={work.updatedAt !== null}
@@ -670,7 +589,7 @@ export function JobsPage() {
           {openingOffPage ? (
             <p
               role="status"
-              className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm/6 text-muted shadow-[var(--sh-1)] sm:px-6"
+              className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm/6 text-muted sm:px-6"
             >
               <Spinner />
               {t.page.openingInTailor}
@@ -704,27 +623,23 @@ export function JobsPage() {
           {deckShown ? (
             rows
           ) : (
-            <div className={JOB_PANEL}>
-              {panelTop}
-
+            <>
               {state.status === "error" ? (
-                <div className="px-4 py-4 sm:px-5">
-                  <Alert
-                    variant="error"
-                    title={t.page.didntLoad}
-                    action={
-                      <Button variant="secondary" size="sm" onClick={retry}>
-                        {t.page.tryAgain}
-                      </Button>
-                    }
-                  >
-                    {errorMessage(state.error)}
-                  </Alert>
-                </div>
+                <Alert
+                  variant="error"
+                  title={t.page.didntLoad}
+                  action={
+                    <Button variant="secondary" size="sm" onClick={retry}>
+                      {t.page.tryAgain}
+                    </Button>
+                  }
+                >
+                  {errorMessage(state.error)}
+                </Alert>
               ) : rows ? (
-                <div className={cn(showMap && "max-xl:hidden")}>{rows}</div>
+                <div className={cn(JOB_PANEL, showMap && "max-xl:hidden")}>{rows}</div>
               ) : null}
-            </div>
+            </>
           )}
 
           {data && locked && data.openJobs > 0 ? (
@@ -734,7 +649,7 @@ export function JobsPage() {
             />
           ) : null}
 
-          {data && pages > 1 && view === "matches" && !locked && !showDeck ? (
+          {data && pages > 1 && !locked && !showDeck ? (
             <JobsPager
               page={page}
               pages={pages}
@@ -757,14 +672,12 @@ export function JobsPage() {
           />
         ) : null}
       </div>
+      {lookingFor ? (
+        <p className="max-w-[80ch] text-[13.5px]/5 text-pretty text-subtle">
+          {shared.card.note} {shared.card.credit}
+        </p>
+      ) : null}
       {free ? null : <LazyCompanyPanel name={company} onClose={() => setCompany(null)} />}
-      {free ? null : (
-        <LazyOutreachDialog
-          job={outreach}
-          resume={outreach ? (tailoredFor(resumes, outreach) ?? resume) : null}
-          onClose={() => setOutreach(null)}
-        />
-      )}
     </div>
   );
 }

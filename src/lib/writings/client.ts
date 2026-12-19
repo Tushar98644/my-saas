@@ -2,7 +2,7 @@
 
 import { api } from "@/lib/api/client";
 import { getQueryClient } from "@/lib/queries/client";
-import { LETTERED_APPLICATIONS, WRITINGS } from "@/lib/queries/keys";
+import { WRITINGS } from "@/lib/queries/keys";
 import type { CreateWritingBody, Writing } from "./schema";
 
 const synced = new Map<string, string>();
@@ -10,7 +10,6 @@ const synced = new Map<string, string>();
 function forgetWritings(): void {
   const client = getQueryClient();
   void client.invalidateQueries({ queryKey: WRITINGS });
-  void client.invalidateQueries({ queryKey: LETTERED_APPLICATIONS });
 }
 
 export async function keepWriting(body: CreateWritingBody): Promise<Writing | null> {

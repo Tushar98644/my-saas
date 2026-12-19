@@ -1,18 +1,25 @@
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import FreeToolsPage from "@/app/[lang]/(marketing)/free-tools/page";
+import FreeToolsPage from "@/app/[lang]/(site)/free-tools/page";
 import { IntentLink } from "@/components/site/intent-link";
 import { PageLink } from "@/components/site/page-link";
 import { TextLink } from "@/components/site/text-link";
 import { SiteFooter } from "@/components/site-v2/site-footer";
 import { SiteNav } from "@/components/site-v2/site-nav";
+import { boardPageHtml } from "@/i18n/messages-testing";
 import { setRootLang } from "@/i18n/testing";
 import { isLeanPath } from "./paths";
 
 vi.mock("next/font/google", () => {
   const font = () => () => ({ className: "face", variable: "", style: { fontFamily: "serif" } });
-  return { Inter: font(), EB_Garamond: font(), Geist_Mono: font() };
+  return {
+    EB_Garamond: font(),
+    Geist: font(),
+    Geist_Mono: font(),
+    Inter: font(),
+    Newsreader: font(),
+  };
 });
 
 // Every next/link marks itself, so the test can tell it from a plain <a>.
@@ -38,8 +45,10 @@ describe("links into lean pages", () => {
     for (const href of [
       "/es/salary-to-hourly-calculator/25-an-hour",
       "/salary-to-hourly-calculator",
+      "/",
       "/pricing",
       "/es/pricing",
+      "/map/london",
     ]) {
       for (const html of [
         renderToStaticMarkup(<IntentLink href={href}>x</IntentLink>),
@@ -65,7 +74,7 @@ describe("links into lean pages", () => {
     for (const lang of ["en", "es"]) {
       setRootLang(lang);
       const locale = lang === "es" ? "es" : "en";
-      const html = renderToStaticMarkup(
+      const html = await boardPageHtml(
         <>
           {await FreeToolsPage()}
           {await SiteNav({ locale })}

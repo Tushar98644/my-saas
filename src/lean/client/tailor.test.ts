@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { safeNextPath } from "@/components/account/next-path";
 import { arrivedFromApp, JOB_PARAM, jobLinkParam } from "@/components/studio/tailor/job-links";
-import { tailorHref } from "./a";
+import { jobLinkParam as matchJobParam } from "@/components/match-check/inputs";
+import { JOB_MATCH_PARAM } from "@/lib/seo-pages/paths";
+import { matchHref, tailorHref } from "./a";
 
 const ORIGIN = "https://ottosensei.com";
 const JOB = "https://boards.greenhouse.io/acme/jobs/123?gh_src=ab&x=1#apply";
@@ -29,5 +31,14 @@ describe("a company page's tailor button (tailorHref)", () => {
       false,
     );
     expect(new URL(tailorHref(JOB, false), ORIGIN).pathname).toBe("/login");
+  });
+});
+
+describe("a company page's See your match link (matchHref)", () => {
+  it("opens this language's free match check with the post read in, signed out", () => {
+    const url = new URL(matchHref(JOB, "/de/job-match"), ORIGIN);
+    expect(url.pathname).toBe("/de/job-match");
+    // What job-match-tool.tsx reads on arrival.
+    expect(matchJobParam(url.searchParams.get(JOB_MATCH_PARAM))).toBe(new URL(JOB).href);
   });
 });

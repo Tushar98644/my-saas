@@ -4,6 +4,7 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { getCurrentUser } from "@/lib/auth/session";
 import { readFullPost, readsLive } from "@/lib/job-feed/full-post";
 import { cachedForDay } from "@/lib/job-feed/public-cache";
+import { lockJob, seesFullJobs } from "@/lib/job-feed/paywall";
 import { jobById, keptJob, noteYearsAsked } from "@/lib/job-feed/records";
 import type { JobPostResponse } from "@/lib/job-feed/types";
 import { log } from "@/lib/log";
@@ -89,6 +90,11 @@ async function readPost(id: string, userId: string): Promise<Post | null> {
   return { job, text: description, posting: null };
 }
 
+// Free: the job and its whole text, without the link or the read post (src/lib/job-feed/paywall.ts).
+function forPlan(post: Post, full: boolean): Post {
+  return full ? post : { job: lockJob(post.job), text: post.text, posting: null };
+}
+
 export const GET = withApiLocale(async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> },
@@ -109,7 +115,7 @@ export const GET = withApiLocale(async function GET(
     const id = JobIdSchema.safeParse((await context.params).id);
     const post = id.success ? await readPost(id.data, user.id) : null;
     if (!post) return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
-    return ok(post, { headers: NO_STORE });
+    return ok(forPlan(post, seesFullJobs(user)), { headers: NO_STORE });
   } catch (error) {
     log.error("jobs.read_failed", error);
     return fail("server_error", "Couldn't open that job. Please try again.", 500, NO_STORE);

@@ -124,6 +124,13 @@ export const JobMatchesRequestSchema = z.object({
   lookingFor: LookingForSchema.nullable().default(null),
 });
 
+// A signed-out visitor's first matches (/api/jobs/guest): the derived signals and a country, never the resume.
+export const GuestJobsRequestSchema = z.object({
+  profile: MatchProfileSchema,
+  place: PLACE_CHOICE,
+  deviceTimeZone: z.string().max(64).default(""),
+});
+
 // What the map reads: the list's own inputs, without a page.
 export const JobMapRequestSchema = JobMatchesRequestSchema.omit({ view: true, page: true });
 

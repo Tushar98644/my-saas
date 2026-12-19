@@ -6,20 +6,17 @@ import { useState } from "react";
 import { CardMark } from "@/components/account/card-mark";
 import { LazyAddCreditDialog } from "@/components/account/lazy-dialogs";
 import type { Me } from "@/components/account/use-me";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { Alert } from "@/components/ui/alert";
 import { SiteButton } from "@/components/site-v2/button";
-import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PLANS, type Feature, type PlanId } from "@/config/plans";
+import { PLANS, type Feature } from "@/config/plans";
 import { centsIn, usdIn } from "@/components/account/local-prices";
 import { creditBuys, TOPUP_LIMITS } from "@/config/topup";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import type { CreditInfo } from "@/lib/api/types";
 import type { CreditEntry } from "@/lib/billing/credit-types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { creditQuery } from "@/lib/queries/options";
@@ -28,26 +25,8 @@ import { billingDate } from "./billing-format";
 
 type CreditWords = Messages["account"]["credit"];
 
-const MAX_OVER_PRO_CENTS = (PLANS.max.priceUsd - PLANS.pro.priceUsd) * 100;
 // The features config/topup's buysSentence names, in its order.
 const BUYS_SHOWN: readonly Feature[] = ["tailor", "letter", "fix"];
-
-// Past Max's extra cost in one month of credit, Max would have been the cheaper way.
-export function maxIsCheaper(plan: PlanId, credit: CreditInfo): boolean {
-  return plan === "pro" && credit.monthCents > MAX_OVER_PRO_CENTS;
-}
-
-export function maxHint(words: CreditWords, format: Format, credit: CreditInfo): string {
-  const { max, pro } = PLANS;
-  return fmt(words.maxHint, {
-    added: centsIn(format, credit.monthCents),
-    max: max.name,
-    extra: centsIn(format, MAX_OVER_PRO_CENTS),
-    pro: pro.name,
-    more: format.number(max.limits.tailor),
-    less: format.number(pro.limits.tailor),
-  });
-}
 
 // "$1 = 3 tailored versions, 10 letters or 40 line fixes", as config/topup's buysSentence.
 export function buysLine(words: CreditWords, format: Format, usd: number): string {
@@ -117,15 +96,7 @@ function History({ userId, balance }: { userId: string; balance: number }) {
   );
 }
 
-export function CreditCard({
-  me,
-  plan,
-  onUpgrade,
-}: {
-  me: Me;
-  plan: PlanId;
-  onUpgrade?: () => void;
-}) {
+export function CreditCard({ me }: { me: Me }) {
   const account = useMessages("account");
   const words = account.credit;
   const format = useFormat();
@@ -157,9 +128,7 @@ export function CreditCard({
             </span>
           </p>
           <p className="text-sm/6 text-muted">
-            {credit.usable
-              ? words.usable
-              : fmt(words.waits, { pro: PLANS.pro.name, max: PLANS.max.name })}
+            {credit.usable ? words.usable : fmt(words.waits, { pro: PLANS.pro.name })}
           </p>
         </div>
         <SiteButton
@@ -177,15 +146,6 @@ export function CreditCard({
           min: usdIn(format, TOPUP_LIMITS.minUsd),
         })}
       </p>
-      {maxIsCheaper(plan, credit) ? (
-        <OttoNote size="sm" live={false} message={maxHint(words, format, credit)}>
-          {onUpgrade ? (
-            <Button variant="link" onClick={onUpgrade} className="text-sm">
-              {fmt(account.plan.upgradeTo, { plan: PLANS.max.name })}
-            </Button>
-          ) : null}
-        </OttoNote>
-      ) : null}
       <div className="flex flex-col gap-4">
         <SiteButton
           variant="quiet"

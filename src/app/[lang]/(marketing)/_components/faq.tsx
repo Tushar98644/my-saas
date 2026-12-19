@@ -2,16 +2,17 @@ import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { FREE_JOB_MATCHES, PLANS } from "@/config/plans";
 import type { Format } from "@/i18n/intl";
+import type { Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
 import { rich } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
+import { trialOffered } from "@/lib/billing/intervals";
 import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
-import { type FaqItem, FaqList } from "./faq-list";
-import type { HomeMessages } from "./home-copy";
+import type { FaqItem } from "./faq-list";
 import type { PriceCopy } from "./price-copy";
-import { Section, SectionHeader } from "./section";
 
+type HomeMessages = Messages["home"];
 type FaqKey = keyof HomeMessages["faq"]["items"];
 
 const QUESTIONS: readonly FaqKey[] = [
@@ -27,7 +28,7 @@ const QUESTIONS: readonly FaqKey[] = [
   "anyJob",
 ];
 
-// The home page's questions, shared with its JSON-LD and llms-full.txt.
+// What people ask about Otto, for llms-full.txt.
 export function homeFaq(
   t: HomeMessages,
   format: Format,
@@ -46,8 +47,9 @@ export function homeFaq(
       tailors,
       matches: format.number(FREE_JOB_MATCHES),
       pro: PLANS.pro.name,
-      trialHeadline: prices.trialHeadline(),
-      trialSentence: prices.trialSentence(),
+      // With no trial on offer, the answer ends on Pro's monthly price.
+      trialHeadline: trialOffered() ? prices.trialHeadline() : PLANS.pro.name,
+      trialSentence: trialOffered() ? prices.trialSentence() : prices.priceSentence("pro", "month"),
     },
     anyJob: { count: format.number(ROLE_EXAMPLES.length) },
   };
@@ -63,18 +65,4 @@ export function homeFaq(
       answer: rich(words.items[key].answer, tags, values[key]),
     };
   });
-}
-
-export function Faq({ t, items }: { t: HomeMessages; items: readonly FaqItem[] }) {
-  return (
-    <Section
-      labelledBy="faq-title"
-      lazySize="[contain-intrinsic-size:auto_705px] sm:[contain-intrinsic-size:auto_685px] lg:[contain-intrinsic-size:auto_585px]"
-    >
-      <div className="grid gap-12 lg:grid-cols-3">
-        <SectionHeader id="faq-title" title={t.faq.title} />
-        <FaqList items={items} className="lg:col-span-2" />
-      </div>
-    </Section>
-  );
 }

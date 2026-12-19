@@ -220,7 +220,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda ${TRACKER_LIMITS.free} candidatura com lembrete de follow-up em uma conta gratuita. O ${PLANS.pro.name} acompanha até ${TRACKER_LIMITS.pro.toLocaleString("pt-BR")} e atualiza o status com os seus e-mails sobre vagas.`,
+          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda até ${TRACKER_LIMITS.free.toLocaleString("pt-BR")} candidaturas com lembrete de follow-up em uma conta gratuita.`,
         },
       ],
     },

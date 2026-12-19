@@ -105,7 +105,7 @@ describe("nextSteps", () => {
     ]);
   });
 
-  it("puts dated things first, then the first-run steps, then the work in progress", () => {
+  it("puts dated things first, then the resume, then the rest of the setup", () => {
     const steps = nextSteps(
       facts({
         applications: [
@@ -117,7 +117,7 @@ describe("nextSteps", () => {
         setup: { items: items(["resume", true], ["extension", false]) },
       }),
     );
-    expect(kinds(steps)).toEqual(["interview", "follow_up", "setup:extension", "fix"]);
+    expect(kinds(steps)).toEqual(["interview", "follow_up", "fix", "setup:extension"]);
     expect(steps).toHaveLength(UP_NEXT_ROWS);
   });
 

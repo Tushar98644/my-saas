@@ -1,22 +1,11 @@
-import { and, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { TOMBSTONE_MAX_AGE_MS, trimOldTombstones } from "@/app/api/resumes/backups";
 import { getDb } from "@/db/client";
-import {
-  billingLog,
-  inboundEmails,
-  matchCache,
-  matchEvents,
-  meteredCalls,
-  notifications,
-  rateLimits,
-  usage,
-} from "@/db/schema";
+import { billingLog, matchCache, matchEvents, meteredCalls, rateLimits, usage } from "@/db/schema";
 import { retryPendingReplacements } from "@/lib/billing/replacements";
 import { deleteExpiredExtensionTokens } from "@/lib/extension/tokens";
-import { releaseHandles } from "@/lib/inbound/handles";
 import { MATCH_CACHE_MAX_AGE_MS } from "@/lib/job-feed/match-cache";
 import { log } from "@/lib/log";
-import { trimOldRecaps } from "@/lib/recap/records";
 import { DAY_MS } from "@/lib/time";
 import { cycleKey, monthKey } from "@/lib/usage";
 import { drain, type CronContext, type CronOutcome } from "./run";
@@ -24,11 +13,11 @@ import { drain, type CronContext, type CronOutcome } from "./run";
 export const RETENTION = {
   rateLimitWindowsMs: 2 * DAY_MS,
   tombstonesMs: TOMBSTONE_MAX_AGE_MS,
-  readNotificationsMs: 90 * DAY_MS,
-  anyNotificationsMs: 365 * DAY_MS,
   // Dodo stops retrying a webhook after about 27 hours, so an id this old can never arrive again.
   billingEventsMs: 400 * DAY_MS,
-  impressionsMs: 30 * DAY_MS,
+  // Two weeks, not 30 days (2026-12-18): one row per job shown, ~300-440 bytes with its keys, would be 120-360 MB
+  // at 1,000 daily users against the owner's 200 MB. The ranking never reads them; a weight fit needs a few weeks.
+  impressionsMs: 14 * DAY_MS,
   // Open, save, tailor, applied, not a fit: enough to compare ranking variants over a quarter.
   matchActionsMs: 90 * DAY_MS,
   // Past periods' allowance counts are never read; kept as long as billing events, a yearly plan and its disputes.
@@ -38,8 +27,6 @@ export const RETENTION = {
   // The spend history, as long as the allowance counts beside it.
   creditSpendsMs: 400 * DAY_MS,
   matchCacheMs: MATCH_CACHE_MAX_AGE_MS,
-  // What Otto read in a job email shows for six months, then goes.
-  inboundEmailsMs: 180 * DAY_MS,
 } as const;
 
 export const CLEANUP_BATCH = 1_000;
@@ -68,29 +55,6 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
       },
     },
     { name: "tombstones", run: () => trimOldTombstones(now, CLEANUP_BATCH) },
-    {
-      name: "notifications",
-      run: async () => {
-        const stale = db
-          .select({ id: notifications.id })
-          .from(notifications)
-          .where(
-            and(
-              lt(notifications.createdAt, now - RETENTION.readNotificationsMs),
-              or(
-                isNotNull(notifications.readAt),
-                lt(notifications.createdAt, now - RETENTION.anyNotificationsMs),
-              ),
-            ),
-          )
-          .limit(CLEANUP_BATCH);
-        const deleted = await db
-          .delete(notifications)
-          .where(sql`${notifications.id} in ${stale}`)
-          .returning({ id: notifications.id });
-        return deleted.length;
-      },
-    },
     {
       name: "billingEvents",
       run: async () => {
@@ -184,22 +148,6 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
       },
     },
     { name: "extensionTokens", run: () => deleteExpiredExtensionTokens(now, CLEANUP_BATCH) },
-    { name: "inboundHandles", run: () => releaseHandles(now, CLEANUP_BATCH) },
-    {
-      name: "inboundEmails",
-      run: async () => {
-        const stale = db
-          .select({ id: inboundEmails.id })
-          .from(inboundEmails)
-          .where(lt(inboundEmails.receivedAt, now - RETENTION.inboundEmailsMs))
-          .limit(CLEANUP_BATCH);
-        const deleted = await db
-          .delete(inboundEmails)
-          .where(sql`${inboundEmails.id} in ${stale}`)
-          .returning({ id: inboundEmails.id });
-        return deleted.length;
-      },
-    },
     {
       name: "matchActions",
       run: async () => {
@@ -244,7 +192,6 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
         return deleted.length;
       },
     },
-    { name: "recaps", run: () => trimOldRecaps(now, CLEANUP_BATCH) },
   ];
 
   const stats: Record<string, number> = {};

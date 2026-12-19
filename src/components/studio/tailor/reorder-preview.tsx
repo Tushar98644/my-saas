@@ -30,7 +30,7 @@ export function ReorderPreview({ plans, reorder, onToggle }: ReorderPreviewProps
                 type="checkbox"
                 checked={on}
                 onChange={(event) => onToggle(plan.experienceId, event.target.checked)}
-                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-ink"
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-(--paint-blue)"
               />
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium text-ink">{plan.label}</span>

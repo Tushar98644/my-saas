@@ -1,5 +1,6 @@
 import {
   BILLING_INTERVALS,
+  DEFAULT_INTERVAL,
   isPaidPlan,
   PAID_PLANS,
   PLAN_ORDER,
@@ -63,10 +64,14 @@ export function upgradeOffer({
   const intervals = lockedTo
     ? [lockedTo]
     : BILLING_INTERVALS.filter((interval) => buyable.some((plan) => sells(plan, interval)));
-  const interval = intervals.includes(picked) ? picked : (intervals[0] ?? "month");
+  const interval = intervals.includes(picked)
+    ? picked
+    : intervals.includes(DEFAULT_INTERVAL)
+      ? DEFAULT_INTERVAL
+      : (intervals[0] ?? DEFAULT_INTERVAL);
   const shown: PaidPlanId[] = isPaidPlan(current) ? [current, ...buyable] : buyable;
   const cards = shown.map((plan): OfferCard => {
-    const own = offer[plan]?.includes(interval) ? interval : "month";
+    const own = offer[plan]?.includes(interval) ? interval : DEFAULT_INTERVAL;
     return {
       plan,
       current: plan === current,

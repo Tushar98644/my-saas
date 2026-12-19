@@ -7,7 +7,9 @@ import { posthogKey } from "./config";
 import type { AICallOutcome, ServerEvent } from "./events";
 import { ANONYMOUS_ID, captureServerEvent } from "./server";
 
-const FUNNEL_STEPS: Readonly<Record<string, Extract<ServerEvent, "line_fixed" | "tailor_run" | "letter_written">>> = {
+const FUNNEL_STEPS: Readonly<
+  Record<string, Extract<ServerEvent, "line_fixed" | "tailor_run" | "letter_written">>
+> = {
   fix: "line_fixed",
   tailor: "tailor_run",
   letter: "letter_written",
@@ -26,7 +28,6 @@ const AI_TASK_OF: Record<Feature, AITask> = {
   letter: "letter",
   import: "structure",
   draft: "fix",
-  github: "fix",
 };
 
 export type MeteredCall = {
@@ -74,7 +75,10 @@ export function trackMeteredCall(call: MeteredCall, error?: unknown): void {
     const demo = !aiEnabled();
     if (!demo) {
       const outcome = error === undefined ? "ok" : outcomeOf(error);
-      sendAICall({ userId: call.userId, task, aiTask: AI_TASK_OF[call.feature], startedAt: call.startedAt }, outcome);
+      sendAICall(
+        { userId: call.userId, task, aiTask: AI_TASK_OF[call.feature], startedAt: call.startedAt },
+        outcome,
+      );
     }
     const step = FUNNEL_STEPS[task];
     if (error === undefined && step) captureServerEvent(call.userId, step, { demo });

@@ -31,7 +31,7 @@ import { ResultSection } from "./result-section";
 import { revealSection } from "./reveal";
 import type { Screener } from "./screener";
 import { ScreenerView } from "./screener-view";
-import { MAX_SAVED_ANSWERS, queuedJobIdFor, type SavedResult, type SavedWriting } from "./session";
+import { queuedJobIdFor, type SavedResult, type SavedWriting } from "./session";
 import { JobLines } from "./job-lines";
 import { ResultsOverview } from "./results-overview";
 import { TitleSummary } from "./title-summary";
@@ -77,7 +77,6 @@ export function TailorResults({
   const changes = summarizeChoices(source, result, choices);
   const reordered = changes.reorderedJobs;
   const summary = result.summary.trim();
-  const answers = saved.answers ?? [];
   const addedIds = new Set(
     Object.values(choices.requirements).flatMap((choice) =>
       choice.kind === "line" ? [choice.line.id] : [],
@@ -93,15 +92,14 @@ export function TailorResults({
     setChoices({ ...choices, requirements });
   }
 
-  function keep(kind: "letter" | "answer", text: SavedWriting, question = "") {
+  function keep(text: SavedWriting) {
     return keepWriting({
-      kind,
+      kind: "letter",
       resumeId: source.id,
       resumeTitle: resumeTitle(source),
       company: job.company,
       role: job.title,
       jobUrl: job.posting?.url ?? job.link ?? "",
-      question,
       text: text.text,
       warnings: text.warnings,
       demo: text.demo,
@@ -111,7 +109,7 @@ export function TailorResults({
   async function writeLetter() {
     const letter = await writing.letter(preview);
     if (!letter) return;
-    const kept = await keep("letter", letter);
+    const kept = await keep(letter);
     onPatch({ letter: kept ? { ...letter, savedId: kept.id } : letter });
     saveLetterOnCopy(saved.copyId, letter.text);
   }
@@ -123,15 +121,6 @@ export function TailorResults({
   useEffect(() => {
     if (saved.copyId && !saved.letter && takeLetterRequest(saved.copyId)) writeRequestedLetter();
   }, [saved.copyId, saved.letter]);
-
-  async function ask(question: string): Promise<boolean> {
-    const answer = await writing.answer(preview, question);
-    if (!answer) return false;
-    const kept = await keep("answer", answer, answer.question);
-    const fresh = kept ? { ...answer, savedId: kept.id } : answer;
-    onPatch({ answers: [fresh, ...answers].slice(0, MAX_SAVED_ANSWERS) });
-    return true;
-  }
 
   async function create() {
     if (!(await roomForTailoredCopy())) return;
@@ -235,7 +224,6 @@ export function TailorResults({
         {beforeApply}
         <ApplyKit
           letter={saved.letter}
-          answers={answers}
           writing={writing}
           pdfResume={copy ?? preview}
           company={tailorMeta(result, job).company}
@@ -245,19 +233,6 @@ export function TailorResults({
             saveLetterOnCopy(saved.copyId, saved.letter?.text ?? "");
             keepEdit(saved.letter?.savedId, saved.letter?.text ?? "");
           }}
-          onAsk={ask}
-          onEditAnswer={(id, text) =>
-            onPatch({
-              answers: answers.map((answer) => (answer.id === id ? { ...answer, text } : answer)),
-            })
-          }
-          onSettleAnswer={(id) => {
-            const answer = answers.find((item) => item.id === id);
-            if (answer) keepEdit(answer.savedId, answer.text);
-          }}
-          onRemoveAnswer={(id) =>
-            onPatch({ answers: answers.filter((answer) => answer.id !== id) })
-          }
         />
       </div>
       {cardInView ? null : <CopyBar {...actions} />}

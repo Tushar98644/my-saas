@@ -67,7 +67,7 @@ export function followUpsDue(applications: readonly Application[], now: number):
     .sort((a, b) => (a.followUpAt ?? 0) - (b.followUpAt ?? 0));
 }
 
-// Dated things first, then the first-run steps in order, then work in progress.
+// Dated things first, then what makes the matches better (the search, the resume), then the rest of the setup.
 export function nextSteps(facts: NextStepFacts): NextStep[] {
   const steps: NextStep[] = [];
   if (facts.ownResumes === 0) steps.push({ kind: "upload" });
@@ -79,12 +79,13 @@ export function nextSteps(facts: NextStepFacts): NextStep[] {
   }
   const due = followUpsDue(facts.applications, facts.now);
   if (due.length > 0) steps.push({ kind: "follow_up", due });
-  for (const item of facts.setup?.items ?? []) {
-    // With no resume yet, the upload above is the first step.
-    if (item.done || item.id === "resume") continue;
-    steps.push({ kind: "setup", id: item.id });
-  }
+  // With no resume yet, the upload above is the first step.
+  const left = (facts.setup?.items ?? []).flatMap((item) =>
+    item.done || item.id === "resume" ? [] : [item.id],
+  );
+  if (left.includes("looking_for")) steps.push({ kind: "setup", id: "looking_for" });
   if (facts.fix) steps.push({ kind: "fix", ...facts.fix });
+  for (const id of left) if (id !== "looking_for") steps.push({ kind: "setup", id });
   if (facts.tailor) steps.push({ kind: "tailor", ...facts.tailor });
   return steps.slice(0, UP_NEXT_ROWS);
 }

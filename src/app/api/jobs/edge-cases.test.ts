@@ -1,5 +1,5 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { matchCache, matchEvents, rateLimits, savedJobs, users, userSettings } from "@/db/schema";
@@ -22,7 +22,7 @@ import { searchOccupations } from "@/lib/job-feed/occupations";
 import type { RawJob } from "@/lib/job-feed/parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { SAVED_JOBS_LIMIT } from "@/lib/job-feed/types";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
+import { addJobs, storedJobIds, storedJobs } from "@/lib/job-feed/test-fixtures";
 import { POST as event } from "./events/route";
 import { PUT as putLookingFor } from "./looking-for/route";
 import { POST as matches } from "./matches/route";
@@ -301,11 +301,17 @@ describe("saving and removing a job", () => {
     const ada = await signInAs();
     const ids = await seedJobs();
     const db = await getDb();
-    await db.execute(sql`
-      insert into public.listings (id, title, dedupe, posted, seen, grp, hash, board, level, ext)
-      select id + n, title, dedupe + n, posted, seen, grp, hash, board, level, ext || '-copy-' || n
-      from public.listings cross join generate_series(1, ${SAVED_JOBS_LIMIT}) as n
-      where ext = '1'`);
+    const job = (await storedJobs(db)).find((row) => row.ext === "1")!;
+    await addJobs(
+      db,
+      Array.from({ length: SAVED_JOBS_LIMIT }, (_, i) => ({
+        ...job,
+        id: job.id + i + 1,
+        dedupe: job.dedupe + i + 1,
+        ext: `1-copy-${i + 1}`,
+        url: "",
+      })),
+    );
     const copies = (await storedJobIds(db)).filter((row) => row.externalId.startsWith("1-copy-"));
     await db
       .insert(savedJobs)

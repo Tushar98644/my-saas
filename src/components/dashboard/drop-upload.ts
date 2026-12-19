@@ -21,6 +21,11 @@ export function droppedResume<F extends FileLike>(
   const [file, ...rest] = files;
   if (!file) return { file: null, problem: t.drop.notFile };
   if (rest.length > 0) return { file: null, problem: t.drop.oneFile };
+  const name = file.name.toLowerCase();
+  // The near misses get their own way out; anything else is told what Otto can read.
+  if (name.endsWith(".doc")) return { file: null, problem: t.drop.oldWord };
+  if (file.type.startsWith("image/")) return { file: null, problem: t.drop.picture };
+  if (!/\.(pdf|docx)$/.test(name)) return { file: null, problem: t.drop.wrongType };
   const problem = checkFile(
     file,
     { accept: UPLOAD_ACCEPT, maxBytes: UPLOAD_LIMITS.maxBytes },

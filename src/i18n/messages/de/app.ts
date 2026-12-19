@@ -17,10 +17,9 @@ export default {
   features: {
     fix: "Zeilenkorrekturen",
     tailor: "angepasste Versionen",
-    letter: "Anschreiben, Kontaktnachrichten und Antworten",
+    letter: "Anschreiben und Antworten",
     import: "KI-Lesungen eines hochgeladenen Lebenslaufs",
     draft: "Entwürfe mit Otto",
-    github: "GitHub-Projektentwürfe",
   },
   copy: {
     copied: "Kopiert",
@@ -45,10 +44,6 @@ export default {
     line: "Otto schreibt deine Zeile.",
     summary: "Otto überlegt sich eine Zusammenfassung.",
     letter: "Otto schreibt dein Anschreiben.",
-    answer: "Otto entwirft deine Antwort.",
-    outreach: "Otto schreibt deine Nachricht.",
     draft: "Otto schreibt deinen ersten Entwurf.",
-    githubLookup: "Otto sucht deine öffentliche Arbeit auf GitHub.",
-    github: "Otto macht aus deiner GitHub-Arbeit Projektzeilen.",
   },
 } satisfies Translation<Messages["app"]>;

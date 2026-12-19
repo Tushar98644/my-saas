@@ -8,6 +8,15 @@ import type { SessionUser } from "@/lib/auth/types";
 import { dodoId } from "@/lib/billing/dodo-testing";
 import { resetEnvForTests } from "@/lib/env";
 import { GET } from "./route";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
 
@@ -24,10 +33,10 @@ const UNSET: Env = {
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
+  DODO_PRO_MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_3MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
   DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
-  DODO_PRO_YEARLY_PRODUCT_ID: undefined,
-  DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
-  DODO_MAX_YEARLY_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: undefined,
 };
 
@@ -35,8 +44,7 @@ const DODO: Env = {
   DODO_API_KEY: "dodo_test_apikey_for_me_route_tests",
   DODO_WEBHOOK_SECRET: `whsec_${Buffer.from("otto-me-route-test-webhook").toString("base64")}`,
   BILLING_SIGNING_SECRET: "billing_signing_secret_for_me_route_tests",
-  DODO_PRO_MONTHLY_PRODUCT_ID: dodoId("pdt", "promonth"),
-  DODO_MAX_MONTHLY_PRODUCT_ID: dodoId("pdt", "maxmonth"),
+  DODO_PRO_MONTH_PRODUCT_ID: dodoId("pdt", "promonth"),
   DODO_PRO_TRIAL_PRODUCT_ID: dodoId("pdt", "protrial"),
 };
 
@@ -80,13 +88,13 @@ afterEach(() => {
 });
 
 describe("GET /api/me with Dodo billing set up", () => {
-  it("offers a signed-out visitor the monthly plans that have products, and the trial", async () => {
+  it("offers a signed-out visitor Pro by the month, and the trial", async () => {
     useEnv(DODO);
     expect(await me()).toMatchObject({
       user: null,
       billing: {
         mode: "dodo",
-        offer: { pro: ["month"], max: ["month"] },
+        offer: { pro: ["month"] },
         trial: true,
         paymentIssue: false,
         cancelScheduled: false,
@@ -95,12 +103,25 @@ describe("GET /api/me with Dodo billing set up", () => {
     });
   });
 
-  it("offers yearly billing only for the plans that have a yearly product", async () => {
-    useEnv({ ...DODO, DODO_PRO_YEARLY_PRODUCT_ID: dodoId("pdt", "proyear") });
-    expect((await me()).billing.offer).toEqual({ pro: ["month", "year"], max: ["month"] });
+  it("offers the 2-week and 3-month lengths only when they have a product", async () => {
+    useEnv({ ...DODO, DODO_PRO_3MONTH_PRODUCT_ID: dodoId("pdt", "pro3month") });
+    expect((await me()).billing.offer).toEqual({ pro: ["month", "3month"] });
 
-    useEnv({ ...DODO, DODO_MAX_MONTHLY_PRODUCT_ID: undefined });
-    expect((await me()).billing.offer).toEqual({ pro: ["month"], max: [] });
+    useEnv({
+      ...DODO,
+      DODO_PRO_2WEEK_PRODUCT_ID: dodoId("pdt", "pro2week"),
+      DODO_PRO_3MONTH_PRODUCT_ID: dodoId("pdt", "pro3month"),
+    });
+    expect((await me()).billing.offer).toEqual({ pro: ["2week", "month", "3month"] });
+  });
+
+  it("keeps billing off without the 1-month product, even with only the old monthly one set", async () => {
+    useEnv({
+      ...DODO,
+      DODO_PRO_MONTH_PRODUCT_ID: undefined,
+      DODO_PRO_MONTHLY_PRODUCT_ID: dodoId("pdt", "oldpromonth"),
+    });
+    expect((await me()).billing.mode).toBe("mock");
   });
 
   it("offers no trial to anyone while the trial product isn't set", async () => {

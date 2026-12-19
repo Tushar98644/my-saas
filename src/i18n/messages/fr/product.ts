@@ -80,11 +80,10 @@ export default {
     },
     plans: {
       title: "Ce qui est gratuit, et ce qu'ajoute {pro}",
-      intro:
-        "Prix en dollars américains. Des taxes peuvent s'appliquer. {max} coûte {price} par mois pour encore plus d'aide d'Otto chaque mois.",
+      intro: "Prix en dollars américains. Des taxes peuvent s'appliquer. {pro} commence à {price}.",
       freeCta: "Créer mon CV",
       freeNote: "Sans carte bancaire",
-      paidCta: "Voir {pro} et {max}",
+      paidCta: "Voir {pro}",
       cancelAnytime: "Annule quand tu veux",
     },
     audiencesTitle: "À qui ça s'adresse",
@@ -185,17 +184,16 @@ export default {
   },
   tracker: {
     meta: {
-      title: "Suivi des candidatures avec mises à jour par e-mail",
+      title: "Suivi des candidatures avec rappels de relance",
       description:
-        "Suis chaque candidature sur un seul tableau, avec le CV envoyé, des rappels de relance et les dates d'entretien. Avec {pro}, il se met à jour à partir de tes e-mails de candidature.",
+        "Suis chaque candidature sur un seul tableau, avec le CV envoyé, des rappels de relance et les dates d'entretien. Vois quel CV te décroche des entretiens.",
     },
     crumb: "Suivi des candidatures",
     eyebrow: "Suivi des candidatures",
     title: "Un suivi de candidatures",
-    titleEm: "qui suit le rythme de ta boîte mail.",
+    titleEm: "qui te rappelle de relancer.",
     action: "Suivre mes candidatures",
-    planNote:
-      "{free} suit jusqu'à {freeApplications}, {pro} ajoute les mises à jour depuis tes e-mails de candidature, et {max} en suit jusqu'à {maxApplications}.",
+    planNote: "{free} et {pro} suivent jusqu'à {freeApplications}.",
     applications: { one: "{count} candidature", other: "{count} candidatures" },
     check: {
       title: "Envoie un CV qui se lit bien",
@@ -206,7 +204,7 @@ export default {
       art: "Otto la loutre, en train de lire une candidature",
     },
     intro:
-      "Enregistre chaque offre à laquelle tu postules sur un seul tableau, avec le CV envoyé, un rappel de relance et la date d'entretien. Avec {pro}, tes e-mails de candidature déplacent chaque carte pour toi.",
+      "Enregistre chaque offre à laquelle tu postules sur un seul tableau, avec le CV envoyé, un rappel de relance et la date d'entretien.",
     featuresTitle: "Ce que le suivi garde pour toi",
     features: {
       board: {
@@ -223,15 +221,7 @@ export default {
       },
       interviews: {
         title: "Les dates d'entretien",
-        text: "Ajoute le jour et l'heure de l'entretien, et Otto te le rappelle dans la cloche le matin même.",
-      },
-      emails: {
-        title: "Mises à jour depuis tes e-mails de candidature ({pro})",
-        text: "Obtiens ta propre adresse Otto et ajoute un filtre Gmail qui y transfère tes e-mails de candidature. Un e-mail « Merci pour votre candidature » ajoute l'offre à Postulé, et une invitation à un entretien la passe en Entretien avec la date.",
-      },
-      rules: {
-        title: "Des règles fixes, un minimum de données",
-        text: "Otto lit chaque e-mail transféré avec des règles fixes, pas avec l'IA. Il garde le domaine de l'expéditeur, l'objet et ce qu'il a trouvé, et supprime le reste. Les e-mails qu'il ne peut pas vérifier attendent que tu les vérifies.",
+        text: "Ajoute le jour et l'heure de l'entretien, et ils restent sur la carte.",
       },
     },
     steps: {
@@ -241,33 +231,23 @@ export default {
       },
       move: {
         title: "Fais-la avancer",
-        text: "Fais glisser la carte au fil des réponses, et ajoute la date d'entretien et tes notes. Avec {pro}, tes e-mails de candidature le font pour toi.",
+        text: "Fais glisser la carte au fil des réponses, et ajoute la date d'entretien et tes notes.",
       },
       followUp: {
         title: "Relance au bon moment",
-        text: "Quand un rappel arrive à échéance, relance, reporte-le ou marque l'offre comme sans réponse. Avec {pro}, Otto rédige le message de relance à partir de ton CV et de l'offre.",
+        text: "Quand un rappel arrive à échéance, relance, reporte-le ou marque l'offre comme sans réponse.",
       },
     },
     faq: {
       free: {
         question: "Le suivi des candidatures est-il gratuit ?",
         answer:
-          "Oui. {free} suit jusqu'à {freeApplications} avec des rappels de relance. {pro} ajoute les mises à jour depuis tes e-mails de candidature, et {max} jusqu'à {maxApplications}. {pro} coûte {price} par mois.",
+          "Oui. {free} suit jusqu'à {freeApplications} avec des rappels de relance. {pro} ajoute toutes les offres compatibles avec leur lien pour postuler, et coûte {price} par mois.",
       },
-      email: {
-        question: "Comment se met-il à jour depuis mes e-mails ?",
+      cards: {
+        question: "Le suivi se met-il à jour tout seul ?",
         answer:
-          "Avec {pro}, tu choisis un identifiant pour ta propre adresse Otto, tu l'ajoutes dans les paramètres de transfert de Gmail, tu confirmes qu'il s'agit bien de ton Gmail, puis tu ajoutes un filtre pour tes e-mails de candidature. Ça prend quelques minutes et ça se termine par un e-mail de test. Ensuite, chaque e-mail de candidature déplace sa carte, ou attend que tu le vérifies.",
-      },
-      privacy: {
-        question: "Otto lit-il tous mes e-mails ?",
-        answer:
-          "Non. Seuls les e-mails que ton filtre Gmail transfère arrivent à Otto. Il lit chacun d'eux avec des règles fixes, pas avec l'IA, garde le domaine de l'expéditeur, l'objet et ce qu'il y a trouvé, comme l'entreprise, l'intitulé du poste et la date d'entretien, et supprime le reste. Ces données sont effacées au bout de six mois. La <link>politique de confidentialité</link> donne tous les détails.",
-      },
-      wrong: {
-        question: "Et si Otto lit mal un e-mail ?",
-        answer:
-          "Annule n'importe quelle modification depuis la liste des e-mails lus par Otto. Quand il ne peut pas vérifier qui a envoyé un e-mail, rien ne bouge tant que tu ne l'as pas vérifié.",
+          "Non. Tu fais glisser chaque carte au fil des réponses, et Otto te rappelle quand relancer. Enregistrer une offre, ou indiquer que tu y as postulé, l'ajoute au tableau.",
       },
       versions: {
         question: "Puis-je voir quel CV décroche des entretiens ?",

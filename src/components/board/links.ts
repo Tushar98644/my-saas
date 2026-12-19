@@ -1,0 +1,26 @@
+"use client";
+
+import { useCallback } from "react";
+import { useLocale } from "@/i18n/client";
+import { localizedPath } from "@/i18n/pages";
+
+export { BOARD_PATHS } from "@/lib/seo-pages/paths";
+
+// fixture: the local sample data, kept on while clicking around.
+export function boardHref(
+  path: string,
+  fixture: boolean,
+  params: Record<string, string> = {},
+): string {
+  const query = new URLSearchParams({ ...params, ...(fixture ? { fixture: "1" } : {}) }).toString();
+  return query ? `${path}?${query}` : path;
+}
+
+// boardHref in the reader's language: /es/map for someone reading in Spanish. Every board page is in every language.
+export function useBoardHref(): typeof boardHref {
+  const locale = useLocale();
+  return useCallback(
+    (path, fixture, params) => localizedPath(locale, boardHref(path, fixture, params)),
+    [locale],
+  );
+}

@@ -33,6 +33,7 @@ import {
   type JobDraft,
 } from "./form";
 import { addApplication, changeApplication } from "./use-applications";
+import paint from "../my-jobs.module.css";
 
 export type ApplicationDialogTarget =
   | { kind: "add"; key: number; resumeId: string | null }
@@ -234,6 +235,7 @@ function ApplicationForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={dialog.company} error={errors.company}>
           <Input
+            className={paint.field}
             value={values.company}
             onChange={(event) => set("company", event.target.value)}
             maxLength={APPLICATION_LIMITS.company}
@@ -243,6 +245,7 @@ function ApplicationForm({
         </Field>
         <Field label={dialog.role} optional error={errors.role}>
           <Input
+            className={paint.field}
             value={values.role}
             onChange={(event) => set("role", event.target.value)}
             maxLength={APPLICATION_LIMITS.role}
@@ -253,6 +256,7 @@ function ApplicationForm({
 
       <Field label={dialog.link} optional error={errors.jobUrl}>
         <Input
+          className={paint.field}
           type="url"
           inputMode="url"
           value={values.jobUrl}
@@ -300,6 +304,7 @@ function ApplicationForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={dialog.appliedOn} error={errors.appliedOn}>
             <Input
+              className={paint.field}
               type="date"
               value={values.appliedOn}
               max={today}
@@ -328,7 +333,7 @@ function ApplicationForm({
             onChange={(event) => set("notes", event.target.value)}
             rows={3}
             maxLength={APPLICATION_LIMITS.notes}
-            className="min-h-20"
+            className={cn(paint.field, "min-h-20")}
           />
         </Field>
       </div>

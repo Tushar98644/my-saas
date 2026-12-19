@@ -76,8 +76,6 @@ export default {
     wordHint: "Se abre en Word o Google Docs",
     copyText: "Copiar texto plano",
     copyTextHint: "Para formularios de postulación",
-    share: "Copiar enlace para compartir",
-    shareHint: "Una página web con tu currículum",
     preview: "Vista previa",
     previewHint: "Abre el PDF en una pestaña nueva",
     previewWaiting: "Cuando tu PDF esté listo",

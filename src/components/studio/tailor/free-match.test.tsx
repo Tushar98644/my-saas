@@ -30,11 +30,26 @@ describe("FreeMatch", () => {
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(text).toContain("Found 1 of 2 skills the post names");
     expect(text).toContain("Engineer at Ledgerly, line 1");
-    expect(text.indexOf("Found 1 of 2")).toBeLessThan(
-      text.indexOf("Tailoring goes further"),
-    );
+    expect(text.indexOf("Found 1 of 2")).toBeLessThan(text.indexOf("Tailoring goes further"));
     expect(text).toContain("Try Pro for 7 days");
     expect(text).not.toContain("Have an account?");
+  });
+
+  it("scores the studio's resume the same way, with the post's title from its link", () => {
+    const html = renderToStaticMarkup(
+      inStudio(
+        <FreeMatch
+          source={resume}
+          jobText={"Requirements\n- TypeScript\n- GraphQL"}
+          job={{ title: "Senior Engineer" }}
+        />,
+      ),
+    );
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Match score");
+    expect(text).toContain("“Senior Engineer” matches “Engineer” in your resume");
+    expect(text).toContain("Add GraphQL to a line about your work");
+    expect(text.indexOf("Match score")).toBeLessThan(text.indexOf("Found 1 of 2"));
   });
 
   it("offers a signed-out visitor, who may already have an account, a way to sign in", () => {
@@ -43,6 +58,8 @@ describe("FreeMatch", () => {
         <FreeMatch source={resume} jobText={"Requirements\n- TypeScript"} onSignIn={() => {}} />,
       ),
     );
-    expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Have an account? Sign in");
+    expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain(
+      "Have an account? Sign in",
+    );
   });
 });

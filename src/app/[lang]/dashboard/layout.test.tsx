@@ -77,7 +77,7 @@ describe("the dashboard layout", () => {
     });
     const { seeds } = await shellProps();
     expect(Object.keys(seeds ?? {})).toContain("applications");
-    expect(await seeds?.notifications).toMatchObject({ ok: true });
+    expect(await seeds?.applications).toMatchObject({ ok: true });
 
     request.headers = new Headers({
       "sec-fetch-dest": "empty",

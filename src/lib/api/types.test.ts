@@ -7,7 +7,6 @@ import {
   FixRequestSchema,
   GoogleSignInSchema,
   JobRequestSchema,
-  OutreachRequestSchema,
   RequestCodeSchema,
   SummaryRequestSchema,
   TailorRequestSchema,
@@ -64,19 +63,6 @@ describe("TailorRequestSchema and the schemas built on it", () => {
     expect(AnswerRequestSchema.parse({ resume, job, question: "  Why us, Ada?  " }).question).toBe(
       "Why us, Ada?",
     );
-  });
-
-  it("follows up only after a whole number of days from 1 on", () => {
-    const job = { text: JOB_TEXT };
-    expect(OutreachRequestSchema.parse({ resume, job }).followUp).toBeUndefined();
-    expect(OutreachRequestSchema.parse({ resume, job, followUp: { days: 7 } }).followUp).toEqual({
-      days: 7,
-    });
-    for (const days of [0, 2.5, 36_501]) {
-      expect(OutreachRequestSchema.safeParse({ resume, job, followUp: { days } }).success).toBe(
-        false,
-      );
-    }
   });
 });
 
@@ -168,13 +154,16 @@ describe("DraftRequestSchema", () => {
 describe("CheckoutRequestSchema", () => {
   it("buys Pro monthly unless told otherwise", () => {
     expect(CheckoutRequestSchema.parse({})).toEqual({ plan: "pro", interval: "month" });
-    expect(CheckoutRequestSchema.parse({ plan: "max", interval: "year", next: "/studio" })).toEqual(
-      {
-        plan: "max",
-        interval: "year",
-        next: "/studio",
-      },
-    );
+    expect(
+      CheckoutRequestSchema.parse({ plan: "pro", interval: "2week", next: "/studio" }),
+    ).toEqual({ plan: "pro", interval: "2week", next: "/studio" });
+    expect(CheckoutRequestSchema.parse({ interval: "3month" })).toEqual({
+      plan: "pro",
+      interval: "3month",
+    });
+    // Max and yearly are no longer sold.
+    expect(CheckoutRequestSchema.safeParse({ plan: "max" }).success).toBe(false);
+    expect(CheckoutRequestSchema.safeParse({ interval: "year" }).success).toBe(false);
   });
 
   it("turns away a plan or interval that can't be bought", () => {

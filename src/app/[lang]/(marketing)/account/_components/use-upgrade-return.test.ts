@@ -54,8 +54,6 @@ describe("useUpgradeReturn", () => {
 describe("planArrived", () => {
   it("counts the bought plan or a bigger one", () => {
     expect(planArrived("pro", "pro")).toBe(true);
-    expect(planArrived("max", "pro")).toBe(true);
-    expect(planArrived("pro", "max")).toBe(false);
     expect(planArrived("free", "pro")).toBe(false);
   });
 
@@ -74,10 +72,17 @@ describe("readArrival", () => {
       plan: "pro",
       next: "/studio?step=tailor",
     });
+    expect(read("upgrade=1&plan=pro&interval=3month&next=/dashboard/letters")).toMatchObject({
+      upgrade: true,
+      plan: "pro",
+      interval: "3month",
+      next: "/dashboard/letters",
+    });
+    // Old links to Max or yearly fall back to the plan choice.
     expect(read("upgrade=1&plan=max&interval=year&next=/dashboard/letters")).toMatchObject({
       upgrade: true,
-      plan: "max",
-      interval: "year",
+      plan: null,
+      interval: null,
       next: "/dashboard/letters",
     });
   });

@@ -10,6 +10,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog, type DialogSize } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import {
+  DEFAULT_INTERVAL,
   isPaidPlan,
   isTrialing,
   nextPlan,
@@ -114,8 +115,8 @@ export function UpgradeDialog({
   const resumeFirst = user !== null && current !== "free" && me?.billing.cancelScheduled === true;
   const offer = upgradeOffer({
     current,
-    offer: me?.billing.offer ?? { pro: ["month"], max: [] },
-    picked: pickedInterval ?? user?.planInterval ?? "month",
+    offer: me?.billing.offer ?? { pro: [DEFAULT_INTERVAL] },
+    picked: pickedInterval ?? user?.planInterval ?? DEFAULT_INTERVAL,
     trial: trialOnOffer,
     onTrial,
     currentInterval: user?.planInterval ?? null,
@@ -143,7 +144,7 @@ export function UpgradeDialog({
           : otto.limit.reached(feature, me?.usage?.[feature].limit, period);
   }
   const close = () => onOpenChange(false);
-  // Past the allowance or the AI budget, a paid plan can also add credit; Pro still sees Max first.
+  // Past the allowance or the AI budget, a paid plan can also add credit.
   const credit = me?.billing.credit;
   const creditOffer = feature !== undefined && credit?.usable === true;
   const creditLine = creditOffer ? (
@@ -157,7 +158,6 @@ export function UpgradeDialog({
         : ""}
     </p>
   ) : null;
-  const maxFirst = creditOffer && current === "pro" && credit.monthCents > MAX_OVER_PRO_CENTS;
   const addCredit = (variant: "primary" | "secondary") =>
     creditOffer ? (
       <Button
@@ -250,11 +250,7 @@ export function UpgradeDialog({
   let view: View;
   if (!target) {
     view = {
-      message:
-        limitLine ??
-        (current === "max"
-          ? t.otto.alreadyMax
-          : fmt(t.otto.biggest, { plan: PLANS[current].name })),
+      message: limitLine ?? fmt(t.otto.biggest, { plan: PLANS[current].name }),
       title: feature
         ? t.title.reached[periodNoun(period)]
         : fmt(t.title.onPlan, { plan: PLANS[current].name }),
@@ -322,15 +318,7 @@ export function UpgradeDialog({
       message: billingOff
         ? (limitLine ?? t.otto.billingOff)
         : limitLine && upgrading && !full
-          ? fmt(t.otto.hasMore, { line: limitLine, plan: PLANS[target.plan].name }) +
-            (maxFirst && credit
-              ? ` ${fmt(t.otto.monthCredit, {
-                  spent: centsIn(format, credit.monthCents),
-                  extra: centsIn(format, MAX_OVER_PRO_CENTS),
-                  max: PLANS.max.name,
-                  pro: PLANS.pro.name,
-                })}`
-              : "")
+          ? fmt(t.otto.hasMore, { line: limitLine, plan: PLANS[target.plan].name })
           : limitLine,
       title: upgrading
         ? upgradeTo(target.plan)
@@ -386,5 +374,3 @@ export function UpgradeDialog({
     </>
   );
 }
-
-const MAX_OVER_PRO_CENTS = (PLANS.max.priceUsd - PLANS.pro.priceUsd) * 100;

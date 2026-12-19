@@ -1,12 +1,11 @@
 "use client";
 
-import { MessageSquareText, PenLine, Send, Upload, type LucideIcon } from "lucide-react";
+import { PenLine, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { useMe } from "@/components/account/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { OttoWorking } from "@/components/mascot/otto-working";
-import { WritingStyleHint } from "@/components/settings/writing-style-hint";
 import { JobForm } from "@/components/studio/tailor/job-form";
 import { useOtto } from "@/components/mascot/use-otto";
 import type { TailorDraft } from "@/components/studio/tailor/session";
@@ -17,69 +16,34 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
-import { VoiceTextarea } from "@/components/ui/voice-field";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
-import { oneLine } from "@/lib/ai/text";
 import { api } from "@/lib/api/client";
 import type { Application } from "@/lib/applications/schema";
 import type { SavedJob } from "@/lib/job-feed/types";
 import { resumeTitle } from "@/lib/resume/ops";
 import { emptyResume, type Resume } from "@/lib/resume/schema";
-import { WRITING_LIMITS, type Writing, type WritingKind } from "@/lib/writings/schema";
+import type { Writing } from "@/lib/writings/schema";
 import type { LettersMessages } from "../i18n";
 import { useStudioActions } from "../use-studio-actions";
 import { useTargetWords } from "./use-target-words";
 import { defaultResume, type LetterEntry } from "./entries";
-import { KindPicker } from "./kind-picker";
 import { rememberPost, withRememberedPost } from "./post-memory";
-import { unsavedEntry, writeBody, type WriteResult } from "./write-save";
+import { unsavedEntry, writeBody } from "./write-save";
 import { ANOTHER_JOB, TargetPicker, WriteRow } from "./write-target-section";
 import { firstTarget, readTargetPost, writeTargets, type WriteTarget } from "./write-targets";
-
-export type WriteKind = WritingKind;
 
 type Written =
   | { kind: "saved"; writing: Writing; show: boolean }
   | { kind: "unsaved"; entry: LetterEntry; show: boolean };
 
 const EMPTY_DRAFT: TailorDraft = { title: "", company: "", text: "", link: "" };
-const DRAFT_FIELDS = ["title", "company", "text", "link"] as const;
 const NO_RESUME = emptyResume(0);
 const NO_APPLICATIONS: Application[] = [];
 const NO_JOBS: SavedJob[] = [];
 
-type Copy = { title: string; note: string; label: string; icon: LucideIcon; unkept: string };
-
-function copyFor({ write, quick }: LettersMessages): Record<WriteKind, Copy> {
-  return {
-    letter: {
-      title: write.letterTitle,
-      note: write.letterNote,
-      label: write.letterLabel,
-      icon: PenLine,
-      unkept: quick.unkept.letter,
-    },
-    answer: {
-      title: write.answerTitle,
-      note: write.answerNote,
-      label: write.answerLabel,
-      icon: MessageSquareText,
-      unkept: quick.unkept.answer,
-    },
-    outreach: {
-      title: write.outreachTitle,
-      note: write.outreachNote,
-      label: write.outreachLabel,
-      icon: Send,
-      unkept: quick.unkept.outreach,
-    },
-  };
-}
-
 export type WriteDialogProps = {
-  kind: WriteKind;
   open: boolean;
   resumes: readonly Resume[];
   // Offered in the For list; left out when `start` already names the job.
@@ -117,7 +81,6 @@ function resumeNote(
 }
 
 export function WriteDialog({
-  kind: firstKind,
   open,
   resumes,
   applications = NO_APPLICATIONS,
@@ -129,15 +92,12 @@ export function WriteDialog({
   autoWrite = false,
 }: WriteDialogProps) {
   const t = useMessages("letters");
-  const words = copyFor(t);
+  const { write: words } = t;
   const targetWords = useTargetWords();
   const { user, me, loading } = useMe();
   const otto = useOtto();
   const actions = useStudioActions();
-  const [kind, setKind] = useState(firstKind);
   const [draft, setDraft] = useState(start?.draft ?? EMPTY_DRAFT);
-  const [question, setQuestion] = useState("");
-  const [questionError, setQuestionError] = useState<string | null>(null);
   const [resumeId, setResumeId] = useState<string | null>(start?.resumeId ?? null);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(fresh ? ANOTHER_JOB : null);
@@ -146,7 +106,6 @@ export function WriteDialog({
   const [pasteFor, setPasteFor] = useState<{ value: string; note: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const questionRef = useRef<HTMLTextAreaElement>(null);
   const queued = useRef<string | null>(null);
   const openRef = useRef(open);
   useEffect(() => {
@@ -186,14 +145,7 @@ export function WriteDialog({
   const resume =
     resumes.find((item) => item.id === resumeId) ?? targetResume ?? defaultResume(resumes);
   const writing = useWriting(resume ?? NO_RESUME, job);
-  const copy = words[kind];
   const busy = writing.busy !== null || saving || reading;
-  const started = start?.draft ?? EMPTY_DRAFT;
-  // Following the style link leaves the page, which would drop what's typed here and a letter still being written.
-  const keepPage =
-    busy ||
-    question.trim() !== "" ||
-    DRAFT_FIELDS.some((field) => (draft[field] ?? "") !== (started[field] ?? ""));
   const allowance = loading
     ? null
     : otto.writing(user?.plan, me?.usage?.letter, me?.period, me?.billing.trial !== false);
@@ -212,13 +164,6 @@ export function WriteDialog({
     void write();
   });
 
-  function questionReady(): boolean {
-    if (kind !== "answer" || oneLine(question).length >= WRITING_LIMITS.question.min) return true;
-    setQuestionError(t.boxes.questionFirst);
-    questionRef.current?.focus();
-    return false;
-  }
-
   function pick(value: string) {
     queued.current = null;
     setPicked(value);
@@ -233,7 +178,7 @@ export function WriteDialog({
   }
 
   async function writeFor(chosen: WriteTarget) {
-    if (!resume || busy || !questionReady()) return;
+    if (!resume || busy) return;
     if (known) {
       void write();
       return;
@@ -266,22 +211,9 @@ export function WriteDialog({
     setPosts((current) => ({ ...current, [chosen.value]: text }));
   }
 
-  async function produce(from: Resume, asked: string): Promise<WriteResult | null> {
-    if (kind === "letter") {
-      const letter = await writing.letter(from);
-      return letter && { kind: "letter", ...letter };
-    }
-    if (kind === "answer") {
-      const answer = await writing.answer(from, asked);
-      return answer && { kind: "answer", ...answer };
-    }
-    const draft = await writing.outreach(from);
-    return draft && { kind: "outreach", draft };
-  }
-
   async function write() {
-    if (!resume || writing.busy !== null || saving || !questionReady()) return;
-    const result = await produce(resume, question.trim());
+    if (!resume || writing.busy !== null || saving) return;
+    const result = await writing.letter(resume);
     if (!result) return;
     if (target && job.text.trim()) rememberPost(target, job.text);
     const body = writeBody(
@@ -290,7 +222,6 @@ export function WriteDialog({
         title: job.title,
         company: job.company,
         url: job.posting?.url ?? job.link ?? "",
-        jobId: target?.jobId ?? null,
         applicationId: target?.applicationId ?? start?.applicationId ?? null,
       },
       { id: resume.id, title: resumeTitle(resume) },
@@ -300,7 +231,7 @@ export function WriteDialog({
       const { writing: saved } = await api.saveWriting(body);
       onWritten({ kind: "saved", writing: saved, show: openRef.current });
     } catch (error) {
-      toast({ title: words[body.kind].unkept, description: errorMessage(error), variant: "error" });
+      toast({ title: t.quick.unkept.letter, description: errorMessage(error), variant: "error" });
       onWritten({ kind: "unsaved", show: openRef.current, entry: unsavedEntry(body, Date.now()) });
     } finally {
       setSaving(false);
@@ -315,24 +246,13 @@ export function WriteDialog({
           if (!next) onClose();
         }}
         size="lg"
-        title={copy.title}
+        title={words.letterTitle}
         illustration={
-          <OttoNote size="sm" live={false} message={resume ? copy.note : t.page.noResume} />
+          <OttoNote size="sm" live={false} message={resume ? words.letterNote : t.page.noResume} />
         }
       >
         {resume ? (
           <div className="flex flex-col gap-6">
-            {start ? null : (
-              <KindPicker
-                kind={kind}
-                disabled={busy}
-                onChange={(next) => {
-                  setKind(next);
-                  setQuestionError(null);
-                }}
-              />
-            )}
-
             <div className="flex flex-col gap-2">
               {picking && resumes.length > 1 ? (
                 <Field label={t.write.resume}>
@@ -365,36 +285,15 @@ export function WriteDialog({
                   ) : null}
                 </p>
               )}
-              <WritingStyleHint linked={!keepPage} />
             </div>
 
             {targets.length > 0 ? (
               <TargetPicker targets={targets} target={target} disabled={busy} onPick={pick} />
             ) : null}
 
-            {kind === "answer" ? (
-              <Field label={t.write.question} hint={t.write.questionHint} error={questionError}>
-                <VoiceTextarea
-                  ref={questionRef}
-                  value={question}
-                  rows={3}
-                  maxLength={WRITING_LIMITS.question.max}
-                  placeholder={t.boxes.questionPlaceholder}
-                  onChange={(event) => {
-                    setQuestion(event.target.value);
-                    setQuestionError(null);
-                  }}
-                  onDictate={(text) => {
-                    setQuestion(text);
-                    setQuestionError(null);
-                  }}
-                />
-              </Field>
-            ) : null}
-
             {target && !pasting ? (
               <WriteRow
-                action={copy}
+                action={{ label: words.letterLabel, icon: PenLine }}
                 busy={busy}
                 note={allowance}
                 onWrite={() => void writeFor(target)}
@@ -411,7 +310,7 @@ export function WriteDialog({
                   onSubmit={() => void write()}
                   busy={busy}
                   note={allowance}
-                  action={{ label: copy.label, icon: copy.icon }}
+                  action={{ label: words.letterLabel, icon: PenLine }}
                   checks={false}
                 />
               </>
@@ -420,7 +319,7 @@ export function WriteDialog({
             {reading ? (
               <OttoWorking task="job" size="sm" />
             ) : writing.busy !== null ? (
-              <OttoWorking task={kind} size="sm" />
+              <OttoWorking task="letter" size="sm" />
             ) : null}
             {writing.error ? <Alert variant="error">{writing.error.message}</Alert> : null}
           </div>

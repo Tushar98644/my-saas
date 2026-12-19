@@ -39,7 +39,7 @@ async function studioFor(user: SessionUser | null) {
     user,
     usage: null,
     period: null,
-    billing: { mode: "dodo", offer: { pro: ["month"], max: [] }, trial: true },
+    billing: { mode: "dodo", offer: { pro: ["month"] }, trial: true },
     auth: { mode: "supabase" },
   } satisfies MeResponse);
   const [{ openSample }, { roomForResume }, { useStudioStore }] = await Promise.all([

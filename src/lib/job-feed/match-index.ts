@@ -1,10 +1,11 @@
-import { createHash } from "node:crypto";
-import { and, eq, gt, inArray, isNotNull, max, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, max, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { companyVisa, jobBoards, jobCountsRow, listings, skills, titles } from "@/db/schema";
+import { companyVisa, jobBoards, jobCountsRow, jobPacks, packedJobs } from "@/db/schema";
 import { postFacts } from "@/lib/eligibility/facts";
 import { namesArea, type AreaText } from "@/lib/geo/areas";
 import type { ContentLang } from "@/lib/i18n/languages";
+import { jobFiles, jobRun, regionFiles, type JobFiles } from "@/lib/job-files/read";
+import { jobFilesOn } from "@/lib/job-files/layout";
 import { log } from "@/lib/log";
 import {
   familyCode,
@@ -16,17 +17,30 @@ import {
   packOccupation,
   REBUILD_FLAGS,
   toMinutes,
-  unpackOccupation,
 } from "./codes";
-import { buildCompanies, hiringSince, writeCompanies, type CompanyMember } from "./companies";
-import { jobCity } from "./job-city";
+import {
+  buildCompaniesFromSlots,
+  hiringSince,
+  writeCompanies,
+  type CompanySlot,
+} from "./companies";
+import { noteRead } from "./egress";
 import { jobPlaces } from "./job-places";
 import { KIND, PAST_KIND_WEIGHT } from "./match";
-import { searchText } from "./normalize";
-import { occupationOf, readTitle } from "./occupations";
+import { occupationOf } from "./occupations";
 import type { RoleGate } from "./role-gate";
-import { familyFits } from "./roles";
 import { ORDER_LIMITS } from "./order";
+import {
+  boardJobs,
+  boardOfId,
+  buildWords,
+  FACTS_SHIFT,
+  HOT_HYBRID,
+  lockBoards,
+  writeBoards,
+  type PackJob,
+} from "./packs";
+import { allSkillNames, settleBoard, settleContext } from "./settle";
 import {
   CANDIDATE_POOL,
   copyRows,
@@ -43,7 +57,7 @@ import {
   shownConditions,
   type CandidateRow,
 } from "./records";
-import { pruneTitles, recodeTitles, titleId, titleVectorKey, today } from "./title-vectors";
+import { pruneTitles, recodeTitles } from "./title-vectors";
 import type { TitleCode } from "./title-code";
 import { companyKey, type VisaFacts } from "./visa";
 import {
@@ -73,6 +87,10 @@ function missingTable(error: unknown): boolean {
 }
 
 export async function readStoredCounts(db: Db): Promise<StoredCounts | null> {
+  if (jobFilesOn()) {
+    const { counts } = (await jobRun()).meta;
+    return counts.builtAt > 0 ? { ...counts } : null;
+  }
   try {
     const [row] = await db.select().from(jobCountsRow).limit(1);
     return row
@@ -101,7 +119,15 @@ let builtCache: { builtAt: number; table: SkillTable } | null = null;
 // What every ranking of one build reads the same: skill ids and weights, and the visa registers.
 async function buildTables(db: Db, builtAt: number): Promise<SkillTable> {
   if (builtCache?.builtAt === builtAt) return builtCache.table;
-  const [{ ids, weights }, visa] = await Promise.all([readSkills(db), readVisaFacts(db)]);
+  const [{ ids, weights }, visa] = jobFilesOn()
+    ? await jobRun().then(
+        (run) =>
+          [
+            { ids: run.skillIds, weights: run.skillWeights },
+            new Map(run.meta.visa.map(([key, uk, h1b]) => [key, { ukSponsor: uk, h1bYear: h1b }])),
+          ] as const,
+      )
+    : await Promise.all([readSkills(db), readVisaFacts(db)]);
   const table = { ids, weights, maxSid: Math.max(0, ...ids.values()), visa };
   builtCache = { builtAt, table };
   return table;
@@ -123,360 +149,200 @@ async function readVisaFacts(db: Db): Promise<Map<string, VisaFacts>> {
   return visa;
 }
 
-// Past this the title's nearest occupation names it, for titles the rules can't read.
-export const OCCUPATION_FROM_VECTOR = 0.7;
-
-function nearestOccupation(occ: number | null, sim: number | null): string | null {
-  const code = occ ? unpackOccupation(occ) : null;
-  return code && sim !== null && sim / 10_000 >= OCCUPATION_FROM_VECTOR && occupationOf(code)
-    ? code
-    : null;
-}
-
 const LEGACY = "\u0001";
-const LEGACY_BATCH = 2_000;
+// Boards settled in one transaction by the build.
+const BUILD_BOARDS = 40;
 
 // The finishing passes a rebuild runs before the index itself, so a call ends in time; the next carries on.
 export const REBUILD_LIMITS = { finishMs: 60_000 } as const;
+// Most days a build reads only the openings with a job written since the last one (FLAG.dirty, about 270 bytes a
+// job sent): every job, about 166 MB at 600K jobs, was most of a day's egress (Supabase Free: 5 GB a month). On
+// this day of the month (UTC), on a first build, or when asked, it reads every job again, so a change to the title
+// rules, the city readings or the skill names reaches every job within a month. Monthly, not weekly (2026-12-18): a
+// full build sends 200-400 MB, and the month's egress was on pace for 6.5-7.5 GB of Supabase Free's 5 GB.
+export const FULL_REBUILD_DATE = 1;
 
-// Rows the compact-jobs migration copied keep the old rules text in facts: read it into compact facts
-// and their own places, and give a copy whose title SQL couldn't key the right title. A batch a
-// transaction, in id order, until `until`.
-async function finishCopiedRows(db: Db, now: number, until: number): Promise<number> {
-  let after = 0;
-  let done = 0;
-  while (Date.now() < until) {
-    const batch = await db.transaction(async (tx) => {
-      await tx.execute(sql`set local statement_timeout = '120s'`);
-      const rows = await tx
-        .select({
-          id: listings.id,
-          location: listings.location,
-          facts: listings.facts,
-          titleText: listings.titleText,
-          text: titles.text,
-        })
-        .from(listings)
-        .innerJoin(titles, eq(titles.id, listings.title))
-        .where(and(gt(listings.id, after), sql`left(${listings.facts}, 1) = ${LEGACY}`))
-        .orderBy(listings.id)
-        .limit(LEGACY_BATCH);
-      const last = rows.at(-1);
-      if (!last) return 0;
-      after = last.id;
-      const fixed = rows.map((row) => {
-        const rules = row.facts.slice(1);
-        const title = row.titleText || row.text;
-        return {
-          id: row.id,
-          facts: postFacts({ location: row.location, text: rules }),
-          places: jobPlaces(row.location, rules).join(" "),
-          title,
-          key: titleId(titleVectorKey(title)),
-        };
-      });
-      const missing = [...new Map(fixed.map((row) => [row.key, row.title]))];
-      for (let i = 0; i < missing.length; i += 500) {
-        await tx
-          .insert(titles)
-          .values(missing.slice(i, i + 500).map(([id, text]) => ({ id, text, seen: today(now) })))
-          .onConflictDoNothing({ target: titles.id });
-      }
-      const canonical = new Map(
-        (
-          await tx
-            .select({ id: titles.id, text: titles.text })
-            .from(titles)
-            .where(inArray(titles.id, [...new Set(fixed.map((row) => row.key))]))
-        ).map((row) => [row.id, row.text]),
-      );
-      const values = fixed.map(
-        (row) =>
-          sql`(${row.id}::bigint, ${row.key}::bigint, ${canonical.get(row.key) === row.title ? "" : row.title}::text, ${row.facts}::text, ${row.places}::text)`,
-      );
-      await tx
-        .update(listings)
-        .set({
-          title: sql`v.title`,
-          titleText: sql`v.title_text`,
-          facts: sql`v.facts`,
-          places: sql`v.places`,
-        })
-        .from(sql`(values ${sql.join(values, sql`, `)}) as v(id, title, title_text, facts, places)`)
-        .where(sql`${listings.id} = v.id`);
-      return rows.length;
-    });
-    if (batch === 0) break;
-    done += batch;
-  }
-  return done;
-}
+export type RebuildStats = {
+  full: boolean;
+  // Jobs read for the build and the company tallies' rows.
+  read: number;
+  written: number;
+  matchable: number;
+};
 
 export async function rebuildMatchIndex(
   db: Db,
   now: number,
-  { finishMs = REBUILD_LIMITS.finishMs }: { finishMs?: number } = {},
+  {
+    finishMs = REBUILD_LIMITS.finishMs,
+    full = false,
+    onDone,
+  }: { finishMs?: number; full?: boolean; onDone?: (stats: RebuildStats) => void } = {},
 ): Promise<number | null> {
   try {
-    await db.select({ id: listings.id }).from(listings).limit(1);
+    await db.select({ id: packedJobs.id }).from(packedJobs).limit(1);
   } catch (error) {
     if (missingTable(error)) return null;
     throw error;
   }
   const started = Date.now();
   const until = started + finishMs;
-  const finished = await finishCopiedRows(db, now, until);
+  const whole =
+    full ||
+    new Date(now).getUTCDate() === FULL_REBUILD_DATE ||
+    (await readStoredCounts(db)) === null;
   const recoded = await recodeTitles(db, until);
-  // One transaction, so this read of every open job may run past the app role's 15 s statement limit.
-  const { matchable, members } = await db.transaction(async (tx) => {
-    await tx.execute(sql`set local statement_timeout = '120s'`);
-    return buildMatchIndex(tx as unknown as Db, now);
-  });
-  const companiesWritten = await rebuildCompanies(db, members);
+  const built = await buildMatchIndex(db, now, whole);
+  const companiesWritten = await rebuildCompanies(db, built.slots);
+  // The public search's postings, from the jobs as the build left them (a minute or so at 500K).
+  const words = await buildWords(db, now);
+  const stats: RebuildStats = {
+    full: whole,
+    read: built.read,
+    written: built.written,
+    matchable: built.matchable,
+  };
   log.info("jobs.rebuilt", {
-    finished,
+    ...stats,
     recoded,
-    matchable,
     companiesWritten,
+    words,
     ms: Date.now() - started,
   });
-  return matchable;
+  onDone?.(stats);
+  return built.matchable;
 }
 
 // The companies table follows the index; a database without it yet (before its migration) is skipped.
-async function rebuildCompanies(db: Db, members: readonly CompanyMember[]): Promise<number | null> {
+async function rebuildCompanies(db: Db, slots: readonly CompanySlot[]): Promise<number | null> {
   try {
     const boards = await db
       .select({ id: jobBoards.id, company: jobBoards.company })
       .from(jobBoards);
     const names = new Map(boards.map((board) => [board.id, board.company]));
-    return await writeCompanies(db, buildCompanies(members, names));
+    return await writeCompanies(db, buildCompaniesFromSlots(slots, names));
   } catch (error) {
     if (missingTable(error)) return null;
     throw error;
   }
 }
 
-type Member = {
-  id: number;
-  board: number;
-  grp: number;
-  posted: number;
-  remote: boolean;
-  location: string;
-  places: string;
-  flags: number;
-  occ: number;
-  family: number;
-  oplaces: string;
-};
+// Each board's open jobs under each stored name, tallied by the database after the build's writes: one row a
+// company (about 85 bytes), so the companies table and the counts need no read of every job.
+async function companySlots(db: Db, now: number): Promise<CompanySlot[]> {
+  const rows = noteRead(
+    rowsOf<{
+      board: number;
+      company: string;
+      jobs: number;
+      roles: number;
+      remote: number;
+      hybrid: number;
+      newest: number;
+      cities: string | null;
+    }>(
+      await db.execute(sql`
+        select board, company, sum(n)::int as jobs, sum(roles)::int as roles, sum(remote)::int as remote,
+          sum(hybrid)::int as hybrid, max(newest)::int as newest,
+          string_agg(case when city > 0 and pos <= ${COMPANY_CITIES}::int then city || ':' || n end, ' ' order by pos) as cities
+        from (
+          select s.*, row_number() over (partition by board, company order by city = 0, n desc, first) as pos
+          from (
+            select ${packedJobs.board} as board, ${packedJobs.company} as company, ${packedJobs.city} as city,
+              count(*)::int as n,
+              (count(*) filter (where (${packedJobs.flags} & ${FLAG.lead}) <> 0))::int as roles,
+              (count(*) filter (where (${packedJobs.flags} & ${FLAG.lead | FLAG.remote}) = ${FLAG.lead | FLAG.remote}))::int as remote,
+              (count(*) filter (where (${packedJobs.flags} & ${FLAG.lead | FLAG.remote}) = ${FLAG.lead}
+                and (${packedJobs.flags} & ${HOT_HYBRID}) <> 0))::int as hybrid,
+              max(${packedJobs.posted})::int as newest,
+              -- A tie goes to the city whose first job has the lowest id.
+              min(${packedJobs.id}) as first
+            from ${packedJobs}
+            where ${shownConditions(now)}
+            group by 1, 2, 3
+          ) s
+        ) r
+        group by 1, 2
+      `),
+    ),
+  );
+  return rows.map((row) => ({
+    board: Number(row.board),
+    company: row.company,
+    jobs: Number(row.jobs),
+    roles: Number(row.roles),
+    remote: Number(row.remote),
+    hybrid: Number(row.hybrid),
+    newest: Number(row.newest),
+    cities: (row.cities ?? "").split(" ").flatMap((pair) => {
+      const [city, n] = pair.split(":").map(Number);
+      return city && n ? [[city, n] as const] : [];
+    }),
+  }));
+}
+
+// A company's most common city is read from each of its boards' few most common.
+const COMPANY_CITIES = 3;
 
 async function buildMatchIndex(
   db: Db,
   now: number,
-): Promise<{ matchable: number; members: CompanyMember[] }> {
+  whole: boolean,
+): Promise<{ matchable: number; slots: CompanySlot[]; read: number; written: number }> {
   builtCache = null;
-  const rows = await db
-    .select({
-      id: listings.id,
-      board: listings.board,
-      grp: listings.grp,
-      posted: listings.posted,
-      flags: listings.flags,
-      occ: listings.occ,
-      family: listings.family,
-      places: listings.places,
-      oplaces: listings.oplaces,
-      location: listings.location,
-      company: listings.company,
-      seen: listings.seen,
-      city: listings.city,
-      titleText: listings.titleText,
-      title: titles.text,
-      titleOcc: titles.occ,
-      titleSim: titles.sim,
-      skills: listings.skills,
-      // A hash tells whether the stored search words changed, at about a third of the read.
-      searchHash: sql<string>`md5(${listings.search})`,
-    })
-    .from(listings)
-    .innerJoin(titles, eq(titles.id, listings.title))
-    .where(shownConditions(now));
-  const boardCompany = new Map(
-    (await db.select({ id: jobBoards.id, company: jobBoards.company }).from(jobBoards)).map(
-      (board) => [board.id, board.company],
-    ),
-  );
-  const skillName = new Map(
-    (
-      await db
-        .select({ sid: skills.sid, skill: skills.skill })
-        .from(skills)
-        .where(isNotNull(skills.sid))
-    ).map((row) => [row.sid, row.skill]),
-  );
+  // Every board, or most days only those the build would set differently now: a part marked dirty (a title's
+  // occupation newly read, a board renamed, every part the migration that made the packs wrote), or a job past 90
+  // days still marked. A board's every write settles it (store.ts saveJobs, removeJobs), so a lead or copy that
+  // closed needs nothing here.
+  const unshown = REBUILD_FLAGS | FLAG.dirty;
+  const boards = whole
+    ? (await db.selectDistinct({ board: jobPacks.board }).from(jobPacks)).map((row) => row.board)
+    : rowsOf<{ board: number }>(
+        await db.transaction(async (tx) => {
+          await tx.execute(sql`set local statement_timeout = '120s'`);
+          return tx.execute(sql`
+            select board from ${jobPacks} where dirty
+            union
+            select board from ${packedJobs}
+            where (flags & ${unshown}) <> 0 and not (${shownConditions(now)})`);
+        }),
+      ).map((row) => Number(row.board));
 
-  // Read again from the title, so a change to the title rules reaches every stored job.
-  const kinds = new Map<string, { occ: number; family: number }>();
-  const groups = new Map<string, Member[]>();
-  const fresh: (Member & {
-    kindOcc: number;
-    kindFamily: number;
-    city: number;
-    readCity: number;
-    location: string;
-    company: string;
-    newest: number;
-    words: string[];
-    searchHash: string;
-  })[] = [];
-  for (const row of rows) {
-    const title = row.titleText || row.title;
-    let kind = kinds.get(title);
-    if (!kind) {
-      const read = readTitle(title);
-      const occ = read.occupation ?? nearestOccupation(row.titleOcc, row.titleSim);
-      const family = read.family && familyFits(read.family, occ) ? read.family : null;
-      kind = { occ: packOccupation(occ), family: familyCode(family) };
-      kinds.set(title, kind);
-    }
-    const member = {
-      id: row.id,
-      board: row.board,
-      grp: row.grp,
-      posted: row.posted,
-      remote: (row.flags & FLAG.remote) !== 0,
-      location: row.location,
-      places: row.places,
-      flags: row.flags,
-      occ: row.occ,
-      family: row.family,
-      oplaces: row.oplaces,
-    };
-    fresh.push({
-      ...member,
-      kindOcc: kind.occ,
-      kindFamily: kind.family,
-      city: row.city,
-      readCity: jobCity(row.location, row.places),
-      location: row.location,
-      company: row.company,
-      newest: Math.min(row.posted, row.seen),
-      words: [
-        title,
-        row.company || (boardCompany.get(row.board) ?? ""),
-        row.location,
-        ...row.skills.flatMap((sid) => skillName.get(sid) ?? []),
-      ],
-      searchHash: row.searchHash,
-    });
-    const key = `${row.board}:${row.grp}`;
-    const list = groups.get(key);
-    if (list) list.push(member);
-    else groups.set(key, [member]);
-  }
-
-  // The newest copy leads its opening and carries every copy's places; the rest are found through it.
-  const next = new Map<number, { flags: number; oplaces: string; copyPlaces: string[] }>();
-  for (const list of groups.values()) {
-    list.sort((a, b) => b.posted - a.posted || b.id - a.id);
-    const [lead] = list;
-    if (!lead) continue;
-    const union = [...new Set(list.flatMap((member) => member.places.split(" ").filter(Boolean)))]
-      .sort()
-      .join(" ");
-    const remote = list.some((member) => member.remote);
-    next.set(lead.id, {
-      flags: FLAG.lead | (remote ? FLAG.openingRemote : 0) | (list.length > 1 ? FLAG.hasCopies : 0),
-      oplaces: union === lead.places ? "" : union,
-      copyPlaces: list.slice(1).map((member) => member.location),
-    });
-    for (const copy of list.slice(1))
-      next.set(copy.id, { flags: FLAG.copy, oplaces: "", copyPlaces: [] });
-  }
-
-  type Write = {
-    id: number;
-    flags: number;
-    occ: number;
-    family: number;
-    oplaces: string;
-    city: number;
-    search: string;
-  };
-  const writes: Write[] = [];
-  const members: CompanyMember[] = [];
-  for (const row of fresh) {
-    const target = next.get(row.id) ?? { flags: 0, oplaces: "", copyPlaces: [] };
-    const flags = (row.flags & ~REBUILD_FLAGS) | target.flags;
-    // An opening is found by its copies' places too (public-search.ts). Copies and general applications are never
-    // searched (listings_words_idx leaves them out), so they keep no words: about 38 bytes a job (2026-12-16).
-    const search =
-      (flags & (FLAG.copy | FLAG.evergreen)) !== 0
-        ? ""
-        : searchText([...row.words, ...target.copyPlaces]);
-    // The city is read here too, so a job stored before cities (or before a better reading) gets one once.
-    if (
-      flags !== row.flags ||
-      row.kindOcc !== row.occ ||
-      row.kindFamily !== row.family ||
-      target.oplaces !== row.oplaces ||
-      row.readCity !== row.city ||
-      createHash("md5").update(search).digest("hex") !== row.searchHash
-    )
-      writes.push({
-        id: row.id,
-        flags,
-        occ: row.kindOcc,
-        family: row.kindFamily,
-        oplaces: target.oplaces,
-        city: row.readCity,
-        search,
-      });
-    members.push({
-      board: row.board,
-      company: row.company,
-      city: row.readCity,
-      location: row.location,
-      remote: row.remote,
-      lead: (flags & FLAG.lead) !== 0,
-      newest: row.newest,
+  const skillName = await allSkillNames(db);
+  let jobsRead = 0;
+  let written = 0;
+  for (let at = 0; at < boards.length; at += BUILD_BOARDS) {
+    const batch = boards.slice(at, at + BUILD_BOARDS);
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = '120s'`);
+      await lockBoards(tx, batch);
+      const held = await boardJobs(tx, batch);
+      const all = [...held.values()].flat().map((job) => ({ ...job }));
+      jobsRead += all.length;
+      // Rows the compact-jobs migration copied keep the old rules text in facts: read it into compact facts and
+      // their own places.
+      for (const job of all)
+        if (job.facts.startsWith(LEGACY)) {
+          const rules = job.facts.slice(1);
+          job.facts = postFacts({ location: job.location, text: rules });
+          job.places = jobPlaces(job.location, rules).join(" ");
+        }
+      const ctx = { ...(await settleContext(tx, all)), skillName };
+      const byBoard = new Map<number, PackJob[]>(batch.map((board) => [board, []]));
+      for (const job of all) byBoard.get(boardOfId(job.id))!.push(job);
+      for (const jobs of byBoard.values()) written += settleBoard(jobs, ctx, now);
+      // Written even when nothing changed, so the parts lose their dirty mark.
+      await writeBoards(tx, byBoard);
     });
   }
-  // Only changed rows are written: rewriting all leaves a dead copy of every row until vacuum.
-  for (let i = 0; i < writes.length; i += CHUNK) {
-    const part = writes.slice(i, i + CHUNK);
-    await db
-      .update(listings)
-      .set({
-        flags: sql`v.flags`,
-        occ: sql`v.occ`,
-        family: sql`v.family`,
-        oplaces: sql`v.oplaces`,
-        city: sql`v.city`,
-        search: sql`v.search`,
-      })
-      .from(
-        sql`(values ${sql.join(
-          part.map(
-            (row) =>
-              sql`(${row.id}::bigint, ${row.flags}::smallint, ${row.occ}::integer, ${row.family}::smallint, ${row.oplaces}::text, ${row.city}::integer, ${row.search}::text)`,
-          ),
-          sql`, `,
-        )}) as v(id, flags, occ, family, oplaces, city, search)`,
-      )
-      .where(sql`${listings.id} = v.id`);
-  }
-  // A job past 90 days, or one the read marked a general application, leads and follows nothing.
-  await db
-    .update(listings)
-    .set({ flags: sql`${listings.flags} & ${~REBUILD_FLAGS & 0x7fff}`, oplaces: "" })
-    .where(sql`(${listings.flags} & ${REBUILD_FLAGS}) <> 0 and not (${shownConditions(now)})`);
 
-  const matchable = [...next.values()].filter((value) => value.flags & FLAG.lead).length;
+  // The counts and the companies table come from the tallies, so a build that read a few openings counts them all.
+  const slots = await companySlots(db, now);
+  const openJobs = slots.reduce((n, slot) => n + slot.jobs, 0);
+  const matchable = slots.reduce((n, slot) => n + slot.roles, 0);
   const [read] = await db.select({ at: max(jobBoards.lastFetchedAt) }).from(jobBoards);
   const counts = {
-    openJobs: rows.length,
+    openJobs,
     matchable,
     checkedAt: read?.at ?? null,
     builtAt: now,
@@ -486,7 +352,7 @@ async function buildMatchIndex(
     .values({ id: 1, ...counts })
     .onConflictDoUpdate({ target: jobCountsRow.id, set: counts });
   await pruneTitles(db, now);
-  return { matchable, members };
+  return { matchable, slots, read: jobsRead + slots.length, written };
 }
 
 // A call that changed no job keeps the index and its build time (so cached Matches stay), and only notes its read.
@@ -565,7 +431,28 @@ const textArrayLiteral = (values: readonly string[]) =>
 
 type Scored = { id: number; score: number; near: boolean; posted: number; groups: number };
 
-const HYBRID_WORD = "\\mhybrid\\M";
+// What the match scan reads: each job unnested from its part's hot arrays (packs.ts), only the arrays this scan
+// needs past the five every scan does (each array unnested costs about as much as the next; packed_jobs would unnest
+// all of them, the search words too). One unnest per array in the select list: they run in step, as a multi-array
+// unnest in FROM does, at about half its cost (2026-12-18, scripts/packs-size.ts). An opening carries its copies'
+// cities.
+type ScanColumn = "places" | "city" | "copy_cities" | "location" | "company";
+function scanSource(extra: ReadonlySet<ScanColumn>, leadsOnly: boolean): SQL {
+  const more = (["places", "city", "copy_cities", "location", "company"] as const).filter(
+    (column) => extra.has(column),
+  );
+  // Once built, a part's leads come first (packs.ts packBoard): only they are unnested.
+  const take = (column: string) => (leadsOnly ? `p.${column}[1:p.leads]` : `p.${column}`);
+  return sql.raw(`(select board, id, posted, occ, facts & 16383 as flags,
+      (facts >> ${FACTS_SHIFT.family}) & 31 as family, (facts >> ${FACTS_SHIFT.level}) & 7 as level,
+      (facts >> ${FACTS_SHIFT.minYears}) & 31 as min_years, skills::smallint[] as skills${more.map((column) => `, ${column}`).join("")}
+    from (select p.board, unnest(${take("ids")}) as id, unnest(${take("posted")}) as posted,
+      unnest(${take("facts")}) as facts, unnest(${take("occ")}) as occ, unnest(${take("skills")}) as skills${more
+        .map((column) => `, unnest(${take(column)}) as ${column}`)
+        .join("")}
+      from public.job_packs p${leadsOnly ? " where p.leads > 0" : ""}) u)`);
+}
+
 const hybridIn = (location: string) => /\bhybrid\b/i.test(location);
 
 // A copy is kept as a page shows it: open to the same filters as the opening.
@@ -597,7 +484,42 @@ async function scoredOpenings(
   page: { limit: number; offset: number } | null,
   built: boolean,
 ): Promise<Scored[]> {
+  if (jobFilesOn()) {
+    // Only the regions the person's places reach (job-files/regions.ts); every job for "anywhere".
+    const all = fileScored(await regionFiles(query.places), query, table, now, built);
+    const window = page ? all.slice(page.offset, page.offset + page.limit) : all;
+    return window.map((row) => ({ ...row, groups: all.length }));
+  }
+  const scored = scoredSource(query, table, now, built);
+  if (!scored) return [];
+  const window = page ? sql`limit ${page.limit}::int offset ${page.offset}::int` : sql``;
+  return rowsOf<Scored>(
+    await db.execute(sql`
+      with scored as (${scored})
+      select id, score, near, posted, (count(*) over ())::int as groups
+      from scored
+      order by near desc, score desc, posted desc, id
+      ${window}
+    `),
+  ).map((row) => ({ ...row, id: Number(row.id) }));
+}
+
+// Every opening a query fits, with its score: the body of scoredOpenings' "scored" table. Null when it fits none.
+function scoredSource(
+  query: PoolQuery,
+  table: SkillTable,
+  now: number,
+  built: boolean,
+  // The map tallies companies by city: their columns come out too.
+  companies = false,
+): SQL | null {
   const { filters } = query;
+  const extra = new Set<ScanColumn>(companies ? ["company", "city"] : []);
+  if (query.places !== null) extra.add("places");
+  if (filters.hiring) extra.add("company");
+  if (query.near) for (const column of ["city", "copy_cities"] as const) extra.add(column);
+  if (query.near && query.area)
+    for (const column of ["location", "places"] as const) extra.add(column);
   const families = [...query.families];
   const past = query.pastFamilies ?? [];
   const reachFamilies = [...families, ...past].map((family) => familyCode(family));
@@ -611,7 +533,7 @@ async function scoredOpenings(
   const occCodes = [...kinds.occupations.keys()].map(packOccupation);
   const minorCodes = [...kinds.minors.keys()].map(packMinor);
   const majorCodes = [...kinds.majors.keys()].map(packMajor);
-  if (sids.length === 0 && reachFamilies.length === 0 && occCodes.length === 0) return [];
+  if (sids.length === 0 && reachFamilies.length === 0 && occCodes.length === 0) return null;
   const dense = Array.from({ length: Math.max(table.maxSid, 1) }, () => 0);
   for (const skill of query.skills) {
     const sid = table.ids.get(skill);
@@ -634,7 +556,7 @@ async function scoredOpenings(
   const conditions: SQL[] = [
     // Before the first rebuild has marked openings, every fresh job that isn't filler stands alone.
     built ? sql`(l.flags & ${FLAG.lead}) <> 0` : sql`(l.flags & ${FLAG.evergreen}) = 0`,
-    sql`least(l.posted, l.seen) >= ${toMinutes(now - FRESH_FOR_MS)}`,
+    sql`l.posted >= ${toMinutes(now - FRESH_FOR_MS)}`,
     sql`(h.found > 0 or l.family = any(${intArray(reachFamilies)}::int[])
       or l.occ = any(${intArray(occCodes)}::int[]) or (l.occ / 100000) = any(${intArray(minorCodes)}::int[]))`,
     sql`(k.kind >= ${KIND.same}::float8 or h.found >= 2)`,
@@ -660,9 +582,9 @@ async function scoredOpenings(
   const remoteFlag = built ? FLAG.openingRemote : FLAG.remote;
   if (filters.remote) conditions.push(sql`(l.flags & ${remoteFlag}) <> 0`);
   if (filters.workMode === "hybrid")
-    conditions.push(sql`(l.flags & ${remoteFlag}) = 0 and l.location ~* ${HYBRID_WORD}`);
+    conditions.push(sql`(l.flags & ${remoteFlag}) = 0 and (l.flags & ${HOT_HYBRID}) <> 0`);
   if (filters.workMode === "onsite")
-    conditions.push(sql`(l.flags & ${remoteFlag}) = 0 and l.location !~* ${HYBRID_WORD}`);
+    conditions.push(sql`(l.flags & ${remoteFlag}) = 0 and (l.flags & ${HOT_HYBRID}) = 0`);
   if (filters.hiring)
     conditions.push(sql`exists (select 1 from companies c
       where c.board = l.board and c.company = l.company and c.newest >= ${hiringSince(now)}::int)`);
@@ -679,9 +601,11 @@ async function scoredOpenings(
       return sql` or (${t}.city = 0 and (' ' || ${t}.places || ' ') like ${`% ${area.country} %`}
         and (${t}.location ~* ${area.names}${codes}))`;
     };
-    conditions.push(sql`(l.city = any(${cities})${named("l")} or ((l.flags & ${FLAG.hasCopies}) <> 0 and exists (
-      select 1 from listings c where (c.flags & ${sql.raw(String(FLAG.copy))}) <> 0
-        and c.board = l.board and c.grp = l.grp and (c.city = any(${cities})${named("c")}))))`);
+    // An opening carries its copies' cities (packs.ts packBoard).
+    conditions.push(
+      sql`(l.city = any(${cities})${named("l")} or ((l.flags & ${FLAG.hasCopies}) <> 0
+        and string_to_array(l.copy_cities, ' ')::int[] && ${cities}))`,
+    );
   }
   if (filters.role) conditions.push(sql`l.family = ${familyCode(filters.role)}`);
   if (filters.level) {
@@ -705,31 +629,21 @@ async function scoredOpenings(
       ? sql`1::float8`
       : sql`case when p.pl <> '' and (p.pl = any(${acceptedSql}) or string_to_array(p.pl, ' ') && ${acceptedSql})
           then ${ORDER_LIMITS.placeMatch}::float8 else 1::float8 end`;
-  const window = page ? sql`limit ${page.limit}::int offset ${page.offset}::int` : sql``;
-  return rowsOf<Scored>(
-    await db.execute(sql`
-      with scored as (
-        select l.id, l.posted,
+  return sql`
+        select l.id, l.posted, l.board${sql.raw(companies ? ", l.company, l.city" : "")},
           (h.overlap + ${ORDER_LIMITS.familyWeight}::float8 * k.kind)
             * case ${gap} when 0 then 1::float8 when 1 then ${ORDER_LIMITS.oneUp}::float8
                 when -1 then ${ORDER_LIMITS.oneDown}::float8 else ${ORDER_LIMITS.farLevel}::float8 end
             * ${placeFactor} as score,
           abs(${gap}) <= 1 as near
-        from ${listings} l
-        cross join lateral (select case when l.oplaces <> '' then l.oplaces else l.places end as pl) p
+        from ${scanSource(extra, built)} l
+        cross join lateral (select ${sql.raw(extra.has("places") ? "l.places" : "''::text")} as pl) p
         cross join lateral (
           select coalesce(sum((${w})[i]), 0) as overlap, count(*) filter (where (${w})[i] > 0) as found
           from unnest(l.skills) i
         ) h
         cross join lateral (select ${kindSql} as kind) k
-        where ${and(...conditions)}
-      )
-      select id, score, near, posted, (count(*) over ())::int as groups
-      from scored
-      order by near desc, score desc, posted desc, id
-      ${window}
-    `),
-  ).map((row) => ({ ...row, id: Number(row.id) }));
+        where ${and(...conditions)}`;
 }
 
 // The most years a post may ask for at each level; past it the post isn't that level, whatever its title says.
@@ -742,8 +656,177 @@ export const LEVEL_MAX_YEARS: Record<Seniority, number | null> = {
   director: null,
 };
 
-const order = (a: Scored, b: Scored) =>
+const order = (a: Omit<Scored, "groups">, b: Omit<Scored, "groups">) =>
   Number(b.near) - Number(a.near) || b.score - a.score || b.posted - a.posted || a.id - b.id;
+
+type FileRow = Omit<Scored, "groups"> & { row: number };
+
+// scoredSource's scan over the job files' scan (src/lib/job-files), for JOBS_FROM_FILES: the same conditions and
+// score, in the same order (near, score, posted, id). Keep the two in step.
+function fileScored(
+  run: JobFiles,
+  query: PoolQuery,
+  table: SkillTable,
+  now: number,
+  built: boolean,
+): FileRow[] {
+  const { filters } = query;
+  const scan = run.scan;
+  const families = [...query.families];
+  const past = query.pastFamilies ?? [];
+  const reach = new Set([...families, ...past].map((family) => familyCode(family)));
+  const sids = query.skills.flatMap((skill) => table.ids.get(skill) ?? []);
+  const kinds = query.kinds ?? {
+    occupations: new Map<string, number>(),
+    minors: new Map<string, number>(),
+    majors: new Map<string, number>(),
+    byFamily: families.length + past.length > 0,
+  };
+  // float8 literals as floatArray writes them; the first of a code wins, as array_position finds it.
+  const weightsBy = (entries: Iterable<[string, number]>, pack: (code: string) => number) => {
+    const out = new Map<number, number>();
+    for (const [code, weight] of entries) {
+      const key = pack(code);
+      if (!out.has(key)) out.set(key, Number(weight.toFixed(4)));
+    }
+    return out;
+  };
+  const occW = weightsBy(kinds.occupations, packOccupation);
+  const minorW = weightsBy(kinds.minors, packMinor);
+  const majorW = weightsBy(kinds.majors, packMajor);
+  if (sids.length === 0 && reach.size === 0 && occW.size === 0) return [];
+  const dense = new Float64Array(Math.max(table.maxSid, 1));
+  for (const skill of query.skills) {
+    const sid = table.ids.get(skill);
+    if (sid !== undefined) dense[sid - 1] = query.weights.get(skill) ?? DEFAULT_SKILL_WEIGHT;
+  }
+  const level = query.seniority === null ? null : SENIORITIES.indexOf(query.seniority);
+  const own = new Set(families.map((family) => familyCode(family)));
+  const pastSet = new Set(past.map((family) => familyCode(family)));
+  const gate = query.gate ?? null;
+  const gateFamily = gate ? familyCode(gate.family) : 0;
+  const gateCodes = new Set(gate ? gate.codes.map(packOccupation) : []);
+  const kinCodes = new Set(gate ? gate.kin.map(packOccupation) : []);
+  const langs = query.langs ? new Set(langCodes(query.langs)) : null;
+  const maxYears = query.seniority ? LEVEL_MAX_YEARS[query.seniority] : null;
+  const remoteFlag = built ? FLAG.openingRemote : FLAG.remote;
+  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const since = filters.postedWithin
+    ? toMinutes(now - filters.postedWithin * 24 * 60 * 60 * 1_000)
+    : null;
+  const hiring = filters.hiring
+    ? new Set(
+        run.meta.companies
+          .filter((row) => row[7] >= hiringSince(now))
+          .map((row) => `${row[0]}\u0000${row[1]}`),
+      )
+    : null;
+  const roleCode = filters.role ? familyCode(filters.role) : null;
+  const levels = filters.level
+    ? new Set(LEVEL_SENIORITIES[filters.level].map((item) => SENIORITIES.indexOf(item)))
+    : null;
+  const near = query.near ? new Set(query.near) : null;
+  const area = query.near && query.area ? query.area : null;
+  const areaNames = area ? new RegExp(area.names, "i") : null;
+  const areaCodes = area?.codes ? new RegExp(area.codes) : null;
+  const accepted = query.places === null ? null : new Set(query.places);
+  const placeIn = (pl: string) =>
+    accepted !== null && (accepted.has(pl) || pl.split(" ").some((word) => accepted.has(word)));
+  const gapFactor = (gap: number) =>
+    gap === 0
+      ? 1
+      : gap === 1
+        ? ORDER_LIMITS.oneUp
+        : gap === -1
+          ? ORDER_LIMITS.oneDown
+          : ORDER_LIMITS.farLevel;
+  const out: FileRow[] = [];
+  for (let i = 0; i < scan.n; i++) {
+    const facts = scan.facts[i]!;
+    const flags = facts & 16383;
+    if (built ? (flags & FLAG.lead) === 0 : (flags & FLAG.evergreen) !== 0) continue;
+    const posted = scan.posted[i]!;
+    if (posted < fresh) continue;
+    const family = (facts >> FACTS_SHIFT.family) & 31;
+    const jobLevel = (facts >> FACTS_SHIFT.level) & 7;
+    const minYears = (facts >> FACTS_SHIFT.minYears) & 31;
+    const occ = scan.occ[i]!;
+    const minor = Math.trunc(occ / 100000);
+    let overlap = 0;
+    let found = 0;
+    for (let k = scan.skillAt[i]!, end = scan.skillAt[i + 1]!; k < end; k++) {
+      const sid = scan.skills[k]!;
+      if (sid < 1 || sid > dense.length) continue;
+      const weight = dense[sid - 1]!;
+      overlap += weight;
+      if (weight > 0) found++;
+    }
+    if (!(found > 0 || reach.has(family) || occW.has(occ) || minorW.has(minor))) continue;
+    const occWeight = occW.get(occ) ?? 0;
+    const kind =
+      family > 0 && kinds.byFamily
+        ? own.has(family)
+          ? 1
+          : pastSet.has(family)
+            ? PAST_KIND_WEIGHT
+            : occWeight >= 1
+              ? 1
+              : 0
+        : Math.max(occWeight, minorW.get(minor) ?? 0, majorW.get(Math.trunc(occ / 10000000)) ?? 0);
+    if (!(kind >= KIND.same || found >= 2)) continue;
+    if (gate) {
+      const fits =
+        gate.codes.length > 0
+          ? occ !== 0
+            ? gateCodes.has(occ)
+            : family === gateFamily
+          : family === gateFamily || (family === 0 && kinCodes.has(occ));
+      if (!fits) continue;
+    }
+    if (query.interns === false && jobLevel === 0) continue;
+    if (langs && !langs.has((flags >> LANG_SHIFT) & 7)) continue;
+    if (maxYears !== null && minYears > maxYears) continue;
+    if (filters.remote && (flags & remoteFlag) === 0) continue;
+    if (filters.workMode === "hybrid" && ((flags & remoteFlag) !== 0 || (flags & HOT_HYBRID) === 0))
+      continue;
+    if (filters.workMode === "onsite" && ((flags & remoteFlag) !== 0 || (flags & HOT_HYBRID) !== 0))
+      continue;
+    const board = scan.board[i]!;
+    if (hiring && !hiring.has(`${board}\u0000${scan.dicts.company[scan.company[i]!]}`)) continue;
+    if (filters.startup && !run.boards.get(board)?.startup) continue;
+    if (near) {
+      const city = scan.city[i]!;
+      let inside = near.has(city);
+      if (!inside && area && city === 0) {
+        const location = scan.dicts.location[scan.location[i]!]!;
+        inside =
+          ` ${scan.dicts.places[scan.places[i]!]} `.includes(` ${area.country} `) &&
+          (areaNames!.test(location) || (areaCodes?.test(location) ?? false));
+      }
+      if (!inside && (flags & FLAG.hasCopies) !== 0)
+        inside = run.copiesOf(board, scan.grp[i]!).some((copy) => {
+          const copyCity = scan.city[copy]!;
+          return copyCity > 0 && near.has(copyCity);
+        });
+      if (!inside) continue;
+    }
+    if (roleCode !== null && family !== roleCode) continue;
+    if (levels && !levels.has(jobLevel)) continue;
+    if (since !== null && posted < since) continue;
+    const pl = accepted === null ? "" : scan.dicts.places[scan.places[i]!]!;
+    if (accepted !== null && pl !== "" && !placeIn(pl)) continue;
+    const gap = level === null ? 0 : jobLevel - level;
+    const placeFactor = accepted !== null && pl !== "" && placeIn(pl) ? ORDER_LIMITS.placeMatch : 1;
+    out.push({
+      id: scan.id[i]!,
+      row: i,
+      score: (overlap + ORDER_LIMITS.familyWeight * kind) * gapFactor(gap) * placeFactor,
+      near: Math.abs(gap) <= 1,
+      posted,
+    });
+  }
+  return out.sort(order);
+}
 
 export async function poolOpenings(
   db: Db,
@@ -772,6 +855,7 @@ export async function poolOpenings(
     copies = await copyRows(
       db,
       rows.filter((row) => row.flags & FLAG.hasCopies),
+      query.places,
     );
   } else {
     const matched = await searchMatches(db, query, table, now, counts !== null);
@@ -784,6 +868,7 @@ export async function poolOpenings(
     copies = await copyRows(
       db,
       rows.filter((row) => row.flags & FLAG.hasCopies),
+      query.places,
     );
   }
   const byId = new Map(rows.map((row) => [row.listing, row]));
@@ -832,6 +917,7 @@ async function searchMatches(
     await searchCopyRows(
       db,
       leads.filter((row) => row.flags & FLAG.hasCopies),
+      query.places,
     ),
   );
   const hit = new Set(
@@ -861,28 +947,92 @@ export async function poolCompanies(
 ): Promise<{ companies: PooledCompany[]; openings: number }> {
   const table = await buildTables(db, counts?.builtAt ?? -1);
   const searching = [query.filters.q, query.filters.place].some((text) => queryWords(text).length);
-  const scored = searching
-    ? (await searchMatches(db, query, table, now, counts !== null)).slice(0, MAP_POOL)
-    : await scoredOpenings(db, query, table, now, { limit: MAP_POOL, offset: 0 }, counts !== null);
+  if (!searching && jobFilesOn()) {
+    const run = await regionFiles(query.places);
+    const all = fileScored(run, query, table, now, counts !== null);
+    const tally = new Map<string, PooledCompany>();
+    for (const item of all.slice(0, MAP_POOL)) {
+      const company = run.scan.dicts.company[run.scan.company[item.row]!]!;
+      const board = run.scan.board[item.row]!;
+      const city = run.scan.city[item.row]!;
+      const key = `${board}:${city}:${company}`;
+      const known = tally.get(key);
+      if (known) known.roles += 1;
+      else tally.set(key, { board, company, city, roles: 1 });
+    }
+    return { companies: [...tally.values()], openings: Math.min(all.length, MAP_POOL) };
+  }
+  if (!searching) {
+    // Tallied where the jobs are: each request gets a few hundred company rows, not 5,000 openings and then their
+    // companies (about 250 KB a map at 600K jobs).
+    const scored = scoredSource(query, table, now, counts !== null, true);
+    if (!scored) return { companies: [], openings: 0 };
+    const rows = rowsOf<PooledCompany & { groups: number }>(
+      await db.execute(sql`
+        with scored as (${scored}),
+        picked as (
+          select board, company, city, (count(*) over ())::int as groups
+          from scored
+          order by near desc, score desc, posted desc, id
+          limit ${MAP_POOL}::int
+        )
+        select board, company, city, count(*)::int as roles, min(groups)::int as groups
+        from picked
+        group by 1, 2, 3
+      `),
+    );
+    return {
+      companies: rows.map((row) => ({
+        board: Number(row.board),
+        company: row.company,
+        city: Number(row.city),
+        roles: Number(row.roles),
+      })),
+      openings: Math.min(Number(rows[0]?.groups ?? 0), MAP_POOL),
+    };
+  }
+  const scored = (await searchMatches(db, query, table, now, counts !== null)).slice(0, MAP_POOL);
   const ids = scored.map((item) => item.id);
   const tally = new Map<string, PooledCompany>();
+  const note = (row: PooledCompany) => {
+    const key = `${row.board}:${row.city}:${row.company}`;
+    const known = tally.get(key);
+    if (known) known.roles += row.roles;
+    else tally.set(key, { ...row });
+  };
+  if (jobFilesOn()) {
+    const run = await jobFiles();
+    for (const item of scored) {
+      const row = run.indexOf(item.id);
+      if (row < 0) continue;
+      note({
+        board: run.scan.board[row]!,
+        company: run.scan.dicts.company[run.scan.company[row]!]!,
+        city: run.scan.city[row]!,
+        roles: 1,
+      });
+    }
+    return { companies: [...tally.values()], openings: ids.length };
+  }
   for (let i = 0; i < ids.length; i += CHUNK) {
+    const part = ids.slice(i, i + CHUNK);
     const rows = await db
       .select({
-        board: listings.board,
-        company: listings.company,
-        city: listings.city,
+        board: packedJobs.board,
+        company: packedJobs.company,
+        city: packedJobs.city,
         roles: sql<number>`count(*)::int`,
       })
-      .from(listings)
-      .where(inArray(listings.id, ids.slice(i, i + CHUNK)))
-      .groupBy(listings.board, listings.company, listings.city);
-    for (const row of rows) {
-      const key = `${row.board}:${row.city}:${row.company}`;
-      const known = tally.get(key);
-      if (known) known.roles += Number(row.roles);
-      else tally.set(key, { ...row, roles: Number(row.roles) });
-    }
+      .from(packedJobs)
+      // The boards too, so only their parts are unnested.
+      .where(
+        and(
+          inArray(packedJobs.board, [...new Set(part.map(boardOfId))]),
+          inArray(packedJobs.id, part),
+        ),
+      )
+      .groupBy(packedJobs.board, packedJobs.company, packedJobs.city);
+    for (const row of rows) note({ ...row, roles: Number(row.roles) });
   }
   return { companies: [...tally.values()], openings: ids.length };
 }

@@ -43,6 +43,10 @@ export type Competitor = {
   pricedByCountry?: boolean;
   // Set when the facts are as the product's own pages listed them that month, not read on the day in checked.
   asListed?: boolean;
+  // The paid plan's price for one month in US dollars, as its pricing page shows it, said on the page's first screen
+  // beside Otto's free check. Only for a plain monthly price (not weekly, yearly or by country). checked is the day
+  // it was read when that's later than the product's own checked day.
+  monthly?: { plan: string; usd: number; checked?: string };
   // English search title and description shaped like what buyers search ("<name> free plan and pricing");
   // without them, or in another language, the page uses the "<name> alternative" pattern.
   search?: { title: string; description: string };
@@ -52,7 +56,8 @@ const freeFormats = FREE_TEMPLATES.map((id) => TEMPLATE_INFO[id].name).join(" an
 const systemCount = Object.keys(HIRING_SYSTEMS).length;
 const fixes = PLANS.free.limits.fix;
 const proMonthly = planPrice("pro", "month");
-const maxMonthly = planPrice("max", "month");
+const proTwoWeeks = planPrice("pro", "2week");
+const proThreeMonths = planPrice("pro", "3month");
 
 const OTTO_SIDE = {
   what: {
@@ -60,8 +65,9 @@ const OTTO_SIDE = {
     detail: `Check and build your resume, then find open jobs ranked for it every day. A Chrome extension shows your match on any job post and fills in the application.`,
   },
   score: {
-    answer: "No made-up score",
-    detail: "Each check passes or names the problem and how to fix it, in plain words.",
+    answer: "Every point shown",
+    detail:
+      "The free job-match check scores your resume against a job post out of 100 and shows every point: skills, title, years, degree, file and place.",
   },
   free: {
     answer: `${pluralize(resumeLimit("free"), "resume")}, no card`,
@@ -69,7 +75,7 @@ const OTTO_SIDE = {
   },
   paid: {
     answer: `Pro: ${proMonthly} a month`,
-    detail: `Max: ${maxMonthly} a month, for more AI help, resumes and job matches. Cancel anytime.`,
+    detail: `Or ${proTwoWeeks} for 2 weeks, or ${proThreeMonths} for 3 months. Cancel anytime.`,
   },
   downloads: {
     answer: "Free PDFs, no cap",
@@ -89,13 +95,13 @@ const OTTO_SIDE = {
   },
   apply: {
     answer: "You press Submit",
-    detail: `Otto for Chrome shows your match on the job post. On ${PLANS.pro.name} and ${PLANS.max.name}, Fill with Otto fills in the form from your resume; you check it and send it.`,
+    detail: `Otto for Chrome shows your match on the job post. On ${PLANS.pro.name}, Fill with Otto fills in the form from your resume; you check it and send it.`,
   },
 } as const satisfies Record<string, CompareCell>;
 
-const NO_SCORE: CompareNote = {
-  title: "No made-up score",
-  text: "There's no standard ATS score: each hiring system ranks applicants its own way, and none shows you a number. So Otto doesn't invent one. Each check passes or names the problem and how to fix it.",
+const SHOWN_SCORE: CompareNote = {
+  title: "A score that shows every point",
+  text: "There's no standard ATS score: each hiring system ranks applicants its own way, and none shows you a number. Otto's free job-match check gives a score out of 100 and shows where every point comes from: skills, title, years, degree, file and place.",
 };
 
 const FREE_PDFS: CompareNote = {
@@ -105,7 +111,7 @@ const FREE_PDFS: CompareNote = {
 
 const EMPLOYER_JOBS: CompareNote = {
   title: "Jobs from employers' own sites",
-  text: "Otto reads companies' careers pages and public job feeds every day and ranks the jobs against your resume. Each one links to the original post.",
+  text: "Otto reads companies' careers pages and public job feeds every day and ranks the jobs against your resume. Pro opens the link to each original post.",
 };
 
 const SOURCED_NOTES: CompareNote = {
@@ -122,6 +128,7 @@ const jobscan = {
   slug: "jobscan",
   name: "Jobscan",
   site: "https://www.jobscan.co/",
+  monthly: { plan: "Jobscan Premium", usd: 49.95, checked: "2026-12-17" },
   summary:
     "Jobscan is a resume scanner: it compares your resume with a job post and gives a match rate. Around it sit a resume builder, a job tracker, job matches, LinkedIn help, cover letters, auto-apply and interview practice.",
   rows: [
@@ -185,11 +192,11 @@ const jobscan = {
     "A wide toolkit around the scanner: LinkedIn optimization, a cover letter generator, AI interview practice, and auto-apply that you review before anything is sent.",
     "Free resume scans every month, before you pay anything.",
   ],
-  differences: [NO_SCORE],
+  differences: [SHOWN_SCORE],
   extras: [FREE_PDFS, EMPLOYER_JOBS, SOURCED_NOTES],
   pickThem:
     "you want a match-rate number for each application, help with your LinkedIn profile, or auto-apply.",
-  pickOtto: "you'd rather have a plain reason for each problem than a match rate.",
+  pickOtto: "you want a free match score that shows every point, with no account.",
   sources: [
     { label: "Jobscan home page", url: "https://www.jobscan.co/" },
     { label: "Jobscan tutorial", url: "https://www.jobscan.co/jobscan-tutorial" },
@@ -211,6 +218,7 @@ const rezi = {
   slug: "rezi",
   name: "Rezi",
   site: "https://www.rezi.ai/",
+  monthly: { plan: "Rezi Pro", usd: REZI_PRO_USD },
   summary:
     "Rezi is an AI resume builder with its own resume score, keyword targeting, a resume checker, a cover letter generator, AI interview practice and job search.",
   rows: [
@@ -264,7 +272,7 @@ const rezi = {
     "AI interview practice, with one interview on Free.",
   ],
   differences: [
-    NO_SCORE,
+    SHOWN_SCORE,
     { ...FREE_PDFS, text: `${FREE_PDFS.text} Rezi's Free plan includes 3 PDF downloads.` },
     {
       title: "A lower monthly price",
@@ -275,7 +283,7 @@ const rezi = {
   pickThem:
     "you want a detailed resume score, a one-time Lifetime plan, monthly expert reviews or AI interview practice.",
   pickOtto:
-    "you want free PDF downloads with no cap, plain reasons instead of a score, and AI help for less each month.",
+    "you want free PDF downloads with no cap, a match score that shows every point, and AI help for less each month.",
   sources: [
     { label: "Rezi pricing page", url: "https://www.rezi.ai/pricing" },
     { label: "Rezi home page", url: "https://www.rezi.ai/" },
@@ -422,10 +430,10 @@ const resumeio = {
     },
     {
       title: "Billed by the month",
-      text: "Otto Pro is billed monthly or yearly, and you cancel from your account. Resume.io sells a one-week or a one-year plan.",
+      text: "Otto Pro is billed every 2 weeks, every month or every 3 months, and you cancel from your account. Resume.io sells a one-week or a one-year plan.",
     },
   ],
-  extras: [NO_SCORE, EMPLOYER_JOBS],
+  extras: [SHOWN_SCORE, EMPLOYER_JOBS],
   pickThem:
     "you want a big library of designs and examples, Word downloads, or help with applying and salary talks.",
   pickOtto:
@@ -498,12 +506,12 @@ const enhancv = {
       title: "A free plan with no end date",
       text: "Otto's Free plan has no time limit. Enhancv's Free plan is valid for 7 days.",
     },
-    NO_SCORE,
+    SHOWN_SCORE,
   ],
   extras: [FREE_PDFS, EMPLOYER_JOBS],
   pickThem:
     "you want many designs and sections, resume translation, or AI mock interviews in one place.",
-  pickOtto: "you want a free plan with no time limit and plain reasons instead of a score.",
+  pickOtto: "you want a free plan with no time limit and a match score that shows every point.",
   sources: [
     { label: "Enhancv pricing page", url: "https://enhancv.com/pricing/" },
     { label: "Enhancv home page", url: "https://enhancv.com/" },
@@ -567,12 +575,12 @@ const novoresume = {
       title: "Free PDFs without branding",
       text: "Otto puts no branding on the PDFs you download for free. Novoresume's free PDFs carry its branding.",
     },
-    NO_SCORE,
+    SHOWN_SCORE,
   ],
   extras: [FREE_PDFS, EMPLOYER_JOBS],
   pickThem:
     "you want designed templates with colours and icons, or a one-month pass with nothing to cancel.",
-  pickOtto: "you want free PDFs without branding and plain reasons instead of a score.",
+  pickOtto: "you want free PDFs without branding and a match score that shows every point.",
   sources: [
     { label: "Novoresume pricing page", url: "https://novoresume.com/pricing" },
     { label: "Novoresume home page", url: "https://novoresume.com/" },
@@ -626,7 +634,7 @@ const zety = {
       text: `Otto Pro is ${proMonthly} a month, billed monthly. Zety's $1.95 trial renews at $25.95 every 4 weeks.`,
     },
   ],
-  extras: [NO_SCORE, EMPLOYER_JOBS],
+  extras: [SHOWN_SCORE, EMPLOYER_JOBS],
   pickThem: "you'd pay for a year upfront to get the lowest monthly price.",
   pickOtto: "you want free PDF downloads and a lower price month to month.",
   sources: [{ label: "Zety pricing page", url: "https://zety.com/pricing" }],
@@ -668,7 +676,7 @@ const teal = {
       text: `Otto Pro is ${proMonthly} a month. Teal+ is $29 every 30 days.`,
     },
   ],
-  extras: [FREE_PDFS, NO_SCORE, EMPLOYER_JOBS],
+  extras: [FREE_PDFS, SHOWN_SCORE, EMPLOYER_JOBS],
   pickThem: "you want to pay for a single week, or for 90 days at a time.",
   pickOtto: "you want free PDF downloads and a lower price each month.",
   sources: [
@@ -738,6 +746,7 @@ const simplify = {
   slug: "simplify",
   name: "Simplify",
   site: "https://simplify.jobs/",
+  monthly: { plan: "Simplify+", usd: 39.99 },
   summary:
     "Simplify is a job search app: a job board with matches, Copilot to autofill applications in your browser, a job tracker and a resume builder. Simplify+ adds AI resume tailoring, AI cover letters and Autopilot, which sends applications to jobs you choose.",
   rows: [
@@ -816,6 +825,7 @@ const huntr = {
   slug: "huntr",
   name: "Huntr",
   site: "https://huntr.co/",
+  monthly: { plan: "Huntr Pro", usd: 40 },
   summary:
     "Huntr is a job search app built around a job tracker, with a resume builder, AI job-tailored resumes, cover letters, a resume checker, application autofill and a Chrome job clipper.",
   rows: [
@@ -864,7 +874,7 @@ const huntr = {
       text: `Otto Pro is ${proMonthly} a month. Huntr Pro is $40 a month.`,
     },
   ],
-  extras: [NO_SCORE, EMPLOYER_JOBS, READ_BACK],
+  extras: [SHOWN_SCORE, EMPLOYER_JOBS, READ_BACK],
   pickThem:
     "you want a free tracker for up to 100 jobs, unlimited autofills and every template at no cost.",
   pickOtto: "you want a lower monthly price and open jobs ranked for your resume every day.",
@@ -925,10 +935,10 @@ const jobright = {
   differences: [
     {
       title: "Prices on the page",
-      text: `Otto's prices are public: Pro is ${proMonthly} a month and Max ${maxMonthly}. Jobright's pages ask you to check plan details and prices in your account.`,
+      text: `Otto's prices are public: Pro is ${proMonthly} a month, ${proTwoWeeks} for 2 weeks or ${proThreeMonths} for 3 months. Jobright's pages ask you to check plan details and prices in your account.`,
     },
   ],
-  extras: [FREE_PDFS, NO_SCORE, READ_BACK],
+  extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],
   pickThem: "you want AI job matches, autofill on many hiring systems and help finding referrals.",
   pickOtto: "you want to see every price before you sign up, and free PDF downloads.",
   sources: [
@@ -1001,7 +1011,7 @@ const lazyapply = {
       text: "Otto fills in the form and leaves the final check and Submit to you. LazyApply sends applications for you.",
     },
   ],
-  extras: [EMPLOYER_JOBS, NO_SCORE],
+  extras: [EMPLOYER_JOBS, SHOWN_SCORE],
   pickThem: "you want applications sent for you in volume, with referral emails to employees.",
   pickOtto: "you want a free plan, and to check each application and press Submit yourself.",
   sources: [{ label: "LazyApply pricing page", url: "https://lazyapply.com/pricing" }],
@@ -1012,6 +1022,7 @@ const careerflow = {
   slug: "careerflow",
   name: "Careerflow",
   site: "https://www.careerflow.ai/",
+  monthly: { plan: "Careerflow Premium", usd: 23.99 },
   summary:
     "Careerflow is a career platform with an AI resume builder, a job tracker, a LinkedIn optimizer, AI cover letters, job autofill, a networking tracker and AI mock interviews, plus paid expert reviews.",
   rows: [
@@ -1056,14 +1067,14 @@ const careerflow = {
   ],
   differences: [
     {
-      title: "A lower monthly price",
+      title: "A lower price month to month",
       text: `Otto Pro is ${proMonthly} a month. Careerflow Premium is $23.99 a month.`,
     },
   ],
-  extras: [NO_SCORE, EMPLOYER_JOBS, FREE_PDFS],
+  extras: [SHOWN_SCORE, EMPLOYER_JOBS, FREE_PDFS],
   pickThem: "you want LinkedIn tools, a networking tracker or AI mock interviews in one place.",
   pickOtto:
-    "you want a lower monthly price, open jobs ranked for your resume, and no made-up score.",
+    "you want a lower price month to month, open jobs ranked for your resume, and a match score that shows every point.",
   sources: [
     { label: "Careerflow home page, with plans and prices", url: "https://www.careerflow.ai/" },
   ],
@@ -1087,7 +1098,8 @@ const flowcv = {
       otto: OTTO_SIDE.free,
       them: {
         answer: "Yes, 1 resume",
-        detail: "And 1 cover letter, with unlimited PDF downloads, every template and no watermark.",
+        detail:
+          "And 1 cover letter, with unlimited PDF downloads, every template and no watermark.",
       },
     },
     {
@@ -1095,7 +1107,8 @@ const flowcv = {
       otto: OTTO_SIDE.paid,
       them: {
         answer: "Pro: $5 a month",
-        detail: "Billed yearly at $60. Adds unlimited resumes and cover letters, a job tracker and AI writing tools.",
+        detail:
+          "Billed yearly at $60. Adds unlimited resumes and cover letters, a job tracker and AI writing tools.",
       },
     },
   ],
@@ -1114,9 +1127,10 @@ const flowcv = {
       text: "On Pro, Otto for Chrome fills in the application from your resume on the job's own form, and you check it and press Submit. FlowCV's pricing page doesn't list form filling.",
     },
   ],
-  extras: [NO_SCORE, EMPLOYER_JOBS],
+  extras: [SHOWN_SCORE, EMPLOYER_JOBS],
   pickThem: "you mainly want a low-cost resume builder and will find and fill in jobs yourself.",
-  pickOtto: "you want jobs matched to your resume every day and applications filled in for you to check.",
+  pickOtto:
+    "you want jobs matched to your resume every day and applications filled in for you to check.",
   sources: [
     { label: "FlowCV pricing", url: "https://flowcv.com/pricing" },
     { label: "FlowCV home page", url: "https://flowcv.com/" },
@@ -1157,7 +1171,8 @@ const reactiveResume = {
       otto: OTTO_SIDE.paid,
       them: {
         answer: "No paid plans",
-        detail: "Its AI features use your own key from a provider such as OpenAI or Anthropic, paid to that provider.",
+        detail:
+          "Its AI features use your own key from a provider such as OpenAI or Anthropic, paid to that provider.",
       },
     },
   ],
@@ -1176,12 +1191,11 @@ const reactiveResume = {
       text: "Otto finds open jobs every day and matches them to your resume. Reactive Resume's home page doesn't list job matching.",
     },
   ],
-  extras: [EMPLOYER_JOBS, NO_SCORE],
-  pickThem: "you want a free, open-source builder you can host yourself, and you're happy to bring your own AI key.",
+  extras: [EMPLOYER_JOBS, SHOWN_SCORE],
+  pickThem:
+    "you want a free, open-source builder you can host yourself, and you're happy to bring your own AI key.",
   pickOtto: "you want AI help without managing keys, and jobs matched to your resume every day.",
-  sources: [
-    { label: "Reactive Resume home page", url: "https://rxresu.me/" },
-  ],
+  sources: [{ label: "Reactive Resume home page", url: "https://rxresu.me/" }],
   checked: "2026-12-17",
   search: {
     title: "Reactive Resume alternative: Otto Sensei compared",
@@ -1222,6 +1236,7 @@ type CompareFixed =
   | "site"
   | "url"
   | "checked"
+  | "monthly"
   | "summary"
   | "strengths"
   | "pickThem"
@@ -1252,7 +1267,8 @@ export type CompareValues = {
   freeApplications: number;
   proApplications: string;
   proMonthly: string;
-  maxMonthly: string;
+  proTwoWeeks: string;
+  proThreeMonths: string;
   templateCount: string;
   freeTemplateCount: string;
   reziPro: string;
@@ -1276,7 +1292,8 @@ export function compareValues(format: Format): CompareValues {
     freeApplications: applicationLimit("free"),
     proApplications: format.number(applicationLimit("pro")),
     proMonthly: usd(PRICES_USD.pro.month),
-    maxMonthly: usd(PRICES_USD.max.month),
+    proTwoWeeks: usd(PRICES_USD.pro["2week"]),
+    proThreeMonths: usd(PRICES_USD.pro["3month"]),
     templateCount: format.number(TEMPLATE_IDS.length),
     freeTemplateCount: format.number(FREE_TEMPLATES.length),
     reziPro: usd(REZI_PRO_USD),

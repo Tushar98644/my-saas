@@ -7,13 +7,9 @@ export const APPLICATIONS = ["applications"] as const;
 export const SAVED_JOBS = ["saved-jobs"] as const;
 export const SAVED_POSTS = ["saved-posts"] as const;
 export const WRITINGS = ["writings"] as const;
-export const LETTERED_APPLICATIONS = ["lettered-applications"] as const;
-export const SHARES = ["shares"] as const;
-export const REMINDER_SETTINGS = ["reminder-settings"] as const;
 export const WORK_PROFILE = ["work-profile"] as const;
 export const JOB_MATCHES = ["job-matches"] as const;
 export const BILLING_HISTORY = ["billing-history"] as const;
-export const EMAIL_TRACKING = ["email-tracking"] as const;
 export const CREDIT = ["credit"] as const;
 export const EXTENSION_CONNECTION = ["extension-connection"] as const;
 
@@ -22,11 +18,7 @@ export const queryKeys = {
   savedJobs: (userId: string) => [...SAVED_JOBS, userId] as const,
   savedPosts: (userId: string) => [...SAVED_POSTS, userId] as const,
   writings: (userId: string) => [...WRITINGS, userId] as const,
-  letteredApplications: (userId: string) => [...LETTERED_APPLICATIONS, userId] as const,
-  shares: (userId: string) => [...SHARES, userId] as const,
-  reminderSettings: (userId: string) => [...REMINDER_SETTINGS, userId] as const,
   workProfile: (userId: string) => [...WORK_PROFILE, userId] as const,
-  emailTracking: (userId: string) => [...EMAIL_TRACKING, userId] as const,
   extensionConnection: (userId: string) => [...EXTENSION_CONNECTION, userId] as const,
   // A plan change shows up in /api/me first, so the plan's state is part of the key.
   billingHistory: (userId: string, planState: string) =>

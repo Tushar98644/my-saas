@@ -3,6 +3,7 @@
 // 12-lpa-in-hand-salary) and the hub with its calculator (/salary-to-hourly-calculator/in-hand-salary-calculator),
 // written to public/_l/p/en/salary by src/lean/in-hand-build.ts beside the pay amount pages. The sums and their
 // sources are src/lib/pay/in-tax.ts; the words and addresses src/lib/pay/in-copy.ts.
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
@@ -35,6 +36,7 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
+import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 
 const LOCALE = "en" as const;
 const CHECKED = new Date(`${IN_CHECKED}T00:00:00Z`).toLocaleDateString("en-IN", {
@@ -328,7 +330,7 @@ export const IN_HAND_ROWS = [
 
 export async function renderInHandHub(assets: LeanAssets, script: string): Promise<string> {
   const path = IN_HAND_HUB_PATH;
-  const words = await shellWords(LOCALE);
+  const [words, frame] = await Promise.all([shellWords(LOCALE), toolFrame(LOCALE, "inHand")]);
   const metadata = await withRootMetadata(
     LOCALE,
     pageMetadata({
@@ -376,9 +378,11 @@ export async function renderInHandHub(assets: LeanAssets, script: string): Promi
   const main = (
     <Fragment>
       <header class="h">
+        <ToolBack back={frame.back} />
         <p>{W.hubEyebrow}</p>
         <h1>{W.hubTitle}</h1>
         <p class="l">{W.hubLead}</p>
+        <ToolArt art={frame.art} />
       </header>
       <div class="w">
         <div class="k">
@@ -470,6 +474,7 @@ export async function renderInHandHub(assets: LeanAssets, script: string): Promi
         <hr />
       </div>
       {await closing(assets)}
+      <MoreTools frame={frame} />
     </Fragment>
   );
 

@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import type { JobPostResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, resetDb, setPlan, signInAs as signInFree } from "@/lib/auth/test-helpers";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { storedJobIds } from "@/lib/job-feed/test-fixtures";
 import { GREENHOUSE_JOB } from "@/lib/jobs/test-fixtures";
 import { fakeNet } from "@/lib/jobs/test-network";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { GET } from "./route";
+
+// Pro reads the whole post (src/lib/job-feed/paywall.ts); "Free and signed-out" below covers the rest.
+const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
 vi.mock("node:dns", async (importOriginal) =>
@@ -140,5 +143,28 @@ describe("GET /api/jobs/[id]", () => {
     await signInAs("grace@example.com");
     expect((await read(id)).posting?.source).toBe("greenhouse");
     expect(fakeNet.requests).toHaveLength(1);
+  });
+
+  describe("Free and signed-out", () => {
+    it("gives Free the job and its whole text, without the apply link or the read post; Pro gets both", async () => {
+      const free = await signInFree();
+      const id = await seedJob();
+      fakeNet.json(BOARD_API, GREENHOUSE_JOB);
+      const locked = await read(id);
+      expect(locked.job.url).toBe("");
+      expect(locked.posting).toBeNull();
+      expect(locked.text).toContain("Salary range: $120,000–$180,000 & equity.");
+      expect(JSON.stringify(locked)).not.toContain("job-boards.greenhouse.io");
+
+      await setPlan(free, "pro");
+      const full = await read(id);
+      expect(full.job.url).toBe("https://job-boards.greenhouse.io/gitlab/jobs/8638232002");
+      expect(full.text).toBe(locked.text);
+    });
+
+    it("answers 401 signed out", async () => {
+      const id = await seedJob();
+      expect((await open(id)).status).toBe(401);
+    });
   });
 });

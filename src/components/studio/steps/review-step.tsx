@@ -2,18 +2,21 @@
 
 import { ArrowRight, FilePlus, Info, Upload } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { roomForResume } from "@/components/account/pro-tools";
 import { upgradeLink } from "@/components/account/upgrade-interval";
-import { useMe } from "@/components/account/use-me";
-import { GitHubOffer } from "@/components/github/github-offer";
+import { useAccountGate, useResumeAfterSignIn } from "@/components/account/account-gate";
+import { refreshMe, useMe } from "@/components/account/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
+import { expectFirstMatches } from "@/components/setup/first-matches";
 import { ROUTES } from "@/components/site/routes";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status";
 import { RecruiterReportView, ReportCounts } from "@/components/checks/recruiter-report";
 import { FixFirst, type FixFirstEntry } from "@/components/studio/fix-first";
+import { track } from "@/lib/analytics/client";
 import { TrackView } from "@/lib/analytics/track-view";
 import type { RecruiterCheck, RecruiterReport } from "@/lib/checks/types";
 import { MAX_TOP, reviewResume, type ResumeReview, type ReviewItem } from "@/lib/lint/review";
@@ -29,6 +32,9 @@ import { useActiveReport, useActiveResume, useStudioStore } from "@/lib/store/re
 import { countText } from "../count";
 import { useReadByRules } from "../import-notes";
 import { reviewOverall } from "../otto";
+import { GuestJobs } from "../review/guest-jobs";
+import { GUEST_SAVE_KIND, GuestSave, showGuestSave } from "../review/guest-save";
+import { useGuestJobs } from "../review/use-guest-jobs";
 import { RereadNote } from "../review/reread-note";
 import { HiringSystemsPanel } from "../review/hiring-systems-panel";
 import { openTarget, targetLabel } from "../review/open-target";
@@ -39,6 +45,13 @@ import { resetWhenIn } from "../usage";
 
 type Studio = Messages["studio"];
 
+// Kept across Google's reload, so the sign-in from the matches lands on Jobs.
+const GUEST_JOBS_KIND = "guest-jobs";
+
+function isScanned(report: RecruiterReport): boolean {
+  return report.checks.some((check) => check.id === "text-layer" && check.status === "fail");
+}
+
 export function ReviewStep() {
   const resume = useActiveResume();
   const report = useActiveReport();
@@ -46,7 +59,15 @@ export function ReviewStep() {
   const addResume = useStudioStore((s) => s.addResume);
   const removeResume = useStudioStore((s) => s.removeResume);
   const readBy = useReadByRules(resume?.id ?? null);
-  const { me, user } = useMe();
+  const { me, user, loading } = useMe();
+  const gate = useAccountGate();
+  const router = useRouter();
+  // Back from Google, the "you're in" note; the cloud sync then saves the resume to the account.
+  useResumeAfterSignIn(GUEST_SAVE_KIND, () => {});
+  useResumeAfterSignIn(GUEST_JOBS_KIND, ({ resume: id }) => openJobs(id));
+  // Signed out after an upload (never a sample or a scan): the first real matches under the counts.
+  const guest = showGuestSave({ user, loading }, report ? isScanned(report) : true);
+  const guestJobs = useGuestJobs(resume, guest && resume?.source === "import");
   const upgradeTo = nextPlan(user?.plan ?? "free");
   const [tab, setTab] = useState("checks");
   const lint = useMessages("lint");
@@ -59,6 +80,13 @@ export function ReviewStep() {
   const studio = useMessages("studio");
   const t = studio.review;
   const format = useFormat();
+
+  // Signed in from "See all matches": the resume goes up with the cloud sync, and Jobs opens on its deck.
+  function openJobs(id: string | undefined) {
+    if (id) expectFirstMatches(id);
+    void refreshMe();
+    router.push(ROUTES.dashboardJobs);
+  }
 
   function showGroup(id: ReviewItem["id"]) {
     setTab("checks");
@@ -82,9 +110,7 @@ export function ReviewStep() {
     );
   }
 
-  const scanned = report.checks.some(
-    (check) => check.id === "text-layer" && check.status === "fail",
-  );
+  const scanned = isScanned(report);
 
   // A scan reads as an empty resume, so starting over replaces it instead of taking Free's one slot.
   const blankScan = scanned && isBlankResume(resume, user?.email) ? resume.id : null;
@@ -94,6 +120,17 @@ export function ReviewStep() {
     else if (!(await roomForResume())) return;
     addResume(emptyResume());
     setStep("fix");
+  }
+
+  async function saveAsGuest(problems: number) {
+    track("guest_save_clicked", { problems });
+    if (await gate.requireUser(t.guestSave.reason, { kind: GUEST_SAVE_KIND })) void refreshMe();
+  }
+
+  async function seeGuestJobs(id: string) {
+    track("guest_jobs_save_clicked");
+    const action = { kind: GUEST_JOBS_KIND, ids: { resume: id } };
+    if (await gate.requireUser(t.guestJobs.reason, action)) openJobs(id);
   }
 
   return (
@@ -130,6 +167,18 @@ export function ReviewStep() {
           ) : null}
         </OttoNote>
         <ReportCounts counts={report.counts} words={wordsToFix(review)} />
+        {guest && guestJobs.status !== "none" && resume.source === "import" ? (
+          <GuestJobs
+            data={guestJobs.status === "ready" ? guestJobs.data : null}
+            onSee={() => void seeGuestJobs(resume.id)}
+            onSave={() => void saveAsGuest(report.counts.fail)}
+          />
+        ) : guest ? (
+          <GuestSave
+            problems={report.counts.fail}
+            onSave={() => void saveAsGuest(report.counts.fail)}
+          />
+        ) : null}
         {readBy === "rules_past_allowance" ? (
           <p className="flex items-start gap-2 text-sm text-muted">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -157,7 +206,6 @@ export function ReviewStep() {
         ) : readBy === "rules_read_well" ? (
           <RereadNote resumeId={resume.id} />
         ) : null}
-        {scanned ? null : <GitHubOffer resumeId={resume.id} className="bg-surface" />}
       </div>
 
       {scanned ? null : (
@@ -192,6 +240,7 @@ export function ReviewStep() {
           </Button>
         </div>
       )}
+      {gate.dialogs}
     </div>
   );
 }

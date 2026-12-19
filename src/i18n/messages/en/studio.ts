@@ -269,6 +269,44 @@ export default {
     problems: { one: "{count} problem", other: "{count} problems" },
     warnings: { one: "{count} warning", other: "{count} warnings" },
     filePassed: { one: "{count} file check passed", other: "{count} file checks passed" },
+    // A signed-out visitor's resume lives only in this browser until they sign up.
+    guestSave: {
+      title: "Save your resume and fix it free",
+      keep: "Sign up free and this resume stays in your account, not only on this device.",
+      problems: {
+        one: "Then fix the {count} problem Otto found.",
+        other: "Then fix the {count} problems Otto found.",
+      },
+      button: "Save my resume",
+      reason: "Save your resume to your account, then fix it on any device.",
+    },
+    // Signed out, right after the upload: the first real matches (studio/review/guest-jobs.tsx).
+    guestJobs: {
+      title: "Jobs that fit this resume",
+      lead: "Open now, ranked for the skills and job titles on this resume.",
+      widened: "None open in your country yet, so these are from anywhere.",
+      loading: "Finding open jobs for this resume…",
+      none: "No open jobs fit this resume yet. Save it free and Otto keeps looking as new jobs open.",
+      skills: {
+        one: "Your resume has {found} of the {count} skill this post names",
+        other: "Your resume has {found} of the {count} skills this post names",
+      },
+      labels: { strong: "Strong match", good: "Good match", stretch: "Stretch" },
+      remote: "Remote",
+      postedToday: "Posted today",
+      postedYesterday: "Posted yesterday",
+      postedDaysAgo: { one: "Posted {count} day ago", other: "Posted {count} days ago" },
+      postedOn: "Posted {date}",
+      opensPost: "(opens the job post)",
+      unlock: "Unlock apply links — from {price}",
+      unlockNote: "Reading a job is free. The apply link is on Pro.",
+      note: "Free: sign up and this resume is saved, with new matches every day.",
+      see: {
+        one: "See your {count} match and swipe it",
+        other: "See all {count} matches and swipe them",
+      },
+      reason: "Sign up free to save your resume and swipe all your matches.",
+    },
   },
   checks: {
     title: "What we checked",

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { FeedbackRequestSchema } from "@/lib/feedback/validation";
+import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { TEST_ASSETS } from "@/lean/assets";
@@ -42,6 +43,8 @@ async function seed() {
     Date.now(),
     { snapshot: true },
   );
+  // Search postings are built with the match index (packs.ts buildWords), once a day in production.
+  await rebuildMatchIndex(db, Date.now());
 }
 
 // The page from its route handler, with the built asset names next.config.ts inlines at build time.

@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fullTitle } from "@/components/site/page-metadata";
 import { isLeanPath } from "@/lean/paths";
-import { FOOTER_GROUPS, FOOTER_HREFS } from "@/components/site/routes";
+import { siteFooterColumns } from "@/components/site-v2/site-links";
 import { BRAND } from "@/config/brand";
 import { PRICES_USD, PRO_PRICE_COMPARISON } from "@/config/plans";
+import { LOCALES } from "@/i18n/config";
 import { HIRING_SYSTEMS } from "@/lib/ats/systems";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import {
@@ -68,7 +69,10 @@ import {
   OTTO_JOBS_MCP_PATH,
   PRODUCT_PAGES_UPDATED,
   SEO_PAGES_UPDATED,
+  BOARD_PATHS,
   SEO_PATHS,
+  STUDENTS_PAGE_UPDATED,
+  ABOUT_PAGE_UPDATED,
 } from "./paths";
 
 const BASE = "https://www.ottosensei.com";
@@ -330,11 +334,53 @@ describe("comparisons", () => {
     expect(german?.search).toBeUndefined();
   });
 
+  // What each product comes to a month in US dollars, from the prices on its own row: paid month to month, and on
+  // its cheapest longer plan.
+  const RIVAL_MONTH: Record<string, { monthToMonth: number; lowest: number }> = {
+    rezi: { monthToMonth: REZI_PRO_USD, lowest: REZI_PRO_USD },
+    zety: { monthToMonth: (25.95 / 28) * (365 / 12), lowest: 5.95 },
+    teal: { monthToMonth: (29 / 30) * (365 / 12), lowest: 79 / 3 },
+    simplify: { monthToMonth: 39.99, lowest: 89.99 / 3 },
+    huntr: { monthToMonth: 40, lowest: 160 / 6 },
+    careerflow: { monthToMonth: 23.99, lowest: 172.99 / 12 },
+  };
+  const LOWER_MONTH_TO_MONTH =
+    /lower price month to month|niedrigerer Preis von Monat zu Monat|precio más bajo mes a mes|prix plus bas de mois en mois|preço menor mês a mês/i;
+  const LOWER_MONTHLY =
+    /lower (monthly price|price (each|a|per) month)|less (each|a|per) month|niedrigerer Monatspreis|precio mensual más bajo|prix mensuel plus bas|preço mensal menor/i;
+  const CHEAPEST =
+    /cheapest|lowest price|günstigste|niedrigste|más barato|el precio más bajo|le moins cher|le prix le plus bas|mais barato|menor preço/i;
+
+  it.each(LOCALES)(
+    "says Otto's price is lower only where the config says so (%s)",
+    async (locale) => {
+      const ours = PRICES_USD.pro.month;
+      const claims: string[] = [];
+      for (const { slug, summary, differences, extras, pickOtto } of await competitorsIn(locale)) {
+        const copy = JSON.stringify([summary, differences, extras, pickOtto]);
+        const monthly = LOWER_MONTHLY.test(copy);
+        if (monthly || LOWER_MONTH_TO_MONTH.test(copy)) {
+          claims.push(slug);
+          expect(RIVAL_MONTH[slug]?.monthToMonth ?? 0, `${slug}: month to month`).toBeGreaterThan(
+            ours,
+          );
+        }
+        // With a longer plan that costs less a month than ours, the page has to say "month to month".
+        if (monthly)
+          expect(RIVAL_MONTH[slug]?.lowest ?? 0, `${slug}: longer plan`).toBeGreaterThan(ours);
+        expect(copy, slug).not.toMatch(CHEAPEST);
+      }
+      // The wording above is really what these pages use.
+      expect(claims.sort()).toEqual(Object.keys(RIVAL_MONTH).sort());
+    },
+  );
+
   it("writes Otto's prices from the plan config and Rezi's from the same check as pricing", () => {
     expect(REZI_PRO_USD).toBe(PRO_PRICE_COMPARISON.priceUsd);
     const paid = competitorBySlug("jobscan")?.rows.find((row) => row.label === "Paid plans");
     expect(paid?.otto.answer).toBe(`Pro: $${PRICES_USD.pro.month} a month`);
-    expect(paid?.otto.detail).toContain(`$${PRICES_USD.max.month} a month`);
+    expect(paid?.otto.detail).toContain(`$${PRICES_USD.pro["2week"]} for 2 weeks`);
+    expect(paid?.otto.detail).toContain(`$${PRICES_USD.pro["3month"]} for 3 months`);
   });
 });
 
@@ -389,6 +435,8 @@ describe("public SEO pages", () => {
       SEO_PAGES_UPDATED,
       PRODUCT_PAGES_UPDATED,
       FREE_TOOLS_UPDATED,
+      STUDENTS_PAGE_UPDATED,
+      ABOUT_PAGE_UPDATED,
       ...COMPETITORS.map((competitor) => competitor.checked),
       ...ROLE_EXAMPLES.map((example) => example.updated),
       ...BLOG_ARTICLES.map((article) => article.updated),
@@ -420,8 +468,8 @@ describe("public SEO pages", () => {
 
   it("prices the pricing page from the plan config, naming the trial only when it's offered", () => {
     const withTrial = pricingPage(true).description;
-    expect(withTrial).toContain(`$${PRICES_USD.pro.month} a month`);
-    expect(withTrial).toContain(`$${PRICES_USD.max.month}`);
+    expect(withTrial).toContain(`from $${PRICES_USD.pro["2week"]}`);
+    expect(withTrial).not.toContain("Max");
     expect(withTrial).toContain("Try Pro");
     expect(pricingPage(false).description).not.toContain("Try Pro");
   });
@@ -444,26 +492,21 @@ describe("public SEO pages", () => {
     expect(copy).not.toMatch(LOCAL_ONLY);
   });
 
-  it("links the guides from the site footer, grouped as product, guides and legal", () => {
-    expect(FOOTER_GROUPS.map((group) => group.id)).toEqual(["product", "guides", "legal"]);
-    const product = FOOTER_GROUPS.find((group) => group.id === "product")?.links ?? [];
-    expect(product.map((link) => link.href)).toEqual([
+  it("links the tools and the guides from the site footer", async () => {
+    const links = (await siteFooterColumns("en")).flatMap((column) =>
+      column.links.map((link) => link.href),
+    );
+    for (const path of [
       SEO_PATHS.resumeBuilder,
       SEO_PATHS.jobMatch,
-      SEO_PATHS.freeTools,
       ...TOOL_PAGES.map((page) => page.path),
-      "/pricing",
-    ]);
-    const guides = FOOTER_GROUPS.find((group) => group.id === "guides")?.links ?? [];
-    expect(guides.map((link) => link.href)).toEqual([
       SEO_PATHS.resumeExamples,
       SEO_PATHS.resumeTemplates,
       SEO_PATHS.ats,
       SEO_PATHS.compare,
-    ]);
-    expect(FOOTER_HREFS).toEqual(
-      FOOTER_GROUPS.flatMap((group) => group.links.map((link) => link.href)),
-    );
+    ]) {
+      expect(links).toContain(path);
+    }
   });
 
   it("titles the templates page with what it shows: how many formats are free", () => {
@@ -583,7 +626,7 @@ describe("llms.txt", () => {
   });
 
   it("says plainly what Otto won't do", () => {
-    expect(text).toMatch(/No made-up score/);
+    expect(text).toMatch(/match score out of 100 and shows every point/);
     expect(text).toMatch(/doesn't charge to download a PDF/);
     expect(text).toMatch(/never sends an application/);
   });
@@ -600,13 +643,13 @@ describe("llms.txt", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(links).toContain(`${BASE}${SEO_PATHS.freeTools}`);
     expect(links).toContain(`${BASE}${SEO_PATHS.jobMatch}`);
-    expect(links).toContain(`${BASE}/free-tools#chrome`);
+    expect(links).toContain(`${BASE}${BOARD_PATHS.extension}`);
     expect(links).toContain(`${BASE}/free-tools#mcp`);
   });
 
   it("says which parts of Otto for Chrome are Pro, that it never presses Submit, and where to get it", () => {
     const chrome = text.slice(text.indexOf("## Otto for Chrome"), text.indexOf("## Otto Jobs MCP"));
-    expect(chrome).toMatch(/Fill with Otto and Draft with Otto come with Pro and Max/);
+    expect(chrome).toMatch(/Fill with Otto and Draft with Otto come with Pro\b/);
     expect(chrome).toContain("Otto never presses Submit.");
     expect(chrome).toContain("Needs a free Otto Sensei account.");
     if (CHROME_STORE_URL) expect(chrome).toContain(CHROME_STORE_URL);

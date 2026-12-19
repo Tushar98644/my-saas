@@ -1,7 +1,7 @@
 // What each matching step keeps per persona: OTTO_PGLITE_DIR=<copy> bun scripts/match-funnel.ts [--set india|global|v2] [--rebuild] [--json out.json]
 import { writeFileSync } from "node:fs";
 import { isNotNull, sql } from "drizzle-orm";
-import { listings, skills } from "@/db/schema";
+import { packedJobs, skills } from "@/db/schema";
 import { emptyWorkProfile, type WorkProfile } from "@/lib/eligibility/profile";
 import { familyOf, FLAG, fromMinutes, unpackOccupation } from "@/lib/job-feed/codes";
 import { acceptedPlaces, lookingForOf, placeFit } from "@/lib/job-feed/looking-for";
@@ -144,7 +144,10 @@ function flag(name: string): string | null {
 }
 
 async function main() {
-  const { openLocalDb } = await import("@/db/local");
+  // .pglite, or JOB_DB_DIR: the Daily workflow's job database (bun scripts/job-db.ts restore; docs/job-files.md).
+  const { jobDbDir, openJobDb } = await import("@/db/job-db");
+  const openLocalDb = async () =>
+    jobDbDir() ? openJobDb(1) : (await import("@/db/local")).openLocalDb();
   const { rebuildMatchIndex, readStoredCounts } = await import("@/lib/job-feed/match-index");
   const { MATCH_VARIANT, rankJobs, withOccupation } = await import("@/lib/job-feed/rank");
   const records = (await import("@/lib/job-feed/records")) as Record<string, unknown>;
@@ -152,7 +155,7 @@ async function main() {
   const now = Number(flag("--now") ?? Date.now());
   if (process.argv.includes("--rebuild")) {
     const started = performance.now();
-    const indexed = await rebuildMatchIndex(db, now);
+    const indexed = await rebuildMatchIndex(db, now, { full: true });
     console.log(
       `Rebuilt the index: ${indexed} openings in ${Math.round(performance.now() - started)} ms`,
     );
@@ -160,15 +163,15 @@ async function main() {
   const fresh = Number(records.FRESH_FOR_MS ?? records.EVERGREEN_AFTER_MS);
   const counts = await readStoredCounts(db);
   const [open] = await db
-    .select({ n: sql<number>`count(distinct (${listings.board}, ${listings.grp}))::int` })
-    .from(listings)
-    .where(sql`(${listings.flags} & ${FLAG.evergreen}) = 0`);
+    .select({ n: sql<number>`count(*)::int` })
+    .from(packedJobs)
+    .where(sql`(${packedJobs.flags} & ${FLAG.evergreen | FLAG.copy}) = 0`);
   // The openings the last rebuild marked, as the index query reads them.
   const rows = (
     await db
       .select()
-      .from(listings)
-      .where(sql`(${listings.flags} & ${FLAG.lead}) <> 0`)
+      .from(packedJobs)
+      .where(sql`(${packedJobs.flags} & ${FLAG.lead}) <> 0`)
   ).map((row) => {
     const occ = unpackOccupation(row.occ);
     return {
@@ -307,6 +310,8 @@ async function main() {
 }
 
 main()
+  // A JOB_DB_DIR folder keeps what --rebuild wrote only after a clean shutdown.
+  .then(async () => (await import("@/db/job-db")).closeJobDb())
   .then(() => process.exit(0))
   .catch((error: unknown) => {
     console.error(error);

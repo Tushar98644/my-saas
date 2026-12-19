@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import { ROUTES } from "@/components/site/routes";
-import { PRO_TRIAL, type BillingInterval, type PaidPlanId } from "@/config/plans";
+import { PRO_TRIAL, type BillingInterval, type PaidPlanId, asInterval } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { users, userSettings } from "@/db/schema";
@@ -11,10 +11,9 @@ import { MOCK_STATUS } from "@/lib/billing/mock";
 import { appUrl } from "@/lib/env";
 import { log } from "@/lib/log";
 import { EMAIL_BATCH_MAX, type EmailMessage, type EmailSender } from "@/lib/notifications/email";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/follow-up";
+import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
 import { emailLocale, localizedPath } from "@/lib/notifications/locale";
-import { insertNotification } from "@/lib/notifications/records";
-import { trialEndingEmail, trialEndingNotice } from "@/lib/notifications/trial-ending";
+import { trialEndingEmail } from "@/lib/notifications/trial-ending";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import type { CronContext, CronOutcome } from "./run";
 
@@ -48,7 +47,6 @@ type Claimed = {
   endsAt: number;
   timeZone: string | null;
   locale: Locale;
-  notificationId: string;
 };
 
 // Up to the start of the hour + 36 h, so daily runs leave no gap whatever minute they start.
@@ -101,25 +99,19 @@ async function claimForUser(userId: string, window: Window, now: number): Promis
       .returning({ userId: userSettings.userId });
     if (recorded.length === 0) return null;
     const trial = {
-      plan: row.plan,
-      interval: row.interval ?? PRO_TRIAL.interval,
+      plan: PRO_TRIAL.plan,
+      interval: asInterval(row.interval) ?? PRO_TRIAL.interval,
       endsAt: row.endsAt,
       timeZone: row.timeZone || null,
     };
-    const locale = emailLocale(row.locale);
-    const notificationId = await insertNotification(
-      tx,
-      { userId, kind: "trial_ending", ...trialEndingNotice(trial, locale) },
-      now,
-    );
-    return { userId, email: row.email, ...trial, locale, notificationId };
+    return { userId, email: row.email, ...trial, locale: emailLocale(row.locale) };
   });
 }
 
 // Same batch, same key: a retried run inside Resend's 24-hour window can't send it twice.
 function batchKey(claimed: readonly Claimed[]): string {
   const ids = claimed
-    .map((item) => item.notificationId)
+    .map((item) => `${item.userId}:${item.endsAt}`)
     .sort()
     .join(",");
   return `trial-ending-${createHash("sha256").update(ids).digest("hex").slice(0, 40)}`;

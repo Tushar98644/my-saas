@@ -31,7 +31,7 @@ export function ResumeSwitcher() {
     <Popover
       label={t.yours}
       triggerLabel={label !== null ? fmt(t.current, { title }) : title}
-      triggerClassName="inline-flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl border border-border-control bg-surface px-3.5 text-sm font-medium text-ink shadow-control transition hover:border-border-control-hover hover:bg-surface-hover aria-expanded:bg-surface-hover"
+      triggerClassName="inline-flex h-11 max-w-full min-w-0 items-center gap-2 rounded-full border border-border-control bg-surface px-3.5 text-sm font-medium text-ink shadow-control transition hover:border-border-control-hover hover:bg-surface-hover aria-expanded:bg-surface-hover"
       trigger={
         <>
           <FileText className="size-4 shrink-0 text-muted" aria-hidden />

@@ -238,7 +238,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) verfolgt in einem kostenlosen Konto ${TRACKER_LIMITS.free} Bewerbung mit Erinnerung zum Nachfassen. ${PLANS.pro.name} verfolgt bis zu ${TRACKER_LIMITS.pro.toLocaleString("de")} und aktualisiert ihren Status aus deinen Bewerbungs-E-Mails.`,
+          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) verfolgt in einem kostenlosen Konto bis zu ${TRACKER_LIMITS.free.toLocaleString("de")} Bewerbungen mit Erinnerung zum Nachfassen.`,
         },
       ],
     },

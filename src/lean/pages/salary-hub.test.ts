@@ -11,7 +11,15 @@ import { SALARY_CALCULATOR_PAGE } from "@/lib/seo-pages/pages";
 import { TEST_ASSETS } from "../assets";
 import live from "../fixtures/live-salary-hub.json";
 import { isLeanPath, LEAN_LANGS } from "../paths";
-import { DROPPED, headTags, ORIGIN, siteLinks, visibleText, words } from "../testing";
+import {
+  DROPPED,
+  headTags,
+  OLD_FOOTER_WORDS,
+  ORIGIN,
+  siteLinks,
+  visibleText,
+  words,
+} from "../testing";
 import { salaryAmountFile } from "./salary-amount";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./salary-hub";
 import { SALARY_WEEK_SLUG, salaryWeekFile } from "./salary-week";
@@ -88,7 +96,9 @@ describe("the lean salary hub", () => {
     const html = await render("en");
     const alts = [...html.matchAll(/\salt="([^"]*)"/g)].map(([, alt]) => alt);
     const lean = words([visibleText(html), ...alts].join(" "));
-    const missing = [...words(live.en.text)].filter((word) => !lean.has(word));
+    const missing = [...words(live.en.text)].filter(
+      (word) => !lean.has(word) && !OLD_FOOTER_WORDS.has(word),
+    );
     expect(missing).toEqual(["Menu"]);
     expect(html).toContain("<button aria-label=Menu>");
   });
@@ -134,15 +144,16 @@ describe("the lean salary hub", () => {
     expect(fr).toMatch(/<html lang=fr>/);
   });
 
-  it("stays in its byte budget: English 28 KB, Spanish 30.7 KB, the rest 31.3 KB and their monthly amounts", async () => {
+  it("stays in its byte budget: English 29.5 KB, Spanish 32.1 KB, the rest more for their monthly amounts", async () => {
     // Brazil's, France's and Germany's hubs also link their monthly amounts (and Brazil its CLT week); France's run
     // in 50 € steps from 1 800 to 3 000 €. Spain's links Mexico's net pay, finiquito and aguinaldo calculators too.
+    // Every hub ends on three more tools (about 1.2 KB, no script).
     const budget: Record<Locale, number> = {
-      en: 28_000,
-      es: 30_700,
-      "pt-BR": 37_500,
-      fr: 36_000,
-      de: 35_500,
+      en: 29_500,
+      es: 32_100,
+      "pt-BR": 38_600,
+      fr: 37_300,
+      de: 36_000,
     };
     for (const locale of ENABLED_LOCALES) {
       expect(Buffer.byteLength(await render(locale)), locale).toBeLessThanOrEqual(budget[locale]);

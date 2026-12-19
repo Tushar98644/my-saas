@@ -1,13 +1,12 @@
-import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { listings } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { toMinutes } from "./codes";
+import { FLAG, toMinutes } from "./codes";
 import { companiesHiring, HIRING_SIGNALS_LIMITS } from "./hiring-signals";
 import { rebuildMatchIndex } from "./match-index";
 import type { RawJob } from "./parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "./store";
+import { changeJobs } from "./test-fixtures";
 import type { BoardSeed, BoardSource } from "./types";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -46,8 +45,12 @@ async function feed(source: "himalayas" | "remoteok", list: RawJob[]) {
   await saveJobs(db, { source, board: "" }, list, NOW, { snapshot: false });
 }
 
-const hiring = async (q: string, remote = false) =>
-  companiesHiring(await getDb(), { q, remote }, NOW);
+// Searches read the postings the daily build makes, so each one builds them first.
+async function hiring(q: string, remote = false) {
+  const db = await getDb();
+  await rebuildMatchIndex(db, NOW);
+  return companiesHiring(db, { q, remote }, NOW);
+}
 
 describe("companiesHiring", () => {
   beforeEach(async () => {
@@ -98,14 +101,23 @@ describe("companiesHiring", () => {
       raw("old", { title: "Lead Data Engineer" }),
       raw("pool", { title: "Data Engineer Talent Pool" }),
     ]);
-    await db
-      .update(listings)
-      .set({ posted: toMinutes(NOW - 31 * DAY), seen: toMinutes(NOW - 31 * DAY) })
-      .where(eq(listings.ext, "old"));
-    await db
-      .update(listings)
-      .set({ flags: sql`${listings.flags} | 2` })
-      .where(eq(listings.ext, "pool"));
+    await changeJobs(
+      db,
+      (job) => job.ext === "old",
+      (job) => {
+        job.posted = toMinutes(NOW - 31 * DAY);
+        job.seen = toMinutes(NOW - 31 * DAY);
+      },
+      { settle: true, now: NOW },
+    );
+    await changeJobs(
+      db,
+      (job) => job.ext === "pool",
+      (job) => {
+        job.flags |= FLAG.evergreen;
+      },
+      { settle: true, now: NOW },
+    );
     expect(HIRING_SIGNALS_LIMITS.days).toBe(30);
     expect((await hiring("data")).companies).toEqual([
       expect.objectContaining({ company: "Acme", roles: 1, titles: ["Data Engineer"] }),
@@ -188,6 +200,8 @@ describe("companiesHiring", () => {
           raw(`${seed.token}-${n}`, {
             company: seed.company,
             location: n === 0 ? "Berlin, Germany" : "Munich, Germany",
+            // Two roles, not one opening in two cities.
+            ...(n === 1 && { title: "Senior Data Engineer" }),
             postedAt: NOW - (i + 1) * DAY,
           }),
         ),

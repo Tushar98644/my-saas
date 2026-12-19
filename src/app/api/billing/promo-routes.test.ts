@@ -14,6 +14,15 @@ import { rateLimit } from "@/lib/rate-limit";
 import { toSessionUser } from "@/lib/users";
 import { POST as checkout } from "./checkout/route";
 import { GET as promoRoute } from "./promo/route";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
@@ -32,7 +41,7 @@ const captured = vi.mocked(captureServerEvent);
 const APP_URL = "https://otto.example";
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
-const MAX_MONTH = dodoId("pdt", "maxmonth");
+const PRO_3MONTH = dodoId("pdt", "pro3month");
 
 const DODO = {
   NEXT_PUBLIC_APP_URL: APP_URL,
@@ -40,11 +49,9 @@ const DODO = {
   DODO_ENVIRONMENT: undefined,
   DODO_WEBHOOK_SECRET: `whsec_${Buffer.from("otto-promo-route-webhook-key").toString("base64")}`,
   BILLING_SIGNING_SECRET: "billing_signing_secret_for_promo_route_tests",
-  DODO_PRO_MONTHLY_PRODUCT_ID: PRO_MONTH,
-  DODO_PRO_YEARLY_PRODUCT_ID: undefined,
+  DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
+  DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH,
   DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
-  DODO_MAX_MONTHLY_PRODUCT_ID: MAX_MONTH,
-  DODO_MAX_YEARLY_PRODUCT_ID: undefined,
 };
 
 let dodo: FakeDodo;
@@ -141,12 +148,12 @@ describe("POST /api/billing/checkout with a launch code", () => {
   });
 
   it("leaves the code off a checkout for a product it isn't restricted to", async () => {
-    dodo.discounts.push({ code: "MAXONLY", amount: 2000, restricted_to: [MAX_MONTH] });
+    dodo.discounts.push({ code: "LONGER", amount: 2000, restricted_to: [PRO_3MONTH] });
     await signIn();
-    await checkout(checkoutRequest(`${PROMO_COOKIE}=MAXONLY`));
+    await checkout(checkoutRequest(`${PROMO_COOKIE}=LONGER`));
     expect(sent()).not.toHaveProperty("discount_codes");
-    await checkout(checkoutRequest(`${PROMO_COOKIE}=MAXONLY`, { plan: "max", interval: "month" }));
-    expect(sent(1).discount_codes).toEqual(["MAXONLY"]);
+    await checkout(checkoutRequest(`${PROMO_COOKIE}=LONGER`, { plan: "pro", interval: "3month" }));
+    expect(sent(1).discount_codes).toEqual(["LONGER"]);
   });
 
   it("asks Dodo nothing about codes without a promo cookie", async () => {
@@ -206,7 +213,8 @@ describe("GET /api/billing/promo", () => {
         off: { kind: "percent", percent: 50, capCents: null },
         cycles: 3,
         interval: "month",
-        plans: [{ plan: "pro", interval: null }],
+        // The 3-month product is on sale too, so the code names the length it covers.
+        plans: [{ plan: "pro", interval: "month" }],
         trial: null,
         expiresAt: "2099-12-12T23:59:00.000Z",
         customers: "any",

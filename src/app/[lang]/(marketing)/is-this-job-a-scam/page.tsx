@@ -3,6 +3,7 @@ import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { ScamCheckTool } from "@/components/scam-check/scam-check-tool";
 import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { BRAND } from "@/config/brand";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
@@ -38,14 +39,15 @@ export default async function ScamCheckPage() {
     path: href(PATH),
     description: t.intro,
   };
+  const frame = await toolFrame(locale, "scamCheck");
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
+      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {t.intro}
       </ToolHero>
       <Frames>
-        <ToolStage className="mx-auto max-w-3xl">
+        <ToolStage>
           <ScamCheckTool t={t.tool} locale={locale} />
         </ToolStage>
         <FrameGap />
@@ -53,6 +55,7 @@ export default async function ScamCheckPage() {
         <FrameGap />
       </Frames>
       <ClosingCta
+        frame={frame}
         titleId="scam-check-end-title"
         title={t.closing.title}
         pose="read"
@@ -61,6 +64,7 @@ export default async function ScamCheckPage() {
         action={t.closing.cta}
         note={t.closing.note}
         variant="ghost"
+        desktopOnly={CHROME_STORE_URL !== null}
       />
     </>
   );

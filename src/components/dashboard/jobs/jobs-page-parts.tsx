@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Lock, SearchX } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { Otto } from "@/components/mascot/otto";
 import { OttoMark } from "@/components/site/otto-mark";
@@ -12,44 +11,12 @@ import { useMessages } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import { cn } from "@/lib/utils";
 import { NewResumeMenu } from "../new-resume-menu";
-import { PageHeader } from "../page-header";
 import type { StudioActions } from "../use-studio-actions";
 import { MAP_PANEL_HEIGHT, splitLead } from "./view";
 
 // The job list (home page's Jobs map pane): one white panel, its rows split by hairlines.
 export const JOB_PANEL =
-  "flex flex-col divide-y divide-border rounded-[20px] border border-border bg-surface shadow-[var(--sh-1)]";
-
-export function JobsHeader({ status, actions }: { status?: ReactNode; actions?: ReactNode }) {
-  const { page } = useMessages("jobs");
-  return <PageHeader title={page.title} lead={page.intro} eyebrow={status} actions={actions} />;
-}
-
-// The home page's small mono line over a pane's title: which list this is, then how fresh it is.
-export function JobsStatus({ tab, meta }: { tab: string; meta: string | null }) {
-  return (
-    <p className="-mb-1 font-mono text-xs/4 font-medium tracking-[0.08em] text-muted uppercase">
-      {tab}
-      {meta ? <span className="tabular-nums"> · {meta}</span> : null}
-    </p>
-  );
-}
-
-// Digits with the separators each language groups them by: 1,114 or 1.114 or 1 114.
-const NUMBER = /(\d(?:[\d,.  ]*\d)?)/;
-
-// Numbers in Otto's line read as figures, not words.
-function Figures({ text }: { text: string }) {
-  return text.split(NUMBER).map((part, index) =>
-    index % 2 === 1 ? (
-      <span key={index} className="font-medium tabular-nums">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
-}
+  "flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface";
 
 // Otto's line at the top of the list panel: the first sentence leads, the rest follows quieter.
 export function OttoLine({
@@ -63,24 +30,14 @@ export function OttoLine({
 }) {
   const { lead, rest } = splitLead(message ?? "");
   return (
-    <div className="flex items-start gap-3">
-      <span
-        aria-hidden
-        className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-surface shadow-(--ring)"
-      >
-        <OttoMark className="size-5" />
-      </span>
+    <div className="flex min-w-0 items-start gap-3">
+      <OttoMark className="mt-0.5 size-6 shrink-0" />
       <div aria-live="polite" aria-atomic className="min-w-0 flex-1">
         {message ? (
-          <p className="text-[15.125px]/7 font-semibold tracking-[-0.01em] text-pretty text-ink">
+          <p className="text-[17px]/7 font-semibold tracking-[-0.01em] text-pretty text-ink tabular-nums">
             {busy ? <Spinner className="mr-2 inline-block size-4 align-[-0.125em]" /> : null}
-            <Figures text={lead} />
-            {rest ? (
-              <span className="font-normal tracking-normal text-muted">
-                {" "}
-                <Figures text={rest} />
-              </span>
-            ) : null}
+            {lead}
+            {rest ? <span className="font-normal tracking-normal text-muted"> {rest}</span> : null}
           </p>
         ) : loading ? (
           <div className="flex h-7 items-center">
@@ -92,19 +49,13 @@ export function OttoLine({
   );
 }
 
-// The "Looking for" row's place while the matches load: its keys, then its footnote.
+// The "Looking for" row's place while the matches load.
 export function LookingForSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Skeleton className="h-8 w-20 rounded-lg pointer-coarse:h-10" />
-        <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
-        <Skeleton className="h-8 w-36 rounded-lg pointer-coarse:h-10" />
-        <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
-      </div>
-      <div className="flex h-5 items-center">
-        <Skeleton className="h-3 w-80 max-w-full" />
-      </div>
+    <div aria-hidden className="flex flex-wrap items-center gap-2">
+      {["w-20", "w-28", "w-40", "w-32"].map((width) => (
+        <Skeleton key={width} className={cn("h-9 rounded-full pointer-coarse:h-11", width)} />
+      ))}
     </div>
   );
 }
@@ -112,43 +63,36 @@ export function LookingForSkeleton() {
 export function NoResumeYet({ actions }: { actions: StudioActions }) {
   const { page, otto } = useMessages("jobs");
   return (
-    <div className="flex flex-col gap-8">
-      <JobsHeader />
-      <section
-        aria-labelledby="jobs-empty"
-        className="art-panel relative flex flex-col items-center rounded-[20px] px-6 py-14 text-center tint-sky sm:py-20"
-      >
-        <Otto pose="read" size={128} />
-        <h2 id="jobs-empty" className="mt-6 font-sans text-lg/7 font-medium text-ink">
-          {page.emptyTitle}
-        </h2>
-        <p className="mt-2 max-w-sm text-sm/6 text-pretty text-muted">{otto.noResume}</p>
-        <div className="mt-6">
-          <NewResumeMenu actions={actions} />
-        </div>
-      </section>
-    </div>
+    <section
+      aria-labelledby="jobs-empty"
+      className="flex flex-col items-center rounded-2xl border border-border bg-surface px-6 py-14 text-center"
+    >
+      <Otto pose="read" size={128} />
+      <h2 id="jobs-empty" data-app-title="" className="mt-5 text-[28px]/9 text-balance text-ink">
+        {page.emptyTitle}
+      </h2>
+      <p className="mt-2 max-w-md text-base/6 text-pretty text-muted">{otto.noResume}</p>
+      <div className="mt-6">
+        <NewResumeMenu actions={actions} />
+      </div>
+    </section>
   );
 }
 
-// Still under the Pro panel: a pulse there would read as loading.
-function CardSkeleton({ still = false }: { still?: boolean }) {
-  const bar = still ? "animate-none" : undefined;
+function CardSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-3.5 px-4 py-4 sm:px-5 sm:py-5">
       <div className="flex gap-3 sm:gap-4">
-        <Skeleton className={cn("size-9 shrink-0 rounded-[10px]", bar)} />
+        <Skeleton className="size-12 shrink-0 rounded-xl" />
         <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-          <Skeleton className={cn("h-4 w-72 max-w-full", bar)} />
-          <Skeleton className={cn("h-3.5 w-56 max-w-full", bar)} />
-          <Skeleton className={cn("mt-1.5 h-4 w-40 max-w-full", bar)} />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="h-3.5 w-56 max-w-full" />
+          <Skeleton className="mt-1.5 h-4 w-40 max-w-full" />
         </div>
-        <Skeleton className={cn("h-7 w-24 shrink-0 rounded-lg max-sm:hidden", bar)} />
       </div>
       <div className="flex gap-2">
-        <Skeleton className={cn("h-8 w-36", bar)} />
-        <Skeleton className={cn("h-8 w-20", bar)} />
-        <Skeleton className={cn("h-8 w-28", bar)} />
+        <Skeleton className="h-8 w-36 rounded-full" />
+        <Skeleton className="h-8 w-28 rounded-full" />
       </div>
     </div>
   );
@@ -179,10 +123,7 @@ export function MapSkeleton() {
       </span>
       <div
         aria-hidden
-        className={cn(
-          "rounded-[20px] border border-border bg-(--surface-2) shadow-(--sh-1)",
-          MAP_PANEL_HEIGHT,
-        )}
+        className={cn("rounded-2xl border border-border bg-(--surface-2)", MAP_PANEL_HEIGHT)}
       />
     </div>
   );
@@ -192,12 +133,7 @@ export function NoFilterMatches({ onClear }: { onClear: () => void }) {
   const { page } = useMessages("jobs");
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-10 text-center sm:px-5">
-      <span
-        aria-hidden
-        className="flex size-10 items-center justify-center rounded-xl bg-(--surface-2) text-muted shadow-(--ring)"
-      >
-        <SearchX className="size-4.5" />
-      </span>
+      <SearchX aria-hidden className="size-6 text-(--paint-blue)" />
       <div className="flex flex-col gap-1">
         <p className="text-[length:var(--text-15,0.9375rem)]/6 font-medium text-ink">
           {page.noFilterMatches}
@@ -267,38 +203,19 @@ export function MoreWithPro({
   tryPro: string;
 }) {
   return (
-    <section aria-labelledby="jobs-more" className="relative flex flex-col">
-      {/* A short glimpse of the rows Pro would show, fading out under the card. */}
-      <div
-        aria-hidden
-        className={cn(
-          JOB_PANEL,
-          "max-h-36 overflow-hidden mask-[linear-gradient(to_bottom,black,transparent)] opacity-70",
-        )}
-      >
-        {[0, 1].map((index) => (
-          <CardSkeleton key={index} still />
-        ))}
+    <section
+      aria-labelledby="jobs-more"
+      className="flex flex-col items-start gap-5 rounded-2xl border border-border bg-surface px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7"
+    >
+      <div className="min-w-0">
+        <h2 id="jobs-more" data-app-title="" className="text-2xl/8 text-ink">
+          {copy.title}
+        </h2>
+        <p className="mt-1.5 max-w-[68ch] text-[15.5px]/6 text-pretty text-muted">{copy.body}</p>
       </div>
-      <div className="-mt-20 flex flex-col items-start gap-4 rounded-[20px] border border-border bg-surface px-4 py-5 shadow-[var(--sh-3)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex min-w-0 gap-3.5">
-          <span
-            aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted"
-          >
-            <Lock className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <h2 id="jobs-more" className="font-sans text-base/6 font-medium text-ink">
-              {copy.title}
-            </h2>
-            <p className="mt-1 max-w-prose text-sm/6 text-pretty text-muted">{copy.body}</p>
-          </div>
-        </div>
-        <Button onClick={() => openUpgradePrompt("jobs")} className="shrink-0 max-sm:w-full">
-          {tryPro}
-        </Button>
-      </div>
+      <Button onClick={() => openUpgradePrompt("jobs")} className="shrink-0 max-sm:w-full">
+        {tryPro}
+      </Button>
     </section>
   );
 }

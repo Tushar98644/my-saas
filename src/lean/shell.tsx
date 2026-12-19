@@ -30,13 +30,13 @@ export type PageLanguage = { locale: Locale; href: string };
 function Brand({ href }: { href: string }) {
   return (
     <a href={href}>
-      <img src={LOGO_SRC} alt="" width="28" height="28" />
+      <img src={LOGO_SRC} alt="" width="36" height="36" />
       {BRAND.name}
     </a>
   );
 }
 
-// The home page's nav (site-v2/site-nav-menu.tsx) as one nav: on a phone the menu button opens the same links
+// The job board's bar (site-v2/site-nav-menu.tsx) as one nav: on a phone the menu button opens the same links
 // as a panel (src/lean/client/a.ts), which also gives the button its aria-expanded and aria-controls. Signed in
 // (the otto_si hint), Sign in hides and the resume button becomes Dashboard (its data-d label).
 function Header({ nav }: { nav: SiteNavData }) {
@@ -50,10 +50,13 @@ function Header({ nav }: { nav: SiteNavData }) {
               <a href={link.href}>{link.label}</a>
             ))}
           </nav>
-          <a href={nav.signIn.href}>{nav.signIn.label}</a>
-          <a class="b p" href="/studio" data-d={nav.dashboard.label}>
-            {nav.cta.check}
-          </a>
+          <div>
+            <a href={nav.pricing.href}>{nav.pricing.label}</a>
+            <a href={nav.signIn.href}>{nav.signIn.label}</a>
+            <a class="b p" href="/studio" data-d={nav.dashboard.label}>
+              {nav.cta.check}
+            </a>
+          </div>
         </div>
         <button aria-label={nav.menu}></button>
       </div>

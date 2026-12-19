@@ -5,26 +5,15 @@ import { useId, useState } from "react";
 import { Otto } from "@/components/mascot/otto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  PLANS,
-  planLimits,
-  PRICES_USD,
-  PRO_TRIAL,
-  type BillingInterval,
-  type Feature,
-  type PaidPlanId,
-} from "@/config/plans";
+import { PLANS, PRO_TRIAL, type BillingInterval, type PaidPlanId } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import { yearlySavingsPercent } from "@/lib/billing/prices";
+import { perMonthUsd, threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { cn } from "@/lib/utils";
 import { planPriceIn, trialPriceIn, usdIn } from "./local-prices";
-import { ReferencePrice } from "./reference-price";
 import type { OfferCard } from "./upgrade-offer";
-
-const SHORT_HIGHLIGHTS: readonly Feature[] = ["tailor", "fix"];
 
 export type OfferWords = Messages["upgrade"]["offer"];
 
@@ -32,8 +21,7 @@ export type OfferWords = Messages["upgrade"]["offer"];
 export function offerPrices(t: OfferWords, format: Format) {
   const planPrice = (plan: PaidPlanId, interval: BillingInterval) =>
     planPriceIn(format, plan, interval);
-  const perMonth = (plan: PaidPlanId) =>
-    usdIn(format, Math.round((PRICES_USD[plan].year / 12) * 100) / 100);
+  const perMonth = (plan: PaidPlanId) => usdIn(format, perMonthUsd(plan));
   return {
     planPrice,
     perMonth,
@@ -55,10 +43,11 @@ export function offerPrices(t: OfferWords, format: Format) {
     priceSentence: (plan: PaidPlanId, interval: BillingInterval) => {
       const price = planPrice(plan, interval);
       if (interval === "month") return fmt(t.monthly, { price });
-      const savings = yearlySavingsPercent(plan);
-      return savings > 0
-        ? fmt(t.yearly, { price, perMonth: perMonth(plan), savings })
-        : fmt(t.yearlyFlat, { price });
+      if (interval === "2week") return fmt(t.twoWeeks, { price });
+      const saved = threeMonthSavingsUsd(plan);
+      return saved > 0
+        ? fmt(t.threeMonths, { price, perMonth: perMonth(plan), saved: usdIn(format, saved) })
+        : fmt(t.threeMonthsFlat, { price });
     },
   };
 }
@@ -149,7 +138,11 @@ export function PlanOffer({
             data-autofocus
           >
             {picked.trial
-              ? fmt(t.tryPlan, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
+              ? fmt(t.tryPlan, {
+                  plan: PLANS[PRO_TRIAL.plan].name,
+                  price: trialPriceIn(format),
+                  days: PRO_TRIAL.days,
+                })
               : picked.endsTrial
                 ? fmt(t.startNow, { plan: PLANS[picked.plan].name })
                 : fmt(t.upgradeTo, { plan: PLANS[picked.plan].name })}
@@ -158,6 +151,11 @@ export function PlanOffer({
         {picked?.endsTrial ? (
           <p className="text-xs/5 text-muted">
             {offerPrices(t, format).endsTrialSentence(picked.plan, picked.interval)}
+          </p>
+        ) : onChoose && picked && !picked.current ? (
+          // Said where people decide, not only in the FAQ.
+          <p className="text-center text-xs/5 text-muted">
+            {picked.trial ? t.noCommitment.trial : t.noCommitment.plan}
           </p>
         ) : null}
       </div>
@@ -168,22 +166,8 @@ export function PlanOffer({
 // What the picked plan gives you, on the app's mint panel with Otto.
 function PlanPanel({ card }: { card: OfferCard }) {
   const t = useOfferWords();
-  const format = useFormat();
   const { plan } = card;
-  const period = card.trial ? "trial" : "month";
-  const limits = card.trial ? PRO_TRIAL.limits : planLimits(plan, period);
-  const points =
-    plan === "pro"
-      ? [t.proPoints.tailor, t.proPoints.apply, t.proPoints.jobs]
-      : [
-          t.everythingInPro,
-          ...SHORT_HIGHLIGHTS.map((feature) =>
-            fmt(t.highlight[period], {
-              count: format.number(limits[feature]),
-              label: t.labels[feature],
-            }),
-          ),
-        ];
+  const points = [t.proPoints.jobs, t.proPoints.tailor, t.proPoints.apply, t.proPoints.links];
   return (
     <div className="art-panel relative flex flex-col gap-3 overflow-hidden rounded-2xl p-5 tint-mint">
       {/* Pointing at the plans, his arm and a slow float both loop while the dialog is open. */}
@@ -222,7 +206,7 @@ function PlanRow({
   const format = useFormat();
   const prices = offerPrices(t, format);
   const { plan, interval } = card;
-  const savings = interval === "year" ? yearlySavingsPercent(plan) : 0;
+  const saved = interval === "3month" ? threeMonthSavingsUsd(plan) : 0;
   const sub = card.trial
     ? fmt(t.trialThen, {
         planPrice: prices.planPrice(PRO_TRIAL.plan, PRO_TRIAL.interval),
@@ -230,7 +214,7 @@ function PlanRow({
       })
     : interval !== picked
       ? t.monthlyOnly
-      : interval === "year"
+      : interval === "3month"
         ? fmt(t.aboutMonth, { price: prices.perMonth(plan) })
         : null;
   return (
@@ -272,7 +256,6 @@ function PlanRow({
           </span>
         ) : (
           <span className="flex items-baseline gap-1 text-sm/5 font-semibold text-ink tabular-nums">
-            <ReferencePrice plan={plan} interval={interval} className="text-xs font-normal" />
             {prices.planPrice(plan, interval)}
             <span aria-hidden="true" className="font-normal text-muted">
               {t.per[interval]}
@@ -282,9 +265,9 @@ function PlanRow({
         )}
         {sub ? <span className="text-xs/5 text-muted">{sub}</span> : null}
         {/* Under the price, so the name row never wraps. */}
-        {savings > 0 ? (
+        {saved > 0 ? (
           <span className="text-xs/5 font-medium text-primary">
-            {fmt(t.save, { percent: savings })}
+            {fmt(t.save, { amount: usdIn(format, saved) })}
           </span>
         ) : null}
       </span>

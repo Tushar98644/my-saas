@@ -16,7 +16,6 @@ describe("AI budget copy", () => {
 
   it("writes the budgets in words for the terms", () => {
     expect(tokensInWords(AI_TOKEN_BUDGETS.pro)).toBe("5 million");
-    expect(tokensInWords(AI_TOKEN_BUDGETS.max)).toBe("10 million");
     expect(tokensInWords(AI_TOKEN_BUDGETS.trial)).toBe("half a million");
   });
 

@@ -1,6 +1,7 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { cache } from "react";
 import { getDb } from "@/db/client";
+import { jobFilesOn } from "@/lib/job-files/layout";
 import { cityById } from "@/lib/geo/cities";
 import { log } from "@/lib/log";
 import { hiringReport, type HiringReport } from "./hiring-report";
@@ -30,10 +31,37 @@ export type Facet =
 
 export { indexable } from "./public-pages";
 
+// In files mode (src/lib/job-files) every page's data comes worked out in the run's private pages file.
+type Pages = {
+  slices: Record<string, Dated<StartupSlice>>;
+  report: Dated<HiringReport>;
+  companies: Dated<{ companies: CompanyEntry[] }>;
+};
+let pagesRead: { version: string; pages: Promise<Pages> } | null = null;
+async function filePages(): Promise<Pages> {
+  const files = await import("@/lib/job-files/read");
+  const { version } = await files.jobRun();
+  if (pagesRead?.version !== version) {
+    const pages = files.privateFile("pages.br").then((bytes) => {
+      if (!bytes) throw new Error("No pages file in this run (or no R2 read key)");
+      return files.readPagesFile<Pages>(bytes);
+    });
+    pages.catch(() => (pagesRead = null));
+    pagesRead = { version, pages };
+  }
+  return pagesRead.pages;
+}
+
 // Each day's reads, dropped with the jobs cache when the ingest finishes (public-cache.ts).
 const dailySlice = cachedForDay(
   "startup-slice",
   async (facet: FacetKey): Promise<Dated<StartupSlice>> => {
+    if (jobFilesOn()) {
+      const pages = await filePages();
+      const slice = pages.slices[JSON.stringify(facet)];
+      // A facet the export didn't list (a city that left the hub): the hub's empty shape.
+      return slice ?? emptySlice(pages.slices[JSON.stringify({ kind: "all" })]!);
+    }
     const now = Date.now();
     return { ...(await startupSlice(await getDb(), facet, now)), builtAt: now };
   },
@@ -42,6 +70,7 @@ const dailySlice = cachedForDay(
 const dailyCompanies = cachedForDay(
   "public-companies",
   async (): Promise<Dated<{ companies: CompanyEntry[] }>> => {
+    if (jobFilesOn()) return (await filePages()).companies;
     const now = Date.now();
     return { companies: await companyEntries(await getDb(), now), builtAt: now };
   },
@@ -89,6 +118,7 @@ const sliceByKey = cache((key: string) =>
 export const loadStartupSlice = (facet: FacetKey) => sliceByKey(JSON.stringify(facet));
 
 const dailyReport = cachedForDay("hiring-report", async (): Promise<Dated<HiringReport>> => {
+  if (jobFilesOn()) return (await filePages()).report;
   const now = Date.now();
   return { ...(await hiringReport(await getDb(), now)), builtAt: now };
 });
@@ -170,3 +200,17 @@ export function companyBySlug(
 }
 
 export const cityName = (id: number): string | null => cityById(id)?.name ?? null;
+
+const emptySlice = (hub: Dated<StartupSlice>): Dated<StartupSlice> => ({
+  ...hub,
+  total: 0,
+  companyCount: 0,
+  remote: 0,
+  yc: 0,
+  newWeek: 0,
+  ycCompanies: 0,
+  families: [],
+  cities: [],
+  companies: [],
+  jobs: [],
+});

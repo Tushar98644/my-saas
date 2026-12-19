@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ResignationLetterTool } from "@/components/resignation-letter/resignation-letter-tool";
 import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { BRAND } from "@/config/brand";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
@@ -47,14 +48,20 @@ export default async function TwoWeeksNoticePage() {
     path: href(PATH),
     description: t.twoWeeks.intro,
   };
+  const frame = await toolFrame(locale, "twoWeeksNotice");
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero eyebrow={t.eyebrow} title={t.twoWeeks.title} titleEm={t.twoWeeks.titleEm}>
+      <ToolHero
+        frame={frame}
+        eyebrow={t.eyebrow}
+        title={t.twoWeeks.title}
+        titleEm={t.twoWeeks.titleEm}
+      >
         {t.twoWeeks.intro}
       </ToolHero>
       <Frames>
-        <ToolStage className="mx-auto max-w-3xl">
+        <ToolStage>
           <ResignationLetterTool t={t.tool} words={t.letter} locale={locale} startInDays={14} />
         </ToolStage>
         <FrameGap />
@@ -62,6 +69,7 @@ export default async function TwoWeeksNoticePage() {
         <FrameGap />
       </Frames>
       <ClosingCta
+        frame={frame}
         titleId="two-weeks-end-title"
         title={t.closing.title}
         pose="read"

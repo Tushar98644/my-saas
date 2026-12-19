@@ -14,13 +14,9 @@ export default {
   },
   counts: {
     letter: { one: "{count} carta", other: "{count} cartas" },
-    answer: { one: "{count} respuesta", other: "{count} respuestas" },
-    outreach: { one: "{count} mensaje de contacto", other: "{count} mensajes de contacto" },
   },
   kinds: {
     letter: "Carta de presentación",
-    answer: "Respuesta",
-    outreach: "Mensaje de contacto",
   },
   picker: "Qué escribir",
   targets: {
@@ -35,33 +31,19 @@ export default {
     another: "Otro empleo: pega su enlace",
   },
   quick: {
-    outreach: "Contacto",
-    answer: "Responder",
     unkept: {
       letter: "No se pudo guardar esta carta",
-      answer: "No se pudo guardar esta respuesta",
-      outreach: "No se pudo guardar este mensaje",
     },
   },
   boxes: {
     placeholder: "Pega la oferta o su enlace",
-    questionFirst: "Primero pega la pregunta de la postulación.",
     question: "La pregunta, tal como la hace la postulación",
-    questionPlaceholder: "p. ej., ¿Por qué quieres trabajar aquí?",
   },
   write: {
     letterTitle: "Escribir una carta de presentación",
     letterNote:
       "Escribiré unas 200 palabras a partir de tu currículum y esta oferta, sin inventar nada.",
     letterLabel: "Escribir mi carta",
-    answerTitle: "Responder una pregunta de postulación",
-    answerNote:
-      "Pega la pregunta. Redactaré una respuesta breve a partir de tu currículum y esta oferta.",
-    answerLabel: "Redactar mi respuesta",
-    outreachTitle: "Escribir un mensaje de contacto",
-    outreachNote:
-      "Escribiré un correo breve y una nota de LinkedIn a partir de tu currículum y esta oferta.",
-    outreachLabel: "Escribir mi mensaje",
     sent: ", la versión que enviaste.",
     tailored: ", la copia adaptada a este empleo.",
     lastEdited: ", el currículum que editaste por última vez.",
@@ -70,16 +52,12 @@ export default {
     writtenFrom: "Escrito a partir de <b>{title}</b>",
     another: "Usar otro currículum",
     question: "La pregunta",
-    questionHint: "Pégala tal como la hace la postulación.",
     pasteBelow: "{failure} Mejor pega la oferta abajo.",
     tooShort: "Esa oferta es demasiado corta para escribir.",
     upload: "Subir un currículum",
   },
   reader: {
     from: "De “{source}”",
-    styleCustom: "Escrito con tu estilo: <b>{style}</b>.",
-    stylePlain: "Otto escribe con un estilo sencillo y natural.",
-    changeStyle: "Cambiar estilo",
     setStyle: "Definir tu estilo",
     styleParts: {
       tones: { natural: "Natural", warm: "Cálido", direct: "Directo", formal: "Formal" },

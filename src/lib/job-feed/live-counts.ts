@@ -5,9 +5,8 @@ import { JOB_COUNTS_FALLBACK, type JobCounts } from "./counts";
 import { storedJobCounts } from "./match-index";
 import { cachedForDay } from "./public-cache";
 
-const dailyCounts = cachedForDay(
-  "job-counts",
-  async (): Promise<JobCounts> => storedJobCounts(await getDb()),
+const dailyCounts = cachedForDay("job-counts", async (): Promise<JobCounts> =>
+  storedJobCounts(await getDb()),
 );
 
 export const loadJobCounts = cache(async (): Promise<JobCounts> => {

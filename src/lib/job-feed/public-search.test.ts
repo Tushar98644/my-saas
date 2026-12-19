@@ -1,20 +1,15 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { listings } from "@/db/schema";
+import { jobWords, packedJobs } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { publicJobId, toMinutes } from "./codes";
+import { FLAG, publicJobId, toMinutes } from "./codes";
 import { rebuildMatchIndex } from "./match-index";
+import { buildWords, readDocs, searchDocs } from "./packs";
 import type { RawJob } from "./parsers";
-import {
-  openingsQuery,
-  ottoJobUrl,
-  publicJobById,
-  searchPublicJobs,
-  type PublicJob,
-} from "./public-search";
-import { rowsOf } from "./records";
+import { ottoJobUrl, publicJobById, searchPublicJobs, type PublicJob } from "./public-search";
 import { refreshSkillWeights, saveJobs, syncBoards } from "./store";
+import { changeJobs, storedJobs } from "./test-fixtures";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 9, 6);
@@ -49,25 +44,31 @@ async function search(
   remote = false,
   page = { limit: 10, offset: 0 },
 ): Promise<{ jobs: PublicJob[]; total: number }> {
-  return searchPublicJobs(await getDb(), { q, remote }, page, NOW);
+  // A search reads the postings the day's build makes from the jobs' words, so each one makes them first.
+  const db = await getDb();
+  await buildWords(db, NOW);
+  return searchPublicJobs(db, { q, remote }, page);
 }
 
 const titles = async (q: string, remote = false) =>
   (await search(q, remote)).jobs.map((job) => job.title);
 
+async function storedIdOf(ext: string): Promise<number> {
+  return (await storedJobs(await getDb())).find((job) => job.ext === ext)!.id;
+}
+
+// A job's search words, which only its part's hot arrays keep.
 async function searchOf(ext: string): Promise<string> {
   const db = await getDb();
   const [row] = await db
-    .select({ search: listings.search })
-    .from(listings)
-    .where(eq(listings.ext, ext));
+    .select({ search: packedJobs.search })
+    .from(packedJobs)
+    .where(eq(packedJobs.id, await storedIdOf(ext)));
   return row!.search;
 }
 
 async function idOf(ext: string): Promise<string> {
-  const db = await getDb();
-  const [row] = await db.select({ id: listings.id }).from(listings).where(eq(listings.ext, ext));
-  return publicJobId(row!.id);
+  return publicJobId(await storedIdOf(ext));
 }
 
 describe("searchPublicJobs", () => {
@@ -137,25 +138,34 @@ describe("searchPublicJobs", () => {
     await rebuildMatchIndex(db, NOW);
     expect(await titles("robotics")).toEqual(["Platform Engineer"]);
 
-    // A row an older app stored without words gets them from the next rebuild.
-    await db.update(listings).set({ search: "" }).where(eq(listings.ext, "1"));
+    // A row an older app stored without words gets them from the next full rebuild (weekly, or asked).
+    await changeJobs(
+      db,
+      (job) => job.ext === "1",
+      (job) => {
+        job.search = "";
+      },
+    );
     expect(await titles("platform")).toEqual([]);
-    await rebuildMatchIndex(db, NOW);
+    await rebuildMatchIndex(db, NOW, { full: true });
     expect(await titles("platform")).toEqual(["Platform Engineer"]);
   });
 
-  it("narrows the search with the word index", async () => {
+  it("narrows the search with the word postings", async () => {
     const db = await seed([raw("1"), raw("2", { title: "Data Analyst" })]);
-    const plan = await db.transaction(async (tx) => {
-      await tx.execute(sql`set local enable_seqscan = off`);
-      const query = openingsQuery(
-        { q: "data analyst", remote: true },
-        { limit: 10, offset: 0 },
-        NOW,
-      );
-      return rowsOf<{ "QUERY PLAN": string }>(await tx.execute(sql`explain ${query}`));
+    await buildWords(db, NOW);
+    // Each word names only the openings that hold it (by their place, newest first), so no job is read to narrow.
+    const docsOf = async (word: string) => {
+      const [row] = await db.select().from(jobWords).where(eq(jobWords.word, word));
+      return row ? readDocs(row.docs) : [];
+    };
+    expect(await docsOf("data")).toHaveLength(1);
+    expect(await docsOf("backend")).toHaveLength(1);
+    expect((await docsOf("engineer")).concat(await docsOf("analyst")).sort()).toEqual([0, 1]);
+    expect(await searchDocs(db, ["data", "analyst"], true, { limit: 10, offset: 0 })).toEqual({
+      ids: [await storedIdOf("2")],
+      total: 1,
     });
-    expect(plan.map((row) => row["QUERY PLAN"]).join("\n")).toContain("listings_words_idx");
   });
 
   it("hands out only the public fields, never the post's text", async () => {
@@ -216,14 +226,21 @@ describe("searchPublicJobs", () => {
       NOW,
       { snapshot: false },
     );
-    await db
-      .update(listings)
-      .set({ flags: sql`${listings.flags} | 2` })
-      .where(eq(listings.ext, "2"));
-    await db
-      .update(listings)
-      .set({ posted: toMinutes(NOW - 91 * DAY), seen: toMinutes(NOW - 91 * DAY) })
-      .where(eq(listings.ext, "3"));
+    await changeJobs(
+      db,
+      (job) => job.ext === "2",
+      (job) => {
+        job.flags |= FLAG.evergreen;
+      },
+    );
+    await changeJobs(
+      db,
+      (job) => job.ext === "3",
+      (job) => {
+        job.posted = toMinutes(NOW - 91 * DAY);
+        job.seen = toMinutes(NOW - 91 * DAY);
+      },
+    );
     expect(await search("")).toMatchObject({ total: 1, jobs: [{ title: "Backend Engineer" }] });
     expect(await titles("engineer")).toEqual(["Backend Engineer"]);
     for (const ext of [himalayas, "2", "3"])
@@ -256,10 +273,7 @@ describe("searchPublicJobs", () => {
     expect((await search("united states")).total).toBe(1);
     // One word from each place: the opening holds its copy's place words beside its own.
     expect((await search("london states")).total).toBe(1);
-    const [copy] = await db
-      .select({ id: listings.id })
-      .from(listings)
-      .where(sql`(${listings.flags} & 16) <> 0`);
+    const [copy] = (await storedJobs(db)).filter((job) => (job.flags & FLAG.copy) !== 0);
     expect(await publicJobById(db, publicJobId(copy!.id), NOW)).toBeNull();
   });
 

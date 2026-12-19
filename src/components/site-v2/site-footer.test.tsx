@@ -21,7 +21,7 @@ const footer = async (locale: "en" | "es" = "en") =>
   renderToStaticMarkup(await SiteFooter({ locale, languages: await languageLinks() }));
 
 describe("the public pages' footer", () => {
-  it("has the home page's columns", async () => {
+  it("has its five columns, the job board first", async () => {
     const columns = await siteFooterColumns("en");
     expect(columns.map((column) => column.title)).toEqual([
       "Product",
@@ -32,7 +32,7 @@ describe("the public pages' footer", () => {
     ]);
   });
 
-  it("links only pages published in its language, the home page's sections and the support address", async () => {
+  it("links only pages published in its language, and the support address", async () => {
     for (const locale of ["en", "es"] as const) {
       const published = await publishedPages(locale);
       for (const { links } of await siteFooterColumns(locale)) {
@@ -45,7 +45,14 @@ describe("the public pages' footer", () => {
       }
     }
     const product = (await siteFooterColumns("en"))[0]?.links.map((link) => link.href);
-    expect(product).toEqual(["/#how", "/#jobs", "/#chrome", "/pricing"]);
+    expect(product).toEqual([
+      "/",
+      "/companies",
+      "/salaries",
+      "/map",
+      "/chrome-extension",
+      "/pricing",
+    ]);
   });
 
   it("keeps who takes the payments and the language links", async () => {
@@ -58,18 +65,17 @@ describe("the public pages' footer", () => {
     expect(html).toContain(`href="${LINKEDIN_URL}"`);
   });
 
-  it("names each column for screen readers and hides the big wordmark", async () => {
+  it("names each column for screen readers", async () => {
     const html = await footer();
     expect(html).toContain('<nav aria-label="Footer"');
     expect(html).toContain('<h2 id="site-footer-legal">Legal</h2>');
     expect(html).toContain('aria-labelledby="site-footer-legal"');
-    expect(html).toMatch(/<div aria-hidden="true" class="[^"]*">Otto Sensei<\/div>/);
   });
 
   it("speaks the page's language", async () => {
     const html = await footer("es");
     expect(html).toContain(">Explorar<");
     expect(html).toContain('href="/es/pricing"');
-    expect(html).toContain('href="/es#how"');
+    expect(html).toContain('href="/es/map"');
   });
 });

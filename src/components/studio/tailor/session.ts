@@ -20,7 +20,6 @@ export type TailorDraft = {
 };
 
 export type SavedWriting = { text: string; warnings: string[]; demo: boolean; savedId?: string };
-export type SavedAnswer = SavedWriting & { id: string; question: string };
 
 export type SavedResult = {
   id: string;
@@ -31,11 +30,8 @@ export type SavedResult = {
   demo?: boolean;
   choices?: TailorChoices;
   letter?: SavedWriting;
-  answers?: SavedAnswer[];
   copyId?: string;
 };
-
-export const MAX_SAVED_ANSWERS = 5;
 
 type Saved = { version: 1; draft: TailorDraft; last: SavedResult | null };
 
@@ -181,17 +177,6 @@ function toWriting(value: unknown): SavedWriting | undefined {
   };
 }
 
-function toAnswers(value: unknown): SavedAnswer[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  return value
-    .flatMap((item: unknown) => {
-      const writing = toWriting(item);
-      if (!writing || !isRecord(item) || !isString(item.id) || !isString(item.question)) return [];
-      return [{ ...writing, id: item.id, question: item.question }];
-    })
-    .slice(0, MAX_SAVED_ANSWERS);
-}
-
 function isResult(value: unknown): value is TailorResult {
   const result = value as Partial<TailorResult> | null;
   return (
@@ -218,8 +203,6 @@ function toSavedResult(last: SavedResult): SavedResult {
   if (choices) clean.choices = choices;
   const letter = toWriting(last.letter);
   if (letter) clean.letter = letter;
-  const answers = toAnswers(last.answers);
-  if (answers?.length) clean.answers = answers;
   if (isString(last.copyId)) clean.copyId = last.copyId;
   return clean;
 }

@@ -8,13 +8,13 @@ import {
   integer,
   jsonb,
   pgTable,
+  pgView,
   primaryKey,
   real,
   smallint,
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { LOCALES } from "@/i18n/config";
@@ -22,13 +22,10 @@ import { CONTENT_LANGS } from "@/lib/i18n/languages";
 import {
   APPLICATION_STAGES,
   APPLICATION_STATUSES,
-  type ApplicationStage,
-  type ApplicationStatus,
   type StatusEvent,
 } from "@/lib/applications/status";
 import { WORK_REGIONS, WORK_RIGHTS } from "@/lib/eligibility/profile";
 import type { JobSite } from "@/lib/extension/urls";
-import { EMAIL_CHANGES, EMAIL_KINDS, EMAIL_TRUST, type HiringSystem } from "@/lib/inbound/types";
 import { FEEDBACK_KINDS } from "@/lib/feedback/types";
 import {
   ASKED_APPLIED_ANSWERS,
@@ -39,14 +36,8 @@ import {
   SENIORITIES,
   type JobSnapshot,
 } from "@/lib/job-feed/types";
-import { NOTIFICATION_KINDS } from "@/lib/notifications/types";
-import { PORTFOLIO_TEMPLATE_IDS } from "@/lib/portfolio/types";
-import type { CompanyPageData } from "@/lib/job-feed/company-pages";
-import type { Recap } from "@/lib/recap/types";
-import { REFERRAL_BLOCK_REASONS, REFERRAL_STATUSES } from "@/lib/referrals/referrals";
 import type { Resume } from "@/lib/resume/schema";
 import { COUNTRY_SOURCES, SETUP_STEP_OUTCOMES } from "@/lib/setup/types";
-import { SPELLINGS, WRITING_LENGTHS, WRITING_TONES } from "@/lib/writing-style/schema";
 import { WRITING_KINDS } from "@/lib/writings/schema";
 
 // Mirrors supabase/migrations (which own FKs and RLS): change both together.
@@ -64,7 +55,8 @@ export const users = pgTable(
       .default("free"),
     planStatus: text("plan_status"),
     planRenewsAt: epochMs("plan_renews_at"),
-    planInterval: text("plan_interval", { enum: ["month", "year"] }),
+    // "max" and "year" were sold until 2026-12-18; asPlan and asInterval in src/config/plans.ts read them as Pro.
+    planInterval: text("plan_interval", { enum: ["2week", "month", "3month", "year"] }),
     trialEndsAt: epochMs("trial_ends_at"),
     planPeriodStartsAt: epochMs("plan_period_starts_at"),
     planPeriodEndsAt: epochMs("plan_period_ends_at"),
@@ -113,19 +105,9 @@ export const userSettings = pgTable(
     workUpdatedAt: epochMs("work_updated_at"),
     emailReminders: boolean("email_reminders").notNull().default(false),
     followUpDays: smallint("follow_up_days").notNull().default(7),
-    remindersChosen: boolean("reminders_chosen").notNull().default(false),
-    reminderPromptSnoozedAt: epochMs("reminder_prompt_snoozed_at"),
-    jobsNotedAt: epochMs("jobs_noted_at"),
-    jobsCheckedAt: epochMs("jobs_checked_at"),
     jobEmails: boolean("job_emails").notNull().default(false),
     tipEmails: boolean("tip_emails").notNull().default(true),
     viewEmails: boolean("view_emails").notNull().default(false),
-    writingTone: text("writing_tone", { enum: WRITING_TONES }).notNull().default("natural"),
-    writingLength: text("writing_length", { enum: WRITING_LENGTHS }).notNull().default("standard"),
-    writingSpelling: text("writing_spelling", { enum: SPELLINGS }).notNull().default("us"),
-    writingSignOff: text("writing_sign_off").notNull().default(""),
-    writingNotes: text("writing_notes").notNull().default(""),
-    writingUpdatedAt: epochMs("writing_updated_at"),
     setupStepAt: epochMs("setup_step_at"),
     setupStepOutcome: text("setup_step_outcome", { enum: SETUP_STEP_OUTCOMES }),
     checklistHiddenAt: epochMs("checklist_hidden_at"),
@@ -134,48 +116,10 @@ export const userSettings = pgTable(
     countryGuess: text("country_guess"),
     countryGuessFrom: text("country_guess_from", { enum: COUNTRY_SOURCES }),
     regionGuess: text("region_guess", { enum: WORK_REGIONS }),
-    careerCheckins: boolean("career_checkins").notNull().default(false),
     careerEmails: boolean("career_emails").notNull().default(true),
-    careerWeek: smallint("career_week").notNull().default(1),
-    careerWeekday: smallint("career_weekday").notNull().default(1),
-    careerTimeZone: text("career_time_zone").notNull().default("UTC"),
-    careerNextOn: date("career_next_on", { mode: "string" }),
-    careerPausedUntil: date("career_paused_until", { mode: "string" }),
-    careerJobRole: text("career_job_role").notNull().default(""),
-    careerJobCompany: text("career_job_company").notNull().default(""),
-    careerLastMonth: text("career_last_month"),
-    careerLastAt: epochMs("career_last_at"),
-    careerEmailedMonth: text("career_emailed_month"),
-    careerEmailedAt: epochMs("career_emailed_at"),
-    careerPromptClosedAt: epochMs("career_prompt_closed_at"),
-    careerPromptSnoozedAt: epochMs("career_prompt_snoozed_at"),
     applyAnswers: jsonb("apply_answers").$type<Record<string, unknown>>(),
     applyAnswersAt: epochMs("apply_answers_at"),
     activeOn: date("active_on", { mode: "string" }),
-    activeDays: date("active_days", { mode: "string" }).array().notNull().default([]),
-    recaps: jsonb("recaps").$type<Record<string, StoredRecap>>(),
-    referralCode: text("referral_code"),
-    referralDeviceIds: text("referral_device_ids").array().notNull().default([]),
-    referralCodeAt: epochMs("referral_code_at"),
-    referredBy: uuid("referred_by"),
-    referralStatus: text("referral_status", { enum: REFERRAL_STATUSES }),
-    referralBlockedReason: text("referral_blocked_reason", { enum: REFERRAL_BLOCK_REASONS }),
-    referralDeviceId: text("referral_device_id"),
-    referralRewardedPeriod: text("referral_rewarded_period"),
-    referralRewardedAt: epochMs("referral_rewarded_at"),
-    referredAt: epochMs("referred_at"),
-    calendarFeedId: uuid("calendar_feed_id"),
-    calendarTokenHash: text("calendar_token_hash"),
-    calendarFeedAt: epochMs("calendar_feed_at"),
-    trackingAt: epochMs("tracking_at"),
-    trackingConfirmCode: text("tracking_confirm_code"),
-    trackingConfirmUrl: text("tracking_confirm_url"),
-    trackingConfirmSource: text("tracking_confirm_source"),
-    trackingConfirmAt: epochMs("tracking_confirm_at"),
-    trackingConfirmedAt: epochMs("tracking_confirmed_at"),
-    trackingSources: text("tracking_sources").array().notNull().default([]),
-    trackingTestAt: epochMs("tracking_test_at"),
-    trackingLastEmailAt: epochMs("tracking_last_email_at"),
     trialRemindedFor: epochMs("trial_reminded_for"),
     notices: jsonb("notices").$type<Record<string, number>>(),
     noticeSentAt: epochMs("notice_sent_at"),
@@ -184,8 +128,6 @@ export const userSettings = pgTable(
     locale: text("locale", { enum: LOCALES }),
     // The job post languages Looking for keeps (job-feed/job-langs.ts); null until the account picks them.
     jobLangs: text("job_langs", { enum: CONTENT_LANGS }).array(),
-    // Saved searches the bell watches (src/lib/job-feed/alerts.ts), at most five.
-    jobAlerts: jsonb("job_alerts").$type<unknown[]>(),
     // Optional emails, opt-in only (src/lib/notifications/updates.ts): null until the account says yes.
     marketingOptInAt: epochMs("marketing_opt_in_at"),
     marketingOptInSource: text("marketing_opt_in_source", { enum: ["card", "account"] }),
@@ -195,21 +137,6 @@ export const userSettings = pgTable(
     campaignEmailed: text("campaign_emailed"),
   },
   (t) => [
-    index("user_settings_career_due_idx")
-      .on(t.careerNextOn)
-      .where(sql`career_checkins`),
-    index("user_settings_career_emailed_idx")
-      .on(t.careerEmailedAt)
-      .where(sql`career_emailed_at is not null`),
-    uniqueIndex("user_settings_referral_code_idx")
-      .on(t.referralCode)
-      .where(sql`referral_code is not null`),
-    index("user_settings_referred_by_idx")
-      .on(t.referredBy, t.referralStatus)
-      .where(sql`referred_by is not null`),
-    uniqueIndex("user_settings_calendar_token_idx")
-      .on(t.calendarTokenHash)
-      .where(sql`calendar_token_hash is not null`),
     index("user_settings_notice_sent_idx")
       .on(t.noticeSentAt)
       .where(sql`notice_sent_at is not null`),
@@ -221,9 +148,6 @@ export const userSettings = pgTable(
       .where(sql`marketing_emailed_at is not null`),
   ],
 );
-
-// A built recap week as user_settings.recaps keeps it.
-export type StoredRecap = { data: Recap; builtAt: number; seenAt: number | null };
 
 // Short-lived rows of a charged AI call: a replayable result, or a line fix's pass ("<feature>:<subject>").
 export const meteredCalls = pgTable(
@@ -330,21 +254,15 @@ export const applications = pgTable(
     notes: text("notes").notNull().default(""),
     // Old interview prep packs, kept for users' data export.
     prep: jsonb("prep").$type<Record<string, unknown>>(),
-    remindedAt: epochMs("reminded_at"),
     followUpAt: epochMs("follow_up_at"),
     jobId: uuid("job_id"),
     // The linked job as it was, shown once it closes.
     job: jsonb("job").$type<JobSnapshot>(),
     statusHistory: jsonb("status_history").$type<StatusEvent[]>().notNull().default([]),
     interviewAt: epochMs("interview_at"),
-    // The interview day last reminded, so a moved interview is reminded again.
-    interviewRemindedFor: epochMs("interview_reminded_for"),
     // Minutes after midnight in interviewZone; null is a day with no time set.
     interviewTime: smallint("interview_time"),
     interviewZone: text("interview_zone"),
-    interviewBriefedFor: epochMs("interview_briefed_for"),
-    interviewAskedFor: epochMs("interview_asked_for"),
-    interviewAnsweredFor: epochMs("interview_answered_for"),
     createdAt: epochMs("created_at").notNull(),
     updatedAt: epochMs("updated_at").notNull(),
   },
@@ -354,45 +272,6 @@ export const applications = pgTable(
       .on(t.userId)
       .where(sql`prep is not null`),
   ],
-);
-
-export const notifications = pgTable(
-  "notifications",
-  {
-    id: uuid("id").primaryKey(),
-    userId: uuid("user_id").notNull(),
-    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
-    title: text("title").notNull(),
-    body: text("body").notNull().default(""),
-    link: text("link"),
-    applicationId: uuid("application_id"),
-    readAt: epochMs("read_at"),
-    createdAt: epochMs("created_at").notNull(),
-  },
-  (t) => [
-    index("notifications_user_created_idx").on(t.userId, t.createdAt, t.id),
-    index("notifications_created_idx").on(t.createdAt),
-  ],
-);
-
-export const shares = pgTable(
-  "shares",
-  {
-    id: uuid("id").primaryKey(),
-    userId: uuid("user_id").notNull(),
-    resumeId: text("resume_id").notNull(),
-    slug: text("slug").notNull().unique(),
-    snapshot: jsonb("snapshot").$type<Resume>(),
-    showContact: boolean("show_contact").notNull().default(false),
-    allowIndexing: boolean("allow_indexing").notNull().default(false),
-    views: integer("views").notNull().default(0),
-    lastViewedAt: epochMs("last_viewed_at"),
-    viewAlertedAt: epochMs("view_alerted_at"),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull(),
-    revokedAt: epochMs("revoked_at"),
-  },
-  (t) => [index("shares_user_created_idx").on(t.userId, t.createdAt, t.id)],
 );
 
 export const feedback = pgTable("feedback", {
@@ -405,89 +284,30 @@ export const feedback = pgTable("feedback", {
 });
 
 const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
-
-// One row per open job; a closed job is deleted (docs/database.md, listings). No column is null.
-export const listings = pgTable(
-  "listings",
-  {
-    id: bigint("id", { mode: "number" }).primaryKey(),
-    title: bigint("title", { mode: "number" }).notNull(),
-    dedupe: bigint("dedupe", { mode: "number" }).notNull(),
-    // Minutes since 1970.
-    posted: integer("posted").notNull(),
-    seen: integer("seen").notNull(),
-    valid: integer("valid").notNull().default(0),
-    grp: integer("grp").notNull(),
-    hash: integer("hash").notNull(),
-    occ: integer("occ").notNull().default(0),
-    board: smallint("board").notNull(),
-    level: smallint("level").notNull(),
-    family: smallint("family").notNull().default(0),
-    minYears: smallint("min_years").notNull().default(-1),
-    flags: smallint("flags").notNull().default(0),
-    missed: smallint("missed").notNull().default(0),
-    ext: text("ext").notNull(),
-    titleText: text("title_text").notNull().default(""),
-    location: text("location").notNull().default(""),
-    places: text("places").notNull().default(""),
-    oplaces: text("oplaces").notNull().default(""),
-    company: text("company").notNull().default(""),
-    url: text("url").notNull().default(""),
-    facts: text("facts").notNull().default(""),
-    skills: smallint("skills").array().notNull().default([]),
-    // Only jobs stored before 2026-12-16 (20261216120020_listings_post_br.sql); the app writes post_br.
-    post: text("post").notNull().default(""),
-    // The GeoNames id of the first city its location names (src/lib/geo), 0 for none.
-    city: integer("city").notNull().default(0),
-    // The words of its title, company, place, skills and its copies' places (normalize.ts, searchText).
-    search: text("search").notNull().default(""),
-    // A feed's post as Brotli bytes (post-bytes.ts), empty for none.
-    postBr: bytea("post_br")
-      .notNull()
-      .default(sql`''::bytea`),
-  },
-  (t) => [
-    index("listings_copies_idx")
-      .on(t.board, t.grp)
-      .where(sql`(flags & 16) <> 0`),
-    index("listings_words_idx")
-      .using("gin", sql`array_to_tsvector(array_remove(string_to_array(${t.search}, ' '), ''))`)
-      .where(sql`(flags & 18) = 0`),
-    // A link's hash, not the link: 16 bytes an entry on the few jobs with their own link (applications/links.ts).
-    // No index on valid: tidyJobs reads it once a day (2026-12-16, to fit more jobs).
-    index("listings_url_hash_idx")
-      .on(sql`hashtext(${t.url})`)
-      .where(sql`url <> ''`),
-  ],
-);
-
-// Each job key's history, kept after the job closes (history.ts): its last post, first seen and when the last
-// new post appeared (minutes since 1970), and how many new posts it has had, 7+ days apart.
-export const jobHistory = pgTable("job_history", {
-  dedupe: bigint("dedupe", { mode: "number" }).primaryKey(),
-  listing: bigint("listing", { mode: "number" }).notNull(),
-  first: integer("first").notNull(),
-  last: integer("last").notNull(),
-  posts: smallint("posts").notNull().default(1),
+// Each item a job's skill ids, space separated ("" for none), stored as int2vector[]: a scan casts an item to
+// smallint[] without parsing text (job_packs.skills).
+const skillLists = customType<{ data: string[]; driverData: string }>({
+  dataType: () => "int2vector[]",
+  toDriver: (lists) => `{${lists.map((list) => `"${list}"`).join(",")}}`,
 });
 
-// Points for job search steps (src/lib/points/points.ts), one row per step; day is the person's calendar day.
-export const points = pgTable(
-  "points",
-  {
-    userId: uuid("user_id").notNull(),
-    key: text("key").notNull(),
-    day: integer("day").notNull(),
-    points: smallint("points").notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.key] }), index("points_day_idx").on(t.day)],
-);
+// Each job key's history, kept after the job closes (history.ts), in 4,096 buckets by the key's low 12 bits: per key
+// its last post (a job id), first seen and when the last new post appeared (minutes since 1970), and how many new
+// posts it has had, 7+ days apart; arrays in key order.
+export const jobHistoryPacks = pgTable("job_history_packs", {
+  bucket: smallint("bucket").primaryKey(),
+  keys: bigint("keys", { mode: "number" }).array().notNull().default([]),
+  listings: bigint("listings", { mode: "number" }).array().notNull().default([]),
+  first: integer("first").array().notNull().default([]),
+  last: integer("last").array().notNull().default([]),
+  posts: smallint("posts").array().notNull().default([]),
+});
 
 // Each employer with open jobs, by board and listings.company, rebuilt with the match index (companies.ts).
 export const companies = pgTable(
   "companies",
   {
-    board: smallint("board").notNull(),
+    board: integer("board").notNull(),
     // As listings store it: "" is the board's own company.
     company: text("company").notNull(),
     name: text("name").notNull(),
@@ -502,16 +322,16 @@ export const companies = pgTable(
   (t) => [primaryKey({ columns: [t.board, t.company] })],
 );
 
-// Everything one public company page shows, built once a day on GitHub's runner (company-pages.ts), so a page reads one small row, not the whole companies list.
-export const publicCompanyPages = pgTable("public_company_pages", {
-  slug: text("slug").primaryKey(),
-  data: jsonb("data").$type<CompanyPageData>().notNull(),
+// The public company pages, built once a day on GitHub's runner (company-pages.ts): SHARDS rows, each the pages of
+// the companies whose slug falls in it as Brotli'd JSON ({slug: page}) and the build's signatures ({slug: [sig,
+// rsig]}) apart, so the deploy copies only the pages into its files (company-page-files.ts). sum is an md5 of both,
+// so the daily run reads only shards its cached copy lacks.
+export const companyPageShards = pgTable("company_page_shards", {
+  shard: smallint("shard").primaryKey(),
+  data: bytea("data").notNull(),
+  sigs: bytea("sigs").notNull(),
+  sum: text("sum").notNull(),
   builtAt: timestamp("built_at", { withTimezone: true, mode: "date" }).notNull(),
-  // For the A to Z directory and the hiring-system lists, which read these, never data. Null on a row built
-  // before 20261215120000_public_company_pages_directory.sql, until the next daily build.
-  name: text("name"),
-  source: text("source"),
-  jobs: integer("jobs"),
 });
 
 // One row per way a title is written (titleVectorKey): its text, meaning code and nearest occupation.
@@ -533,13 +353,99 @@ export const titles = pgTable(
   ],
 );
 
+// The job store (src/lib/job-feed/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
+// by id; it replaced listings on 2026-12-18. Written only through packs.ts writeBoards.
+export const jobPacks = pgTable(
+  "job_packs",
+  {
+    board: integer("board").notNull(),
+    part: smallint("part").notNull(),
+    lo: bigint("lo", { mode: "number" }).notNull(),
+    n: integer("n").notNull(),
+    // Its first leads jobs are the openings the build marked (packs.ts packBoard), the rest after.
+    leads: smallint("leads").notNull().default(0),
+    sig: integer("sig").notNull(),
+    dirty: boolean("dirty").notNull().default(false),
+    // Hot, one item a job, leads first, each by id: what SQL reads.
+    ids: bigint("ids", { mode: "number" }).array().notNull().default([]),
+    dedupes: bigint("dedupes", { mode: "number" }).array().notNull().default([]),
+    hashes: integer("hashes").array().notNull().default([]),
+    // least(posted, seen): when the job came, as every reader counts it.
+    posted: integer("posted").array().notNull().default([]),
+    // packs.ts hotFacts: flags | family << 14 | level << 19 | min_years << 22.
+    facts: integer("facts").array().notNull().default([]),
+    occ: integer("occ").array().notNull().default([]),
+    city: integer("city").array().notNull().default([]),
+    places: text("places").array().notNull().default([]),
+    skills: skillLists("skills").notNull().default([]),
+    company: text("company").array().notNull().default([]),
+    location: text("location").array().notNull().default([]),
+    search: text("search").array().notNull().default([]),
+    copyCities: text("copy_cities").array().notNull().default([]),
+    // The part's: titles of its jobs that wait for a vector code (title-vectors.ts), the soonest valid-through
+    // (0: none), how many jobs wait for a code, how many a read missed, and the hash32 of each url.
+    titleIds: bigint("title_ids", { mode: "number" }).array().notNull().default([]),
+    expires: integer("expires").notNull().default(0),
+    uncoded: smallint("uncoded").notNull().default(0),
+    missed: smallint("missed").notNull().default(0),
+    urlHashes: integer("url_hashes").array().notNull().default([]),
+    cold: bytea("cold").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.board, t.part] })],
+);
+
+// Every packed job as a row named as listings' were (the view in 20261218130000_job_packs.sql), for reading in SQL.
+// No ext, url, title, facts, valid, grp or post: those are in cold (packs.ts jobsByIds). oplaces is always "" (places
+// holds it); seen is posted.
+export const packedJobs = pgView("packed_jobs", {
+  board: integer("board").notNull(),
+  id: bigint("id", { mode: "number" }).notNull(),
+  dedupe: bigint("dedupe", { mode: "number" }).notNull(),
+  hash: integer("hash").notNull(),
+  // Both least(posted, seen), the job's date as every reader counts it.
+  posted: integer("posted").notNull(),
+  seen: integer("seen").notNull(),
+  occ: integer("occ").notNull(),
+  city: integer("city").notNull(),
+  family: smallint("family").notNull(),
+  level: smallint("level").notNull(),
+  minYears: smallint("min_years").notNull(),
+  flags: integer("flags").notNull(),
+  places: text("places").notNull(),
+  oplaces: text("oplaces").notNull(),
+  skills: smallint("skills").array().notNull(),
+  company: text("company").notNull(),
+  location: text("location").notNull(),
+  search: text("search").notNull(),
+  copyCities: text("copy_cities").notNull(),
+}).existing();
+
+// Search postings by word (packs.ts buildWords); job_words_next is where each day's build is made.
+export const jobWords = pgTable("job_words", {
+  word: text("word").primaryKey(),
+  docs: bytea("docs").notNull(),
+});
+export const jobWordsNext = pgTable("job_words_next", {
+  word: text("word").primaryKey(),
+  docs: bytea("docs").notNull(),
+});
+
+// A feed's post as Brotli bytes by job id; text for a post stored as text before 2026-12-16.
+export const jobPosts = pgTable("job_posts", {
+  id: bigint("id", { mode: "number" }).primaryKey(),
+  br: bytea("br")
+    .notNull()
+    .default(sql`''::bytea`),
+  text: text("text").notNull().default(""),
+});
+
 export const jobBoards = pgTable(
   "job_boards",
   {
     source: text("source", { enum: JOB_SOURCES }).notNull(),
     token: text("token").notNull(),
     // listings.board; given once from a sequence.
-    id: smallint("id")
+    id: integer("id")
       .notNull()
       .default(sql`nextval('public.job_boards_id_seq')`),
     company: text("company").notNull().default(""),
@@ -563,6 +469,15 @@ export const skills = pgTable("skills", {
   openJobs: integer("open_jobs").notNull().default(0),
   weight: real("weight"),
   updatedAt: epochMs("updated_at").notNull(),
+});
+
+// The job files' run in R2 (src/lib/job-files): written by the export, stamped when the app first serves it.
+export const jobFilesState = pgTable("job_files_state", {
+  id: smallint("id").primaryKey().default(1),
+  version: text("version").notNull(),
+  jobs: integer("jobs").notNull().default(0),
+  exportedAt: epochMs("exported_at").notNull(),
+  servedAt: epochMs("served_at"),
 });
 
 export const jobCountsRow = pgTable("job_counts", {
@@ -632,32 +547,6 @@ export const savedJobs = pgTable(
   ],
 );
 
-export const portfolios = pgTable("portfolios", {
-  id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull().unique(),
-  resumeId: text("resume_id").notNull(),
-  slug: text("slug").notNull().unique(),
-  template: text("template", { enum: PORTFOLIO_TEMPLATE_IDS }).notNull().default("navy"),
-  snapshot: jsonb("snapshot").$type<Resume>().notNull(),
-  showEmail: boolean("show_email").notNull().default(false),
-  showPhone: boolean("show_phone").notNull().default(false),
-  hiddenSections: text("hidden_sections").array().notNull().default([]),
-  sync: boolean("sync").notNull().default(true),
-  published: boolean("published").notNull().default(false),
-  allowIndexing: boolean("allow_indexing").notNull().default(false),
-  content: jsonb("content").$type<Record<string, unknown>>().notNull().default({}),
-  github: jsonb("github").$type<Record<string, unknown>>(),
-  githubCheckedAt: epochMs("github_checked_at"),
-  views: integer("views").notNull().default(0),
-  viewsNoted: integer("views_noted").notNull().default(0),
-  viewsNotedAt: epochMs("views_noted_at"),
-  createdAt: epochMs("created_at").notNull(),
-  updatedAt: epochMs("updated_at").notNull(),
-  publishedAt: epochMs("published_at"),
-  // Old addresses that still answer, as {"<slug>": {at, until}}, the newest five.
-  oldSlugs: jsonb("old_slugs").$type<Record<string, { at: number; until: number }>>(),
-});
-
 export const writings = pgTable(
   "writings",
   {
@@ -669,11 +558,7 @@ export const writings = pgTable(
     company: text("company").notNull().default(""),
     role: text("role").notNull().default(""),
     jobUrl: text("job_url").notNull().default(""),
-    question: text("question").notNull().default(""),
     body: text("body").notNull(),
-    subject: text("subject").notNull().default(""),
-    note: text("note").notNull().default(""),
-    jobId: uuid("job_id"),
     warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
     demo: boolean("demo").notNull().default(false),
     applicationId: uuid("application_id"),
@@ -723,83 +608,27 @@ export const savedPosts = pgTable(
   ],
 );
 
-export const inboundHandles = pgTable(
-  "inbound_handles",
+// Email alerts for new jobs at one company, for visitors with no account (src/lib/company-alerts): double opt-in,
+// so nothing but the confirmation goes out until confirmed_at is set; token is the confirm and unsubscribe secret.
+export const companyAlerts = pgTable(
+  "company_alerts",
   {
-    handle: text("handle").primaryKey(),
-    // Null once the account is deleted: the handle stays held from everyone else.
-    userId: uuid("user_id"),
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    company: text("company").notNull(),
+    locale: text("locale").notNull(),
+    token: text("token").notNull(),
     createdAt: epochMs("created_at").notNull(),
-    retiredAt: epochMs("retired_at"),
-    routesUntil: epochMs("routes_until"),
-  },
-  (t) => [index("inbound_handles_user_idx").on(t.userId)],
-);
-
-export type CardBefore = {
-  status: ApplicationStatus;
-  stageReached: ApplicationStage;
-  statusChangedAt: number;
-  statusHistory: StatusEvent[];
-  followUpAt: number | null;
-  interviewAt: number | null;
-  // Missing from snapshots taken before emails kept a time.
-  interviewTime?: number | null;
-  interviewZone?: string | null;
-};
-
-export const inboundEmails = pgTable(
-  "inbound_emails",
-  {
-    id: uuid("id").primaryKey(),
-    userId: uuid("user_id").notNull(),
-    messageKey: text("message_key").notNull(),
-    sender: text("sender").notNull().default(""),
-    subject: text("subject").notNull().default(""),
-    kind: text("kind", { enum: EMAIL_KINDS }).notNull(),
-    system: text("system").$type<HiringSystem>(),
-    company: text("company").notNull().default(""),
-    role: text("role").notNull().default(""),
-    jobUrl: text("job_url").notNull().default(""),
+    confirmedAt: epochMs("confirmed_at"),
     sentAt: epochMs("sent_at"),
-    eventAt: epochMs("event_at"),
-    // Minutes after midnight in eventZone; null is a day with no time.
-    eventTime: smallint("event_time"),
-    eventZone: text("event_zone"),
-    eventText: text("event_text").notNull().default(""),
-    trust: text("trust", { enum: EMAIL_TRUST }),
-    applicationId: uuid("application_id"),
-    change: text("change", { enum: EMAIL_CHANGES }).notNull().default("none"),
-    fromStatus: text("from_status", { enum: APPLICATION_STATUSES }),
-    toStatus: text("to_status", { enum: APPLICATION_STATUSES }),
-    before: jsonb("before").$type<CardBefore>(),
-    changedAt: epochMs("changed_at"),
-    receivedAt: epochMs("received_at").notNull(),
-    undoneAt: epochMs("undone_at"),
-    dismissedAt: epochMs("dismissed_at"),
   },
   (t) => [
-    unique("inbound_emails_user_id_message_key_key").on(t.userId, t.messageKey),
-    index("inbound_emails_user_received_idx").on(t.userId, t.receivedAt),
-    index("inbound_emails_received_idx").on(t.receivedAt),
+    unique("company_alerts_email_company_key").on(t.email, t.company),
+    unique("company_alerts_token_key").on(t.token),
+    index("company_alerts_confirmed_idx")
+      .on(t.email)
+      .where(sql`confirmed_at is not null`),
   ],
-);
-
-// The career log (src/lib/career-log): one note per month, text only.
-export const careerLogEntries = pgTable(
-  "career_log_entries",
-  {
-    id: uuid("id").primaryKey(),
-    userId: uuid("user_id").notNull(),
-    month: text("month").notNull(),
-    shipped: text("shipped").notNull().default(""),
-    numbers: text("numbers").notNull().default(""),
-    learned: text("learned").notNull().default(""),
-    nothingNew: boolean("nothing_new").notNull().default(false),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull(),
-  },
-  (t) => [unique("career_log_entries_user_id_month_key").on(t.userId, t.month)],
 );
 
 export type UserRow = typeof users.$inferSelect;

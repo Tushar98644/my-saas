@@ -29,11 +29,17 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "gem":
     case "pinpoint":
     case "jobvite":
+    case "teamtailor":
+    case "homerun":
+    case "jazzhr":
+    case "zoho":
     case "jobicy":
     case "usajobs":
       return { kind: "page", url, greenhouseId: null, ashbyId: null };
     case "himalayas":
     case "remoteok":
+    case "jobtech":
+    case "mpsv":
       return null;
   }
 }

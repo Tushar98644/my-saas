@@ -1,9 +1,7 @@
-import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { listings } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { toMinutes } from "./codes";
+import { FLAG, toMinutes } from "./codes";
 import type { RawJob } from "./parsers";
 import {
   compareSkills,
@@ -16,6 +14,7 @@ import {
 } from "./post-check";
 import { POST_CHECK_LIMITS } from "./post-check-types";
 import { saveJobs, syncBoards } from "./store";
+import { changeJobs } from "./test-fixtures";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 20, 6);
@@ -169,17 +168,18 @@ describe("similarPool", () => {
 
   it("counts open jobs of the family and level once each, never Himalayas, general or stale ones", async () => {
     const db = await seed([
-      raw("1", { text: `${STACK}${years(2)} Job 1.` }),
-      raw("2", { text: `${STACK}${years(3)} Job 2.` }),
-      raw("3", { text: `${STACK}${years(3)} Job 3.` }),
-      raw("4", { text: `${STACK}${years(7)} Job 4.` }),
-      raw("5", { text: `Build services in Go. Job 5.` }),
-      raw("6"),
+      // Each post's own words (numbers and places don't count), so no save takes one for a copy of another.
+      raw("1", { text: `${STACK}${years(2)} Job one.` }),
+      raw("2", { text: `${STACK}${years(3)} Job two.` }),
+      raw("3", { text: `${STACK}${years(3)} Job three.` }),
+      raw("4", { text: `${STACK}${years(7)} Job four.` }),
+      raw("5", { text: `Build services in Go. Job five.` }),
+      raw("6", { text: `${STACK} Job six.` }),
       raw("senior", { title: "Senior Backend Engineer" }),
       raw("data", { title: "Data Analyst", text: "Report in SQL and Tableau." }),
       raw("general", { title: "Backend Engineer - General Application" }),
-      raw("stale"),
-      raw("copy"),
+      raw("stale", { text: `${STACK} Job seven.` }),
+      raw("copy", { text: `${STACK} Job eight.` }),
     ]);
     const himalayas = "https://himalayas.app/companies/beta/jobs/backend-engineer";
     await saveJobs(
@@ -189,14 +189,21 @@ describe("similarPool", () => {
       NOW,
       { snapshot: false },
     );
-    await db
-      .update(listings)
-      .set({ posted: toMinutes(NOW - 91 * DAY), seen: toMinutes(NOW - 91 * DAY) })
-      .where(eq(listings.ext, "stale"));
-    await db
-      .update(listings)
-      .set({ flags: sql`${listings.flags} | 16` })
-      .where(eq(listings.ext, "copy"));
+    await changeJobs(
+      db,
+      (job) => job.ext === "stale",
+      (job) => {
+        job.posted = toMinutes(NOW - 91 * DAY);
+        job.seen = toMinutes(NOW - 91 * DAY);
+      },
+    );
+    await changeJobs(
+      db,
+      (job) => job.ext === "copy",
+      (job) => {
+        job.flags |= FLAG.copy;
+      },
+    );
 
     const pool = await similarPool(db, "engineering", "mid", NOW);
     expect(pool.total).toBe(6);

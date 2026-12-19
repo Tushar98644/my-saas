@@ -1,8 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import { offersGitHubImport } from "@/components/github/format";
-import { GitHubImportButton } from "@/components/github/github-import-button";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { OttoMark } from "@/components/site/otto-mark";
 import { Button } from "@/components/ui/button";
@@ -14,7 +12,7 @@ import type { ResumeLint } from "@/lib/lint/types";
 import { countText } from "../count";
 import { fixIssues } from "../otto";
 import { useOpenFix, useStartFixAll } from "./fix-launcher";
-import { useLintTotals, useResumeValue, useWeakLines } from "./use-editor";
+import { useLintTotals, useWeakLines } from "./use-editor";
 
 type Totals = ResumeLint["totals"];
 type Editor = Messages["studioEditor"];
@@ -34,7 +32,6 @@ function totalsMeta(
 export const FixIntro = memo(function FixIntro({ resumeId }: { resumeId: string }) {
   const totals = useLintTotals(resumeId);
   const weak = useWeakLines(resumeId);
-  const github = useResumeValue(resumeId, offersGitHubImport, false);
   const openFix = useOpenFix();
   const startFixAll = useStartFixAll();
   const lines = totals && totals.bullets > 0 ? totals : null;
@@ -49,32 +46,21 @@ export const FixIntro = memo(function FixIntro({ resumeId }: { resumeId: string 
       meta={lines ? totalsMeta(t, format, lines) : undefined}
       message={settled ? fixIssues(t.otto, format, count) : t.otto.intro}
     >
-      {firstId || github ? (
+      {firstId && count > 1 ? (
         <>
-          {firstId && count > 1 ? (
-            <>
-              <Button onClick={startFixAll}>
-                <OttoMark tone="line" small className="size-5" />
-                {fmt(t.intro.fixAll, { count })}
-              </Button>
-              <Button variant="secondary" onClick={() => openFix(firstId)}>
-                {t.intro.oneAtATime}
-              </Button>
-            </>
-          ) : firstId ? (
-            <Button onClick={() => openFix(firstId)}>
-              <OttoMark tone="line" small className="size-5" />
-              {t.intro.fixOne}
-            </Button>
-          ) : null}
-          {github ? (
-            <GitHubImportButton
-              resumeId={resumeId}
-              variant={firstId ? "ghost" : "secondary"}
-              label={t.intro.github}
-            />
-          ) : null}
+          <Button onClick={startFixAll}>
+            <OttoMark tone="line" small className="size-5" />
+            {fmt(t.intro.fixAll, { count })}
+          </Button>
+          <Button variant="secondary" onClick={() => openFix(firstId)}>
+            {t.intro.oneAtATime}
+          </Button>
         </>
+      ) : firstId ? (
+        <Button onClick={() => openFix(firstId)}>
+          <OttoMark tone="line" small className="size-5" />
+          {t.intro.fixOne}
+        </Button>
       ) : null}
     </OttoNote>
   );

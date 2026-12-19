@@ -2,10 +2,8 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { applications, writings } from "@/db/schema";
+import { applications } from "@/db/schema";
 import { GET as listApplications } from "@/app/api/applications/route";
-import { GET as readEmailTracking } from "@/app/api/email-tracking/route";
-import { GET as readNotifications } from "@/app/api/notifications/route";
 import { GET as readWorkProfile } from "@/app/api/profile/route";
 import { saveBackup } from "@/app/api/resumes/backups";
 import { DELETE as deleteResume } from "@/app/api/resumes/[id]/route";
@@ -21,11 +19,9 @@ import {
 } from "@/lib/api/seeds";
 import type { ApplicationsResponse } from "@/lib/api/types";
 import { APPLICATION_LIMITS } from "@/lib/applications/schema";
-import { letteredApplications } from "@/lib/applications/working";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
 import type { SessionUser } from "@/lib/auth/types";
 import { createSampleResume } from "@/lib/resume/sample";
-import type { WritingsResponse } from "@/lib/writings/schema";
 import { dashboardSeeds } from "./seeds";
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
@@ -50,7 +46,6 @@ describe("dashboardSeeds", () => {
     const user = await signIn();
     const seeds = dashboardSeeds(user, "/dashboard/applications?view=board");
 
-    expect(await seeds.notifications).toEqual(await routeJson(readNotifications()));
     expect(await seeds.workProfile).toEqual(await routeJson(readWorkProfile()));
     expect(await seeds.accountSetup).toEqual(await routeJson(readAccountSetup()));
     expect(await seeds.writings).toEqual(await routeJson(readWritings()));
@@ -58,33 +53,17 @@ describe("dashboardSeeds", () => {
       await routeJson(listApplications(new Request("http://localhost/api/applications"))),
     );
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
-    expect(await seeds.emailTracking).toEqual(await routeJson(readEmailTracking()));
   });
 
   it("asks for the shell's and the shared reads everywhere, and only the page's own besides", async () => {
     const user = await signIn();
-    const everywhere: SeedKey[] = [
-      "accountSetup",
-      "notifications",
-      "reminderSettings",
-      "resumeVersions",
-      "savedJobs",
-      "shares",
-      "workProfile",
-    ];
+    const everywhere: SeedKey[] = ["accountSetup", "resumeVersions", "savedJobs", "workProfile"];
     expect(keysOf(dashboardSeeds(user, "/dashboard/account"))).toEqual(everywhere);
     expect(keysOf(dashboardSeeds(user, "/dashboard/jobs"))).toEqual(
       [...everywhere, "applications", "applicationsNext"].sort(),
     );
     expect(keysOf(dashboardSeeds(user, "/dashboard/applications"))).toEqual(
-      [
-        ...everywhere,
-        "applications",
-        "applicationsNext",
-        "emailTracking",
-        "savedPosts",
-        "writings",
-      ].sort(),
+      [...everywhere, "applications", "applicationsNext", "savedPosts", "writings"].sort(),
     );
   });
 
@@ -140,51 +119,10 @@ describe("dashboardSeeds", () => {
     expect(dashboardSeeds(user, "/dashboard/account").applicationsNext).toBeUndefined();
   });
 
-  it("gives Home only which applications have a letter, as the letters list would show it", async () => {
-    const user = await signIn();
-    const db = await getDb();
-    const [sent, asked] = [randomUUID(), randomUUID()];
-    await db.insert(applications).values(
-      [sent, asked].map((id, at) => ({
-        id,
-        userId: user.id,
-        company: `Company ${at}`,
-        appliedAt: at,
-        statusChangedAt: at,
-        createdAt: at,
-        updatedAt: at,
-      })),
-    );
-    const writing = (kind: "letter" | "answer", at: number, applicationId: string | null) => ({
-      id: randomUUID(),
-      userId: user.id,
-      kind,
-      body: "Dear team,",
-      applicationId,
-      createdAt: at,
-      updatedAt: at,
-    });
-    await db
-      .insert(writings)
-      .values([
-        writing("letter", 1, sent),
-        writing("letter", 2, sent),
-        writing("answer", 3, asked),
-        writing("letter", 4, null),
-      ]);
-
-    const seeds = dashboardSeeds(user, "/dashboard");
-    const listed = (await routeJson(readWritings())) as WritingsResponse;
-    expect(seeds.writings).toBeUndefined();
-    expect(await seeds.letteredApplications).toEqual({
-      ids: [...letteredApplications(listed.writings)],
-    });
-  });
-
   it("leaves out the reads a Free account's pages never make", async () => {
     const user = await signIn("free");
     const home = keysOf(dashboardSeeds(user, "/dashboard"));
-    for (const key of ["reminderSettings", "savedJobs", "writings", "letteredApplications"]) {
+    for (const key of ["savedJobs", "writings"]) {
       expect(home).not.toContain(key);
     }
     expect(keysOf(dashboardSeeds(user, "/dashboard/applications"))).toContain("writings");
@@ -194,7 +132,7 @@ describe("dashboardSeeds", () => {
     const user = await signIn();
     const seeds = dashboardSeeds(user, "/dashboard");
     cookieJar.clear();
-    expect(await dashboardSeeds(user, "/dashboard").notifications).toBeNull();
+    expect(await dashboardSeeds(user, "/dashboard").workProfile).toBeNull();
     expect(await seeds.resumeVersions).toEqual({ resumes: [], deletedIds: [] });
   });
 

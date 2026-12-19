@@ -4,21 +4,30 @@ name: Daily
 # 1. Jobs: reads every due board here and writes straight to the database.
 # 2. Title vectors: embeds the titles still waiting and saves them straight to the database
 #    (scripts/title-vectors-ci.ts).
-# 2b. Match index: rebuilds the index and counts once, after both (each rebuild reads every open job out of
-#    the database), here too.
-# 2c. Company pages: one row per public company page from today's jobs (scripts/company-pages.ts); a failure
-#    keeps yesterday's rows. company-pages.yml runs this step alone.
+# 2b. Match index: rebuilds the index and counts once, after both, here too. Most days it reads only the openings
+#    with a job written since the last build; the 1st of the month (UTC), or a manual run with "full", read every job.
+# 2c. Company pages: every public company page from today's jobs, in 256 shards (scripts/company-pages.ts); a
+#    failure keeps yesterday's pages. The site serves them from its own files, copied at each deploy
+#    (scripts/company-pages-files.ts), so they show on the next deploy. company-pages.yml runs this step alone.
 # 2d. Page cache: asks the site to drop its cached job pages (/api/cron/jobs-cache), after 2b. Company pages
 #    are left alone and show the new rows when their own 3 days run out (companies/[slug]/page.tsx).
 # The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
-# 3. The light daily jobs, one call each to the site: cleanup, job matches, career check-ins, view alerts,
-#    trial reminders, the opt-in optional emails, follow-ups and the interview briefs' safety net (the Cloudflare
-#    worker runs that last one hourly).
+# 3. The light daily jobs, one call each to the site: cleanup, company alerts, trial reminders and the opt-in
+#    optional emails.
 # 4. IndexNow: tells Bing and the other IndexNow engines which sitemap URLs changed.
 # Each step goes on after a failure, and the run's summary lists every step's result. docs/setup.md 10e.
 #
 # Secrets (Settings > Secrets and variables > Actions): DATABASE_URL (Supabase's Transaction pooler URL),
 # CRON_SECRET (the same value as on Vercel). Variable: OTTO_APP_URL, e.g. https://www.ottosensei.com
+#
+# JOB_DB_IN_CI (repository variable, off unless 1; docs/job-files.md "Job database in the workflow"): steps 1 to 2c
+# and the job files use this run's own job database, a PGlite folder restored from the private R2 bucket at the
+# start (Job database) and saved back at the end (Save job database), not Supabase. Supabase then gets only
+# people's chosen titles (Title vectors, --app) and the job files marker, so the jobs cost it no egress.
+# With it the job read is also split over the Collect matrix (6 jobs side by side, each owning its hosts so every
+# host's pace holds; docs/job-files.md "Collectors"): each reads its boards against a read-only copy of the job
+# database and uploads what it read as an artifact; the Jobs step of this job then saves every collector's file
+# (--merge). A collector that fails or runs out of time loses only its own boards' reads, kept due for tomorrow.
 
 on:
   schedule:
@@ -29,6 +38,17 @@ on:
       minutes:
         description: Minutes the job read may take (a first read of new Workday sites needs more)
         default: "20"
+      collect_minutes:
+        description: With JOB_DB_IN_CI, minutes each collector may read (scheduled runs take 170)
+        default: "170"
+      full:
+        description: Read every job and company again (match index and company pages), as the 1st of the month does
+        type: boolean
+        default: false
+      bootstrap_job_db:
+        description: With JOB_DB_IN_CI, copy the job tables from Supabase into a new job database (once; docs/job-files.md)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,12 +58,86 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  daily:
+  # Only with JOB_DB_IN_CI (and not on the bootstrap run, which has no job database to copy yet).
+  collect:
+    name: Collect ${{ matrix.collector }}
+    if: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The read stops itself at collect_minutes (170) and writes its last line; 5 more for a stuck request, up to 30 for
+    # setup, the copy and the upload.
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      matrix:
+        # 1 Workable (one host at 3 s: half its boards a day); 2 Greenhouse, Ashby, Lever, Gem, Pinpoint, Jobvite;
+        # 3 the services with a host per employer (Recruitee, Personio, Teamtailor, Homerun, JazzHR, Zoho); 4 Workday
+        # wd1 and the small shards; 5 Workday wd5, wd3, wd12, wd103, wd108 (one request at a time per shard, 1.5 s);
+        # 6 the feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV). collect.ts COLLECTORS.
+        include:
+          - collector: 1
+            workers: 2
+          - collector: 2
+            workers: 8
+          - collector: 3
+            workers: 12
+          - collector: 4
+            workers: 16
+          - collector: 5
+            workers: 16
+          - collector: 6
+            workers: 2
+    env:
+      JOB_DB_IN_CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # A read-only copy of the newest job database: which boards are due and the hashes of what is stored. Never
+      # saved back; only the merge in the daily job writes.
+      - name: Job database copy
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        timeout-minutes: 15
+        run: bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+      - name: Read
+        continue-on-error: true
+        timeout-minutes: 180
+        env:
+          DATABASE_URL: ""
+          MINUTES: ${{ inputs.collect_minutes || '170' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/collect"
+          bun scripts/jobs-ingest-ci.ts --collect ${{ matrix.collector }} --workers ${{ matrix.workers }} \
+            --minutes "$MINUTES" --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
+          ls -l "$RUNNER_TEMP/collect"
+      # Whatever the read wrote, even when it was cut off: the merge keeps every whole line.
+      - name: Upload what was read
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: collect-${{ matrix.collector }}
+          path: ${{ runner.temp }}/collect/
+          if-no-files-found: ignore
+          retention-days: 1
+          compression-level: 6
+
+  daily:
+    # After the collectors (skipped without JOB_DB_IN_CI), whatever they did.
+    needs: collect
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # Above the steps' own limits added up (100 + 10 + 10 + 20 + 15 + 15 + 15 + 25 + 8 x 3 + 10 = 244 minutes; with
+    # JOB_DB_IN_CI 15 + 20 more for the job database's restore and save and 30 more for the match index: 309), so a
+    # slow day ends a step at its own limit and the rest still run, never the whole run cut off mid-step. Actions
+    # minutes are free for this public repository (a job may run 360).
+    timeout-minutes: 315
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       OTTO_APP_URL: ${{ vars.OTTO_APP_URL }}
+      JOB_DB_IN_CI: ${{ vars.JOB_DB_IN_CI }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,16 +145,58 @@ jobs:
       - uses: ./.github/actions/setup
         continue-on-error: true
 
+      # Only with JOB_DB_IN_CI: the job database the steps below use, restored from the private bucket (the newest
+      # archive whose checksum matches, else the one before), or with bootstrap_job_db copied once from Supabase.
+      # On success it sets JOB_DB_DIR for the later steps; on failure they stop rather than write to Supabase.
+      - name: Job database
+        id: job_db
+        if: ${{ vars.JOB_DB_IN_CI == '1' }}
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BOOTSTRAP: ${{ inputs.bootstrap_job_db && '1' || '' }}
+          DATABASE_URL: ${{ inputs.bootstrap_job_db && secrets.DATABASE_URL || '' }}
+        run: |
+          if [ "$BOOTSTRAP" = "1" ]; then
+            bun scripts/job-db.ts bootstrap --dir "$RUNNER_TEMP/job-db"
+          else
+            bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+          fi
+
+      # JOB_DB_IN_CI: the collectors' files, one folder each (a failed collector may have none).
+      - name: Collected reads
+        if: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: collect-*
+          path: ${{ runner.temp }}/collect
+
       - name: Jobs
         id: jobs
         continue-on-error: true
-        timeout-minutes: 35
+        # 8K+ boards: Workable alone needs about 60 minutes at its pace, and the services read side by side. With
+        # JOB_DB_IN_CI this saves the collectors' reads: the first days after the switch add a few hundred thousand
+        # Workday jobs a day.
+        timeout-minutes: ${{ vars.JOB_DB_IN_CI == '1' && 120 || 100 }}
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          MINUTES: ${{ inputs.minutes || '20' }}
+          # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
+          MINUTES: ${{ inputs.minutes || '85' }}
+          MERGE: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db && '1' || '' }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }
+          elif [ -z "$DATABASE_URL" ]; then
             echo "::notice::DATABASE_URL not set yet; skipping the job read."
+            exit 0
+          fi
+          if [ "$MERGE" = "1" ]; then
+            # The visa registers refresh here too when due.
+            bun scripts/jobs-ingest-ci.ts --merge "$RUNNER_TEMP/collect" --minutes 100
             exit 0
           fi
           # I/O bound: 16 boards at a time, each host still at its own pace.
@@ -74,6 +210,7 @@ jobs:
           cache-dependency-path: scripts/title-vectors.txt
       - run: pip install -r scripts/title-vectors.txt
         continue-on-error: true
+        timeout-minutes: 10
       - uses: actions/cache@v4
         continue-on-error: true
         with:
@@ -82,16 +219,21 @@ jobs:
           key: jobbert-v2-c684fd6-a480476
       - run: python scripts/title-vectors.py fetch ~/.cache/jobbert
         continue-on-error: true
+        timeout-minutes: 10
 
       - name: Title vectors
         id: titles
         continue-on-error: true
         timeout-minutes: 20
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           TITLE_VECTOR_THREADS: "2"
+          APP_DATABASE_URL: ${{ vars.JOB_DB_IN_CI == '1' && secrets.DATABASE_URL || '' }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }
+          elif [ -z "$DATABASE_URL" ]; then
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
@@ -103,39 +245,154 @@ jobs:
             python scripts/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json
             bun scripts/title-vectors-ci.ts save vectors.json
           done
+          # JOB_DB_IN_CI: Supabase keeps the titles people chose. The job titles' codes go there first (a résumé
+          # title finds a job's code, as before), then what still waits is embedded, then old ones are pruned.
+          if [ "$JOB_DB_IN_CI" = "1" ] && [ -n "$APP_DATABASE_URL" ]; then
+            bun scripts/title-vectors-ci.ts share --app
+            bun scripts/title-vectors-ci.ts waiting people.json --limit 2000 --app
+            if [ "$(jq '.keys | length' people.json)" != "0" ]; then
+              python scripts/title-vectors.py embed ~/.cache/jobbert people.json people-vectors.json
+              bun scripts/title-vectors-ci.ts save people-vectors.json --app
+            fi
+            bun scripts/title-vectors-ci.ts prune --app
+          fi
 
       # Runs even when the steps above failed, so the jobs they did write still reach Matches.
       - name: Match index
         id: match_index
         continue-on-error: true
-        timeout-minutes: 15
+        # JOB_DB_IN_CI: up to 2M jobs on PGlite; a full build (the 1st of the month) read 200K synthetic jobs in about
+        # 2 minutes on a laptop, so 2M may need 20 to 40 on the runner.
+        timeout-minutes: ${{ vars.JOB_DB_IN_CI == '1' && 45 || 15 }}
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }
+          elif [ -z "$DATABASE_URL" ]; then
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          bun scripts/title-vectors-ci.ts rebuild
+          bun scripts/title-vectors-ci.ts rebuild ${{ inputs.full && '--full' || '' }}
 
       # After the jobs and the index, so each page shows today's jobs and counts.
+      # The shards as the last run wrote them (company-pages.yml or daily.yml), so this run reads from the database only
+      # those that changed since (~5 to 10 MB when none is cached). Saved again after the run.
+      - name: Company pages cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/company-pages
+          key: company-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: company-pages-
+
       - name: Company pages
         id: company_pages
         continue-on-error: true
         timeout-minutes: 15
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
+          COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }
+          elif [ -z "$DATABASE_URL" ]; then
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          bun scripts/company-pages.ts
+          bun scripts/company-pages.ts ${{ inputs.full && '--full' || '' }}
+
+      # Each company page as a finished HTML file in R2 (docs/job-files.md "Finished company pages"), which the site
+      # serves with no function run once COMPANY_PAGES_URL is set on Vercel. Off until the repository variable
+      # COMPANY_HTML is 1. The shards come from the step above's cache folder, not the database.
+      - name: Company page files
+        id: company_html
+        if: ${{ vars.COMPANY_HTML == '1' && steps.company_pages.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
+          COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
+          COMPANY_ALERT_BOX: ${{ vars.COMPANY_ALERT_BOX }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/lean-build.ts && bun scripts/company-html.ts
 
       # Only the site can drop its own cached pages (a Next cache tag), so this call stays. It drops the job
       # pages, not the company pages: those keep their own 3-day timer, as dropping them all daily made most of
       # the site's cache writes. After the match index, so no page is rebuilt from yesterday's; skipped when the
       # rebuild failed.
+      # The job files in R2 (docs/job-files.md): what the app reads when JOBS_FROM_FILES is 1. Off until the
+      # repository variable JOB_FILES_EXPORT is 1: while the jobs live in Supabase, each export reads the whole job
+      # store (about the database's size) out of the 5 GB monthly egress. Before the page cache drop, so the
+      # pages rebuilt after it read the new files.
+      - name: Job files
+        id: job_files
+        if: ${{ vars.JOB_FILES_EXPORT == '1' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          # JOB_DB_IN_CI: the jobs come from JOB_DB_DIR and only the marker goes to Supabase (APP_DATABASE_URL).
+          DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
+          APP_DATABASE_URL: ${{ vars.JOB_DB_IN_CI == '1' && secrets.DATABASE_URL || '' }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }
+          elif [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set yet; skipping."
+            exit 0
+          fi
+          if [ -z "$R2_ACCESS_KEY_ID" ]; then
+            echo "::notice::The R2 secrets are not set yet; skipping."
+            exit 0
+          fi
+          bun scripts/jobs-export.ts
+
+      # Company details and founders for the company pages (docs/job-files.md "Company details"): the companies looked at
+      # longest ago, read from their own sites and Wikidata, written beside the job files. Off until the repository
+      # variable COMPANY_FACTS is 1. It saves as it goes, so a run that stops goes on the next day.
+      - name: Company details
+        if: ${{ vars.COMPANY_FACTS == '1' && vars.JOB_FILES_EXPORT == '1' }}
+        continue-on-error: true
+        timeout-minutes: 50
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -z "$R2_ACCESS_KEY_ID" ]; then
+            echo "::notice::The R2 secrets are not set yet; skipping."
+            exit 0
+          fi
+          bun scripts/company-facts.ts --limit 1500 --minutes 40
+
+      # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 3 archives kept), after
+      # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the
+      # database was restored; a folder that won't open is not saved, and the next run restores the last good one.
+      # The 1st of the month (UTC) or a manual "full" run vacuums full, giving the free space back.
+      - name: Save job database
+        id: job_db_save
+        if: ${{ always() && vars.JOB_DB_IN_CI == '1' && steps.job_db.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          FULL: ${{ inputs.full && '1' || '' }}
+        run: |
+          if [ "$FULL" = "1" ] || [ "$(date -u +%d)" = "01" ]; then
+            bun scripts/job-db.ts save --dir "$JOB_DB_DIR" --full
+          else
+            bun scripts/job-db.ts save --dir "$JOB_DB_DIR"
+          fi
+
       - name: Page cache
         id: page_cache
         if: ${{ steps.match_index.outcome == 'success' }}
@@ -152,33 +409,26 @@ jobs:
       - name: Cleanup
         id: cleanup
         continue-on-error: true
+        timeout-minutes: 3
         run: bash .github/scripts/cron-call.sh cleanup
-      - name: Job matches
-        id: job_matches
+      # New jobs for visitors who asked by email on a company page (no account); after the company pages are rebuilt.
+      - name: Company alerts
+        id: company_alerts
         continue-on-error: true
-        run: bash .github/scripts/cron-call.sh job-matches
-      - name: Job alerts
-        id: job_alerts
-        continue-on-error: true
-        run: bash .github/scripts/cron-call.sh job-alerts
+        timeout-minutes: 3
+        run: bash .github/scripts/cron-call.sh company-alerts
       - name: Trial reminders
         id: trial_reminders
         continue-on-error: true
+        timeout-minutes: 3
         run: bash .github/scripts/cron-call.sh trial-reminders
       # After trial reminders, so an account that just got its trial notice is skipped today. Opt-in only; the
       # weekly matches email goes on Mondays (Tuesday catches up) and the January push on 2027-01-04; idempotent.
       - name: Optional emails
         id: optional_emails
         continue-on-error: true
+        timeout-minutes: 3
         run: bash .github/scripts/cron-call.sh optional-emails
-      - name: Follow-ups
-        id: follow_ups
-        continue-on-error: true
-        run: bash .github/scripts/cron-call.sh follow-ups
-      - name: Interview briefs
-        id: interview_briefs
-        continue-on-error: true
-        run: bash .github/scripts/cron-call.sh interview-briefs
 
       - name: Last sent URLs
         continue-on-error: true
@@ -190,6 +440,7 @@ jobs:
       - name: IndexNow
         id: indexnow
         continue-on-error: true
+        timeout-minutes: 10
         run: bun scripts/indexnow.ts --state .indexnow/state.json
       - name: Remember what was sent
         if: ${{ always() && hashFiles('.indexnow/state.json') != '' }}
@@ -203,18 +454,20 @@ jobs:
         if: ${{ always() }}
         env:
           RESULTS: |
+            Collect|${{ needs.collect.result == 'skipped' && '' || needs.collect.result }}
             Jobs|${{ steps.jobs.outcome }}
             Title vectors|${{ steps.titles.outcome }}
             Match index|${{ steps.match_index.outcome }}
             Company pages|${{ steps.company_pages.outcome }}
+            Company page files|${{ steps.company_html.outcome }}
+            Job files|${{ steps.job_files.outcome }}
+            Job database|${{ steps.job_db.outcome }}
+            Save job database|${{ steps.job_db_save.outcome }}
             Page cache|${{ steps.page_cache.outcome }}
             Cleanup|${{ steps.cleanup.outcome }}
-            Job matches|${{ steps.job_matches.outcome }}
-            Job alerts|${{ steps.job_alerts.outcome }}
+            Company alerts|${{ steps.company_alerts.outcome }}
             Trial reminders|${{ steps.trial_reminders.outcome }}
             Optional emails|${{ steps.optional_emails.outcome }}
-            Follow-ups|${{ steps.follow_ups.outcome }}
-            Interview briefs|${{ steps.interview_briefs.outcome }}
             IndexNow|${{ steps.indexnow.outcome }}
         run: |
           {

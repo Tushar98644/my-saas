@@ -7,8 +7,6 @@ import { UpgradePromptHost } from "@/components/account/upgrade-prompt";
 import { useMe, type Me } from "@/components/account/use-me";
 import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
 import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";
-import { DashboardTour } from "@/components/onboarding/dashboard-tour";
-import { RecapWarmup } from "@/components/recap/recap-warmup";
 import { FirstMatchesRedirect } from "@/components/setup/first-matches-redirect";
 import { ROUTES } from "@/components/site/routes";
 import { lazyModule, useLazy, whenIdle } from "@/components/ui/lazy";
@@ -19,14 +17,10 @@ import { getQueryClient } from "@/lib/queries/client";
 import { recallMatches } from "@/lib/queries/matches-memory";
 import { useCloudSync, useFirstLoadPending } from "@/lib/sync/use-cloud-sync";
 import { cn } from "@/lib/utils";
-import { AskOtto } from "./ask-otto/ask-otto";
-import { CommandPaletteHost } from "./command-palette-host";
+import { DashboardNav } from "./dashboard-nav";
 import { FileDropOverlay } from "./file-drop-overlay";
-import { MobileBar } from "./mobile-bar";
 import { preloadAllPageCode } from "./page-code";
 import { warmSharedReads } from "./prefetch";
-import { Sidebar } from "./sidebar";
-import { useStudioActions } from "./use-studio-actions";
 
 // Draws nothing and only saves first-login guesses, so it can wait for an idle moment.
 const setupDefaults = lazyModule(() => import("@/components/setup/setup-defaults"));
@@ -55,8 +49,7 @@ export function AppShell({
   useLayoutEffect(() => recallMatches(getQueryClient(), initialUser.id), [initialUser.id]);
   useCloudSync(initialUser.id);
   useOttoLoadingScreen(useFirstLoadPending(initialUser.id), shell.loadingResumes);
-  const { me, user, loading } = useMe();
-  const actions = useStudioActions();
+  const { me, loading } = useMe();
   const setup = useLazy(setupDefaults, false);
 
   // Once the first page settles, the other pages' parts load, so moving between pages never waits on code.
@@ -67,44 +60,22 @@ export function AppShell({
     if (signedOut) router.replace(ROUTES.home);
   }, [signedOut, router]);
 
-  const current = user ?? initialUser;
-
   return (
     <SessionUserProvider userId={initialUser.id} plan={initialUser.plan} me={initialMe}>
-      <div data-app-shell className={cn("flex min-h-dvh bg-surface-muted", className)}>
-        <Sidebar user={current} me={me} actions={actions} />
-        <div className="flex min-w-0 flex-1 flex-col bg-(--bg)">
-          <MobileBar user={current} />
-          <SheetFrame />
-          <main
-            id="main"
-            className="mx-auto w-full max-w-[72rem] flex-1 px-4 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-16 lg:has-[[data-workspace]]:max-w-none lg:has-[[data-workspace]]:p-0 xl:has-[[data-wide]]:max-w-[76rem]"
-          >
-            {children}
-          </main>
-        </div>
-        <AskOtto />
-        <DashboardTour />
-        <RecapWarmup userId={initialUser.id} />
+      <div data-app-shell className={cn("flex min-h-dvh flex-col bg-(--bg)", className)}>
+        <DashboardNav user={initialUser} />
+        <main
+          id="main"
+          className="mx-auto w-full max-w-[77.5rem] flex-1 px-4 pt-6 pb-16 sm:px-8 lg:px-10 lg:pt-10 lg:has-[[data-workspace]]:max-w-none lg:has-[[data-workspace]]:p-0"
+        >
+          {children}
+        </main>
         <FirstMatchesRedirect userId={initialUser.id} />
         {setup ? <setup.SetupDefaults /> : null}
-        <CommandPaletteHost actions={actions} />
         <FileDropOverlay />
         <UpgradePromptHost />
         <PauseOffscreenLoops />
       </div>
     </SessionUserProvider>
-  );
-}
-
-// From lg the page column reads as a raised sheet inset on the canvas: its rim and the canvas around it are painted over the page, so the window still scrolls.
-function SheetFrame() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-y-0 right-0 left-60 z-20 hidden overflow-hidden lg:block"
-    >
-      <div className="absolute inset-y-2.5 right-2.5 left-0 rounded-[15px] shadow-[inset_0_0_0_1px_rgb(11_18_15/0.075),0_1px_2px_rgb(11_18_15/0.05),0_12px_32px_-14px_rgb(11_18_15/0.14),0_0_0_200vmax_var(--canvas)]" />
-    </div>
   );
 }

@@ -41,7 +41,9 @@ describe("usage period copy", () => {
   });
 
   it("writes the reset day in the reader's time zone", () => {
-    expect(resetDay({ kind: "month", resetsAt: Date.UTC(2026, 10, 19, 23) }, "Asia/Tokyo")).toBe("Nov 20");
+    expect(resetDay({ kind: "month", resetsAt: Date.UTC(2026, 10, 19, 23) }, "Asia/Tokyo")).toBe(
+      "Nov 20",
+    );
   });
 
   it("writes a trial as its own period that ends with the trial", () => {
@@ -56,7 +58,10 @@ describe("usage period copy", () => {
 
   it("states each billing option's reset rule, and keeps the two promises", () => {
     expect(resetRule("month")).toBe("Limits reset each month, when your plan renews.");
-    expect(resetRule("year")).toBe("Limits reset each month, on the day of the month your plan started.");
+    expect(resetRule("2week")).toBe("Limits reset every 2 weeks, when your plan renews.");
+    expect(resetRule("3month")).toBe(
+      "Limits reset each month, on the day of the month your plan started.",
+    );
     expect(PLAN_PROMISES).toBe(
       "Uploads always work, read by the basic reader past the AI reads. PDF downloads stay free on every plan.",
     );

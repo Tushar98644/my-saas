@@ -56,7 +56,7 @@ const lookup = vi.mocked(getSubscription);
 
 const SECRET = DODO_WEBHOOK_TEST_SECRET;
 const SIGNING = BILLING_TEST_SIGNING_SECRET;
-const { proMonth: PRO_MONTH, proTrial: PRO_TRIAL, maxYear: MAX_YEAR } = DODO_TEST_PRODUCTS;
+const { proMonth: PRO_MONTH, proTrial: PRO_TRIAL, pro3Month: PRO_3MONTH } = DODO_TEST_PRODUCTS;
 const CUS = DODO_TEST_IDS.customer;
 const SUB = DODO_TEST_IDS.subscription;
 const PAY = DODO_TEST_IDS.payment;
@@ -66,7 +66,7 @@ const OTHER_SECRET = `whsec_${Buffer.from("someone-elses-endpoint").toString("ba
 const PRODUCTS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
   [PRO_MONTH]: { plan: "pro", interval: "month" },
   [PRO_TRIAL]: { plan: "pro", interval: "month" },
-  [MAX_YEAR]: { plan: "max", interval: "year" },
+  [PRO_3MONTH]: { plan: "pro", interval: "3month" },
 };
 
 const CONFIG: WebhookConfig = {
@@ -331,11 +331,11 @@ describe("idempotency and order", () => {
     const user = await tracked({ billingEventAt: Date.parse("2026-11-09T00:00:00.000Z") });
     const other = event(
       "subscription.active",
-      { subscription_id: sub(2), product_id: MAX_YEAR, metadata: { user_id: user.id } },
+      { subscription_id: sub(2), product_id: PRO_3MONTH, metadata: { user_id: user.id } },
       "2026-11-08T00:00:00.000Z",
     );
     expect(await deliver(other)).toEqual(APPLIED);
-    expect(await reload(user.id)).toMatchObject({ plan: "max", billingSubscriptionId: sub(2) });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", billingSubscriptionId: sub(2) });
   });
 
   it("ignores a late paid event of a subscription that ended, so the next one's cancel still moves the user to Free", async () => {
@@ -363,14 +363,14 @@ describe("idempotency and order", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it("keeps a Max yearly bought after Pro ended when Pro's scheduled cancel is retried late, and its on_hold still means Free", async () => {
+  it("keeps a 3-month Pro bought after monthly Pro ended when Pro's scheduled cancel is retried late, and its on_hold still means Free", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const user = await createUser();
     const { start, monthEnd, yearEnd } = TEST_DATES;
     const s1 = { subscription_id: sub(1), metadata: { user_id: user.id } };
     const s2 = {
       subscription_id: sub(2),
-      product_id: MAX_YEAR,
+      product_id: PRO_3MONTH,
       created_at: dodoTime(monthEnd + HOUR_MS),
       previous_billing_date: dodoTime(monthEnd + HOUR_MS),
       next_billing_date: dodoTime(yearEnd),
@@ -386,8 +386,8 @@ describe("idempotency and order", () => {
     expect(await deliver(event("subscription.active", s2, monthEnd + HOUR_MS))).toEqual(APPLIED);
     expect(await deliver(scheduled)).toEqual(IGNORED);
     expect(await reload(user.id)).toMatchObject({
-      plan: "max",
-      planInterval: "year",
+      plan: "pro",
+      planInterval: "3month",
       planStatus: "active",
       planRenewsAt: yearEnd,
       billingSubscriptionId: sub(2),
@@ -425,9 +425,9 @@ describe("idempotency and order", () => {
   it("skips the order check for an event whose time is missing or can't be read", async () => {
     const stored = Date.parse("2026-11-09T00:00:00.000Z");
     const user = await tracked({ billingEventAt: stored });
-    const unreadable = event("subscription.plan_changed", { product_id: MAX_YEAR }, "not a date");
+    const unreadable = event("subscription.plan_changed", { product_id: PRO_3MONTH }, "not a date");
     expect(await deliver(unreadable)).toEqual(APPLIED);
-    expect(await reload(user.id)).toMatchObject({ plan: "max", billingEventAt: stored });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", billingEventAt: stored });
     expect(await deliver(event("subscription.plan_changed", {}, ""))).toEqual(APPLIED);
     expect(await reload(user.id)).toMatchObject({ plan: "pro", billingEventAt: stored });
   });
@@ -601,30 +601,30 @@ describe("statuses", () => {
     expect(logged("info", "billing.webhook_ignored")).toContain("dodo:pending");
   });
 
-  it("follows a plan change from Pro to Max yearly", async () => {
+  it("follows a plan change from monthly Pro to 3 months", async () => {
     const user = await createUser();
     const bought = event("subscription.active", { metadata: { user_id: user.id } }, 1_000);
     expect(await deliver(bought)).toEqual(APPLIED);
     const upgraded = event(
       "subscription.plan_changed",
-      { product_id: MAX_YEAR, next_billing_date: dodoTime(TEST_DATES.yearEnd) },
+      { product_id: PRO_3MONTH, next_billing_date: dodoTime(TEST_DATES.yearEnd) },
       2_000,
     );
     expect(await deliver(upgraded)).toEqual(APPLIED);
     expect(await reload(user.id)).toMatchObject({
-      plan: "max",
-      planInterval: "year",
+      plan: "pro",
+      planInterval: "3month",
       planRenewsAt: TEST_DATES.yearEnd,
     });
   });
 
   it.each([0, 3])(
-    "follows a trial moved to Max in place: Max at once, the trial over, written down as paid (trial_period_days %i)",
+    "follows a trial moved to 3 months in place: paid at once, the trial over, written down as paid (trial_period_days %i)",
     async (trialDays) => {
       const user = await tracked({ planStatus: "trialing", trialEndsAt: TEST_DATES.trialEnd });
       const changedAt = TEST_DATES.start + DAY_MS;
       const body = event("subscription.plan_changed", {
-        product_id: MAX_YEAR,
+        product_id: PRO_3MONTH,
         trial_period_days: trialDays,
         created_at: dodoTime(TEST_DATES.start),
         previous_billing_date: dodoTime(changedAt),
@@ -632,8 +632,8 @@ describe("statuses", () => {
       });
       expect(await deliver(body)).toEqual(APPLIED);
       expect(await reload(user.id)).toMatchObject({
-        plan: "max",
-        planInterval: "year",
+        plan: "pro",
+        planInterval: "3month",
         planStatus: "active",
         trialEndsAt: null,
         planPeriodStartsAt: changedAt,
@@ -659,11 +659,11 @@ describe("statuses", () => {
     expect(await reload(user.id)).toMatchObject({ plan: "pro", billingSubscriptionId: SUB });
   });
 
-  it("keeps the paid plan when the tracked subscription moves to a product we don't list", async () => {
+  it("keeps the paid plan when the tracked subscription moves to a product we don't list, writing an old Max yearly row as Pro, 3 months", async () => {
     const user = await tracked({ plan: "max", planInterval: "year" });
     const body = event("subscription.plan_changed", { product_id: dodoId("pdt", "legacy") });
     expect(await deliver(body)).toEqual(APPLIED);
-    expect(await reload(user.id)).toMatchObject({ plan: "max", planInterval: "year" });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "3month" });
   });
 
   it("ignores events it doesn't use", async () => {
@@ -798,7 +798,7 @@ describe("signed metadata", () => {
       { user_id: victim.id, user_sig: 42 },
     ];
     for (const [index, metadata] of forgeries.entries()) {
-      const body = event("subscription.active", { ...attacker, product_id: MAX_YEAR, metadata });
+      const body = event("subscription.active", { ...attacker, product_id: PRO_3MONTH, metadata });
       expect(await deliver(body, withId(body, `msg_forged_${index}`))).toEqual(IGNORED);
     }
     expect(await reload(victim.id)).toEqual(victim);
@@ -814,7 +814,7 @@ describe("signed metadata", () => {
     const victim = await tracked();
     const forged = { user_id: victim.id, user_sig: undefined };
     for (const fields of [
-      { ...attacker, product_id: MAX_YEAR, metadata: forged },
+      { ...attacker, product_id: PRO_3MONTH, metadata: forged },
       { ...attacker, product_id: PRO_TRIAL, ...ON_TRIAL, metadata: forged },
       { ...attacker, status: "cancelled", metadata: forged },
     ]) {
@@ -887,8 +887,8 @@ describe("signed metadata", () => {
 
 describe("checkout_completed analytics", () => {
   const choice = (extra: Record<string, unknown> = {}) => ({
-    plan: "max",
-    interval: "year",
+    plan: "pro",
+    interval: "3month",
     trial: "false",
     ...extra,
   });
@@ -904,8 +904,8 @@ describe("checkout_completed analytics", () => {
     expect(captured).toHaveBeenCalledExactlyOnceWith(
       user.id,
       "checkout_completed",
-      { plan: "max", trial: false, usd: 232 },
-      { set: { plan: "max" } },
+      { plan: "pro", trial: false, usd: 232 },
+      { set: { plan: "pro" } },
     );
     expect(await deliver(body)).toEqual(DUPLICATE);
     const replayed = paymentEvent("payment.succeeded", {
@@ -916,6 +916,22 @@ describe("checkout_completed analytics", () => {
     expect(captured).toHaveBeenCalledTimes(1);
     expect((await recordedEvents()).map((row) => row.id)).toEqual([`checkout:${SUB}`]);
     expect((await reload(user.id))?.plan).toBe("free");
+  });
+
+  it("reads a checkout opened for the old Max yearly plan as Pro", async () => {
+    const user = await createUser();
+    const body = paymentEvent("payment.succeeded", {
+      total_amount: 25_520,
+      tax: 2_320,
+      metadata: { user_id: user.id, ...choice({ plan: "max", interval: "year" }) },
+    });
+    expect(await deliver(body)).toEqual(APPLIED);
+    expect(captured).toHaveBeenCalledExactlyOnceWith(
+      user.id,
+      "checkout_completed",
+      { plan: "pro", trial: false, usd: 232 },
+      { set: { plan: "pro" } },
+    );
   });
 
   it("says when the checkout started a trial, as a string or a boolean", async () => {
@@ -962,8 +978,8 @@ describe("checkout_completed analytics", () => {
     expect(await deliver(bad)).toEqual(APPLIED);
     expect(captured.mock.calls.map(([, , props]) => props)).toEqual([
       { plan: "pro", trial: false, usd: 7.5, promo: "LAUNCH" },
-      { plan: "max", trial: false, promo: "REDDIT" },
-      { plan: "max", trial: false, usd: 1 },
+      { plan: "pro", trial: false, promo: "REDDIT" },
+      { plan: "pro", trial: false, usd: 1 },
     ]);
   });
 
@@ -1445,11 +1461,11 @@ describe("a second live subscription", () => {
     const user = await tracked();
     const second = event("subscription.active", {
       subscription_id: sub(2),
-      product_id: MAX_YEAR,
+      product_id: PRO_3MONTH,
       metadata: { user_id: user.id },
     });
     expect(await deliver(second)).toEqual(APPLIED);
-    expect(await reload(user.id)).toMatchObject({ plan: "max", billingSubscriptionId: sub(2) });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", billingSubscriptionId: sub(2) });
     const entry = logged("error", "billing.second_live_subscription");
     for (const id of [user.id, SUB, sub(2)]) expect(entry).toContain(id);
     expect(logged("error")).not.toContain(user.email);
@@ -1458,7 +1474,7 @@ describe("a second live subscription", () => {
   it("isn't logged for the tracked subscription itself, or after the tracked one ended", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await tracked();
-    expect(await deliver(event("subscription.plan_changed", { product_id: MAX_YEAR }))).toEqual(
+    expect(await deliver(event("subscription.plan_changed", { product_id: PRO_3MONTH }))).toEqual(
       APPLIED,
     );
     const ended = await tracked({

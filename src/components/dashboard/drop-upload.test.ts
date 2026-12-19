@@ -25,9 +25,13 @@ describe("droppedResume", () => {
       file: null,
       problem: "Drop one file at a time.",
     });
-    expect(
-      droppedResume([{ name: "photo.png", type: "image/png", size: 1000 }], EN.dashboard).problem,
-    ).toMatch(/isn't supported/);
+    const named = (name: string, type = "") =>
+      droppedResume([{ name, type, size: 1000 }], EN.dashboard).problem;
+    expect(named("photo.png", "image/png")).toMatch(/^That's a picture/);
+    expect(named("CV.DOC", "application/msword")).toMatch(/^That's an older Word file/);
+    expect(named("resume.pages")).toBe(
+      "Otto can't read that kind of file. Choose a PDF or a Word file (.docx).",
+    );
     expect(droppedResume([{ ...PDF, size: 0 }], EN.dashboard).problem).toBe(
       "That file is empty. Choose another one.",
     );

@@ -88,10 +88,14 @@ describe("withTemplate", () => {
 describe("formats by plan", () => {
   it("keeps Classic and Compact on Free and the other four on Pro", () => {
     expect(TEMPLATE_IDS.filter((id) => !isProTemplate(id))).toEqual(["classic", "compact"]);
-    expect(TEMPLATE_IDS.filter(isProTemplate)).toEqual(["modern", "executive", "developer", "minimal"]);
+    expect(TEMPLATE_IDS.filter(isProTemplate)).toEqual([
+      "modern",
+      "executive",
+      "developer",
+      "minimal",
+    ]);
     for (const id of TEMPLATE_IDS) {
       expect(canUseTemplate("pro", id)).toBe(true);
-      expect(canUseTemplate("max", id)).toBe(true);
       expect(canUseTemplate("free", id)).toBe(!isProTemplate(id));
     }
   });

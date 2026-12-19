@@ -238,7 +238,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Le [suivi des candidatures](${SEO_PATHS.applicationTracker}) d'Otto suit ${TRACKER_LIMITS.free} candidature avec un rappel de relance sur un compte gratuit. ${PLANS.pro.name} en suit jusqu'à ${TRACKER_LIMITS.pro.toLocaleString("fr")} et met à jour leur statut à partir de tes e-mails de recrutement.`,
+          text: `Le [suivi des candidatures](${SEO_PATHS.applicationTracker}) d'Otto suit jusqu'à ${TRACKER_LIMITS.free.toLocaleString("fr")} candidatures avec un rappel de relance sur un compte gratuit.`,
         },
       ],
     },

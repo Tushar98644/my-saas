@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { titles } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { resetEnvForTests } from "@/lib/env";
-import { GET, POST } from "@/app/api/cron/title-vectors/route";
 import rawVectors from "./occupations/vectors.json";
 import { occupationVectors } from "./semantic";
 import {
@@ -24,7 +22,6 @@ import {
 
 const NOW = Date.UTC(2026, 10, 23, 6);
 const DAY = 24 * 60 * 60 * 1_000;
-const SECRET = "cron-secret-for-tests-0123456789";
 const SOFTWARE = "15-1252.00";
 const SUPPORT = "15-1232.00";
 
@@ -110,41 +107,5 @@ describe("title vectors", () => {
       codeSimilarity(stored.get("backend engineer")!, occupationVectors().get(SOFTWARE)!),
     ).toBeCloseTo(1, 5);
     expect(await db.select().from(titles)).toHaveLength(3);
-  });
-
-  it("serves the workflow only with the cron secret", async () => {
-    process.env.CRON_SECRET = SECRET;
-    resetEnvForTests();
-    try {
-      const db = await getDb();
-      await noteTitles(db, ["backend engineer"], NOW);
-      const refused = await GET(new Request("http://localhost/api/cron/title-vectors"));
-      expect(refused.status).toBe(401);
-      const auth = { authorization: `Bearer ${SECRET}` };
-      const listed = await GET(
-        new Request("http://localhost/api/cron/title-vectors", { headers: auth }),
-      );
-      expect(await listed.json()).toMatchObject({ ok: true, keys: ["backend engineer"] });
-      const bad = await POST(
-        new Request("http://localhost/api/cron/title-vectors", {
-          method: "POST",
-          headers: { ...auth, "content-type": "application/json" },
-          body: JSON.stringify({ vectors: [["backend engineer", "not base64", [], []]] }),
-        }),
-      );
-      expect(bad.status).toBe(400);
-      const sent = await POST(
-        new Request("http://localhost/api/cron/title-vectors", {
-          method: "POST",
-          headers: { ...auth, "content-type": "application/json" },
-          body: JSON.stringify({ vectors: [row("backend engineer", SOFTWARE)], rebuild: true }),
-        }),
-      );
-      expect(await sent.json()).toMatchObject({ ok: true, saved: 1 });
-      expect(await waitingTitles(db, 10)).toEqual([]);
-    } finally {
-      delete process.env.CRON_SECRET;
-      resetEnvForTests();
-    }
   });
 });

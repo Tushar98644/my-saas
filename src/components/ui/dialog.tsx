@@ -129,7 +129,7 @@ export function Dialog({
         if (onBackdrop) onOpenChange(false);
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink backdrop:backdrop-blur-[6px] app:backdrop:bg-[rgb(226_232_228/0.62)]",
+        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink backdrop:backdrop-blur-[6px] app:backdrop:bg-[rgb(228_229_238/0.62)]",
         media
           ? "h-[min(calc(100dvh-2rem),60rem)] max-h-none max-w-[66rem] max-sm:m-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none"
           : cn("max-h-[calc(100dvh-2rem)]", SIZES[size]),

@@ -1,0 +1,40 @@
+import type { Db } from "./client";
+
+// The job database the daily workflow's job scripts use (docs/job-files.md, "Job database in the workflow"):
+// JOB_DB_DIR, a PGlite folder the workflow restored from R2 (scripts/job-db.ts), when set; otherwise the database
+// in DATABASE_URL, as before. Every script that opens it calls closeJobDb() before it exits: PGlite writes its last
+// pages to the folder only when it shuts down cleanly.
+
+type Closable = {
+  $client: { end?: (o: { timeout: number }) => Promise<void>; close?: () => Promise<void> };
+};
+
+let opened: Db | null = null;
+
+export const jobDbDir = () => process.env.JOB_DB_DIR?.trim() || "";
+
+export const jobDbConfigured = () =>
+  Boolean(jobDbDir() || process.env.DATABASE_URL?.trim() || process.env.POSTGRES_URL?.trim());
+
+export async function openJobDb(connections: number): Promise<Db> {
+  if (opened) return opened;
+  const dir = jobDbDir();
+  if (dir) {
+    // local.ts reads the folder when it opens; it applies any migration the folder lacks, as the deploy does.
+    process.env.OTTO_PGLITE_DIR = dir;
+    opened = await (await import("./local")).openLocalDb();
+  } else {
+    opened = (await import("./client")).openDb(connections);
+  }
+  return opened;
+}
+
+// Ends the pool or shuts PGlite down; a failed close never hides the script's own result.
+export async function closeJobDb(): Promise<void> {
+  const db = opened as unknown as Closable | null;
+  opened = null;
+  if (!db) return;
+  const client = db.$client;
+  // postgres.js ends its pool; PGlite (no end) shuts down.
+  await (client.end ? client.end({ timeout: 5 }) : client.close?.())?.catch(() => undefined);
+}

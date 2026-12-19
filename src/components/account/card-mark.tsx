@@ -18,6 +18,7 @@ export function CardMark({ icon: Icon, tone }: { icon: LucideIcon; tone: MarkTon
   return (
     <span
       aria-hidden
+      data-card-mark=""
       className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", TONES[tone])}
     >
       <Icon className="size-[1.125rem]" />

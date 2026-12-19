@@ -71,7 +71,6 @@ const CALLS_PER_MINUTE: Record<Feature, number> = {
   letter: 10,
   import: 10,
   draft: 10,
-  github: 10,
 };
 
 const UNBILLED_FAILURES: ReadonlySet<AIErrorCode> = new Set<AIErrorCode>([

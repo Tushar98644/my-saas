@@ -41,7 +41,7 @@ export default {
       },
       start: {
         title: "Starte mit einem davon",
-        text: "„Mit diesem Beispiel starten“ öffnet eine Kopie im Studio als deinen eigenen Lebenslauf. Bei {free} ist das dein einer Lebenslauf; {pro} speichert bis zu {proResumes} und {max} bis zu {maxResumes}.",
+        text: "„Mit diesem Beispiel starten“ öffnet eine Kopie im Studio als deinen eigenen Lebenslauf. Bei {free} ist das dein einer Lebenslauf; {pro} speichert bis zu {proResumes}.",
       },
     },
     ctaTitle: "Kein Beispiel für deinen Job?",

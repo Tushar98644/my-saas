@@ -9,7 +9,15 @@ import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types"
 import { cookieJar, jsonRequest, resetDb, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
 import type { SessionUser } from "@/lib/auth/types";
 import { resetEnvForTests } from "@/lib/env";
-import { addMonths, AI_TOKENS, consumeUsage, cycleKey, getUsage, monthKey, TRIAL_PERIOD_KEY } from "@/lib/usage";
+import {
+  addMonths,
+  AI_TOKENS,
+  consumeUsage,
+  cycleKey,
+  getUsage,
+  monthKey,
+  TRIAL_PERIOD_KEY,
+} from "@/lib/usage";
 import { PASS_TTL_MS, PASS_USES } from "@/lib/usage-passes";
 
 import { POST } from "./route";
@@ -65,7 +73,10 @@ describe("POST /api/fix", () => {
   it("needs a signed-in user", async () => {
     const res = await fix();
     expect(res.status).toBe(401);
-    expect(await errorOf(res)).toEqual({ code: "unauthorized", message: "Sign in to let Otto fix this line." });
+    expect(await errorOf(res)).toEqual({
+      code: "unauthorized",
+      message: "Sign in to let Otto fix this line.",
+    });
   });
 
   it("refuses bodies that aren't JSON", async () => {
@@ -85,7 +96,9 @@ describe("POST /api/fix", () => {
 
     const res = await fix();
     expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(String((Date.UTC(2026, 11, 1) - Date.UTC(2026, 10, 7, 12)) / 1000));
+    expect(res.headers.get("Retry-After")).toBe(
+      String((Date.UTC(2026, 11, 1) - Date.UTC(2026, 10, 7, 12)) / 1000),
+    );
     expect(await errorOf(res)).toEqual({
       code: "limit_reached",
       message: `You've used this month's 3 line fixes. Pro has ${PLANS.pro.limits.fix} a month.`,
@@ -100,7 +113,9 @@ describe("POST /api/fix", () => {
   it("adds invite extras to Free's 3 fixes", async () => {
     const user = await signInAs("free@example.com");
     const db = await getDb();
-    await db.insert(usage).values({ subject: user.id, feature: "fix", period: monthKey(NOW), bonus: 10 });
+    await db
+      .insert(usage)
+      .values({ subject: user.id, feature: "fix", period: monthKey(NOW), bonus: 10 });
     for (let i = 0; i < PLANS.free.limits.fix + 10; i++) expect((await fix()).status).toBe(200);
     expect((await fix()).status).toBe(429);
     expect((await getUsage(user)).fix).toEqual({ used: 13, limit: 13 });
@@ -156,7 +171,9 @@ describe("POST /api/fix", () => {
 
     const res = await fix();
     expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(String((TRIAL_END - Date.UTC(2026, 10, 7, 12)) / 1000));
+    expect(res.headers.get("Retry-After")).toBe(
+      String((TRIAL_END - Date.UTC(2026, 10, 7, 12)) / 1000),
+    );
     expect(await errorOf(res)).toEqual({
       code: "limit_reached",
       message: `You've used this trial's ${PRO_TRIAL.limits.fix} line fixes. Pro has ${PLANS.pro.limits.fix} a month. Your full allowance starts on Nov 9.`,
@@ -233,20 +250,23 @@ describe("POST /api/fix", () => {
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
 
-  it("tells Pro accounts at their limit what Max gives", async () => {
+  it("tells Pro accounts at their limit when it resets", async () => {
     const user = await makePro(await signIn());
     const db = await getDb();
-    await db
-      .insert(usage)
-      .values({ subject: user.id, feature: "fix", period: monthKey(NOW), count: PLANS.pro.limits.fix });
+    await db.insert(usage).values({
+      subject: user.id,
+      feature: "fix",
+      period: monthKey(NOW),
+      count: PLANS.pro.limits.fix,
+    });
     const res = await fix();
     expect(res.status).toBe(429);
     expect((await errorOf(res)).message).toBe(
-      `You've used this month's ${PLANS.pro.limits.fix} line fixes. Max has ${PLANS.max.limits.fix} a month.`,
+      `You've used this month's ${PLANS.pro.limits.fix} line fixes. They reset on Dec 1.`,
     );
   });
 
-  it("stops yearly Pro at the month's limit, quoting monthly Max, until its month of the year ends", async () => {
+  it("stops yearly Pro at the month's limit, until its month of the year ends", async () => {
     const user = await signInAs();
     const yearStart = Date.UTC(2026, 0, 10, 9, 30);
     const monthStart = Date.UTC(2026, 9, 10, 9, 30);
@@ -263,14 +283,19 @@ describe("POST /api/fix", () => {
         trialEndsAt: null,
       })
       .where(eq(users.id, user.id));
-    await db
-      .insert(usage)
-      .values({ subject: user.id, feature: "fix", period: cycleKey(monthStart), count: PLANS.pro.limits.fix });
+    await db.insert(usage).values({
+      subject: user.id,
+      feature: "fix",
+      period: cycleKey(monthStart),
+      count: PLANS.pro.limits.fix,
+    });
     const res = await fix();
     expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe(String((monthEnd - Date.UTC(2026, 10, 7, 12)) / 1000));
+    expect(res.headers.get("Retry-After")).toBe(
+      String((monthEnd - Date.UTC(2026, 10, 7, 12)) / 1000),
+    );
     expect((await errorOf(res)).message).toBe(
-      `You've used this month's ${PLANS.pro.limits.fix} line fixes. Max has ${PLANS.max.limits.fix} a month.`,
+      `You've used this month's ${PLANS.pro.limits.fix} line fixes. They reset on Nov 10.`,
     );
 
     vi.setSystemTime(monthEnd);
@@ -310,7 +335,12 @@ describe("POST /api/fix answers to Otto's questions", () => {
     await fix(answered({ ...BODY, role: { title: "Marketing Manager", company: "Contoso" } }));
     expect(await usedFixes(user)).toBe(4);
 
-    vi.mocked(fixBullet).mockResolvedValueOnce({ issues: [], questions: [], suggestion: "Ran it", needsAnswers: false });
+    vi.mocked(fixBullet).mockResolvedValueOnce({
+      issues: [],
+      questions: [],
+      suggestion: "Ran it",
+      needsAnswers: false,
+    });
     await fix(OTHER_LINE);
     await fix(answered(OTHER_LINE));
     expect(await usedFixes(user)).toBe(6);
@@ -356,9 +386,12 @@ describe("POST /api/fix answers to Otto's questions", () => {
     const user = await signIn();
     await fix();
     const db = await getDb();
-    await db
-      .insert(usage)
-      .values({ subject: user.id, feature: AI_TOKENS, period: TRIAL_PERIOD_KEY, count: AI_TOKEN_BUDGETS.trial });
+    await db.insert(usage).values({
+      subject: user.id,
+      feature: AI_TOKENS,
+      period: TRIAL_PERIOD_KEY,
+      count: AI_TOKEN_BUDGETS.trial,
+    });
     const res = await fix(answered());
     expect(res.status).toBe(429);
     expect((await errorOf(res)).reason).toBe("ai_budget");

@@ -1,3 +1,7 @@
+import { FOUND_BOARDS } from "./seeds-found";
+import { JAZZHR_FOUND } from "./seeds-jazzhr";
+import { WORKDAY_FOUND } from "./seeds-workday";
+import { ZOHO_FOUND } from "./seeds-zoho";
 import { STARTUP_BOARDS } from "./seeds-startups";
 import type { BoardSeed } from "./types";
 
@@ -1342,4 +1346,13 @@ export const BOARD_SEEDS: readonly BoardSeed[] = [
   ...WORKDAY_SITES,
   ...MORE_BOARDS,
   ...STARTUP_BOARDS,
+  ...FOUND_BOARDS,
+];
+
+// The worldwide round's boards (2026-12-18): read only with the CI job database (STORE_LIMITS.worldwide), so the
+// Supabase path keeps today's boards. scripts/worldwide-seeds.ts writes them.
+export const WORLDWIDE_SEEDS: readonly BoardSeed[] = [
+  ...WORKDAY_FOUND,
+  ...JAZZHR_FOUND,
+  ...ZOHO_FOUND,
 ];

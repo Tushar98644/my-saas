@@ -6,7 +6,6 @@ import {
   cityLabel,
   moreWithProCopy,
   appliedFor,
-  checkedLabel,
   defaultResumeId,
   matchingResumeId,
   matchLead,
@@ -93,7 +92,7 @@ describe("Jobs tab helpers", () => {
     expect(postedLabel(NOW, 0, EN.jobs, FORMAT_EN)).toBe("");
     expect(
       placeLine({ location: "Berlin", remote: true, employmentType: "contract" }, EN.jobs),
-    ).toBe("Remote · Berlin · Contract");
+    ).toBe("Remote, Berlin, Contract");
     expect(
       placeLine({ location: "Remote - Germany", remote: true, employmentType: null }, EN.jobs),
     ).toBe("Remote - Germany");
@@ -108,9 +107,7 @@ describe("Jobs tab helpers", () => {
         },
         EN.jobs,
       ),
-    ).toBe("Remote UK, Remote Canada, Berlin (+2) · Full-time");
-    expect(checkedLabel(NOW - 3 * 60 * 60 * 1_000, NOW, EN.jobs, FORMAT_EN)).toBe("3 hours ago");
-    expect(checkedLabel(null, NOW, EN.jobs, FORMAT_EN)).toBeNull();
+    ).toBe("Remote UK, Remote Canada, Berlin (+2), Full-time");
   });
 });
 

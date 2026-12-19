@@ -3,16 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { ROUTES } from "@/components/site/routes";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { unprefixedPath } from "@/i18n/pages";
+import { BOARD_PATHS, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { accountApi } from "@/lib/api/account";
 import type { PlanId } from "@/config/plans";
 import type { MeResponse } from "@/lib/api/types";
 import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
 
-export type Me = Pick<
-  MeResponse,
-  "user" | "usage" | "period" | "aiBudget" | "ask" | "billing" | "auth"
->;
+export type Me = Pick<MeResponse, "user" | "usage" | "period" | "aiBudget" | "billing" | "auth">;
 
 // `guessed`: a sales page found no session hint and took the visitor as signed out, unasked.
 export type MeState = {
@@ -27,15 +25,23 @@ const LOADING: MeState = { status: "loading", me: null };
 
 // Pages whose every account read copes with "signed out".
 const SALES_PATHS: ReadonlySet<string> = new Set([
-  ROUTES.home,
-  ROUTES.pricing,
-  ROUTES.login,
+  // The job board's pages: most of their visitors have no account, and none of them costs a request here.
+  ...Object.values(BOARD_PATHS),
   ROUTES.privacy,
   ROUTES.terms,
   ROUTES.refunds,
   ROUTES.acceptableUse,
   SEO_PATHS.jobMatch,
 ]);
+// In any language, and the board's page of one company or one city too.
+function isSalesPath(pathname: string): boolean {
+  const path = unprefixedPath(pathname);
+  return (
+    SALES_PATHS.has(path) ||
+    path.startsWith(`${BOARD_PATHS.company}/`) ||
+    path.startsWith(`${BOARD_PATHS.map}/`)
+  );
+}
 
 let state: MeState = SERVER_STATE;
 // Every patch bumps it: an answer asked for before a sign-in or sign-out is stale and is asked again.
@@ -80,7 +86,6 @@ export function refreshMe(): Promise<void> {
           usage: res.usage,
           period: res.period ?? null,
           aiBudget: res.aiBudget ?? null,
-          ...(res.ask ? { ask: res.ask } : {}),
           billing: res.billing,
           auth: res.auth,
         },
@@ -107,11 +112,9 @@ export function seedMe(me: Me): void {
 }
 
 export function loadMeFor(pathname: string): void {
-  const sales = SALES_PATHS.has(pathname);
+  const sales = isSalesPath(pathname);
   if (state.status === "idle") {
-    // proxy.ts sends signed-in visitors from home to the dashboard, so home is always signed out.
-    const signedOut = pathname === ROUTES.home || (sales && !hasSessionHint());
-    if (!signedOut) {
+    if (!sales || hasSessionHint()) {
       void refreshMe();
       return;
     }
@@ -121,7 +124,7 @@ export function loadMeFor(pathname: string): void {
   if (!sales) {
     setState(LOADING);
     void refreshMe();
-  } else if (pathname === ROUTES.login) {
+  } else if (unprefixedPath(pathname) === ROUTES.login) {
     // The form shows at once; the answer brings the auth mode and an account for sign-in to patch.
     void refreshMe();
   }
@@ -163,7 +166,7 @@ export function viewOf(snapshot: MeState, pathname: string) {
     loading:
       snapshot.status === "idle" ||
       snapshot.status === "loading" ||
-      (snapshot.guessed === true && !SALES_PATHS.has(pathname)),
+      (snapshot.guessed === true && !isSalesPath(pathname)),
     refresh: refreshMe,
   };
 }

@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import type { EmailMessage } from "./email";
-import { escapeHtml, FONT, FOREST, INK, MUTED, RULE } from "./follow-up";
+import { escapeHtml, FONT, FOREST, INK, MUTED, RULE } from "./email-style";
 import { emailMessages, signOff } from "./locale";
 import { listUnsubscribeHeaders } from "./unsubscribe";
 
@@ -9,7 +9,8 @@ import { listUnsubscribeHeaders } from "./unsubscribe";
 
 export type EmailLinks = {
   ottoHeadUrl: string;
-  settingsUrl: string;
+  // Null for an email to someone with no account (company job alerts): no settings to link.
+  settingsUrl: string | null;
   unsubscribeUrl: string;
 };
 
@@ -54,9 +55,12 @@ export function letterEmail(input: LetterInput): EmailMessage {
     "",
     "--",
     `${input.reason} ${fmt(t.unsubscribeLine, { url: links.unsubscribeUrl })}`,
-    line({ label: t.emailSettings, url: links.settingsUrl }),
+    ...(links.settingsUrl ? [line({ label: t.emailSettings, url: links.settingsUrl })] : []),
     input.postalAddress,
   ].join("\n");
+  const settings = links.settingsUrl
+    ? ` · <a href="${escapeHtml(links.settingsUrl)}" style="color:${MUTED}">${escapeHtml(t.emailSettings)}</a>`
+    : "";
 
   const secondary = input.secondary
     ? `<p style="margin:-8px 0 24px;font-size:14px"><a href="${escapeHtml(input.secondary.url)}" style="color:${INK};font-weight:600">${escapeHtml(input.secondary.label)}</a></p>\n`
@@ -69,7 +73,7 @@ ${input.middle ? input.middle.html : ""}
 ${after.map((item) => paragraph(item)).join("\n")}
 <p style="margin:4px 0 24px"><a href="${escapeHtml(input.button.url)}" style="display:inline-block;background:${FOREST};color:#ffffff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px">${escapeHtml(input.button.label)}</a></p>
 ${secondary}${paragraph(sign, 24)}
-<p style="margin:0;padding-top:16px;border-top:1px solid ${RULE};color:${MUTED};font-size:13px">${escapeHtml(input.reason)} <a href="${escapeHtml(links.unsubscribeUrl)}" style="color:${MUTED}">${escapeHtml(t.unsubscribe)}</a> · <a href="${escapeHtml(links.settingsUrl)}" style="color:${MUTED}">${escapeHtml(t.emailSettings)}</a></p>
+<p style="margin:0;padding-top:16px;border-top:1px solid ${RULE};color:${MUTED};font-size:13px">${escapeHtml(input.reason)} <a href="${escapeHtml(links.unsubscribeUrl)}" style="color:${MUTED}">${escapeHtml(t.unsubscribe)}</a>${settings}</p>
 <p style="margin:8px 0 0;color:${MUTED};font-size:13px">${escapeHtml(input.postalAddress)}</p>
 </div>`;
 

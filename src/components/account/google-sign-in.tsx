@@ -22,6 +22,11 @@ export function googleUnavailable(mode: AuthMode | undefined): boolean {
   return mode === "dev" || mode === "off";
 }
 
+// Why Google is off is a note for whoever runs the code. On the live site the button is left out instead.
+export function googleHidden(mode: AuthMode | undefined): boolean {
+  return process.env.NODE_ENV === "production" && googleUnavailable(mode);
+}
+
 export function GoogleSignIn({
   words,
   next,
@@ -30,7 +35,8 @@ export function GoogleSignIn({
   onRedirect,
 }: GoogleSignInProps) {
   const [pending, setPending] = useState(false);
-  const unavailable = googleUnavailable(useMe().me?.auth.mode);
+  const mode = useMe().me?.auth.mode;
+  const unavailable = googleUnavailable(mode);
 
   // Back from Google restores this page from bfcache, spinner and all.
   useEffect(() => {
@@ -57,6 +63,8 @@ export function GoogleSignIn({
       onError(errorMessage(failure));
     }
   }
+
+  if (googleHidden(mode)) return null;
 
   const button = (
     <Button

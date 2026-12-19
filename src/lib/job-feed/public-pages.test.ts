@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { listings } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
 import {
   companyDetail,
@@ -14,6 +13,7 @@ import {
 import { facetBySlug, startupFacets } from "./public-pages-load";
 import { listingRows } from "./records";
 import { saveJobs, syncBoards } from "./store";
+import { storedJobs } from "./test-fixtures";
 import type { RawJob } from "./parsers";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -112,6 +112,8 @@ describe("public job pages", () => {
     expect(hub.companyCount).toBe(2);
     expect(hub.remote).toBe(1);
     expect(hub.yc).toBe(3);
+    expect(hub.ycCompanies).toBe(1);
+    expect(hub.newWeek).toBe(4);
     expect(hub.jobs.map((item) => item.title)).not.toContain("Old Engineer");
     expect(hub.jobs.map((item) => item.title)).not.toContain("Frontend Engineer");
     expect(hub.jobs.every((item) => item.url.startsWith("https://jobs.example.com/"))).toBe(true);
@@ -164,7 +166,7 @@ describe("public job pages", () => {
 
   it("reads each job's public row exactly as it reads from the full row", async () => {
     const db = await seed();
-    const ids = (await db.select({ id: listings.id }).from(listings)).map((row) => row.id);
+    const ids = (await storedJobs(db)).map((row) => row.id);
     const full = await listingRows(db, ids);
     const listed = await listedRows(db, ids);
     expect(full.length).toBe(8);

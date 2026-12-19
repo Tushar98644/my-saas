@@ -17,6 +17,9 @@ import {
   FREE_TOOLS_UPDATED,
   PRODUCT_PAGES_UPDATED,
   SEO_PAGES_UPDATED,
+  SEO_PATHS,
+  STUDENTS_PAGE_UPDATED,
+  ABOUT_PAGE_UPDATED,
 } from "@/lib/seo-pages/paths";
 import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
@@ -146,6 +149,8 @@ const GUIDES = [
   "/resume-builder",
   ...TOOLS,
   ...FREE_TOOLS,
+  "/students",
+  "/about",
   "/resume-examples",
   ...EXAMPLES.map((slug) => `/resume-examples/${slug}`),
   "/resume-templates",
@@ -156,24 +161,35 @@ const GUIDES = [
   ...BLOG,
 ];
 const LEGAL = ["/privacy", "/terms", "/refunds", "/acceptable-use"];
-const PRODUCT = ["/", "/pricing", "/job-match", "/resume-builder", ...TOOLS];
+// The job board's pages beside the home page; Companies is in the companies sitemap.
+const BOARD = ["/map", "/salaries", "/chrome-extension"];
+const PRODUCT = ["/", ...BOARD, "/pricing", "/job-match", "/resume-builder", ...TOOLS];
 const APP = fileURLToPath(new URL(".", import.meta.url));
+
+// The lean pages' templates (src/lean/pages), by the section they fill: its hub, and a page under it.
+const LEAN_TEMPLATES: Record<string, [hub: string, page: string]> = {
+  "salary-to-hourly-calculator": ["salary-hub", "salary-amount"],
+  "resume-examples": ["resume-examples", "resume-examples"],
+  blog: ["blog", "blog"],
+  compare: ["compare", "compare"],
+  ats: ["ats", "ats"],
+  "hiring-signals": ["hiring-signals", "hiring-signals"],
+};
 
 // The page file Next serves for a path, dynamic segments included.
 function pageFileFor(path: string): string | undefined {
   const parts = path.split("/").filter(Boolean);
   const candidates = [
-    join(APP, "[lang]", "(home)", ...parts, "page.tsx"),
+    join(APP, "[lang]", "(site)", ...parts, "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts, "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[system]", "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[competitor]", "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[role]", "page.tsx"),
     join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[slug]", "page.tsx"),
   ];
-  // The salary hub and amounts are lean pages, written from their templates by scripts/lean-build.ts.
-  if (isLeanPath(path)) {
-    const template = parts.length > 1 ? "salary-amount.tsx" : "salary-hub.tsx";
-    candidates.push(join(APP, "..", "lean", "pages", template));
+  const lean = LEAN_TEMPLATES[parts[0] ?? ""];
+  if (lean && isLeanPath(path)) {
+    candidates.push(join(APP, "..", "lean", "pages", `${lean[parts.length > 1 ? 1 : 0]}.tsx`));
   }
   return candidates.find((file) => existsSync(file));
 }
@@ -209,14 +225,18 @@ describe("sitemap", () => {
 
   it("lists the indexable public pages, written as their canonical tags write them", () => {
     expect(entries.map((entry) => entry.url)).toEqual(
-      ["/", "/pricing", "/job-match", ...GUIDES, ...LEGAL].map((path) => absoluteUrl(path)),
+      ["/", "/pricing", ...BOARD, "/job-match", ...GUIDES, ...LEGAL].map((path) =>
+        absoluteUrl(path),
+      ),
     );
   });
 
   it("lists each page once, and every guide and comparison has a page to serve it", () => {
     const paths = entries.map((entry) => pathOf(entry.url));
     expect(new Set(paths).size).toBe(paths.length);
-    for (const path of [...GUIDES, ...THIN_GUIDES]) expect(pageFileFor(path), path).toBeDefined();
+    for (const path of ["/", "/pricing", ...BOARD, ...GUIDES, ...THIN_GUIDES]) {
+      expect(pageFileFor(path), path).toBeDefined();
+    }
   });
 
   it("leaves out the guides kept out of search", () => {
@@ -339,23 +359,28 @@ describe("sitemap", () => {
           ? PRODUCT_PAGES_UPDATED
           : FREE_TOOLS.includes(path)
             ? FREE_TOOLS_UPDATED
-            : example
-              ? example.updated
-              : competitor
-                ? competitor.checked
-                : article
-                  ? article.updated
-                  : path === "/blog"
-                    ? latestBlogUpdate()
-                    : path === "/resume-examples"
-                      ? ROLE_EXAMPLES.map((item) => item.updated)
-                          .sort()
-                          .at(-1)
-                      : path === "/compare"
-                        ? COMPETITORS.map((item) => item.checked)
+            : path === SEO_PATHS.students || path === SEO_PATHS.about
+              ? {
+                  [SEO_PATHS.students]: STUDENTS_PAGE_UPDATED,
+                  [SEO_PATHS.about]: ABOUT_PAGE_UPDATED,
+                }[path]
+              : example
+                ? example.updated
+                : competitor
+                  ? competitor.checked
+                  : article
+                    ? article.updated
+                    : path === "/blog"
+                      ? latestBlogUpdate()
+                      : path === "/resume-examples"
+                        ? ROLE_EXAMPLES.map((item) => item.updated)
                             .sort()
                             .at(-1)
-                        : SEO_PAGES_UPDATED;
+                        : path === "/compare"
+                          ? COMPETITORS.map((item) => item.checked)
+                              .sort()
+                              .at(-1)
+                          : SEO_PAGES_UPDATED;
       expect(entry.lastModified, path).toBe(day);
       expect(String(entry.lastModified), path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }

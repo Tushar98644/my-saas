@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/lib/jobs/html";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import type { EmploymentType } from "../types";
 import {
   eachItem,
@@ -32,6 +33,15 @@ const Announcement = z.object({
     QualificationSummary: nullishString,
     PublicationStartDate: nullishString,
     ApplicationCloseDate: nullishString,
+    PositionRemuneration: z
+      .array(
+        z.object({
+          MinimumRange: z.union([z.number(), z.string()]).nullish(),
+          MaximumRange: z.union([z.number(), z.string()]).nullish(),
+          RateIntervalCode: nullishString,
+        }),
+      )
+      .nullish(),
     UserArea: z
       .object({
         Details: z
@@ -62,6 +72,29 @@ function kindOf(
   if (/\bintern/i.test(offered)) return "internship";
   if (/\b(?:temporary|term|seasonal)\b/i.test(offered)) return "temporary";
   return typeFrom(schedule[0]?.Name);
+}
+
+// The announcement's pay (US dollars): PA a year, PH an hour, PM a month...; bi-weekly and unpaid are left out.
+function usajobsPay(
+  pay:
+    | {
+        MinimumRange?: number | string | null;
+        MaximumRange?: number | string | null;
+        RateIntervalCode?: string | null;
+      }
+    | undefined,
+) {
+  if (!pay) return undefined;
+  const amount = (value: number | string | null | undefined) =>
+    typeof value === "string" ? value.trim() : value;
+  return (
+    payFromFields({
+      min: amount(pay.MinimumRange),
+      max: amount(pay.MaximumRange),
+      currency: "USD",
+      period: pay.RateIntervalCode,
+    }) ?? undefined
+  );
 }
 
 export function parseUsajobs(json: unknown): UsajobsPage {
@@ -104,6 +137,7 @@ export function parseUsajobs(json: unknown): UsajobsPage {
           ...lines(details?.Requirements),
           ...lines(details?.KeyRequirements),
         ].join("\n\n"),
+        pay: usajobsPay(job.PositionRemuneration?.[0]),
       },
     ];
   });

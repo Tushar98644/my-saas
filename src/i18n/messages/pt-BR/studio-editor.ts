@@ -36,7 +36,6 @@ export default {
     fixAll: "Ajustar {count} linhas com o Otto",
     oneAtATime: "Uma por vez",
     fixOne: "Ajustar com o Otto",
-    github: "Adicionar projetos do meu GitHub",
   },
   review: {
     worthALook: { one: "{count} ponto para olhar", other: "{count} pontos para olhar" },

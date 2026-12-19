@@ -15,7 +15,7 @@ export default {
     },
     pricing: {
       title: "Tarifs",
-      text: "Ce qui est gratuit, et ce qu'ajoutent {pro} et {max}.",
+      text: "Ce qui est gratuit, et ce qu'ajoute {pro}.",
     },
   },
 } satisfies Translation<Messages["seo"]>;

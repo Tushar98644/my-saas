@@ -72,8 +72,6 @@ export default {
     empty:
       "Nenhum projeto ainda. Projetos pessoais, código aberto e trabalhos da faculdade contam.",
     add: "Adicionar um projeto",
-    github: "Adicionar do GitHub",
-    githubMine: "Adicionar do meu GitHub",
     newItem: "Novo projeto",
     remove: "Remover este projeto?",
     removeWithLines: {

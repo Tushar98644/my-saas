@@ -232,7 +232,7 @@ describe("readPost", () => {
     expect(byImportance(post).must).toEqual(["Go", "Rust"]);
   });
 
-  it("notes the years and degrees a post asks for, which the word check can't judge", () => {
+  it("notes the years and degrees a post asks for", () => {
     expect(readPost(NURSE_POST).asks).toEqual([
       "2+ years of acute care experience",
       "Bachelor of Science in Nursing (BSN) preferred",
@@ -241,6 +241,16 @@ describe("readPost", () => {
     expect(
       readPost("About us\nWe've been around for 10 years and our founders have PhDs.").asks,
     ).toEqual([]);
+  });
+
+  it("keeps the asks not marked nice-to-have, whole, for the score", () => {
+    expect(readPost(NURSE_POST).required).toEqual(["2+ years of acute care experience"]);
+    const post = "Requirements\n- At least two years in a support role\n- BS/BA in a related field";
+    expect(readPost(post).required).toEqual([
+      "At least two years in a support role",
+      "BS/BA in a related field",
+    ]);
+    expect(readPost("Nice to have\n- A master's degree").required).toEqual([]);
   });
 
   it(`keeps at most ${MAX_TERMS} skills, must-haves first`, () => {
@@ -295,7 +305,7 @@ describe("readPost", () => {
   });
 
   it("finds nothing in a post with no skills it knows", () => {
-    expect(readPost("")).toEqual({ terms: [], asks: [], sorted: false });
+    expect(readPost("")).toEqual({ terms: [], asks: [], required: [], sorted: false });
     expect(readPost("We want a kind, curious person who loves people.").terms).toEqual([]);
   });
 });

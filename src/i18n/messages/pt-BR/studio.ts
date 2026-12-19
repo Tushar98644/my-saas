@@ -284,6 +284,43 @@ export default {
       one: "{count} verificação do arquivo aprovada",
       other: "{count} verificações do arquivo aprovadas",
     },
+    guestSave: {
+      title: "Salve seu currículo e corrija grátis",
+      keep: "Cadastre-se grátis e este currículo fica na sua conta, não só neste dispositivo.",
+      problems: {
+        one: "Depois corrija o {count} problema que o Otto encontrou.",
+        other: "Depois corrija os {count} problemas que o Otto encontrou.",
+      },
+      button: "Salvar meu currículo",
+      reason: "Salve seu currículo na sua conta e corrija em qualquer dispositivo.",
+    },
+    // Signed out, right after the upload: the first real matches (studio/review/guest-jobs.tsx).
+    guestJobs: {
+      title: "Vagas que combinam com este currículo",
+      lead: "Abertas agora, ordenadas pelas habilidades e cargos deste currículo.",
+      widened: "Ainda não há nenhuma aberta no seu país, então estas são de qualquer lugar.",
+      loading: "Procurando vagas abertas para este currículo…",
+      none: "Ainda não há vagas abertas que combinem com este currículo. Salve grátis e o Otto continua procurando conforme novas vagas abrem.",
+      skills: {
+        one: "Seu currículo tem {found} da {count} habilidade que esta vaga pede",
+        other: "Seu currículo tem {found} das {count} habilidades que esta vaga pede",
+      },
+      labels: { strong: "Muito compatível", good: "Boa compatibilidade", stretch: "Um desafio" },
+      remote: "Remoto",
+      postedToday: "Publicada hoje",
+      postedYesterday: "Publicada ontem",
+      postedDaysAgo: { one: "Publicada há {count} dia", other: "Publicada há {count} dias" },
+      postedOn: "Publicada em {date}",
+      opensPost: "(abre a vaga)",
+      unlock: "Desbloqueie os links de candidatura — a partir de {price}",
+      unlockNote: "Ler uma vaga é grátis. O link de candidatura está no Pro.",
+      note: "Grátis: cadastre-se e este currículo fica salvo, com novas vagas compatíveis todo dia.",
+      see: {
+        one: "Ver sua {count} vaga e deslizar",
+        other: "Ver todas as {count} vagas e deslizar",
+      },
+      reason: "Cadastre-se grátis para salvar seu currículo e deslizar todas as suas vagas.",
+    },
   },
   checks: {
     title: "O que verificamos",

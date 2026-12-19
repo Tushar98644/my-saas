@@ -293,6 +293,47 @@ export default {
       one: "{count} Dateiprüfung bestanden",
       other: "{count} Dateiprüfungen bestanden",
     },
+    guestSave: {
+      title: "Lebenslauf speichern und kostenlos verbessern",
+      keep: "Registriere dich kostenlos, dann bleibt dieser Lebenslauf in deinem Konto, nicht nur auf diesem Gerät.",
+      problems: {
+        one: "Danach behebst du das {count} Problem, das Otto gefunden hat.",
+        other: "Danach behebst du die {count} Probleme, die Otto gefunden hat.",
+      },
+      button: "Lebenslauf speichern",
+      reason: "Speichere deinen Lebenslauf in deinem Konto und bearbeite ihn auf jedem Gerät.",
+    },
+    // Signed out, right after the upload: the first real matches (studio/review/guest-jobs.tsx).
+    guestJobs: {
+      title: "Jobs, die zu diesem Lebenslauf passen",
+      lead: "Jetzt offen, sortiert nach den Fähigkeiten und Jobtiteln in diesem Lebenslauf.",
+      widened: "In deinem Land ist noch keiner offen, deshalb sind diese von überall.",
+      loading: "Offene Jobs für diesen Lebenslauf werden gesucht…",
+      none: "Noch passt kein offener Job zu diesem Lebenslauf. Speichere ihn kostenlos, und Otto sucht weiter, sobald neue Jobs öffnen.",
+      skills: {
+        one: "Dein Lebenslauf hat {found} der {count} Fähigkeit aus dieser Anzeige",
+        other: "Dein Lebenslauf hat {found} der {count} Fähigkeiten aus dieser Anzeige",
+      },
+      labels: { strong: "Starker Treffer", good: "Guter Treffer", stretch: "Herausforderung" },
+      remote: "Remote",
+      postedToday: "Heute veröffentlicht",
+      postedYesterday: "Gestern veröffentlicht",
+      postedDaysAgo: {
+        one: "Vor {count} Tag veröffentlicht",
+        other: "Vor {count} Tagen veröffentlicht",
+      },
+      postedOn: "Veröffentlicht am {date}",
+      opensPost: "(öffnet die Anzeige)",
+      unlock: "Bewerbungslinks freischalten — ab {price}",
+      unlockNote: "Eine Anzeige zu lesen ist kostenlos. Den Bewerbungslink gibt es mit Pro.",
+      note: "Kostenlos: Registriere dich, dann ist dieser Lebenslauf gespeichert, mit neuen Treffern jeden Tag.",
+      see: {
+        one: "Deinen {count} Treffer ansehen und wischen",
+        other: "Alle {count} Treffer ansehen und wischen",
+      },
+      reason:
+        "Registriere dich kostenlos, um deinen Lebenslauf zu speichern und alle Treffer zu wischen.",
+    },
   },
   checks: {
     title: "Was wir geprüft haben",

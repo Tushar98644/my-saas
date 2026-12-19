@@ -9,6 +9,7 @@ import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { TITLE_MAX, cleanTitle, resumeTitle } from "@/lib/resume/ops";
 import type { Resume } from "@/lib/resume/schema";
+import s from "./library/resumes.module.css";
 
 export type RenameDialogProps = {
   resume: Resume | null;
@@ -70,6 +71,7 @@ function RenameForm({
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
       <Field label={rename.name} error={error}>
         <Input
+          className={s.rename}
           value={draft}
           maxLength={TITLE_MAX}
           onChange={(event) => {

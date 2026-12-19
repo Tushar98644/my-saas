@@ -13,7 +13,6 @@ export default {
   checkConnection: "Vérifie ta connexion, puis réessaie.",
   saveFailed: "Impossible d'enregistrer",
   copied: "Copié",
-  copyLink: "Copier le lien",
   view: {
     loadFailed: "Ton compte ne s'est pas chargé",
     settingUp: "Activation de ton forfait {plan}",
@@ -39,8 +38,8 @@ export default {
     // Under each tab's name in the side menu, from lg up.
     about: {
       plan: "Ton abonnement, ton usage et tes paiements",
-      preferences: "Style, recherche d'emploi et rappels",
-      profile: "Tes infos, tes invitations et tes données",
+      preferences: "Recherche d'emploi et e-mails",
+      profile: "Tes infos et tes données",
     },
   },
   plan: {
@@ -57,7 +56,7 @@ export default {
     },
     endsToday: "se termine aujourd'hui",
     daysLeft: { one: "{count} jour restant", other: "{count} jours restants" },
-    per: { month: "/mois", year: "/an" },
+    per: { "2week": "/2 semaines", month: "/mois", "3month": "/3 mois" },
     nothingMore: "Plus rien à payer",
     from: "à partir du {day}",
     until: "jusqu'au {day}",
@@ -69,45 +68,44 @@ export default {
     tryPro: "Essaie {pro} : {trial}",
     trialSentence: {
       month: "{price} pour {days} jours, puis {plan} par mois.",
-      year: "{price} pour {days} jours, puis {plan} par an.",
     },
     trialEnding:
       "Ton essai se termine le {day} et {name} ne démarrera pas, donc tu ne paieras rien de plus.",
     trialStarts: {
+      "2week":
+        "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} toutes les 2 semaines. On te prévient la veille.",
       month:
         "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} par mois. On te prévient la veille.",
-      year: "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} par an. On te prévient la veille.",
+      "3month":
+        "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} tous les 3 mois. On te prévient la veille.",
     },
     endsOn:
       "Ton forfait se termine le {day}, et ton compte passe alors sur Free. Tu ne seras plus facturé.",
     setToEnd:
       "Ton forfait va se terminer, et ton compte passera alors sur Free. Tu ne seras plus facturé.",
     renewsOn: {
+      "2week":
+        "Ton forfait est renouvelé le {day} à {price} toutes les 2 semaines. Annule quand tu veux d'ici là.",
       month:
         "Ton forfait est renouvelé le {day} à {price} par mois. Annule quand tu veux d'ici là.",
-      year: "Ton forfait est renouvelé le {day} à {price} par an. Annule quand tu veux d'ici là.",
+      "3month":
+        "Ton forfait est renouvelé le {day} à {price} tous les 3 mois. Annule quand tu veux d'ici là.",
     },
     renewsEach: {
+      "2week": "Ton forfait est renouvelé toutes les 2 semaines à {price}. Annule quand tu veux.",
       month: "Ton forfait est renouvelé chaque mois à {price} par mois. Annule quand tu veux.",
-      year: "Ton forfait est renouvelé chaque année à {price} par an. Annule quand tu veux.",
+      "3month": "Ton forfait est renouvelé tous les 3 mois à {price}. Annule quand tu veux.",
     },
-    yearly: "Paie à l'année : {price} par an.",
-    yearlySaves: "Paie à l'année : {price} par an, {savings} % de moins qu'au mois.",
+    longer: "Paie tous les 3 mois : {price} pour 3 mois.",
+    longerSaves: "Paie tous les 3 mois : {price}, {saved} de moins qu'au mois.",
     how: {
       trial:
-        "Un forfait ne peut pas passer du mensuel à l'annuel en cours de période. Annule ton essai, puis choisis l'annuel sur la page des tarifs une fois qu'il est terminé.",
+        "Un forfait ne peut pas changer de durée en cours de période. Annule ton essai, puis choisis 3 mois sur la page des tarifs une fois qu'il est terminé.",
       trialBefore:
-        "Un forfait ne peut pas passer du mensuel à l'annuel en cours de période. Annule ton essai avant le {day}, puis choisis l'annuel sur la page des tarifs une fois qu'il est terminé.",
-      paid: "Un forfait ne peut pas passer du mensuel à l'annuel en cours de période. Annule le mensuel, puis choisis l'annuel sur la page des tarifs une fois qu'il est terminé.",
+        "Un forfait ne peut pas changer de durée en cours de période. Annule ton essai avant le {day}, puis choisis 3 mois sur la page des tarifs une fois qu'il est terminé.",
+      paid: "Un forfait ne peut pas changer de durée en cours de période. Annule, puis choisis 3 mois sur la page des tarifs à la fin de ta période en cours.",
       paidBefore:
-        "Un forfait ne peut pas passer du mensuel à l'annuel en cours de période. Annule le mensuel avant le {day}, puis choisis l'annuel sur la page des tarifs une fois qu'il est terminé.",
-    },
-    max: {
-      triple:
-        "Besoin de plus ? {max} offre au moins le triple de chaque limite de {pro}, pour {price} par mois.",
-      double:
-        "Besoin de plus ? {max} offre au moins le double de chaque limite de {pro}, pour {price} par mois.",
-      more: "Besoin de plus ? {max} dépasse chaque limite de {pro}, pour {price} par mois.",
+        "Un forfait ne peut pas changer de durée en cours de période. Annule avant le {day}, puis choisis 3 mois sur la page des tarifs à la fin de ta période en cours.",
     },
     updateCard: "Mettre à jour la carte",
     howToSwitch: "Comment changer",
@@ -130,10 +128,7 @@ export default {
       fix: "Corrections de ligne",
       import: "Lectures de CV par l'IA",
       draft: "Brouillons avec Otto",
-      github: "Brouillons de projets GitHub",
     },
-    askMeter: "Questions à Otto",
-    askTotal: "Au total, sans remise à zéro",
     trialEnds: "Cet essai · se termine le {day}",
     trial: "Cet essai",
     monthResets: "Ce mois-ci · remis à zéro le {day}",
@@ -160,13 +155,11 @@ export default {
     none: "Pas encore de crédit",
     usable: "Utilisé seulement quand ce qui est inclus ce mois-ci est épuisé.",
     waits:
-      "Le crédit fonctionne sur {pro} et {max}, une fois l'éventuel essai terminé. Ton solde attend jusque-là.",
+      "Le crédit fonctionne sur {pro}, une fois l'éventuel essai terminé. Ton solde attend jusque-là.",
     add: "Ajouter du crédit",
     buys: "{price} = {list}",
     or: "{list} ou {last}",
     from: "{buys}. À partir de {min}, en dollars entiers.",
-    maxHint:
-      "Tu as ajouté {added} de crédit ce mois-ci. {max} coûte {extra} de plus que {pro} et offre {more} versions adaptées par mois, contre {less} pour {pro}.",
     hideHistory: "Masquer l'historique du crédit",
     showHistory: "Afficher l'historique du crédit",
     historyFailed: "Ton historique de crédit ne s'est pas chargé",
@@ -180,10 +173,6 @@ export default {
       fix: { one: "{count} correction de ligne", other: "{count} corrections de ligne" },
       import: { one: "{count} lecture de CV par l'IA", other: "{count} lectures de CV par l'IA" },
       draft: { one: "{count} brouillon avec Otto", other: "{count} brouillons avec Otto" },
-      github: {
-        one: "{count} brouillon de projet GitHub",
-        other: "{count} brouillons de projets GitHub",
-      },
     },
   },
   payment: {
@@ -229,57 +218,9 @@ export default {
       "Ton nouveau forfait peut mettre une minute à apparaître. Cette page vérifie à nouveau toute seule.",
   },
   preferences: {
-    writingStyle: "Style d'écriture",
-    writingStyleIntro:
-      "Ton, longueur, orthographe et formule de politesse pour tout ce qu'Otto écrit pour toi.",
     jobSearch: "Recherche d'emploi",
     jobSearchIntro:
       "Où tu peux travailler et ce que tu cherches, pour qu'Emplois affiche d'abord les bonnes offres.",
-    reminders: "Rappels",
-    remindersIntro: "Des rappels pour relancer les offres auxquelles tu postules, dans la cloche.",
-  },
-  style: {
-    loadFailed: "Ton style d'écriture ne s'est pas chargé",
-    intro:
-      "Utilisé pour tes lettres de motivation, tes réponses de candidature et tes messages de prise de contact. Otto le suit, mais ton parcours vient toujours uniquement de ton CV, et Otto n'invente jamais rien.",
-    tone: "Ton",
-    length: "Longueur",
-    spelling: "Orthographe",
-    tones: {
-      natural: {
-        label: "Naturel",
-        hint: "Simple et chaleureux, comme écrit une personne attentive.",
-      },
-      warm: { label: "Chaleureux", hint: "Amical et personnel, tout en restant professionnel." },
-      direct: { label: "Direct", hint: "Des phrases courtes, droit au but." },
-      formal: { label: "Soutenu", hint: "Soigné et classique, sans contractions." },
-    },
-    lengths: {
-      standard: {
-        label: "Standard",
-        hint: "Environ 200 mots pour une lettre, 120 pour un message.",
-      },
-      shorter: {
-        label: "Plus court",
-        hint: "Environ 140 mots pour une lettre, 80 pour un message.",
-      },
-    },
-    spellings: {
-      us: { label: "Anglais américain", hint: "organize, color, résumé" },
-      uk: { label: "Anglais britannique", hint: "organise, colour, CV" },
-    },
-    signOff: "Formule de politesse",
-    signOffHint: "Termine tes lettres de motivation et tes messages.",
-    signOffPlaceholder: "Bien cordialement",
-    notes: "Notes pour Otto",
-    notesHint:
-      "Tout autre point à garder en tête, comme « Mentionne que je suis prêt à déménager » ou « Reste modeste, pas de superlatifs ».",
-    notesLeft: "Il reste {count} caractères dans tes notes.",
-    saveFailed: "Impossible d'enregistrer ton style d'écriture",
-    reset: "Rétablir par défaut",
-    saving: "Enregistrement…",
-    saved: "Enregistré",
-    asYouGo: "Les modifications s'enregistrent au fur et à mesure.",
   },
   work: {
     title: "Où tu peux travailler",
@@ -302,16 +243,6 @@ export default {
     on: "Les e-mails de correspondances sont activés.",
     off: "Les e-mails de correspondances sont désactivés.",
   },
-  reminders: {
-    saved: "Les rappels arrivent maintenant {days} jours après ta candidature.",
-    title: "Rappels de relance",
-    intro:
-      "Quand tu marques une offre comme postulée, Otto programme un rappel de relance et l'affiche dans la cloche de ton tableau de bord, avec Fait et Reporter de {days} jours. La veille d'un entretien et le matin même, Otto te le rappelle aussi là, et le lendemain matin il te demande comment ça s'est passé. Les nouvelles offres correspondantes et les visites de tes liens s'y affichent aussi.",
-    loadFailed: "Tes réglages de rappels ne se sont pas chargés",
-    after: "Me rappeler de relancer après",
-    counted: "Compté à partir du jour de ta candidature.",
-    days: "{count} jours",
-  },
   profile: {
     title: "E-mail et connexion",
     google:
@@ -320,36 +251,6 @@ export default {
     signOut: "Se déconnecter",
     signOutFailed: "Impossible de te déconnecter",
     signedOut: "Tu es déconnecté.",
-  },
-  invite: {
-    title: "Invite tes amis",
-    intro:
-      "Quand un ami s'inscrit avec ton lien et vérifie un CV, vous recevez chacun {fix} corrections de ligne et {tailor} versions adaptées de plus ce mois-là.",
-    loadFailed: "Ton lien d'invitation ne s'est pas chargé",
-    shareText:
-      "J'utilise {brand} pour voir ce que les logiciels de recrutement lisent dans mon CV. Inscris-toi avec mon lien et vérifie le tien, et on reçoit tous les deux {fix} corrections de ligne de plus.",
-    copyFailed: "Impossible de copier le lien",
-    copyYourself: "Sélectionne-le et copie-le toi-même.",
-    yourLink: "Ton lien d'invitation",
-    share: "Partager",
-    linkCopied: "Lien d'invitation copié.",
-    progress: "Amis qui t'ont valu des bonus",
-    progressValue: "{done} sur {total}",
-    nobody: "Personne ne s'est encore inscrit avec ton lien.",
-    joined: {
-      one: "{count} ami inscrit ; CV vérifiés : {checked}.",
-      other: "{count} amis inscrits ; CV vérifiés : {checked}.",
-    },
-    full: "Tu as atteint les {max} amis qui te valent des bonus. Les nouveaux amis reçoivent quand même les leurs.",
-    upTo: "Des bonus pour {max} amis maximum.",
-    extrasTrial:
-      "Pendant ton essai, tu as {fix} corrections de ligne et {tailor} versions adaptées de plus grâce à tes invitations.",
-    extrasMonth:
-      "Ce mois-ci, tu as {fix} corrections de ligne et {tailor} versions adaptées de plus grâce à tes invitations.",
-    free: "Sur Free, chaque ami ajoute {fix} corrections de ligne et {tailor} versions adaptées aux limites du mois. Si tu commences un essai ou passes à un forfait supérieur ce mois-là, chaque bonus non utilisé te suit.",
-    trial:
-      "Les bonus s'ajoutent aux limites de ton essai, et ceux que tu n'as pas utilisés passent à ton premier mois payant.",
-    paid: "Les bonus s'ajoutent aux limites de ton forfait {plan}.",
   },
   data: {
     title: "Tes données",
@@ -433,38 +334,5 @@ export default {
       matches: "Voir tes offres",
       close: "Fermer cet onglet",
     },
-  },
-  reminder: {
-    meta: "Rappel",
-    title: "Rappels",
-    missing: "Il manque une partie à ce lien. Ouvre plutôt tes candidatures.",
-    done: {
-      message: "Tu as relancé pour celle-ci ? Marque-la comme faite et j'arrête de te le rappeler.",
-      label: "Marquer comme fait",
-    },
-    snooze: {
-      message: "Pas encore prêt à relancer ? Je te le rappelle dans {days} jours.",
-      label: "Reporter de {days} jours",
-    },
-    unsubscribe: {
-      message:
-        "Désactiver les e-mails de rappel ? Tes rappels restent dans la cloche de ton tableau de bord.",
-      label: "Désactiver les e-mails de rappel",
-    },
-    snoozeCompany: "Pas encore prêt à relancer {company} ? Je te le rappelle dans {days} jours.",
-    doneRole:
-      "Tu as relancé {company} pour le poste de {role} ? Marque-le comme fait et j'arrête de te le rappeler.",
-    doneCompany: "Tu as relancé {company} ? Marque-le comme fait et j'arrête de te le rappeler.",
-    badUnsubscribe:
-      "Ce lien de désinscription n'est pas valide. Désactive les e-mails depuis ta page Compte.",
-    unsubscribed:
-      "C'est fait. Tu ne recevras plus d'e-mails de rappel. La cloche de ton tableau de bord les garde.",
-    failed: "Ça n'a pas fonctionné. Ouvre plutôt tes candidatures.",
-    failedShort: "Ça n'a pas fonctionné.",
-    thatJob: "cette offre",
-    marked: "Marqué comme fait. Plus de rappel pour {name}.",
-    movedOn: "{name} n'est plus à l'étape Postulé, il n'y a donc rien à reporter.",
-    snoozed: "Reporté de {days} jours. Je te ferai un rappel pour {name} le {day}.",
-    applications: "Ouvrir tes candidatures",
   },
 } satisfies Translation<Messages["account"]>;

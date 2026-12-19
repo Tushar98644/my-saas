@@ -14,7 +14,7 @@ import {
   resumeLimit,
 } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
-import { creditOffered } from "@/lib/billing/intervals";
+import { creditOffered, trialOffered } from "@/lib/billing/intervals";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
@@ -117,7 +117,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
     email: BRAND.supportEmail,
     merchant: MERCHANT.name,
     pro: PLANS.pro.name,
-    max: PLANS.max.name,
   };
   const mail = { link: (chunk: string) => <a href={MAILTO}>{chunk}</a> };
   const pageLink = (path: string) => ({
@@ -133,8 +132,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
     applications: format.plural(plans.trackedApplications, applicationLimit("free")),
     proResumes: count(resumeLimit("pro")),
     proApplications: count(applicationLimit("pro")),
-    maxResumes: count(resumeLimit("max")),
-    maxApplications: count(applicationLimit("max")),
   };
   return [
     {
@@ -210,7 +207,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
             {fmt(plans.atLimit.budget, {
               ...values,
               proTokens: tokensInWords(terms, format, AI_TOKEN_BUDGETS.pro),
-              maxTokens: tokensInWords(terms, format, AI_TOKEN_BUDGETS.max),
               trialTokens: tokensInWords(terms, format, AI_TOKEN_BUDGETS.trial),
             })}
           </p>
@@ -220,7 +216,6 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
               ...values,
               freeClips: count(TRANSCRIBE_LIMITS.daily.calls.free),
               proClips: count(TRANSCRIBE_LIMITS.daily.calls.pro),
-              maxClips: count(TRANSCRIBE_LIMITS.daily.calls.max),
             })}
           </p>
         </>
@@ -233,19 +228,21 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
         <ul>
           <li>
             {fmt(payments.prices, {
-              proMonth: usd(format, PRICES_USD.pro.month),
-              proYear: usd(format, PRICES_USD.pro.year),
-              maxMonth: usd(format, PRICES_USD.max.month),
-              maxYear: usd(format, PRICES_USD.max.year),
+              twoWeeks: usd(format, PRICES_USD.pro["2week"]),
+              month: usd(format, PRICES_USD.pro.month),
+              threeMonths: usd(format, PRICES_USD.pro["3month"]),
             })}
           </li>
-          <li>
-            {fmt(payments.trial, {
-              days: PRO_TRIAL.days,
-              price: trialPrice,
-              proMonth: usd(format, PRICES_USD.pro.month),
-            })}
-          </li>
+          {/* The $1 trial is off (trialSwitch); its terms show again only while it is sold. */}
+          {trialOffered() ? (
+            <li>
+              {fmt(payments.trial, {
+                days: PRO_TRIAL.days,
+                price: trialPrice,
+                proMonth: usd(format, PRICES_USD.pro.month),
+              })}
+            </li>
+          ) : null}
           <li>
             {rich(
               payments.merchant,
@@ -253,7 +250,7 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
               { disclosure: fmt(t.disclosure, { merchant: MERCHANT.name }) },
             )}
           </li>
-          <li>{rich(payments.renewal, pageLink(ROUTES.account), { price: trialPrice })}</li>
+          <li>{rich(payments.renewal, pageLink(ROUTES.account))}</li>
           {creditOffered() ? (
             <li>
               {fmt(payments.credit, {
@@ -311,10 +308,9 @@ export default async function TermsPage() {
   const format = await getFormat();
   const href = await getLocalize();
   const summary = richList(englishMessages().legal.terms.summary, t.terms.summary, {
+    twoWeeks: usd(format, PRICES_USD.pro["2week"]),
     month: usd(format, PRICES_USD.pro.month),
-    year: usd(format, PRICES_USD.pro.year),
-    days: PRO_TRIAL.days,
-    trialPrice: usd(format, PRO_TRIAL.priceUsd),
+    threeMonths: usd(format, PRICES_USD.pro["3month"]),
   });
   return (
     <LegalPage

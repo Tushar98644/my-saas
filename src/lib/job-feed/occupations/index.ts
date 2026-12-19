@@ -200,6 +200,17 @@ export function classifyTitle(title: string): OccupationHit | null {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]!;
     const next = parts[i + 1];
+    // "Executive Assistant to the CMO": the boss named is not the job.
+    const to = part.indexOf("to");
+    if (to > 1) {
+      const before = part.slice(0, to);
+      const found = findInPart(before, i === 0);
+      if (found && found.end === before.length - 1) return hit(before, found);
+    }
+    // "Executive Assistant, Marketing" names the job already: flipped, it would read as a marketing executive.
+    const named = part.length > 1 ? keys.get(part.join(" ")) : undefined;
+    if (named)
+      return hit(part, { code: named, start: 0, end: part.length - 1, length: part.length });
     if (part.length <= 2 && next && next.length <= 4) {
       const flipped = [...next, ...part];
       const found = findInPart(flipped, i === 0);
@@ -244,17 +255,42 @@ export function neighboursOf(code: string): {
 const titleCache = new Map<string, TitleKind>();
 const TITLE_CACHE_MAX = 50_000;
 
+// "Linguist & Copy Editor for UI, Product & Marketing Content": the role is before "for"; what follows is what it
+// works on, not the kind of role.
+const FOR_WHAT =
+  /\s+for\s+(?:the\s+)?(?:[\w&/-]+[\s,]+){0,6}?(?:content|products?|projects?|teams?|clients?|accounts?|customers?|languages?|ui|apps?|games?)\b.*$/i;
+
 export function readTitle(title: string): TitleKind {
   const known = titleCache.get(title);
   if (known) return known;
+  const kind = readTitleOnce(title.replace(FOR_WHAT, "") || title);
+  titleCache.set(title, kind);
+  return kind;
+}
+
+function readTitleOnce(title: string): TitleKind {
   const english = englishTitle(title);
   const occupation =
     (english === title ? null : classifyTitle(english)?.code) ?? classifyTitle(title)?.code ?? null;
   const family = roleFamily(title);
   const kind = { family: family && familyFits(family, occupation) ? family : null, occupation };
   if (titleCache.size >= TITLE_CACHE_MAX) titleCache.clear();
-  titleCache.set(title, kind);
   return kind;
+}
+
+// The words of a title its occupation's name leaves over, levels aside: none in "senior nurse", "night" in "biologist
+// night". Null when it names no occupation, or leaves over another one ("plumber astronaut").
+export function wordsBesideOccupation(title: string): string[] | null {
+  const english = englishTitle(title);
+  const read = classifyTitle(english) ? english : title;
+  const hit = classifyTitle(read);
+  if (!hit) return null;
+  if (hit.via === "title") return [];
+  const named = new Set(hit.key.split(" "));
+  const beside = titleParts(read)
+    .flat()
+    .filter((word) => !named.has(word) && !RANK_WORDS.has(word));
+  return beside.some((word) => classifyTitle(word)) ? null : beside;
 }
 
 export const OCCUPATIONS: OccupationReader = {

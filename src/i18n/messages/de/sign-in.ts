@@ -56,11 +56,9 @@ export default {
     reasons: {
       fix: "Melde dich an, um mit mir Zeilen zu korrigieren. Mit Free hast du {limit} pro Monat.",
       tailor: "Melde dich an, um mit mir anzupassen. Mit Free hast du {limit} pro Monat.",
-      letter:
-        "Melde dich an und teste {plan} {days} Tage lang für Anschreiben, Nachrichten und Antworten.",
+      letter: "Melde dich an und teste {plan} {days} Tage lang für Anschreiben und Antworten.",
       import: "Melde dich an und teste {plan} {days} Tage lang für KI-Lesungen.",
       draft: "Melde dich an und teste {plan} {days} Tage lang, um mit mir Entwürfe zu erstellen.",
-      github: "Melde dich an und teste {plan} {days} Tage lang für Entwürfe aus GitHub.",
     },
   },
 } satisfies Translation<Messages["signIn"]>;

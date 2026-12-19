@@ -152,11 +152,10 @@ export type CompanyFacts = {
   name: string;
   path: string;
   description: string;
-  careers: string | null;
   city: { name: string; country: string } | null;
 };
 
-// A company page's subject: the employer, with its careers page and main city when known.
+// A company page's subject: the employer, with its main city when known.
 export function companyJsonLd(company: CompanyFacts, base: string, language?: string): JsonLdData {
   const page = absoluteUrl(company.path, base);
   return inLanguage(
@@ -167,7 +166,6 @@ export function companyJsonLd(company: CompanyFacts, base: string, language?: st
       name: company.name,
       description: company.description,
       mainEntityOfPage: page,
-      ...(company.careers ? { sameAs: [company.careers] } : {}),
       ...(company.city
         ? {
             location: {

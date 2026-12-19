@@ -4,6 +4,7 @@ import { trackStructureCall } from "@/lib/analytics/ai";
 import { fail, ok } from "@/lib/api/respond";
 import type { ImportResponse } from "@/lib/api/types";
 import { getCurrentUser, hasSessionCookie } from "@/lib/auth/session";
+import type { SessionUser } from "@/lib/auth/types";
 import { linkedInProfileText } from "@/lib/linkedin/profile-pdf";
 import { log } from "@/lib/log";
 import { creditField } from "@/lib/usage-credit";
@@ -28,7 +29,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     if (upload instanceof Response) return upload;
     const { extraction, report, bytes, startedAt } = upload;
     // Only an AI read needs the account, so a good rules read never waits on Supabase.
-    let user = upload.user;
+    let user: SessionUser | null | undefined;
     const source = readableText(extraction);
 
     let read: AiRead = NO_AI_READ;

@@ -42,7 +42,7 @@ export default {
       },
       start: {
         title: "Pars de n'importe lequel",
-        text: "« Partir de cet exemple » ouvre une copie dans le studio, comme ton propre CV. Avec {free}, elle occupe ton unique CV ; {pro} en garde jusqu'à {proResumes} et {max} jusqu'à {maxResumes}.",
+        text: "« Partir de cet exemple » ouvre une copie dans le studio, comme ton propre CV. Avec {free}, elle occupe ton unique CV ; {pro} en garde jusqu'à {proResumes}.",
       },
     },
     ctaTitle: "Pas d'exemple pour ton métier ?",

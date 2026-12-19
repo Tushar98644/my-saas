@@ -167,7 +167,7 @@ vi.mock("./use-account-arrival", async (importOriginal) => {
   };
 });
 
-const OFFER = { pro: ["month", "year"], max: ["month", "year"] } satisfies Me["billing"]["offer"];
+const OFFER = { pro: ["2week", "month", "3month"] } satisfies Me["billing"]["offer"];
 const FREE: SessionUser = {
   id: "ada",
   email: "ada@example.com",
@@ -258,38 +258,38 @@ describe("AccountView and its upgrade dialog, sent to upgrade", () => {
     expect(after.dialogProps.open).toBe(true);
   });
 
-  it("signed out, picks yearly in the dialog and signs in there: one checkout, yearly", () => {
+  it("signed out, picks 3 months in the dialog and signs in there: one checkout, 3 months", () => {
     mocks.search = "upgrade=1";
     const plans = find<PlanOfferProps>(show(account(null)).dialog, PlanOffer)!;
-    plans.onIntervalChange("year");
-    const yearly = find<PlanOfferProps>(show(account(null)).dialog, PlanOffer)!;
-    yearly.onChoose!(yearly.cards.find((card) => card.plan === "pro")!);
+    plans.onIntervalChange("3month");
+    const longer = find<PlanOfferProps>(show(account(null)).dialog, PlanOffer)!;
+    longer.onChoose!(longer.cards.find((card) => card.plan === "pro")!);
     const signIn = find<SignInFormProps>(show(account(null)).dialog, SignInForm)!;
 
     show(account(FREE));
     signIn.onSignedIn!(FREE);
     show(account(FREE));
 
-    expect(react.checkouts).toEqual([["dialog", "pro", "year", null]]);
+    expect(react.checkouts).toEqual([["dialog", "pro", "3month", null]]);
   });
 
   it("signed in on Free, goes straight to checkout once, on the link's billing period", () => {
-    mocks.search = "upgrade=1&plan=pro&interval=year";
+    mocks.search = "upgrade=1&plan=pro&interval=3month";
     show(null, true);
     const page = show(account(FREE));
     show(account(FREE));
 
-    expect(react.checkouts).toEqual([["page", "pro", "year", null]]);
+    expect(react.checkouts).toEqual([["page", "pro", "3month", null]]);
     expect(page.dialogProps.open).toBe(false);
   });
 
-  it("signed in on a trial, asks for no checkout and confirms on a priced card", () => {
-    mocks.search = "upgrade=1&plan=max&interval=year";
+  it("signed in on a trial, asks for no checkout and opens no dialog: Pro is already theirs", () => {
+    mocks.search = "upgrade=1&plan=pro&interval=3month";
     show(null, true);
     const page = show(account(ON_TRIAL));
 
     expect(react.checkouts).toEqual([]);
-    expect(page.dialogProps.open).toBe(true);
+    expect(page.dialogProps.open).toBe(false);
   });
 
   it("dismissing the dialog and signing in on the page, goes to checkout from the page", () => {

@@ -242,7 +242,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Oder lass Otto die Liste führen. Der [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) verfolgt in einem kostenlosen Konto ${TRACKER_LIMITS.free} Bewerbung mit Erinnerung zum Nachfassen. Mit ${PLANS.pro.name} verfolgt er bis zu ${TRACKER_LIMITS.pro.toLocaleString("de")} und verschiebt jede Karte, wenn deine Bewerbungs-E-Mails eintreffen. ${PLANS.pro.name} schaltet außerdem Fill with Otto in Otto für Chrome frei, das Workday- und Greenhouse-Formulare aus deinem Lebenslauf ausfüllt, damit du sie prüfst und selbst absendest ([Pläne ansehen](/pricing)).`,
+          text: `Oder lass Otto die Liste führen. Der [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) verfolgt in einem kostenlosen Konto bis zu ${TRACKER_LIMITS.free.toLocaleString("de")} Bewerbungen mit Erinnerung zum Nachfassen. ${PLANS.pro.name} schaltet Fill with Otto in Otto für Chrome frei, das Workday- und Greenhouse-Formulare aus deinem Lebenslauf ausfüllt, damit du sie prüfst und selbst absendest ([Pläne ansehen](/pricing)).`,
         },
       ],
     },

@@ -5,8 +5,19 @@ import {
   extraKindOf,
   splitInlineHeading,
 } from "@/lib/resume/sections";
+import { heuristicParse } from "@/lib/resume/heuristic-parse";
 import { findInLines, summarize, type MatchCheck, type MatchLine } from "./check";
+import type { RecruiterCheck } from "@/lib/checks/types";
+import {
+  fileFacts,
+  fileFixText,
+  resumeFacts,
+  scoreFacts,
+  type FileFixWords,
+  type JobFacts,
+} from "./facts";
 import { readPost } from "./post";
+import { matchScore, type MatchScore } from "./score";
 import { namesLanguage } from "./vocabulary";
 
 const TOP = "Top of your resume";
@@ -74,6 +85,31 @@ export function resumeTextLines(resumeText: string, top = TOP): MatchLine[] {
 }
 
 export function matchCheckFromText(resumeText: string, jobText: string, top = TOP): MatchCheck {
+  return matchFromText(resumeText, jobText, { top, score: false }).check;
+}
+
+export type MatchFromTextOptions = {
+  top?: string;
+  job?: JobFacts;
+  // The uploaded file's checks, with their fixes in the reader's language; null for pasted text.
+  file?: { checks: readonly RecruiterCheck[]; fixes?: FileFixWords } | null;
+  now?: number;
+  score?: boolean;
+};
+
+export type MatchWithScore = { check: MatchCheck; score: MatchScore | null };
+
+export function matchFromText(
+  resumeText: string,
+  jobText: string,
+  { top = TOP, job = {}, file = null, now = Date.now(), score = true }: MatchFromTextOptions = {},
+): MatchWithScore {
   const lines = resumeTextLines(resumeText, top);
-  return summarize(readPost(jobText), (term) => findInLines(term.terms, lines));
+  const post = readPost(jobText);
+  const check = summarize(post, (term) => findInLines(term.terms, lines));
+  if (!score) return { check, score: null };
+  const text = resumeText.slice(0, TEXT_LIMITS.resumeChars);
+  const resume = resumeFacts(heuristicParse(text, now), now, text);
+  const checks = file ? fileFacts(file.checks, fileFixText(file.fixes)) : null;
+  return { check, score: matchScore(scoreFacts(check, post, jobText, resume, job, checks)) };
 }

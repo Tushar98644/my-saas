@@ -136,7 +136,6 @@ test.beforeEach(async ({ page }) => {
     try {
       const seen = new Date().toISOString();
       localStorage.setItem("otto.tour.studio", seen);
-      localStorage.setItem("otto.tour.dashboard", seen);
     } catch {}
   });
 });
@@ -342,12 +341,10 @@ test.describe("fixing a line with Otto", () => {
     await closeDialog(dialog);
 
     await fixButton(page, 3).press("Enter");
-    const upgrade = page
-      .getByRole("dialog")
-      .filter({ has: page.getByRole("button", { name: "Not now" }) });
+    const upgrade = page.getByRole("dialog", { name: `Upgrade to ${PLANS.pro.name}` });
     await expect(upgrade).toBeVisible();
     await expect(upgrade).toContainText(freeUsed);
-    await upgrade.getByRole("button", { name: "Not now" }).click();
+    await page.keyboard.press("Escape");
     await expect(upgrade).toBeHidden();
 
     dialog = fixDialog(page);
@@ -359,9 +356,10 @@ test.describe("fixing a line with Otto", () => {
     await keepMine(dialog);
     await expect(line(page, 3)).toHaveValue(LINES[2].text);
 
-    await page.goto("/dashboard");
-    const stat = page.getByText("Line fixes left", { exact: true }).locator("xpath=..");
-    await expect(stat).toContainText(new RegExp(`Line fixes left\\s*0\\s*of ${FREE_FIXES}`));
+    await page.goto("/account");
+    await expect(
+      page.getByText(new RegExp(`${FREE_FIXES} of ${FREE_FIXES} line fixes used\\.`)),
+    ).toBeVisible();
   });
 
   test("a signed-out visitor signs in from the prompt and gets Otto's suggestion", async ({

@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { soldAccount } from "@/config/plans";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
@@ -22,7 +23,11 @@ export class DevCodeError extends Error {
   readonly reason: DevCodeFailure;
 
   constructor(reason: DevCodeFailure) {
-    super(reason === "too_many_attempts" ? "Too many wrong tries. Ask for a new code." : "That code didn't work or has expired. Check it or ask for a new one.");
+    super(
+      reason === "too_many_attempts"
+        ? "Too many wrong tries. Ask for a new code."
+        : "That code didn't work or has expired. Check it or ask for a new one.",
+    );
     this.name = "DevCodeError";
     this.reason = reason;
   }
@@ -51,45 +56,76 @@ function cookieAttributes() {
 export async function requestDevCode(email: string, now = Date.now()): Promise<string> {
   assertDevelopment();
   const code = String(randomInt(0, 10 ** LOGIN_CODE_DIGITS)).padStart(LOGIN_CODE_DIGITS, "0");
-  const row = { email, codeHash: hmac(`${code}:${email}`).toString("hex"), expiresAt: now + CODE_TTL_MS, attempts: 0 };
+  const row = {
+    email,
+    codeHash: hmac(`${code}:${email}`).toString("hex"),
+    expiresAt: now + CODE_TTL_MS,
+    attempts: 0,
+  };
   const db = await getDb();
   await db
     .insert(devLoginCodes)
     .values(row)
-    .onConflictDoUpdate({ target: devLoginCodes.email, set: { codeHash: row.codeHash, expiresAt: row.expiresAt, attempts: 0 } });
+    .onConflictDoUpdate({
+      target: devLoginCodes.email,
+      set: { codeHash: row.codeHash, expiresAt: row.expiresAt, attempts: 0 },
+    });
   log.info("auth.dev_code_issued", { to: maskEmail(email) });
   return code;
 }
 
-export async function verifyDevCode(email: string, code: string, now = Date.now()): Promise<SessionUser> {
+export async function verifyDevCode(
+  email: string,
+  code: string,
+  now = Date.now(),
+): Promise<SessionUser> {
   assertDevelopment();
   const db = await getDb();
   // Each guess claims an attempt in the same statement that checks the lock and expiry.
   const [claimed] = await db
     .update(devLoginCodes)
     .set({ attempts: sql`${devLoginCodes.attempts} + 1` })
-    .where(and(eq(devLoginCodes.email, email), lt(devLoginCodes.attempts, MAX_ATTEMPTS), gt(devLoginCodes.expiresAt, now)))
+    .where(
+      and(
+        eq(devLoginCodes.email, email),
+        lt(devLoginCodes.attempts, MAX_ATTEMPTS),
+        gt(devLoginCodes.expiresAt, now),
+      ),
+    )
     .returning({ codeHash: devLoginCodes.codeHash, attempts: devLoginCodes.attempts });
   if (!claimed) throw new DevCodeError("invalid_code");
   if (!sameMac(Buffer.from(claimed.codeHash, "hex"), hmac(`${code}:${email}`))) {
     throw new DevCodeError(claimed.attempts >= MAX_ATTEMPTS ? "too_many_attempts" : "invalid_code");
   }
-  const used = await db.delete(devLoginCodes).where(eq(devLoginCodes.email, email)).returning({ email: devLoginCodes.email });
+  const used = await db
+    .delete(devLoginCodes)
+    .where(eq(devLoginCodes.email, email))
+    .returning({ email: devLoginCodes.email });
   if (used.length === 0) throw new DevCodeError("invalid_code");
 
   const user = toSessionUser(await ensureUser({ id: await identityFor(email), email }, now));
   const sessionId = crypto.randomUUID();
-  await db.insert(devSessions).values({ id: sessionId, userId: user.id, createdAt: now, expiresAt: now + SESSION_TTL_MS });
-  (await cookies()).set(DEV_SESSION_COOKIE, `${sessionId}.${hmac(sessionId).toString("base64url")}`, {
-    ...cookieAttributes(),
-    maxAge: SESSION_TTL_MS / 1000,
-  });
+  await db
+    .insert(devSessions)
+    .values({ id: sessionId, userId: user.id, createdAt: now, expiresAt: now + SESSION_TTL_MS });
+  (await cookies()).set(
+    DEV_SESSION_COOKIE,
+    `${sessionId}.${hmac(sessionId).toString("base64url")}`,
+    {
+      ...cookieAttributes(),
+      maxAge: SESSION_TTL_MS / 1000,
+    },
+  );
   return user;
 }
 
 async function identityFor(email: string): Promise<string> {
   const db = await getDb();
-  const [existing] = await db.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.email, email)).limit(1);
+  const [existing] = await db
+    .select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.email, email))
+    .limit(1);
   if (existing) return existing.id;
   const id = crypto.randomUUID();
   await db.insert(authUsers).values({ id, email });
@@ -130,7 +166,10 @@ export async function getDevAccount(now = Date.now()): Promise<DevAccount | null
     .limit(1);
   if (!row) return null;
   const { planStatus, billingCustomerId, billingSubscriptionId, ...user } = row;
-  return { user, billing: { planStatus, billingCustomerId, billingSubscriptionId } };
+  return {
+    user: soldAccount(user),
+    billing: { planStatus, billingCustomerId, billingSubscriptionId },
+  };
 }
 
 export async function clearDevSession(): Promise<void> {

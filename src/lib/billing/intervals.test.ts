@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BILLING_INTERVALS } from "@/config/plans";
 import { resetEnvForTests } from "@/lib/env";
 import {
@@ -10,6 +10,15 @@ import {
   trialOffered,
   trialProductId,
 } from "./intervals";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 function useEnv(values: Record<string, string | undefined>) {
   for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value);
@@ -27,8 +36,11 @@ const NONE = {
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
+  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_3MONTH_PRODUCT_ID: "",
   DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
-  DODO_PRO_YEARLY_PRODUCT_ID: "",
+  DODO_PRO_YEARLY_PRODUCT_ID: undefined,
   DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
   DODO_MAX_YEARLY_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: undefined,
@@ -41,79 +53,100 @@ afterEach(() => {
 });
 
 describe("billing intervals", () => {
-  it("in development without payment keys, offers every plan and option (mock checkout)", () => {
+  it("offers no trial while the switch is off, even with its product set", () => {
+    trialSwitch.on = false;
+    useEnv({
+      ...NONE,
+      ...LIVE,
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_month",
+      DODO_PRO_TRIAL_PRODUCT_ID: "pdt_trial",
+    });
+    expect(trialOffered()).toBe(false);
     useEnv(NONE);
-    expect(billingOffer()).toEqual({ pro: [...BILLING_INTERVALS], max: [...BILLING_INTERVALS] });
+    expect(trialOffered()).toBe(false);
+  });
+
+  it("in development without payment keys, offers every length (mock checkout)", () => {
+    useEnv(NONE);
+    expect(billingOffer()).toEqual({ pro: ["2week", "month", "3month"] });
+    expect(BILLING_INTERVALS).toEqual(["2week", "month", "3month"]);
     expect(paidProductIds()).toEqual([]);
   });
 
-  it("with real checkout, offers Pro monthly alone, and no Max, until more products are set", () => {
-    useEnv({ ...NONE, ...LIVE, DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_month" });
+  it("with real checkout, offers Pro by the month alone until more products are set", () => {
+    useEnv({ ...NONE, ...LIVE, DODO_PRO_MONTH_PRODUCT_ID: "pdt_month" });
     expect(offeredIntervals("pro")).toEqual(["month"]);
-    expect(offeredIntervals("max")).toEqual([]);
-    expect(billingOffer()).toEqual({ pro: ["month"], max: [] });
+    expect(billingOffer()).toEqual({ pro: ["month"] });
     expect(paidProductIds()).toEqual(["pdt_month"]);
   });
 
-  it("adds yearly once its product is set", () => {
+  it("adds 2 weeks and 3 months once their products are set", () => {
     useEnv({
       ...NONE,
       ...LIVE,
-      DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_month",
-      DODO_PRO_YEARLY_PRODUCT_ID: "pdt_year",
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_month",
+      DODO_PRO_3MONTH_PRODUCT_ID: "pdt_3month",
     });
-    expect(offeredIntervals()).toEqual(["month", "year"]);
-    expect(productId("pro", "year")).toBe("pdt_year");
-    expect(paidProductIds()).toEqual(["pdt_month", "pdt_year"]);
+    expect(offeredIntervals()).toEqual(["month", "3month"]);
+    expect(productId("pro", "3month")).toBe("pdt_3month");
 
-    useEnv({ DODO_PRO_YEARLY_PRODUCT_ID: undefined });
+    useEnv({ DODO_PRO_2WEEK_PRODUCT_ID: "pdt_2week" });
+    expect(offeredIntervals()).toEqual(["2week", "month", "3month"]);
+    expect(paidProductIds()).toEqual(["pdt_2week", "pdt_month", "pdt_3month"]);
+
+    useEnv({ DODO_PRO_3MONTH_PRODUCT_ID: undefined, DODO_PRO_2WEEK_PRODUCT_ID: undefined });
     expect(offeredIntervals()).toEqual(["month"]);
   });
 
-  it("offers each Max option only once its product is set, and maps products to plans", () => {
+  it("maps every product to exactly one plan and length", () => {
     useEnv({
       ...NONE,
       ...LIVE,
-      DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_pro",
-      DODO_MAX_YEARLY_PRODUCT_ID: "pdt_max_year",
+      DODO_PRO_2WEEK_PRODUCT_ID: "pdt_pro_2week",
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_pro_month",
+      DODO_PRO_3MONTH_PRODUCT_ID: "pdt_pro_3month",
     });
-    expect(offeredIntervals("max")).toEqual(["year"]);
-    useEnv({ DODO_MAX_MONTHLY_PRODUCT_ID: "pdt_max" });
-    expect(offeredIntervals("max")).toEqual(["month", "year"]);
-    expect(planForProduct("pdt_pro")).toEqual({ plan: "pro", interval: "month" });
-    expect(planForProduct("pdt_max_year")).toEqual({ plan: "max", interval: "year" });
+    expect(paidProductIds().map((id) => [id, planForProduct(id)])).toEqual([
+      ["pdt_pro_2week", { plan: "pro", interval: "2week" }],
+      ["pdt_pro_month", { plan: "pro", interval: "month" }],
+      ["pdt_pro_3month", { plan: "pro", interval: "3month" }],
+    ]);
     expect(planForProduct("pdt_someone_else")).toBeNull();
     expect(planForProduct(null)).toBeNull();
     expect(planForProduct("")).toBeNull();
-    expect(paidProductIds()).toEqual(["pdt_pro", "pdt_max", "pdt_max_year"]);
   });
 
-  it("maps every product to exactly one plan and billing interval", () => {
+  it("reads the old Pro and Max products as Pro: monthly ones by the month, yearly ones as 3 months", () => {
     useEnv({
       ...NONE,
       ...LIVE,
-      DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_pro_month",
-      DODO_PRO_YEARLY_PRODUCT_ID: "pdt_pro_year",
-      DODO_MAX_MONTHLY_PRODUCT_ID: "pdt_max_month",
-      DODO_MAX_YEARLY_PRODUCT_ID: "pdt_max_year",
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_pro_month",
+      DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_old_pro_month",
+      DODO_PRO_YEARLY_PRODUCT_ID: "pdt_old_pro_year",
+      DODO_MAX_MONTHLY_PRODUCT_ID: "pdt_old_max_month",
+      DODO_MAX_YEARLY_PRODUCT_ID: "pdt_old_max_year",
     });
     expect(paidProductIds().map((id) => [id, planForProduct(id)])).toEqual([
       ["pdt_pro_month", { plan: "pro", interval: "month" }],
-      ["pdt_pro_year", { plan: "pro", interval: "year" }],
-      ["pdt_max_month", { plan: "max", interval: "month" }],
-      ["pdt_max_year", { plan: "max", interval: "year" }],
+      ["pdt_old_pro_month", { plan: "pro", interval: "month" }],
+      ["pdt_old_pro_year", { plan: "pro", interval: "3month" }],
+      ["pdt_old_max_month", { plan: "pro", interval: "month" }],
+      ["pdt_old_max_year", { plan: "pro", interval: "3month" }],
     ]);
+    // Old products are read, never sold.
+    expect(billingOffer()).toEqual({ pro: ["month"] });
+    expect(productId("pro", "month")).toBe("pdt_pro_month");
   });
 
   it("offers the trial only once its product is set, and maps it to Pro monthly", () => {
-    useEnv({ ...NONE, ...LIVE, DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_pro_month" });
+    useEnv({ ...NONE, ...LIVE, DODO_PRO_MONTH_PRODUCT_ID: "pdt_pro_month" });
     expect(trialOffered()).toBe(false);
     useEnv({ DODO_PRO_TRIAL_PRODUCT_ID: "pdt_pro_trial" });
     expect(trialOffered()).toBe(true);
     expect(trialProductId()).toBe("pdt_pro_trial");
     expect(planForProduct("pdt_pro_trial")).toEqual({ plan: "pro", interval: "month" });
     expect(paidProductIds()).toEqual(["pdt_pro_month", "pdt_pro_trial"]);
-    expect(billingOffer()).toEqual({ pro: ["month"], max: [] });
+    expect(billingOffer()).toEqual({ pro: ["month"] });
   });
 
   it("offers no trial while payments are switched off in production", () => {
@@ -128,12 +161,11 @@ describe("billing intervals", () => {
       ...LIVE,
       NODE_ENV: "production",
       DODO_ENVIRONMENT: "live",
-      DODO_PRO_MONTHLY_PRODUCT_ID: "pdt_pro_month",
-      DODO_MAX_MONTHLY_PRODUCT_ID: "pdt_max_month",
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_pro_month",
       DODO_PRO_TRIAL_PRODUCT_ID: "pdt_pro_trial",
     });
     expect(trialOffered()).toBe(false);
-    expect(billingOffer()).toEqual({ pro: ["month"], max: ["month"] });
+    expect(billingOffer()).toEqual({ pro: ["month"] });
   });
 
   it("offers the trial in mock checkout, with no products at all", () => {

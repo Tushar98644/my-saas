@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BILLING_INTERVALS,
   FEATURES,
+  PLAN_ORDER,
   PLANS,
   PRICES_USD,
   PRO_TRIAL,
@@ -14,13 +15,10 @@ import { englishMessages } from "@/i18n/messages";
 import {
   limitLine as limitLineIn,
   planCopy as planCopyIn,
-  PLAN_ORDER,
-  plansOnSale,
   proTools as proToolsIn,
   quotaLine as quotaLineIn,
 } from "./plan-features";
 import { usd } from "./price-copy";
-import { demoChecks } from "./recruiter-demo-data";
 
 const EN = englishMessages().pricing;
 const FORMAT = formatFor("en");
@@ -32,15 +30,15 @@ const limitLine = (plan: PlanId, feature: Feature, period?: AllowancePeriod) =>
 const formatUsd = (amount: number) => usd(FORMAT, amount);
 
 describe("plan copy", () => {
-  it("lists Free, then Pro, then Max", () => {
-    expect(PLAN_ORDER).toEqual(["free", "pro", "max"]);
+  it("lists Free, then Pro", () => {
+    expect(PLAN_ORDER).toEqual(["free", "pro"]);
   });
 
-  it("gives every card 5 or 6 outcomes, with the numbers in one quota line", () => {
+  it("gives every card 5 to 7 outcomes, with the numbers in one quota line", () => {
     for (const plan of PLAN_ORDER) {
       const { features } = planCopy(plan);
       expect(features.length).toBeGreaterThanOrEqual(5);
-      expect(features.length).toBeLessThanOrEqual(6);
+      expect(features.length).toBeLessThanOrEqual(7);
       expect(features.join(" ")).not.toMatch(
         /AI reads of an uploaded resume|Build with Otto drafts|GitHub project drafts/,
       );
@@ -61,40 +59,26 @@ describe("plan copy", () => {
     );
     expect(planCopy("free").features.join(" ")).not.toMatch(/tracker|share|word|AI help/i);
     expect(planCopy("pro").features).toEqual([
-      ...proTools(),
+      proTools()[0],
       "Otto tailors your resume to each job and writes cover letters",
+      ...proTools().slice(1),
     ]);
+    expect(proTools()[2]).toBe("The apply link on every job");
     expect(proTools()[1]).toBe(
       "Fill with Otto fills in application forms, and Draft with Otto writes the answers",
     );
     expect(proTools().join(" ")).toMatch(/All 6 formats, up to 25 resumes and Word downloads/);
     expect(proTools()[0]).toMatch(/^Every match from [0-9,]+\+ open jobs/);
-    expect(proTools().join(" ")).toMatch(/Your tracker updates itself from your job emails/);
+    expect(proTools().join(" ")).not.toMatch(/job emails|share link/i);
     expect(proTools().join(" ")).not.toMatch(/every application/i);
-    expect(proTools().join(" ")).toMatch(/Share links to your resume/);
     expect(planCopy("pro", "month").lead).toBe("Everything in Free, plus:");
   });
 
-  it("writes Pro's and Max's quota lines from PLANS", () => {
+  it("writes Pro's quota line from PLANS", () => {
     expect(planCopy("pro").quota).toBe(
       `${PLANS.pro.limits.tailor} tailored versions · ${PLANS.pro.limits.letter} letters and messages · ${PLANS.pro.limits.fix} line fixes a month`,
     );
-    expect(planCopy("max").quota).toBe(
-      "300 tailored versions · 300 letters and messages · 2,000 line fixes a month",
-    );
-    expect(planCopy("max").quota).not.toMatch(/week/);
-  });
-
-  it("says how much more Max gives, worked out from PLANS", () => {
-    expect(planCopy("max", "month").lead).toBe("Everything in Pro, with more:");
-    expect(planCopy("max").features).toEqual([
-      "Twice the tailored versions",
-      "Twice the cover letters and outreach",
-      "Over twice the line fixes",
-      "3 times the uploads read by AI",
-      "3 times the drafts from your notes and GitHub",
-      "Up to 50 resumes and 2,000 tracked applications",
-    ]);
+    expect(planCopy("pro").quota).not.toMatch(/week/);
   });
 
   it("writes the trial's allowance for the whole trial", () => {
@@ -107,16 +91,11 @@ describe("plan copy", () => {
     expect(limitLine("pro", "tailor")).toBe("150 tailored versions a month");
   });
 
-  it("shows Free plus each paid plan that is on sale", () => {
-    expect(plansOnSale({ pro: ["month"], max: ["month", "year"] })).toEqual(["free", "pro", "max"]);
-    expect(plansOnSale({ pro: ["month"], max: [] })).toEqual(["free", "pro"]);
-  });
-
-  it("has no weekly plans or prices", () => {
-    expect(BILLING_INTERVALS).toEqual(["month", "year"]);
+  it("sells Pro for 2 weeks, 1 month or 3 months, with no weekly or yearly plan", () => {
+    expect(BILLING_INTERVALS).toEqual(["2week", "month", "3month"]);
     for (const plan of PLAN_ORDER) expect(Object.keys(PLANS[plan])).not.toContain("weeklyLimits");
-    expect(Object.keys(PRICES_USD.pro)).toEqual(["month", "year"]);
-    expect(Object.keys(PRICES_USD.max)).toEqual(["month", "year"]);
+    expect(Object.keys(PRICES_USD)).toEqual(["pro"]);
+    expect(PRICES_USD.pro).toEqual({ "2week": 12, month: 20, "3month": 40 });
   });
 
   it("never claims unlimited use or fair use", () => {
@@ -137,12 +116,10 @@ describe("plan copy", () => {
       fix: 3,
       import: 0,
       draft: 0,
-      github: 0,
     });
     for (const feature of FEATURES) {
       expect(PRO_TRIAL.limits[feature]).toBeGreaterThan(PLANS.free.limits[feature]);
       expect(PLANS.pro.limits[feature]).toBeGreaterThan(PRO_TRIAL.limits[feature]);
-      expect(PLANS.max.limits[feature]).toBeGreaterThan(PLANS.pro.limits[feature]);
     }
   });
 
@@ -151,13 +128,5 @@ describe("plan copy", () => {
     expect(formatUsd(0)).toBe("$0");
     expect(formatUsd(12.5)).toBe("$12.50");
     expect(formatUsd(PLANS.pro.priceUsd)).toBe(`$${PLANS.pro.priceUsd}`);
-  });
-});
-
-describe("recruiter demo", () => {
-  const DEMO_CHECKS = demoChecks(englishMessages().home.how.checks.items);
-
-  it("orders checks like a real report: fail, warn, pass", () => {
-    expect(DEMO_CHECKS.map((check) => check.status)).toEqual(["fail", "warn", "pass"]);
   });
 });

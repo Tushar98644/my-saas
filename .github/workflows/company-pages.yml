@@ -1,20 +1,24 @@
 name: Company pages
 
-# Builds the public company pages' rows (scripts/company-pages.ts) without the rest of the daily run: to fill
-# the table the first time, or again after a failed daily step. The daily workflow builds them every day.
-# No page cache drop: each company page shows the new rows when its own 3 days run out
-# (companies/[slug]/page.tsx), as dropping them all made most of the site's cache writes.
+# Builds the public company pages' shards (scripts/company-pages.ts) without the rest of the daily run: to fill
+# them the first time, or again after a failed daily step. The daily workflow builds them every day. The site
+# serves them from its own files, copied from the shards at each deploy (scripts/company-pages-files.ts), so new
+# pages show after the next deploy.
 # Secret: DATABASE_URL (Supabase's Transaction pooler URL), as in daily.yml.
 
 on:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Read every company again, not only those that changed (after a change to what a page shows)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # Its own group: sharing daily.yml's would let a second manual run cancel a daily run waiting in the queue.
-# Running beside the daily step is harmless: rows are written by slug, and each run deletes only rows older
-# than its own start.
+# Running beside the daily step is harmless: a run never replaces a shard written by one that started later.
 concurrency:
   group: company-pages
   cancel-in-progress: false
@@ -29,13 +33,31 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
+      # The shards as the last run wrote them (this workflow or daily.yml), so this run reads from the database only
+      # those that changed since (~5 to 10 MB when none is cached). Saved again after the run.
+      - name: Company pages cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/company-pages
+          key: company-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: company-pages-
+
       - name: Company pages
         timeout-minutes: 15
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
+          FULL: ${{ inputs.full && '--full' || '' }}
+          JOB_DB_IN_CI: ${{ vars.JOB_DB_IN_CI }}
         run: |
+          # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database (docs/job-files.md), not in
+          # Supabase: run Daily with "full" instead, which builds every company page from it.
+          if [ "$JOB_DB_IN_CI" = "1" ]; then
+            echo "::error::JOB_DB_IN_CI is on: run the Daily workflow with full instead (docs/job-files.md)."
+            exit 1
+          fi
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL is not set in this repository's Actions secrets."
             exit 1
           fi
-          bun scripts/company-pages.ts
+          bun scripts/company-pages.ts $FULL

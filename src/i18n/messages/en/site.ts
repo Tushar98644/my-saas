@@ -2,20 +2,23 @@
 export default {
   nav: {
     label: "Main",
-    howItWorks: "How it works",
     jobs: "Jobs",
+    companies: "Companies",
+    salaries: "Salaries",
+    map: "Map",
+    tools: "Tools",
     pricing: "Pricing",
     signIn: "Sign in",
     dashboard: "Dashboard",
     menu: "Menu",
   },
   checkMyResume: "Add my resume",
+  // At the end of every tool's page: three more tools, then the way back to all of them.
+  moreTools: { title: "More tools", all: "See all tools" },
   footer: {
     label: "Footer",
-    tagline: "Made for job seekers everywhere.",
     groups: {
       product: "Product",
-      guides: "Guides",
       legal: "Legal",
     },
     links: {
@@ -30,8 +33,8 @@ export default {
       comparisons: "Comparisons",
       blog: "Blog",
       startupJobs: "Startup jobs",
-      companies: "Companies hiring",
       hiringReport: "Startup hiring report",
+      students: "For students",
       privacy: "Privacy",
       terms: "Terms",
       refunds: "Refunds",

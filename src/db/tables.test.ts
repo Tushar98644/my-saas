@@ -32,8 +32,7 @@ const TABLES: Record<string, Table> = {
       not: "the account itself: its email and plan are on the Account page, its credit in credit.json",
     },
   },
-  // referred_by goes null when the inviter's account is deleted, which ends that invite.
-  user_settings: { ...account("settings.json"), onDelete: ["cascade", "set null"] },
+  user_settings: account("settings.json"),
   metered_calls: accountNotExported(
     "minutes-long replays of a paid result and passes for a fix's answers",
   ),
@@ -43,35 +42,31 @@ const TABLES: Record<string, Table> = {
   rate_limits: global("abuse counters by device, address or email, kept two days"),
   resumes: account("resumes/"),
   applications: account("applications.json"),
-  notifications: accountNotExported("bell notes made from exported applications and settings"),
-  shares: account("share-links.json"),
   feedback: account("feedback.json"),
-  listings: global("public job posts, one compact row each"),
-  job_history: global("when public jobs were first seen and how often they were posted again"),
+  job_history_packs: global(
+    "when public jobs were first seen and how often they were posted again",
+  ),
+  job_packs: global("public job posts packed a board part at a time"),
+  job_words: global("search words of public job posts and where they appear"),
+  job_words_next: global("the next day's search words of public job posts, while they are built"),
+  job_posts: global("the text of public job posts from feeds"),
   job_boards: global("public job boards"),
-  public_company_pages: global("public company pages, one row per company, rebuilt daily"),
+  company_page_shards: global("public company pages in 256 shards, rebuilt daily"),
+  company_alerts: global(
+    "emails of visitors with no account who asked for a company's new jobs; unsubscribing deletes them",
+  ),
   skills: global("ids and weights of the skills public posts name"),
   job_counts: global("counts of public posts"),
+  job_files_state: global("which run of the job files R2 holds, and when the app first read it"),
   titles: global("public job titles with their meaning codes"),
   companies: global("employers with public posts, by board"),
   match_cache: accountNotExported("a day's cache of ranked public posts"),
   company_visa: global("public visa registers"),
-  points: accountNotExported(
-    "points for job search steps, counted from applications and job events",
-  ),
   match_events: accountNotExported("which posts were shown and opened, to measure ranking"),
   saved_jobs: account("saved-jobs.json"),
-  portfolios: account("portfolio.json"),
   writings: account("cover-letters"),
   extension_tokens: accountNotExported("hashes of extension sign-ins"),
   saved_posts: account("saved-posts.json"),
-  inbound_handles: {
-    owner: "account",
-    onDelete: ["set null"],
-    export: { file: "email-tracking.json" },
-  },
-  inbound_emails: account("email-tracking.json"),
-  career_log_entries: account("career-log.json"),
 };
 
 const ON_DELETE = { c: "cascade", n: "set null" } as const;

@@ -13,7 +13,7 @@ export default {
   title: "Seu currículo",
   titleEm: "combina com esta vaga?",
   intro:
-    "Veja quais habilidades a vaga cita, onde seu currículo mostra cada uma e o que está faltando. Contagens, não uma nota inventada.",
+    "Veja quais habilidades a vaga cita, onde seu currículo mostra cada uma e o que está faltando, com uma nota de 0 a 100 que mostra cada ponto.",
   faqTitle: "O que a verificação faz",
   faq: {
     looksFor: {
@@ -26,15 +26,15 @@ export default {
       answer:
         "Pelos próprios títulos e palavras da vaga. Uma habilidade sob “Requirements” ou “What you'll need”, ou ao lado de “required” ou “must”, é obrigatória. Uma sob “Nice to have”, ou ao lado de “a plus” ou “preferred”, é um diferencial. Quando a vaga não diz, o Otto não chuta.",
     },
-    noScore: {
-      question: "Por que não há uma nota de compatibilidade?",
+    score: {
+      question: "Como a nota é calculada?",
       answer:
-        "Uma porcentagem afirmaria mais do que uma verificação de palavras sabe. Softwares de recrutamento e recrutadores pesam as coisas cada um do seu jeito, então o Otto mostra as contagens e as linhas e deixa o julgamento com você.",
+        "Com verificações que você pode ver. Habilidades obrigatórias encontradas valem 40 pontos, habilidades encontradas numa linha sobre o seu trabalho 15, as desejáveis 10, o cargo 10, anos e diploma 10, um arquivo que o software de recrutamento consegue ler 10, e o local ou modelo de trabalho 5. Uma parte só conta quando o Otto consegue avaliá-la: sem arquivo para verificar, ou com uma vaga que não cita lugar, essa parte fica de fora e o resto é levado a 100. Abaixo da nota, cada mudança que a aumentaria mostra os pontos que soma.",
     },
     meaning: {
       question: "O que ela não verifica?",
       answer:
-        "O significado. Ela compara as palavras da vaga, então “liderei uma equipe de cinco pessoas” não conta como “liderança”. Ela também não consegue avaliar anos de experiência, diplomas ou a qualidade do seu trabalho, então cita esses pedidos da vaga para você conferir. Recrutadores de verdade leem tudo isso.",
+        "O significado. Ela compara as palavras da vaga, então “liderei uma equipe de cinco pessoas” não conta como “liderança”. Ela lê anos e diplomas só quando a vaga pede com clareza, como “5+ anos” ou “bacharelado”, e não consegue avaliar a qualidade do seu trabalho. Recrutadores de verdade leem tudo isso.",
     },
     listed: {
       question: "O que significa “Listada, não demonstrada”?",

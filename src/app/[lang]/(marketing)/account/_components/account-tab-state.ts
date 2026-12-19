@@ -10,7 +10,7 @@ export const DEFAULT_TAB: AccountTab = "plan";
 export const TAB_ANCHORS: Record<AccountTab, readonly string[]> = {
   plan: [ACCOUNT_SECTIONS.plan, "usage", "payment-method", "billing-history"],
   preferences: [
-    ACCOUNT_SECTIONS.writingStyle,
+    "writing-style",
     "job-search",
     ACCOUNT_SECTIONS.work,
     ACCOUNT_SECTIONS.lookingFor,

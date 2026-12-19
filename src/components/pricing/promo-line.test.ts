@@ -32,10 +32,10 @@ describe("promoLine", () => {
     );
   });
 
-  it("words one period, years, mixed periods and a code with no end", () => {
+  it("words one period, longer periods, mixed periods and a code with no end", () => {
     expect(promoLine(en, EN, offer({ cycles: 1 }))).toContain("for your first month.");
-    expect(promoLine(en, EN, offer({ cycles: 2, interval: "year" }))).toContain(
-      "for your first 2 years.",
+    expect(promoLine(en, EN, offer({ cycles: 2, interval: "3month" }))).toContain(
+      "for your first 2 billing periods.",
     );
     expect(promoLine(en, EN, offer({ interval: null }))).toContain(
       "for your first 3 billing periods.",
@@ -49,13 +49,15 @@ describe("promoLine", () => {
       EN,
       offer({
         plans: [
-          { plan: "pro", interval: null },
-          { plan: "max", interval: null },
+          { plan: "pro", interval: "month" },
+          { plan: "pro", interval: "3month" },
         ],
         off: { kind: "amount", cents: 500 },
       }),
     );
-    expect(line).toBe("Code PRODUCTHUNT: $5 off Pro and Max for your first 3 months.");
+    expect(line).toBe(
+      "Code PRODUCTHUNT: $5 off Pro monthly and Pro, 3 months for your first 3 months.",
+    );
     expect(promoLine(en, EN, offer({ off: { kind: "amount", cents: 250 } }))).toContain(
       "$2.50 off",
     );
@@ -81,26 +83,23 @@ describe("promoLine", () => {
   });
 
   it("names the billing period a plan is limited to, even on a code with no end", () => {
-    const yearly = offer({
+    const longer = offer({
       cycles: null,
-      interval: "year",
-      plans: [
-        { plan: "pro", interval: "year" },
-        { plan: "max", interval: "year" },
-      ],
+      interval: "3month",
+      plans: [{ plan: "pro", interval: "3month" }],
     });
-    expect(promoLine(en, EN, yearly)).toBe(
-      "Code PRODUCTHUNT: 50% off Pro yearly and Max yearly on every payment.",
+    expect(promoLine(en, EN, longer)).toBe(
+      "Code PRODUCTHUNT: 50% off Pro, 3 months on every payment.",
     );
     const mixed = offer({
       interval: null,
       plans: [
-        { plan: "pro", interval: "year" },
-        { plan: "max", interval: "month" },
+        { plan: "pro", interval: "2week" },
+        { plan: "pro", interval: "month" },
       ],
     });
     expect(promoLine(en, EN, mixed)).toBe(
-      "Code PRODUCTHUNT: 50% off Pro yearly and Max monthly for your first 3 billing periods.",
+      "Code PRODUCTHUNT: 50% off Pro, 2 weeks and Pro monthly for your first 3 billing periods.",
     );
   });
 

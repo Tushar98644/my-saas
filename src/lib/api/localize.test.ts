@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALES, type Locale } from "@/i18n/config";
-import { PUT } from "@/app/api/language/route";
+import { PUT } from "@/app/api/profile/route";
 import { cookieJar, resetDb } from "@/lib/auth/test-helpers";
 import { fail } from "./respond";
 import { localizeError, translatorOf, withApiLocale } from "./localize";
@@ -38,13 +38,13 @@ describe("API errors in the reader's language", () => {
   it("answers a real route in Spanish when otto_lang says es", async () => {
     const res = await PUT(request("es"));
     expect(res.status).toBe(401);
-    expect(await messageOf(res)).toBe("Inicia sesión para cambiar el idioma de la app.");
+    expect(await messageOf(res)).toBe("Inicia sesión para guardar tu perfil laboral.");
   });
 
   it("keeps English byte for byte without the cookie, or with a language that isn't live", async () => {
     for (const lang of [undefined, "fr", "xx"]) {
       const res = await PUT(request(lang));
-      expect(await messageOf(res)).toBe("Sign in to change the app's language.");
+      expect(await messageOf(res)).toBe("Sign in to save your work profile.");
     }
     const english = fail("unauthorized", "Sign in first.", 401);
     expect(await localizeError(request(), english)).toBe(english);
@@ -87,12 +87,8 @@ describe("API errors in the reader's language", () => {
       "Gratis guarda 1 currículum. Prueba Pro por 7 días.",
     );
     const de = await translatorOf("de");
-    expect(
-      de(
-        "Pro tracks 1,000 applications. Delete some old ones to add more, or move to Max for 5,000.",
-      ),
-    ).toBe(
-      "Pro verfolgt 1.000 Bewerbungen. Lösch ein paar alte, um mehr hinzuzufügen, oder wechsle zu Max für 5.000.",
+    expect(de("Pro tracks 1,000 applications. Delete some old ones to add more.")).toBe(
+      "Pro verfolgt 1.000 Bewerbungen. Lösch ein paar alte, um mehr hinzuzufügen.",
     );
     expect(de("They reset on Dec 1, when your plan renews.")).toBe(
       "Sie werden am 1. Dez. bei der Verlängerung deines Tarifs zurückgesetzt.",
@@ -110,6 +106,8 @@ const SENTENCE = /^[A-Z][^]*[a-z][^]*[.!?]$/;
 function routeFiles(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const file = path.join(dir, name);
+    // Local tools (api/dev), never committed.
+    if (dir === API.replace(/\/$/, "") && name === "dev") continue;
     if (statSync(file).isDirectory()) routeFiles(file, out);
     else if (name.endsWith(".ts") && !name.endsWith(".test.ts")) out.push(file);
   }

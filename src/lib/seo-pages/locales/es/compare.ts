@@ -8,9 +8,9 @@ export default function compare(v: CompareValues): CompareTranslation {
       detail: `Revisa y crea tu currículum, y luego encuentra vacantes abiertas ordenadas según él. Pro suma una copia adaptada, una carta de presentación y mensajes de contacto para cada empleo, hasta ${v.proApplications} postulaciones que se actualizan con tu correo, preparación para entrevistas y un sitio de portafolio.`,
     },
     score: {
-      answer: "Sin puntuación inventada",
+      answer: "Cada punto explicado",
       detail:
-        "Cada revisión da el visto bueno o nombra el problema y cómo corregirlo, con palabras simples.",
+        "La verificación de compatibilidad gratis puntúa tu currículum frente a una oferta sobre 100 y muestra cada punto: habilidades, puesto, años, título académico, archivo y ubicación.",
     },
     free: {
       answer: `${v.plural({ one: "{count} currículum", other: "{count} currículums" }, v.freeResumes)}, sin tarjeta`,
@@ -18,7 +18,7 @@ export default function compare(v: CompareValues): CompareTranslation {
     },
     paid: {
       answer: `Pro: ${v.proMonthly} al mes`,
-      detail: `Max: ${v.maxMonthly} al mes, para más ayuda con IA, más currículums y más postulaciones con seguimiento. Cancela cuando quieras.`,
+      detail: `O ${v.proTwoWeeks} por 2 semanas, o ${v.proThreeMonths} por 3 meses. Cancela cuando quieras.`,
     },
     downloads: {
       answer: "PDF gratis, sin límite",
@@ -40,13 +40,13 @@ export default function compare(v: CompareValues): CompareTranslation {
     apply: {
       answer: "Tú pulsas Enviar",
       detail:
-        "Otto para Chrome muestra tu compatibilidad en la oferta. En Pro y Max, Fill with Otto rellena el formulario con tu currículum; tú lo revisas y lo envías.",
+        "Otto para Chrome muestra tu compatibilidad en la oferta. En Pro, Fill with Otto rellena el formulario con tu currículum; tú lo revisas y lo envías.",
     },
   };
 
-  const NO_SCORE = {
-    title: "Sin puntuación inventada",
-    text: "No existe una puntuación ATS estándar: cada sistema de selección clasifica a los candidatos a su manera, y ninguno te muestra un número. Por eso Otto no se inventa una. Cada revisión da el visto bueno o nombra el problema y cómo corregirlo.",
+  const SHOWN_SCORE = {
+    title: "Una puntuación que muestra cada punto",
+    text: "No existe una puntuación ATS estándar: cada sistema de selección clasifica a los candidatos a su manera, y ninguno te muestra un número. La verificación de compatibilidad gratis de Otto da una puntuación sobre 100 y muestra de dónde sale cada punto: habilidades, puesto, años, título académico, archivo y ubicación.",
   };
 
   const FREE_PDFS = {
@@ -56,7 +56,7 @@ export default function compare(v: CompareValues): CompareTranslation {
 
   const EMPLOYER_JOBS = {
     title: "Empleos de los propios sitios de los empleadores",
-    text: "Otto lee cada día las páginas de empleo de las empresas y las bolsas públicas, y ordena los empleos según tu currículum. Cada uno enlaza a la oferta original.",
+    text: "Otto lee cada día las páginas de empleo de las empresas y las bolsas públicas, y ordena los empleos según tu currículum. Con Pro abres el enlace a cada oferta original.",
   };
 
   const SOURCED_NOTES = {
@@ -126,7 +126,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           },
         },
       ],
-      differences: [NO_SCORE],
+      differences: [SHOWN_SCORE],
       extras: [FREE_PDFS, EMPLOYER_JOBS, SOURCED_NOTES],
       sources: [
         { label: "Página de inicio de Jobscan" },
@@ -180,7 +180,7 @@ export default function compare(v: CompareValues): CompareTranslation {
         { label: "Empleos", otto: OTTO.jobs, them: { answer: "Un buscador de empleo" } },
       ],
       differences: [
-        NO_SCORE,
+        SHOWN_SCORE,
         {
           ...FREE_PDFS,
           text: `${FREE_PDFS.text} El plan Free de Rezi incluye 3 descargas en PDF.`,
@@ -297,10 +297,10 @@ export default function compare(v: CompareValues): CompareTranslation {
         },
         {
           title: "Cobro por mes",
-          text: "Otto Pro se cobra cada mes o cada año, y lo cancelas desde tu cuenta. Resume.io vende un plan de una semana o de un año.",
+          text: "Otto Pro se cobra cada 2 semanas, cada mes o cada 3 meses, y lo cancelas desde tu cuenta. Resume.io vende un plan de una semana o de un año.",
         },
       ],
-      extras: [NO_SCORE, EMPLOYER_JOBS],
+      extras: [SHOWN_SCORE, EMPLOYER_JOBS],
       sources: [
         { label: "Página de precios de Resume.io" },
         { label: "Página de inicio de Resume.io" },
@@ -358,7 +358,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           title: "Un plan gratis sin fecha de fin",
           text: "El plan Free de Otto no tiene límite de tiempo. El plan Free de Enhancv es válido por 7 días.",
         },
-        NO_SCORE,
+        SHOWN_SCORE,
       ],
       extras: [FREE_PDFS, EMPLOYER_JOBS],
       sources: [
@@ -410,7 +410,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           title: "PDF gratis sin marca",
           text: "Otto no pone ninguna marca en los PDF que descargas gratis. Los PDF gratis de Novoresume llevan su marca.",
         },
-        NO_SCORE,
+        SHOWN_SCORE,
       ],
       extras: [FREE_PDFS, EMPLOYER_JOBS],
       sources: [
@@ -457,7 +457,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: `Otto Pro cuesta ${v.proMonthly} al mes, con cobro mensual. La prueba de ${v.usd(1.95)} de Zety se renueva a ${v.usd(25.95)} cada 4 semanas.`,
         },
       ],
-      extras: [NO_SCORE, EMPLOYER_JOBS],
+      extras: [SHOWN_SCORE, EMPLOYER_JOBS],
       sources: [{ label: "Página de precios de Zety" }],
     },
     teal: {
@@ -490,7 +490,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: `Otto Pro cuesta ${v.proMonthly} al mes. Teal+ cuesta ${v.usd(29)} cada 30 días.`,
         },
       ],
-      extras: [FREE_PDFS, NO_SCORE, EMPLOYER_JOBS],
+      extras: [FREE_PDFS, SHOWN_SCORE, EMPLOYER_JOBS],
       sources: [
         { label: "Centro de ayuda de Teal, “Teal vs Teal+”" },
         { label: "Blog de Teal, “Best resume apps”" },
@@ -631,7 +631,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: `Otto Pro cuesta ${v.proMonthly} al mes. Huntr Pro cuesta ${v.usd(40)} al mes.`,
         },
       ],
-      extras: [NO_SCORE, EMPLOYER_JOBS, READ_BACK],
+      extras: [SHOWN_SCORE, EMPLOYER_JOBS, READ_BACK],
       sources: [{ label: "Página de precios de Huntr" }],
     },
     jobright: {
@@ -676,10 +676,10 @@ export default function compare(v: CompareValues): CompareTranslation {
       differences: [
         {
           title: "Precios a la vista",
-          text: `Los precios de Otto son públicos: Pro cuesta ${v.proMonthly} al mes y Max ${v.maxMonthly}. Las páginas de Jobright piden revisar los detalles y precios del plan en tu cuenta.`,
+          text: `Los precios de Otto son públicos: Pro cuesta ${v.proMonthly} al mes, ${v.proTwoWeeks} por 2 semanas o ${v.proThreeMonths} por 3 meses. Las páginas de Jobright piden revisar los detalles y precios del plan en tu cuenta.`,
         },
       ],
-      extras: [FREE_PDFS, NO_SCORE, READ_BACK],
+      extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],
       sources: [
         { label: "Página de inicio de Jobright" },
         { label: "Página de empleos compatibles con IA de Jobright" },
@@ -735,7 +735,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: "Otto rellena el formulario y te deja a ti la revisión final y el botón Enviar. LazyApply envía las solicitudes por ti.",
         },
       ],
-      extras: [EMPLOYER_JOBS, NO_SCORE],
+      extras: [EMPLOYER_JOBS, SHOWN_SCORE],
       sources: [{ label: "Página de precios de LazyApply" }],
     },
     careerflow: {
@@ -777,11 +777,11 @@ export default function compare(v: CompareValues): CompareTranslation {
       ],
       differences: [
         {
-          title: "Un precio mensual más bajo",
+          title: "Un precio más bajo mes a mes",
           text: `Otto Pro cuesta ${v.proMonthly} al mes. Careerflow Premium cuesta ${v.usd(23.99)} al mes.`,
         },
       ],
-      extras: [NO_SCORE, EMPLOYER_JOBS, FREE_PDFS],
+      extras: [SHOWN_SCORE, EMPLOYER_JOBS, FREE_PDFS],
       sources: [{ label: "Página de inicio de Careerflow, con planes y precios" }],
     },
     flowcv: {
@@ -822,7 +822,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: "Con Pro, Otto para Chrome rellena la postulación con tu currículum en el propio formulario del empleo, y tú la revisas y pulsas Enviar. La página de precios de FlowCV no menciona el rellenado de formularios.",
         },
       ],
-      extras: [NO_SCORE, EMPLOYER_JOBS],
+      extras: [SHOWN_SCORE, EMPLOYER_JOBS],
       sources: [{ label: "Precios de FlowCV" }, { label: "Página de inicio de FlowCV" }],
     },
     "reactive-resume": {
@@ -832,7 +832,8 @@ export default function compare(v: CompareValues): CompareTranslation {
           otto: OTTO.what,
           them: {
             answer: "Creador de código abierto",
-            detail: "Un creador de currículum gratis, con licencia MIT, que puedes alojar tú mismo.",
+            detail:
+              "Un creador de currículum gratis, con licencia MIT, que puedes alojar tú mismo.",
           },
         },
         {
@@ -840,7 +841,8 @@ export default function compare(v: CompareValues): CompareTranslation {
           otto: OTTO.free,
           them: {
             answer: "Gratis, sin pago",
-            detail: "Sin plan de pago. 18 plantillas, con exportación a PDF, Word, Markdown y JSON.",
+            detail:
+              "Sin plan de pago. 18 plantillas, con exportación a PDF, Word, Markdown y JSON.",
           },
         },
         {
@@ -863,7 +865,7 @@ export default function compare(v: CompareValues): CompareTranslation {
           text: "Otto encuentra vacantes abiertas cada día y las compara con tu currículum. La página de inicio de Reactive Resume no menciona la búsqueda de empleos compatibles.",
         },
       ],
-      extras: [EMPLOYER_JOBS, NO_SCORE],
+      extras: [EMPLOYER_JOBS, SHOWN_SCORE],
       sources: [{ label: "Página de inicio de Reactive Resume" }],
     },
   };

@@ -9,7 +9,8 @@ export function latestSampleId({ resumes, order }: Library): string | null {
   let latest: Resume | null = null;
   for (const id of order) {
     const resume = resumes[id];
-    if (resume?.source === "sample" && (!latest || resume.updatedAt > latest.updatedAt)) latest = resume;
+    if (resume?.source === "sample" && (!latest || resume.updatedAt > latest.updatedAt))
+      latest = resume;
   }
   return latest?.id ?? null;
 }

@@ -25,7 +25,7 @@ export const GET = withApiLocale(async function GET(): Promise<Response> {
     log.error("writings.list_failed", error);
     return fail(
       "server_error",
-      "Couldn't load your letters and messages. Please try again.",
+      "Couldn't load your cover letters. Please try again.",
       500,
       NO_STORE,
     );
@@ -53,7 +53,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       log.info("writings.limit_reached", { max: WRITING_LIMITS.perUser });
       return fail(
         "bad_request",
-        `You can keep up to ${count.format(WRITING_LIMITS.perUser)} letters, answers and messages. Delete some old ones to save more.`,
+        `You can keep up to ${count.format(WRITING_LIMITS.perUser)} cover letters. Delete some old ones to save more.`,
         400,
       );
     }

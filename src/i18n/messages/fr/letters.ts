@@ -14,16 +14,9 @@ export default {
   },
   counts: {
     letter: { one: "{count} lettre", other: "{count} lettres" },
-    answer: { one: "{count} réponse", other: "{count} réponses" },
-    outreach: {
-      one: "{count} message de prise de contact",
-      other: "{count} messages de prise de contact",
-    },
   },
   kinds: {
     letter: "Lettre de motivation",
-    answer: "Réponse",
-    outreach: "Message de prise de contact",
   },
   picker: "Quoi écrire",
   targets: {
@@ -38,33 +31,19 @@ export default {
     another: "Une autre offre : colle son lien",
   },
   quick: {
-    outreach: "Prise de contact",
-    answer: "Répondre",
     unkept: {
       letter: "Impossible de garder cette lettre",
-      answer: "Impossible de garder cette réponse",
-      outreach: "Impossible de garder ce message",
     },
   },
   boxes: {
     placeholder: "Colle l'offre ou son lien",
-    questionFirst: "Colle d'abord la question de la candidature.",
     question: "La question, telle que la candidature la pose",
-    questionPlaceholder: "ex. Pourquoi veux-tu travailler ici ?",
   },
   write: {
     letterTitle: "Écrire une lettre de motivation",
     letterNote:
       "J'écris environ 200 mots à partir de ton CV et de cette offre, sans rien inventer.",
     letterLabel: "Écrire ma lettre",
-    answerTitle: "Répondre à une question de candidature",
-    answerNote:
-      "Colle la question. Je rédige une réponse courte à partir de ton CV et de cette offre.",
-    answerLabel: "Rédiger ma réponse",
-    outreachTitle: "Écrire un message de prise de contact",
-    outreachNote:
-      "J'écris un court e-mail et une note LinkedIn à partir de ton CV et de cette offre.",
-    outreachLabel: "Écrire mon message",
     sent: ", la version que tu as envoyée.",
     tailored: ", la copie adaptée à cette offre.",
     lastEdited: ", le CV que tu as modifié en dernier.",
@@ -73,16 +52,12 @@ export default {
     writtenFrom: "Écrit à partir de <b>{title}</b>",
     another: "Utiliser un autre CV",
     question: "La question",
-    questionHint: "Colle-la telle que la candidature la pose.",
     pasteBelow: "{failure} Colle plutôt l'offre ci-dessous.",
     tooShort: "Cette offre est trop courte pour écrire.",
     upload: "Importer un CV",
   },
   reader: {
     from: "D'après « {source} »",
-    styleCustom: "Écrit dans ton style : <b>{style}</b>.",
-    stylePlain: "Otto écrit dans un style simple et naturel.",
-    changeStyle: "Changer de style",
     setStyle: "Définir ton style",
     styleParts: {
       tones: { natural: "Naturel", warm: "Chaleureux", direct: "Direct", formal: "Formel" },

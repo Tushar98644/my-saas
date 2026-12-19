@@ -10,7 +10,6 @@ const css = readFileSync(path.join(root, "src/app/globals.css"), "utf8");
 const SOURCES = [
   "src/components/site",
   "src/app/[lang]/(marketing)/layout.tsx",
-  "src/app/[lang]/(home)",
   "src/app/[lang]/(marketing)/_components",
   "src/app/[lang]/(marketing)/pricing",
   "src/app/[lang]/(marketing)/privacy",
@@ -82,7 +81,7 @@ describe("marketing classes", () => {
     expect(files.length).toBeGreaterThan(15);
     const all = files.flatMap((file) => classesIn(readFileSync(file, "utf8")));
     expect(all).toContain("container-page");
-    expect(all).toContain("@max-xs:sr-only");
+    expect(all).toContain("sm:py-32");
   });
 
   it("keeps class lists static, so this check and Prettier can read them", () => {

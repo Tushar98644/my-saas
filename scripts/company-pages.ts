@@ -1,26 +1,37 @@
-// Builds one row per public company page (src/lib/job-feed/company-pages.ts), so each page reads one
-// small row instead of the whole companies list. Run by the daily workflow after the job read and the
-// match index; .github/workflows/company-pages.yml runs it alone.
-// Uses POSTGRES_URL or DATABASE_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host.
-import { openDb } from "@/db/client";
-import { buildCompanyPages } from "@/lib/job-feed/company-pages";
+// Builds the public company pages into 256 shards (src/lib/job-feed/company-pages.ts, company_page_shards), which each
+// deploy copies into its own files (scripts/company-pages-files.ts). Run by the daily workflow after the job read
+// and the match index; .github/workflows/company-pages.yml runs it alone. Add --full to read every company again.
+// COMPANY_PAGES_CACHE names a folder kept between runs (the workflows restore it with actions/cache): the stored
+// shards are read from there when current, not from the database.
+// Uses POSTGRES_URL or DATABASE_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host; JOB_DB_DIR,
+// the daily workflow's own job database when set (src/db/job-db.ts).
+import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
+import { buildCompanyPages, COMPANY_PAGE_REFRESH_DAYS } from "@/lib/job-feed/company-pages";
+import { egressLine } from "@/lib/job-feed/egress";
 
 // One more connection than the build reads at once, for the writes.
 const CONNECTIONS = 9;
 
 async function main() {
-  if (!process.env.POSTGRES_URL?.trim() && !process.env.DATABASE_URL?.trim()) {
+  if (!jobDbConfigured()) {
     console.error(
-      "Set POSTGRES_URL (Supabase's pooled connection string) to the production database.",
+      "Set POSTGRES_URL (Supabase's pooled connection string) to the production database, or JOB_DB_DIR.",
     );
     process.exit(1);
   }
   const started = Date.now();
-  const built = await buildCompanyPages(openDb(CONNECTIONS), started);
+  // --full reads every company again (after a change to what a page shows); most days only those that changed.
+  const full = process.argv.includes("--full");
+  const cacheDir = process.env.COMPANY_PAGES_CACHE?.trim() || null;
+  const built = await buildCompanyPages(await openJobDb(CONNECTIONS), started, { full, cacheDir });
+  await closeJobDb();
   console.log(
     `Done in ${Math.round((Date.now() - started) / 1000)}s: ${built.companies} companies, ` +
-      `${built.written} pages written, ${built.deleted} gone pages removed.`,
+      `${built.written} pages built, ${built.kept} unchanged, ${built.waiting} changed but read again when ` +
+      `their page is ${COMPANY_PAGE_REFRESH_DAYS} days old, ${built.deleted} gone pages removed, ` +
+      `${built.shards} shards written.`,
   );
+  console.log(`Company pages: ${egressLine()}.`);
   if (built.failed.length > 0) {
     console.log(
       `::warning::${built.failed.length} companies kept yesterday's page (first reason: ${built.error}): ` +

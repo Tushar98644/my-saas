@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import type { RowOf } from "@/db/columns";
 import { users, userSettings } from "@/db/schema";
 
-// The small user_settings columns the work profile, first-login setup and reminders read.
+// The small user_settings columns the work profile and first-login setup read.
 const SHARED_COLUMNS = {
   country: userSettings.country,
   timeZone: userSettings.timeZone,
@@ -30,10 +30,6 @@ const SHARED_COLUMNS = {
   countryGuess: userSettings.countryGuess,
   countryGuessFrom: userSettings.countryGuessFrom,
   regionGuess: userSettings.regionGuess,
-  emailReminders: userSettings.emailReminders,
-  followUpDays: userSettings.followUpDays,
-  remindersChosen: userSettings.remindersChosen,
-  reminderPromptSnoozedAt: userSettings.reminderPromptSnoozedAt,
 };
 
 export type SharedSettingsRow = RowOf<typeof SHARED_COLUMNS>;
@@ -41,7 +37,7 @@ export type SharedSettingsRow = RowOf<typeof SHARED_COLUMNS>;
 // account: the users row exists; settings: null until the account saves a setting.
 export type SharedSettings = { account: boolean; settings: SharedSettingsRow | null };
 
-// One statement per render however many of the three a page asks for; outside a render, one per call.
+// One statement per render however many of the two a page asks for; outside a render, one per call.
 export const readSharedSettings = cache(async (userId: string): Promise<SharedSettings> => {
   const db = await getDb();
   const [row] = await db

@@ -12,7 +12,7 @@ import {
   type Localize,
   type PageKey,
 } from "./pages";
-import { getLocale } from "./server";
+import { getLocale, isStrayLanguage } from "./server";
 import { blogSlugOf, hasBlogIn, translatedArticles } from "@/lib/seo-pages/blog/translations";
 
 // The pages a set of translated namespaces publishes: those whose namespaces are all in it.
@@ -66,8 +66,10 @@ export async function getLocalize(): Promise<Localize> {
 
 // A page not published in this request's locale is a 404 there. Call it from the page or a layout: nested
 // generateStaticParams must still list every page, since one that returns nothing for a locale prerenders none at all.
+// A stray language is a 404 here too: the [lang] layout already answers 404, but a page renders beside its layout,
+// so without this the 404 for /favicon.png carried the whole home page's payload (172 KB, 36 KB compressed).
 export async function requirePublished(path: string): Promise<void> {
-  if (!(await isPublished(await getLocale(), path))) notFound();
+  if ((await isStrayLanguage()) || !(await isPublished(await getLocale(), path))) notFound();
 }
 
 // pageMetadata in this request's locale, with the languages the page is published in (or its own alone).

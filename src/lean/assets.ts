@@ -5,13 +5,11 @@ export type LeanAssets = {
   js: string;
   // The salary calculator's own script.
   calc: string;
-  // Inter (latin, with the optical-size axis), the one preloaded font.
+  // Geist (latin) for text and Newsreader (latin, one size) for titles, the two preloaded fonts.
   font: string;
+  title: string;
   // Otto's poses as static drawings, by pose name.
   otto: Record<string, string>;
-  // The pricing page's own files (src/lean/pricing-build.ts): its script in each language, Otto pointing (with his
-  // blink) and his head for the note under the plans.
-  pricing?: PricingAssets;
   // The guide pages' own scripts (src/lean/client): a resume example's button, a blog article's contents and copy
   // button, an ATS guide's job link check, and the net pay calculators of Brazil, Spain and Mexico.
   guides?: GuideAssets;
@@ -20,7 +18,6 @@ export type LeanAssets = {
   lists?: ListAssets;
 };
 
-export type PricingAssets = { js: Record<string, string>; otto: string; mark: string };
 export type GuideAssets = {
   example: string;
   blog: string;
@@ -40,18 +37,12 @@ export const TEST_ASSETS: LeanAssets = {
   css: "/_l/a/s.00000000.css",
   js: "/_l/a/a.00000000.js",
   calc: "/_l/a/calc.00000000.js",
-  font: "/_l/a/i.00000000.woff2",
+  font: "/_l/a/t.00000000.woff2",
+  title: "/_l/a/n.00000000.woff2",
   otto: {
     read: "/_l/a/o-read.00000000.svg",
     worried: "/_l/a/o-worried.00000000.svg",
     point: "/_l/a/o-point.00000000.svg",
-  },
-  pricing: {
-    js: Object.fromEntries(
-      ["en", "es", "pt-BR", "fr", "de"].map((locale) => [locale, `/_l/a/pr-${locale}.00000000.js`]),
-    ),
-    otto: "/_l/a/o-point-b.00000000.svg",
-    mark: "/_l/a/o-mark.00000000.svg",
   },
   guides: {
     example: "/_l/a/example.00000000.js",

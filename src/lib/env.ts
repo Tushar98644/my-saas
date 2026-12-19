@@ -29,7 +29,6 @@ const EnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
   DEV_AUTH: optionalString,
   AUTH_SECRET: optionalString,
-  DEV_GITHUB_LOGIN: optionalString,
   DODO_API_KEY: optionalString,
   DODO_WEBHOOK_SECRET: optionalString,
   // Only an explicit "live" (or "live_mode", "production") takes real money; anything else is test mode.
@@ -42,6 +41,10 @@ const EnvSchema = z.object({
         ["live", "live_mode", "production"].includes(value.trim().toLowerCase()) ? "live" : "test",
       ),
   ),
+  DODO_PRO_2WEEK_PRODUCT_ID: optionalString,
+  DODO_PRO_MONTH_PRODUCT_ID: optionalString,
+  DODO_PRO_3MONTH_PRODUCT_ID: optionalString,
+  // Products sold until 2026-12-18, read only so their subscriptions still map to Pro.
   DODO_PRO_MONTHLY_PRODUCT_ID: optionalString,
   DODO_PRO_YEARLY_PRODUCT_ID: optionalString,
   DODO_MAX_MONTHLY_PRODUCT_ID: optionalString,
@@ -49,7 +52,6 @@ const EnvSchema = z.object({
   DODO_PRO_TRIAL_PRODUCT_ID: optionalString,
   DODO_TOPUP_PRODUCT_ID: optionalString,
   BILLING_SIGNING_SECRET: optionalString,
-  GITHUB_TOKEN: optionalString,
   // USAJOBS Search API (docs/setup.md 10f): the key and the email it was registered with, both or neither.
   USAJOBS_API_KEY: optionalString,
   USAJOBS_EMAIL: optionalString,

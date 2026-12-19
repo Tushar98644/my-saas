@@ -4,7 +4,7 @@ import { jobBoards } from "@/db/schema";
 import type { CronContext, CronOutcome } from "@/lib/cron/run";
 import { env } from "@/lib/env";
 import { JobReadError } from "@/lib/jobs/errors";
-import { safeFetch } from "@/lib/jobs/fetch";
+import { safeFetch, USER_AGENT } from "@/lib/jobs/fetch";
 import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import {
@@ -19,6 +19,8 @@ import {
   parsePersonio,
   parsePinpoint,
   parseRecruitee,
+  parseTeamtailor,
+  parseHomerun,
   parseRemoteOk,
   parseUsajobs,
   parseWorkable,
@@ -27,32 +29,43 @@ import {
   workdayListUrl,
   type RawJob,
 } from "./parsers";
+import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
+import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
+import { readJobtech, readMpsv, type RegisterFetch } from "./registers";
+import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "./job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "./match-index";
-import { readWorkday, WORKDAY_LIMITS } from "./workday";
+import { fullReadDay, isShardStop, readWorkday, WORKDAY_LIMITS } from "./workday";
 import { refreshVisaRegisters, VISA_REFRESH_AFTER_MS, visaCheckedAt } from "./visa-registers";
-import { BOARD_SEEDS } from "./seeds";
+import { BOARD_SEEDS, WORLDWIDE_SEEDS } from "./seeds";
 import {
   boardFailed,
   dueAgain,
   FEED_TOKEN,
+  jobRoom,
   jobsFileStats,
   openDedupeKeys,
   refreshSkillWeights,
   saveJobs,
+  STORE_LIMITS,
   storedHashes,
   syncBoards,
   tidyJobs,
   type DedupeKeys,
+  type JobRoom,
+  type SaveOptions,
   type SaveStats,
 } from "./store";
 import {
   BOARD_SOURCES,
   FEED_SOURCES,
+  REGISTER_SOURCES,
   type BoardSeed,
   type BoardSource,
   type FeedSource,
+  type JobSourceId,
+  type RegisterSource,
 } from "./types";
 
 export const INGEST_LIMITS = {
@@ -88,6 +101,17 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "pinpointhq.com": 1_000,
   // Jobvite refused a second feed 5 s after a large one, never at 15 s.
   "app.jobvite.com": 15_000,
+  // Every Teamtailor careers site is its own subdomain; paced as one service, as Recruitee and Personio are.
+  "teamtailor.com": 1_000,
+  "feed.homerun.co": 1_000,
+  // Every JazzHR employer is its own subdomain of applytojob.com (robots.txt allows all but /cb); paced as one service.
+  "applytojob.com": 500,
+  "zohorecruit.com": 1_000,
+  "zohorecruit.in": 1_000,
+  "zohorecruit.eu": 1_000,
+  "zohorecruit.com.au": 1_000,
+  "jobsearch.api.jobtechdev.se": 1_000,
+  "data.mpsv.cz": 1_000,
   "himalayas.app": 1_000,
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
@@ -128,7 +152,40 @@ export type IngestOptions = {
   rebuild?: boolean;
   // One line per phase and per board, for a run's log.
   progress?: (line: string) => void;
+  // Workday paced per shard (wd1, wd5, ...): one request at a time each, however many tenants it serves. On by default
+  // with the CI job database.
+  workdayShardPace?: boolean;
+  // A collector of the daily matrix (collect.ts): reads only its own boards and feeds and hands each read to the sink
+  // (a file) instead of the database; the merge job saves them. No visa refresh, tidy, weights or index here.
+  collect?: { sink: IngestSink; only: (source: JobSourceId, token: string) => boolean };
 };
+
+// Where a read goes: the database (saveJobs and friends), or a collector's file.
+export type IngestSink = {
+  save: (
+    scope: { source: JobSourceId; board: string },
+    raws: RawJob[],
+    now: number,
+    options: SaveOptions,
+  ) => Promise<SaveStats>;
+  failed: (
+    source: JobSourceId,
+    token: string,
+    status: "not_found" | "failed",
+    now: number,
+  ) => Promise<number>;
+  dueAgain: (source: JobSourceId, token: string, at: number) => Promise<void>;
+};
+
+export const databaseSink = (db: Db): IngestSink => ({
+  save: (scope, raws, now, options) => saveJobs(db, scope, raws, now, options),
+  failed: (source, token, status, now) => boardFailed(db, source, token, status, now),
+  dueAgain: (source, token, at) => dueAgain(db, source, token, at),
+});
+
+// The MPSV register links each vacancy to the Labour Office portal's page for it (parsers/mpsv.ts mpsvDetailUrl), an
+// address the portal builds in the browser; three were opened on 18 Dec 2026 and each showed its vacancy.
+const MPSV_LINK_CHECKED: boolean = true;
 
 const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
   greenhouse: "boards-api.greenhouse.io",
@@ -140,9 +197,15 @@ const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
   gem: "api.gem.com",
   pinpoint: "pinpointhq.com",
   jobvite: "app.jobvite.com",
+  teamtailor: "teamtailor.com",
+  homerun: "feed.homerun.co",
+  jazzhr: "applytojob.com",
+  zoho: "zohorecruit.com",
 };
 
 function boardHost(source: BoardSource, token: string): string {
+  if (source === "jazzhr") return `${token}.applytojob.com`;
+  if (source === "zoho") return token.split("/")[0] ?? token;
   if (source !== "workday") return SOURCE_HOSTS[source];
   try {
     return workdayBoard(token).host;
@@ -151,24 +214,38 @@ function boardHost(source: BoardSource, token: string): string {
   }
 }
 
-function pacer(spacing: Record<string, number>, fallback: number) {
+const WORKDAY_HOST = /^[a-z0-9-]+\.(wd\d{1,4})\.myworkdayjobs\.com$/i;
+
+// A Workday tenant's shard, wd1 or wd5: the unit a challenge stops.
+export function workdayShard(host: string): string | null {
+  return WORKDAY_HOST.exec(host)?.[1]?.toLowerCase() ?? null;
+}
+
+export function pacer(spacing: Record<string, number>, fallback: number, shardPace = false) {
   const nextAt = new Map<string, number>();
+  const keyOf = (hostname: string) => {
+    const shard = shardPace ? workdayShard(hostname) : null;
+    return shard ? `${shard}.myworkdayjobs.com` : paceKey(hostname, spacing);
+  };
   const wait = async (url: URL) => {
-    const key = paceKey(url.hostname, spacing);
+    const key = keyOf(url.hostname);
     const gap = gapOf(url.hostname, spacing, fallback);
     const now = Date.now();
     const at = Math.max(now, nextAt.get(key) ?? 0);
     nextAt.set(key, at + gap);
     if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
   };
-  wait.readyAt = (host: string) => nextAt.get(paceKey(host, spacing)) ?? 0;
+  wait.readyAt = (host: string) => nextAt.get(keyOf(host)) ?? 0;
   return wait;
 }
 
 type Pace = ReturnType<typeof pacer>;
 
+// JazzHR's 7,000 careers pages too (a robots.txt and a page each): half of them a day.
 const refreshAfter = (source: BoardSource) =>
-  source === "workday" ? INGEST_LIMITS.workdayRefreshAfterMs : INGEST_LIMITS.refreshAfterMs;
+  source === "workday" || source === "jazzhr"
+    ? INGEST_LIMITS.workdayRefreshAfterMs
+    : INGEST_LIMITS.refreshAfterMs;
 
 const QUEUE_LOOKAHEAD = 50;
 
@@ -199,7 +276,7 @@ function takeBoard<T extends { source: string; token: string }>(
 
 async function getText(
   url: URL,
-  kind: "json" | "xml" | "text",
+  kind: "json" | "xml" | "text" | "html",
   pace: Pace,
   deadline: number,
   json?: unknown,
@@ -240,6 +317,8 @@ function hostLabel(token: string): string {
   return token;
 }
 
+const ZOHO_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.zohorecruit\.(?:com|in|eu|com\.au)$/;
+
 // A Jobvite company id, as its careers page and feed links carry it.
 const JOBVITE_ID = /^[A-Za-z0-9]{4,20}$/;
 
@@ -251,7 +330,10 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "lever":
       return new URL(`https://api.lever.co/v0/postings/${name}?mode=json`);
     case "ashby":
-      return new URL(`https://api.ashbyhq.com/posting-api/job-board/${name}`);
+      // With the salary summary each posting shows (parsers/ashby.ts ashbyPay).
+      return new URL(
+        `https://api.ashbyhq.com/posting-api/job-board/${name}?includeCompensation=true`,
+      );
     case "workable":
       return new URL(`https://apply.workable.com/api/v1/widget/accounts/${name}?details=true`);
     case "recruitee":
@@ -265,12 +347,58 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "jobvite":
       if (!JOBVITE_ID.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(`https://app.jobvite.com/CompanyJobs/Xml.aspx?c=${token}`);
+    case "teamtailor":
+      // 200 a page: the store keeps a non-startup board's newest 200 (the feed's default is 100).
+      return new URL(`https://${hostLabel(token)}.teamtailor.com/jobs.rss?per_page=200`);
+    case "homerun":
+      return new URL(`https://feed.homerun.co/${hostLabel(token)}`);
+    case "jazzhr":
+      return new URL(jazzhrListUrl(hostLabel(token)));
+    case "zoho": {
+      // "{company}.zohorecruit.{com,in,eu,com.au}/{portal}"
+      const [host, portal = "Careers", ...more] = token.split("/");
+      if (
+        !host ||
+        more.length > 0 ||
+        !ZOHO_HOST.test(host) ||
+        !/^[A-Za-z0-9_-]{1,60}$/.test(portal)
+      )
+        throw new FeedShapeError(`bad token ${token}`);
+      return new URL(zohoRssUrl(host, portal));
+    }
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
 }
 
-type BoardRead = { raws: RawJob[]; partial: boolean };
+type BoardRead = { raws: RawJob[]; partial: boolean; incremental?: boolean; shardStop?: boolean };
+
+// What one run shares across its boards: robots.txt by host, and each Workday shard's post budget.
+type RunState = {
+  robots: Map<string, Promise<string | null>>;
+  shardPosts: Map<string, { left: number }>;
+  worldwide: boolean;
+};
+
+const newRunState = (worldwide: boolean): RunState => ({
+  robots: new Map(),
+  shardPosts: new Map(),
+  worldwide,
+});
+
+// robots.txt for a source without a documented feed (JazzHR), once a run per host; a missing file allows all.
+async function hostAllows(url: URL, pace: Pace, deadline: number, run: RunState) {
+  let pending = run.robots.get(url.host);
+  if (!pending) {
+    pending = getText(new URL("/robots.txt", url), "text", pace, deadline).catch((error) => {
+      if (error instanceof JobReadError && error.reason === "not_found") return null;
+      throw error;
+    });
+    run.robots.set(url.host, pending);
+  }
+  const body = await pending;
+  return body === null || robotsAllows(body, USER_AGENT.split("/")[0]!, url.pathname);
+}
 
 async function readBoard(
   db: Db,
@@ -279,20 +407,39 @@ async function readBoard(
   company: string,
   pace: Pace,
   deadline: number,
+  run: RunState,
 ): Promise<BoardRead> {
   if (source === "workday") {
+    const board = workdayBoard(token);
+    const shard = workdayShard(board.host) ?? board.host;
+    let posts = run.shardPosts.get(shard);
+    if (!posts && run.worldwide) {
+      posts = { left: WORKDAY_LIMITS.postsPerShard };
+      run.shardPosts.set(shard, posts);
+    }
+    const now = Date.now();
     return readWorkday(
-      workdayBoard(token),
+      board,
       company,
       {
         json: (url, body) => getJson(url, pace, deadline, body),
         text: (url) => getText(url, "text", pace, deadline),
       },
       (ids) => storedHashes(db, { source: "workday", board: token }, ids),
-      { readAt: Date.now(), deadline },
+      {
+        readAt: now,
+        deadline,
+        // CI: the newest jobs daily, the whole list on the site's weekday.
+        full: !run.worldwide || fullReadDay(token, now),
+        posts,
+        robots: run.robots,
+      },
     );
   }
-  return { raws: await readList(source, token, company, pace, deadline), partial: false };
+  return {
+    raws: await readList(source, token, company, pace, deadline, run),
+    partial: false,
+  };
 }
 
 async function readList(
@@ -301,6 +448,7 @@ async function readList(
   company: string,
   pace: Pace,
   deadline: number,
+  run: RunState,
 ): Promise<RawJob[]> {
   const url = boardUrl(source, token);
   switch (source) {
@@ -322,6 +470,20 @@ async function readList(
       return parsePinpoint(await getJson(url, pace, deadline), company, url.hostname);
     case "jobvite":
       return parseJobvite(await getText(url, "xml", pace, deadline), company, token);
+    case "teamtailor":
+      return parseTeamtailor(await getText(url, "xml", pace, deadline), company);
+    case "homerun":
+      return parseHomerun(await getText(url, "xml", pace, deadline), company);
+    case "jazzhr": {
+      if (!(await hostAllows(url, pace, deadline, run)))
+        throw new JobReadError("blocked", { detail: "robots" });
+      const html = await getText(url, "html", pace, deadline);
+      return parseJazzhr(html, jazzhrCompanyName(html) ?? company);
+    }
+    case "zoho": {
+      const xml = await getText(url, "xml", pace, deadline);
+      return parseZoho(xml, zohoCompanyName(xml) ?? company);
+    }
   }
 }
 
@@ -339,6 +501,7 @@ function add(totals: Totals, stats: SaveStats) {
   totals.seen += stats.seen;
   totals.duplicates += stats.duplicates;
   totals.closed += stats.closed;
+  totals.skipped += stats.skipped;
 }
 
 // A post that names no place is in the employer's one country, so it shows only to people who can work there.
@@ -349,6 +512,14 @@ export function withPlace(raws: RawJob[], place: string | undefined): RawJob[] {
       ? raw
       : { ...raw, location: joinLocation([raw.location, place]) },
   );
+}
+
+function shardOf(token: string): string | null {
+  try {
+    return workdayShard(workdayBoard(token).host);
+  } catch {
+    return null;
+  }
 }
 
 function failureStatus(error: unknown): "not_found" | "failed" {
@@ -432,31 +603,72 @@ async function readFeed(
   return raws;
 }
 
+async function getBytes(url: URL, pace: Pace, maxBytes: number): Promise<Buffer> {
+  await pace(url);
+  const res = await fetch(url, {
+    headers: { "user-agent": USER_AGENT },
+    signal: AbortSignal.timeout(180_000),
+  });
+  if (res.status === 404 || res.status === 410) throw new JobReadError("not_found");
+  if (!res.ok) throw new JobReadError("unreachable", { detail: `http_${res.status}` });
+  if (Number(res.headers.get("content-length")) > maxBytes) throw new JobReadError("too_large");
+  const body = Buffer.from(await res.arrayBuffer());
+  if (body.length > maxBytes) throw new JobReadError("too_large");
+  return body;
+}
+
+function registerFetch(pace: Pace, deadline: number): RegisterFetch {
+  return {
+    json: (url) => getJson(url, pace, deadline),
+    text: (url) => getText(url, "text", pace, deadline),
+    bytes: (url, maxBytes) => getBytes(url, pace, maxBytes),
+  };
+}
+
+const isRegister = (source: string): source is RegisterSource =>
+  (REGISTER_SOURCES as readonly string[]).includes(source);
+
 async function readFeeds(
   db: Db,
+  sink: IngestSink,
   pace: Pace,
   now: number,
   deadline: number,
   himalayasPages: number,
   totals: Totals,
   failed: string[],
-  dedupe: DedupeKeys,
+  dedupe: DedupeKeys | undefined,
+  room: JobRoom | undefined,
+  only: ((source: JobSourceId, token: string) => boolean) | undefined,
+  worldwide: boolean,
 ): Promise<void> {
+  const sources: JobSourceId[] = [...FEED_SOURCES, ...(worldwide ? REGISTER_SOURCES : [])];
   const due = await db
     .select({ source: jobBoards.source, lastFetchedAt: jobBoards.lastFetchedAt })
     .from(jobBoards)
-    .where(and(eq(jobBoards.token, FEED_TOKEN), inArray(jobBoards.source, [...FEED_SOURCES])));
+    .where(and(eq(jobBoards.token, FEED_TOKEN), inArray(jobBoards.source, sources)));
   for (const feed of due) {
+    if (only && !only(feed.source, FEED_TOKEN)) continue;
     if (feed.lastFetchedAt !== null && now - feed.lastFetchedAt < INGEST_LIMITS.refreshAfterMs)
       continue;
     if (feed.source === "usajobs" && !usajobsAccess()) continue;
+    if (feed.source === "mpsv" && !MPSV_LINK_CHECKED) continue;
     if (Date.now() >= deadline) return;
-    const source = feed.source as FeedSource;
+    const source = feed.source as FeedSource | RegisterSource;
     try {
-      const raws = await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages);
+      // A register is read whole: saved as a snapshot, so what it dropped closes.
+      const raws = isRegister(source)
+        ? source === "jobtech"
+          ? await readJobtech(registerFetch(pace, deadline), Date.now(), deadline)
+          : await readMpsv(registerFetch(pace, deadline))
+        : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages);
       add(
         totals,
-        await saveJobs(db, { source, board: "" }, raws, Date.now(), { snapshot: false, dedupe }),
+        await sink.save({ source, board: "" }, raws, Date.now(), {
+          snapshot: isRegister(source),
+          dedupe,
+          room,
+        }),
       );
       totals.feeds += 1;
     } catch (error) {
@@ -471,12 +683,12 @@ async function readFeeds(
               ? error.name
               : "unknown",
       });
-      await boardFailed(db, source, FEED_TOKEN, failureStatus(error), Date.now());
+      await sink.failed(source, FEED_TOKEN, failureStatus(error), Date.now());
     }
   }
 }
 
-async function refreshVisaIfDue(db: Db, deadline: number): Promise<number> {
+export async function refreshVisaIfDue(db: Db, deadline: number): Promise<number> {
   const checkedAt = await visaCheckedAt(db);
   if (checkedAt !== null && Date.now() - checkedAt < VISA_REFRESH_AFTER_MS) return -1;
   if (Date.now() >= deadline) return -1;
@@ -493,14 +705,24 @@ export async function runJobsIngest(
   options: IngestOptions = {},
 ): Promise<CronOutcome> {
   const db = options.db ?? (await getDb());
-  const seeds = options.seeds ?? BOARD_SEEDS;
-  const pace = options.spacing ? pacer(options.spacing, 0) : pacer(HOST_SPACING_MS, 1_000);
+  const worldwide = STORE_LIMITS.worldwide;
+  const seeds = options.seeds ?? (worldwide ? [...BOARD_SEEDS, ...WORLDWIDE_SEEDS] : BOARD_SEEDS);
+  const shardPace = options.workdayShardPace ?? worldwide;
+  const pace = options.spacing
+    ? pacer(options.spacing, 0, shardPace)
+    : pacer(HOST_SPACING_MS, 1_000, shardPace);
+  const collect = options.collect;
+  const sink = collect?.sink ?? databaseSink(db);
+  const run = newRunState(worldwide);
+  // Workday shards that answered with a challenge or a 429: done for this run.
+  const stoppedShards = new Set<string>();
   const totals: Totals = {
     added: 0,
     updated: 0,
     seen: 0,
     duplicates: 0,
     closed: 0,
+    skipped: 0,
     boards: 0,
     boardsFailed: 0,
     boardsPartial: 0,
@@ -511,12 +733,16 @@ export async function runJobsIngest(
 
   // First, so slow register downloads only shorten the board reads and the closing rebuild has the new facts.
   const say = options.progress ?? (() => {});
-  const visa = options.visa === false ? -1 : await refreshVisaIfDue(db, deadline);
+  const visa = options.visa === false || collect ? -1 : await refreshVisaIfDue(db, deadline);
   say(`visa registers: ${visa < 0 ? "not due" : `${visa} companies`}`);
   const synced = await syncBoards(db, seeds);
   totals.closed += synced.dropped;
-  const dedupe = await openDedupeKeys(db);
-  say(`boards synced, ${dedupe.size} open jobs keyed`);
+  // A collector saves nothing here: the merge job keys and measures once, over every collector's reads.
+  const dedupe = collect ? undefined : await openDedupeKeys(db);
+  say(`boards synced, ${dedupe?.size ?? 0} open jobs keyed`);
+  // Measured once a run: how many jobs may be added before the cap or the database size limit (store.ts).
+  const room = collect ? undefined : await jobRoom(db);
+  if (room) say(`room for ${room.left} more jobs (cap ${room.cap})`);
   const company = new Map(seeds.map((seed) => [`${seed.ats}:${seed.token}`, seed.company]));
   const place = new Map(seeds.map((seed) => [`${seed.ats}:${seed.token}`, seed.place]));
   const queue = (
@@ -532,8 +758,9 @@ export async function runJobsIngest(
   )
     .filter(
       (board) =>
-        board.lastFetchedAt === null ||
-        now - board.lastFetchedAt >= refreshAfter(board.source as BoardSource),
+        (!collect || collect.only(board.source, board.token)) &&
+        (board.lastFetchedAt === null ||
+          now - board.lastFetchedAt >= refreshAfter(board.source as BoardSource)),
     )
     .slice(0, options.maxBoards ?? Number.POSITIVE_INFINITY);
   say(`${queue.length} boards due`);
@@ -543,6 +770,7 @@ export async function runJobsIngest(
       ? Promise.resolve()
       : readFeeds(
           db,
+          sink,
           pace,
           now,
           deadline,
@@ -550,6 +778,9 @@ export async function runJobsIngest(
           totals,
           failed,
           dedupe,
+          room,
+          collect?.only,
+          worldwide,
         );
 
   let stopped = false;
@@ -563,43 +794,68 @@ export async function runJobsIngest(
       // A Workday read needs a minute for its list, so none starts that close to the deadline.
       const early = deadline - Date.now() >= WORKDAY_LIMITS.startBeforeMs;
       const alone = queue.every((board) => board.source === "workday");
-      const workday = early && (alone || workdayBusy < INGEST_LIMITS.workdayWorkers);
+      // Paced per shard, a Workday read waits on its shard, not on the other boards: any worker may take one.
+      const workday = early && (alone || shardPace || workdayBusy < INGEST_LIMITS.workdayWorkers);
       const board = takeBoard(queue, pace, workday);
       if (!board) {
         if (queue.length > 0) stopped = true;
         return;
       }
       const source = board.source as BoardSource;
+      const shard = source === "workday" ? shardOf(board.token) : null;
+      // Left due: the next run reads it.
+      if (shard && stoppedShards.has(shard)) {
+        stopped = true;
+        continue;
+      }
       if (source === "workday") workdayBusy += 1;
       const started = Date.now();
       try {
-        const { raws, partial } = await readBoard(
+        const { raws, partial, incremental, shardStop } = await readBoard(
           db,
           source,
           board.token,
           company.get(`${source}:${board.token}`) ?? board.token,
           pace,
           deadline,
+          run,
         );
         const placed = withPlace(raws, place.get(`${source}:${board.token}`));
         add(
           totals,
-          await saveJobs(db, { source, board: board.token }, placed, Date.now(), {
+          await sink.save({ source, board: board.token }, placed, Date.now(), {
             snapshot: true,
+            incremental,
             dedupe,
+            room,
           }),
         );
+        if (shard && shardStop && !stoppedShards.has(shard)) {
+          stoppedShards.add(shard);
+          say(`::warning::Workday ${shard} answered with a challenge; stopped for this run`);
+          log.warn("jobs.workday_shard_stopped", { shard, token: board.token });
+        }
         totals.boards += 1;
         say(
           `${source}/${board.token}: ${raws.length} read${partial ? ", partial" : ""}, ${Date.now() - started} ms`,
         );
         if (partial) {
           totals.boardsPartial += 1;
-          await dueAgain(db, source, board.token, Date.now() - refreshAfter(source));
+          await sink.dueAgain(source, board.token, Date.now() - refreshAfter(source));
         }
       } catch (error) {
         // Cut off by the call's own deadline: not the board's fault, so the next call reads it.
         if (error instanceof JobReadError && error.reason === "timeout" && Date.now() >= deadline) {
+          stopped = true;
+          continue;
+        }
+        // A challenge or a 429 is the shard's answer to us, not the site's fault: the site stays due.
+        if (shard && isShardStop(error)) {
+          if (!stoppedShards.has(shard)) {
+            stoppedShards.add(shard);
+            say(`::warning::Workday ${shard} answered with a challenge; stopped for this run`);
+            log.warn("jobs.workday_shard_stopped", { shard, token: board.token });
+          }
           stopped = true;
           continue;
         }
@@ -608,13 +864,7 @@ export async function runJobsIngest(
         if (!(error instanceof JobReadError || error instanceof FeedShapeError)) {
           log.error("jobs.board_failed", error, { source, token: board.token });
         }
-        totals.closed += await boardFailed(
-          db,
-          source,
-          board.token,
-          failureStatus(error),
-          Date.now(),
-        );
+        totals.closed += await sink.failed(source, board.token, failureStatus(error), Date.now());
       } finally {
         if (source === "workday") workdayBusy -= 1;
       }
@@ -625,9 +875,20 @@ export async function runJobsIngest(
     ...Array.from({ length: options.workers ?? INGEST_LIMITS.workers }, worker),
   ]);
   say(`boards read: ${totals.boards}, ${totals.added} added, ${totals.updated} updated`);
+  if (stoppedShards.size > 0) say(`Workday shards stopped: ${[...stoppedShards].join(", ")}`);
+  if (collect) {
+    return {
+      stats: { ...totals, boardsLeft: queue.length, shardsStopped: stoppedShards.size },
+      complete: !stopped && totals.boardsPartial === 0,
+      failed,
+    };
+  }
 
-  const tidy = await tidyJobs(db, Date.now());
-  say(`tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed`);
+  if (totals.skipped > 0) say(`${totals.skipped} new jobs left out: no room`);
+  const tidy = await tidyJobs(db, Date.now(), room?.cap);
+  say(
+    `tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed, ${tidy.history} history keys dropped`,
+  );
   // A call that added, changed and closed nothing leaves the weights, the index and cached Matches pages as they are.
   const changed =
     visa > 0 ||

@@ -24,8 +24,24 @@ export const SEO_PATHS = {
   startupJobs: "/startup-jobs",
   companies: "/companies",
   hiringReport: "/startup-hiring-report",
+  students: "/students",
+  about: "/about",
   llms: "/llms.txt",
   llmsFull: "/llms-full.txt",
+} as const;
+
+// The job board's pages. Jobs is the home page.
+export const BOARD_PATHS = {
+  jobs: "/",
+  companies: "/companies",
+  // One company for people browsing the board; search engines read /companies/<slug>.
+  company: "/company",
+  map: "/map",
+  salaries: "/salaries",
+  extension: "/chrome-extension",
+  tools: "/free-tools",
+  pricing: "/pricing",
+  signIn: "/login",
 } as const;
 
 // Served outside [lang] (src/app/blog/rss.xml), so src/proxy.ts never rewrites it.
@@ -41,10 +57,16 @@ export const JOB_MATCH_PARAM = "job";
 export const SEO_PAGES_UPDATED = "2026-11-21";
 
 // Bump when the home, pricing, job match, resume builder or other product pages change in substance.
-export const PRODUCT_PAGES_UPDATED = "2026-11-24";
+export const PRODUCT_PAGES_UPDATED = "2026-12-19";
+
+// Bump when the students page (/students) changes in substance.
+export const STUDENTS_PAGE_UPDATED = "2026-12-17";
+
+// Bump when the about page (/about) changes in substance.
+export const ABOUT_PAGE_UPDATED = "2026-12-17";
 
 // Bump when the free tools hub or the free tool pages change in substance.
-export const FREE_TOOLS_UPDATED = "2026-12-13";
+export const FREE_TOOLS_UPDATED = "2026-12-19";
 
 export function atsPath(id: HiringSystemId): string {
   return `${SEO_PATHS.ats}/${id}`;

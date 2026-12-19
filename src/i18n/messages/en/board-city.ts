@@ -1,0 +1,47 @@
+// One city's page.
+export default {
+  h1: "Jobs in {city}",
+  h1For: "{title} jobs in {city}",
+  allCities: "All cities",
+  lede: "Open jobs in and around {city}.",
+  ledeMostly: "Open jobs in and around {city}, mostly {kinds}.",
+  companyWord: {
+    one: "Company",
+    other: "Companies",
+  },
+  photo: "Photo: {by}, {licence}",
+  near: "Cities nearby",
+  most: "Cities with the most jobs",
+  nearFor: "Cities nearby for “{words}”",
+  mostFor: "Cities with the most jobs for “{words}”",
+  at: "{jobs} at {companies}",
+  companies: {
+    one: "{count} company",
+    other: "{count} companies",
+  },
+  inCountries: {
+    one: "{jobs} in {count} country",
+    other: "{jobs} in {count} countries",
+  },
+  showEvery: "Show every company in {city}",
+  openCompany: "Open the company page",
+  hiringIn: "Companies hiring in {city}",
+  who: "Who is hiring here",
+  every: "Every company",
+  count: {
+    one: "<b>{count}</b> job",
+    other: "<b>{count}</b> jobs",
+  },
+  countAt: {
+    one: "<b>{count}</b> job at {company}",
+    other: "<b>{count}</b> jobs at {company}",
+  },
+  findLabel: "Search jobs in {city}",
+  noneWords: "No jobs for “{words}” here today",
+  noneWordsNote: "Look at everything open in {city}, or at the same search everywhere.",
+  none: "No open jobs here today",
+  noneNote: "New jobs come in every day. Until then, these cities have some.",
+  seeAll: "See all jobs in {city}",
+  everywhere: "Search everywhere",
+  filter: "Filter these jobs by pay, level and more",
+} as const;

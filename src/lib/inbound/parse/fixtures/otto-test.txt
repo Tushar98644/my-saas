@@ -1,5 +1,0 @@
-From: Priya Sharma <priya.sharma@gmail.com>
-Subject: Otto test
-Date: Mon, 16 Nov 2026 07:30:00 +0000
-
-Testing my Otto address.

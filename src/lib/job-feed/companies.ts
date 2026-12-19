@@ -1,10 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { companies, jobBoards } from "@/db/schema";
+import { jobFilesOn } from "@/lib/job-files/layout";
 import { cityById } from "@/lib/geo/cities";
 import { DAY_MS } from "@/lib/time";
 import { fromMinutes, toMinutes } from "./codes";
 import { careersUrl } from "./careers";
+import { rowsOf } from "./records";
 import type { CompanySnapshot, JobSourceId } from "./types";
 import { companyKey } from "./visa";
 
@@ -54,14 +56,51 @@ function most<T>(counts: ReadonlyMap<T, number>, fallback: T): T {
   return best;
 }
 
+// One board's jobs under one stored name, tallied by the database (match-index.ts): every job counts toward its
+// name, cities and newest; only openings' leads count as roles, remote or hybrid. cities: its most common
+// named cities, [GeoNames id, jobs], the most first (a few are enough to find a company's most common city).
+export type CompanySlot = {
+  board: number;
+  company: string;
+  jobs: number;
+  roles: number;
+  remote: number;
+  hybrid: number;
+  // Minutes since 1970.
+  newest: number;
+  cities: readonly (readonly [number, number])[];
+};
+
 // One row per board and stored company name, each carrying its whole company's facts.
 export function buildCompanies(
   members: readonly CompanyMember[],
   boardNames: ReadonlyMap<number, string>,
 ): CompanyRow[] {
+  return buildCompaniesFromSlots(
+    members.map((member) => {
+      const lead = member.lead ? 1 : 0;
+      return {
+        board: member.board,
+        company: member.company,
+        jobs: 1,
+        roles: lead,
+        remote: lead && member.remote ? 1 : 0,
+        hybrid: lead && !member.remote && HYBRID.test(member.location) ? 1 : 0,
+        newest: member.newest,
+        cities: member.city > 0 ? [[member.city, 1] as const] : [],
+      };
+    }),
+    boardNames,
+  );
+}
+
+export function buildCompaniesFromSlots(
+  slots: readonly CompanySlot[],
+  boardNames: ReadonlyMap<number, string>,
+): CompanyRow[] {
   const tallies = new Map<string, Tally>();
-  for (const member of members) {
-    const name = (member.company || boardNames.get(member.board) || "").trim();
+  for (const slot of slots) {
+    const name = (slot.company || boardNames.get(slot.board) || "").trim();
     const key = companyKey(name);
     if (!key) continue;
     let tally = tallies.get(key);
@@ -77,14 +116,14 @@ export function buildCompanies(
       };
       tallies.set(key, tally);
     }
-    tally.slots.set(slotOf(member), { board: member.board, company: member.company });
-    tally.names.set(name, (tally.names.get(name) ?? 0) + 1);
-    if (member.city > 0) tally.cities.set(member.city, (tally.cities.get(member.city) ?? 0) + 1);
-    tally.newest = Math.max(tally.newest, member.newest);
-    if (!member.lead) continue;
-    tally.roles += 1;
-    if (member.remote) tally.remote += 1;
-    else if (HYBRID.test(member.location)) tally.hybrid += 1;
+    tally.slots.set(slotOf(slot), { board: slot.board, company: slot.company });
+    tally.names.set(name, (tally.names.get(name) ?? 0) + slot.jobs);
+    for (const [city, n] of slot.cities)
+      if (city > 0) tally.cities.set(city, (tally.cities.get(city) ?? 0) + n);
+    tally.newest = Math.max(tally.newest, slot.newest);
+    tally.roles += slot.roles;
+    tally.remote += slot.remote;
+    tally.hybrid += slot.hybrid;
   }
   const rows: CompanyRow[] = [];
   for (const tally of tallies.values()) {
@@ -106,27 +145,15 @@ export function buildCompanies(
   return rows;
 }
 
-const same = (a: CompanyRow, b: CompanyRow) =>
-  a.name === b.name &&
-  a.city === b.city &&
-  a.roles === b.roles &&
-  a.remote === b.remote &&
-  a.hybrid === b.hybrid &&
-  a.newest === b.newest;
-
-// Writes only rows that changed and deletes companies with no open job left; returns how many it touched.
+// Writes only rows that changed and deletes companies with no open job left; returns how many it touched. The
+// database compares the rows and sends back only those it changed: reading the whole table first sent about
+// 60 bytes a company every build.
 export async function writeCompanies(db: Db, rows: readonly CompanyRow[]): Promise<number> {
-  const old = new Map(
-    (await db.select().from(companies)).map((row) => [slotOf(row), row as CompanyRow]),
-  );
-  const changed = rows.filter((row) => {
-    const before = old.get(slotOf(row));
-    return !before || !same(before, row);
-  });
-  for (let i = 0; i < changed.length; i += CHUNK) {
-    await db
+  let written = 0;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const done = await db
       .insert(companies)
-      .values(changed.slice(i, i + CHUNK))
+      .values(rows.slice(i, i + CHUNK))
       .onConflictDoUpdate({
         target: [companies.board, companies.company],
         set: {
@@ -137,23 +164,20 @@ export async function writeCompanies(db: Db, rows: readonly CompanyRow[]): Promi
           hybrid: sql`excluded.hybrid`,
           newest: sql`excluded.newest`,
         },
-      });
+        setWhere: sql`(${companies.name}, ${companies.city}, ${companies.roles}, ${companies.remote},
+          ${companies.hybrid}, ${companies.newest}) is distinct from
+          (excluded.name, excluded.city, excluded.roles, excluded.remote, excluded.hybrid, excluded.newest)`,
+      })
+      .returning({ board: companies.board });
+    written += done.length;
   }
-  const keep = new Set(rows.map(slotOf));
-  const gone = [...old.values()].filter((row) => !keep.has(slotOf(row)));
-  for (let i = 0; i < gone.length; i += CHUNK) {
-    const part = gone.slice(i, i + CHUNK);
-    await db.execute(sql`delete from ${companies} where (board, company) in (select * from unnest(
-      array[${sql.join(
-        part.map((row) => sql`${row.board}`),
-        sql`, `,
-      )}]::smallint[],
-      array[${sql.join(
-        part.map((row) => sql`${row.company}`),
-        sql`, `,
-      )}]::text[]))`);
-  }
-  return changed.length + gone.length;
+  // Every kept slot as one JSON value, so a big list never runs into the statement's parameter limit.
+  const keep = JSON.stringify(rows.map((row) => [row.board, row.company]));
+  const gone = await db.execute(sql`delete from ${companies}
+    where (${companies.board}, ${companies.company}) not in (
+      select (k->>0)::integer, k->>1 from jsonb_array_elements(${keep}::jsonb) as k)
+    returning 1 as one`);
+  return written + rowsOf<{ one: number }>(gone).length;
 }
 
 type CompanyFacts = {
@@ -180,21 +204,23 @@ export const companySlot = slotOf;
 // Read once per match index build.
 export async function companyIndex(db: Db, builtAt: number): Promise<CompanyIndex> {
   if (cached?.builtAt === builtAt) return cached.index;
-  const rows = await db
-    .select({
-      board: companies.board,
-      company: companies.company,
-      name: companies.name,
-      city: companies.city,
-      roles: companies.roles,
-      remote: companies.remote,
-      hybrid: companies.hybrid,
-      newest: companies.newest,
-      source: jobBoards.source,
-      token: jobBoards.token,
-    })
-    .from(companies)
-    .innerJoin(jobBoards, eq(jobBoards.id, companies.board));
+  const rows = jobFilesOn()
+    ? await fileCompanies()
+    : await db
+        .select({
+          board: companies.board,
+          company: companies.company,
+          name: companies.name,
+          city: companies.city,
+          roles: companies.roles,
+          remote: companies.remote,
+          hybrid: companies.hybrid,
+          newest: companies.newest,
+          source: jobBoards.source,
+          token: jobBoards.token,
+        })
+        .from(companies)
+        .innerJoin(jobBoards, eq(jobBoards.id, companies.board));
   const byKey = new Map<string, CompanyFacts>();
   const bySlot = new Map<string, CompanyFacts>();
   for (const row of rows) {
@@ -222,6 +248,32 @@ export async function companyIndex(db: Db, builtAt: number): Promise<CompanyInde
   const index = { byKey, bySlot };
   cached = { builtAt, index };
   return index;
+}
+
+// companyIndex's rows from the job files' meta (src/lib/job-files).
+async function fileCompanies() {
+  const run = await (await import("@/lib/job-files/read")).jobRun();
+  return run.meta.companies.flatMap(
+    ([board, company, name, city, roles, remote, hybrid, newest]) => {
+      const info = run.boards.get(board);
+      return info
+        ? [
+            {
+              board,
+              company,
+              name,
+              city,
+              roles,
+              remote,
+              hybrid,
+              newest,
+              source: info.source,
+              token: info.token,
+            },
+          ]
+        : [];
+    },
+  );
 }
 
 export const hiringSince = (now: number) => toMinutes(now - HIRING_DAYS * DAY_MS);

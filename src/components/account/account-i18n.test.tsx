@@ -4,7 +4,7 @@ import { ottoLines } from "@/components/mascot/lines";
 import type { UsagePeriod } from "@/config/plans";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { withMessages } from "@/i18n/messages-testing";
+import { boardPageHtml, withMessages } from "@/i18n/messages-testing";
 import { setRootLang } from "@/i18n/testing";
 
 vi.mock("./use-me", () => ({
@@ -21,8 +21,7 @@ const { SignInForm } = await import("./sign-in-form");
 const { PlanOffer } = await import("./plan-offer");
 const { BillingNote } = await import("./billing-note");
 const { upgradeOffer } = await import("./upgrade-offer");
-const { LoginScreen, loginWords } =
-  await import("@/app/[lang]/(marketing)/login/_components/login-screen");
+const { LoginScreen } = await import("@/app/[lang]/(site)/login/_components/login-screen");
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -41,9 +40,11 @@ describe("sign-in in Spanish", () => {
 
   it("serves /es/login in Spanish, the form included, with links to the Spanish legal pages", async () => {
     setRootLang("es");
-    const html = renderToStaticMarkup(<LoginScreen {...await loginWords()} variant={null} />);
-    expect(html).toContain("Iniciar sesión");
-    expect(html).toContain("Usa Google, o te envío por correo un código de 6 dígitos.");
+    const html = await boardPageHtml(<LoginScreen variant={null} />);
+    expect(html).toContain("<h1>Ingresa o empieza gratis</h1>");
+    expect(html).toContain("Usa Google, o te enviamos por correo un código de 6 dígitos.");
+    expect(html).toContain("Continuar con Google");
+    expect(html).toContain('href="/es/terms"');
   });
 
   it("passes the words and legal links /login gives it, with no provider", async () => {
@@ -61,7 +62,7 @@ describe("plan offers in Spanish", () => {
   it("draws the plan cards and billing note from the upgrade namespace", async () => {
     const { cards, intervals, interval } = upgradeOffer({
       current: "free",
-      offer: { pro: ["month", "year"], max: ["month"] },
+      offer: { pro: ["2week", "month", "3month"] },
       picked: "month",
       trial: false,
     });
@@ -76,7 +77,7 @@ describe("plan offers in Spanish", () => {
             interval={interval}
             onIntervalChange={() => {}}
             onChoose={() => {}}
-            focusPlan="max"
+            focusPlan="pro"
           />
           <BillingNote mode="mock" />
         </>,
@@ -84,8 +85,9 @@ describe("plan offers in Spanish", () => {
     );
     const words = text(html);
     expect(words).toContain("Cada cuánto pagar");
-    expect(words).toContain("Pásate a Max");
-    expect(words).toContain("versiones adaptadas al mes");
+    expect(words).toContain("Pásate a Pro");
+    expect(words).toContain("3 meses");
+    expect(words).toContain("El enlace para postular de cada empleo");
     expect(words).toContain("Modo de prueba");
     expect(words).not.toMatch(/Upgrade to|a month|Test mode/);
   });
@@ -108,13 +110,13 @@ describe("Otto's lines in Spanish", () => {
     );
     expect(otto.limit.none("tailor")).toBe("Adaptar viene con Pro. Prueba Pro por 7 días.");
     expect(otto.limit.full("resumes", "pro", 40)).toBe(
-      "Pro guarda 25 currículums; tienes 40. Borra 16 para guardar otro, o pásate a Max para tener 50.",
+      "Pro guarda 25 currículums; tienes 40. Borra 16 para guardar otro.",
     );
     expect(otto.signIn.reason("fix")).toBe(
       "Inicia sesión para corregir líneas conmigo. En Free tienes 3 al mes.",
     );
     expect(otto.writing("free", { used: 0, limit: 0 }, null)).toBe(
-      "Las cartas, los mensajes de contacto y las respuestas vienen con Pro. Prueba Pro por 7 días.",
+      "Las cartas y las respuestas vienen con Pro. Prueba Pro por 7 días.",
     );
   });
 });

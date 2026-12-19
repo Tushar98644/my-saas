@@ -4,13 +4,11 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { roomForCopyOf } from "@/components/account/pro-tools";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { ROUTES } from "@/components/site/routes";
 import { tailoredLabel } from "@/components/studio/resume-label";
 import { useNow } from "@/components/studio/use-now";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -24,6 +22,7 @@ import {
 } from "@/lib/store/resume-store";
 import { relativeTime } from "../i18n";
 import { PageHeader } from "../page-header";
+import s from "./trash.module.css";
 
 export function TrashPage() {
   const { trash: t } = useMessages("dashboard");
@@ -57,7 +56,7 @@ export function TrashPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={s.page}>
       <PageHeader
         before={
           <Link
@@ -80,37 +79,23 @@ export function TrashPage() {
       />
 
       {!hydrated ? (
-        <div
-          aria-busy
-          className="flex flex-col gap-3 rounded-2xl bg-surface p-4 sm:p-6 app:border app:border-border"
-        >
-          <span className="sr-only" role="status">
-            {t.loading}
-          </span>
-          <Skeleton className="h-5 w-1/2" />
-          <Skeleton className="h-4 w-1/3" />
-        </div>
+        <p aria-busy role="status" className={s.none}>
+          {t.loading}
+        </p>
       ) : entries.length === 0 ? (
-        <div className="rounded-2xl bg-surface p-6 sm:p-8 app:border app:border-border">
-          <OttoNote live={false} message={t.none} />
-        </div>
+        <p className={s.none}>{t.none}</p>
       ) : (
-        <section
-          aria-label={t.list}
-          className="rounded-2xl bg-surface px-4 sm:px-6 app:border app:border-border"
-        >
-          <ul className="divide-y divide-border">
-            {entries.map((entry) => (
-              <TrashRow
-                key={`${entry.resume.id}-${entry.deletedAt}`}
-                entry={entry}
-                now={now}
-                onRestore={() => void restore(entry)}
-                onForget={() => setForgetting(entry)}
-              />
-            ))}
-          </ul>
-        </section>
+        <ul aria-label={t.list} className={s.list}>
+          {entries.map((entry) => (
+            <TrashRow
+              key={`${entry.resume.id}-${entry.deletedAt}`}
+              entry={entry}
+              now={now}
+              onRestore={() => void restore(entry)}
+              onForget={() => setForgetting(entry)}
+            />
+          ))}
+        </ul>
       )}
 
       <Dialog
@@ -171,36 +156,28 @@ function TrashRow({
   const format = useFormat();
   const title = resumeTitle(entry.resume);
   const left = daysLeft(entry, now);
-  const meta = [
-    tailoredLabel(entry.resume),
-    fmt(t.deleted, { time: relativeTime(format, card.justNow, entry.deletedAt, now) }),
-    format.plural(t.daysLeft, left),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-      <div className="min-w-0 flex-1 basis-48">
-        <p className="truncate text-base/6 font-medium text-ink">{title}</p>
-        <p className="text-sm/5 text-subtle">{meta}</p>
+    <li>
+      <div>
+        <b>{title}</b>
+        <p>
+          {[
+            tailoredLabel(entry.resume),
+            fmt(t.deleted, { time: relativeTime(format, card.justNow, entry.deletedAt, now) }),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
       </div>
-      <div className="flex gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onRestore}
-          aria-label={fmt(t.restoreLabel, { title })}
-        >
+      <span className={s.left} data-soon={left <= 3 || undefined}>
+        {format.plural(t.daysLeft, left)}
+      </span>
+      <div className={s.actions}>
+        <Button variant="secondary" onClick={onRestore} aria-label={fmt(t.restoreLabel, { title })}>
           <RotateCcw aria-hidden />
           {t.restore}
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onForget}
-          aria-label={fmt(t.forgetLabel, { title })}
-        >
+        <Button variant="ghost" onClick={onForget} aria-label={fmt(t.forgetLabel, { title })}>
           {t.deleteForever}
         </Button>
       </div>

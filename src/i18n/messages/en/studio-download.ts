@@ -73,8 +73,6 @@ export default {
     wordHint: "Opens in Word or Google Docs",
     copyText: "Copy plain text",
     copyTextHint: "For application forms",
-    share: "Copy share link",
-    shareHint: "A web page with your resume",
     preview: "Preview",
     previewHint: "Opens the PDF in a new tab",
     previewWaiting: "Once your PDF is ready",

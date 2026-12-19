@@ -1,7 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import type { Db } from "@/db/client";
-import * as schema from "@/db/schema";
+import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
 import { emptyWorkProfile } from "@/lib/eligibility/profile";
 import { personFrom } from "@/lib/job-feed/match";
 import { poolOpenings, readStoredCounts, rebuildMatchIndex } from "@/lib/job-feed/match-index";
@@ -9,9 +7,9 @@ import { rankJobs } from "@/lib/job-feed/rank";
 import { jobCounts, skillWeights } from "@/lib/job-feed/records";
 import { DEFAULT_FILTERS, type MatchProfile, type RoleFamily } from "@/lib/job-feed/types";
 
-const url = process.env.DATABASE_URL?.trim();
-if (!url) {
-  console.error("Set DATABASE_URL.");
+// DATABASE_URL, or JOB_DB_DIR: the Daily workflow's job database (bun scripts/job-db.ts restore; docs/job-files.md).
+if (!jobDbConfigured()) {
+  console.error("Set DATABASE_URL or JOB_DB_DIR.");
   process.exit(1);
 }
 
@@ -84,13 +82,12 @@ const fmt = (values: number[]) => {
 
 async function main() {
   const runs = Number(flag("--runs") ?? 5);
-  const client = postgres(url!, { max: 4, prepare: false });
-  const db = drizzle(client, { schema }) as unknown as Db;
+  const db: Db = await openJobDb(4);
   const now = Date.now();
   if (process.argv.includes("--rebuild")) {
     const started = performance.now();
     console.log({
-      indexed: await rebuildMatchIndex(db, now),
+      indexed: await rebuildMatchIndex(db, now, { full: true }),
       ms: Math.round(performance.now() - started),
     });
   }
@@ -145,7 +142,7 @@ async function main() {
     console.log(`  whole request, no work profile:                        ${fmt(noRules)}`);
     console.log(`  whole request, Free (60 ranked):                       ${fmt(free)}`);
   }
-  await client.end();
+  await closeJobDb();
 }
 
 main()

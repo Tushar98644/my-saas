@@ -5,20 +5,23 @@ import type { Translation } from "../../types";
 export default {
   nav: {
     label: "Principal",
-    howItWorks: "Como funciona",
     jobs: "Vagas",
+    companies: "Empresas",
+    salaries: "Salários",
+    map: "Mapa",
+    tools: "Ferramentas",
     pricing: "Preços",
     signIn: "Entrar",
     dashboard: "Painel",
     menu: "Menu",
   },
   checkMyResume: "Adicionar meu currículo",
+  // At the end of every tool's page: three more tools, then the way back to all of them.
+  moreTools: { title: "Mais ferramentas", all: "Ver todas as ferramentas" },
   footer: {
     label: "Rodapé",
-    tagline: "Feito para quem busca emprego, em qualquer lugar.",
     groups: {
       product: "Produto",
-      guides: "Guias",
       legal: "Jurídico",
     },
     links: {
@@ -33,8 +36,8 @@ export default {
       comparisons: "Comparativos",
       blog: "Blog",
       startupJobs: "Vagas em startups",
-      companies: "Empresas contratando",
       hiringReport: "Relatório de contratações em startups",
+      students: "Para estudantes",
       privacy: "Privacidade",
       terms: "Termos",
       refunds: "Reembolsos",

@@ -1,6 +1,6 @@
 import { and, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { jobBoards, listings } from "@/db/schema";
+import { jobBoards, packedJobs } from "@/db/schema";
 import { cityById } from "@/lib/geo/cities";
 import { familyOf, seniorityOf, toMinutes } from "./codes";
 import {
@@ -106,7 +106,7 @@ export async function hiringReport(db: Db, now: number): Promise<HiringReport> {
           (count(*) filter (where ${isYc}))::int as yc,
           (count(distinct ${NAME}) filter (where ${isYc}))::int as yc_companies,
           (count(*) filter (where ${POSTED} >= ${fresh}))::int as new_week,
-          (count(*) filter (where ${listings.city} > 0))::int as with_city
+          (count(*) filter (where ${packedJobs.city} > 0))::int as with_city
         ${FROM}
         where ${where}
         group by 1
@@ -114,15 +114,15 @@ export async function hiringReport(db: Db, now: number): Promise<HiringReport> {
     );
     const families = rowsOf<{ startup: boolean; family: number; n: number }>(
       await tx.execute(sql`
-        select ${startup} as startup, ${listings.family} as family, count(*)::int as n
+        select ${startup} as startup, ${packedJobs.family} as family, count(*)::int as n
         ${FROM}
-        where ${where} and ${listings.family} > 0
+        where ${where} and ${packedJobs.family} > 0
         group by 1, 2
       `),
     );
     const levels = rowsOf<{ startup: boolean; level: number; n: number }>(
       await tx.execute(sql`
-        select ${startup} as startup, ${listings.level} as level, count(*)::int as n
+        select ${startup} as startup, ${packedJobs.level} as level, count(*)::int as n
         ${FROM}
         where ${where}
         group by 1, 2
@@ -139,9 +139,9 @@ export async function hiringReport(db: Db, now: number): Promise<HiringReport> {
     );
     const places = rowsOf<{ city: number; n: number }>(
       await tx.execute(sql`
-        select ${listings.city} as city, count(*)::int as n
+        select ${packedJobs.city} as city, count(*)::int as n
         ${FROM}
-        where ${where} and ${startup} and ${listings.city} > 0
+        where ${where} and ${startup} and ${packedJobs.city} > 0
         group by 1
       `),
     );

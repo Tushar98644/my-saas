@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { matchCheckFromText } from "@/lib/match-check/from-text";
+import { matchCheckFromText, matchFromText } from "@/lib/match-check/from-text";
 import { ANALYST_POST, DESIGNER_POST, DESIGNER_RESUME } from "@/lib/match-check/test-fixtures";
 import { MatchResult } from "./match-result";
 
@@ -47,6 +47,29 @@ describe("MatchResult", () => {
     );
     expect(flat).toContain("Skills the post names");
     expect(flat).not.toContain("Must-haves");
+  });
+
+  it("leads with the score, how it was worked out and what would raise it", () => {
+    const { check, score } = matchFromText(DESIGNER_RESUME, DESIGNER_POST, {
+      now: Date.UTC(2026, 11, 17),
+    });
+    const scored = renderToStaticMarkup(<MatchResult check={check} score={score} />);
+    const body = text(scored);
+    expect(body).toContain("Match score: 84 out of 100. Strong match");
+    expect(body).toContain("Must-have skills 4 of 5 found 32 / 40");
+    expect(body).toContain(
+      "Job title “Senior Product Designer” matches “Product Designer” in your resume 10 / 10",
+    );
+    expect(body).toContain("Asks for 5+ years; your dated jobs add up to about 9 years");
+    expect(body).toContain(
+      "File hiring software can read No file was checked, so it's left out Not scored",
+    );
+    expect(body).toContain("71 of 85 points from the parts that apply, scaled to 100.");
+    expect(body).toContain(
+      "Raise your score Add User research to a line about your work, if you've used it +9 adds 9 points",
+    );
+    expect(body.indexOf("Match score")).toBeLessThan(body.indexOf("Found 7 of 10"));
+    expect(scored.match(/role="progressbar"/g)).toHaveLength(1);
   });
 
   it("says plainly when the post names nothing it knows", () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/lib/jobs/html";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import {
   FeedShapeError,
   httpsLink,
@@ -37,6 +38,14 @@ const RecruiteeOffer = z.object({
   close_at: nullishString,
   description: nullishString,
   requirements: nullishString,
+  salary: z
+    .object({
+      min: z.union([z.number(), z.string()]).nullish(),
+      max: z.union([z.number(), z.string()]).nullish(),
+      currency: nullishString,
+      period: nullishString,
+    })
+    .nullish(),
 });
 
 export type RecruiteeOfferShape = z.infer<typeof RecruiteeOffer>;
@@ -69,6 +78,7 @@ export function recruiteeJob(offer: unknown, company: string, account: string): 
       .filter(Boolean)
       .join("\n\n"),
     seniority: levelFrom(job.experience_code),
+    pay: job.salary ? (payFromFields(job.salary) ?? undefined) : undefined,
   };
 }
 

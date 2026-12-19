@@ -17,12 +17,5 @@ describe("Otto for Chrome's plan rules", () => {
       letter: true,
       fill: true,
     });
-    expect(extensionAccess("max")).toEqual({
-      badge: true,
-      save: true,
-      tailor: true,
-      letter: true,
-      fill: true,
-    });
   });
 });

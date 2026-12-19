@@ -72,9 +72,6 @@ export function SiteFooterView({
           {picker}
         </div>
       </div>
-      <div aria-hidden="true" className={c.wordmark}>
-        {BRAND.name}
-      </div>
     </footer>
   );
 }

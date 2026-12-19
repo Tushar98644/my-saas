@@ -81,6 +81,35 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  teamtailor: {
+    name: "Teamtailor",
+    homeUrl: "https://www.teamtailor.com",
+    termsUrl: "https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide",
+    republish: false,
+    liveText: true,
+  },
+  homerun: {
+    name: "Homerun",
+    homeUrl: "https://www.homerun.co",
+    termsUrl: "https://help.homerun.co/en/articles/5013627-how-to-generate-an-xml-feed",
+    republish: false,
+    liveText: true,
+  },
+  // No documented feed: each employer's careers page, as robots.txt allows (owner OK 2026-12-18). Link out only.
+  jazzhr: {
+    name: "JazzHR",
+    homeUrl: "https://www.jazzhr.com",
+    termsUrl: "https://www.jazzhr.com/terms-of-service/",
+    republish: false,
+    liveText: true,
+  },
+  zoho: {
+    name: "Zoho Recruit",
+    homeUrl: "https://www.zoho.com/recruit/",
+    termsUrl: "https://help.zoho.com/portal/en/kb/recruit/career-site/articles/rss-feeds",
+    republish: false,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",
@@ -108,6 +137,22 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     termsUrl: "https://developer.usajobs.gov/guides/terms-of-service",
     republish: true,
     liveText: true,
+  },
+  // "Ads are licensed under CC0" (JobTech API docs): the text may be shown. Contacts are never read.
+  jobtech: {
+    name: "Arbetsförmedlingen",
+    homeUrl: "https://arbetsformedlingen.se/platsbanken",
+    termsUrl: "https://jobtechdev.se/en/components/jobsearch",
+    republish: true,
+    liveText: false,
+  },
+  // Open data with no copyright or database right (data.mpsv.cz); contact people are never read (GDPR).
+  mpsv: {
+    name: "Úřad práce ČR",
+    homeUrl: "https://up.gov.cz",
+    termsUrl: "https://data.mpsv.cz/web/data/vypis-datovych-sad",
+    republish: true,
+    liveText: false,
   },
 };
 

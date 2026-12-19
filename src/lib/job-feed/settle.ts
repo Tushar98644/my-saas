@@ -1,0 +1,180 @@
+import { inArray, isNotNull } from "drizzle-orm";
+import type { Db, Tx } from "@/db/client";
+import { jobBoards, skills, titles } from "@/db/schema";
+import {
+  boardOfId,
+  familyCode,
+  FLAG,
+  packOccupation,
+  REBUILD_FLAGS,
+  toMinutes,
+  unpackOccupation,
+} from "./codes";
+import { jobCity } from "./job-city";
+import { searchText } from "./normalize";
+import { occupationOf, readTitle } from "./occupations";
+import { FRESH_FOR_MS, type PackJob } from "./packs";
+import { familyFits } from "./roles";
+
+// What the match index build sets on a board's jobs, worked out with every write of the board (store.ts saveJobs)
+// and by the daily build for boards it marks (match-index.ts): which copy leads each opening and carries every copy's
+// places, each job's kind from its title, its city and its search words. A job past 90 days or a general application
+// leads and follows nothing.
+
+// Past this the title's nearest occupation names it, for titles the rules can't read.
+export const OCCUPATION_FROM_VECTOR = 0.7;
+
+export function nearestOccupation(occ: number | null, sim: number | null): string | null {
+  const code = occ ? unpackOccupation(occ) : null;
+  return code && sim !== null && sim / 10_000 >= OCCUPATION_FROM_VECTOR && occupationOf(code)
+    ? code
+    : null;
+}
+
+export type SettleContext = {
+  boardCompany: ReadonlyMap<number, string>;
+  skillName: ReadonlyMap<number, string>;
+  // titles' nearest occupation by key; a title titles no longer keeps leaves its jobs' kind as it was.
+  // and its vector code, for a job packed before its title had one.
+  titleKinds: ReadonlyMap<
+    number,
+    { occ: number | null; sim: number | null; code: Uint8Array | null }
+  >;
+};
+
+export async function settleContext(db: Db | Tx, jobs: readonly PackJob[]): Promise<SettleContext> {
+  const boards = [...new Set(jobs.map((job) => boardOfId(job.id)))];
+  const sids = [...new Set(jobs.flatMap((job) => job.skills))];
+  const tids = [...new Set(jobs.map((job) => job.tid))];
+  const boardCompany = new Map(
+    boards.length === 0
+      ? []
+      : (
+          await db
+            .select({ id: jobBoards.id, company: jobBoards.company })
+            .from(jobBoards)
+            .where(inArray(jobBoards.id, boards))
+        ).map((board) => [board.id, board.company]),
+  );
+  const skillName = new Map<number, string>();
+  for (let i = 0; i < sids.length; i += 1_000) {
+    const rows = await db
+      .select({ sid: skills.sid, skill: skills.skill })
+      .from(skills)
+      .where(inArray(skills.sid, sids.slice(i, i + 1_000)));
+    for (const row of rows) if (row.sid !== null) skillName.set(row.sid, row.skill);
+  }
+  const titleKinds = new Map<
+    number,
+    { occ: number | null; sim: number | null; code: Uint8Array | null }
+  >();
+  for (let i = 0; i < tids.length; i += 1_000) {
+    const rows = await db
+      .select({ id: titles.id, occ: titles.occ, sim: titles.sim, code: titles.code })
+      .from(titles)
+      .where(inArray(titles.id, tids.slice(i, i + 1_000)));
+    for (const row of rows) titleKinds.set(row.id, { occ: row.occ, sim: row.sim, code: row.code });
+  }
+  return { boardCompany, skillName, titleKinds };
+}
+
+// Every skill name, for a build that settles many boards.
+export async function allSkillNames(db: Db): Promise<Map<number, string>> {
+  return new Map(
+    (
+      await db
+        .select({ sid: skills.sid, skill: skills.skill })
+        .from(skills)
+        .where(isNotNull(skills.sid))
+    ).map((row) => [row.sid!, row.skill]),
+  );
+}
+
+export function isShown(job: Pick<PackJob, "flags" | "posted" | "seen">, now: number): boolean {
+  return (
+    (job.flags & FLAG.evergreen) === 0 &&
+    Math.min(job.posted, job.seen) >= toMinutes(now - FRESH_FOR_MS)
+  );
+}
+
+// One board's jobs (copies the caller may change) settled in place; how many changed.
+export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): number {
+  // Search words are hot only (a read part has none), so they can't tell a change.
+  const before = jobs.map(
+    (job) => `${job.flags}|${job.occ}|${job.family}|${job.oplaces}|${job.city}`,
+  );
+  const kinds = new Map<string, { occ: number; family: number } | null>();
+  const groups = new Map<number, PackJob[]>();
+  for (const job of jobs) if (!job.code) job.code = ctx.titleKinds.get(job.tid)?.code ?? null;
+  const shown = jobs.filter((job) => isShown(job, now));
+  for (const job of shown) {
+    let kind = kinds.get(job.title);
+    if (kind === undefined) {
+      const read = readTitle(job.title);
+      const stored = ctx.titleKinds.get(job.tid);
+      if (!read.occupation && !stored) kind = null;
+      else {
+        const occ = read.occupation ?? nearestOccupation(stored?.occ ?? null, stored?.sim ?? null);
+        const family = read.family && familyFits(read.family, occ) ? read.family : null;
+        kind = { occ: packOccupation(occ), family: familyCode(family) };
+      }
+      kinds.set(job.title, kind);
+    }
+    if (kind) {
+      job.occ = kind.occ;
+      job.family = kind.family;
+    }
+    job.city = jobCity(job.location, job.places);
+    const list = groups.get(job.grp);
+    if (list) list.push(job);
+    else groups.set(job.grp, [job]);
+  }
+
+  // The newest copy leads its opening and carries every copy's places; the rest are found through it.
+  const next = new Map<number, { flags: number; oplaces: string; copyPlaces: string[] }>();
+  for (const list of groups.values()) {
+    list.sort((a, b) => b.posted - a.posted || b.id - a.id);
+    const [lead] = list;
+    if (!lead) continue;
+    const union = [...new Set(list.flatMap((job) => job.places.split(" ").filter(Boolean)))]
+      .sort()
+      .join(" ");
+    const remote = list.some((job) => (job.flags & FLAG.remote) !== 0);
+    next.set(lead.id, {
+      flags: FLAG.lead | (remote ? FLAG.openingRemote : 0) | (list.length > 1 ? FLAG.hasCopies : 0),
+      oplaces: union === lead.places ? "" : union,
+      copyPlaces: list.slice(1).map((job) => job.location),
+    });
+    for (const copy of list.slice(1))
+      next.set(copy.id, { flags: FLAG.copy, oplaces: "", copyPlaces: [] });
+  }
+
+  const unset = REBUILD_FLAGS | FLAG.dirty;
+  for (const job of jobs) {
+    const target = next.get(job.id);
+    if (!target) {
+      // Not shown: it leads and follows nothing and no search finds it.
+      job.flags &= ~unset;
+      job.oplaces = "";
+      job.search = "";
+      continue;
+    }
+    job.flags = (job.flags & ~unset) | target.flags;
+    job.oplaces = target.oplaces;
+    // An opening is found by its copies' places too (public-search.ts). Copies and general applications are never
+    // searched, so they keep no words.
+    job.search =
+      (job.flags & (FLAG.copy | FLAG.evergreen)) !== 0
+        ? ""
+        : searchText([
+            job.title,
+            job.company || (ctx.boardCompany.get(boardOfId(job.id)) ?? ""),
+            job.location,
+            ...job.skills.flatMap((sid) => ctx.skillName.get(sid) ?? []),
+            ...target.copyPlaces,
+          ]);
+  }
+  return jobs.filter(
+    (job, i) => before[i] !== `${job.flags}|${job.occ}|${job.family}|${job.oplaces}|${job.city}`,
+  ).length;
+}

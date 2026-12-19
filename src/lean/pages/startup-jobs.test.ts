@@ -59,12 +59,17 @@ describe("the lean startup jobs hub", () => {
     }
   });
 
-  it("lists the 30 newest jobs as followed new-tab links described by one note, and names the route", async () => {
+  it("lists the 30 newest jobs, their apply links behind Pro, one new-tab note, and names the route", async () => {
     const html = await renderStartupHub("en", HUB, TEST_ASSETS);
-    const titles = [
-      ...html.matchAll(/<a href=\S+ target=_blank rel=noopener aria-describedby=nt>/g),
+    // The paywall (src/lib/job-feed/paywall.ts): a title links its post only where the source's terms ask for it.
+    const linked = [
+      ...html.matchAll(/<li><a href=\S+ target=_blank rel=noopener aria-describedby=nt>/g),
     ];
-    expect(titles).toHaveLength(30);
+    const held = [...html.matchAll(/<li><span data-j=[^>]+>/g)];
+    expect(linked.length + held.length).toBe(30);
+    expect(held.length).toBeGreaterThan(0);
+    expect(html).toContain("<p class=jp>");
+    expect(html).toContain("Unlock apply links — from $12");
     expect(html.match(/<p id=nt hidden>/g)).toHaveLength(1);
     expect(html).not.toContain("nofollow");
     expect(html).toMatch(/<body class=site-v2 data-r="\/startup-jobs">/);

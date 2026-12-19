@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { asInterval, asPlan } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { applications, resumes, usage, users, type UserRow } from "@/db/schema";
 import { captureServerEvent } from "@/lib/analytics/server";
@@ -76,8 +77,8 @@ export function toSessionUser(row: UserRow): SessionUser {
   return {
     id: row.id,
     email: row.email,
-    plan: row.plan,
-    planInterval: row.planInterval,
+    plan: asPlan(row.plan),
+    planInterval: asInterval(row.planInterval),
     planRenewsAt: row.planRenewsAt,
     trialEndsAt: row.trialEndsAt,
     planPeriodStartsAt: row.planPeriodStartsAt,

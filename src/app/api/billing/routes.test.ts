@@ -12,6 +12,15 @@ import { rateLimit } from "@/lib/rate-limit";
 import { toSessionUser } from "@/lib/users";
 import { POST as checkout } from "./checkout/route";
 import { POST as portal } from "./portal/route";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
@@ -26,7 +35,7 @@ const APP_URL = "https://otto.example";
 const SIGNING_SECRET = "billing_signing_secret_for_route_tests";
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
-const MAX_MONTH = dodoId("pdt", "maxmonth");
+const PRO_3MONTH = dodoId("pdt", "pro3month");
 const SUB_1 = dodoId("sub", 1);
 const CUS_1 = dodoId("cus", 1);
 // Paddle-sandbox and Creem ids that may still be stored: never sent to Dodo.
@@ -39,31 +48,23 @@ const DODO_UNSET = {
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
-  DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
-  DODO_PRO_YEARLY_PRODUCT_ID: undefined,
-  DODO_MAX_MONTHLY_PRODUCT_ID: undefined,
-  DODO_MAX_YEARLY_PRODUCT_ID: undefined,
+  DODO_PRO_MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_3MONTH_PRODUCT_ID: undefined,
+  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: undefined,
 };
 const DODO = {
   DODO_API_KEY: "dodo_test_apikey_for_route_tests",
   DODO_WEBHOOK_SECRET: `whsec_${Buffer.from("otto-route-test-webhook-key").toString("base64")}`,
   BILLING_SIGNING_SECRET: SIGNING_SECRET,
-  DODO_PRO_MONTHLY_PRODUCT_ID: PRO_MONTH,
+  DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
   DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
-  DODO_MAX_MONTHLY_PRODUCT_ID: MAX_MONTH,
+  DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH,
 };
 
 const hosted = (n: number) =>
   `https://test.checkout.dodopayments.com/session/cks_${String(n).padStart(21, "0")}`;
 const portalLink = (customer: string) => `https://customer-portal.dodo.test/${customer}`;
-const changeBody = (product: string, mode: string) => ({
-  product_id: product,
-  quantity: 1,
-  proration_billing_mode: mode,
-  effective_at: "immediately",
-  on_payment_failure: "prevent_change",
-});
 
 type UserRow = typeof users.$inferSelect;
 
@@ -201,11 +202,25 @@ describe("POST /api/billing/checkout", () => {
     expect(text).not.toContain("/srv/otto/secrets");
   });
 
-  it("in mock checkout, sells yearly without any product set", async () => {
-    const user = await signIn();
-    const res = await checkout(checkoutRequest({ interval: "year" }));
-    expect(res.status).toBe(200);
-    expect((await reload(user.id))?.plan).toBe("pro");
+  it("in mock checkout, sells every length without any product set", async () => {
+    for (const [email, interval] of [
+      ["two@example.com", "2week"],
+      ["three@example.com", "3month"],
+    ] as const) {
+      const user = await signIn({ email });
+      const res = await checkout(checkoutRequest({ interval }));
+      expect(res.status).toBe(200);
+      expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: interval });
+    }
+  });
+
+  it("refuses the plans no longer sold", async () => {
+    await signIn();
+    for (const body of [{ plan: "max" }, { interval: "year" }]) {
+      const res = await checkout(checkoutRequest(body));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ ok: false, error: { code: "bad_request" } });
+    }
   });
 
   it("refuses an interval it doesn't know", async () => {
@@ -328,15 +343,15 @@ describe("POST /api/billing/checkout with Dodo", () => {
       product: PRO_MONTH,
       status: "cancelled",
     });
-    const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
+    const res = await checkout(checkoutRequest({ interval: "3month" }));
 
     expect(await res.json()).toEqual({ ok: true, url: hosted(1) });
     expect(dodo.callsTo("POST /checkouts")[0]?.body).toMatchObject({
-      product_cart: [{ product_id: MAX_MONTH, quantity: 1 }],
+      product_cart: [{ product_id: PRO_3MONTH, quantity: 1 }],
       billing_currency: "USD",
       customer: { customer_id: CUS_1 },
-      metadata: { user_id: user.id, plan: "max", interval: "month", trial: "false" },
-      return_url: `${APP_URL}/api/billing/return?plan=max`,
+      metadata: { user_id: user.id, plan: "pro", interval: "3month", trial: "false" },
+      return_url: `${APP_URL}/api/billing/return?plan=pro`,
     });
   });
 
@@ -358,18 +373,6 @@ describe("POST /api/billing/checkout with Dodo", () => {
     expect(sentAnywhere(PADDLE_SUBSCRIPTION)).toBe(false);
   });
 
-  it("upgrades someone on the Pro trial to Max in place, with no checkout page", async () => {
-    await subscriber("trialing");
-    const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, url: "/account?checkout=success&plan=max" });
-    expect(writes().map((call) => [`${call.method} ${call.path}`, call.body])).toEqual([
-      [`POST /subscriptions/${SUB_1}/change-plan`, changeBody(MAX_MONTH, "full_immediately")],
-    ]);
-    expect(dodo.callsTo("POST /checkouts")).toEqual([]);
-  });
-
   it("puts the page the upgrade started on in Dodo's return link", async () => {
     await signIn();
     await checkout(checkoutRequest({ next: "/dashboard/jobs" }));
@@ -379,91 +382,19 @@ describe("POST /api/billing/checkout with Dodo", () => {
     });
   });
 
-  it("carries the page the upgrade started on through an in-place change too", async () => {
-    await subscriber("trialing");
-    const res = await checkout(
-      checkoutRequest({ plan: "max", interval: "month", next: "/studio" }),
-    );
-    expect(await res.json()).toEqual({
-      ok: true,
-      url: "/account?checkout=success&plan=max&next=%2Fstudio",
-    });
+  it("tells a Pro subscriber, paid or on the trial, that another length isn't a second checkout", async () => {
+    for (const status of ["active", "trialing", "past_due"] as const) {
+      dodo = installFakeDodo();
+      await subscriber(status);
+      const res = await checkout(checkoutRequest({ plan: "pro", interval: "3month" }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        ok: false,
+        error: { code: "bad_request", message: "You're already on that plan." },
+      });
+      expect(writes()).toEqual([]);
+    }
   });
-
-  it("moves a paying Pro subscriber to Max on the same billing cycle", async () => {
-    await subscriber("active");
-    const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
-
-    expect(await res.json()).toEqual({ ok: true, url: "/account?checkout=success&plan=max" });
-    expect(writes().map((call) => [`${call.method} ${call.path}`, call.body])).toEqual([
-      [
-        `POST /subscriptions/${SUB_1}/change-plan`,
-        changeBody(MAX_MONTH, "prorated_immediately_keep_cycle"),
-      ],
-    ]);
-  });
-
-  it("sends a trial that is set to end to Manage billing instead of changing it", async () => {
-    await subscriber("trialing", { cancelAtNextBillingDate: true });
-    const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
-
-    expect(await res.json()).toEqual({ ok: true, url: portalLink(CUS_1) });
-    expect(writes().map((call) => `${call.method} ${call.path}`)).toEqual([
-      `POST /customers/${CUS_1}/customer-portal/session`,
-    ]);
-  });
-
-  it.each([
-    [
-      409,
-      "PENDING_PLAN_CHANGE_EXISTS",
-      409,
-      "your subscription is busy with a renewal or another change. Try again in a little while.",
-    ],
-    [
-      409,
-      "PLAN_CHANGE_NOT_ALLOWED_FOR_SCHEDULED_CANCELLATION",
-      409,
-      "your subscription isn't active right now. Refresh the page and try again.",
-    ],
-    [
-      422,
-      "InactiveSubscriptionPlanChangeNotSupported",
-      409,
-      "your subscription isn't active right now. Refresh the page and try again.",
-    ],
-    [
-      402,
-      "CARD_DECLINED",
-      409,
-      "your card was declined. Update your card in Manage billing, then try again.",
-    ],
-    [
-      403,
-      "INSUFFICIENT_PERMISSION",
-      502,
-      "payments aren't set up right on our side. Please try again later.",
-    ],
-    [429, undefined, 503, "our payment provider is busy. Please try again in a minute."],
-    [404, undefined, 409, "we couldn't find your subscription. Refresh the page and try again."],
-    [422, "SOMETHING_NEW", 409, "our payment provider turned the request down. Email us at"],
-  ])(
-    "says plainly why Dodo refused a plan change (%i %s)",
-    async (providerStatus, code, status, explanation) => {
-      vi.spyOn(console, "error").mockImplementation(() => undefined);
-      await subscriber("active");
-      dodo.failNext(`POST /subscriptions/${SUB_1}/change-plan`, providerStatus, 1, code);
-      const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
-
-      expect(res.status).toBe(status);
-      const body = (await res.json()) as { ok: false; error: { code: string; message: string } };
-      expect(body.error.code).toBe("plan_change_failed");
-      expect(body.error.message.startsWith(`We couldn't change your plan: ${explanation}`)).toBe(
-        true,
-      );
-      expect(dodo.callsTo(`POST /subscriptions/${SUB_1}/change-plan`)).toHaveLength(1);
-    },
-  );
 
   it("answers a second subscription Dodo refuses like the one we refuse ourselves", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -493,21 +424,6 @@ describe("POST /api/billing/checkout with Dodo", () => {
           "We couldn't start checkout: that plan isn't on sale right now. Refresh the page and try again.",
       },
     });
-  });
-
-  it("asks a subscriber whose renewal failed to fix the card first", async () => {
-    await subscriber("past_due");
-    const res = await checkout(checkoutRequest({ plan: "max", interval: "month" }));
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({
-      ok: false,
-      error: {
-        code: "plan_change_failed",
-        message:
-          "We couldn't change your plan: your last payment didn't go through. Update your card in Manage billing, then try again.",
-      },
-    });
-    expect(writes()).toEqual([]);
   });
 
   it("answers 503 when Dodo can't be reached", async () => {

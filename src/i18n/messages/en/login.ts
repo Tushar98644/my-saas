@@ -12,7 +12,6 @@ export default {
     upgrade: "Sign in to upgrade",
     jobs: "Sign in to see your job matches",
   },
-  otto: "Use Google, or I'll email you a 6-digit code. No password to remember.",
   studio: "Only checking a resume? <link>Open the studio</link>. No account needed.",
   googleFailed: "Google sign-in didn't finish. Try again, or use your email.",
   signingIn: "Signing you in",

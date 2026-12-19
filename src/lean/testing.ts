@@ -1,5 +1,4 @@
 // Shared by the lean page tests: read a rendered page the way the saved live pages (src/lean/fixtures) were read.
-
 export const ORIGIN = "https://www.ottosensei.com";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"' };
@@ -54,6 +53,20 @@ export const visibleText = (html: string) =>
   ).trim();
 // Split on plain spaces only, so a word joined by a no-break space (12 €) must be kept whole.
 export const words = (text: string) => new Set(text.split(" ").filter(Boolean));
+
+// The old footer's links to the home page's sections and the companies, in each language: since 2026-12-19 the
+// footer's job board links read as the bar's do.
+export const OLD_FOOTER_WORDS = words(
+  [
+    "Resume check, Jobs and map, Companies hiring",
+    "Revisión del currículum, Empleos y mapa, Empresas que contratan",
+    "Revisão do currículo, Vagas e mapa, Empresas contratando",
+    "Vérification du CV, Offres et carte, Entreprises qui recrutent",
+    "Lebenslauf-Check, Jobs und Karte, Unternehmen, die einstellen",
+  ]
+    .join(" ")
+    .replace(/,(?! die)/g, ""),
+);
 
 // Every same-site link in a page's body, resolved against the page's own address.
 export function siteLinks(html: string, page: URL): URL[] {

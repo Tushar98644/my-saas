@@ -32,12 +32,6 @@ export default {
       other:
         "{title}: {count} ofertas abiertas ahora, desde las páginas de empleo de las startups y revisadas cada día. Mira qué startups contratan y postúlate en la oferta original.",
     },
-    companiesTitle: "Empresas que contratan ahora y cómo contratan",
-    companiesDescription: {
-      one: "{count} empresa con ofertas abiertas en su propia página de empleo, primero las startups. Mira qué sistema de contratación usa cada una, dónde están sus ofertas y cómo postularte.",
-      other:
-        "{count} empresas con ofertas abiertas en sus propias páginas de empleo, primero las startups. Mira qué sistema de contratación usa cada una, dónde están sus ofertas y cómo postularte.",
-    },
     companyTitle: {
       one: "{company} empleo: {count} oferta abierta ({month})",
       other: "{company} empleo: {count} ofertas abiertas ({month})",
@@ -97,7 +91,7 @@ export default {
     },
     introNone:
       "Ofertas abiertas en startups, leídas cada día desde la página de empleo de cada startup.",
-    introTail: "Cada oferta lleva a su publicación original, donde te postulas.",
+    introTail: "Te postulas en la oferta original; con Pro abres el enlace.",
     newest: "Ofertas más nuevas en startups",
     byRole: "Empleos en startups por puesto",
     byCity: "Empleos en startups por ciudad",
@@ -152,6 +146,8 @@ export default {
     posted: "Publicada el {date}",
     via: "vía {source}",
     newTab: "(abre la oferta original en una pestaña nueva)",
+    unlock: "Desbloquea los enlaces para postularte — desde {price}",
+    unlockNote: "Leer una oferta es gratis. El enlace para postular está en Pro.",
     count: {
       one: "{count} oferta abierta",
       other: "{count} ofertas abiertas",
@@ -159,29 +155,6 @@ export default {
   },
   companies: {
     eyebrow: "Empresas que contratan",
-    title: "Empresas que contratan ahora,",
-    titleEm: "y cómo contratan",
-    intro: {
-      one: "{count} empresa tiene ofertas abiertas en su propia página de empleo, leídas cada día.",
-      other:
-        "{count} empresas tienen ofertas abiertas en sus propias páginas de empleo, leídas cada día.",
-    },
-    introNone: "Empresas con ofertas abiertas en sus propias páginas de empleo, leídas cada día.",
-    introTail:
-      "Cada página dice qué sistema de contratación usa la empresa, dónde están sus ofertas y cómo postularte.",
-    startups: "Startups que contratan ahora",
-    most: "Más ofertas abiertas",
-    systems: "Por sistema de contratación",
-    systemCount: {
-      one: "{count} empresa",
-      other: "{count} empresas",
-    },
-    columns: {
-      company: "Empresa",
-      jobs: "Ofertas abiertas",
-      city: "Ciudad principal",
-      system: "Sistema de contratación",
-    },
   },
   company: {
     eyebrow: "Empresa",
@@ -214,9 +187,8 @@ export default {
     applyOnSite: "Sus ofertas abiertas son presenciales; ninguna dice remoto ni híbrido.",
     applyCity: "La mayoría están en {city}.",
     applySteps:
-      "Abre una oferta abajo para leerla completa y postularte en la propia página de {company}. Antes de enviar tu currículum, <link>compáralo con la oferta</link> para que las habilidades que pide se encuentren fácilmente.",
+      "Abre una oferta de arriba para leerla completa y postularte en la propia página de {company}. Antes de enviar tu currículum, <link>compáralo con la oferta</link> para que las habilidades que pide se encuentren fácilmente.",
     systemGuide: "Cómo lee {system} tu currículum",
-    careers: "Todas las ofertas en la página de empleo de {company}",
     jobs: "Ofertas abiertas en {company}",
     roles: "Por puesto",
     cities: "Dónde están las ofertas",
@@ -226,11 +198,24 @@ export default {
         "Las {shown} más nuevas de {count} ofertas abiertas. Míralas todas en su página de empleo.",
     },
     none: "No hay ofertas abiertas ahora. Llegan nuevas cada día.",
-    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
-    // includes tailored versions (src/config/plans.ts).
-    tailorCta: "Adapta tu currículum a un empleo de {company}",
-    tailorFree: "La primera adaptación es gratis.",
+    // A job row's actions, added by src/lean/client/a.ts tailorButtons: the free match check with the post read in,
+    // and the studio.
+    matchJob: "Ver si encajas",
     tailorJob: "Adaptar mi currículum",
+    // "Email me new <company> jobs" with no account (src/lean/client/company-alert.ts): double opt-in.
+    alert: {
+      title: "Recibe por email los nuevos empleos de {company}",
+      text: "Un email corto cuando {company} publique empleos nuevos, como máximo uno al día. Sin cuenta.",
+      email: "Tu email",
+      button: "Avisarme",
+      invalid: "Escribe un email completo, como nombre@ejemplo.com.",
+      done: "Casi listo: abre el email que te acabamos de enviar y pulsa Confirmar. No te enviaremos nada más hasta entonces.",
+      failed: "No pudimos apuntarte. Inténtalo de nuevo.",
+      limited: "Son muchas altas a la vez. Inténtalo más tarde.",
+      privacy:
+        "Solo guardamos tu email, esta empresa y tu idioma. Cada email tiene un enlace para darte de baja con un clic. <link>Privacidad</link>",
+      trap: "Deja esto vacío",
+    },
   },
   directory: {
     crumb: "De la A a la Z",

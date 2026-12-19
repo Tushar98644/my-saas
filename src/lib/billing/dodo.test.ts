@@ -31,8 +31,8 @@ const CUS_1 = dodoId("cus", 1);
 const PAY_1 = dodoId("pay", 1);
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
-const MAX_MONTH = dodoId("pdt", "maxmonth");
-const MAX_YEAR = dodoId("pdt", "maxyear");
+const PRO_3MONTH = dodoId("pdt", "pro3month");
+const PRO_2WEEK = dodoId("pdt", "pro2week");
 const PADDLE_SUB = paddleId("sub", 1);
 const PADDLE_CTM = paddleId("ctm", 1);
 const PADDLE_TXN = paddleId("txn", 1);
@@ -126,10 +126,10 @@ describe("requests", () => {
 
   it("sends writes as JSON", async () => {
     dodo.subscriptions.push({ id: SUB_1, customer: CUS_1, product: PRO_MONTH, status: "active" });
-    await changePlan(SUB_1, MAX_MONTH, { fromTrial: false });
+    await changePlan(SUB_1, PRO_3MONTH, { fromTrial: false });
     const [, init] = fetched()[0] ?? [];
     expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
-    expect(JSON.parse(String(init?.body))).toMatchObject({ product_id: MAX_MONTH });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ product_id: PRO_3MONTH });
   });
 
   it("uses the live host only when DODO_ENVIRONMENT is live, with a live key", async () => {
@@ -199,7 +199,7 @@ describe("requests", () => {
       "a plan change",
       `POST /subscriptions/${SUB_1}/change-plan`,
       502,
-      () => changePlan(SUB_1, MAX_MONTH, { fromTrial: true }),
+      () => changePlan(SUB_1, PRO_3MONTH, { fromTrial: true }),
     ],
     ["a checkout", "POST /checkouts", 500, () => checkoutFor()],
     [
@@ -280,7 +280,7 @@ describe("refusals", () => {
     [400, "A".repeat(65), undefined, undefined],
   ])("a %i %s is refused with code %s and reason %s", async (status, raw, providerCode, reason) => {
     dodo.failNext(`POST /subscriptions/${SUB_1}/change-plan`, status, 1, raw);
-    const error = await failureOf(changePlan(SUB_1, MAX_MONTH, { fromTrial: false }));
+    const error = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
     expect(error.code).toBe("refused");
     expect(error.details).toEqual({
       operation: "change_plan",
@@ -294,13 +294,13 @@ describe("refusals", () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response("<html>Forbidden</html>", { status: 403 }));
-    const missing = await failureOf(changePlan(SUB_1, MAX_MONTH, { fromTrial: false }));
+    const missing = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
     expect(missing.details).toEqual({
       operation: "change_plan",
       providerStatus: 404,
       reason: "not_found",
     });
-    const forbidden = await failureOf(changePlan(SUB_1, MAX_MONTH, { fromTrial: false }));
+    const forbidden = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
     expect(forbidden.details).toEqual({
       operation: "change_plan",
       providerStatus: 403,
@@ -310,7 +310,7 @@ describe("refusals", () => {
 
   it("reports a server error as a provider error with no code or reason", async () => {
     dodo.failNext(`POST /subscriptions/${SUB_1}/change-plan`, 500, 1, "INTERNAL_SERVER_ERROR");
-    const error = await failureOf(changePlan(SUB_1, MAX_MONTH, { fromTrial: false }));
+    const error = await failureOf(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false }));
     expect(error.code).toBe("provider_error");
     expect(error.details).toEqual({ operation: "change_plan" });
   });
@@ -498,30 +498,30 @@ describe("changePlan", () => {
       { id: SUB_1, customer: CUS_1, product: PRO_MONTH, status: "active" },
       { id: SUB_2, customer: CUS_1, product: PRO_TRIAL, status: "active", trial: true },
     );
-    await expect(changePlan(SUB_1, MAX_MONTH, { fromTrial: false })).resolves.toBeUndefined();
-    await expect(changePlan(SUB_2, MAX_YEAR, { fromTrial: true })).resolves.toBeUndefined();
+    await expect(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false })).resolves.toBeUndefined();
+    await expect(changePlan(SUB_2, PRO_2WEEK, { fromTrial: true })).resolves.toBeUndefined();
     expect(bodyOf(`POST /subscriptions/${SUB_1}/change-plan`)).toEqual({
-      product_id: MAX_MONTH,
+      product_id: PRO_3MONTH,
       quantity: 1,
       proration_billing_mode: "prorated_immediately_keep_cycle",
       effective_at: "immediately",
       on_payment_failure: "prevent_change",
     });
     expect(bodyOf(`POST /subscriptions/${SUB_2}/change-plan`)).toEqual({
-      product_id: MAX_YEAR,
+      product_id: PRO_2WEEK,
       quantity: 1,
       proration_billing_mode: "full_immediately",
       effective_at: "immediately",
       on_payment_failure: "prevent_change",
     });
     expect(dodo.subscriptions.map(({ product, trial }) => [product, trial ?? false])).toEqual([
-      [MAX_MONTH, false],
-      [MAX_YEAR, false],
+      [PRO_3MONTH, false],
+      [PRO_2WEEK, false],
     ]);
   });
 
   it("refuses an id or a product that isn't Dodo's before any request", async () => {
-    await expect(changePlan(PADDLE_SUB, MAX_MONTH, { fromTrial: false })).rejects.toMatchObject({
+    await expect(changePlan(PADDLE_SUB, PRO_3MONTH, { fromTrial: false })).rejects.toMatchObject({
       code: "no_subscription",
       details: { operation: "change_plan" },
     });
@@ -542,7 +542,7 @@ describe("changePlan", () => {
       trial: true,
       cancelAtNextBillingDate: true,
     });
-    await expect(changePlan(SUB_1, MAX_MONTH, { fromTrial: true })).rejects.toMatchObject({
+    await expect(changePlan(SUB_1, PRO_3MONTH, { fromTrial: true })).rejects.toMatchObject({
       code: "refused",
       details: { providerStatus: 409, reason: "inactive" },
     });
@@ -597,7 +597,7 @@ describe("listLiveSubscriptions", () => {
     dodo.customers.push({ id: mail!, email: "ada@example.com" });
     dodo.subscriptions.push(
       { id: id("a"), customer: stored!, product: PRO_MONTH, status: "past_due" },
-      { id: id("b"), customer: mail!, product: MAX_MONTH, status: "on_hold" },
+      { id: id("b"), customer: mail!, product: PRO_3MONTH, status: "on_hold" },
       { id: id("c"), customer: mail!, product: PRO_MONTH, status: "cancelled" },
       { id: id("d"), customer: someone!, product: PRO_MONTH, status: "active" },
       { id: id("e"), customer: stored!, product: PRO_MONTH, status: "pending" },
@@ -738,19 +738,19 @@ describe("createCheckout", () => {
 
   it("marks the trial, the plan and the interval in the metadata and the return URL", async () => {
     await checkoutFor({ productId: PRO_TRIAL, trial: true });
-    await checkoutFor({ productId: MAX_YEAR, plan: "max", interval: "year" });
-    const [trial, max] = dodo.checkouts.map(({ body }) => body);
+    await checkoutFor({ productId: PRO_3MONTH, plan: "pro", interval: "3month" });
+    const [trial, longer] = dodo.checkouts.map(({ body }) => body);
     expect(trial).toMatchObject({
       product_cart: [{ product_id: PRO_TRIAL, quantity: 1 }],
       billing_currency: "USD",
       metadata: { plan: "pro", interval: "month", trial: "true" },
       return_url: `${APP}/api/billing/return?plan=pro&trial=1`,
     });
-    expect(max).toMatchObject({
-      product_cart: [{ product_id: MAX_YEAR, quantity: 1 }],
+    expect(longer).toMatchObject({
+      product_cart: [{ product_id: PRO_3MONTH, quantity: 1 }],
       billing_currency: "USD",
-      metadata: { plan: "max", interval: "year", trial: "false" },
-      return_url: `${APP}/api/billing/return?plan=max`,
+      metadata: { plan: "pro", interval: "3month", trial: "false" },
+      return_url: `${APP}/api/billing/return?plan=pro`,
     });
   });
 
@@ -766,7 +766,7 @@ describe("createCheckout", () => {
 
   it("signs the trial it replaces", async () => {
     const trial = dodoId("sub", "trial");
-    await checkoutFor({ productId: MAX_MONTH, plan: "max", replacesSubscriptionId: trial });
+    await checkoutFor({ productId: PRO_3MONTH, interval: "3month", replacesSubscriptionId: trial });
     const metadata = bodyOf("POST /checkouts")?.metadata as Record<string, unknown>;
     expect(Object.keys(metadata).sort()).toEqual([
       "interval",
@@ -945,7 +945,7 @@ describe("foreign ids", () => {
       cancelSubscription(PADDLE_SUB, { immediately: true }),
       cancelSubscription(PADDLE_SUB, { immediately: false }),
       endSubscription(PADDLE_SUB),
-      changePlan(PADDLE_SUB, MAX_MONTH, { fromTrial: false }),
+      changePlan(PADDLE_SUB, PRO_3MONTH, { fromTrial: false }),
       changePlan(SUB_1, PADDLE_PRI, { fromTrial: true }),
       listLiveSubscriptions({ customerId: PADDLE_CTM }),
       checkoutFor({ productId: PADDLE_PRI }),

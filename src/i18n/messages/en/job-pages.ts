@@ -29,12 +29,6 @@ export default {
       other:
         "{title}: {count} open jobs right now, from startups' own job boards and checked every day. See which startups are hiring and apply on the original post.",
     },
-    companiesTitle: "Companies hiring now, and how they hire",
-    companiesDescription: {
-      one: "{count} company with open jobs on its own careers page, startups first. See which hiring system each one uses, where its jobs are and how to apply.",
-      other:
-        "{count} companies with open jobs on their own careers pages, startups first. See which hiring system each one uses, where its jobs are and how to apply.",
-    },
     companyTitle: {
       one: "{company} careers: {count} open job ({month})",
       other: "{company} careers: {count} open jobs ({month})",
@@ -94,7 +88,7 @@ export default {
       other: "{count} open jobs at startups, read every day from each startup's own job board.",
     },
     introNone: "Open jobs at startups, read every day from each startup's own job board.",
-    introTail: "Every job links to its original post, where you apply.",
+    introTail: "You apply on the original post; Pro opens the link to it.",
     newest: "Newest startup jobs",
     byRole: "Startup jobs by role",
     byCity: "Startup jobs by city",
@@ -148,6 +142,8 @@ export default {
     posted: "Posted {date}",
     via: "via {source}",
     newTab: "(opens the original post in a new tab)",
+    unlock: "Unlock apply links — from {price}",
+    unlockNote: "Reading a job is free. The apply link is on Pro.",
     count: {
       one: "{count} open job",
       other: "{count} open jobs",
@@ -155,28 +151,6 @@ export default {
   },
   companies: {
     eyebrow: "Companies hiring",
-    title: "Companies hiring now,",
-    titleEm: "and how they hire",
-    intro: {
-      one: "{count} company has open jobs on its own careers page, read every day.",
-      other: "{count} companies have open jobs on their own careers pages, read every day.",
-    },
-    introNone: "Companies with open jobs on their own careers pages, read every day.",
-    introTail:
-      "Each page says which hiring system the company uses, where its jobs are and how to apply.",
-    startups: "Startups hiring now",
-    most: "Most open jobs",
-    systems: "By hiring system",
-    systemCount: {
-      one: "{count} company",
-      other: "{count} companies",
-    },
-    columns: {
-      company: "Company",
-      jobs: "Open jobs",
-      city: "Main city",
-      system: "Hiring system",
-    },
   },
   company: {
     eyebrow: "Company",
@@ -205,9 +179,8 @@ export default {
     applyOnSite: "Its open jobs are on site; none say remote or hybrid.",
     applyCity: "Most of them are in {city}.",
     applySteps:
-      "Open a job below to read the whole post and apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
+      "Open a job above to read the whole post and apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
     systemGuide: "How {system} reads your resume",
-    careers: "Every opening on {company}'s careers page",
     jobs: "Open jobs at {company}",
     roles: "By role",
     cities: "Where the jobs are",
@@ -216,11 +189,24 @@ export default {
       other: "The newest {shown} of {count} open jobs. See them all on the careers page.",
     },
     none: "No open jobs right now. New ones come in every day.",
-    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
-    // includes tailored versions (src/config/plans.ts).
-    tailorCta: "Tailor your resume for a {company} job",
-    tailorFree: "Your first one is free.",
+    // A job row's actions, added by src/lean/client/a.ts tailorButtons: the free match check with the post read in,
+    // and the studio.
+    matchJob: "See your match",
     tailorJob: "Tailor my resume",
+    // "Email me new <company> jobs" with no account (src/lean/client/company-alert.ts): double opt-in.
+    alert: {
+      title: "Email me new {company} jobs",
+      text: "One short email when {company} posts new jobs, at most once a day. No account needed.",
+      email: "Your email",
+      button: "Email me",
+      invalid: "Enter a whole email address, like name@example.com.",
+      done: "Almost done: open the email we just sent you and press Confirm. Nothing else is sent until you do.",
+      failed: "Couldn't sign you up. Please try again.",
+      limited: "That's a lot of sign-ups at once. Please try again later.",
+      privacy:
+        "We keep only your email, this company and your language. Every email has a one-click unsubscribe. <link>Privacy</link>",
+      trap: "Leave this empty",
+    },
   },
   directory: {
     crumb: "A to Z",

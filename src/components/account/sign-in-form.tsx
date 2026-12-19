@@ -12,7 +12,7 @@ import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "./errors";
-import { GoogleSignIn, googleUnavailable } from "./google-sign-in";
+import { GoogleSignIn, googleHidden, googleUnavailable } from "./google-sign-in";
 import { SignInTerms, type LegalLinks } from "./sign-in-terms";
 import {
   CODE_LENGTH,
@@ -61,7 +61,8 @@ export function SignInForm({
 }: SignInFormProps) {
   const t = useSignInWords(words);
   // Google is the faster way in, so it takes the forest key; email does only when Google can't work.
-  const emailVariant = googleUnavailable(useMe().me?.auth.mode) ? "primary" : "secondary";
+  const mode = useMe().me?.auth.mode;
+  const emailVariant = googleUnavailable(mode) ? "primary" : "secondary";
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -204,11 +205,13 @@ export function SignInForm({
             onError={(message) => showError(message, undefined, "form")}
             onRedirect={onGoogleRedirect}
           />
-          <div className="flex items-center gap-3 text-xs text-subtle" aria-hidden="true">
-            <span className="h-px flex-1 bg-border" />
-            {t.or}
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          {googleHidden(mode) ? null : (
+            <div className="flex items-center gap-3 text-xs text-subtle" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              {t.or}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          )}
           <Field label={t.email} error={fieldError}>
             <Input
               ref={emailRef}

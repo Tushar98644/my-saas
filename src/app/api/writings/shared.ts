@@ -1,6 +1,6 @@
 import { limitHourlyWrites } from "@/lib/api/limits";
 
-export const SIGN_IN = "Sign in to see your cover letters, answers and messages.";
+export const SIGN_IN = "Sign in to see your cover letters.";
 export const NOT_FOUND = "That isn't in your list anymore.";
 // Shown under an outreach message that didn't save, where reloading would lose it.
 export const INVALID = "That couldn't be saved.";

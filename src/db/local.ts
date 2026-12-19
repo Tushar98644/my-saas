@@ -8,7 +8,8 @@ import { MIGRATION_HISTORY_DDL, readMigrations } from "./migration-files";
 import { PGLITE_EXTENSIONS } from "./pglite-extensions";
 import * as schema from "./schema";
 
-const DATA_DIR = process.env.OTTO_PGLITE_DIR?.trim() || path.join(process.cwd(), ".pglite");
+// Read when the database opens, so a script can point it at another folder first (src/db/job-db.ts: JOB_DB_DIR).
+const dataDir = () => process.env.OTTO_PGLITE_DIR?.trim() || path.join(process.cwd(), ".pglite");
 
 const AUTH_USER_SHIM_TRIGGER = `
   create or replace function auth.ensure_shim_user() returns trigger language plpgsql as $$
@@ -33,7 +34,8 @@ export function openLocalDb(): Promise<Db> {
 }
 
 async function open(): Promise<Db> {
-  const client = new PGlite(DATA_DIR, { extensions: PGLITE_EXTENSIONS });
+  const dir = dataDir();
+  const client = new PGlite(dir, { extensions: PGLITE_EXTENSIONS });
   await client.exec(LOCAL_ONLY_DDL);
   await client.exec(MIGRATION_HISTORY_DDL);
   const applied = await client.query<{ version: string }>(
@@ -53,6 +55,6 @@ async function open(): Promise<Db> {
     log.info("db.local_migrated", { file: migration.file });
   }
   await client.exec(AUTH_USER_SHIM_TRIGGER);
-  log.info("db.local_ready", { dir: process.env.OTTO_PGLITE_DIR?.trim() ? DATA_DIR : ".pglite" });
+  log.info("db.local_ready", { dir: process.env.OTTO_PGLITE_DIR?.trim() ? dir : ".pglite" });
   return drizzle(client, { schema });
 }

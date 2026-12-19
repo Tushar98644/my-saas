@@ -5,7 +5,6 @@
 // depends only on the row and the language: the same row prints the same bytes, so an unchanged company never
 // rewrites its cache entry.
 import { pageMetadata } from "@/components/site/page-metadata";
-import { PLANS } from "@/config/plans";
 import { ROUTES } from "@/components/site/routes";
 import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
@@ -14,6 +13,7 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath, localizer, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { appUrl } from "@/lib/env";
+import { emailConfigured, mailPostalAddress } from "@/lib/notifications/email";
 import { DIGITS, letterOf } from "@/lib/job-feed/company-directory";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { indexable, isSlug } from "@/lib/job-feed/public-pages";
@@ -26,7 +26,7 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
-import { JobRows, NEW_TAB_NOTE, NewTabNote, type JobWords } from "./job-rows";
+import { JobRows, NewTabNote, type JobWords } from "./job-rows";
 import { Section, Tallies as CountRows } from "./list-parts";
 import { renderNotFound } from "./not-found";
 
@@ -240,10 +240,80 @@ function Related({
   );
 }
 
+// The jobs shown before the "Email me new <company> jobs" form: a phone's first screen shows a job or two, a
+// desktop's about five, then the form.
+const FIRST_JOBS = 5;
+
+// "Email me new <company> jobs" with no account, as the server prints it; src/lean/client/company-alert.ts posts it to
+// /api/company-alerts (double opt-in). Its words ride on the form: the bad email line, the confirm-your-email line,
+// the failure and the too-many lines. Without the script it posts nothing (JSON only), so no email lands in an address.
+function AlertForm({
+  t,
+  href,
+  locale,
+  slug,
+  name,
+}: {
+  t: JobWords;
+  href: Localize;
+  locale: Locale;
+  slug: string;
+  name: string;
+}): Html {
+  const words = t.company.alert;
+  return (
+    <div class="ca" role="group" aria-labelledby="alert-title">
+      <h3 id="alert-title">{fmt(words.title, { company: name })}</h3>
+      <p>{fmt(words.text, { company: name })}</p>
+      <form
+        novalidate
+        method="post"
+        action="/api/company-alerts"
+        data-ca={slug}
+        data-g={locale}
+        data-e={words.invalid}
+        data-d={words.done}
+        data-f={words.failed}
+        data-x={words.limited}
+      >
+        <label for="ae" class="sr">
+          {words.email}
+        </label>
+        <input
+          type="email"
+          name="email"
+          id="ae"
+          autocomplete="email"
+          required
+          maxlength={254}
+          placeholder={words.email}
+        />
+        <label class="hp" aria-hidden="true">
+          {words.trap}
+          <input name="website" tabindex="-1" autocomplete="off" />
+        </label>
+        <button type="submit" class="b">
+          {words.button}
+        </button>
+        <p role="status" aria-live="polite"></p>
+      </form>
+      <p>{linked(words.privacy, href(ROUTES.privacy), {})}</p>
+    </div>
+  );
+}
+
+// The email box shows only while sign-ups can be sent: an email service and the postal address every alert email's
+// footer must carry (CAN-SPAM). Read where the page renders (the route handler, at request time), so the box appears
+// with the deploy that sets them; without them /api/company-alerts answers 503 and the daily run sends nothing.
+export function companyAlertsOn(): boolean {
+  return emailConfigured() && mailPostalAddress() !== null;
+}
+
 export async function renderCompany(
   locale: Locale,
   company: CompanyPageData,
   assets: LeanAssets,
+  { alerts = companyAlertsOn() }: { alerts?: boolean } = {},
 ): Promise<string> {
   const path = companyPath(company.slug);
   const [t, product, words, locales, published] = await Promise.all([
@@ -279,7 +349,6 @@ export async function renderCompany(
         name,
         path,
         description: plainDescription(company, t, format, name),
-        careers: company.careers,
         city: company.city,
       },
       appUrl(),
@@ -304,20 +373,23 @@ export async function renderCompany(
     { label: t.stats.hybrid, value: shareText(t, format, company.hybrid, company.jobs) },
     { label: t.stats.city, value: city?.name ?? t.stats.none },
   ];
-  const newTab = jobs.length > 0 || Boolean(company.careers);
+  const newTab = jobs.length > 0;
   const letter = letterOf(company.slug);
   const languages: PageLanguage[] = locales.map((other) => ({
     locale: other,
     href: localizedPath(other, path),
   }));
 
-  // The tailor actions (src/lean/client/a.ts tailorButtons) read the slug for analytics, this language's sign-in and
-  // the label of the button the script adds to each job row (none in the HTML: 20 of them cost about 2 KB).
+  // The job rows' actions (src/lean/client/a.ts tailorButtons) read the slug for analytics, this language's sign-in
+  // and match check, and the labels of the link and button the script adds to each row (none in the HTML: 20 of each
+  // cost about 5 KB).
   const main = (
     <div
       class="co"
       data-c={company.slug}
       data-l={href(ROUTES.login)}
+      data-m={jobs.length > 0 ? href(SEO_PATHS.jobMatch) : undefined}
+      data-s={jobs.length > 0 ? t.company.matchJob : undefined}
       data-t={jobs.length > 0 ? t.company.tailorJob : undefined}
     >
       <nav aria-label={product.common.breadcrumb}>
@@ -351,14 +423,46 @@ export async function renderCompany(
         </p>
         {company.built ? <Updated day={company.built} t={t} format={format} /> : null}
       </header>
-      {jobs.length > 0 ? (
-        <div class="ha">
-          <a class="b p l" href="#jobs-title">
-            {fmt(t.company.tailorCta, { company: searchName(name) })}
-          </a>
-          {PLANS.free.limits.tailor > 0 ? <p>{t.company.tailorFree}</p> : null}
-        </div>
-      ) : null}
+      <section aria-labelledby="jobs-title" class="jl">
+        <h2 id="jobs-title">{fmt(t.company.jobs, { company: name })}</h2>
+        {jobs.length > 0 && company.jobs > jobs.length ? (
+          <p class="i">
+            {format.plural(t.company.moreJobs, company.jobs, {
+              shown: format.number(jobs.length),
+            })}
+          </p>
+        ) : null}
+        {jobs.length > 0 ? (
+          <JobRows
+            jobs={jobs.slice(0, FIRST_JOBS)}
+            t={t}
+            format={format}
+            href={href}
+            linkCompany={false}
+          />
+        ) : (
+          <p>{t.company.none}</p>
+        )}
+        {alerts ? (
+          <AlertForm
+            t={t}
+            href={href}
+            locale={locale}
+            slug={company.slug}
+            name={searchName(name)}
+          />
+        ) : null}
+        {jobs.length > FIRST_JOBS ? (
+          <JobRows
+            jobs={jobs.slice(FIRST_JOBS)}
+            t={t}
+            format={format}
+            href={href}
+            linkCompany={false}
+            unlock={false}
+          />
+        ) : null}
+      </section>
       <dl aria-label={t.stats.label} class="st">
         {stats.map((stat) => (
           <div>
@@ -371,45 +475,16 @@ export async function renderCompany(
         <h2 id="apply-title">{fmt(t.company.applyTitle, { company: name })}</h2>
         <p>{applyLines(company, t, percentOf).join(" ")}</p>
         <p>{linked(t.company.applySteps, href(SEO_PATHS.jobMatch), { company: name })}</p>
-        {guide || company.careers ? (
+        {/* No link to the employer's own job board: it lists every opening, and apply links are Pro's. */}
+        {guide && source ? (
           <ul role="list">
-            {guide && source ? (
-              <li>
-                <a href={href(guide)}>
-                  {fmt(t.company.systemGuide, { system: SOURCE_INFO[source].name })}
-                </a>
-              </li>
-            ) : null}
-            {company.careers ? (
-              <li>
-                <a
-                  href={company.careers}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-describedby={NEW_TAB_NOTE}
-                  class="x"
-                >
-                  {fmt(t.company.careers, { company: name })}
-                </a>
-              </li>
-            ) : null}
+            <li>
+              <a href={href(guide)}>
+                {fmt(t.company.systemGuide, { system: SOURCE_INFO[source].name })}
+              </a>
+            </li>
           </ul>
         ) : null}
-      </section>
-      <section aria-labelledby="jobs-title">
-        <h2 id="jobs-title">{fmt(t.company.jobs, { company: name })}</h2>
-        {jobs.length > 0 && company.jobs > jobs.length ? (
-          <p class="i">
-            {format.plural(t.company.moreJobs, company.jobs, {
-              shown: format.number(jobs.length),
-            })}
-          </p>
-        ) : null}
-        {jobs.length > 0 ? (
-          <JobRows jobs={jobs} t={t} format={format} href={href} linkCompany={false} />
-        ) : (
-          <p>{t.company.none}</p>
-        )}
       </section>
       {detail.families.length > 1 ? (
         <Tallies

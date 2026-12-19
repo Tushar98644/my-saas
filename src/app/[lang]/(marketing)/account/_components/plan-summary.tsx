@@ -26,7 +26,7 @@ import {
   planName,
   planPill,
   priceParts,
-  yearlyOffer,
+  longerOffer,
   type Pill,
   type PlanView,
   type PlanWords,
@@ -113,7 +113,7 @@ export function PlanSummary({
   const checkout = useBillingRedirect("checkout");
   const price = priceParts(words, format, view);
   const mode = me.billing.mode;
-  const yearly = mode === "disabled" ? null : yearlyOffer(words, format, view, me.billing.offer);
+  const yearly = mode === "disabled" ? null : longerOffer(words, format, view, me.billing.offer);
 
   return (
     <Card
@@ -250,6 +250,8 @@ function PlanActions({
     </PageLink>
   );
   const row = "flex flex-col gap-2 sm:flex-row sm:flex-wrap";
+  // The kit's key has a slight gradient; here it's one flat colour.
+  const flat = "w-full [background:var(--brand)] sm:w-auto";
 
   if (view.kind === "free") {
     if (billingOff) return <div className={row}>{compare}</div>;
@@ -259,12 +261,12 @@ function PlanActions({
           <SiteButton
             onClick={() => void checkout.go(PRO_TRIAL.plan, PRO_TRIAL.interval)}
             loading={checkout.pending}
-            className="w-full sm:w-auto"
+            className={flat}
           >
             {fmt(words.tryFor, { plan: PLANS[PRO_TRIAL.plan].name, price: trialPriceIn(format) })}
           </SiteButton>
         ) : (
-          <SiteButton onClick={onChangePlan} className="w-full sm:w-auto">
+          <SiteButton onClick={onChangePlan} className={flat}>
             {fmt(words.upgradeTo, { plan: PLANS.pro.name })}
           </SiteButton>
         )}
@@ -293,13 +295,8 @@ function PlanActions({
 
   return (
     <div className={row}>
-      {view.plan === "max" ? (
-        compare
-      ) : (
-        <SiteButton variant="ghost" onClick={onChangePlan} className="w-full sm:w-auto">
-          {words.change}
-        </SiteButton>
-      )}
+      {/* Pro is the only paid plan: nothing to move up to, so this compares plans instead. */}
+      {compare}
       <SiteButton
         variant="quiet"
         onClick={() => void portal.go()}

@@ -13,6 +13,8 @@ import {
   type MatchCheckMessages,
 } from "@/lib/match-check/copy";
 import type { Importance } from "@/lib/match-check/post";
+import type { MatchScore } from "@/lib/match-check/score";
+import { MatchScoreView } from "./match-score";
 
 function Chip({ status, label }: { status: MatchStatus; label: string }) {
   if (status === "shown") {
@@ -70,6 +72,8 @@ function RowItem({ row, t }: { row: MatchRow; t: MatchCheckMessages }) {
 
 export type MatchResultProps = {
   check: MatchCheck;
+  // The score out of 100 and its breakdown, above the skills (score.ts); none for a post naming no skills.
+  score?: MatchScore | null;
   titleAs?: "h2" | "h3";
   footer?: ReactNode;
   className?: string;
@@ -79,6 +83,7 @@ export type MatchResultProps = {
 
 export function MatchResult({
   check,
+  score = null,
   titleAs = "h2",
   footer,
   className,
@@ -118,6 +123,7 @@ export function MatchResult({
   const listed = listedNote(check.listed, t, format);
   return (
     <Card className={className}>
+      {score ? <MatchScoreView score={score} titleAs={titleAs} t={t} format={format} /> : null}
       <CardHeader>
         <Eyebrow>{words.eyebrow}</Eyebrow>
         <CardTitle as={titleAs} className="tabular-nums">

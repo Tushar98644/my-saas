@@ -1,16 +1,12 @@
 import {
-  applicationLimit,
   FREE_JOB_MATCHES,
   FREE_TEMPLATES,
   isPaidPlan,
   PLANS,
-  PLAN_ORDER,
   planLimits,
   resumeLimit,
   type AllowancePeriod,
-  type BillingInterval,
   type Feature,
-  type PaidPlanId,
   type PlanId,
 } from "@/config/plans";
 import { fmt } from "@/i18n/format";
@@ -29,8 +25,6 @@ export type PlanCopy = {
 };
 
 export type PlanCopyMessages = Pick<PricingMessages, "prices" | "features" | "copy">;
-
-export { PLAN_ORDER };
 
 function periodOf(plan: PlanId, period: AllowancePeriod): AllowancePeriod {
   return isPaidPlan(plan) ? period : "month";
@@ -104,40 +98,12 @@ export function proTools(
   return [
     open ? fmt(tools.jobs, { open }) : tools.jobsNoCount,
     tools.apply,
+    tools.links,
     fmt(tools.formats, {
       formats: format.number(TEMPLATE_IDS.length),
       resumes: format.number(resumeLimit("pro")),
     }),
-    tools.track,
-    tools.share,
   ];
-}
-
-type MaxNoun = keyof PricingMessages["copy"]["max"]["more"];
-
-const MAX_MORE: readonly { features: readonly Feature[]; noun: MaxNoun }[] = [
-  { features: ["tailor"], noun: "tailor" },
-  { features: ["letter"], noun: "letter" },
-  { features: ["fix"], noun: "fix" },
-  { features: ["import"], noun: "import" },
-  { features: ["draft", "github"], noun: "drafts" },
-];
-
-function moreThanPro(
-  t: PlanCopyMessages,
-  format: Format,
-  features: readonly Feature[],
-  noun: string,
-): string {
-  const ratio = Math.min(
-    ...features.map((feature) => PLANS.max.limits[feature] / PLANS.pro.limits[feature]),
-  );
-  const whole = Math.floor(ratio);
-  const words = t.copy.max.ratio;
-  if (whole < 2) return fmt(words.more, { noun });
-  const exact = ratio === whole;
-  if (whole === 2) return fmt(exact ? words.twice : words.overTwice, { noun });
-  return fmt(exact ? words.times : words.overTimes, { times: format.number(whole), noun });
 }
 
 export function planCopy(
@@ -156,33 +122,15 @@ export function planCopy(
         quota: quotaLine(t, format, "free"),
         note: copy.free.note,
       };
-    case "pro":
+    case "pro": {
+      const [matches, ...rest] = proTools(t, format, jobs);
       return {
         summary: copy.pro.summary,
         lead: copy.pro.lead,
-        features: [...proTools(t, format, jobs), copy.pro.ai.tailor],
+        features: [matches!, copy.pro.ai.tailor, ...rest],
         quota: quotaLine(t, format, "pro", period),
         note: copy.pro.note,
       };
-    case "max":
-      return {
-        summary: copy.max.summary,
-        lead: copy.max.lead,
-        features: [
-          ...MAX_MORE.map(({ features, noun }) =>
-            moreThanPro(t, format, features, copy.max.more[noun]),
-          ),
-          fmt(copy.max.keep, {
-            resumes: format.number(resumeLimit("max")),
-            applications: format.number(applicationLimit("max")),
-          }),
-        ],
-        quota: quotaLine(t, format, "max", period),
-        note: copy.max.note,
-      };
+    }
   }
-}
-
-export function plansOnSale(offer: Record<PaidPlanId, readonly BillingInterval[]>): PlanId[] {
-  return PLAN_ORDER.filter((plan) => plan === "free" || offer[plan].length > 0);
 }

@@ -13,7 +13,7 @@ export default {
   title: "Passt dein Lebenslauf",
   titleEm: "zu diesem Job?",
   intro:
-    "Sieh, welche Fähigkeiten die Anzeige nennt, wo dein Lebenslauf jede davon zeigt und was fehlt. Zahlen, keine erfundene Punktzahl.",
+    "Sieh, welche Fähigkeiten die Anzeige nennt, wo dein Lebenslauf jede davon zeigt und was fehlt, mit einer Punktzahl von 0 bis 100, die jeden Punkt zeigt.",
   faqTitle: "Was die Prüfung macht",
   faq: {
     looksFor: {
@@ -26,15 +26,15 @@ export default {
       answer:
         "Anhand der Überschriften und Wörter in der Anzeige selbst. Eine Fähigkeit unter „Requirements“ oder „What you'll need“ oder neben „required“ oder „must“ ist ein Muss-Kriterium. Eine unter „Nice to have“ oder neben „a plus“ oder „preferred“ ist ein Kann-Kriterium. Wenn eine Anzeige es nicht sagt, rät Otto nicht.",
     },
-    noScore: {
-      question: "Warum gibt es keine Punktzahl für die Passung?",
+    score: {
+      question: "Wie wird die Punktzahl berechnet?",
       answer:
-        "Ein Prozentwert würde mehr behaupten, als eine Wortprüfung weiß. Bewerbermanagementsysteme und Recruiter gewichten jeweils auf ihre eigene Art, deshalb zeigt dir Otto die Zahlen und die Zeilen und überlässt die Bewertung dir.",
+        "Aus Prüfungen, die du sehen kannst. Gefundene Pflicht-Fähigkeiten bringen 40 Punkte, gefundene Fähigkeiten in einer Zeile über deine Arbeit 15, wünschenswerte 10, der Jobtitel 10, Jahre und Abschluss 10, eine Datei, die Bewerbersoftware lesen kann, 10, und Ort oder Arbeitsmodell 5. Ein Teil zählt nur, wenn Otto ihn beurteilen kann: ohne Datei zum Prüfen oder bei einer Anzeige ohne Ort fällt dieser Teil weg, und der Rest wird auf 100 hochgerechnet. Unter der Punktzahl zeigt jede Änderung, die sie steigern würde, wie viele Punkte sie bringt.",
     },
     meaning: {
       question: "Was prüft sie nicht?",
       answer:
-        "Bedeutung. Sie gleicht die Wörter der Anzeige ab, also zählt „ein Team von fünf Leuten geführt“ nicht als „Führung“. Sie kann auch Berufsjahre, Abschlüsse oder die Qualität deiner Arbeit nicht beurteilen, deshalb zitiert sie diese Anforderungen aus der Anzeige, damit du sie selbst prüfst. Echte Recruiter achten auf all das.",
+        "Bedeutung. Sie gleicht die Wörter der Anzeige ab, also zählt „ein Team von fünf Leuten geführt“ nicht als „Führung“. Jahre und Abschlüsse liest sie nur, wenn die Anzeige sie klar verlangt, etwa „5+ Jahre“ oder „Bachelorabschluss“, und die Qualität deiner Arbeit kann sie nicht beurteilen. Echte Recruiter achten auf all das.",
     },
     listed: {
       question: "Was bedeutet „Gelistet, nicht belegt“?",

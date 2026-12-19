@@ -141,7 +141,8 @@ describe("routeLocale", () => {
           ? files(path.join(dir, entry.name))
           : [`/${path.join(dir, entry.name)}`],
       );
-    const all = files("");
+    // public/_dev-…: local sample files, never committed.
+    const all = files("").filter((url) => !url.startsWith("/_dev-"));
     expect(all.length).toBeGreaterThan(50);
     const rewritten = all.filter(
       (url) =>

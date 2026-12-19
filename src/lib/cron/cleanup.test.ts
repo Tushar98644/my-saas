@@ -4,37 +4,19 @@ import { getDb } from "@/db/client";
 import {
   billingLog,
   extensionTokens,
-  inboundEmails,
-  inboundHandles,
   matchCache,
   matchEvents,
   meteredCalls,
-  notifications,
   rateLimits,
   usage,
   userSettings,
 } from "@/db/schema";
-import type { Recap } from "@/lib/recap/types";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
-import { HANDLE_HOLD_MS } from "@/lib/inbound/handle";
 import { CLEANUP_BATCH, RETENTION, runCleanup } from "./cleanup";
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 10, 8, 4, 17, 0);
 const context = () => ({ now: NOW, deadline: Date.now() + 30_000 });
-
-async function seedNotification(userId: string, createdAt: number, readAt: number | null) {
-  await (await getDb()).insert(notifications).values({
-    id: crypto.randomUUID(),
-    userId,
-    kind: "application_follow_up",
-    title: "Still waiting on Stripe?",
-    body: "",
-    link: null,
-    readAt,
-    createdAt,
-  });
-}
 
 describe("runCleanup", () => {
   beforeEach(async () => {
@@ -53,10 +35,6 @@ describe("runCleanup", () => {
       deletedResumes: { old: NOW - RETENTION.tombstonesMs - 1, new: NOW - DAY },
       updatedAt: NOW,
     });
-    await seedNotification(maya.id, NOW - RETENTION.readNotificationsMs - 1, NOW - 80 * DAY);
-    await seedNotification(maya.id, NOW - RETENTION.readNotificationsMs - 1, null);
-    await seedNotification(maya.id, NOW - RETENTION.anyNotificationsMs - 1, null);
-    await seedNotification(maya.id, NOW - DAY, NOW);
     await db.insert(billingLog).values([
       {
         kind: "event",
@@ -130,27 +108,6 @@ describe("runCleanup", () => {
         expiresAt: NOW + 60_000,
       },
     ]);
-    const email = (key: string, receivedAt: number) => ({
-      id: crypto.randomUUID(),
-      userId: maya.id,
-      messageKey: key.repeat(43),
-      kind: "applied" as const,
-      receivedAt,
-    });
-    await db
-      .insert(inboundEmails)
-      .values([email("o", NOW - RETENTION.inboundEmailsMs - 1), email("n", NOW - DAY)]);
-    const handle = (name: string, retiredAt: number) => ({
-      handle: name,
-      userId: maya.id,
-      createdAt: retiredAt - DAY,
-      retiredAt,
-      routesUntil: retiredAt,
-    });
-    await db
-      .insert(inboundHandles)
-      .values([handle("maya.old", NOW - HANDLE_HOLD_MS - 1), handle("maya.new", NOW - DAY)]);
-
     const token = (hash: string, expiresAt: number) => ({
       id: crypto.randomUUID(),
       userId: maya.id,
@@ -166,7 +123,6 @@ describe("runCleanup", () => {
       stats: {
         rateLimits: 1,
         tombstones: 1,
-        notifications: 2,
         billingEvents: 1,
         creditLedger: 2,
         impressions: 1,
@@ -174,11 +130,8 @@ describe("runCleanup", () => {
         matchCache: 1,
         meteredCalls: 2,
         extensionTokens: 1,
-        inboundHandles: 1,
-        inboundEmails: 1,
         matchActions: 0,
         usagePeriods: 0,
-        recaps: 0,
       },
       complete: true,
       failed: [],
@@ -187,7 +140,6 @@ describe("runCleanup", () => {
     expect((await db.select().from(rateLimits)).map((row) => row.key)).toEqual(["import:ip:new"]);
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, maya.id));
     expect(settings?.deletedResumes).toEqual({ new: NOW - DAY });
-    expect(await db.select().from(notifications)).toHaveLength(2);
     expect((await db.select().from(billingLog)).map((row) => row.key).sort()).toEqual([
       "checkout-new",
       "evt_new",
@@ -206,16 +158,11 @@ describe("runCleanup", () => {
     expect((await db.select().from(extensionTokens)).map((row) => row.tokenHash)).toEqual([
       "n".repeat(43),
     ]);
-    expect((await db.select().from(inboundHandles)).map((row) => row.handle)).toEqual(["maya.new"]);
-    expect((await db.select().from(inboundEmails)).map((row) => row.messageKey)).toEqual([
-      "n".repeat(43),
-    ]);
 
     const second = await runCleanup(context());
     expect(second.stats).toEqual({
       rateLimits: 0,
       tombstones: 0,
-      notifications: 0,
       billingEvents: 0,
       creditLedger: 0,
       impressions: 0,
@@ -223,11 +170,8 @@ describe("runCleanup", () => {
       matchCache: 0,
       meteredCalls: 0,
       extensionTokens: 0,
-      inboundHandles: 0,
-      inboundEmails: 0,
       matchActions: 0,
       usagePeriods: 0,
-      recaps: 0,
     });
   });
 
@@ -271,31 +215,6 @@ describe("runCleanup", () => {
       "trial",
     ]);
     expect((await db.select().from(matchEvents)).map((row) => row.id)).toEqual([recentAction.id]);
-  });
-
-  it("trims days active and recap weeks past the recap's reach from accounts that stopped coming back", async () => {
-    const db = await getDb();
-    const maya = await createUser("maya@example.com");
-    const ben = await createUser("ben@example.com");
-    const week = (seenAt: number | null) => ({ data: {} as Recap, builtAt: NOW, seenAt });
-    await db.insert(userSettings).values([
-      {
-        userId: maya.id,
-        activeDays: ["2026-08-01", "2026-10-20", "2026-11-07"],
-        recaps: { "2026-08-03": week(1), "2026-10-26": week(null) },
-        updatedAt: NOW,
-      },
-      { userId: ben.id, activeDays: ["2026-11-02"], updatedAt: NOW },
-    ]);
-
-    const outcome = await runCleanup(context());
-    expect(outcome.stats.recaps).toBe(1);
-    const rows = await db.select().from(userSettings);
-    const of = (id: string) => rows.find((row) => row.userId === id);
-    expect(of(maya.id)?.activeDays).toEqual(["2026-10-20", "2026-11-07"]);
-    expect(Object.keys(of(maya.id)?.recaps ?? {})).toEqual(["2026-10-26"]);
-    expect(of(ben.id)?.activeDays).toEqual(["2026-11-02"]);
-    expect((await runCleanup(context())).stats.recaps).toBe(0);
   });
 
   it("drains more than one batch", async () => {

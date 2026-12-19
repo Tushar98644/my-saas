@@ -54,7 +54,7 @@ const SPACING: Record<string, number> = {
   "jobs.lever.co": 1_100,
 };
 
-type Probe = {
+export type Probe = {
   key: string;
   at: number;
   status: "ok" | "none" | "fail";
@@ -67,7 +67,7 @@ type Probe = {
   hits: string[];
 };
 
-type YcCompany = {
+export type YcCompany = {
   name: string;
   slug: string;
   website: string | null;
@@ -472,7 +472,7 @@ const NOT_TOKENS = new Set([
 ]);
 
 // Board token → how many distinct job pages Common Crawl saw for it.
-function commonCrawlTokens(): Map<string, { ats: Ats; token: string; seen: number }> {
+export function commonCrawlTokens(): Map<string, { ats: Ats; token: string; seen: number }> {
   const dir = path.join(CACHE, "cc");
   const out = new Map<string, { ats: Ats; token: string; seen: Set<string> }>();
   if (!existsSync(dir)) return new Map();
@@ -658,11 +658,11 @@ const SEEDED_NAMES = new Set(
 
 // Employers that aren't venture-backed startups whatever their board's size.
 // Employers that aren't venture-backed startups whatever their board's size, and a company's second boards.
-const NOT_STARTUP_NAME =
+export const NOT_STARTUP_NAME =
   /universit|college|school|academy|hospital|health system|medical center|clinic\b|county|city of|state of|government|ministry|church|staffing|recruit|talent partners|talent community|agency|consult|law firm|llp\b|\bllc\b|l\.l\.c|\bl\.p\.|\blp\b|bank\b|credit union|insurance agency|realty|restaurant|hotel|casino|charter|district|foundation\b|society\b|association\b|council\b|museum|institute|nonprofit|cooperative|capital management|asset management|investment|family office|private equity|trading\b|advisors|holdings|\bbet\b|memecoin|airdrop|intern(ship)?s?\b|graduates?\b|early careers|job board|referral|linkedin|website|external|internal|careers page|marketplace|ogilvy|accenture|samsung|\bsony\b|doordash|\bnfl\b|\bmlb\b/i;
 
 // Public, large or not venture-backed companies with small boards, found by reading the kept names (2026-12-10).
-const NOT_STARTUP = new Set<string>(
+export const NOT_STARTUP = new Set<string>(
   [
     "The Trade Desk",
     "DRW",
@@ -1167,6 +1167,11 @@ const NOT_STARTUP = new Set<string>(
     "Reaktor",
     "Fluxon",
     "Kalepa",
+    // Staffing and talent networks, found in the quality pass of 2026-12-18.
+    "Designworks Talent",
+    "Attain Talent",
+    "Dev Talent Network",
+    "Sustainable Talent",
   ].map(norm),
 );
 
@@ -1183,7 +1188,7 @@ function isStartupBoard(probe: Probe, name: string, yc: YcCompany | null): boole
 }
 
 // A YC company still private and under about 1,000 people; a public or acquired one isn't Active.
-const ycStartup = (company: YcCompany) =>
+export const ycStartup = (company: YcCompany) =>
   company.status === "Active" && (company.team_size ?? 0) <= RULES.maxPeople;
 
 const cleanName = (name: string) => decodeEntities(name).replace(/\s+/g, " ").trim().slice(0, 80);
@@ -2052,8 +2057,9 @@ const STARTUP_MAIN = new Set<string>(
   ].map(norm),
 );
 
-if (has("--probe")) await runProbe();
-if (has("--write")) {
+// Only when run, not when scripts/discover-more-boards.ts imports its rules.
+if (import.meta.main && has("--probe")) await runProbe();
+if (import.meta.main && has("--write")) {
   mkdirSync(CACHE, { recursive: true });
   if (probes.size === 0) loadProbes();
   loadIndexes();
@@ -2079,4 +2085,4 @@ if (has("--write")) {
     );
   if (!has("--dry")) writeSeeds(seeds);
 }
-if (has("--mark")) await mark();
+if (import.meta.main && has("--mark")) await mark();

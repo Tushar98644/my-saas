@@ -6,7 +6,9 @@ import { extraSectionTitle, visibleResume } from "@/lib/resume/ops";
 import type { Resume } from "@/lib/resume/schema";
 import { findTerm } from "@/lib/tailor/keywords";
 import { screenerRows } from "@/lib/tailor/requirements";
+import { resumeFacts, scoreFacts, type JobFacts } from "./facts";
 import { readPost, type Importance, type PostRead, type PostTerm } from "./post";
+import { matchScore, type MatchScore } from "./score";
 
 export type MatchStatus = "shown" | "listed" | "missing";
 
@@ -146,7 +148,24 @@ export function matchCheck(
   jobText: string,
   places: MatchPlaces = ENGLISH_MATCH_PLACES,
 ): MatchCheck {
+  return checkPost(resume, readPost(jobText), places);
+}
+
+// The studio's resume against a post, with the same score as the free tool (no file checks there).
+export function matchCheckWithScore(
+  resume: Resume,
+  jobText: string,
+  places: MatchPlaces = ENGLISH_MATCH_PLACES,
+  job: JobFacts = {},
+  now = Date.now(),
+): { check: MatchCheck; score: MatchScore | null } {
   const post = readPost(jobText);
+  const check = checkPost(resume, post, places);
+  const score = matchScore(scoreFacts(check, post, jobText, resumeFacts(resume, now), job));
+  return { check, score };
+}
+
+function checkPost(resume: Resume, post: PostRead, places: MatchPlaces): MatchCheck {
   const visible = visibleResume(resume);
   const requirements = post.terms.map((term, index): TailorRequirement => ({
     id: rowId(index),

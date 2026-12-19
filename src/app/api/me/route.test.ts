@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AI_TOKEN_BUDGETS, ASK_LIMITS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AI_TOKEN_BUDGETS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
 import { clearSession } from "@/lib/auth/session";
@@ -15,6 +15,15 @@ import {
 import { recordTrialHistory } from "@/lib/billing/trial";
 import { consumeUsage } from "@/lib/usage";
 import { GET } from "./route";
+import { trialSwitch } from "@/lib/billing/intervals";
+
+// These tests cover the $1 trial, which is switched off on the site.
+beforeEach(() => {
+  trialSwitch.on = true;
+});
+afterEach(() => {
+  trialSwitch.on = false;
+});
 
 vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
 vi.mock("@/lib/billing", async (importOriginal) => ({
@@ -48,7 +57,7 @@ describe("GET /api/me", () => {
       aiBudget: null,
       billing: {
         mode: "mock",
-        offer: { pro: ["month", "year"], max: ["month", "year"] },
+        offer: { pro: ["2week", "month", "3month"] },
         trial: true,
         paymentIssue: false,
         cancelScheduled: false,
@@ -80,10 +89,9 @@ describe("GET /api/me", () => {
       usage: usageOf(PLANS.free.limits),
       period: { kind: "month", resetsAt: expect.any(Number) },
       aiBudget: null,
-      ask: { used: 0, limit: ASK_LIMITS.free, period: null },
       billing: {
         mode: "mock",
-        offer: { pro: ["month", "year"], max: ["month", "year"] },
+        offer: { pro: ["2week", "month", "3month"] },
         trial: true,
         paymentIssue: false,
         cancelScheduled: false,
@@ -105,7 +113,7 @@ describe("GET /api/me", () => {
     expect(body.usage).toEqual(usageOf(PRO_TRIAL.limits, { fix: 1 }));
     expect(body.period).toEqual({ kind: "trial", resetsAt: trialEnd });
     expect(body.aiBudget).toEqual({ used: 0, limit: AI_TOKEN_BUDGETS.trial });
-    expect(body.ask).toEqual({ used: 0, limit: ASK_LIMITS.trial, period: body.period });
+    expect(body.ask).toBeUndefined();
     expect(body.billing.trial).toBe(false);
   });
 
@@ -129,12 +137,12 @@ describe("GET /api/me", () => {
       period: "week:2026-11-19T09:30:00.000Z",
       count: 30,
     });
-    await consumeUsage({ ...user, ...paid }, "tailor");
+    await consumeUsage({ ...user, ...paid, plan: "pro" }, "tailor");
 
     const body = await (await GET()).json();
-    expect(body.user).toMatchObject({ plan: "max", planInterval: "month" });
+    expect(body.user).toMatchObject({ plan: "pro", planInterval: "month" });
     expect(body.period).toEqual({ kind: "month", resetsAt: periodEndsAt, renews: true });
-    expect(body.usage.tailor).toEqual({ used: 1, limit: PLANS.max.limits.tailor });
+    expect(body.usage.tailor).toEqual({ used: 1, limit: PLANS.pro.limits.tailor });
   });
 
   it("tells the sign-in form when Supabase isn't set up", async () => {

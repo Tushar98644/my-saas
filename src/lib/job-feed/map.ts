@@ -1,17 +1,25 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { listings } from "@/db/schema";
+import { packedJobs } from "@/db/schema";
 import type { WorkProfile } from "@/lib/eligibility/profile";
 import { cityById } from "@/lib/geo/cities";
 import type { ContentLang } from "@/lib/i18n/languages";
-import { boardRange, FLAG } from "./codes";
+import { jobFilesOn } from "@/lib/job-files/layout";
+import { boardRange, FLAG, toMinutes } from "./codes";
 import { companyIndex, companySlot, snapshotOf, type CompanyIndex } from "./companies";
 import { lookingForOf } from "./looking-for";
 import { personFrom } from "./match";
 import { indexWeights, poolCompanies, readStoredCounts } from "./match-index";
 import { OCCUPATIONS } from "./occupations";
 import { poolQueryOf, withOccupation } from "./rank";
-import { listingRows, shownConditions, skillWeights, toFeedJob } from "./records";
+import {
+  FRESH_FOR_MS,
+  listingRows,
+  rowsOf,
+  shownConditions,
+  skillWeights,
+  toFeedJob,
+} from "./records";
 import type {
   CompanyJobsResponse,
   JobFilters,
@@ -122,27 +130,48 @@ export async function companyJobs(
   if (!counts) return null;
   const facts = (await companyIndex(db, counts.builtAt)).byKey.get(companyKey(name));
   if (!facts) return null;
-  const ids: number[] = [];
-  for (const slot of facts.slots) {
+  const ids: number[] = jobFilesOn() ? await fileCompanyJobs(facts.slots, now) : [];
+  for (const slot of jobFilesOn() ? [] : facts.slots) {
     const [low, high] = boardRange(slot.board);
-    const rows = await db
-      .select({ id: listings.id })
-      .from(listings)
-      .where(
-        and(
-          sql`${listings.id} between ${low} and ${high}`,
-          eq(listings.company, slot.company),
-          shownConditions(now),
-          sql`(${listings.flags} & ${FLAG.copy}) = 0`,
-        ),
-      )
-      .orderBy(desc(sql`least(${listings.posted}, ${listings.seen})`))
-      .limit(COMPANY_JOBS_SHOWN);
-    ids.push(...rows.map((row) => row.id));
+    // The board too, so the packed view reads only its parts.
+    const rows = rowsOf<{ id: number | string }>(
+      await db.execute(sql`
+        select ${packedJobs.id} as id from ${packedJobs}
+        where ${packedJobs.board} = ${slot.board}::int and ${packedJobs.id} between ${low} and ${high}
+          and ${packedJobs.company} = ${slot.company} and ${shownConditions(now)}
+          and (${packedJobs.flags} & ${FLAG.copy}) = 0
+        order by least(${packedJobs.posted}, ${packedJobs.seen}) desc
+        limit ${COMPANY_JOBS_SHOWN}::int
+      `),
+    );
+    ids.push(...rows.map((row) => Number(row.id)));
   }
   const jobs = (await listingRows(db, ids))
     .sort((a, b) => Math.min(b.postedAt, b.firstSeenAt) - Math.min(a.postedAt, a.firstSeenAt))
     .slice(0, COMPANY_JOBS_SHOWN)
     .map(toFeedJob);
   return { company: snapshotOf(facts, now), jobs };
+}
+
+// companyJobs' ids from the job files' scan: each slot's shown openings, newest first.
+async function fileCompanyJobs(
+  slots: readonly { board: number; company: string }[],
+  now: number,
+): Promise<number[]> {
+  const { scan } = await (await import("@/lib/job-files/read")).jobFiles();
+  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const ids: number[] = [];
+  for (const slot of slots) {
+    const found: { id: number; posted: number }[] = [];
+    for (let i = 0; i < scan.n; i++) {
+      if (scan.board[i] !== slot.board || scan.dicts.company[scan.company[i]!] !== slot.company)
+        continue;
+      const flags = scan.facts[i]!;
+      if ((flags & (FLAG.evergreen | FLAG.copy)) !== 0 || scan.posted[i]! < fresh) continue;
+      found.push({ id: scan.id[i]!, posted: scan.posted[i]! });
+    }
+    found.sort((a, b) => b.posted - a.posted);
+    ids.push(...found.slice(0, COMPANY_JOBS_SHOWN).map((item) => item.id));
+  }
+  return ids;
 }

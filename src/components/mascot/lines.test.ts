@@ -15,7 +15,6 @@ const SAMPLES: Record<string, unknown[][]> = {
     ["letter"],
     ["import"],
     ["draft"],
-    ["github"],
     ["fix", 1000],
     ["letter", 1000, CALENDAR],
     ["letter", 1000, MONTH],
@@ -23,15 +22,7 @@ const SAMPLES: Record<string, unknown[][]> = {
     ["tailor", 10, TRIAL],
   ],
   "limit.freeUsed": [["fix"]],
-  "limit.none": [
-    ["fix"],
-    ["tailor"],
-    ["letter"],
-    ["import"],
-    ["draft"],
-    ["github"],
-    ["fix", false],
-  ],
+  "limit.none": [["fix"], ["tailor"], ["letter"], ["import"], ["draft"], ["fix", false]],
   "limit.tool": [
     ["resumes"],
     ["formats"],
@@ -45,11 +36,9 @@ const SAMPLES: Record<string, unknown[][]> = {
   ],
   "limit.full": [
     ["resumes", "pro"],
-    ["resumes", "max"],
     ["resumes", "pro", 40],
     ["resumes", "pro", 25, false],
     ["tracker", "pro"],
-    ["tracker", "max"],
     ["tracker", "pro", 1_800],
   ],
   "upgrade.trialStarted": [["Nov 11"]],
@@ -62,7 +51,7 @@ const SAMPLES: Record<string, unknown[][]> = {
     ["letter", 270, 300, MONTH],
     ["fix", 45, 50, TRIAL],
   ],
-  "upgrade.done": [["Pro"], ["Max"]],
+  "upgrade.done": [["Pro"]],
   "jobs.found": [
     [0, 0, 0, 0],
     [1, 1, 1, 1],
@@ -121,10 +110,10 @@ describe("OTTO lines", () => {
     );
     expect(OTTO.limit.reached("fix", 1000)).toContain("this month's 1000 line fixes");
     expect(OTTO.limit.reached("letter", PLANS.free.limits.letter)).toBe(
-      "Letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
+      "Cover letters and answers come with Pro. Try Pro for 7 days.",
     );
     expect(OTTO.limit.none("letter")).toBe(
-      "Letters, outreach messages and answers come with Pro. Try Pro for 7 days.",
+      "Cover letters and answers come with Pro. Try Pro for 7 days.",
     );
   });
 
@@ -142,7 +131,7 @@ describe("OTTO lines", () => {
       `You've used this month's 2 tailored versions. Pro has ${PLANS.pro.limits.tailor} a month.`,
     );
     expect(OTTO.signIn.reason("letter")).toBe(
-      "Sign in, then try Pro for 7 days for letters, messages and answers.",
+      "Sign in, then try Pro for 7 days for cover letters and answers.",
     );
     expect(OTTO.upgrade.trial).not.toMatch(/free/i);
   });
@@ -166,26 +155,18 @@ describe("OTTO lines", () => {
     expect(OTTO.limit.near("fix", 70, 75, CALENDAR)).toMatch(/used\. They reset on Nov 1[45]\.$/);
   });
 
-  it("gives Free both paid plans' numbers of resumes and applications, never every one", () => {
-    expect(OTTO.limit.tool("resumes", false)).toBe("Free keeps 1 resume. Pro keeps 25, Max 50.");
-    expect(OTTO.limit.tool("tracker", false)).toBe(
-      "Free tracks up to 1,000 applications. Pro adds email updates, Max tracks 2,000.",
-    );
+  it("gives Free Pro's numbers of resumes and applications, never every one", () => {
+    expect(OTTO.limit.tool("resumes", false)).toBe("Free keeps 1 resume. Pro keeps 25.");
+    expect(OTTO.limit.tool("tracker", false)).toBe("Free tracks up to 1,000 applications.");
     expect(OTTO.limit.tool("tracker")).not.toMatch(/every one/);
   });
 
-  it("at a paid plan's number, says to delete one, and offers Max only from Pro", () => {
+  it("at a paid plan's number, says to delete one, with no plan to move to", () => {
     expect(OTTO.limit.full("resumes", "pro")).toBe(
-      "Pro keeps 25 resumes. Delete one to save another, or move to Max for 50.",
-    );
-    expect(OTTO.limit.full("resumes", "max")).toBe(
-      "Max keeps 50 resumes. Delete one to save another.",
+      "Pro keeps 25 resumes. Delete one to save another.",
     );
     expect(OTTO.limit.full("tracker", "pro")).toBe(
-      "Pro tracks 1,000 applications. Delete some old ones to add more, or move to Max for 2,000.",
-    );
-    expect(OTTO.limit.full("tracker", "max")).toBe(
-      "Max tracks 2,000 applications. Delete some old ones to add more.",
+      "Pro tracks 1,000 applications. Delete some old ones to add more.",
     );
     expect(OTTO.limit.full("resumes", "pro", 25, false)).toBe(
       "Pro keeps 25 resumes. Delete one to save another.",
@@ -194,10 +175,10 @@ describe("OTTO lines", () => {
 
   it("tells an account kept past its plan's number how many to delete", () => {
     expect(OTTO.limit.full("resumes", "pro", 40)).toBe(
-      "Pro keeps 25 resumes; you have 40. Delete 16 to save another, or move to Max for 50.",
+      "Pro keeps 25 resumes; you have 40. Delete 16 to save another.",
     );
     expect(OTTO.limit.full("tracker", "pro", 1_800)).toBe(
-      "Pro tracks 1,000 applications; you have 1,800. Delete 801 to add another, or move to Max for 2,000.",
+      "Pro tracks 1,000 applications; you have 1,800. Delete 801 to add another.",
     );
     expect(OTTO.limit.full("resumes", "pro", 25)).toBe(OTTO.limit.full("resumes", "pro"));
   });

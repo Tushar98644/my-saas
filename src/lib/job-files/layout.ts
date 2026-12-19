@@ -1,0 +1,69 @@
+// Where the job files live (docs/job-files.md): every day's files under v/<day>/<run>/, which both buckets delete
+// after 3 days, and one small pointer, latest.json, outside it. Public (otto-jobs, served at JOBS_DATA_URL): the scan,
+// the cards, the search words and meta. Private (otto-jobs-private, read only by the server with the read key):
+// apply links and feed posts, which only Pro may see (src/lib/job-feed/paywall.ts).
+
+export const CARD_SHARDS = 8_192;
+export const LINK_SHARDS = 256;
+export const POST_SHARDS = 256;
+
+// A job id's low bits are a hash of its board's own id (codes.ts listingId), so they spread jobs evenly.
+// Never negative: ids below 0 (boards above 32,767, codes.ts) land in the same shard range.
+const shardOf = (id: number, shards: number) => ((id % shards) + shards) % shards;
+export const cardShard = (id: number) => shardOf(id, CARD_SHARDS);
+export const linkShard = (id: number) => shardOf(id, LINK_SHARDS);
+export const postShard = (id: number) => shardOf(id, POST_SHARDS);
+
+export const LATEST = "latest.json";
+export const IMMUTABLE = "public, max-age=31536000, immutable";
+export const POINTER_CACHE = "public, max-age=60";
+
+export type Bucket = "public" | "private";
+
+export const paths = {
+  meta: (version: string) => `v/${version}/meta.br`,
+  scan: (version: string) => `v/${version}/scan.br`,
+  // regions.ts: one region's (or the shared file's) part of the scan.
+  region: (version: string, file: string) => `v/${version}/scan/${file}.br`,
+  card: (version: string, shard: number) => `v/${version}/cards/${shard}.br`,
+  words: (version: string, file: string) => `v/${version}/words/${file}.br`,
+  links: (version: string, shard: number) => `v/${version}/links/${shard}.br`,
+  posts: (version: string, shard: number) => `v/${version}/posts/${shard}.br`,
+};
+
+// latest.json: which run's files to read.
+export type Latest = {
+  version: string;
+  // When the export ran and when the match index it read was built (epoch ms).
+  at: number;
+  builtAt: number;
+  jobs: number;
+  // Set when the daily workflow's own job database wrote the run (docs/job-files.md): runs counts the runs that
+  // began from its archive in R2 since the bootstrap (0 on the bootstrap run). Absent: the jobs came from DATABASE_URL.
+  jobDb?: { kind: "ci"; runs: number };
+};
+
+// A run's folder: its day (the lifecycle rule's prefix) and a run id, so a second run the same day never overwrites
+// files a CDN may already keep as immutable.
+export function versionOf(now: number, run: string): string {
+  const day = new Date(now).toISOString().slice(0, 10);
+  return `${day}/${run.replace(/[^a-z0-9-]/gi, "").slice(0, 24) || "r"}`;
+}
+
+// The word file a search word's postings are in: its first two characters, as hex of their UTF-8 bytes.
+export function wordFile(word: string): string {
+  return Buffer.from([...word].slice(0, 2).join(""), "utf8").toString("hex");
+}
+
+export const DEFAULT_PUBLIC_BUCKET = "otto-jobs";
+export const DEFAULT_PRIVATE_BUCKET = "otto-jobs-private";
+export const DEFAULT_DATA_URL = "https://data.ottosensei.com";
+
+export const bucketName = (bucket: Bucket) =>
+  bucket === "public"
+    ? process.env.R2_PUBLIC_BUCKET?.trim() || DEFAULT_PUBLIC_BUCKET
+    : process.env.R2_PRIVATE_BUCKET?.trim() || DEFAULT_PRIVATE_BUCKET;
+
+// The app reads jobs from the files (not job_packs) when JOBS_FROM_FILES is 1. JOB_FILES_DIR points it at a local
+// folder (bun scripts/jobs-export.ts --local) in place of R2.
+export const jobFilesOn = () => process.env.JOBS_FROM_FILES?.trim() === "1";

@@ -2,14 +2,12 @@ import { UPLOAD_LIMITS } from "@/config/plans";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import { rejectCrossSite } from "@/lib/auth/route-guards";
-import type { SessionUser } from "@/lib/auth/types";
 import { runRecruiterChecks } from "@/lib/checks/recruiter";
 import type { RecruiterReport } from "@/lib/checks/types";
 import { readBody } from "@/lib/http";
 import { log } from "@/lib/log";
 import { extractDocument, ParseError, type Extraction } from "@/lib/parse";
 import type { ParseErrorCode } from "@/lib/parse/types";
-import { noteReferralCheck } from "@/lib/referrals/cookie";
 import { limitUploads, type UploadKind } from "./upload-limits";
 
 const MAX_MB = Math.round(UPLOAD_LIMITS.maxBytes / (1024 * 1024));
@@ -40,8 +38,6 @@ export type CheckedUpload = {
   report: RecruiterReport;
   bytes: number;
   startedAt: number;
-  // Set only when the invite check had to look the user up.
-  user?: SessionUser | null;
 };
 
 export async function checkUpload(
@@ -70,8 +66,7 @@ export async function checkUpload(
     return fail(code, message, status);
   }
   const report = runRecruiterChecks(extraction, startedAt);
-  const user = await noteReferralCheck();
-  return { extraction, report, bytes: file.size, startedAt, user };
+  return { extraction, report, bytes: file.size, startedAt };
 }
 
 async function readUpload(req: Request): Promise<File | Response> {

@@ -1,6 +1,6 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { jobBoards, listings, titles } from "@/db/schema";
+import { jobBoards, packedJobs } from "@/db/schema";
 import {
   boardRange,
   familyCode,
@@ -9,8 +9,11 @@ import {
   fromMinutes,
   jobUrlOf,
   publicJobId,
+  toMinutes,
 } from "./codes";
 import { careersUrl } from "./careers";
+import { noteRead } from "./egress";
+import { boardOfId, jobsByIds } from "./packs";
 import { HIDDEN_SOURCE, OPENINGS, remoteOnly } from "./public-search";
 import { rowsOf, shownConditions } from "./records";
 import { ROLE_FAMILIES, type JobSourceId, type RoleFamily } from "./types";
@@ -72,6 +75,10 @@ export type StartupSlice = {
   companyCount: number;
   remote: number;
   yc: number;
+  // Posted or first read in the last NEW_DAYS days, and the companies with a YC batch. Absent on a read
+  // cached before 2026-12-18 (the home page's startup jobs section leaves them out then).
+  newWeek?: number;
+  ycCompanies?: number;
   families: Tally<RoleFamily>[];
   cities: Tally<number>[];
   companies: { name: string; slug: string; yc: string | null; n: number }[];
@@ -95,6 +102,9 @@ export type CompanyEntry = {
   careers: string | null;
   // Epoch ms of its newest job.
   newest: number;
+  // Only when asked (companyEntries' fingerprints): one value per board and name that changes when any of its jobs
+  // opens, closes or changes, so the daily company pages build reads again only the companies that changed.
+  fps?: string[];
 };
 
 export type CompanyDetail = {
@@ -146,10 +156,10 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export const NAME = sql`coalesce(nullif(${listings.company}, ''), ${jobBoards.company})`;
-export const POSTED = sql`least(${listings.posted}, ${listings.seen})`;
+export const NAME = sql`coalesce(nullif(${packedJobs.company}, ''), ${jobBoards.company})`;
+export const POSTED = sql`least(${packedJobs.posted}, ${packedJobs.seen})`;
 export const REMOTE = remoteOnly();
-const HYBRID = sql`(not ${REMOTE} and ${listings.location} ilike '%hybrid%')`;
+const HYBRID = sql`(not ${REMOTE} and ${packedJobs.location} ilike '%hybrid%')`;
 
 // What any public page may show: openings (no copies, no general applications) from the last 90 days, never Himalayas'.
 export function publicConditions(now: number): SQL[] {
@@ -159,9 +169,9 @@ export function publicConditions(now: number): SQL[] {
 function facetCondition(facet: FacetKey): SQL | null {
   switch (facet.kind) {
     case "family":
-      return sql`${listings.family} = ${familyCode(facet.family)}`;
+      return sql`${packedJobs.family} = ${familyCode(facet.family)}`;
     case "city":
-      return sql`${listings.city} = ${facet.city}`;
+      return sql`${packedJobs.city} = ${facet.city}`;
     case "remote":
       return REMOTE;
     case "yc":
@@ -171,7 +181,7 @@ function facetCondition(facet: FacetKey): SQL | null {
   }
 }
 
-export const FROM = sql`from ${listings} join ${jobBoards} on ${jobBoards.id} = ${listings.board}`;
+export const FROM = sql`from ${packedJobs} join ${jobBoards} on ${jobBoards.id} = ${packedJobs.board}`;
 
 export async function withTimeout<T>(db: Db, run: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
@@ -190,27 +200,7 @@ export async function listedRows(
   ids: readonly number[],
 ): Promise<Map<number, ListedJob>> {
   if (ids.length === 0) return new Map();
-  const rows = await db
-    .select({
-      id: listings.id,
-      ext: listings.ext,
-      titleText: listings.titleText,
-      title: titles.text,
-      location: listings.location,
-      company: listings.company,
-      url: listings.url,
-      posted: listings.posted,
-      seen: listings.seen,
-      flags: listings.flags,
-      source: jobBoards.source,
-      boardCompany: jobBoards.company,
-      template: jobBoards.urlTemplate,
-      yc: jobBoards.yc,
-    })
-    .from(listings)
-    .innerJoin(titles, eq(titles.id, listings.title))
-    .innerJoin(jobBoards, eq(jobBoards.id, listings.board))
-    .where(inArray(listings.id, [...new Set(ids)]));
+  const rows = await packedListed(db, ids);
   return new Map(
     rows.map((row) => {
       const company = row.company || row.boardCompany;
@@ -231,14 +221,48 @@ export async function listedRows(
   );
 }
 
+// listedRows' rows from the packs: the parts' jobs by id with their boards.
+async function packedListed(db: Db | Tx, ids: readonly number[]) {
+  const jobs = await jobsByIds(db, ids);
+  if (jobs.length === 0) return [];
+  const boards = new Map(
+    (
+      await db
+        .select({
+          id: jobBoards.id,
+          source: jobBoards.source,
+          company: jobBoards.company,
+          template: jobBoards.urlTemplate,
+          yc: jobBoards.yc,
+        })
+        .from(jobBoards)
+        .where(inArray(jobBoards.id, [...new Set(jobs.map((job) => boardOfId(job.id)))]))
+    ).map((board) => [board.id, board]),
+  );
+  return jobs.flatMap((job) => {
+    const board = boards.get(boardOfId(job.id));
+    if (!board) return [];
+    return [
+      {
+        ...job,
+        titleText: "",
+        source: board.source,
+        boardCompany: board.company,
+        template: board.template,
+        yc: board.yc,
+      },
+    ];
+  });
+}
+
 // The newest jobs matching a condition, with each board's YC batch.
 async function newestJobs(tx: Tx, where: SQL, limit: number): Promise<ListedJob[]> {
   const found = rowsOf<{ id: number | string }>(
     await tx.execute(sql`
-      select ${listings.id} as id
+      select ${packedJobs.id} as id
       ${FROM}
       where ${where}
-      order by ${POSTED} desc, ${listings.id}
+      order by ${POSTED} desc, ${packedJobs.id}
       limit ${limit}::int
     `),
   );
@@ -250,9 +274,9 @@ async function newestJobs(tx: Tx, where: SQL, limit: number): Promise<ListedJob[
 async function familyTallies(tx: Tx, where: SQL): Promise<Tally<RoleFamily>[]> {
   const rows = rowsOf<{ family: number; n: number }>(
     await tx.execute(sql`
-      select ${listings.family} as family, count(*)::int as n
+      select ${packedJobs.family} as family, count(*)::int as n
       ${FROM}
-      where ${where} and ${listings.family} > 0
+      where ${where} and ${packedJobs.family} > 0
       group by 1 order by 2 desc
     `),
   );
@@ -265,9 +289,9 @@ async function familyTallies(tx: Tx, where: SQL): Promise<Tally<RoleFamily>[]> {
 async function cityTallies(tx: Tx, where: SQL, limit: number): Promise<Tally<number>[]> {
   const rows = rowsOf<{ city: number; n: number }>(
     await tx.execute(sql`
-      select ${listings.city} as city, count(*)::int as n
+      select ${packedJobs.city} as city, count(*)::int as n
       ${FROM}
-      where ${where} and ${listings.city} > 0
+      where ${where} and ${packedJobs.city} > 0
       group by 1 order by 2 desc, 1
       limit ${limit}::int
     `),
@@ -276,6 +300,9 @@ async function cityTallies(tx: Tx, where: SQL, limit: number): Promise<Tally<num
 }
 
 // Startup jobs, all of them or one facet: counts, the biggest groups and the newest jobs.
+// The days "new this week" counts back (the hiring report's REPORT_LIMITS.newDays).
+export const NEW_DAYS = 7;
+
 export async function startupSlice(
   db: Db,
   facet: FacetKey,
@@ -289,12 +316,23 @@ export async function startupSlice(
     ...(extra ? [extra] : []),
   ) as SQL;
   return withTimeout(db, async (tx) => {
-    const [totals] = rowsOf<{ total: number; companies: number; remote: number; yc: number }>(
+    const fresh = toMinutes(now - NEW_DAYS * 24 * 60 * 60 * 1_000);
+    const isYc = sql`coalesce(${jobBoards.yc}, '') <> ''`;
+    const [totals] = rowsOf<{
+      total: number;
+      companies: number;
+      remote: number;
+      yc: number;
+      yc_companies: number;
+      new_week: number;
+    }>(
       await tx.execute(sql`
         select count(*)::int as total,
           count(distinct ${NAME})::int as companies,
           (count(*) filter (where ${REMOTE}))::int as remote,
-          (count(*) filter (where coalesce(${jobBoards.yc}, '') <> ''))::int as yc
+          (count(*) filter (where ${isYc}))::int as yc,
+          (count(distinct ${NAME}) filter (where ${isYc}))::int as yc_companies,
+          (count(*) filter (where ${POSTED} >= ${fresh}))::int as new_week
         ${FROM}
         where ${where}
       `),
@@ -314,6 +352,8 @@ export async function startupSlice(
       companyCount: Number(totals?.companies ?? 0),
       remote: Number(totals?.remote ?? 0),
       yc: Number(totals?.yc ?? 0),
+      newWeek: Number(totals?.new_week ?? 0),
+      ycCompanies: Number(totals?.yc_companies ?? 0),
       families: await familyTallies(tx, where),
       cities: await cityTallies(tx, where, PUBLIC_PAGE_LIMITS.cityFacets),
       companies,
@@ -349,6 +389,7 @@ type CompanyGroup = {
   hybrid: number;
   newest: number;
   city: number | null;
+  fp?: string;
 };
 
 // Each board's groups of jobs under one name, merged into one entry per company slug, the most jobs first.
@@ -383,6 +424,7 @@ export function mergeCompanies(groups: readonly CompanyGroup[]): CompanyEntry[] 
     entry.remote += Number(group.remote);
     entry.hybrid += Number(group.hybrid);
     entry.newest = Math.max(entry.newest, fromMinutes(Number(group.newest)));
+    if (group.fp !== undefined) (entry.fps ??= []).push(group.fp);
     entry.startup ||= Boolean(group.startup);
     entry.yc ??= group.yc || null;
     if (!entry.sources.includes(source)) entry.sources.push(source);
@@ -401,24 +443,35 @@ export function mergeCompanies(groups: readonly CompanyGroup[]): CompanyEntry[] 
 }
 
 // Every company with an open job any public page may show.
-export async function companyEntries(db: Db, now: number): Promise<CompanyEntry[]> {
+export async function companyEntries(
+  db: Db,
+  now: number,
+  { fingerprints = false }: { fingerprints?: boolean } = {},
+): Promise<CompanyEntry[]> {
   const where = and(...publicConditions(now)) as SQL;
+  // Order-free, so the database needs no sort: each job's id, content hash, role family and city.
+  const fp = fingerprints
+    ? sql`, bit_xor(hashtextextended(${packedJobs.id}::text || ':' || ${packedJobs.hash}::text || ':'
+        || ${packedJobs.family}::text || ':' || ${packedJobs.city}::text, 0))::text as fp`
+    : sql``;
   const groups = await withTimeout(db, async (tx) =>
     rowsOf<CompanyGroup>(
       await tx.execute(sql`
-        select ${listings.board} as board, ${jobBoards.source} as source, ${jobBoards.token} as token,
+        select ${packedJobs.board} as board, ${jobBoards.source} as source, ${jobBoards.token} as token,
           ${jobBoards.startup} as startup, ${jobBoards.yc} as yc, ${NAME} as name,
           count(*)::int as n,
           (count(*) filter (where ${REMOTE}))::int as remote,
           (count(*) filter (where ${HYBRID}))::int as hybrid,
           max(${POSTED})::int as newest,
-          (mode() within group (order by ${listings.city}) filter (where ${listings.city} > 0))::int as city
+          (mode() within group (order by ${packedJobs.city}) filter (where ${packedJobs.city} > 0))::int as city
+          ${fp}
         ${FROM}
         where ${where}
         group by 1, 2, 3, 4, 5, 6
       `),
     ),
   );
+  if (fingerprints) noteRead(groups);
   return mergeCompanies(groups.map((group) => ({ ...group, board: Number(group.board) })));
 }
 
@@ -433,7 +486,7 @@ export async function companyDetail(
   const ranges = sql.join(
     entry.boards.map((board) => {
       const [low, high] = boardRange(board);
-      return sql`${listings.id} between ${low} and ${high}`;
+      return sql`${packedJobs.id} between ${low} and ${high}`;
     }),
     sql` or `,
   );
@@ -441,7 +494,17 @@ export async function companyDetail(
     entry.names.map((name) => sql`${name}`),
     sql`, `,
   );
-  const where = and(...publicConditions(now), sql`(${ranges})`, sql`${NAME} in (${names})`) as SQL;
+  // The board too, so the packed view reads only those boards' parts.
+  const boards = sql.join(
+    entry.boards.map((board) => sql`${board}::int`),
+    sql`, `,
+  );
+  const where = and(
+    ...publicConditions(now),
+    sql`${packedJobs.board} in (${boards})`,
+    sql`(${ranges})`,
+    sql`${NAME} in (${names})`,
+  ) as SQL;
   return withTimeout(db, async (tx) => ({
     jobs: await newestJobs(tx, where, PUBLIC_PAGE_LIMITS.companyJobs),
     families: await familyTallies(tx, where),

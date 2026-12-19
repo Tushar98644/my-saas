@@ -1,12 +1,5 @@
 import { dropSeeds } from "@/lib/api/seeds";
-import type {
-  ApiErrorBody,
-  ApiErrorCode,
-  ApiErrorReason,
-  CreditNote,
-  MeResponse,
-  ReferralClaimResponse,
-} from "./types";
+import type { ApiErrorBody, ApiErrorCode, ApiErrorReason, CreditNote, MeResponse } from "./types";
 
 // The fetch core and the account reads every page makes; client.ts adds the rest, so a marketing page loads only this.
 export class ApiClientError extends Error {
@@ -90,5 +83,4 @@ export const postJson = (body: unknown, method = "POST"): RequestInit => ({
 
 export const accountApi = {
   me: () => request<MeResponse>("/api/me", { cache: "no-store" }),
-  claimReferral: () => request<ReferralClaimResponse>("/api/referrals/claim", postJson({})),
 };

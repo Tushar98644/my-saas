@@ -4,7 +4,13 @@ import { generateStaticParams as rootParams } from "../layout";
 
 vi.mock("next/font/google", () => {
   const font = () => () => ({ className: "face", variable: "", style: { fontFamily: "serif" } });
-  return { Inter: font(), EB_Garamond: font(), Geist_Mono: font() };
+  return {
+    EB_Garamond: font(),
+    Geist: font(),
+    Geist_Mono: font(),
+    Inter: font(),
+    Newsreader: font(),
+  };
 });
 
 afterEach(() => setRootLang("en"));

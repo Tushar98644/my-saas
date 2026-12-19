@@ -36,20 +36,16 @@ const COMPANY_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?/companies/(?:(?:a-z|ats)/)?[^/?#]+/?(?:[?#]|$)`,
 );
 
-// The pricing page, /pricing: lean HTML from an ISR route handler (src/app/[lang]/(marketing)/pricing/route.ts);
-// next.config.ts serves English from /en and src/proxy.ts skips it.
-export const PRICING_ROUTE = "/pricing";
-const PRICING_PATH = new RegExp(`^(?:/(?:en|${LEAN_LANGS}))?${PRICING_ROUTE}/?(?:[?#]|$)`);
+// The job board's pages (src/app/[lang]/(site)) aren't lean, but they skip the proxy too, and each is one file the CDN
+// keeps: a plain link costs nothing, while next/link would ask for their data ahead of a click.
+const BOARD_PATH = new RegExp(
+  `^(?:/(?:en|${LEAN_LANGS}))?(?:/(?:(?:map|company)(?:/[^/?#]+)?|salaries|chrome-extension|free-tools|pricing))?/?(?:[?#]|$)`,
+);
 
-// The job list pages (wave 7): the companies hub, the startup jobs hub and each facet under it, the startup hiring
+// The job list pages (wave 7): the startup jobs hub and each facet under it, the startup hiring
 // report and hiring signals, lean HTML from ISR route handlers beside them; next.config.ts serves English from /en
 // and src/proxy.ts skips them. The report's CSV (data.csv) is no page, so not one of them.
-export const LIST_ROUTES = [
-  "/companies",
-  "/startup-jobs",
-  "/startup-hiring-report",
-  "/hiring-signals",
-] as const;
+export const LIST_ROUTES = ["/startup-jobs", "/startup-hiring-report", "/hiring-signals"] as const;
 const LIST_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?(?:/companies|/startup-jobs(?:/[^/?#]+)?|/startup-hiring-report|/hiring-signals)/?(?:[?#]|$)`,
 );
@@ -63,12 +59,12 @@ const GUIDE_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?(?:${GUIDE_ROUTES.join("|")})(?:/${GUIDE_SLUG})?/?(?:[?#]|$)`,
 );
 
-// True for a same-site link to a lean page, in any language, with or without a query or hash.
+// True for a same-site link to a lean page or the job board, in any language, with or without a query or hash.
 export function isLeanPath(href: string): boolean {
   return (
     LEAN_PATH.test(href) ||
     COMPANY_PATH.test(href) ||
-    PRICING_PATH.test(href) ||
+    BOARD_PATH.test(href) ||
     LIST_PATH.test(href) ||
     GUIDE_PATH.test(href)
   );

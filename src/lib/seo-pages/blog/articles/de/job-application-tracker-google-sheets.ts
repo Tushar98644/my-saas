@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
 import { SEO_PATHS, blogPath } from "../../../paths";
@@ -239,7 +239,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) hält dieselben Informationen auf einem Board fest, mit dem Lebenslauf, den du geschickt hast, und einer Erinnerung zum Nachfassen. Ein kostenloses Konto verfolgt ${TRACKER_LIMITS.free} Bewerbung. ${PLANS.pro.name} verfolgt bis zu ${TRACKER_LIMITS.pro.toLocaleString("de")} und aktualisiert sich aus deinen Bewerbungs-E-Mails: Du leitest sie mit einem Gmail-Filter an deine eigene Otto-Adresse weiter, und eine E-Mail „Vielen Dank für Ihre Bewerbung“ fügt die Stelle hinzu, während eine Einladung zum Gespräch sie weiterschiebt ([Pläne ansehen](/pricing)).`,
+          text: `Ottos [Bewerbungs-Tracker](${SEO_PATHS.applicationTracker}) hält dieselben Informationen auf einem Board fest, mit dem Lebenslauf, den du geschickt hast, und einer Erinnerung zum Nachfassen. Ein kostenloses Konto verfolgt bis zu ${TRACKER_LIMITS.free.toLocaleString("de")} Bewerbungen ([Pläne ansehen](/pricing)).`,
         },
         {
           type: "tool",

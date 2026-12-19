@@ -10,7 +10,6 @@ import {
   LEAN_LANGS,
   LEAN_PAGE_DIR,
   LIST_ROUTES,
-  PRICING_ROUTE,
   SALARY_AMOUNT_ROUTE,
   SALARY_AMOUNT_SLUG,
 } from "./src/lean/paths";
@@ -65,11 +64,44 @@ function removedPageRedirects() {
 // A promo link (?code=) still goes through the proxy, which keeps the code in a cookie, so these rules skip it.
 // The bare page gets its own rule: Vercel turns an empty :path* into a trailing slash (/en/companies -> /companies/),
 // a second redirect, and a rewrite to /en/companies/ can miss the prebuilt page.
-const PROXY_FREE_PATHS = ["/companies", "/startup-jobs"].flatMap((page) => [
-  page,
-  `${page}/:path+`,
-]);
+const PROXY_FREE_PATHS = [
+  "/companies",
+  "/startup-jobs",
+  // The job board's pages (src/app/[lang]/(site)), the same file for everyone: the browser asks who is signed in.
+  "/map",
+  "/salaries",
+  "/chrome-extension",
+  "/free-tools",
+  "/pricing",
+].flatMap((page) => [page, `${page}/:path+`]);
+// The home page has no name to move, so it has rules of its own. /company/<slug> is one static page for every company
+// (src/app/[lang]/(site)/company): the browser reads which one from the address.
+const COMPANY_VIEW = "/company/:slug([a-z0-9-]+)";
+const BOARD_REWRITES = [
+  { source: "/", destination: "/en" },
+  { source: COMPANY_VIEW, destination: "/en/company" },
+  { source: `/:lang(${LANGS})${COMPANY_VIEW}`, destination: "/:lang/company" },
+];
 const PROMO_LINK = [{ type: "query" as const, key: "code" }];
+
+// COMPANY_PAGES_URL (docs/job-files.md "Finished company pages"): the public folder with every company page as a
+// finished file, e.g. https://data.ottosensei.com/pages. The CDN then passes a page through from there and no function
+// runs. Unset, the route handler prints them. The files a page links to are looked up there too when this deployment
+// no longer has them, since pages outlive a deploy.
+const COMPANY_PAGES_URL = process.env.COMPANY_PAGES_URL?.trim().replace(/\/+$/, "");
+const COMPANY_SLUG = "/companies/:slug([a-z0-9-]+)";
+const COMPANY_FILE_REWRITES = COMPANY_PAGES_URL
+  ? [
+      { source: COMPANY_SLUG, destination: `${COMPANY_PAGES_URL}/company/en/:slug.html` },
+      {
+        source: `/:lang(${LEAN_LANGS})${COMPANY_SLUG}`,
+        destination: `${COMPANY_PAGES_URL}/company/:lang/:slug.html`,
+      },
+    ]
+  : [];
+const COMPANY_ASSET_REWRITES = COMPANY_PAGES_URL
+  ? [{ source: `/${LEAN_ASSET_DIR}/:file`, destination: `${COMPANY_PAGES_URL}/assets/:file` }]
+  : [];
 
 // Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/lean-build.ts
 // before the build. The rewrites keep their addresses; src/proxy.ts never runs for them (a ?code= is kept by
@@ -91,13 +123,6 @@ const LEAN_REWRITES = [
 const LEAN_REDIRECTS = [
   { source: `/en${SALARY_AMOUNT_ROUTE}`, destination: SALARY_AMOUNT_ROUTE, permanent: true },
   { source: `/en${SALARY_AMOUNT}`, destination: `${SALARY_AMOUNT_ROUTE}/:amount`, permanent: true },
-];
-
-// The lean pricing page (src/app/[lang]/(marketing)/pricing/route.ts) never goes through src/proxy.ts either: English
-// is served at /pricing from /en, and /en/pricing moves there for good, query and all (its own script reads ?code=).
-const LEAN_PRICING_REWRITES = [{ source: PRICING_ROUTE, destination: `/en${PRICING_ROUTE}` }];
-const LEAN_PRICING_REDIRECTS = [
-  { source: `/en${PRICING_ROUTE}`, destination: PRICING_ROUTE, permanent: true },
 ];
 
 // The lean job list pages the proxy still ran on (src/lean/paths.ts LIST_ROUTES: the report, with its CSV, and
@@ -140,7 +165,10 @@ const MD_SEGMENT = "[a-z0-9-]+";
 const MARKDOWN_REWRITES = [
   { source: `/:a(${MD_SEGMENT})\\.md`, destination: "/md/:a" },
   { source: `/:a(${MD_SEGMENT})/:b(${MD_SEGMENT})\\.md`, destination: "/md/:a/:b" },
-  { source: `/:a(${MD_SEGMENT})/:b(${MD_SEGMENT})/:c(${MD_SEGMENT})\\.md`, destination: "/md/:a/:b/:c" },
+  {
+    source: `/:a(${MD_SEGMENT})/:b(${MD_SEGMENT})/:c(${MD_SEGMENT})\\.md`,
+    destination: "/md/:a/:b/:c",
+  },
 ];
 
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
@@ -163,8 +191,14 @@ const nextConfig: NextConfig = {
   // Bundling breaks these: they read their own files (WASM, data) or sockets at runtime.
   serverExternalPackages: ["postgres", "@electric-sql/pglite", "mammoth", "unpdf"],
   outputFileTracingExcludes: { "*": ["node_modules/@electric-sql/pglite/**"] },
-  // The resume PDF route draws with the same font files the browser loads from /fonts/pdf.
-  outputFileTracingIncludes: { "/api/extension/resume-file": ["./public/fonts/pdf/**/*"] },
+  // The resume PDF route draws with the same font files the browser loads from /fonts/pdf. The company pages, the
+  // A to Z and hiring-system lists and the company alerts read the company page files the build copies from the
+  // database (scripts/company-pages-files.ts); keys match anywhere in the route ("/[lang]/companies/[slug]").
+  outputFileTracingIncludes: {
+    "/api/extension/resume-file": ["./public/fonts/pdf/**/*"],
+    "/companies/": ["./generated/company-pages/**/*"],
+    "/company-alerts": ["./generated/company-pages/**/*"],
+  },
   // react-pdf code that never runs in the browser (about 116 KB gzip); see src/lib/pdf/shims.
   turbopack: {
     resolveAlias: {
@@ -232,6 +266,16 @@ const nextConfig: NextConfig = {
         destination: "/:lang/resume-examples/new-grad",
         permanent: true,
       },
+      // The map of startup jobs became the map of every job.
+      { source: "/startup-jobs/map", destination: "/map", permanent: true },
+      { source: "/en/startup-jobs/map", destination: "/map", permanent: true },
+      {
+        source: `/:lang(${LANGS})/startup-jobs/map`,
+        destination: "/:lang/map",
+        permanent: true,
+      },
+      { source: "/en", destination: "/", permanent: true, missing: PROMO_LINK },
+      { source: `/en${COMPANY_VIEW}`, destination: "/company/:slug", permanent: true },
       ...PROXY_FREE_PATHS.map((path) => ({
         source: `/en${path}`,
         destination: path,
@@ -239,10 +283,16 @@ const nextConfig: NextConfig = {
         missing: PROMO_LINK,
       })),
       ...LEAN_REDIRECTS,
-      ...LEAN_PRICING_REDIRECTS,
       ...LEAN_LIST_REDIRECTS,
       ...LEAN_GUIDE_REDIRECTS,
       ...removedPageRedirects(),
+      // Reminder emails already sent link to /reminder, which is gone: they open the applications board, query kept.
+      { source: "/reminder", destination: "/dashboard/applications", permanent: true },
+      {
+        source: `/:lang(en|${LANGS})/reminder`,
+        destination: "/dashboard/applications",
+        permanent: true,
+      },
     ];
   },
   // Before the filesystem, where [lang] would otherwise take "companies" for a language.
@@ -251,12 +301,13 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         ...MARKDOWN_REWRITES,
         ...LEAN_REWRITES,
-        ...LEAN_PRICING_REWRITES,
+        ...BOARD_REWRITES,
         ...LEAN_LIST_REWRITES,
         ...LEAN_GUIDE_REWRITES,
+        ...COMPANY_FILE_REWRITES,
         ...PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
       ],
-      afterFiles: [],
+      afterFiles: COMPANY_ASSET_REWRITES,
       fallback: [],
     };
   },

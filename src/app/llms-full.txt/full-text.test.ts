@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, PRICES_USD } from "@/config/plans";
+import { PRICES_USD } from "@/config/plans";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
 import { TEMPLATE_LIST } from "@/lib/pdf/templates";
@@ -21,12 +21,12 @@ import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/co
 import { llmsFullTxt } from "./full-text";
 
 const BASE = "https://www.ottosensei.com";
-const text = llmsFullTxt(BASE, { pro: ["month", "year"], max: ["month"] });
+const text = llmsFullTxt(BASE, { pro: ["2week", "month", "3month"] });
 const EN = englishMessages();
 const FORMAT = formatFor("en");
 const PRICES = priceCopy(EN.pricing, FORMAT);
 const SAME = (path: string) => path;
-const TRACKER = trackerContent(EN.product.tracker, FORMAT, SAME, PRICES);
+const TRACKER = trackerContent(EN.product.tracker, FORMAT, PRICES);
 const { faq: BUILDER_FAQ, india: INDIA_NOTES } = builderContent(
   EN.product.builder,
   FORMAT,
@@ -59,9 +59,9 @@ describe("llms-full.txt", () => {
   it("carries the free tools hub, each served tool page, Otto for Chrome and Otto Jobs", () => {
     expect(text).toContain(`## Free tools (no account)\n\nPage: ${BASE}${SEO_PATHS.freeTools}\n`);
     for (const tool of noAccountTools()) expect(text).toContain(`${BASE}${tool.page.path}`);
-    expect(text).toContain(`## Otto for Chrome\n\nPage: ${BASE}/free-tools#chrome\n`);
+    expect(text).toContain(`## Otto for Chrome\n\nPage: ${BASE}/chrome-extension\n`);
     expect(text).toContain("Otto never presses Submit.");
-    expect(text).toMatch(/Fill with Otto and Draft with Otto come with Pro and Max/);
+    expect(text).toMatch(/Fill with Otto and Draft with Otto come with Pro\b/);
     expect(text).toContain(`## Otto Jobs MCP\n\nPage: ${BASE}/free-tools#mcp\n`);
     expect(text).toContain(`Server URL: ${BASE}${OTTO_JOBS_MCP_PATH}`);
   });
@@ -78,11 +78,11 @@ describe("llms-full.txt", () => {
 
   it("prices only what's on sale, from the plan config", () => {
     expect(text).toContain(`$${PRICES_USD.pro.month} a month`);
-    expect(text).toContain(`$${PRICES_USD.pro.year} once a year`);
-    expect(text).toContain(`$${PRICES_USD.max.month} a month`);
-    expect(text).not.toContain(`$${PRICES_USD.max.year} once a year`);
-    const onlyPro = llmsFullTxt(BASE, { pro: ["month"], max: [] });
-    expect(onlyPro).not.toContain(`### ${PLANS.max.name}\n`);
+    expect(text).toContain(`$${PRICES_USD.pro["2week"]} every 2 weeks`);
+    expect(text).toContain(`$${PRICES_USD.pro["3month"]} every 3 months`);
+    expect(text).not.toMatch(/\bMax\b|once a year/);
+    const onlyMonth = llmsFullTxt(BASE, { pro: ["month"] });
+    expect(onlyMonth).not.toContain(`$${PRICES_USD.pro["3month"]} every 3 months`);
   });
 
   it("makes no job count claim that could go stale", () => {

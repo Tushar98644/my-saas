@@ -66,28 +66,3 @@ export function tailorControl(): Element | null {
 export function downloadControl(): Element | null {
   return tagged("studio-download") ?? stepperButton("download");
 }
-
-export function matchesCard(): Element | null {
-  return tagged("dashboard-matches");
-}
-
-export function extensionCard(): Element | null {
-  return tagged("dashboard-extension");
-}
-
-export function setupList(): Element | null {
-  return tagged("dashboard-setup");
-}
-
-export function setupStepCount(): number | null {
-  const steps = Number(setupList()?.getAttribute("data-setup-steps"));
-  return Number.isInteger(steps) && steps > 0 ? steps : null;
-}
-
-export function askButton(): Element | null {
-  return tagged("dashboard-ask");
-}
-
-export function sectionLink(id: "jobs" | "applications"): Element | null {
-  return tagged(`dashboard-${id}`);
-}

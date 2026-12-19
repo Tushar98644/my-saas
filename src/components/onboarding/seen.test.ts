@@ -34,20 +34,11 @@ describe("seen tours", () => {
     expect(storage.data.get("otto.tour.studio")).toBe("2026-11-07T10:00:00.000Z");
   });
 
-  it("keeps the studio and dashboard tours apart", () => {
-    const storage = memoryStorage();
-    markTourSeen(storage, "dashboard");
-    expect(hasSeenTour(storage, "dashboard")).toBe(true);
-    expect(hasSeenTour(storage, "studio")).toBe(false);
-  });
-
   it("forgets every tour for a show-again control", () => {
     const storage = memoryStorage();
     markTourSeen(storage, "studio");
-    markTourSeen(storage, "dashboard");
     forgetTours(storage);
     expect(hasSeenTour(storage, "studio")).toBe(false);
-    expect(hasSeenTour(storage, "dashboard")).toBe(false);
   });
 
   it("can't tell when storage is missing or blocked, and never throws", () => {

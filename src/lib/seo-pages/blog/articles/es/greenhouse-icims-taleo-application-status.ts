@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { SEO_PATHS, atsPath, blogPath } from "../../../paths";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
@@ -234,7 +234,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `El [seguimiento de candidaturas](${SEO_PATHS.applicationTracker}) de Otto guarda ${TRACKER_LIMITS.free} candidatura con recordatorio de seguimiento en una cuenta gratuita. ${PLANS.pro.name} sigue hasta ${TRACKER_LIMITS.pro.toLocaleString("es")} y actualiza cada una con tus correos de empleo, así que un correo de rechazo cambia el estado por ti.`,
+          text: `El [seguimiento de candidaturas](${SEO_PATHS.applicationTracker}) de Otto guarda hasta ${TRACKER_LIMITS.free.toLocaleString("es")} candidaturas con recordatorio de seguimiento en una cuenta gratuita. Mueve la tarjeta cuando cambie el estado.`,
         },
       ],
     },

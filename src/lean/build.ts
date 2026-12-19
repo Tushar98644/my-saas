@@ -53,7 +53,6 @@ import {
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "./paths";
 import { writeGuidePages } from "./guides-build";
 import { writeInHandPages } from "./in-hand-build";
-import { buildPricingAssets } from "./pricing-build";
 import { buildListScripts } from "./lists-build";
 
 const LEAN = path.join(process.cwd(), "src/lean");
@@ -86,7 +85,11 @@ async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
 }
 
 // site.css through Tailwind (only its @apply rules and the theme they use) and lightningcss.
-export async function buildCss(fonts: { inter: string; mono: string }): Promise<string> {
+export async function buildCss(fonts: {
+  text: string;
+  title: string;
+  mono: string;
+}): Promise<string> {
   const [{ compile }, { transform, browserslistToTargets }] = await Promise.all([
     import("@tailwindcss/node"),
     import("lightningcss"),
@@ -95,7 +98,8 @@ export async function buildCss(fonts: { inter: string; mono: string }): Promise<
   const compiler = await compile(source, { base: LEAN, onDependency: () => {} });
   const css = compiler
     .build([])
-    .replaceAll("lean-font:inter", fonts.inter)
+    .replaceAll("lean-font:text", fonts.text)
+    .replaceAll("lean-font:title", fonts.title)
     .replaceAll("lean-font:mono", fonts.mono);
   const { code } = transform({
     filename: "site.css",
@@ -129,14 +133,6 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
       ]),
     ),
   );
-  const referral = Object.fromEntries(
-    await Promise.all(
-      ENABLED_LOCALES.map(async (locale) => [
-        locale,
-        (await loadMessages(locale, "common")).referral,
-      ]),
-    ),
-  );
   const result = await bunBuild()({
     entrypoints: [path.join(LEAN, "client/a.ts"), path.join(LEAN, "client/calc.ts")],
     target: "browser",
@@ -148,7 +144,6 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
     define: {
       "process.env.NODE_ENV": JSON.stringify("production"),
       __LEAN_HINTS__: JSON.stringify(hints),
-      __LEAN_REFERRAL__: JSON.stringify(referral),
     },
     tsconfig: path.join(process.cwd(), "tsconfig.json"),
   });
@@ -210,18 +205,24 @@ async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
 
 export async function buildAssets(publicDir: string): Promise<LeanAssets> {
   await mkdir(path.join(publicDir, LEAN_ASSET_DIR), { recursive: true });
-  const [inter, mono] = await Promise.all(
-    (["inter-latin-opsz", "geist-mono-latin"] as const).map(async (name) =>
+  const [text, title, mono] = await Promise.all(
+    (
+      [
+        ["t", "geist-latin"],
+        ["n", "newsreader-title-latin"],
+        ["g", "geist-mono-latin"],
+      ] as const
+    ).map(async ([short, name]) =>
       writeHashed(
         publicDir,
-        name.charAt(0),
+        short,
         "woff2",
         await readFile(path.join(LEAN, "fonts", `${name}.woff2`)),
       ),
     ),
   );
-  if (!inter || !mono) throw new Error("lean fonts missing");
-  const css = await writeHashed(publicDir, "s", "css", await buildCss({ inter, mono }));
+  if (!text || !title || !mono) throw new Error("lean fonts missing");
+  const css = await writeHashed(publicDir, "s", "css", await buildCss({ text, title, mono }));
   const read = await writeHashed(publicDir, "o-read", "svg", await ottoSvg("read"));
   // The lean 404 (src/lean/pages/not-found.tsx), as the App Router's not-found page draws him.
   const worried = await writeHashed(publicDir, "o-worried", "svg", await ottoSvg("worried"));
@@ -229,18 +230,16 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
   const point = await writeHashed(publicDir, "o-point", "svg", await ottoSvg("point"));
   const { js, calc } = await buildScripts(publicDir);
   const guides = await buildGuideScripts(publicDir);
-  // The pricing page's script in each language and its drawings (src/lean/pricing-build.ts).
-  const pricing = await buildPricingAssets(publicDir);
   // The hiring report's copy button and the hiring signals waitlist (src/lean/lists-build.ts).
   const lists = await buildListScripts(publicDir);
   const assets = {
     css,
     js,
     calc,
-    font: inter,
+    font: text,
+    title,
     otto: { read, worried, point },
     guides,
-    pricing,
     lists,
   };
   // The names for pages printed at request time (company pages): next.config.ts inlines this file.

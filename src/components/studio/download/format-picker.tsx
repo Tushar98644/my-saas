@@ -96,7 +96,7 @@ export function FormatPicker({ resume, className }: FormatPickerProps) {
                 <span
                   className={cn(
                     "block h-16 overflow-hidden rounded-lg bg-surface-muted px-2.5 pt-2.5 transition-colors",
-                    checked ? "ring-2 ring-ink" : "group-hover/format:bg-surface-strong",
+                    checked ? "ring-2 ring-(--paint-blue)" : "group-hover/format:bg-surface-strong",
                   )}
                 >
                   <ResumeThumbnail

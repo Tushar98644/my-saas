@@ -14,13 +14,9 @@ export default {
   },
   counts: {
     letter: { one: "{count} carta", other: "{count} cartas" },
-    answer: { one: "{count} resposta", other: "{count} respostas" },
-    outreach: { one: "{count} mensagem de contato", other: "{count} mensagens de contato" },
   },
   kinds: {
     letter: "Carta de apresentação",
-    answer: "Resposta",
-    outreach: "Mensagem de contato",
   },
   picker: "O que escrever",
   targets: {
@@ -35,33 +31,19 @@ export default {
     another: "Outra vaga: cole o link",
   },
   quick: {
-    outreach: "Contato",
-    answer: "Responder",
     unkept: {
       letter: "Não foi possível guardar esta carta",
-      answer: "Não foi possível guardar esta resposta",
-      outreach: "Não foi possível guardar esta mensagem",
     },
   },
   boxes: {
     placeholder: "Cole a vaga ou o link dela",
-    questionFirst: "Cole a pergunta da candidatura primeiro.",
     question: "A pergunta, do jeito que a candidatura faz",
-    questionPlaceholder: "ex.: Por que você quer trabalhar aqui?",
   },
   write: {
     letterTitle: "Escrever uma carta de apresentação",
     letterNote:
       "Vou escrever umas 200 palavras a partir do seu currículo e desta vaga, sem inventar nada.",
     letterLabel: "Escrever minha carta",
-    answerTitle: "Responder uma pergunta de candidatura",
-    answerNote:
-      "Cole a pergunta. Vou rascunhar uma resposta curta a partir do seu currículo e desta vaga.",
-    answerLabel: "Rascunhar minha resposta",
-    outreachTitle: "Escrever uma mensagem de contato",
-    outreachNote:
-      "Vou escrever um e-mail curto e uma nota do LinkedIn a partir do seu currículo e desta vaga.",
-    outreachLabel: "Escrever minha mensagem",
     sent: ", a versão que você enviou.",
     tailored: ", a cópia personalizada para esta vaga.",
     lastEdited: ", o currículo que você editou por último.",
@@ -70,16 +52,12 @@ export default {
     writtenFrom: "Escrito a partir de <b>{title}</b>",
     another: "Usar outro currículo",
     question: "A pergunta",
-    questionHint: "Cole do jeito que a candidatura pergunta.",
     pasteBelow: "{failure} Cole a vaga abaixo.",
     tooShort: "Essa vaga é curta demais para escrever.",
     upload: "Enviar um currículo",
   },
   reader: {
     from: "De “{source}”",
-    styleCustom: "Escrito no seu estilo: <b>{style}</b>.",
-    stylePlain: "O Otto escreve num estilo simples e natural.",
-    changeStyle: "Mudar estilo",
     setStyle: "Definir seu estilo",
     styleParts: {
       tones: { natural: "Natural", warm: "Caloroso", direct: "Direto", formal: "Formal" },

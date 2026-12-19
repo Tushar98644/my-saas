@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   BatteryFull,
   Check,
-  Flame,
   Heart,
   History,
   Info,
@@ -16,16 +15,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTryProLabel } from "@/components/account/pro-tools";
 import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { Otto } from "@/components/mascot/otto";
@@ -33,55 +23,21 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { JobLike, JobLikeKind } from "@/lib/api/types";
-import type { Application } from "@/lib/applications/schema";
 import { applicationHref } from "@/lib/applications/thread";
-import { readJsonItem, writeItem } from "@/lib/browser-storage";
-import {
-  NOT_FIT_REASONS,
-  type LearnedSkips,
-  type MatchedJob,
-  type NotFitReason,
-} from "@/lib/job-feed/types";
-import { keepLikes, readLikes } from "@/lib/job-likes";
-import type { PointKind, PointsSummary } from "@/lib/points/types";
+import { NOT_FIT_REASONS, type MatchedJob, type NotFitReason } from "@/lib/job-feed/types";
+import { UnlockApply } from "./unlock-apply";
 import { cn } from "@/lib/utils";
 import { StatusIcon } from "../applications/status-menu";
 import { MatchBadge } from "./job-card";
 import { TEXT_BUTTON } from "./job-filters";
 import type { JobsMessages } from "../i18n";
+import { LEAVE_MS, likeParts, useDeck, type DeckLabel, type DeckProps } from "./use-deck";
 import { historyLabel, matchLead, placeParts, postedLabel } from "./view";
 
-type Label = { applied: Application | null; tailoredTitle: string | null };
+// The home page's sample of the deck, in a phone. My jobs itself draws match-deck.tsx; both keep their state in
+// use-deck.ts.
 
-export type JobDeckProps = {
-  jobs: MatchedJob[];
-  now: number;
-  free: boolean;
-  userId: string;
-  labels: ReadonlyMap<string, Label>;
-  tailoringId: string | null;
-  loggingId: string | null;
-  // Pro: another page of matches follows this one.
-  morePages: boolean;
-  // Free: how many more jobs match than the 5 shown, so the end of the deck can say so.
-  hidden?: number;
-  // What the person's passes taught the ranking to leave out.
-  learned?: LearnedSkips;
-  onNext: () => void;
-  onSave: (job: MatchedJob) => void;
-  onPass: (job: MatchedJob, reason: NotFitReason) => void;
-  onTailor: (job: MatchedJob) => void;
-  onOpenTailored: (job: MatchedJob) => void;
-  onMarkApplied: (job: MatchedJob) => void;
-  onOpen: (job: MatchedJob) => void;
-  // The streak, null until read (the page shows it at its top right).
-  points?: PointsSummary | null;
-  // A step that earns points, so the count moves at once.
-  onEarn?: (kind: PointKind) => void;
-  // Free: a right swipe, kept in this browser but noted for the ranking and points.
-  onPick?: (job: MatchedJob) => void;
-  // The first ♥ on a job.
-  onLike?: (job: MatchedJob) => void;
+export type JobDeckProps = DeckProps & {
   // Shown first beside the phone: the page's filters card.
   side?: ReactNode;
   // In a page that sets its own height (the home page's sample): a fixed screen, not one sized to the window.
@@ -90,12 +46,6 @@ export type JobDeckProps = {
   done?: ReactNode;
 };
 
-// How far a card is dragged before letting go sends it.
-const THRESHOLD = 110;
-// A drag shorter than this is a tap, so links on the card still work.
-const SLOP = 8;
-const LEAVE_MS = 200;
-const PICKS_KEPT = 100;
 // Most skills drawn as segments on the card's meter.
 const SEGMENTS = 10;
 // Soft paper tints, one per company, so each card looks like its own.
@@ -107,49 +57,14 @@ function tintOf(name: string): string {
   return TINTS[hash % TINTS.length] ?? TINTS[0]!;
 }
 
-// Free can't save jobs (a Pro tool), so a right swipe on Free is kept in this browser as a pick.
-export const picksKey = (userId: string) => `otto-deck-picks-v1:${userId}`;
-// The "It's a fit" moment shows once, on the first strong match kept; after that the picks' own Tailor buttons do.
-const fitSeenKey = (userId: string) => `otto-deck-fit-seen-v1:${userId}`;
-
-export function readPicks(userId: string): string[] {
-  const parsed = readJsonItem(picksKey(userId));
-  return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-}
-
-function keepPicks(userId: string, ids: readonly string[]): void {
-  writeItem(picksKey(userId), JSON.stringify(ids.slice(-PICKS_KEPT)));
-}
-
 // The phone's clock, in the page's time.
 function clockOf(now: number): string {
   const date = new Date(now);
   return `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-// The parts of a job a person can like on its card, each with the words the letter gets.
-export function likeParts(job: MatchedJob, t: JobsMessages): JobLike[] {
-  const place = placeParts(job, t)[0] ?? "";
-  const skills = job.match.found.slice(0, 3).join(", ");
-  const parts: JobLike[] = [
-    { kind: "role", text: job.title },
-    { kind: "company", text: job.company },
-  ];
-  if (place) parts.push({ kind: "place", text: place });
-  if (skills) parts.push({ kind: "skills", text: skills });
-  return parts.filter((part) => part.text.trim().length > 0);
-}
-
 function likeLabel(like: JobLike, t: JobsMessages): string {
   return like.kind === "role" ? t.deck.likeRole : like.text;
-}
-
-const noChange = () => () => {};
-const onClient = () => true;
-const onServer = () => false;
-
-function stillMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function JobDeck({
@@ -170,10 +85,7 @@ export function JobDeck({
   onOpenTailored,
   onMarkApplied,
   onOpen,
-  points = null,
-  onEarn,
   onPick,
-  onLike,
   side,
   embed = false,
   done: doneScreen,
@@ -181,167 +93,32 @@ export function JobDeck({
   const t = useMessages("jobs");
   const { deck: d } = t;
   const format = useFormat();
-  // What this browser kept (picks, likes, the streak) is read only once on the client, so the server's HTML matches.
-  const mounted = useSyncExternalStore(noChange, onClient, onServer);
-  const [pickState, setPicks] = useState<string[] | null>(null);
-  const picks = pickState ?? (free && mounted ? readPicks(userId) : []);
-  const [passed, setPassed] = useState<ReadonlySet<string>>(() => new Set());
-  const [asking, setAsking] = useState<MatchedJob | null>(null);
-  const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
-  const [dx, setDx] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [status, setStatus] = useState("");
-  const [likes, setLikes] = useState<Record<string, JobLike[]>>({});
-  // The last job kept, so one tap can take it back.
-  const [kept, setKept] = useState<string | null>(null);
-  // A strong match just kept: the moment to offer its tailored resume.
-  const [fit, setFit] = useState<MatchedJob | null>(null);
-  const streak = points?.streak ?? 0;
-  const start = useRef<{ x: number; moved: boolean } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleId = useId();
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const picked = (job: MatchedJob) => (free ? picks.includes(job.id) : job.saved);
-  const likesOf = (job: MatchedJob) => likes[job.url] ?? (mounted ? readLikes(job.url) : []);
-
-  function toggleLike(target: MatchedJob, like: JobLike) {
-    const current = likesOf(target);
-    const next = current.some((item) => item.kind === like.kind)
-      ? current.filter((item) => item.kind !== like.kind)
-      : [...current, like];
-    setLikes((all) => ({ ...all, [target.url]: next }));
-    keepLikes(target.url, next);
-    if (current.length === 0 && next.length > 0) {
-      onLike?.(target);
-      onEarn?.("like");
-    }
-  }
-  const deck = jobs.filter(
-    (job) =>
-      !passed.has(job.id) &&
-      !picked(job) &&
-      !job.closed &&
-      !labels.get(job.id)?.applied &&
-      job.id !== asking?.id,
-  );
-  const job = asking ? null : (deck[0] ?? null);
-  const chosen = jobs.filter(picked);
-
-  function send(direction: "left" | "right") {
-    if (!job || leaving) return;
-    const target = job;
-    navigator.vibrate?.(8);
-    const finish = () => {
-      setLeaving(null);
-      setDx(0);
-      if (direction === "left") {
-        setAsking(target);
-        return;
-      }
-      setKept(target.id);
-      onEarn?.("swipe");
-      if (target.match.label === "strong" && readJsonItem(fitSeenKey(userId)) !== true) {
-        writeItem(fitSeenKey(userId), "true");
-        setFit(target);
-      }
-      if (free) {
-        onPick?.(target);
-        const next = [...picks.filter((id) => id !== target.id), target.id];
-        setPicks(next);
-        keepPicks(userId, next);
-        setStatus(fmt(d.picked, { company: target.company }));
-      } else {
-        onSave(target);
-        setStatus(fmt(d.saved, { company: target.company }));
-      }
-    };
-    if (stillMotion()) {
-      finish();
-      return;
-    }
-    setLeaving(direction);
-    timer.current = setTimeout(finish, LEAVE_MS);
-  }
-
-  function undo() {
-    const id = kept;
-    setKept(null);
-    setStatus("");
-    if (!id) return;
-    if (free) {
-      const next = picks.filter((pick) => pick !== id);
-      setPicks(next);
-      keepPicks(userId, next);
-      return;
-    }
-    const current = jobs.find((item) => item.id === id);
-    if (current?.saved) onSave(current);
-  }
-
-  function pass(reason: NotFitReason) {
-    if (!asking) return;
-    setKept(null);
-    onPass(asking, reason);
-    onEarn?.("swipe");
-    setPassed((current) => new Set(current).add(asking.id));
-    setStatus(fmt(d.passed, { company: asking.company }));
-    setAsking(null);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (fit && event.key === "Escape") {
-      setFit(null);
-      return;
-    }
-    if (asking || fit || event.altKey || event.ctrlKey || event.metaKey) return;
-    if ((event.target as Element).closest("input, textarea, select")) return;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      send("right");
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      send("left");
-    }
-  }
-
-  function onPointerDown(event: PointerEvent<HTMLElement>) {
-    if (event.button !== 0 || (event.target as Element).closest("a, button")) return;
-    start.current = { x: event.clientX, moved: false };
-    setDragging(true);
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLElement>) {
-    const from = start.current;
-    if (!from) return;
-    const moved = event.clientX - from.x;
-    if (!from.moved && Math.abs(moved) > SLOP) {
-      from.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    if (from.moved) setDx(moved);
-  }
-
-  function onPointerUp() {
-    const from = start.current;
-    start.current = null;
-    setDragging(false);
-    if (!from?.moved) return;
-    if (dx > THRESHOLD) send("right");
-    else if (dx < -THRESHOLD) send("left");
-    else setDx(0);
-  }
-
-  const total = deck.length + passed.size + chosen.length;
+  const {
+    mounted,
+    deck,
+    job,
+    next,
+    chosen,
+    total,
+    asking,
+    cancelAsk,
+    fit,
+    closeFit,
+    status,
+    kept,
+    undo,
+    pass,
+    send,
+    likesOf,
+    toggleLike,
+    offset,
+    lean,
+    dragging,
+    onKeyDown,
+    drag,
+  } = useDeck({ jobs, free, userId, labels, onSave, onPass, onPick });
   const done = total - deck.length;
-  const offset = leaving === "right" ? 560 : leaving === "left" ? -560 : dx;
-  const lean = Math.max(-1, Math.min(1, offset / THRESHOLD));
 
   const learnedLine = learned
     ? fmt(d.learned, {
@@ -354,13 +131,18 @@ export function JobDeck({
     : null;
   const clock = mounted ? clockOf(now) : "";
 
-  const next = deck[1] ?? null;
   const screen = "absolute inset-0 overflow-hidden rounded-[28px] lg:rounded-[2.9rem]";
 
   return (
     <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:gap-10">
       {/* On wide screens the deck sits in a black phone; on a phone, the screen is the phone. */}
-      <div className="relative mx-auto w-full max-w-[25rem] lg:mx-0 lg:w-[24rem] lg:max-w-none lg:rounded-[3.55rem] lg:bg-[#0c0c0d] lg:p-[0.65rem] lg:shadow-[0_0_0_1px_#2b2b2e,inset_0_0_0_1.5px_#3c3c40,0_50px_100px_-40px_rgba(15,23,20,0.6)]">
+      <div
+        className={cn(
+          "relative mx-auto w-full max-w-[25rem] lg:mx-0 lg:max-w-none lg:rounded-[3.55rem] lg:bg-[#0c0c0d] lg:p-[0.65rem] lg:shadow-[0_0_0_1px_#2b2b2e,inset_0_0_0_1.5px_#3c3c40,0_50px_100px_-40px_rgba(15,23,20,0.6)]",
+          // On the home page the phone keeps a real iPhone's shape (screen 393 x 852).
+          embed ? "lg:w-[22rem]" : "lg:w-[24rem]",
+        )}
+      >
         <span
           aria-hidden
           className="absolute top-[7.5rem] -left-[3px] hidden h-8 w-[3px] rounded-l-sm bg-[#1d1d20] lg:block"
@@ -383,7 +165,7 @@ export function JobDeck({
           className={cn(
             "relative rounded-[28px] bg-(--surface-2) lg:rounded-[2.9rem]",
             embed
-              ? "h-[34rem]"
+              ? "h-[34rem] lg:aspect-[393/852] lg:h-auto"
               : "h-[calc(100dvh-7rem)] min-h-[34rem] lg:h-[min(46rem,calc(100dvh-8.5rem))]",
           )}
         >
@@ -406,7 +188,7 @@ export function JobDeck({
 
           {asking ? (
             <div className={screen}>
-              <PassQuestion job={asking} onPick={pass} onCancel={() => setAsking(null)} />
+              <PassQuestion job={asking} onPick={pass} onCancel={cancelAsk} />
             </div>
           ) : fit ? (
             <div className={screen}>
@@ -416,9 +198,9 @@ export function JobDeck({
                 tailored={Boolean(labels.get(fit.id)?.tailoredTitle)}
                 onTailor={() => {
                   onTailor(fit);
-                  setFit(null);
+                  closeFit();
                 }}
-                onClose={() => setFit(null)}
+                onClose={closeFit}
               />
             </div>
           ) : job ? (
@@ -447,10 +229,7 @@ export function JobDeck({
               <article
                 key={job.id}
                 aria-labelledby={`${titleId}-${job.id}`}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
+                {...drag}
                 style={{
                   transform: `translateX(${offset}px) rotate(${offset / 24}deg)`,
                   transition: dragging ? "none" : `transform ${LEAVE_MS}ms ease`,
@@ -525,12 +304,6 @@ export function JobDeck({
                         : d.freeMore
                       : d.tomorrow}
                   </p>
-                  {streak ? (
-                    <p className="flex items-center gap-1.5 text-sm/6 font-medium text-fail-ink">
-                      <Flame aria-hidden className="size-4" />
-                      {format.plural(d.keepStreak, streak)}
-                    </p>
-                  ) : null}
                   {free ? <TryProButton /> : null}
                   {!free && morePages ? (
                     <Button size="sm" onClick={onNext}>
@@ -551,7 +324,7 @@ export function JobDeck({
       <div
         className={cn(
           "flex min-w-0 flex-col gap-8",
-          embed ? "lg:h-[35.3rem]" : "lg:h-[min(47.3rem,calc(100dvh-7.2rem))]",
+          embed ? "lg:h-[46.2rem]" : "lg:h-[min(47.3rem,calc(100dvh-7.2rem))]",
         )}
       >
         {side}
@@ -890,17 +663,21 @@ function Card({
           </p>
         ))}
 
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noopener"
-          onClick={() => onOpen(job)}
-          className="mt-auto inline-flex items-center gap-1 self-start pt-1 text-sm font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-        >
-          {d.openPost}
-          <ArrowUpRight aria-hidden className="size-4" />
-          <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
-        </a>
+        {job.url ? (
+          <a
+            href={job.url}
+            target="_blank"
+            rel="noopener"
+            onClick={() => onOpen(job)}
+            className="mt-auto inline-flex items-center gap-1 self-start pt-1 text-sm font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+          >
+            {d.openPost}
+            <ArrowUpRight aria-hidden className="size-4" />
+            <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
+          </a>
+        ) : (
+          <UnlockApply t={card} inApp className="mt-auto self-start" />
+        )}
       </div>
     </div>
   );
@@ -982,7 +759,7 @@ function Pick({
   onOpen,
 }: {
   job: MatchedJob;
-  label: Label | null;
+  label: DeckLabel | null;
   likes: readonly JobLike[];
   tailoring: boolean;
   logging: boolean;
@@ -1034,17 +811,21 @@ function Pick({
             {card.markApplied}
           </Button>
         )}
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noopener"
-          onClick={() => onOpen(job)}
-          className={buttonClasses({ variant: "ghost", size: "sm", className: "ml-auto" })}
-        >
-          {card.openJob}
-          <ArrowUpRight aria-hidden />
-          <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
-        </a>
+        {job.url ? (
+          <a
+            href={job.url}
+            target="_blank"
+            rel="noopener"
+            onClick={() => onOpen(job)}
+            className={buttonClasses({ variant: "ghost", size: "sm", className: "ml-auto" })}
+          >
+            {card.openJob}
+            <ArrowUpRight aria-hidden />
+            <span className="sr-only">{fmt(card.opensPosting, { company: job.company })}</span>
+          </a>
+        ) : (
+          <UnlockApply t={card} inApp className="ml-auto" />
+        )}
       </div>
     </li>
   );

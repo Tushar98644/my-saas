@@ -34,12 +34,12 @@ describe("tailorIncluded", () => {
     expect(await tailorIncluded()).toBe(false);
   });
 
-  it("tailors on Pro, on the trial (a Pro plan) and on Max, even with the allowance used up", async () => {
+  it("tailors on Pro, and on the trial (a Pro plan), even with the allowance used up", async () => {
     onAccount("pro", { used: 0, limit: 3 });
     expect(await tailorIncluded()).toBe(true);
     onAccount("pro", { used: 3, limit: 3 });
     expect(await tailorIncluded()).toBe(true);
-    onAccount("max", { used: 0, limit: 30 });
+    onAccount("pro", { used: 0, limit: 30 });
     expect(await tailorIncluded()).toBe(true);
   });
 

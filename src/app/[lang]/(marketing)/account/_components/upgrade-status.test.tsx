@@ -16,16 +16,6 @@ const text = (html: string) =>
 describe("UpgradeStatus when the plan hasn't arrived", () => {
   const watch = { state: "gave-up", retry: () => {} } as const;
 
-  it("on a paid plan, says a declined card leaves the plan as it was and points to the card below", () => {
-    const body = text(
-      renderToStaticMarkup(<UpgradeStatus plan="pro" target="max" watch={watch} />),
-    );
-    expect(body).toContain("Still showing Pro?");
-    expect(body).toContain(
-      "If your card was declined, you stay on Pro: update your card below and try again, or email",
-    );
-  });
-
   it("on Free, just asks to check again or email us", () => {
     const body = text(
       renderToStaticMarkup(<UpgradeStatus plan="free" target="pro" watch={watch} />),
@@ -48,7 +38,7 @@ describe("UpgradeStatus once the plan has arrived", () => {
 
   it("links back to the page the upgrade started on", () => {
     const html = renderToStaticMarkup(
-      <UpgradeStatus plan="max" target="pro" watch={watch} next="/studio?step=tailor" />,
+      <UpgradeStatus plan="pro" target="pro" watch={watch} next="/studio?step=tailor" />,
     );
     expect(html).toContain('href="/studio?step=tailor"');
     expect(text(html)).toContain("Pick up where you left off");

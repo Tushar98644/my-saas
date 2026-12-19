@@ -10,6 +10,8 @@ import {
   type Usage,
   type UsagePeriod,
   type UsageSnapshot,
+  soldAccount,
+  type BillingInterval,
 } from "@/config/plans";
 import { getDb, type Db } from "@/db/client";
 import { usage, users } from "@/db/schema";
@@ -63,6 +65,12 @@ export function addMonths(at: number, months: number): number {
   );
 }
 
+// One billing period of each length Pro is sold in.
+export function addPeriod(at: number, interval: BillingInterval): number {
+  if (interval === "2week") return at + 14 * DAY_MS;
+  return addMonths(at, interval === "3month" ? 3 : 1);
+}
+
 export function monthWindow(anchor: number, now: number): BillingWindow {
   const from = new Date(anchor);
   const at = new Date(now);
@@ -83,7 +91,10 @@ export function billingMonth(
   const end = account.planPeriodEndsAt == null ? null : toMinute(account.planPeriodEndsAt);
   const anchor = start ?? end;
   if (anchor === null) return null;
-  if (account.planInterval === "year") return monthWindow(anchor, now);
+  // A 3-month period (or an old yearly one) still gets a fresh allowance each month.
+  // A raw "year" row that skipped normalizing is read the same way.
+  const interval: string | null | undefined = account.planInterval;
+  if (interval === "3month" || interval === "year") return monthWindow(anchor, now);
   if (start !== null && end !== null && start <= now && now < end) return { start, end };
   if (end !== null && now >= end) return monthWindow(end, now);
   return monthWindow(anchor, now);
@@ -104,7 +115,10 @@ function monthPeriod(account: PeriodAccount, now: number, quiet: boolean): Resol
   const window = billingMonth(account, now);
   if (!window) {
     if (!quiet) {
-      log.warn("usage.period_fallback", { userId: account.id, interval: account.planInterval ?? null });
+      log.warn("usage.period_fallback", {
+        userId: account.id,
+        interval: account.planInterval ?? null,
+      });
     }
     return calendarMonth(now);
   }
@@ -152,7 +166,7 @@ export async function periodForUser(
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  return account ? resolvePeriod(account, now) : null;
+  return account ? resolvePeriod(soldAccount(account), now) : null;
 }
 
 // Call inside the plan's transaction, under its user row lock, so a retried webhook adds nothing.
@@ -318,7 +332,11 @@ async function takeUnit(
 }
 
 // Pass consumeUsage()'s now, so a refund just after a reset lands in the charged period.
-export async function refundUsage(user: SessionUser, feature: Feature, now = Date.now()): Promise<void> {
+export async function refundUsage(
+  user: SessionUser,
+  feature: Feature,
+  now = Date.now(),
+): Promise<void> {
   const db = await getDb();
   const { key } = resolvePeriod(user, now);
   await db

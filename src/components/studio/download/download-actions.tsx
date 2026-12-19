@@ -1,10 +1,7 @@
 "use client";
 
 import { ChevronDown, Download } from "lucide-react";
-import { useRef, useState } from "react";
 import { useProTools } from "@/components/account/pro-tools";
-import { InviteOffer, inviteToOffer } from "@/components/referrals/invite-prompt";
-import { useShareResume } from "@/components/share/use-share-resume";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,14 +53,11 @@ export function DownloadActions({
   changedCharacters,
   fit,
 }: DownloadActionsProps) {
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const downloadLink = useRef<HTMLAnchorElement>(null);
   const pro = useProTools();
   const download = useMessages("studioDownload");
   const t = download.pdf;
   const studio = useMessages("studio");
   const format = useFormat();
-  const share = useShareResume(resume);
   const word = useWordDownload(resume, pageSize, fileName);
   const file = ready ? pdf.file : null;
   const items = downloadMenuItems(download.menu, {
@@ -72,7 +66,6 @@ export function DownloadActions({
     previewUrl: file?.url ?? null,
     onWord: word.download,
     onCopyText: () => void copyPlainText(resume, download.plainText),
-    onShare: share.share,
     onPreview: openPreview,
   });
   const size = pageSize === "LETTER" ? download.design.letter : PAGE_SIZE_LABELS[pageSize];
@@ -82,12 +75,8 @@ export function DownloadActions({
       ? t.notMade
       : t.puttingTogether;
 
-  // The link's own download goes ahead; the invite, if any, shows up beside it after.
   function downloaded() {
     track("pdf_downloaded", { page_size: pageSize });
-    void inviteToOffer().then((url) => {
-      if (url) setInviteUrl(url);
-    });
   }
 
   return (
@@ -121,7 +110,6 @@ export function DownloadActions({
         <div className="flex">
           {file ? (
             <a
-              ref={downloadLink}
               href={file.url}
               download={fileName}
               onClick={downloaded}
@@ -144,17 +132,9 @@ export function DownloadActions({
             items={items}
           />
         </div>
-        <InviteOffer
-          url={inviteUrl}
-          onDismiss={() => {
-            setInviteUrl(null);
-            downloadLink.current?.focus();
-          }}
-        />
         <OpenJob key={resume.id} resume={resume} />
       </div>
       <PlainTextDetails resume={resume} />
-      {share.dialog}
     </Card>
   );
 }

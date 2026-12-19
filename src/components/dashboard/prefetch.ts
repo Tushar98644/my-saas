@@ -7,11 +7,8 @@ import { hasProTools } from "@/config/plans";
 import type { SessionUser } from "@/lib/auth/types";
 import { getQueryClient } from "@/lib/queries/client";
 import {
-  emailTrackingQuery,
-  reminderSettingsQuery,
   savedJobsQuery,
   savedPostsQuery,
-  sharesQuery,
   workProfileQuery,
   writingsQuery,
 } from "@/lib/queries/options";
@@ -23,9 +20,7 @@ const PAGES: Record<string, Prefetch> = {
   [ROUTES.dashboard]: (client, user) => [
     client.prefetchQuery(applicationsQuery(user.id)),
     client.prefetchQuery(workProfileQuery(user.id)),
-    ...(hasProTools(user.plan) ? [client.prefetchQuery(reminderSettingsQuery(user.id))] : []),
   ],
-  [ROUTES.dashboardResumes]: (client, user) => [client.prefetchQuery(sharesQuery(user.id))],
   // Both start now: matches wait only for the work profile, never the applications list.
   [ROUTES.dashboardJobs]: (client, user) => [
     client.prefetchQuery(workProfileQuery(user.id)),
@@ -39,8 +34,6 @@ const PAGES: Record<string, Prefetch> = {
     client.prefetchQuery(savedJobsQuery(user.id)),
     client.prefetchQuery(writingsQuery(user.id)),
     client.prefetchQuery(savedPostsQuery(user.id)),
-    client.prefetchQuery(emailTrackingQuery(user.id)),
-    ...(hasProTools(user.plan) ? [client.prefetchQuery(reminderSettingsQuery(user.id))] : []),
   ],
 };
 
@@ -48,15 +41,7 @@ const PAGES: Record<string, Prefetch> = {
 export function warmSharedReads(user: SessionUser): void {
   const client = getQueryClient();
   const pro = hasProTools(user.plan);
-  void Promise.allSettled([
-    client.prefetchQuery(sharesQuery(user.id)),
-    ...(pro
-      ? [
-          client.prefetchQuery(reminderSettingsQuery(user.id)),
-          client.prefetchQuery(savedJobsQuery(user.id)),
-        ]
-      : []),
-  ]);
+  if (pro) void client.prefetchQuery(savedJobsQuery(user.id));
   whenIdle(() => {
     void Promise.allSettled([
       client.prefetchQuery(applicationsQuery(user.id)),

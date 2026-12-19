@@ -1,12 +1,12 @@
 "use client";
 
-import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { ROUTES } from "@/components/site/routes";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { carriesFiles, dropHint, droppedResume } from "./drop-upload";
+import s from "./file-drop-overlay.module.css";
 
 // A modal dialog makes the page under it inert, so a drop there is refused instead of taken.
 const dialogOpen = () => document.querySelector("dialog[open]") !== null;
@@ -16,6 +16,8 @@ export function FileDropOverlay() {
   const { fileCheck } = useMessages("ui");
   const router = useRouter();
   const [shown, setShown] = useState(false);
+  // Stays up from the drop until the studio replaces the page, so the drop is seen to work.
+  const [opening, setOpening] = useState<string | null>(null);
 
   const take = useEffectEvent(async (files: File[]) => {
     const dropped = droppedResume(files, t, fileCheck);
@@ -26,10 +28,14 @@ export function FileDropOverlay() {
     const { file } = dropped;
     // At Free's limit, "Replace it" in the trial prompt runs this again.
     const open = async (): Promise<void> => {
+      setOpening(file.name);
       try {
         // The hand-off loads with the first drop, not with the page.
         const { openStudioWithFile } = await import("@/components/match-check/open-studio");
-        if (await openStudioWithFile(file, () => void open())) router.push(ROUTES.studio);
+        if (await openStudioWithFile(file, () => void open())) {
+          router.push(ROUTES.studio);
+          return;
+        }
       } catch {
         toast({
           title: t.errors.cantOpenStudio,
@@ -37,6 +43,7 @@ export function FileDropOverlay() {
           variant: "error",
         });
       }
+      setOpening(null);
     };
     await open();
   });
@@ -111,16 +118,14 @@ export function FileDropOverlay() {
     };
   }, []);
 
-  if (!shown) return null;
+  if (!shown && opening === null) return null;
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-0 z-50 flex animate-fade-in bg-surface-muted/90 p-4 sm:p-8"
-    >
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-ink bg-surface/60 px-6 text-center">
-        <FileUp className="size-8 text-ink" />
-        <p className="text-lg/7 font-semibold text-ink">{t.drop.title}</p>
-        <p className="max-w-sm text-sm/6 text-pretty text-muted">{dropHint(t)}</p>
+    <div aria-hidden={opening === null} className={s.over}>
+      <div>
+        <strong role={opening ? "status" : undefined}>
+          {opening ? t.start.opening : t.drop.title}
+        </strong>
+        <p>{opening ?? dropHint(t)}</p>
       </div>
     </div>
   );

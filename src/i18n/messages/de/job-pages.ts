@@ -32,12 +32,6 @@ export default {
       other:
         "{title}: {count} offene Stellen, von den Jobseiten der Startups und täglich geprüft. Sieh, welche Startups einstellen, und bewirb dich in der Originalanzeige.",
     },
-    companiesTitle: "Unternehmen, die jetzt einstellen, und wie sie einstellen",
-    companiesDescription: {
-      one: "{count} Unternehmen mit offenen Stellen auf der eigenen Karriereseite, Startups zuerst. Sieh, welches Bewerbersystem es nutzt, wo die Stellen sind und wie du dich bewirbst.",
-      other:
-        "{count} Unternehmen mit offenen Stellen auf der eigenen Karriereseite, Startups zuerst. Sieh, welches Bewerbersystem jedes nutzt, wo die Stellen sind und wie du dich bewirbst.",
-    },
     companyTitle: {
       one: "{company} Karriere: {count} offene Stelle ({month})",
       other: "{company} Karriere: {count} offene Stellen ({month})",
@@ -96,7 +90,7 @@ export default {
         "{count} offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
     },
     introNone: "Offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
-    introTail: "Jede Stelle führt zur Originalanzeige, wo du dich bewirbst.",
+    introTail: "Du bewirbst dich in der Originalanzeige; mit Pro öffnest du den Link dorthin.",
     newest: "Die neuesten Startup-Jobs",
     byRole: "Startup-Jobs nach Bereich",
     byCity: "Startup-Jobs nach Stadt",
@@ -150,6 +144,8 @@ export default {
     posted: "Veröffentlicht am {date}",
     via: "über {source}",
     newTab: "(öffnet die Originalanzeige in einem neuen Tab)",
+    unlock: "Bewerbungslinks freischalten — ab {price}",
+    unlockNote: "Eine Anzeige zu lesen ist kostenlos. Den Bewerbungslink gibt es mit Pro.",
     count: {
       one: "{count} offene Stelle",
       other: "{count} offene Stellen",
@@ -157,29 +153,6 @@ export default {
   },
   companies: {
     eyebrow: "Unternehmen, die einstellen",
-    title: "Unternehmen, die jetzt einstellen,",
-    titleEm: "und wie sie einstellen",
-    intro: {
-      one: "{count} Unternehmen hat offene Stellen auf der eigenen Karriereseite, täglich gelesen.",
-      other:
-        "{count} Unternehmen haben offene Stellen auf ihren eigenen Karriereseiten, täglich gelesen.",
-    },
-    introNone: "Unternehmen mit offenen Stellen auf ihren eigenen Karriereseiten, täglich gelesen.",
-    introTail:
-      "Jede Seite zeigt, welches Bewerbersystem das Unternehmen nutzt, wo die Stellen sind und wie du dich bewirbst.",
-    startups: "Startups, die jetzt einstellen",
-    most: "Die meisten offenen Stellen",
-    systems: "Nach Bewerbersystem",
-    systemCount: {
-      one: "{count} Unternehmen",
-      other: "{count} Unternehmen",
-    },
-    columns: {
-      company: "Unternehmen",
-      jobs: "Offene Stellen",
-      city: "Wichtigste Stadt",
-      system: "Bewerbersystem",
-    },
   },
   company: {
     eyebrow: "Unternehmen",
@@ -209,9 +182,8 @@ export default {
     applyOnSite: "Die offenen Stellen sind vor Ort; keine nennt remote oder hybrid.",
     applyCity: "Die meisten sind in {city}.",
     applySteps:
-      "Öffne unten eine Stelle, um die ganze Anzeige zu lesen und dich auf der Seite von {company} zu bewerben. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
+      "Öffne oben eine Stelle, um die ganze Anzeige zu lesen und dich auf der Seite von {company} zu bewerben. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
     systemGuide: "Wie {system} deinen Lebenslauf liest",
-    careers: "Alle Stellen auf der Karriereseite von {company}",
     jobs: "Offene Stellen bei {company}",
     roles: "Nach Bereich",
     cities: "Wo die Stellen sind",
@@ -221,11 +193,24 @@ export default {
         "Die neuesten {shown} von {count} offenen Stellen. Alle findest du auf der Karriereseite.",
     },
     none: "Gerade keine offenen Stellen. Jeden Tag kommen neue dazu.",
-    // The company page's "tailor" actions (src/lean/client/a.ts tailorButtons); the note shows only while Free
-    // includes tailored versions (src/config/plans.ts).
-    tailorCta: "Lebenslauf für eine Stelle bei {company} anpassen",
-    tailorFree: "Die erste Anpassung ist kostenlos.",
+    // A job row's actions, added by src/lean/client/a.ts tailorButtons: the free match check with the post read in,
+    // and the studio.
+    matchJob: "Passt die Stelle zu dir?",
     tailorJob: "Lebenslauf anpassen",
+    // "Email me new <company> jobs" with no account (src/lean/client/company-alert.ts): double opt-in.
+    alert: {
+      title: "Neue Stellen bei {company} per E-Mail",
+      text: "Eine kurze E-Mail, wenn {company} neue Stellen ausschreibt, höchstens einmal am Tag. Ohne Konto.",
+      email: "Deine E-Mail-Adresse",
+      button: "Per E-Mail senden",
+      invalid: "Gib eine vollständige E-Mail-Adresse ein, etwa name@example.com.",
+      done: "Fast geschafft: Öffne die E-Mail, die wir dir gerade geschickt haben, und tippe auf Bestätigen. Bis dahin schicken wir nichts weiter.",
+      failed: "Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.",
+      limited: "Das sind viele Anmeldungen auf einmal. Bitte versuch es später noch einmal.",
+      privacy:
+        "Wir speichern nur deine E-Mail-Adresse, dieses Unternehmen und deine Sprache. Jede E-Mail lässt sich mit einem Klick abbestellen. <link>Datenschutz</link>",
+      trap: "Dieses Feld leer lassen",
+    },
   },
   directory: {
     crumb: "A bis Z",

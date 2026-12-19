@@ -1,6 +1,6 @@
 import { fail, NO_STORE } from "@/lib/api/respond";
 import type { SessionUser } from "@/lib/auth/types";
-import { trialHeadline } from "@/lib/billing/prices";
+import { upgradeHeadline } from "@/lib/billing/upgrade-headline";
 import { env, isProduction } from "@/lib/env";
 import { log } from "@/lib/log";
 import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
@@ -99,13 +99,13 @@ export async function extensionRoute(
   }
 }
 
-// Fill with Otto and its drafts follow the plan rule in plan.ts: Pro and Max.
+// Fill with Otto and its drafts follow the plan rule in plan.ts: Pro.
 export function fillRequired(user: SessionUser, headers: Record<string, string>): Response | null {
   if (extensionAccess(user.plan).fill) return null;
   log.info("extension.fill_upgrade_required", { plan: user.plan });
   return fail(
     "upgrade_required",
-    `Fill with Otto comes with Pro. ${trialHeadline()}.`,
+    `Fill with Otto comes with Pro. ${upgradeHeadline()}.`,
     402,
     headers,
   );

@@ -1,10 +1,11 @@
 import { and, count, eq, gte, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "@/db/client";
-import { listings, matchEvents } from "@/db/schema";
+import { matchEvents } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
 import { listingIdOf, seniorityOf, unpackOccupation } from "./codes";
 import { occupationOf } from "./occupations";
+import { jobsByIds } from "./packs";
 import type { LearnedSkips, MatchedJob, MatchLabel, Seniority } from "./types";
 import type { MatchActionSchema } from "./validation";
 
@@ -152,15 +153,7 @@ export async function learnedSkips(db: Db, userId: string, now: number): Promise
     (id): id is number => id !== null,
   );
   if (ids.length === 0) return NO_SKIPS;
-  const rows = await db
-    .select({
-      id: listings.id,
-      level: listings.level,
-      occ: listings.occ,
-      location: listings.location,
-    })
-    .from(listings)
-    .where(inArray(listings.id, ids));
+  const rows = await jobsByIds(db, ids);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const levels: Seniority[] = [];
   const places: string[] = [];

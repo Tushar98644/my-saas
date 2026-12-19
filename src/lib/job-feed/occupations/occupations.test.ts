@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { cpuMs } from "@/lib/timing-testing";
-import { classifyTitle, neighboursOf, occupationOf, readTitle, searchOccupations } from "./index";
+import {
+  classifyTitle,
+  neighboursOf,
+  occupationOf,
+  readTitle,
+  searchOccupations,
+  wordsBesideOccupation,
+} from "./index";
 import { CUSTOM_OCCUPATIONS, CUSTOMER_SUCCESS, PRODUCT_MANAGER, TECH_NAMES } from "./tech";
 import { titleParts } from "./title";
 
@@ -103,6 +110,18 @@ describe("classifyTitle", () => {
     expect(classifyTitle("Director, Talent Analytics")?.via).toBe("function");
   });
 
+  it("reads the job named, not its team or the boss it helps", () => {
+    for (const title of [
+      "Executive Assistant (Marketing)",
+      "Executive Assistant, Marketing",
+      "Executive Assistant to the CEO",
+      "Executive Assistant to the CMO",
+    ])
+      expect(classifyTitle(title)?.code, title).toBe("43-6011.00");
+    expect(classifyTitle("Manager, Marketing")?.code).toBe("11-2021.00");
+    expect(classifyTitle("CMO")?.code).toBe("11-2021.00");
+  });
+
   it("leaves a title unknown rather than guess from a generic word", () => {
     for (const title of [
       "Manager",
@@ -116,6 +135,15 @@ describe("classifyTitle", () => {
     ]) {
       expect(codeOf(title), title).toBeNull();
     }
+  });
+
+  it("tells which words stand beside an occupation's name, and when the title is no clear one", () => {
+    for (const title of ["plumber", "senior nurse", "data analyst"])
+      expect(wordsBesideOccupation(title), title).toEqual([]);
+    expect(wordsBesideOccupation("wildlife biologist night")).toEqual(["night"]);
+    expect(wordsBesideOccupation("zzqxv biologist")).toEqual(["zzqxv"]);
+    expect(wordsBesideOccupation("plumber astronaut")).toBeNull();
+    expect(wordsBesideOccupation("zzqxv")).toBeNull();
   });
 
   it("doesn't read a US state or a place as a job", () => {

@@ -1,14 +1,22 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { companies, listings } from "@/db/schema";
+import { companies, jobPacks, packedJobs } from "@/db/schema";
 import { geocode } from "@/lib/geo/geocode";
 import { resetDb } from "@/lib/auth/test-helpers";
 import { buildCompanies } from "./companies";
-import { poolCompanies, poolOpenings, readStoredCounts, rebuildMatchIndex } from "./match-index";
+import { FLAG } from "./codes";
+import {
+  poolCompanies,
+  poolOpenings,
+  readStoredCounts,
+  rebuildMatchIndex,
+  type RebuildStats,
+} from "./match-index";
 import { nearArea, nearCityIds } from "./near";
 import type { RawJob } from "./parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "./store";
+import { changeJobs, storedJobs } from "./test-fixtures";
 import { DEFAULT_FILTERS, type JobFilters } from "./types";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -102,7 +110,7 @@ describe("job cities and companies", () => {
 
   it("reads each job's city at ingest and keeps a row per company", async () => {
     const db = await setUp();
-    const rows = await db.select({ ext: listings.ext, city: listings.city }).from(listings);
+    const rows = await storedJobs(db);
     const byExt = new Map(rows.map((row) => [row.ext.split(":").at(-1), row.city]));
     expect(byExt.get("1")).toBe(cityId("Berlin", ["DE"]));
     expect(byExt.get("2")).toBe(cityId("Munich", ["DE"]));
@@ -113,26 +121,80 @@ describe("job cities and companies", () => {
       ["Acme", 3, 1, 1],
       ["Globex", 1, 0, 0],
     ]);
-    expect(stored[0]?.city).toBe(cityId("Berlin", ["DE"]));
+    // Berlin and Munich have a job each: the tie goes to the city of the lower id.
+    const [firstCity] = rows
+      .filter((row) => row.city > 0 && !row.ext.endsWith("g1"))
+      .sort((a, b) => a.id - b.id);
+    expect(stored[0]?.city).toBe(firstCity?.city);
   });
 
   it("fills the city of a stored job on the next rebuild, once", async () => {
     const db = await setUp();
-    await db.update(listings).set({ city: 0 });
-    await rebuildMatchIndex(db, NOW);
+    await changeJobs(
+      db,
+      () => true,
+      (job) => {
+        job.city = 0;
+      },
+    );
+    // A change the ingest didn't write (here, by hand) reaches the jobs on the full build (weekly, or asked).
+    await rebuildMatchIndex(db, NOW, { full: true });
     const [filled] = await db
       .select({ n: sql<number>`count(*)::int` })
-      .from(listings)
-      .where(sql`${listings.city} <> 0`);
+      .from(packedJobs)
+      .where(sql`${packedJobs.city} <> 0`);
     expect(filled?.n).toBe(3);
-    const before = await db.execute(
-      sql`select string_agg(xmin::text, ',' order by id) as v from listings`,
-    );
+    // Every write of a part draws it a new sig.
+    const parts = () =>
+      db
+        .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
+        .from(jobPacks)
+        .orderBy(jobPacks.board, jobPacks.part);
+    const before = await parts();
+    // The daily build after it reads nothing new and rewrites no job.
     await rebuildMatchIndex(db, NOW);
-    const after = await db.execute(
-      sql`select string_agg(xmin::text, ',' order by id) as v from listings`,
+    expect(await parts()).toEqual(before);
+  });
+
+  it("reads only the openings written since the last build on other days, and counts every job", async () => {
+    const db = await setUp();
+    const runs: RebuildStats[] = [];
+    const onDone = (stats: RebuildStats) => runs.push(stats);
+    // Nothing written since: no job is read, only the companies' tallies (2 rows).
+    await rebuildMatchIndex(db, NOW, { onDone });
+    expect(runs.at(-1)).toMatchObject({ full: false, read: 2, written: 0, matchable: 4 });
+
+    // A new job: its board's write settled it (it leads its opening), so the build reads and writes no job; the
+    // counts cover all five.
+    await saveJobs(
+      db,
+      ACME,
+      [
+        raw("1"),
+        raw("2", { location: "Hybrid · Munich, Germany" }),
+        raw("3", { location: "Remote - Germany", remote: true }),
+        raw("4", { title: "Platform Engineer" }),
+      ],
+      NOW,
+      { snapshot: true },
     );
-    expect(after).toEqual(before);
+    await rebuildMatchIndex(db, NOW, { onDone });
+    expect(runs.at(-1)).toMatchObject({ full: false, read: 2, written: 0, matchable: 5 });
+    const [dirty] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(packedJobs)
+      .where(
+        sql`(${packedJobs.flags} & ${FLAG.dirty}) <> 0 or (${packedJobs.flags} & ${FLAG.lead}) = 0`,
+      );
+    expect(dirty?.n).toBe(0);
+    expect(await readStoredCounts(db)).toMatchObject({ openJobs: 5, matchable: 5 });
+    const [acme] = await db.select().from(companies).orderBy(companies.board).limit(1);
+    expect(acme?.roles).toBe(4);
+
+    // On the 1st of the month (UTC), or when asked, every job is read.
+    const first = Date.UTC(2026, 11, 1, 6);
+    await rebuildMatchIndex(db, first, { onDone });
+    expect(runs.at(-1)).toMatchObject({ full: true, read: 5 + 2, written: 0 });
   });
 
   it("filters by distance, work mode and hiring now", async () => {

@@ -1,13 +1,11 @@
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { listings } from "@/db/schema";
 import { LOCALES } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
 import { readWorkProfile, saveLookingFor } from "@/lib/eligibility/records";
 import { matchLead } from "@/components/dashboard/jobs/view";
-import { langCodes, langOfFlags, readFlags } from "./codes";
+import { FLAG, langCodes, langOfFlags, readFlags } from "./codes";
 import { defaultJobLangs, jobLangsFor } from "./job-langs";
 import { placeLine, regionNamesFor, roleName, searchingLine } from "./looking-for";
 import { ENGLISH_MATCH_COPY, matchJob, personFrom, unmatched } from "./match";
@@ -17,6 +15,7 @@ import type { RawJob } from "./parsers";
 import { rankJobs } from "./rank";
 import { minYearsOf } from "./roles";
 import { refreshSkillWeights, saveJobs, syncBoards } from "./store";
+import { changeJobs, storedJobs } from "./test-fixtures";
 import { DEFAULT_FILTERS, NO_CHOICE } from "./types";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -181,9 +180,7 @@ describe("posts in other languages in the match index", () => {
 
   it("stores each post's language and keeps it through the rebuild", async () => {
     const db = await ingest(POSTS);
-    const rows = await db
-      .select({ ext: listings.ext, flags: listings.flags, occ: listings.occ })
-      .from(listings);
+    const rows = await storedJobs(db);
     const byExt = new Map(rows.map((row) => [row.ext, row]));
     expect(Object.fromEntries(rows.map((row) => [row.ext, langOfFlags(row.flags)]))).toEqual({
       en: "en",
@@ -197,7 +194,13 @@ describe("posts in other languages in the match index", () => {
 
   it("keeps the languages asked for, reading a row of no known language as English", async () => {
     const db = await ingest(POSTS);
-    await db.update(listings).set({ flags: 4 }).where(eq(listings.ext, "en"));
+    await changeJobs(
+      db,
+      (job) => job.ext === "en",
+      (job) => {
+        job.flags = FLAG.lead;
+      },
+    );
     const counts = await readStoredCounts(db);
     const titles = async (langs: ("en" | "es" | "pt" | "fr" | "de")[] | null) =>
       (await poolOpenings(db, { ...QUERY, langs }, counts, NOW)).openings

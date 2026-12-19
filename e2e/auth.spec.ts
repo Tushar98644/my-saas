@@ -23,7 +23,7 @@ function codeField(page: Page) {
 }
 
 function accountMenu(page: Page, email: string) {
-  return page.getByRole("button", { name: `Account menu for ${email}` });
+  return page.getByRole("button", { name: `Account, ${email}` });
 }
 
 type AccountTab = "Plan & billing" | "Preferences" | "Profile";
@@ -63,9 +63,10 @@ async function requestCode(page: Page, email: string): Promise<string> {
   return code ?? "";
 }
 
+// The heading says why it asks: "Sign in or start free", or "Sign in to see your job matches".
 async function expectSignInPage(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === "/login");
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Sign in / })).toBeVisible();
   await expect(emailField(page)).toBeVisible();
 }
 
@@ -73,7 +74,9 @@ test.describe("signing in", () => {
   test("the email code signs a new visitor in and opens the dashboard", async ({ page }) => {
     const email = uniqueEmail("signin");
     await page.goto("/login");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Sign in or start free" }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
     await expect(page.getByText("Google sign-in works once Supabase is set up.")).toBeVisible();
 
@@ -136,13 +139,29 @@ test.describe("signing in", () => {
     await expect(accountMenu(page, email)).toBeVisible();
   });
 
-  test("a signed-in visitor skips the sign-in page and the home page", async ({ page, user }) => {
+  test("the sign-in page says why it asks", async ({ page }) => {
+    for (const [next, heading] of [
+      ["/dashboard/jobs", "Sign in to see your job matches"],
+      ["/account?upgrade=1&plan=pro&interval=3month", "Sign in to upgrade"],
+      ["/?q=nurse&alert=1", "Sign in to start your alert"],
+    ] as const) {
+      await page.goto(`/login?next=${encodeURIComponent(next)}`);
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(emailField(page)).toBeVisible();
+    }
+  });
+
+  test("a signed-in visitor skips the sign-in page, and keeps the job board", async ({
+    page,
+    user,
+  }) => {
     await page.goto("/login");
     await expect(page).toHaveURL(/\/dashboard$/, COMPILE);
     await expect(accountMenu(page, user.email)).toBeVisible();
 
     await page.goto("/");
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(accountMenu(page, user.email)).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 });
 
@@ -161,16 +180,10 @@ test.describe("signing out", () => {
     }).toPass();
     await signOut.click();
 
-    // The toast comes with the click, so a slow load of the home page can outlast it.
-    await expect(
-      page.getByRole("region", { name: "Notifications" }).getByText("You're signed out."),
-    ).toBeVisible();
     await expect(page).toHaveURL((url) => url.pathname === "/", COMPILE);
-    await expect(
-      page.getByRole("heading", { level: 1, name: /^Your whole job hunt, in one place\.$/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Every open job/ })).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("link", { name: "My jobs" })).toHaveCount(0);
     expect(await signedInEmail(page)).toBeNull();
 
     await page.goto("/dashboard");
@@ -284,8 +297,11 @@ test.describe("account page", () => {
     ).toBeVisible();
 
     const preferences = await openAccountTab(page, "Preferences");
-    for (const name of ["Writing style", "Job search", "Reminders"]) {
-      await expect(preferences.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+    await expect(
+      preferences.getByRole("heading", { level: 2, name: "Job search", exact: true }),
+    ).toBeVisible();
+    for (const name of ["Where you can work", "Looking for"]) {
+      await expect(preferences.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
     }
 
     const profile = await openAccountTab(page, "Profile");

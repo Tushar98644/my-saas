@@ -39,9 +39,9 @@ export function AccountMenu({ onSignIn }: AccountMenuProps) {
         ) : (
           <span
             aria-hidden
-            className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-white uppercase app:bg-linear-to-br app:from-[#d6ecdf] app:to-[#9fd3b6] app:font-semibold app:text-primary app:shadow-[var(--ring)]"
+            className="flex size-9 items-center justify-center rounded-full bg-(--paint-blue-soft) text-sm font-medium text-(--paint-blue-ink)"
           >
-            {user.email.trim().charAt(0) || <UserRound className="size-4" />}
+            {user.email.trim().charAt(0).toUpperCase() || <UserRound className="size-4" />}
           </span>
         )
       }

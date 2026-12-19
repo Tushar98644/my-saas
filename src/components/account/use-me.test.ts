@@ -38,7 +38,7 @@ function payload(user: SessionUser | null): Me {
     usage: null,
     period: null,
     aiBudget: null,
-    billing: { mode: "mock", offer: { pro: ["month"], max: ["month"] }, trial: false },
+    billing: { mode: "mock", offer: { pro: ["month"] }, trial: false },
     auth: { mode: "supabase" },
   };
 }
@@ -70,7 +70,19 @@ beforeEach(() => {
 describe("useMe on the sales pages", () => {
   it("takes a visitor without the session hint as signed out at once and asks nobody", async () => {
     const store = await freshPage();
-    for (const path of ["/", "/pricing", "/privacy", "/terms", "/refunds", "/acceptable-use"]) {
+    for (const path of [
+      "/",
+      "/es",
+      "/companies",
+      "/company/acme",
+      "/fr/map/berlin",
+      "/salaries",
+      "/pricing",
+      "/privacy",
+      "/terms",
+      "/refunds",
+      "/acceptable-use",
+    ]) {
       store.loadMeFor(path);
       expect(store.viewOf(store.meSnapshot(), path)).toMatchObject({
         me: null,
@@ -93,7 +105,10 @@ describe("useMe on the sales pages", () => {
 
     reply.resolve(answer(null));
     await settle();
-    expect(store.viewOf(store.meSnapshot(), "/login")).toMatchObject({ user: null, loading: false });
+    expect(store.viewOf(store.meSnapshot(), "/login")).toMatchObject({
+      user: null,
+      loading: false,
+    });
     expect(store.meSnapshot().me?.auth.mode).toBe("supabase");
 
     store.patchMe({ user: ADA });
@@ -112,15 +127,20 @@ describe("useMe on the sales pages", () => {
 
     reply.resolve(answer(ADA));
     await settle();
-    expect(store.viewOf(store.meSnapshot(), "/pricing")).toMatchObject({ user: ADA, loading: false });
+    expect(store.viewOf(store.meSnapshot(), "/pricing")).toMatchObject({
+      user: ADA,
+      loading: false,
+    });
   });
 
-  it("never asks on home, where the proxy has already sent signed-in visitors on", async () => {
+  it.each(["/", "/de", "/company/acme"])("knows a signed-in person on %s", async (path) => {
     jar.values.set("otto_si", "1");
     const store = await freshPage();
-    store.loadMeFor("/");
-    expect(api.me).not.toHaveBeenCalled();
-    expect(store.viewOf(store.meSnapshot(), "/").loading).toBe(false);
+    api.me.mockResolvedValue(answer(ADA));
+    store.loadMeFor(path);
+    expect(store.viewOf(store.meSnapshot(), path).loading).toBe(true);
+    await settle();
+    expect(store.viewOf(store.meSnapshot(), path)).toMatchObject({ user: ADA, loading: false });
   });
 });
 
@@ -148,7 +168,10 @@ describe("useMe on app pages", () => {
 
     reply.resolve(answer(null));
     await settle();
-    expect(store.viewOf(store.meSnapshot(), "/studio")).toMatchObject({ user: null, loading: false });
+    expect(store.viewOf(store.meSnapshot(), "/studio")).toMatchObject({
+      user: null,
+      loading: false,
+    });
   });
 });
 
@@ -216,7 +239,10 @@ describe("answers asked for before a sign-in or sign-out", () => {
     first.resolve(answer(null));
     await settle();
     expect(api.me).toHaveBeenCalledTimes(2);
-    expect(store.viewOf(store.meSnapshot(), "/studio")).toMatchObject({ user: ADA, loading: false });
+    expect(store.viewOf(store.meSnapshot(), "/studio")).toMatchObject({
+      user: ADA,
+      loading: false,
+    });
   });
 });
 
@@ -252,7 +278,10 @@ describe("the session hint", () => {
     store.loadMeFor("/pricing");
     await settle();
     expect(jar.values.get("otto_si")).toBe("1");
-    expect(store.viewOf(store.meSnapshot(), "/pricing")).toMatchObject({ me: null, loading: false });
+    expect(store.viewOf(store.meSnapshot(), "/pricing")).toMatchObject({
+      me: null,
+      loading: false,
+    });
   });
 });
 

@@ -206,8 +206,8 @@ describe("billingFailure for other billing errors", () => {
     });
   });
 
-  it("explains that only Pro to Max on the same billing period changes in the app", async () => {
-    expect(await answer(new BillingError("change_not_offered", "max to pro"))).toEqual({
+  it("explains that a plan can't change length partway through", async () => {
+    expect(await answer(new BillingError("change_not_offered", "month to 3month"))).toEqual({
       status: 409,
       code: "plan_change_failed",
       message: CHANGE_NOT_OFFERED_MESSAGE,

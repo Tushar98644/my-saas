@@ -49,10 +49,9 @@ export default {
     reasons: {
       fix: "Sign in to fix lines with me. On Free you get {limit} a month.",
       tailor: "Sign in to tailor with me. On Free you get {limit} a month.",
-      letter: "Sign in, then try {plan} for {days} days for letters, messages and answers.",
+      letter: "Sign in, then try {plan} for {days} days for cover letters and answers.",
       import: "Sign in, then try {plan} for {days} days for AI reads.",
       draft: "Sign in, then try {plan} for {days} days to build drafts with me.",
-      github: "Sign in, then try {plan} for {days} days to draft from GitHub.",
     },
   },
 } as const;

@@ -80,11 +80,10 @@ export default {
     },
     plans: {
       title: "O que é grátis, e o que o {pro} adiciona",
-      intro:
-        "Preços em dólares americanos. Podem incidir impostos. O {max} custa {price} por mês, para mais ajuda do Otto a cada mês.",
+      intro: "Preços em dólares americanos. Podem incidir impostos. O {pro} começa em {price}.",
       freeCta: "Criar meu currículo",
       freeNote: "Sem cartão",
-      paidCta: "Ver o {pro} e o {max}",
+      paidCta: "Ver o {pro}",
       cancelAnytime: "Cancele quando quiser",
     },
     audiencesTitle: "Para quem é",
@@ -185,17 +184,16 @@ export default {
   },
   tracker: {
     meta: {
-      title: "Controle de candidaturas com atualizações por e-mail",
+      title: "Controle de candidaturas com lembretes de retorno",
       description:
-        "Acompanhe cada candidatura em um só quadro, com o currículo que você enviou, lembretes de retorno e datas de entrevista. No {pro}, ele se atualiza com seus e-mails de vagas.",
+        "Acompanhe cada candidatura em um só quadro, com o currículo que você enviou, lembretes de retorno e datas de entrevista. Veja qual currículo traz mais entrevistas.",
     },
     crumb: "Controle de candidaturas",
     eyebrow: "Controle de candidaturas",
     title: "Um controle de candidaturas",
-    titleEm: "que acompanha sua caixa de entrada.",
+    titleEm: "que lembra você de cobrar retorno.",
     action: "Acompanhar minhas candidaturas",
-    planNote:
-      "O {free} acompanha até {freeApplications}, o {pro} adiciona atualizações pelos seus e-mails de vagas, e o {max} acompanha até {maxApplications}.",
+    planNote: "O {free} e o {pro} acompanham até {freeApplications}.",
     applications: { one: "{count} candidatura", other: "{count} candidaturas" },
     check: {
       title: "Envie um currículo fácil de ler",
@@ -206,7 +204,7 @@ export default {
       art: "Otto, a lontra, lendo uma candidatura",
     },
     intro:
-      "Registre cada vaga a que você se candidata em um só quadro, com o currículo que você enviou, um lembrete de retorno e a data da entrevista. No {pro}, seus e-mails de vagas movem cada card para você.",
+      "Registre cada vaga a que você se candidata em um só quadro, com o currículo que você enviou, um lembrete de retorno e a data da entrevista.",
     featuresTitle: "O que o controle guarda para você",
     features: {
       board: {
@@ -223,15 +221,7 @@ export default {
       },
       interviews: {
         title: "Datas de entrevista",
-        text: "Adicione o dia e a hora da entrevista, e o Otto te lembra no sino na manhã do dia.",
-      },
-      emails: {
-        title: "Atualizações pelos seus e-mails de vagas ({pro})",
-        text: "Ganhe seu próprio endereço do Otto e adicione um filtro do Gmail que encaminha os e-mails de vagas para ele. Um e-mail de “obrigado pela candidatura” adiciona a vaga a Enviadas, e um convite para entrevista a move para Em entrevista com a data.",
-      },
-      rules: {
-        title: "Lido por regras, guardando pouco",
-        text: "O Otto lê cada e-mail encaminhado com regras fixas, não com IA. Ele guarda o domínio do remetente, o assunto e o que encontrou, e descarta o resto. E-mails que ele não consegue verificar esperam você conferir.",
+        text: "Adicione o dia e a hora da entrevista, e eles ficam no cartão.",
       },
     },
     steps: {
@@ -241,33 +231,23 @@ export default {
       },
       move: {
         title: "Mova adiante",
-        text: "Arraste o card conforme tiver retorno e adicione a data da entrevista e anotações. No {pro}, seus e-mails de vagas fazem isso por você.",
+        text: "Arraste o card conforme tiver retorno e adicione a data da entrevista e anotações.",
       },
       followUp: {
         title: "Cobre retorno na hora certa",
-        text: "Quando um lembrete vencer, cobre o retorno, adie o lembrete ou marque a vaga como sem resposta. No {pro}, o Otto escreve a mensagem de acompanhamento a partir do seu currículo e da vaga.",
+        text: "Quando um lembrete vencer, cobre o retorno, adie o lembrete ou marque a vaga como sem resposta.",
       },
     },
     faq: {
       free: {
         question: "O controle de candidaturas é grátis?",
         answer:
-          "Sim. O {free} acompanha até {freeApplications} com lembretes de retorno. O {pro} adiciona atualizações pelos seus e-mails de vagas, e o {max} acompanha até {maxApplications}. O {pro} custa {price} por mês.",
+          "Sim. O {free} acompanha até {freeApplications} com lembretes de retorno. O {pro} adiciona todas as vagas compatíveis com o link de candidatura, e custa {price} por mês.",
       },
-      email: {
-        question: "Como ele se atualiza pelo meu e-mail?",
+      cards: {
+        question: "O controle se atualiza sozinho?",
         answer:
-          "No {pro}, você escolhe um nome para o seu próprio endereço do Otto, adiciona esse endereço nas configurações de encaminhamento do Gmail, confirma que o Gmail é seu e depois adiciona um filtro para e-mails de vagas. Leva alguns minutos e termina com um e-mail de teste. Depois disso, cada e-mail de vaga move o card correspondente, ou espera você conferir.",
-      },
-      privacy: {
-        question: "O Otto lê todos os meus e-mails?",
-        answer:
-          "Não. Só os e-mails que o seu filtro do Gmail encaminha chegam ao Otto. Ele lê cada um com regras fixas, não com IA, guarda o domínio do remetente, o assunto e o que encontrou no e-mail, como a empresa, o cargo e a data da entrevista, e descarta o resto. Esses registros são excluídos depois de seis meses. A <link>política de privacidade</link> tem os detalhes.",
-      },
-      wrong: {
-        question: "E se o Otto ler um e-mail errado?",
-        answer:
-          "Desfaça qualquer mudança na lista de e-mails que o Otto leu. Quando ele não consegue verificar quem enviou um e-mail, nada se move até você conferir.",
+          "Não. Você arrasta cada card conforme tiver retorno, e o Otto lembra você quando é hora de cobrar um retorno. Salvar uma vaga, ou marcá-la como candidatura enviada, adiciona a vaga ao quadro.",
       },
       versions: {
         question: "Posso ver qual currículo consegue entrevistas?",

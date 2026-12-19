@@ -3,7 +3,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useSessionUserId } from "@/components/account/session-user";
-import { signedInUserId } from "@/components/account/use-me";
 import { api, isApiError } from "@/lib/api/client";
 import type { Application, CreateApplicationBody, UpdateApplicationBody } from "@/lib/api/types";
 import { firstFollowUpAt, FOLLOW_UP_DAYS } from "@/lib/applications/follow-up";
@@ -11,11 +10,7 @@ import { APPLICATION_LIMITS, cleanLine, normalizeJobUrl } from "@/lib/applicatio
 import { isStage, stageAfter } from "@/lib/applications/status";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
 import { APPLICATIONS, queryKeys } from "@/lib/queries/keys";
-import {
-  APPLICATIONS_STALE_MS,
-  fetchAllApplications,
-  type ReminderSettingsData,
-} from "@/lib/queries/options";
+import { APPLICATIONS_STALE_MS, fetchAllApplications } from "@/lib/queries/options";
 import { sortApplications, upsertApplication, withoutApplication } from "./view";
 
 export type ApplicationsStatus = "loading" | "ready" | "error";
@@ -55,11 +50,7 @@ function apply(change: Change) {
 
 function draftApplication(id: string, body: CreateApplicationBody, now: number): Application {
   const status = body.status ?? "applied";
-  const userId = signedInUserId();
-  const reminders = userId
-    ? getQueryClient().getQueryData<ReminderSettingsData>(queryKeys.reminderSettings(userId))
-    : undefined;
-  const days = reminders?.followUpDays ?? FOLLOW_UP_DAYS.default;
+  const days = FOLLOW_UP_DAYS.default;
   return {
     id,
     resumeId: body.resumeId ?? null,

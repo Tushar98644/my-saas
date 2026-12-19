@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ROUTES } from "@/components/site/routes";
 import { STUDIO_STEPS } from "@/lib/store/resume-store";
-import { dashboardTourEligible, studioTourEligible } from "./tours";
+import { studioTourEligible } from "./tours";
 
 describe("studioTourEligible", () => {
   it("starts on the recruiter view right after an upload", () => {
@@ -26,27 +25,6 @@ describe("studioTourEligible", () => {
   it("never starts without an open resume", () => {
     for (const step of STUDIO_STEPS) {
       expect(studioTourEligible({ step, hasResume: false, hasReport: false })).toBe(false);
-    }
-  });
-});
-
-describe("dashboardTourEligible", () => {
-  it("starts on the dashboard home once the library has loaded", () => {
-    expect(dashboardTourEligible({ pathname: ROUTES.dashboard, hydrated: true })).toBe(true);
-  });
-
-  it("waits while the home page is still skeletons", () => {
-    expect(dashboardTourEligible({ pathname: ROUTES.dashboard, hydrated: false })).toBe(false);
-  });
-
-  it("stays off the other dashboard pages", () => {
-    for (const pathname of [
-      ROUTES.dashboardResumes,
-      ROUTES.dashboardApplications,
-      ROUTES.dashboardAccount,
-      `${ROUTES.dashboard}/trash`,
-    ]) {
-      expect(dashboardTourEligible({ pathname, hydrated: true })).toBe(false);
     }
   });
 });

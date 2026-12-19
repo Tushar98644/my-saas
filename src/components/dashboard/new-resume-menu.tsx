@@ -10,48 +10,31 @@ import {
   Plus,
   WandSparkles,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useProTools } from "@/components/account/pro-tools";
-import { buttonClasses, type ButtonSize } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { useMessages } from "@/i18n/client";
-import { cn } from "@/lib/utils";
+import s from "./library/resumes.module.css";
 import type { StudioActions } from "./use-studio-actions";
 
 export type NewResumeMenuProps = {
   actions: StudioActions;
-  size?: ButtonSize;
   align?: "start" | "end";
-  className?: string;
-  trigger?: ReactNode;
-  triggerClassName?: string;
 };
 
-export function NewResumeMenu({
-  actions,
-  size = "md",
-  align = "start",
-  className,
-  trigger,
-  triggerClassName,
-}: NewResumeMenuProps) {
+export function NewResumeMenu({ actions, align = "start" }: NewResumeMenuProps) {
   const { newResume: t } = useMessages("dashboard");
   const draftsNeedPro = useProTools() === false;
   return (
     <Menu
       label={t.label}
       align={align}
-      triggerClassName={
-        triggerClassName ?? buttonClasses({ size, className: cn("pr-3", className) })
-      }
+      triggerClassName={s.newButton}
       trigger={
-        trigger ?? (
-          <>
-            <Plus aria-hidden />
-            <span className="flex-1 text-left">{t.label}</span>
-            <ChevronDown aria-hidden className="text-white/70" />
-          </>
-        )
+        <>
+          <Plus aria-hidden />
+          {t.label}
+          <ChevronDown aria-hidden />
+        </>
       }
       className="w-80"
       items={[

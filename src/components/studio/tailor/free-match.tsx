@@ -6,24 +6,34 @@ import { openFeaturePrompt } from "@/components/account/upgrade-prompt";
 import { MatchResult } from "@/components/match-check/match-result";
 import { Button } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
-import { matchCheck } from "@/lib/match-check/check";
+import { matchCheckWithScore } from "@/lib/match-check/check";
+import type { JobFacts } from "@/lib/match-check/facts";
 import type { Resume } from "@/lib/resume/schema";
 
 // `onSignIn`: for a signed-out visitor, who may already have an account (and its tailored versions).
-export type FreeMatchProps = { source: Resume; jobText: string; onSignIn?: () => void };
+// `job`: the post's own title and place, when it was read from a link.
+export type FreeMatchProps = {
+  source: Resume;
+  jobText: string;
+  job?: JobFacts;
+  onSignIn?: () => void;
+};
 
-export function FreeMatch({ source, jobText, onSignIn }: FreeMatchProps) {
+export function FreeMatch({ source, jobText, job, onSignIn }: FreeMatchProps) {
   const words = useMessages("matchCheck");
   const format = useFormat();
-  const check = useMemo(
-    () => matchCheck(source, jobText, words.result.places),
-    [source, jobText, words],
+  const title = job?.title;
+  const location = job?.location;
+  const { check, score } = useMemo(
+    () => matchCheckWithScore(source, jobText, words.result.places, { title, location }),
+    [source, jobText, words, title, location],
   );
   const tryPro = useTryProLabel();
   const t = useMessages("studioTailor").free;
   return (
     <MatchResult
       check={check}
+      score={score}
       t={words}
       format={format}
       footer={

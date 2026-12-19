@@ -218,6 +218,16 @@ export async function renderCompare(
     ? fmt(page.asListed, { month: calendarMonthIn(format, competitor.checked) })
     : fmt(page.checkedOn, { date: calendarDateIn(format, competitor.checked) });
   const others = all.filter((other) => other.slug !== competitor.slug);
+  // The price contrast a visitor comes for, on the first screen: Otto's free check beside the plan's monthly price.
+  const { monthly } = competitor;
+  const priceLine = monthly
+    ? fmt(page.priceLine, {
+        short: BRAND.shortName,
+        plan: monthly.plan,
+        price: format.currency(monthly.usd, "USD", { trailingZeroDisplay: "stripIfInteger" }),
+        date: calendarDateIn(format, monthly.checked ?? competitor.checked),
+      })
+    : null;
   const names = { brand: BRAND.name, short: BRAND.shortName, name: competitor.name };
   const time = (chunk: string) => <time datetime={competitor.checked}>{chunk}</time>;
   const sourcesLink = (chunk: string) => <a href="#sources-title">{chunk}</a>;
@@ -230,7 +240,11 @@ export async function renderCompare(
   const main = (
     <div class="gu">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro eyebrow={fmt(page.eyebrow, names)} title={title} lead={[fmt(page.intro, names)]} />
+      <Intro
+        eyebrow={fmt(page.eyebrow, names)}
+        title={title}
+        lead={priceLine ? [fmt(page.intro, names), priceLine] : [fmt(page.intro, names)]}
+      />
 
       <section aria-labelledby="verdict-title" class="ha">
         <h2 id="verdict-title" class="sr">

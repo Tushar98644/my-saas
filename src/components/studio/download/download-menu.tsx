@@ -1,4 +1,4 @@
-import { Copy, Eye, FileText, Link2 } from "lucide-react";
+import { Copy, Eye, FileText } from "lucide-react";
 import type { MenuEntry } from "@/components/ui/menu";
 
 export type DownloadMenuInput = {
@@ -7,7 +7,6 @@ export type DownloadMenuInput = {
   previewUrl: string | null;
   onWord: () => void;
   onCopyText: () => void;
-  onShare: () => void;
   onPreview: (url: string) => void;
 };
 
@@ -18,8 +17,6 @@ export type DownloadMenuCopy = {
   wordHint: string;
   copyText: string;
   copyTextHint: string;
-  share: string;
-  shareHint: string;
   preview: string;
   previewHint: string;
   previewWaiting: string;
@@ -42,13 +39,6 @@ export function downloadMenuItems(t: DownloadMenuCopy, input: DownloadMenuInput)
       icon: Copy,
       description: t.copyTextHint,
       onSelect: input.onCopyText,
-    },
-    {
-      label: t.share,
-      icon: Link2,
-      pro: locked,
-      description: t.shareHint,
-      onSelect: input.onShare,
     },
     "separator",
     {

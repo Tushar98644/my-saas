@@ -3,6 +3,7 @@ import { CHROME_STORE_URL } from "@/lib/extension/store";
 import { JobMatchTool } from "@/components/match-check/job-match-tool";
 import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site-v2/tool-frame";
 import { BRAND } from "@/config/brand";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
@@ -31,6 +32,7 @@ export default async function JobMatchPage() {
   await requirePublished(PATH);
   const t = await getMessages("jobMatch");
   const tool = await getMessages("matchCheck");
+  const { fixes } = await getMessages("fileChecks");
   const locale = await getLocale();
   const format = await getFormat();
   const href = await getLocalize();
@@ -40,15 +42,16 @@ export default async function JobMatchPage() {
     path: href(PATH),
     description: t.intro,
   };
+  const frame = await toolFrame(locale, "jobMatch");
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
+      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
         {t.intro}
       </ToolHero>
       <Frames>
         <ToolStage>
-          <JobMatchTool t={tool} locale={locale} />
+          <JobMatchTool t={tool} locale={locale} fileFixes={fixes} />
         </ToolStage>
         <FrameGap />
         <FaqSection id="job-match-faq-title" title={t.faqTitle} items={faq} />
@@ -56,6 +59,7 @@ export default async function JobMatchPage() {
       </Frames>
       {/* The check above is this page's main action, so the extension link here is a second one. */}
       <ClosingCta
+        frame={frame}
         titleId="job-match-end-title"
         title={t.closing.title}
         pose="read"
@@ -64,6 +68,7 @@ export default async function JobMatchPage() {
         action={t.closing.cta}
         note={t.closing.note}
         variant="ghost"
+        desktopOnly={CHROME_STORE_URL !== null}
       />
     </>
   );

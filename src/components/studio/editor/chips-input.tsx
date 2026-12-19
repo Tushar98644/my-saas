@@ -73,7 +73,7 @@ export function ChipsInput({
       </Label>
       <div
         onClick={focusInput}
-        className="flex flex-col gap-2 rounded-xl border border-border-strong bg-surface px-2 py-2 transition-colors focus-within:border-ink focus-within:ring-3 focus-within:ring-ink/15"
+        className="flex flex-col gap-2 rounded-xl border border-(--line-2) bg-surface px-2 py-2"
       >
         {items.length > 0 ? (
           <ul role="list" aria-label={label} className="flex flex-wrap gap-2">

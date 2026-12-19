@@ -16,27 +16,21 @@ import {
 import { sourceCredit } from "@/lib/job-feed/sources";
 import { EMPLOYMENT_LABELS, type Seniority } from "@/lib/job-feed/types";
 import { log } from "@/lib/log";
-import { absoluteUrl } from "@/lib/seo/urls";
+import { OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import { COMPANIES_HIRING_TOOL, OTTO_JOBS_SERVER } from "./server-info";
 
 // Same words, same answer until the next ingest drops the jobs cache.
 const cachedSearch = cachedForDay("mcp-search", async (q: string, remote: boolean) =>
-  searchPublicJobs(
-    await getDb(),
-    { q, remote },
-    { limit: PUBLIC_SEARCH_LIMITS.limit, offset: 0 },
-    Date.now(),
-  ),
+  searchPublicJobs(await getDb(), { q, remote }, { limit: PUBLIC_SEARCH_LIMITS.limit, offset: 0 }),
+);
+
+// The same: each company count reads every open job that fits, so one read a day serves each set of words.
+const cachedCompaniesHiring = cachedForDay(
+  "mcp-companies-hiring",
+  async (q: string, remote: boolean) => companiesHiring(await getDb(), { q, remote }, Date.now()),
 );
 
 export { OTTO_JOBS_SERVER };
-
-const INSTRUCTIONS =
-  "Otto Jobs searches open jobs that Otto Sensei collects from employer career sites and public job boards. " +
-  "Call search with a few words (job title, skill, company, city or country; add the word remote for remote jobs only). " +
-  "It returns up to 10 of the newest matching openings. Then call fetch with a result's id for that job's details and links. " +
-  "Job descriptions are not included: the apply link opens the original posting. " +
-  `To see which companies are hiring for a role or skill, call ${COMPANIES_HIRING_TOOL} with a few role or skill words.`;
 
 const READ_ONLY = {
   readOnlyHint: true,
@@ -191,14 +185,7 @@ async function noMatchNote(): Promise<string> {
 }
 
 export function createOttoJobsServer(): McpServer {
-  const server = new McpServer(
-    {
-      ...OTTO_JOBS_SERVER,
-      websiteUrl: absoluteUrl("/"),
-      icons: [{ src: absoluteUrl("/icon.svg"), mimeType: "image/svg+xml" }],
-    },
-    { instructions: INSTRUCTIONS },
-  );
+  const server = new McpServer(ottoJobsIdentity(), { instructions: OTTO_JOBS_INSTRUCTIONS });
 
   server.registerTool(
     "search",
@@ -334,10 +321,9 @@ export function createOttoJobsServer(): McpServer {
       const parsed = parseJobQuery(query);
       const filters = { q: parsed.q, remote: Boolean(remote) || parsed.remote };
       try {
-        const { companies, totalCompanies } = await companiesHiring(
-          await getDb(),
-          filters,
-          Date.now(),
+        const { companies, totalCompanies } = await cachedCompaniesHiring(
+          filters.q,
+          filters.remote,
         );
         log.info("mcp.companies_hiring", {
           words: filters.q ? filters.q.split(" ").length : 0,

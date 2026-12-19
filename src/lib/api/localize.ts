@@ -144,6 +144,8 @@ export async function localizeError(req: Request, response: Response): Promise<R
   if (message === body.error.message) return response;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
+  // Its words follow the reader's cookie, which a shared cache doesn't look at.
+  headers.set("cache-control", "private, no-store");
   return Response.json(
     { ...body, error: { ...body.error, message } },
     { status: response.status, statusText: response.statusText, headers },

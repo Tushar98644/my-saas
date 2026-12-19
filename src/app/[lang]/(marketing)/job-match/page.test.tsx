@@ -18,11 +18,12 @@ describe("the job match page", () => {
     expect(metadata.description).toBe(JOB_MATCH_PAGE.description);
   });
 
-  it("renders one h1, the tool and the explainer, with no score and global copy", async () => {
+  it("renders one h1, the tool and the explainer, with global copy", async () => {
     const html = renderToStaticMarkup(await JobMatchPage());
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("Check the match");
     expect(html).toContain("What the check does");
+    expect(html).toContain("How is the score worked out?");
     expect(html).not.toMatch(/\d+\s*%|₹|lakh|crore/i);
   });
 

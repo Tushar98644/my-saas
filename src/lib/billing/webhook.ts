@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import {
+  asInterval,
   BILLING_INTERVALS,
   isPaidPlan,
   PAID_PLANS,
@@ -266,13 +267,16 @@ type CheckoutChoice = {
 };
 
 // Subscription payments carry no product, so the plan comes from the metadata our checkout set.
+// Checkouts opened before 2026-12-18 may say max or year: those read as Pro, 3 months for a year.
 function checkoutChoice(metadata: DodoPayment["metadata"]): CheckoutChoice | null {
-  const plan = PAID_PLANS.find((candidate) => candidate === metadata?.plan);
-  const interval = BILLING_INTERVALS.find((candidate) => candidate === metadata?.interval);
+  const plan = [...PAID_PLANS, "max" as const].find((candidate) => candidate === metadata?.plan);
+  const interval = asInterval(
+    [...BILLING_INTERVALS, "year" as const].find((candidate) => candidate === metadata?.interval),
+  );
   if (!plan || !interval) return null;
   const trial = metadata?.trial === true || metadata?.trial === "true";
   const promo = parsePromoCode(metadata?.[PROMO_METADATA_KEY]);
-  return { plan, interval, trial, ...(promo ? { promo } : {}) };
+  return { plan: PRO_TRIAL.plan, interval, trial, ...(promo ? { promo } : {}) };
 }
 
 async function recordPayment(

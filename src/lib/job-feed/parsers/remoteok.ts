@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { descriptionText } from "@/lib/jobs/jsonld";
 import { toTime } from "@/lib/jobs/posting";
+import { payFromFields } from "../pay";
 import {
   eachItem,
   epochSeconds,
@@ -20,6 +21,9 @@ const RemoteOkJob = z.object({
   description: nullishString,
   location: nullishString,
   url: nullishString,
+  // Yearly US dollars; 0 for none.
+  salary_min: z.union([z.number(), z.string()]).nullish(),
+  salary_max: z.union([z.number(), z.string()]).nullish(),
 });
 
 // The first item of remoteok.com/api is its legal notice, not a job.
@@ -41,6 +45,13 @@ export function parseRemoteOk(json: unknown): RawJob[] {
         validThrough: null,
         url,
         text: descriptionText(job.description ?? ""),
+        pay:
+          payFromFields({
+            min: job.salary_min,
+            max: job.salary_max,
+            currency: "USD",
+            period: "year",
+          }) ?? undefined,
       },
     ];
   });

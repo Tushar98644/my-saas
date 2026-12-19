@@ -378,27 +378,79 @@ export function narrowestFamily(occupation: string): RoleFamily | null {
 }
 
 const DIRECTOR =
-  /\b(?:director|head of|vp|vice president|chief|cto|ceo|coo|cfo|cmo|cpo|founding (?:lead|head))\b/;
+  /\b(?:director|dir|head of|vp|svp|evp|vice president|chief|cto|ceo|coo|cfo|cmo|cpo|founding (?:lead|head))\b/;
+// "Assistant Director", "Deputy Head": a step below director.
+const UNDER_DIRECTOR = /\b(?:assistant|deputy) (?:director|dir|vp|vice president|head)\b/;
 const PEOPLE_MANAGER =
   /\b(?:engineering|design|sales|support|recruiting|people|team|group|qa|security|sales development|customer success) manager\b|\bmanager(?: i{1,3})?,? (?:engineering|software|design|sales|sales development|commercial sales|customer success|support|solutions engineering)\b/;
 const LEAD =
-  /\b(?:staff|principal|lead|architect|distinguished|fellow|group product manager|tech lead)\b/;
+  /\b(?:principal|lead|architect|distinguished|fellow|group product manager|tech lead)\b/;
+// "Staff" is a level ("Staff Engineer", "Staff Account Executive"), but not for accountants, nurses, lawyers or
+// writers: a "Staff Accountant" is an early-career accountant, a "Staff Nurse" a nurse.
+const STAFF_LEVEL =
+  /(?<!\b(?:kitchen|wait|support|medical|office|retail|warehouse|event|events|seasonal|general|clinical|nursing|teaching|crew|team|hotel|store|floor|bar|cleaning|catering)\s)\bstaff\s+[a-z]/;
+const STAFF_ROLE =
+  /\b(?:accountants?|accounting|auditors?|tax|bookkeepers?|assistants?|nurses?|rn|lpn|nursing|pharmacists?|physicians?|psychiatr\w*|psychologists?|therapists?|clinicians?|attorneys?|counsel|lawyers?|paralegals?|writers?|reporters?|photographers?|members?)\b/;
+const STAFF_JUNIOR = /\bstaff (?:accountant|auditor|accounting|tax|assistant|bookkeeper)s?\b/;
 const SENIOR = /\b(?:senior|sr\.?|snr|iii|iv|level 3)\b/;
+// Junior even in a manager's title ("Junior Sales Manager").
+const JUNIOR_WORD = /\b(?:junior|jr\.?|entry[- ]level|trainee|apprentice)\b/;
 const JUNIOR =
   /\b(?:junior|jr\.?|entry[- ]level|graduate|grad|new grad|associate|apprentice|trainee|i|level 1)\b/;
-const INTERN = /\b(?:intern|internship|co-?op|working student|placement student)\b/;
+const INTERN =
+  /\b(?:intern|internship|co-?op|working student|placement student|werkstudent\w*|praktik(?:um|ant\w*))\b/;
+// Individual contributors: never lead or director unless the title also says lead, head or principal.
+const INDIVIDUAL =
+  /\b(?:representative|rep|specialist|analyst|coordinator|assistant|administrator|agent|clerk|technician|advisor|consultant)s?\b/;
+const SAYS_LEAD = /\b(?:lead|head|principal)\b/;
+// "Executive Assistant to the CEO", "Analyst, Office of the CFO": the boss named is not the job.
+const SUPPORTING = /\s(?:to|for|supporting|reporting to|office of)\s.*$/;
+// Managers of accounts, partners, a product or a community, not of people ("Partner Development Manager").
+const ACCOUNT_MANAGER =
+  /\b(?:account|accounts|territory|channel|partner|partnerships?|affiliate|community|social media|content|case|relationship|client|customer success|success|property|office|events?|campaigns?|product|program|project)(?:\s+[a-z&]+)?\s+manager\b/;
+const MANAGES = /\b(?:manager|supervisor|lead|leader|head|teamlead|leiter|leiterin|leitung)\b/;
+
+function titleText(title: string): string {
+  return englishTitle(title)
+    .toLowerCase()
+    .replace(/\s*[(),|/]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export function seniorityOf(title: string): Seniority {
-  const text = englishTitle(title)
-    .toLowerCase()
-    .replace(/\s*[(),]\s*/g, " ")
-    .trim();
+  const text = titleText(title);
   if (INTERN.test(text)) return "intern";
-  if (DIRECTOR.test(text)) return "director";
-  if (LEAD.test(text) || PEOPLE_MANAGER.test(text)) return "lead";
+  const individual = INDIVIDUAL.test(text);
+  const core = individual ? text.replace(SUPPORTING, "") : text;
+  if (DIRECTOR.test(core)) return UNDER_DIRECTOR.test(core) ? "lead" : "director";
+  if (JUNIOR_WORD.test(text)) return "junior";
+  if (STAFF_JUNIOR.test(text)) return SENIOR.test(text) ? "mid" : "junior";
+  const lead =
+    LEAD.test(core) ||
+    (STAFF_LEVEL.test(core) && !STAFF_ROLE.test(core)) ||
+    PEOPLE_MANAGER.test(core);
+  if (lead && (!individual || SAYS_LEAD.test(core))) return "lead";
   if (SENIOR.test(text)) return "senior";
   if (JUNIOR.test(text.replace(/\bi\b(?!\s*$)/g, ""))) return "junior";
   return "mid";
+}
+
+// A job's level: its title's, else the level its board gives, but a board's "director" or "manager" counts only for
+// a title that manages (boards file sales representatives and analysts as directors), and its "intern" only for a
+// job it also files as an internship (boards file any entry-level job as one).
+export function jobSeniority(
+  title: string,
+  board: Seniority | null | undefined,
+  internship = false,
+): Seniority {
+  const fromTitle = seniorityOf(title);
+  if (fromTitle !== "mid" || !board) return fromTitle;
+  if (board === "intern") return internship ? "intern" : "junior";
+  if (board !== "lead" && board !== "director") return board;
+  const text = titleText(title);
+  if (INDIVIDUAL.test(text) || ACCOUNT_MANAGER.test(text)) return "mid";
+  return MANAGES.test(text) ? "lead" : "mid";
 }
 
 export const SENIORITY_RANK: Record<Seniority, number> = {

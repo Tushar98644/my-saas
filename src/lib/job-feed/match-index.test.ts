@@ -1,7 +1,7 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { companyVisa, listings, matchCache, skills } from "@/db/schema";
+import { companyVisa, jobPacks, matchCache, skills } from "@/db/schema";
 import { emptyWorkProfile } from "@/lib/eligibility/profile";
 import { createUser, resetDb } from "@/lib/auth/test-helpers";
 import {
@@ -14,6 +14,7 @@ import type { RawJob } from "./parsers";
 import { rankJobs } from "./rank";
 import rawVectors from "./occupations/vectors.json";
 import { refreshSkillWeights, saveJobs, syncBoards } from "./store";
+import { addJobs, dropJobs, storedJobs } from "./test-fixtures";
 import {
   saveTitleVectors,
   titleVectorKey,
@@ -64,14 +65,15 @@ describe("match index", () => {
     await syncBoards(await getDb(), [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
   });
 
-  it("rewrites only the rows that changed, and drops openings that closed", async () => {
+  it("rewrites only the parts that changed, and drops openings that closed", async () => {
     const db = await getDb();
     expect(await ingest([raw("1"), raw("2"), raw("3", { title: "Account Executive" })])).toBe(3);
-    const versions = async () => {
-      const result = await db.execute(sql`select id::text, xmin::text as v from listings`);
-      const { rows } = result as unknown as { rows: { id: string; v: string }[] };
-      return new Map(rows.map((row) => [row.id, row.v]));
-    };
+    // Every write of a part draws it a new sig.
+    const versions = () =>
+      db
+        .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
+        .from(jobPacks)
+        .orderBy(jobPacks.board, jobPacks.part);
     const first = await versions();
 
     expect(await rebuildMatchIndex(db, NOW)).toBe(3);
@@ -79,10 +81,11 @@ describe("match index", () => {
 
     await saveJobs(db, ACME, [raw("1"), raw("2")], NOW + 1, { snapshot: true });
     await saveJobs(db, ACME, [raw("1"), raw("2")], NOW + 2, { snapshot: true });
+    // The save that closed the third job settled its board, so the build writes nothing more.
+    const saved = await versions();
     expect(await rebuildMatchIndex(db, NOW + 2)).toBe(2);
-    const after = await versions();
-    expect(after.size).toBe(2);
-    for (const [id, version] of after) expect(version).toBe(first.get(id));
+    expect(await versions()).toEqual(saved);
+    expect((await storedJobs(db)).map((job) => job.ext).sort()).toEqual(["1", "2"]);
   });
 
   it("gives a skill its id when a post first names it, never changes it, and drops only the weight once no open post names it", async () => {
@@ -118,9 +121,8 @@ describe("match index", () => {
     });
     expect(later.get("Elixir")?.sid).toBe(4);
     expect(later.get("Python")?.sid).toBe(5);
-    const result = await db.execute(sql`select skills from listings where ext = '2'`);
-    const { rows } = result as unknown as { rows: { skills: number[] }[] };
-    expect(rows).toEqual([{ skills: [5, 4] }]);
+    const rows = (await storedJobs(db)).filter((job) => job.ext === "2");
+    expect(rows.map((job) => ({ skills: job.skills }))).toEqual([{ skills: [5, 4] }]);
   });
 
   it("ranks every fresh job until a rebuild has marked the openings, then each opening", async () => {
@@ -340,14 +342,19 @@ describe("match index", () => {
   it("pages past the closely ranked openings in the index's own order, through every match", async () => {
     await ingest([raw("seed")]);
     const db = await getDb();
-    await db.execute(sql`
-      insert into public.listings (id, title, dedupe, posted, seen, valid, grp, hash, occ, board,
-        level, family, min_years, flags, missed, ext, title_text, location, places, company, url,
-        facts, skills)
-      select id + n, title, dedupe + n, posted - n, seen, valid, grp + n, hash, occ, board, level,
-        family, min_years, flags, missed, 'copy-' || n, title_text, location, places, 'Acme ' || n,
-        url, facts, skills
-      from public.listings cross join generate_series(1, 329) as n`);
+    const [seed] = await storedJobs(db);
+    await addJobs(
+      db,
+      Array.from({ length: 329 }, (_, i) => ({
+        ...seed!,
+        id: seed!.id + i + 1,
+        dedupe: seed!.dedupe + i + 1,
+        posted: seed!.posted - i - 1,
+        grp: seed!.grp + i + 1,
+        ext: `copy-${i + 1}`,
+        company: `Acme ${i + 1}`,
+      })),
+    );
     await rebuildMatchIndex(db, NOW);
     const user = await createUser("ada@example.com");
     const page = (n: number) =>
@@ -471,7 +478,7 @@ describe("match index", () => {
     expect(first.jobs).toHaveLength(2);
     expect(first.lookingFor).toMatchObject({ family: "engineering", place: "g:eu" });
     expect(await db.select().from(matchCache)).toHaveLength(1);
-    await db.delete(listings).where(eq(listings.ext, "2"));
+    await dropJobs(db, (job) => job.ext === "2");
     const again = await rankJobs(db, { ...request, now: NOW + 60_000 });
     expect(again.jobs.map((job) => job.id)).toEqual(first.jobs.map((job) => job.id));
     const other = await rankJobs(db, {
@@ -510,7 +517,7 @@ describe("match index", () => {
     expect(first.jobs).toHaveLength(20);
     expect(await db.select().from(matchCache)).toHaveLength(2);
 
-    await db.delete(listings);
+    await dropJobs(db);
     const second = await rankJobs(db, { ...request, page: 2 });
     expect(second).toMatchObject({ page: 2, total: 25 });
     expect(second.jobs.map((job) => job.position)).toEqual([21, 22, 23, 24, 25]);
@@ -553,7 +560,7 @@ describe("match index", () => {
     await ingest([raw("1"), raw("2")]);
     const db = await getDb();
     const user = await createUser("ada@example.com");
-    await db.delete(listings).where(eq(listings.ext, "2"));
+    await dropJobs(db, (job) => job.ext === "2");
     const saved = await rankJobs(db, {
       userId: user.id,
       view: "saved",

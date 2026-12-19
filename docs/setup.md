@@ -331,64 +331,6 @@ same account: Supabase links them because Google has verified the address.
 
 ---
 
-## 8c. Connect GitHub (Import from GitHub, portfolio GitHub numbers)
-
-People connect their own GitHub account before the app reads any GitHub work for them, so nobody
-can import someone else's repos or show someone else's stars. Connecting uses Supabase identity
-linking: the person signs in to GitHub once, and that GitHub account is added to their Otto
-account. It is not a way to sign in to Otto.
-
-**Until this is done** nothing breaks: "Import from GitHub" shows **Connect GitHub**, and pressing it
-says "Connecting GitHub isn't set up yet. Please try again later." Portfolios show no GitHub
-numbers. Everything else works as before.
-
-**8c-1. GitHub OAuth App** (github.com → your avatar → **Settings** → **Developer settings** →
-**OAuth Apps** → **New OAuth App**)
-
-1. **Application name:** `Otto Sensei`.
-2. **Homepage URL:** `https://www.ottosensei.com`
-3. **Authorization callback URL:** `https://wuypdybfswifundtixmt.supabase.co/auth/v1/callback`
-   (the same value Supabase shows under **Authentication** → **Sign In / Providers** → **GitHub** →
-   **Callback URL**).
-4. Leave **Enable Device Flow** off. Click **Register application**.
-5. Copy the **Client ID**. Click **Generate a new client secret** and copy it now: GitHub shows it
-   only once.
-
-**8c-2. Supabase** (**Authentication** → **Sign In / Providers**)
-
-1. Open **GitHub**: turn it on (**Enable Sign in with GitHub**), paste the **Client ID** and the
-   **Client Secret**, **Save**.
-2. In **User Signups**, turn on **Allow manual linking**, **Save**. (Off by default. In the
-   Management API it is `security_manual_linking_enabled`.)
-3. Open **Email** and check **Confirm email** is on. With it on, Supabase won't sign anyone in
-   with a GitHub email address that GitHub hasn't verified (see "GitHub sign-in" below).
-
-Nothing to add in Vercel, and step 7's **Redirect URLs** (`.../**`) already cover the way back
-(`/auth/callback`, like Google).
-
-**Check it:** sign in on the live site, open a resume's menu → **Import from GitHub** → **Connect
-GitHub**, approve on GitHub. You come back to the same page, the dialog opens again and shows
-"Connected as <your login>", then your repos.
-
-- Otto only reads public repos and pull requests, through `GITHUB_TOKEN` (10d). It never posts to
-  GitHub. Supabase asks GitHub for its default access only (profile and email addresses).
-- One GitHub account belongs to one Otto account. Connecting it to a second shows "That GitHub
-  account is already connected to another Otto Sensei account."
-- **Not you? Disconnect** (in the dialog and on the portfolio's GitHub card) removes the link and
-  takes the GitHub numbers off the portfolio page.
-- Renamed your GitHub account? Disconnect and connect again: Supabase keeps the name from the
-  moment it was linked.
-- **GitHub sign-in.** The app never shows "Continue with GitHub", but once the provider is on,
-  someone can start a GitHub sign-in by hand (Supabase's own sign-in address). The app treats it
-  like any new sign-in: Supabase uses the email GitHub has verified, so the person lands in the
-  existing account with that email, or gets a new free account connected to that GitHub. Such an
-  account can't disconnect GitHub from the app, since GitHub is its only linked sign-in.
-- **Local `bun dev`:** dev sign-in has no Supabase, so it can't link GitHub. Add
-  `DEV_GITHUB_LOGIN=your-github-name` to `.env.local` and restart: every dev account counts as
-  connected to it. Production ignores it.
-
----
-
 ## 9. AI: OpenRouter
 
 1. openrouter.ai → **Credits** → add $10 to start.
@@ -416,15 +358,12 @@ there, so no payment script ever runs on our site. Dodo sends the buyer back to
 `/account?checkout=success` (or `checkout=cancelled`). The app only stores the plan its webhooks
 report.
 
-**What's free and what's paid.** Free (no card, no time limit) has everything that costs no AI
-call: uploads read by the basic reader, the recruiter view, editing, formats, PDF downloads, the
-Jobs tab and its matching, and the application tracker. On AI it has only 3 line fixes a month
-(summaries count as fixes; `PLANS.free.limits.fix`). Every other AI feature (more line fixes,
-tailoring, letters, answers, interview prep, Build with Otto, GitHub drafts, AI reading of uploads)
-and the portfolio need Pro or Max. New accounts start Pro with a **7-day trial for $1 (charged at
-checkout), card required**, then $19/month; one trial per person (by email, kept even after the
-account is deleted). A trial has its own small allowance (`PRO_TRIAL` in `src/config/plans.ts`).
-Plans are monthly or yearly; there are no weekly plans.
+**What's free and what's paid.** There is one paid plan, Pro, sold for 2 weeks, 1 month or 3 months.
+Prices and limits are in `src/config/plans.ts`. Free has job search, the recruiter view, editing, PDF
+downloads, the application tracker, a few job matches a day, and a small monthly allowance of tailored
+versions and line fixes. Apply links, saving jobs, founder details and every other AI feature are Pro.
+The $1 trial is switched off (`trialSwitch` in `src/lib/billing/intervals.ts`), and Max and yearly plans
+are no longer sold. Steps below that test the trial or Max apply only if one is sold again.
 
 **Test mode first.** One Dodo account has two modes, **test** and **live**, switched with the
 **Live Mode** toggle in the dashboard sidebar. Products, API keys and webhook endpoints belong to
@@ -494,12 +433,12 @@ Then run `bun --env-file=.env.dodo.local scripts/dodo-setup.ts`. It:
 
 - refuses a key that isn't `dodo_test_...` or `dodo_live_...`, a key from the other mode than
   `DODO_ENVIRONMENT`, and an app address that isn't https;
-- finds our five products by their `otto_plan`, `otto_interval` and `otto_trial` metadata, creates
+- finds our products by their `otto_plan`, `otto_interval` and `otto_trial` metadata, creates
   any that is missing, and updates one that drifted from the spec (the id stays; existing
   subscriptions keep their old price);
 - creates the webhook endpoint `<app address>/api/billing/webhook` (or turns it back on, or fixes
   its event list), reads its secret and checks that it starts with `whsec_`;
-- writes `DODO_ENVIRONMENT`, the five `DODO_*_PRODUCT_ID` values and `DODO_WEBHOOK_SECRET` into the
+- writes `DODO_ENVIRONMENT`, the `DODO_*_PRODUCT_ID` values and `DODO_WEBHOOK_SECRET` into the
   same file (mode 600), each as soon as it is known, and prints ids only, never a key or a secret;
 - prints the dashboard checklist (step 2) and the next steps.
 
@@ -512,24 +451,20 @@ The products, all in USD with tax added on top (not tax-inclusive), tax category
 purchasing-power pricing, discounts or add-ons, and a 20-year subscription period (Dodo ends a
 subscription when its period runs out, so it gets the longest one):
 
-| Variable                                 | Product                                | Price   | Bills every | Trial                                                      |
-| ---------------------------------------- | -------------------------------------- | ------- | ----------- | ---------------------------------------------------------- |
-| `DODO_PRO_MONTHLY_PRODUCT_ID` (required) | Otto Sensei Pro (monthly)              | $19.00  | 1 month     | none                                                       |
-| `DODO_PRO_TRIAL_PRODUCT_ID`              | Otto Sensei Pro (monthly, 7-day trial) | $19.00  | 1 month     | **7 days, $1.00 charged at checkout** (`trial_amount` 100) |
-| `DODO_PRO_YEARLY_PRODUCT_ID`             | Otto Sensei Pro (yearly)               | $180.00 | 1 year      | none                                                       |
-| `DODO_MAX_MONTHLY_PRODUCT_ID`            | Otto Sensei Max (monthly)              | $39.00  | 1 month     | none                                                       |
-| `DODO_MAX_YEARLY_PRODUCT_ID`             | Otto Sensei Max (yearly)               | $372.00 | 1 year      | none                                                       |
+| Variable                               | Product                                              | Bills every |
+| -------------------------------------- | ---------------------------------------------------- | ----------- |
+| `DODO_PRO_MONTH_PRODUCT_ID` (required) | Otto Sensei Pro, 1 month                             | 1 month     |
+| `DODO_PRO_2WEEK_PRODUCT_ID`            | Otto Sensei Pro, 2 weeks                             | 2 weeks     |
+| `DODO_PRO_3MONTH_PRODUCT_ID`           | Otto Sensei Pro, 3 months                            | 3 months    |
+| `DODO_PRO_TRIAL_PRODUCT_ID`            | Otto Sensei Pro with a 7-day trial (not offered now) | 1 month     |
 
-- The trial product is the one new accounts check out on. A paid trial always needs a card: Dodo
-  charges $1 plus tax at checkout and $19 when the 3 days end, unless the person cancels first.
-  Everyone who has trialed or paid before gets Pro monthly instead, so the trial is once per
-  person. Without the trial product there is simply no trial.
-- Dodo sets a paid trial on a product, not per checkout, which is why the trial is its own product.
-  The app never sends `trial_period_days` with a checkout: that would override the product's trial.
+Each product's price is `PRICES_USD` in `src/config/plans.ts`.
+
+- The trial product is used only while `trialSwitch` is on. Leave it out otherwise.
 - Each option shows on the pricing page, the upgrade dialog and the account page only while its id
-  is set (Pro monthly is required; Max needs at least one of its two). The webhook maps each product
+  is set (the month product is required). The webhook maps each product
   id to its plan and billing period, which sets the allowance, so no two variables may hold the
-  same id. Don't create weekly products.
+  same id.
 - The app shows `PRICES_USD` from `src/config/plans.ts`; Dodo charges what the product says. Change
   both together: edit `plans.ts`, run the setup script again (it updates the products in place),
   then redeploy.
@@ -558,10 +493,6 @@ without it no code shows and every checkout opens without one.
   `billing.promo_refused` and opens the same checkout without it.
 - PostHog gets `promo_applied` (code, plan, period, trial) when a checkout opens with the code, and
   `checkout_completed` carries `promo` once it is paid, so each launch's paid users can be counted.
-- **The $1 trial.** A new account checks out on the trial product. Leave it out of the code's
-  products and trial checkouts get no code (the pricing line then says it doesn't apply to the $1
-  trial); include it and Dodo applies the code to the trial product. Check in test mode first what
-  the trial charge and the following renewals come to with the code, before sharing the link.
 
 **Prepaid credit (off until the owner turns it on).** The script also makes `Otto Sensei credit`:
 a one-time $1.00 unit product (the checkout shows it as "Otto Sensei credit × 10", never a $1 option) in USD, tax on top, tax category SaaS, pay what you want off, tagged
@@ -570,7 +501,7 @@ page, limit dialogs, pricing, FAQ, terms) until that variable is in Vercel; leav
 owner says yes. Unsetting it later stops new sales and spending, but a checkout already paid is
 still credited.
 
-- A paid Pro or Max plan past its trial adds credit in whole dollars, from `TOPUP_LIMITS.minUsd`
+- A paid Pro plan adds credit in whole dollars, from `TOPUP_LIMITS.minUsd`
   ($5) to $100 at a time, up to a $300 balance (`src/config/topup.ts`). The checkout buys the $1
   product with **quantity = dollars**, so the amount is set on our server and the payment's
   `product_cart` shows it. Before Dodo hears of the checkout, the app stores its own record
@@ -630,25 +561,23 @@ vercel env add DODO_ENVIRONMENT production              # test now; live in step
 vercel env add DODO_API_KEY production                  # the otto-sensei key, not the setup key
 vercel env add DODO_WEBHOOK_SECRET production
 vercel env add BILLING_SIGNING_SECRET production
-vercel env add DODO_PRO_MONTHLY_PRODUCT_ID production
-vercel env add DODO_PRO_TRIAL_PRODUCT_ID production
-vercel env add DODO_PRO_YEARLY_PRODUCT_ID production
-vercel env add DODO_MAX_MONTHLY_PRODUCT_ID production
-vercel env add DODO_MAX_YEARLY_PRODUCT_ID production
+vercel env add DODO_PRO_MONTH_PRODUCT_ID production
+vercel env add DODO_PRO_2WEEK_PRODUCT_ID production
+vercel env add DODO_PRO_3MONTH_PRODUCT_ID production
 ```
 
-| Variable                                         | Value                                                                                                                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DODO_ENVIRONMENT`                               | `test` or `live`. Only `live` (or `live_mode`, `production`) uses Dodo's live API; anything else, or nothing, is test mode, so a typo never takes real money |
-| `DODO_API_KEY`                                   | The `otto-sensei` key (step 3): `dodo_test_...` or `dodo_live_...`, matching `DODO_ENVIRONMENT`                                                              |
-| `DODO_WEBHOOK_SECRET`                            | The endpoint's `whsec_...` secret (step 5)                                                                                                                   |
-| `BILLING_SIGNING_SECRET`                         | Step 6                                                                                                                                                       |
-| `DODO_PRO_MONTHLY_PRODUCT_ID` and the other four | The `pdt_...` ids the setup script wrote (step 4); test and live ids differ                                                                                  |
-| `DODO_TOPUP_PRODUCT_ID`                          | Optional: the credit product's id (step 4). Set it only once the owner wants credit on sale                                                                  |
+| Variable                                      | Value                                                                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DODO_ENVIRONMENT`                            | `test` or `live`. Only `live` (or `live_mode`, `production`) uses Dodo's live API; anything else, or nothing, is test mode, so a typo never takes real money |
+| `DODO_API_KEY`                                | The `otto-sensei` key (step 3): `dodo_test_...` or `dodo_live_...`, matching `DODO_ENVIRONMENT`                                                              |
+| `DODO_WEBHOOK_SECRET`                         | The endpoint's `whsec_...` secret (step 5)                                                                                                                   |
+| `BILLING_SIGNING_SECRET`                      | Step 6                                                                                                                                                       |
+| `DODO_PRO_MONTH_PRODUCT_ID` and the other two | The `pdt_...` ids the setup script wrote (step 4); test and live ids differ                                                                                  |
+| `DODO_TOPUP_PRODUCT_ID`                       | Optional: the credit product's id (step 4). Set it only once the owner wants credit on sale                                                                  |
 
 They take effect with the next deploy (step 10). Billing turns on (`/api/me` answers
 `billing.mode: "dodo"`) only when `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `BILLING_SIGNING_SECRET`
-and `DODO_PRO_MONTHLY_PRODUCT_ID` are all set and the key's prefix matches `DODO_ENVIRONMENT`.
+and `DODO_PRO_MONTH_PRODUCT_ID` are all set and the key's prefix matches `DODO_ENVIRONMENT`.
 Until then production shows "email us". A key from the other mode keeps billing off and logs
 `billing.key_environment_mismatch`. `NEXT_PUBLIC_APP_URL` builds the return and cancel addresses,
 so it must be the domain Dodo approved. Changed a value? Redeploy: the pricing page is built with
@@ -667,10 +596,10 @@ Run `bun --env-file=.env.dodo.local scripts/check-dodo-catalog.ts`. It sends onl
 
 - the key is from the mode `DODO_ENVIRONMENT` names, the webhook secret is `whsec_` plus base64,
   and the signing secret has at least 32 characters;
-- Pro monthly is set, at least one Max id is set, no id is used twice, and every id is a Dodo
+- the Pro month id is set, no id is used twice, and every id is a Dodo
   product id (`pdt_...`), not a leftover Paddle `pri_...`;
-- each product is active and recurring, in USD, priced at `PRICES_USD`, billed every 1 month or 1
-  year as its variable says, runs 20 years, has tax added on top and tax category SaaS, has no
+- each product is active and recurring, in USD, priced at `PRICES_USD`, billed as often as its
+  variable says, runs 20 years, has tax added on top and tax category SaaS, has no
   purchasing-power or localized pricing, discounts or add-ons, and is named for its plan; only the
   trial product has a trial (7 days, $1, card required);
 - the app address has exactly one webhook endpoint, it is on, it gets every event the app needs,
@@ -833,23 +762,14 @@ Creem ran in test mode only, before Paddle; its plans were reset by
 **11. Test it end to end** (test mode, on the production domain, right after step 10). Keep this phase
 short: until going live, anyone with a public test card can get Pro (the go-live reset clears it).
 
-- A new account → **Try Pro for 3 days** → the checkout says $1 plus tax today, then $19/month. Back
-  on the account page it shows "Pro trial until <date>" within a few seconds; that date is Dodo's
-  next billing date, and the trial reminder goes out the day before.
+- A new account → **Get Pro** → the checkout shows the price of the length picked, plus tax. Back on the
+  account page the plan shows Pro within a few seconds.
 - Start a checkout and leave Dodo's page without paying: the account page says the checkout was
   cancelled.
-- During the trial, **Start Max now**: no checkout page opens; the card on file is charged the full
-  Max price at once (the $1 isn't credited), the trial ends and the account shows Max.
-- On a paid Pro plan, move to Max: the same subscription changes in place, the prorated difference
-  is charged now and the renewal date stays.
-- **Manage billing** opens Dodo's portal. Cancel there: the plan stays until the trial or the paid
+- **Manage billing** opens Dodo's portal. Cancel there: the plan stays until the paid
   period ends, with no renewal date shown, then the account is on Free. Until then the upgrade card
   asks to resume it in **Manage billing** and offers no charge.
-- Delete the account from the account page: its subscription shows cancelled in Dodo at once. Sign up
-  again with the same email: checkout now shows $19/month and no trial.
-- A refused second trial: open a trial checkout and leave it unpaid; in another window pay a trial
-  with the same email, then cancel that subscription at once from the Dodo dashboard; now pay the
-  first checkout. The app cancels the new trial and refunds its $1 exactly once.
+- Delete the account from the account page: its subscription shows cancelled in Dodo at once.
 - A failed renewal (`4000 0000 0000 0341`): the plan stays for 3 days (`past_due`), then the account
   is on Free (`on_hold`) until the card is updated in **Manage billing**, which the account page
   shows with "Your last payment didn't go through" and no upgrade offer.
@@ -948,8 +868,7 @@ short: until going live, anyone with a public test card can get Pro (the go-live
    (`replaces_subscription_id`) from the code.
 
 **Mock billing.** In `bun dev` with no Dodo values every option is offered and nothing is charged:
-a new account's first Pro monthly checkout starts a local 3-day trial, anything else switches the
-plan at once, and **Manage billing** switches back to Free.
+a checkout switches the account to Pro at once, and **Manage billing** switches back to Free.
 
 **Feedback and invites need no setup.** "Send feedback" notes land in the `feedback` table: read
 them in Supabase → **Table Editor** → `feedback` (newest first by `created_at`). Invite links work
@@ -962,21 +881,17 @@ as soon as the `20261108000200_feedback_referrals.sql` migration has run (step 5
 Everything below step 10 is optional. Leave a variable out and that one feature switches off
 quietly; the rest of the app runs the same.
 
-| Variable                                                                                                      | Turns on                                                                                                                                                                                                                                       | Step             |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `DODO_PRO_TRIAL_PRODUCT_ID`                                                                                   | The $1, 3-day Pro trial for new accounts                                                                                                                                                                                                       | 10               |
-| `DODO_PRO_YEARLY_PRODUCT_ID`                                                                                  | Yearly Pro ($180)                                                                                                                                                                                                                              | 10               |
-| `DODO_MAX_MONTHLY_PRODUCT_ID`, `DODO_MAX_YEARLY_PRODUCT_ID`                                                   | The Max plan ($39/month, $372/year)                                                                                                                                                                                                            | 10               |
-| `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b              |
-| `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c              |
-| `GITHUB_TOKEN`                                                                                                | Higher GitHub limits for Import from GitHub and portfolio GitHub numbers                                                                                                                                                                       | 10d              |
-| `USAJOBS_API_KEY`, `USAJOBS_EMAIL`                                                                            | US federal jobs from USAJOBS in the Jobs tab (both are needed)                                                                                                                                                                                 | 10f              |
-| `CRON_SECRET`                                                                                                 | Daily cleanup, follow-up reminders (bell), and clearing /jobs after the daily job read (also a GitHub secret)                                                                                                                                  | 10e              |
-| `DATABASE_URL` as a GitHub secret                                                                             | The daily job read on GitHub's runner (the Transaction pooler URL, the same database as Vercel's)                                                                                                                                              | 10e              |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                                                | The trial-ending email and one-time service notices; follow-ups, new matches and views are bell only                                                                                                                                           | 10e              |
-| `MAIL_POSTAL_ADDRESS` (or `EMAIL_POSTAL_ADDRESS`)                                                             | The sender's postal address (a PO box or virtual mailbox is fine) in the footer of the opt-in optional emails. Until it's set, none of them is sent and the run logs `cron.optional_emails.no_postal_address`                                  | 10e              |
-| `INBOUND_EMAIL_SECRET` (+ optional `INBOUND_ADDRESS_STYLE`, `INBOUND_DOMAIN`)                                 | Applications that track themselves from forwarded job emails, through a Cloudflare Email Worker; addresses are `otto+<handle>@track.ottosensei.com`                                                                                            | inbound-email.md |
-| `OPTIONAL_EMAILS_PER_DAY`                                                                                     | Optional, default 25: the daily allowance shared by one-time notices and the opt-in optional emails (weekly matches, campaigns), kept under Resend's free quota next to sign-in codes. Raise it on a paid Resend plan; 0 stops optional emails | 10e              |
+| Variable                                                                                                      | Turns on                                                                                                                                                                                                                                       | Step |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `DODO_PRO_2WEEK_PRODUCT_ID`, `DODO_PRO_3MONTH_PRODUCT_ID`                                                     | Pro for 2 weeks and for 3 months                                                                                                                                                                                                               | 10   |
+| `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b  |
+| `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c  |
+| `USAJOBS_API_KEY`, `USAJOBS_EMAIL`                                                                            | US federal jobs from USAJOBS in the Jobs tab (both are needed)                                                                                                                                                                                 | 10f  |
+| `CRON_SECRET`                                                                                                 | Daily cleanup, follow-up reminders (bell), and clearing /jobs after the daily job read (also a GitHub secret)                                                                                                                                  | 10e  |
+| `DATABASE_URL` as a GitHub secret                                                                             | The daily job read on GitHub's runner (the Transaction pooler URL, the same database as Vercel's)                                                                                                                                              | 10e  |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                                                | The trial-ending email and one-time service notices; follow-ups, new matches and views are bell only                                                                                                                                           | 10e  |
+| `MAIL_POSTAL_ADDRESS` (or `EMAIL_POSTAL_ADDRESS`)                                                             | The sender's postal address (a PO box or virtual mailbox is fine) in the footer of the opt-in optional emails. Until it's set, none of them is sent and the run logs `cron.optional_emails.no_postal_address`                                  | 10e  |
+| `OPTIONAL_EMAILS_PER_DAY`                                                                                     | Optional, default 25: the daily allowance shared by one-time notices and the opt-in optional emails (weekly matches, campaigns), kept under Resend's free quota next to sign-in codes. Raise it on a paid Resend plan; 0 stops optional emails | 10e  |
 
 ---
 
@@ -1052,34 +967,6 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
 
 ---
 
-## 10d. GitHub import: a read-only token (optional)
-
-"Import from GitHub" (a resume card's menu) reads the public repos and merged pull requests of the
-GitHub account the person connected (step 8c), with this server's own token, not theirs. Without a
-token GitHub allows the whole server 60 calls an hour (a lookup uses 2, a draft up to 10, repeats
-within 10 minutes are free), so add one before launch:
-
-1. github.com → **Settings** → **Developer settings** → **Fine-grained tokens** → **Generate new
-   token**. Repository access: **Public repositories (read-only)**. No other permissions.
-2. Set an expiry date and a reminder to renew it; when it lapses the import falls back to the
-   60-call limit instead of breaking.
-
-```bash
-vercel env add GITHUB_TOKEN production
-```
-
-- The server only ever calls `api.github.com`, at most 10 times per request, with a 10-minute cache.
-- Portfolios show the GitHub numbers (stars, repos, languages, recent activity) of the owner's
-  connected GitHub account only (step 8c), with 3 calls, refreshed at most every 6 hours per page
-  and stored with it, so page views never call GitHub. Numbers stored before connecting existed are
-  never shown again.
-- Each device can look up 20 names an hour and draft 12 times a day (60 and 40 per network).
-- Drafting sends the picked repos' README and pull request text to OpenRouter, with the name on
-  the resume and every email, phone and link swapped for placeholders. Nothing is added until the
-  person confirms.
-
----
-
 ## 10e. Scheduled jobs (optional)
 
 All schedules run once a day from GitHub Actions (`.github/workflows/daily.yml`, owner decision
@@ -1092,13 +979,13 @@ GitHub Actions, 05:40 UTC daily (daily.yml)
   2. Title vectors   bun scripts/title-vectors-ci.ts on the runner, straight to the database: JobBERT-v2
                      vectors for the day's new titles (scripts/title-vectors.py), up to 15 rounds of 2,000
   2b. Match index    bun scripts/title-vectors-ci.ts rebuild on the runner: the match index and counts, once
-  2c. Company pages  bun scripts/company-pages.ts on the runner: one row per public company page
-                     (public_company_pages); company-pages.yml runs this step alone, e.g. to fill it the first time
+  2c. Company pages  bun scripts/company-pages.ts on the runner: every public company page in 256 shards
+                     (company_page_shards); company-pages.yml runs this step alone, e.g. to fill them the first time.
+                     Each deploy copies them into its files (scripts/company-pages-files.ts in "build")
   2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job pages, after 2b; company pages
-                     keep their own 3-day timer and show the new rows when it runs out
-  3. Daily routes    one call each: /api/cron/cleanup, job-matches, career-checkins, view-alerts,
-                     trial-reminders, optional-emails, follow-ups and interview-briefs (a safety net: the
-                     Cloudflare Email Worker runs it hourly, inbound-email.md)
+                     show the new shards after the next deploy
+  3. Daily routes    one call each: /api/cron/cleanup, company-alerts, trial-reminders and
+                     optional-emails
   4. IndexNow        the URLs that changed in every sitemap /sitemaps/index.xml names (new, new lastmod,
                      removed), 100 a post a second apart, to Bing and the other IndexNow engines; a
                      sitemap seen for the first time is only remembered (scripts/indexnow.ts)
@@ -1115,10 +1002,9 @@ late or repeated daily run never sends one twice.
 Each step goes on when one before it fails, and the run's summary lists every step's result.
 **Actions** → **Daily** → **Run workflow** runs it by hand (its "minutes" box gives the job read more
 time, for a first read of many new Workday sites). Every `/api/cron/*` route still answers a call
-with `Authorization: Bearer <CRON_SECRET>`: `POST /api/cron/jobs` runs a 4-minute read on Vercel by
-hand. Each daily route's windows already allow one run a day at any hour (trial reminders and
-follow-ups look 36 hours ahead from the start of the hour; check-ins go out on each person's chosen
-day in their own zone, late rather than never), and each stops its own work after about 45 s.
+with `Authorization: Bearer <CRON_SECRET>`. Each daily route's windows already allow one run a day at
+any hour (trial reminders look 36 hours ahead from the start of the hour), and each stops its own work
+after about 45 s.
 
 The job read takes about 15 to 20 minutes on a normal day (16 boards at a time, each host at its own
 pace), and the whole run about 25, so about 750 of the 2,000 Actions minutes a month a private repo
@@ -1135,7 +1021,7 @@ in the code, and lets the runner write jobs straight to the database.
 
 Until it's there, the daily run skips the job read, the title vectors and the match index with a
 notice and runs the other steps. These heavy steps run on GitHub's free runner, not on Vercel, whose
-Hobby plan allows 8 CPU minutes a day; `/api/cron/title-vectors` still answers a call by hand.
+Hobby plan allows 8 CPU minutes a day.
 
 The other steps need, in the same place (most installs have them from before):
 
@@ -1164,26 +1050,24 @@ To set up the secret and the trial-ending email:
 3. Redeploy (`vercel --prod`), and add the same `CRON_SECRET` to GitHub (above). Each daily run's
    log and summary are under **Actions** → **Daily**.
 
-- Marking a job applied sets its follow-up date by itself: 7 days after it was sent (each account
-  can pick another number on the Account page), never sooner than a day after it was logged. When
-  the date comes, the job adds bell notes, covering all its newly due applications; it sends no
-  email. Snooze moves the date 3 days on; Done or any other status clears it.
-- Reminder, weekly jobs, tips and views emails are gone. Links in ones already sent (**Done**,
-  **Snooze 3 days**, **Unsubscribe**, signed with `CRON_SECRET`) still work until the secret
-  changes; each opens a page that acts only when its one button is pressed.
+- Marking a job applied sets its follow-up date by itself: 7 days after it was sent, never sooner
+  than a day after it was logged. The board shows it when it's due; nothing is sent. Snooze moves the
+  date 3 days on; Done or any other status clears it.
+- Reminder, weekly jobs, tips and views emails are gone. The **Done** and **Snooze 3 days** links in
+  ones already sent stopped working with the 2026-12-18 cuts (their page is gone); **Unsubscribe**
+  links still work until `CRON_SECRET` changes.
 - Trial reminders: Dodo's own **Subscription Trial Ending** email is turned off (step 10.2: for a
-  trial under 7 days it goes out the moment the trial starts), so every trialist gets one bell note
-  and one email (whatever their reminder setting: it's a billing notice) 12 to 36 hours before the
+  trial under 7 days it goes out the moment the trial starts), so every trialist gets one email
+  (whatever their reminder setting: it's a billing notice) 12 to 36 hours before the
   trial ends (later, if a failed run missed it, while an hour is left),
   with the end date, the price after it and a link to cancel on `/account`. Set `CRON_SECRET` (and
   Resend, for the email) before real trials start.
-- Cleanup and follow-ups stop after about 45 seconds and pick up the rest the next day. Running one
+- Cleanup stops after about 45 seconds and picks up the rest the next day. Running it
   twice does no harm. Run one by hand with
   `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/cleanup`.
 - **Jobs** run on GitHub's runner (`scripts/jobs-ingest-ci.ts`, `DATABASE_URL` above); every source
-  is a public API (job-sources.md) except USAJOBS (10f). `/api/cron/jobs` still reads for up to 300
-  seconds (`maxDuration`) when called by hand; it saves board by board, and the next run starts with
-  the boards it didn't reach.
+  is a public API (job-sources.md) except USAJOBS (10f). It saves board by board, and the next run
+  starts with the boards it didn't reach.
   The first run fills the table (about 15,000-20,000 jobs over a day or two; the table is capped at
   20,000 rows, roughly 100 MB). Its migration, `20261108001000_jobs.sql`, is applied by the deploy's
   build command like every other one. A run that answers 500 names the feed that failed (Himalayas
@@ -1263,16 +1147,13 @@ new domain is a new site for Dodo's review, so tell Dodo before checkouts return
 - [ ] Sign in with an email code: the email arrives from your domain, within a minute, with a
       6-digit code, and the code signs you in.
 - [ ] Sign out, then **Continue with Google**: you come back signed in, to the same account.
-- [ ] **Import from GitHub** → **Connect GitHub**: you come back to the same page, connected as
-      your GitHub name (step 8c).
 - [ ] Fix one line with Otto (proves OpenRouter and the usage counter).
 - [ ] `/api/me` (signed in) answers `billing.mode: "dodo"`, and `bun --env-file=.env.dodo.local
 scripts/check-dodo-catalog.ts` prints no `problem` line (step 10.8).
-- [ ] Run a test-mode trial checkout (card `4242 4242 4242 4242`, any future date, CVC `123`); the
-      account shows the Pro trial and its end date within a few seconds (proves the webhook).
+- [ ] Run a test-mode checkout (card `4242 4242 4242 4242`, any future date, CVC `123`); the account
+      shows Pro within a few seconds (proves the webhook).
 - [ ] Delete that test account from the account page; it disappears from Supabase
-      **Authentication** → **Users**, and its Dodo test subscription shows cancelled. Sign up again
-      with the same email: checkout shows $19, no trial.
+      **Authentication** → **Users**, and its Dodo test subscription shows cancelled.
 - [ ] Supabase **Project Settings** → **API Keys**: the secret key exists only in Vercel and your
       `.env.local`.
 - [ ] GitHub **Actions** → **Daily** → **Run workflow**: the run's summary shows every step as
@@ -1323,8 +1204,6 @@ the Supabase dashboard: Vercel project → **Storage** → your database → **O
 | The email has a link, not a code                                                       | The template still uses `{{ .ConfirmationURL }}` (step 6e). Fix both templates.                                                                                                                                                                                                                                                                                                                                          |
 | Google sends you to the home page, signed out                                          | The return address isn't in **Redirect URLs** (step 7).                                                                                                                                                                                                                                                                                                                                                                  |
 | Google says `redirect_uri_mismatch`                                                    | The Google client's redirect URI isn't exactly the Supabase callback URL (step 8a.6).                                                                                                                                                                                                                                                                                                                                    |
-| "Connecting GitHub isn't set up yet"                                                   | The GitHub provider or **Allow manual linking** is off in Supabase (step 8c-2).                                                                                                                                                                                                                                                                                                                                          |
-| GitHub says "The redirect_uri is not associated with this application"                 | The OAuth App's callback URL isn't exactly the Supabase callback URL (step 8c-1.3).                                                                                                                                                                                                                                                                                                                                      |
 | "GitHub didn't connect" after approving                                                | Supabase couldn't finish the link. Supabase → **Logs** → **Auth** shows why.                                                                                                                                                                                                                                                                                                                                             |
 | "Account deletion isn't available right now"                                           | `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) is missing in Vercel.                                                                                                                                                                                                                                                                                                                                             |
 | "Payments aren't live yet" in production                                               | Billing is off: `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `BILLING_SIGNING_SECRET` or `DODO_PRO_MONTHLY_PRODUCT_ID` is missing, or the key is from the other mode than `DODO_ENVIRONMENT` (the log says `billing.key_environment_mismatch`). Fix it and redeploy (step 10.7).                                                                                                                                               |

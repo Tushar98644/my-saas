@@ -4,6 +4,7 @@ import { PAY_PERIODS, payIn } from "@/lib/pay/convert";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import { PLAN_ORDER, PLANS, isPaidPlan } from "@/config/plans";
+import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
 import type { BillingOffer } from "@/lib/billing/intervals";
@@ -49,6 +50,8 @@ import {
   RESUME_EXAMPLES_PAGE,
   RESUME_TEMPLATES_PAGE,
   type SeoPage,
+  STUDENTS_PAGE,
+  ABOUT_PAGE,
   TRACKER_PAGE,
   atsGuidePage,
   blogArticlePage,
@@ -61,8 +64,9 @@ import {
   isServed,
   payAmountPage,
   SALARY_CALCULATOR_PAGE,
+  studentValues,
 } from "@/lib/seo-pages/pages";
-import { SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { homeFaq } from "../[lang]/(marketing)/_components/faq";
 import type { FaqItem } from "../[lang]/(marketing)/_components/faq-list";
 import type { FeatureContent } from "../[lang]/(marketing)/_components/feature-page";
@@ -73,6 +77,8 @@ import { planCopy } from "../[lang]/(marketing)/_components/plan-features";
 import { jobMatchFaq } from "../[lang]/(marketing)/job-match/faq";
 import { billingFaq } from "../[lang]/(marketing)/pricing/billing-faq";
 import { freeToolsFaq } from "../[lang]/(marketing)/free-tools/faq";
+import { freeFormats } from "../[lang]/(marketing)/_components/product-copy";
+import { studentsFaq } from "../[lang]/(marketing)/students/faq";
 import { builderContent } from "../[lang]/(marketing)/resume-builder/content";
 import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/content";
 
@@ -162,12 +168,12 @@ function builderLines(base: string): string[] {
 }
 
 function tools(): { title: string; page: SeoPage; content: FeatureContent }[] {
-  const { product, format, prices, href } = productCopy();
+  const { product, format, prices } = productCopy();
   return [
     {
       title: RELATED.tracker.title,
       page: TRACKER_PAGE,
-      content: trackerContent(product.tracker, format, href, prices),
+      content: trackerContent(product.tracker, format, prices),
     },
   ];
 }
@@ -189,6 +195,65 @@ function toolLines(base: string): string[] {
   ]);
 }
 
+// The about page: who makes Otto, what it does and never does, how it's paid for and how to reach us.
+function aboutLines(base: string): string[] {
+  const t = englishMessages().about;
+  const plans = { pro: PLANS.pro.name };
+  const plain = (text: string) => text.replace(/<\/?link>/g, "");
+  return [
+    ...pageHeader("About Otto Sensei", ABOUT_PAGE.path, base),
+    t.intro,
+    "",
+    `### ${t.does.title}`,
+    "",
+    ...Object.values(t.does.items).map((item) => `- ${fmt(item, plans)}`),
+    "",
+    `### ${t.doesnt.title}`,
+    "",
+    ...Object.values(t.doesnt.items).map((item) => `- ${item}`),
+    "",
+    `### ${t.free.title}`,
+    "",
+    t.free.text,
+    "",
+    `### ${t.paid.title}`,
+    "",
+    fmt(plain(t.paid.text), plans),
+    "",
+    `Contact: ${BRAND.supportEmail}`,
+    "",
+  ];
+}
+
+// The students page: what Free gives them, the career centres' blurb and the questions.
+function studentsLines(base: string): string[] {
+  const t = englishMessages().students;
+  const format = formatFor("en");
+  const values = { ...studentValues(), freeFormats: freeFormats(format) };
+  const blurb = fmt(t.centres.blurb, {
+    brand: BRAND.name,
+    url: absoluteUrl(STUDENTS_PAGE.path, base),
+  });
+  return [
+    ...pageHeader("For students and new grads", STUDENTS_PAGE.path, base),
+    t.intro,
+    "",
+    `### ${t.toolsTitle}`,
+    "",
+    ...Object.values(t.tools).map((tool) => `- ${tool.title}: ${fmt(tool.text, values)}`),
+    "",
+    `### ${t.centres.title}`,
+    "",
+    fmt(t.centres.intro, { brand: BRAND.name }),
+    "",
+    `${t.centres.blurbTitle}: ${blurb}`,
+    "",
+    `Contact: ${BRAND.supportEmail}`,
+    "",
+    ...faqLines(studentsFaq(t.faq, format, (path) => path)),
+  ];
+}
+
 // The hub, each tool on it with its own page, Otto for Chrome and the Otto Jobs connector.
 function freeToolsLines(base: string): string[] {
   const t = englishMessages().freeTools;
@@ -208,7 +273,7 @@ function freeToolsLines(base: string): string[] {
       "",
     ]),
     ...faqLines(freeToolsFaq(t.faq)).map((line) => line.replace(/^### /, "#### ")),
-    ...pageHeader("Otto for Chrome", hubAnchor("chrome"), base),
+    ...pageHeader("Otto for Chrome", BOARD_PATHS.extension, base),
     extensionNote(),
     "",
     ...pageHeader("Otto Jobs MCP", hubAnchor("mcp"), base),
@@ -432,6 +497,8 @@ export function llmsFullTxt(base: string, offer: BillingOffer): string {
     ...payAmountLines(base),
     ...builderLines(base),
     ...toolLines(base),
+    ...studentsLines(base),
+    ...aboutLines(base),
     ...examplesLines(base),
     ...templateLines(base),
     ...atsLines(base),

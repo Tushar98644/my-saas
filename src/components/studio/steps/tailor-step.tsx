@@ -243,6 +243,7 @@ function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: str
           <FreeMatch
             source={source}
             jobText={free.text}
+            job={{ title: free.title, location: free.posting?.location }}
             onSignIn={user ? undefined : () => void signInAndCompare()}
           />
           <Button

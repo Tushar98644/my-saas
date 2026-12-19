@@ -5,13 +5,20 @@ import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales } from "@/i18n/publish";
 import { translatedBlogDays } from "@/lib/seo-pages/blog";
 import { ownLanguagePayPages, seoPages } from "@/lib/seo-pages/pages";
-import { PRODUCT_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, PRODUCT_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { absoluteUrl } from "@/lib/seo/urls";
 
 type Page = { path: string; lastModified: string };
 
 function englishPages(): Page[] {
-  const pages = [ROUTES.home, ROUTES.pricing, SEO_PATHS.jobMatch].map((path) => ({
+  const pages = [
+    ROUTES.home,
+    ROUTES.pricing,
+    BOARD_PATHS.map,
+    BOARD_PATHS.salaries,
+    BOARD_PATHS.extension,
+    SEO_PATHS.jobMatch,
+  ].map((path) => ({
     path,
     lastModified: PRODUCT_PAGES_UPDATED,
   }));

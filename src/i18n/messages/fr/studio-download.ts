@@ -77,8 +77,6 @@ export default {
     wordHint: "S’ouvre dans Word ou Google Docs",
     copyText: "Copier le texte brut",
     copyTextHint: "Pour les formulaires de candidature",
-    share: "Copier le lien de partage",
-    shareHint: "Une page web avec ton CV",
     preview: "Aperçu",
     previewHint: "Ouvre le PDF dans un nouvel onglet",
     previewWaiting: "Dès que ton PDF est prêt",

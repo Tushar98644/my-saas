@@ -1,11 +1,112 @@
-import type { Db } from "@/db/client";
-import { listings } from "@/db/schema";
+import { inArray } from "drizzle-orm";
+import type { Db, Tx } from "@/db/client";
+import { jobPacks, packedJobs } from "@/db/schema";
 import { publicJobId } from "./codes";
+import { boardJobs, boardOfId, lockBoards, writeBoards, type PackJob } from "./packs";
+import { settleBoard, settleContext } from "./settle";
+
+// These boards' jobs with the search words their parts hold (a decoded part has none), so a board written again
+// without settling keeps them.
+async function heldJobs(tx: Tx, boards: readonly number[]): Promise<Map<number, PackJob[]>> {
+  const held = await boardJobs(tx, boards);
+  if (boards.length === 0) return held;
+  const words = new Map(
+    (
+      await tx
+        .select({ id: packedJobs.id, search: packedJobs.search })
+        .from(packedJobs)
+        .where(inArray(packedJobs.board, [...boards]))
+    ).map((row) => [row.id, row.search]),
+  );
+  for (const [board, jobs] of held)
+    held.set(
+      board,
+      jobs.map((job) => ({ ...job, search: words.get(job.id) ?? "" })),
+    );
+  return held;
+}
+
+// Every stored job (packs.ts), by id: what a test read from listings before the packed store.
+export async function storedJobs(db: Db): Promise<PackJob[]> {
+  const boards = (await db.selectDistinct({ board: jobPacks.board }).from(jobPacks)).map(
+    (row) => row.board,
+  );
+  return [...(await boardJobs(db, boards)).values()].flat().sort((a, b) => a.id - b.id);
+}
 
 // Each stored job's public id with its source's own id, for tests that pick one by that id.
 export async function storedJobIds(db: Db): Promise<{ id: string; externalId: string }[]> {
-  const rows = await db.select({ id: listings.id, ext: listings.ext }).from(listings);
-  return rows.map((row) => ({ id: publicJobId(row.id), externalId: row.ext }));
+  return (await storedJobs(db)).map((job) => ({ id: publicJobId(job.id), externalId: job.ext }));
+}
+
+// Stored jobs changed in place, as a test once updated listings: `change` runs on each job `match` picks, and their
+// boards are written again. With settle, the boards are settled after (as a save would), else written as changed.
+export async function changeJobs(
+  db: Db,
+  match: (job: PackJob) => boolean,
+  change: (job: PackJob) => void,
+  { settle = false, now = Date.now() }: { settle?: boolean; now?: number } = {},
+): Promise<number> {
+  const all = await storedJobs(db);
+  const boards = [...new Set(all.filter(match).map((job) => boardOfId(job.id)))];
+  let changed = 0;
+  await db.transaction(async (tx) => {
+    await lockBoards(tx, boards);
+    const held = await heldJobs(tx, boards);
+    const next = new Map<number, PackJob[]>();
+    for (const [board, jobs] of held) {
+      const copies = jobs.map((job) => ({ ...job }));
+      for (const job of copies)
+        if (match(job)) {
+          change(job);
+          changed += 1;
+        }
+      next.set(board, copies);
+    }
+    if (settle) {
+      const ctx = await settleContext(tx, [...next.values()].flat());
+      for (const jobs of next.values()) settleBoard(jobs, ctx, now);
+    }
+    await writeBoards(tx, next);
+  });
+  return changed;
+}
+
+// Stored jobs gone (all with no match), as a test once deleted from listings.
+export async function dropJobs(
+  db: Db,
+  match: (job: PackJob) => boolean = () => true,
+): Promise<number> {
+  const all = await storedJobs(db);
+  const boards = [...new Set(all.map((job) => boardOfId(job.id)))];
+  let dropped = 0;
+  await db.transaction(async (tx) => {
+    await lockBoards(tx, boards);
+    const next = new Map<number, PackJob[]>();
+    for (const [board, jobs] of await heldJobs(tx, boards)) {
+      const left = jobs.filter((job) => !match(job));
+      dropped += jobs.length - left.length;
+      if (left.length !== jobs.length) next.set(board, left);
+    }
+    await writeBoards(tx, next);
+  });
+  return dropped;
+}
+
+// More jobs stored beside a board's own (copies of a stored job, say), as a test once inserted listings in SQL.
+export async function addJobs(db: Db, jobs: readonly PackJob[]): Promise<void> {
+  const boards = [...new Set(jobs.map((job) => boardOfId(job.id)))];
+  await db.transaction(async (tx) => {
+    await lockBoards(tx, boards);
+    const held = await heldJobs(tx, boards);
+    const next = new Map<number, PackJob[]>();
+    for (const board of boards) {
+      const mine = jobs.filter((job) => boardOfId(job.id) === board);
+      const ids = new Set(mine.map((job) => job.id));
+      next.set(board, [...(held.get(board) ?? []).filter((job) => !ids.has(job.id)), ...mine]);
+    }
+    await writeBoards(tx, next);
+  });
 }
 
 const ESCAPED =
@@ -719,3 +820,70 @@ export const USAJOBS_PAGE = {
     ],
   },
 };
+
+// Shaped like a careers site's jobs.rss (support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide).
+export const TEAMTAILOR_FEED = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Acme</title>
+    <description/>
+    <link>https://acme.teamtailor.com/jobs</link>
+    <item>
+      <title>Backend Engineer &amp; Platform</title>
+      <description>&lt;p&gt;Build &lt;strong&gt;our API&lt;/strong&gt;.&lt;/p&gt;</description>
+      <pubDate>Wed, 16 Dec 2026 13:55:49 +0100</pubDate>
+      <link>https://careers.acme.com/jobs/8896098-backend-engineer</link>
+      <remoteStatus>hybrid</remoteStatus>
+      <guid>074d88de-16d9-4250-a198-0bd53154d8b1</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Stockholm HQ</tt:name>
+          <tt:city>Stockholm</tt:city>
+          <tt:country>Sweden</tt:country>
+        </tt:location>
+        <tt:location>
+          <tt:name>Berlin</tt:name>
+          <tt:city>Berlin</tt:city>
+          <tt:country>Germany</tt:country>
+        </tt:location>
+      </tt:locations>
+    </item>
+    <item>
+      <title>Support Specialist</title>
+      <description><![CDATA[<p>Help customers.</p>]]></description>
+      <pubDate>Mon, 14 Dec 2026 09:00:00 +0000</pubDate>
+      <link>https://acme.teamtailor.com/jobs/7001-support-specialist</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>5b1c</guid>
+      <tt:locations/>
+    </item>
+    <item>
+      <title></title>
+      <link>https://acme.teamtailor.com/jobs/7002-x</link>
+    </item>
+  </channel>
+</rss>`;
+
+// Shaped like a careers site's Atom feed at feed.homerun.co/{subdomain}.
+export const HOMERUN_FEED = `<?xml version="1.0" encoding="UTF-8" ?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">Werken bij Acme</title>
+  <id>https://acme.homerun.co/</id>
+  <updated>2026-12-10T13:46:28+00:00</updated>
+  <entry>
+    <author><name>Werken bij Acme</name></author>
+    <title type="text">Information Designer</title>
+    <link rel="alternate" type="text/html" href="https://acme.homerun.co/information-designer-4"></link>
+    <id>job_mRVSbHayjW1XUkHdS2C0</id>
+    <content type="html"><![CDATA[We&#039;re looking for a Information Designer at Acme.]]></content>
+    <description type="html"><![CDATA[<h2>Acme zoekt een information designer</h2><p>Hoi toekomstige collega</p>]]></description>
+    <department><name>Beeldredactie</name></department>
+    <location><name>Amsterdam</name></location>
+    <type><name>Part-time</name></type>
+    <updated>2026-12-10 13:46:28</updated>
+  </entry>
+  <entry>
+    <title type="text">No link</title>
+    <id>job_x</id>
+  </entry>
+</feed>`;

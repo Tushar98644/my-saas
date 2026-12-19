@@ -11,6 +11,7 @@ describe("upgradeReturnPath", () => {
     ["/studio?step=tailor", "/studio?step=tailor"],
     ["/dashboard/jobs?q=design#top", "/dashboard/jobs?q=design#top"],
     ["/dashboard/letters", "/dashboard/letters"],
+    ["/?q=nurse&job=abc123", "/?q=nurse&job=abc123"],
     ["/studio/../dashboard/jobs", "/dashboard/jobs"],
   ])("keeps the page %s", (value, expected) => {
     expect(upgradeReturnPath(value)).toBe(expected);
@@ -38,6 +39,7 @@ describe("upgradeReturnPath", () => {
   it.each([
     ["/"],
     ["/?ref=x"],
+    ["/?job="],
     ["/account"],
     ["/account?upgrade=1&next=/studio"],
     ["/account/"],

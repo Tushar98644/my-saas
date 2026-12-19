@@ -14,7 +14,6 @@ export default {
     upgrade: "Inicia sesión para mejorar tu plan",
     jobs: "Inicia sesión para ver tus empleos compatibles",
   },
-  otto: "Usa Google, o te envío por correo un código de 6 dígitos. Sin contraseñas que recordar.",
   studio: "¿Solo quieres revisar un currículum? <link>Abre el estudio</link>. No necesitas cuenta.",
   googleFailed: "El inicio de sesión con Google no terminó. Inténtalo de nuevo o usa tu correo.",
   signingIn: "Iniciando tu sesión",

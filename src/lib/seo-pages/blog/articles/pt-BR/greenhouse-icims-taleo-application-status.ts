@@ -1,4 +1,4 @@
-import { PLANS, TRACKER_LIMITS } from "@/config/plans";
+import { TRACKER_LIMITS } from "@/config/plans";
 import { SEO_PATHS, atsPath, blogPath } from "../../../paths";
 import { BLOG_AUTHOR } from "../../author";
 import type { BlogArticle } from "../../types";
@@ -234,7 +234,7 @@ const article: BlogArticle = {
         },
         {
           type: "p",
-          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda ${TRACKER_LIMITS.free} candidatura com lembrete de follow-up em uma conta gratuita. O ${PLANS.pro.name} acompanha até ${TRACKER_LIMITS.pro.toLocaleString("pt-BR")} e atualiza cada uma com os seus e-mails de vagas, então um e-mail de reprovação muda o status por você.`,
+          text: `O [controle de candidaturas](${SEO_PATHS.applicationTracker}) do Otto guarda até ${TRACKER_LIMITS.free.toLocaleString("pt-BR")} candidaturas com lembrete de follow-up em uma conta gratuita. Mova o cartão quando o status mudar.`,
         },
       ],
     },

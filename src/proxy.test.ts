@@ -74,26 +74,18 @@ afterEach(() => {
 });
 
 describe("proxy", () => {
-  it("sends a signed-in visitor from the home page to the dashboard", async () => {
-    const res = await proxy(visit("/", `${COOKIE}=token`));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://otto.test/dashboard");
-  });
-
-  it("lets everyone else see the home page", async () => {
-    for (const cookie of [undefined, "otto_did=device"]) {
+  it("shows everyone the home page, signed in or not", async () => {
+    for (const cookie of [undefined, "otto_did=device", `${COOKIE}=token`, `${COOKIE}=expired`]) {
+      supabase.claims = cookie?.endsWith("token") ? { sub: "user" } : null;
       const res = await proxy(visit("/", cookie));
-      expect(res.headers.get("location")).toBeNull();
+      expect(res.headers.get("location"), cookie).toBeNull();
     }
-    expect(supabase.created).toBe(0);
-    supabase.claims = null;
-    expect((await proxy(visit("/", `${COOKIE}=expired`))).headers.get("location")).toBeNull();
   });
 
   it("does nothing while Supabase isn't configured", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     resetEnvForTests();
-    const res = await proxy(visit("/", `${COOKIE}=token`));
+    const res = await proxy(visit("/studio", `${COOKIE}=token`));
     expect(res.headers.get("location")).toBeNull();
     expect(supabase.created).toBe(0);
   });
@@ -105,14 +97,6 @@ describe("proxy", () => {
     expect(res.cookies.get(COOKIE)).toMatchObject({ value: "fresh", httpOnly: true });
     expect(res.headers.get("cache-control")).toContain("no-store");
     expect(res.headers.get("x-middleware-request-cookie")).toContain(`${COOKIE}=fresh`);
-  });
-
-  it("keeps a refreshed session on the redirect to the dashboard", async () => {
-    supabase.refreshTo = "fresh";
-    const res = await proxy(visit("/", `${COOKIE}=stale`));
-    expect(res.headers.get("location")).toBe("https://otto.test/dashboard");
-    expect(res.cookies.get(COOKIE)?.value).toBe("fresh");
-    expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
   it("tells the dashboard layout which page was asked for, whatever the browser sent", async () => {
@@ -198,7 +182,7 @@ describe("proxy", () => {
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get("otto_promo")?.value).toBe("PRODUCTHUNT");
     const home = await proxy(visit("/?code=REDDIT", `${COOKIE}=token`));
-    expect(home.headers.get("location")).toBe("https://otto.test/dashboard");
+    expect(home.headers.get("location")).toBeNull();
     expect(home.cookies.get("otto_promo")?.value).toBe("REDDIT");
     expect((await proxy(visit("/pricing"))).cookies.get("otto_promo")).toBeUndefined();
   });
@@ -206,7 +190,6 @@ describe("proxy", () => {
   it("runs on pages, but not on assets or API routes, which never need it", () => {
     const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
     for (const url of [
-      "/",
       "/dashboard",
       "/dashboard/jobs",
       "/dashboard/applications",
@@ -238,9 +221,6 @@ describe("proxy", () => {
       "/sitemap.xml",
       "/favicon.ico",
       // Lean pages: next.config rewrites and redirects do the proxy's work on the CDN.
-      "/pricing",
-      "/en/pricing",
-      "/es/pricing",
       "/companies/stripe",
       "/blog",
       "/pt-br/blog",
@@ -358,15 +338,27 @@ describe("proxy", () => {
     });
   });
 
-  describe("company and startup job pages", () => {
+  describe("the job board, company and startup job pages", () => {
     const ORIGIN = "https://otto.test";
     const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
     const prefixes = ["", ...ENABLED_LOCALES.map((locale) => `/${localeSegment(locale)}`)];
     const urls = prefixes.flatMap((prefix) =>
-      ["/companies", "/companies/acme", "/startup-jobs", "/startup-jobs/remote"].flatMap((page) => [
-        `${prefix}${page}`,
-        `${prefix}${page}?page=2&utm_source=x`,
-      ]),
+      [
+        "",
+        "/companies",
+        "/companies/acme",
+        "/startup-jobs",
+        "/startup-jobs/remote",
+        "/map",
+        "/map/london",
+        "/salaries",
+        "/chrome-extension",
+        "/free-tools",
+        "/pricing",
+      ].flatMap((page) => {
+        const path = `${prefix}${page}` || "/";
+        return [path, `${path}?page=2&utm_source=x`];
+      }),
     );
 
     const outcome = (res: Awaited<ReturnType<typeof proxy>>) => ({
@@ -428,6 +420,7 @@ describe("proxy", () => {
         "/companies.rsc",
         "/es/startup-jobs.rsc",
         "/companies.segments/_tree.segment.rsc",
+        "/pricing.rsc",
       ]) {
         expect(runsOn(url), url).toBe(true);
       }
@@ -456,6 +449,30 @@ describe("proxy", () => {
         served(308, `${ORIGIN}/companies/acme`, null),
       );
       expect(await route("/pt-br/companies")).toEqual(served(200, null, null));
+      expect(await route("/")).toEqual(served(200, null, `${ORIGIN}/en`));
+      expect(await route("/en")).toEqual(served(308, `${ORIGIN}/`, null));
+      expect(await route("/en/pricing")).toEqual(served(308, `${ORIGIN}/pricing`, null));
+    });
+
+    it("gives every company the one static page at its own address, with no proxy run", async () => {
+      for (const prefix of prefixes) expect(runsOn(`${prefix}/company/acme-2`), prefix).toBe(false);
+      expect(await route("/company/acme-2?job=x1")).toEqual(
+        served(200, null, `${ORIGIN}/en/company?job=x1`),
+      );
+      expect(await route("/pt-br/company/acme-2")).toEqual(
+        served(200, null, `${ORIGIN}/pt-br/company`),
+      );
+      expect(await route("/en/company/acme-2")).toEqual(
+        served(308, `${ORIGIN}/company/acme-2`, null),
+      );
+    });
+
+    it("moves the old map of startup jobs to the map, in each language", async () => {
+      expect(await route("/startup-jobs/map")).toEqual(served(308, `${ORIGIN}/map`, null));
+      expect(await route("/en/startup-jobs/map")).toEqual(served(308, `${ORIGIN}/map`, null));
+      expect(await route("/pt-br/startup-jobs/map")).toEqual(
+        served(308, `${ORIGIN}/pt-br/map`, null),
+      );
     });
 
     it("still runs on them for a promo link, so the code is kept, from the same response as before", async () => {
@@ -473,6 +490,8 @@ describe("proxy", () => {
     it("still runs on look-alike pages and unknown or uppercase prefixes other than /EN, which it sends to the English 404", () => {
       for (const url of [
         "/companies-hiring",
+        "/mapx",
+        "/pricingx",
         "/startup-hiring-reports",
         "/hiring-signals-x",
         "/xx/companies",
@@ -511,7 +530,7 @@ describe("proxy", () => {
       };
       type VercelRoute = { src: string; dest?: string; headers?: { Location?: string } };
       const ours = (rule: { source: string }) =>
-        /^\/(en\/)?(companies|startup-jobs)(\/|$)/.test(rule.source);
+        /^\/(en\/?)?$|^\/(en\/)?(companies|startup-jobs|map|pricing)(\/|$)/.test(rule.source);
       const rewrites = await nextConfig.rewrites?.();
       const routes = [
         ...convertRedirects(((await nextConfig.redirects?.()) ?? []).filter(ours), 307),
@@ -536,6 +555,11 @@ describe("proxy", () => {
       expect(target("/startup-jobs")).toBe("/en/startup-jobs");
       expect(target("/startup-jobs/remote")).toBe("/en/startup-jobs/remote");
       expect(target("/companies-hiring")).toBeNull();
+      expect(target("/")).toBe("/en");
+      expect(target("/en")).toBe("/");
+      expect(target("/en/pricing")).toBe("/pricing");
+      expect(target("/pricing")).toBe("/en/pricing");
+      expect(target("/map/london")).toBe("/en/map/london");
     });
   });
 });

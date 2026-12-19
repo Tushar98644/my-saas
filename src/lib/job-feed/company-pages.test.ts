@@ -1,8 +1,25 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { publicCompanyPages } from "@/db/schema";
+import { companyPageShards } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
-import { buildCompanyPages, readCompanyPage, relatedCompanies } from "./company-pages";
+import {
+  deployedCompanyPage,
+  deployedDirectory,
+  shardOf,
+  setCompanyPageFiles,
+} from "./company-page-files";
+import { exportCompanyPages, loadShards, writeShards } from "./company-page-shards";
+import {
+  buildCompanyPages,
+  readCompanyPage,
+  relatedCompanies,
+  type CompanyPageData,
+} from "./company-pages";
+import { readBytes } from "./egress";
 import * as publicPages from "./public-pages";
 import type { CompanyEntry } from "./public-pages";
 import { saveJobs, syncBoards } from "./store";
@@ -52,14 +69,27 @@ async function seed() {
   return db;
 }
 
-describe("the company page rows", () => {
+const tempDir = () => mkdtempSync(path.join(tmpdir(), "company-pages-"));
+const shardXmins = async (db: Awaited<ReturnType<typeof getDb>>) =>
+  db.execute(sql`select string_agg(xmin::text, ',' order by shard) as v from company_page_shards`);
+
+describe("the company page shards", () => {
   beforeEach(resetDb);
 
   it("stores each company's page with its places already named and only what the page shows", async () => {
     const db = await seed();
     expect(await readCompanyPage(db, "rocket-labs")).toBeNull();
     const built = await buildCompanyPages(db, NOW);
-    expect(built).toEqual({ companies: 2, written: 2, failed: [], error: null, deleted: 0 });
+    expect(built).toEqual({
+      companies: 2,
+      written: 2,
+      kept: 0,
+      waiting: 0,
+      failed: [],
+      error: null,
+      deleted: 0,
+      shards: 256,
+    });
 
     const rocket = await readCompanyPage(db, "rocket-labs");
     expect(rocket).toMatchObject({
@@ -88,19 +118,15 @@ describe("the company page rows", () => {
     expect(rocket?.built).toBe(new Date(NOW).toISOString().slice(0, 10));
     expect(rocket?.sources?.[0]).toBe(rocket?.source);
     expect(rocket?.related).toEqual([{ slug: "bigco", name: "BigCo", jobs: 1 }]);
-    // The directory's light columns, beside the page's data.
-    const columns = await db
-      .select({
-        slug: publicCompanyPages.slug,
-        name: publicCompanyPages.name,
-        source: publicCompanyPages.source,
-        jobs: publicCompanyPages.jobs,
-      })
-      .from(publicCompanyPages)
-      .orderBy(publicCompanyPages.slug);
-    expect(columns).toEqual([
-      { slug: "bigco", name: "BigCo", source: "greenhouse", jobs: 1 },
-      { slug: "rocket-labs", name: "Rocket Labs", source: "ashby", jobs: 4 },
+    // The deploy's copy: the same pages, and the directory's light lines for every company with an open job.
+    const dir = tempDir();
+    expect(await exportCompanyPages(db, dir)).toMatchObject({ companies: 2 });
+    setCompanyPageFiles(dir);
+    expect(await deployedCompanyPage("rocket-labs")).toEqual(rocket);
+    expect(await deployedCompanyPage("no-such-company")).toBeNull();
+    expect(await deployedDirectory()).toEqual([
+      { slug: "bigco", name: "BigCo", jobs: 1, source: "greenhouse" },
+      { slug: "rocket-labs", name: "Rocket Labs", jobs: 4, source: "ashby" },
     ]);
     expect(Object.keys(rocket ?? {})).not.toContain("names");
     expect(Object.keys(rocket ?? {})).not.toContain("boards");
@@ -109,26 +135,103 @@ describe("the company page rows", () => {
 
   it("removes a company with no open job left and counts what it wrote", async () => {
     const db = await seed();
-    await db.insert(publicCompanyPages).values({
-      slug: "gone-co",
-      data: { slug: "gone-co" } as never,
-      builtAt: new Date(NOW - DAY),
-    });
-
+    const gone = { slug: "gone-co", name: "Gone", jobs: 1, built: "2026-01-01" } as CompanyPageData;
+    await writeShards(
+      db,
+      [{ shard: shardOf("gone-co"), pages: { "gone-co": gone }, sigs: { "gone-co": ["x", "y"] } }],
+      new Map(),
+      new Date(NOW - DAY),
+    );
     const built = await buildCompanyPages(db, NOW);
     expect(built).toMatchObject({ companies: 2, written: 2, deleted: 1 });
     expect(await readCompanyPage(db, "gone-co")).toBeNull();
 
-    // A second run rewrites every row and has nothing left to remove.
-    expect(await buildCompanyPages(db, NOW + 1_000)).toMatchObject({ written: 2, deleted: 0 });
+    // A second run finds nothing changed: it reads and writes no company, and has nothing left to remove.
+    const before = await shardXmins(db);
+    expect(await buildCompanyPages(db, NOW + 1_000)).toMatchObject({
+      written: 0,
+      kept: 2,
+      deleted: 0,
+      shards: 0,
+    });
+    expect(await shardXmins(db)).toEqual(before);
+    // The build's own keys never reach the page.
+    expect(await readCompanyPage(db, "bigco")).not.toHaveProperty("sig");
+    // Asked, it reads and writes every company again.
+    expect(await buildCompanyPages(db, NOW + 2_000, { full: true })).toMatchObject({
+      written: 2,
+      deleted: 0,
+    });
   });
 
-  it("never lets a run that started earlier replace a newer row", async () => {
+  it("never lets a run that started earlier replace a newer shard", async () => {
     const db = await seed();
     await buildCompanyPages(db, NOW);
-    await buildCompanyPages(db, NOW - 60_000);
-    const rows = await db.select({ builtAt: publicCompanyPages.builtAt }).from(publicCompanyPages);
-    expect(rows.map((row) => row.builtAt.getTime())).toEqual([NOW, NOW]);
+    const shard = shardOf("bigco");
+    const stored = await loadShards(db);
+    const older = { slug: "bigco", name: "Older", jobs: 1 } as CompanyPageData;
+    await writeShards(
+      db,
+      [{ shard, pages: { bigco: older }, sigs: { bigco: ["x", "y"] } }],
+      stored,
+      new Date(NOW - 60_000),
+    );
+    expect(await readCompanyPage(db, "bigco")).toMatchObject({ name: "BigCo" });
+    const rows = await db.select({ builtAt: companyPageShards.builtAt }).from(companyPageShards);
+    expect(new Set(rows.map((row) => row.builtAt.getTime()))).toEqual(new Set([NOW]));
+  });
+
+  it("reads the stored shards from a current cached copy, not the database", async () => {
+    const db = await seed();
+    const cacheDir = tempDir();
+    await buildCompanyPages(db, NOW, { cacheDir });
+    const before = readBytes();
+    const stored = await loadShards(db, { cacheDir });
+    expect(stored.size).toBe(256);
+    expect(stored.get(shardOf("bigco"))?.pages.bigco).toMatchObject({ name: "BigCo" });
+    // Only the 256 sums: no shard's bytes.
+    expect(readBytes() - before).toBeLessThan(256 * 60);
+    // A copy that differs from the database is read again.
+    await buildCompanyPages(db, NOW + 1_000, { full: true });
+    await db.execute(
+      sql`update company_page_shards set sum = 'changed' where shard = ${shardOf("bigco")}`,
+    );
+    const again = await loadShards(db, { cacheDir });
+    expect(again.get(shardOf("bigco"))?.pages.bigco).toMatchObject({ name: "BigCo" });
+  });
+
+  it("exports empty files with no database, and the old rows when the shards are not there yet", async () => {
+    const empty = tempDir();
+    expect(await exportCompanyPages(null, empty)).toEqual({ companies: 0, builtAt: null });
+    setCompanyPageFiles(empty);
+    await expect(deployedCompanyPage("bigco")).rejects.toThrow("built without them");
+    const missing = {
+      execute: () => Promise.reject(Object.assign(new Error("gone"), { code: "42P01" })),
+    };
+    expect(await exportCompanyPages(missing as never, tempDir())).toMatchObject({ companies: 0 });
+
+    const db = await getDb();
+    await db.execute(sql`create table public.public_company_pages (slug text primary key, data jsonb not null,
+      built_at timestamptz not null)`);
+    try {
+      await db.execute(sql`insert into public.public_company_pages values ('old-co',
+        '{"slug":"old-co","name":"Old Co","jobs":3,"source":"lever","sig":"s","rsig":"r"}', '2026-12-16T05:00:00Z')`);
+      const dir = tempDir();
+      expect(await exportCompanyPages(db, dir)).toMatchObject({ companies: 1 });
+      setCompanyPageFiles(dir);
+      expect(await deployedCompanyPage("old-co")).toEqual({
+        slug: "old-co",
+        name: "Old Co",
+        jobs: 3,
+        source: "lever",
+        built: "2026-12-16",
+      });
+      expect(await deployedDirectory()).toEqual([
+        { slug: "old-co", name: "Old Co", jobs: 3, source: "lever" },
+      ]);
+    } finally {
+      await db.execute(sql`drop table public.public_company_pages`);
+    }
   });
 
   it("keeps yesterday's page for a company whose read failed, so it never turns into a 404", async () => {
@@ -143,7 +246,7 @@ describe("the company page rows", () => {
           : read(database, entry, now),
       );
     try {
-      const built = await buildCompanyPages(db, NOW + 1_000);
+      const built = await buildCompanyPages(db, NOW + 1_000, { full: true });
       expect(built).toMatchObject({
         written: 1,
         failed: ["bigco"],

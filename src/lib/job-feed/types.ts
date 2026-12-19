@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+  GuestJobsRequestSchema,
   ImpressionBatchSchema,
   JobFiltersSchema,
   JobMatchesRequestSchema,
@@ -22,10 +23,16 @@ export const JOB_SOURCES = [
   "gem",
   "pinpoint",
   "jobvite",
+  "teamtailor",
+  "homerun",
+  "jazzhr",
+  "zoho",
   "himalayas",
   "remoteok",
   "jobicy",
   "usajobs",
+  "jobtech",
+  "mpsv",
 ] as const;
 export type JobSourceId = (typeof JOB_SOURCES)[number];
 
@@ -40,11 +47,20 @@ export const BOARD_SOURCES = [
   "gem",
   "pinpoint",
   "jobvite",
+  "teamtailor",
+  "homerun",
+  "jazzhr",
+  "zoho",
 ] as const;
 export type BoardSource = (typeof BOARD_SOURCES)[number];
 
 export const FEED_SOURCES = ["himalayas", "remoteok", "jobicy", "usajobs"] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
+
+// Public job registers (Sweden's JobTech, the Czech MPSV list): one "feed" board each, but read whole every time, so
+// a job the register drops closes as a board's does, and none is aged out by its post date (docs/job-sources.md).
+export const REGISTER_SOURCES = ["jobtech", "mpsv"] as const;
+export type RegisterSource = (typeof REGISTER_SOURCES)[number];
 
 export type BoardSeed = {
   ats: BoardSource;
@@ -55,6 +71,9 @@ export type BoardSeed = {
   // A startup's board (Startup filter, public startup pages); yc is its Y Combinator batch, such as "W24".
   startup?: boolean;
   yc?: string;
+  // Why a startup counts as one ("Y Combinator W24", "Backed by Index Ventures", "Founded 2019, private (Wikidata)",
+  // "Likely startup: …"); seed-only for now, not copied to job_boards.
+  why?: string;
 };
 
 export const SENIORITIES = ["intern", "junior", "mid", "senior", "lead", "director"] as const;
@@ -271,6 +290,33 @@ export const DEFAULT_FILTERS: JobFilters = {
   area: null,
 };
 export type JobMatchesRequestBody = z.input<typeof JobMatchesRequestSchema>;
+
+// One of a signed-out visitor's first matches: the post's own facts and the ranking's fit facts, nothing made up.
+export type GuestJob = {
+  id: string;
+  company: string;
+  title: string;
+  location: string;
+  remote: boolean;
+  postedAt: number;
+  url: string;
+  label: MatchLabel | null;
+  // Skills the post names that the resume has, out of all the skills it names (0 when it names none).
+  found: number;
+  asked: number;
+  reason: string;
+};
+
+export type GuestJobsRequestBody = z.input<typeof GuestJobsRequestSchema>;
+
+export type GuestJobsResponse = {
+  ok: true;
+  jobs: GuestJob[];
+  // How many open jobs match in all (the signed-in list's count), at least jobs.length.
+  matching: number;
+  // None matched in the visitor's country, so these are from anywhere.
+  widened: boolean;
+};
 
 export type JobMatchesResponse = {
   ok: true;

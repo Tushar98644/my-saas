@@ -16,7 +16,7 @@ import type { MatchCheckMessages } from "@/lib/match-check/copy";
 export type UploadState =
   | { status: "idle" }
   | { status: "reading"; file: File }
-  | { status: "read"; file: File; text: string; words: number }
+  | { status: "read"; file: File; text: string; words: number; report?: RecruiterReport }
   | { status: "failed"; message: string };
 
 export type FileCheck =
@@ -44,7 +44,7 @@ export async function readResumeFile(
   if (!checked.ok) return { status: "failed", message: checked.message ?? t.upload.failed };
   const text = checked.report.readText.trim();
   if (!text) return { status: "failed", message: t.upload.pictureOnly };
-  return { status: "read", file, text, words: checked.report.wordCount };
+  return { status: "read", file, text, words: checked.report.wordCount, report: checked.report };
 }
 
 export type ResumeUploadProps = {

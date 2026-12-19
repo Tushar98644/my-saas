@@ -59,10 +59,14 @@ describe("page markdown", () => {
     expect(pages.has("/pricing")).toBe(true);
     for (const article of BLOG_ARTICLES) {
       const page = pages.get(`/blog/${article.slug}`);
-      expect(page, article.slug).toMatch(new RegExp(`^# ${article.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\n`));
-      for (const section of article.sections) expect(page, article.slug).toContain(`## ${section.title}`);
+      expect(page, article.slug).toMatch(
+        new RegExp(`^# ${article.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\n`),
+      );
+      for (const section of article.sections)
+        expect(page, article.slug).toContain(`## ${section.title}`);
     }
     // Every path is one the rewrites in next.config.ts can serve.
-    for (const path of pages.keys()) expect(path).toMatch(/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+){0,2})?$/);
+    for (const path of pages.keys())
+      expect(path).toMatch(/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+){0,2})?$/);
   });
 });

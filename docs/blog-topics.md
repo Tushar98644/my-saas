@@ -19,8 +19,7 @@ The playbook: find what people really search for, write the page you would send 
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No account             | Resume checker (see what hiring software reads), resume bullet checker, job match check, job post checker, hiring signals, 2 resume templates (Classic, Compact) as PDFs, resume examples                                             |
 | Free account           | 1 resume; 3 AI line fixes a month; PDF download in 2 formats; your 5 closest job matches; track 1 application with a follow-up reminder. Otto for Chrome: badge, skills match, work-rights check, Save                                |
-| Pro, $19/mo or $180/yr | Every job match, Fill with Otto and Draft with Otto in Chrome, tailoring (150), cover letters, outreach and answers (150), line fixes (750), up to 25 resumes, all formats and Word, tracker up to 1,000 that updates from job emails |
-| Max, $39/mo or $372/yr | The same with higher limits (300 tailoring, 300 letters, 2,000 fixes, 50 resumes, 2,000 tracked)                                                                                                                                      |
+| Pro, $12/2 weeks, $20/mo or $40/3 months | Every job match, Fill with Otto and Draft with Otto in Chrome, tailoring (150), cover letters, outreach and answers (150), line fixes (750), up to 25 resumes, all formats and Word, tracker up to 1,000 that updates from job emails |
 | Trial                  | Pro for 7 days for $1, with smaller limits                                                                                                                                                                                            |
 
 So every job match, Fill with Otto, tailoring, cover letters and the email-reading tracker are **paid**. Every "useful thing at the top" below is either free or a template we write into the post.
@@ -130,7 +129,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
   5. Fix 4: a PDF with real text, or a DOCX. Test: can you highlight the text?
   6. Fix 5: check every filled page before Next (split jobs, wrong dates).
   7. Fix 6: keep a copy-paste block for the parts you retype (template in the post).
-  8. Fix 7: an autofill extension that knows Workday. Otto for Chrome's Fill with Otto is Pro/Max and never presses Submit.
+  8. Fix 7: an autofill extension that knows Workday. Otto for Chrome's Fill with Otto is Pro and never presses Submit.
   9. Every employer is a new Workday account, so keep a list (links to #6).
 - **Link to:** `/resume-checker`, `/ats/workday`, `/resume-templates` (2 free one-column formats), Otto for Chrome, #1, #6.
 

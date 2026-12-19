@@ -1,9 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import { offersGitHubImport, usernameFromResume } from "@/components/github/format";
-import { GitHubImportButton } from "@/components/github/github-import-button";
-import { GitHubOffer } from "@/components/github/github-offer";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -24,8 +21,6 @@ const ADD_ID = addButtonId("projects");
 
 export const ProjectsEditor = memo(function ProjectsEditor({ resumeId }: { resumeId: string }) {
   const ids = useItemIds(resumeId, (resume) => resume.projects);
-  const username = useResumeValue(resumeId, usernameFromResume, "");
-  const upFront = useResumeValue(resumeId, offersGitHubImport, false);
   const t = useMessages("studioSections").projects;
 
   function add() {
@@ -36,7 +31,7 @@ export const ProjectsEditor = memo(function ProjectsEditor({ resumeId }: { resum
     );
   }
 
-  const list = (
+  return (
     <EntryList
       count={ids.length}
       empty={t.empty}
@@ -44,28 +39,11 @@ export const ProjectsEditor = memo(function ProjectsEditor({ resumeId }: { resum
       addLabel={t.add}
       onAdd={add}
       limit={LIST_LIMITS.projects}
-      more={
-        upFront ? null : (
-          <GitHubImportButton
-            resumeId={resumeId}
-            variant="ghost"
-            label={username ? t.githubMine : t.github}
-          />
-        )
-      }
     >
       {ids.map((id, index) => (
         <ProjectEntry key={id} resumeId={resumeId} entryId={id} index={index} count={ids.length} />
       ))}
     </EntryList>
-  );
-
-  if (!upFront) return list;
-  return (
-    <div className="flex flex-col gap-6">
-      <GitHubOffer resumeId={resumeId} />
-      {list}
-    </div>
   );
 });
 

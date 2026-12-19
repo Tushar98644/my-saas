@@ -81,10 +81,10 @@ export default {
     plans: {
       title: "Qué es gratis y qué suma {pro}",
       intro:
-        "Precios en dólares estadounidenses. Pueden aplicar impuestos. {max} cuesta {price} al mes para tener más ayuda de Otto cada mes.",
+        "Precios en dólares estadounidenses. Pueden aplicar impuestos. {pro} empieza en {price}.",
       freeCta: "Crear mi currículum",
       freeNote: "Sin tarjeta",
-      paidCta: "Ver {pro} y {max}",
+      paidCta: "Ver {pro}",
       cancelAnytime: "Cancela cuando quieras",
     },
     audiencesTitle: "Para quién es",
@@ -185,17 +185,16 @@ export default {
   },
   tracker: {
     meta: {
-      title: "Seguimiento de postulaciones con avisos por correo",
+      title: "Seguimiento de postulaciones con recordatorios",
       description:
-        "Sigue cada postulación en un tablero, con el currículum que enviaste, recordatorios de seguimiento y fechas de entrevista. En {pro}, se actualiza con tus correos de empleo.",
+        "Sigue cada postulación en un tablero, con el currículum que enviaste, recordatorios de seguimiento y fechas de entrevista. Mira qué currículum te consigue entrevistas.",
     },
     crumb: "Seguimiento de postulaciones",
     eyebrow: "Seguimiento de postulaciones",
     title: "Un seguimiento de postulaciones",
-    titleEm: "que se mantiene al día con tu correo.",
+    titleEm: "que te recuerda hacer seguimiento.",
     action: "Organizar mis postulaciones",
-    planNote:
-      "{free} sigue hasta {freeApplications}, {pro} suma avisos desde tus correos de empleo, y {max} sigue hasta {maxApplications}.",
+    planNote: "{free} y {pro} siguen hasta {freeApplications}.",
     applications: { one: "{count} postulación", other: "{count} postulaciones" },
     check: {
       title: "Envía un currículum que se lea bien",
@@ -206,7 +205,7 @@ export default {
       art: "Otto, la nutria, leyendo una postulación",
     },
     intro:
-      "Registra cada empleo al que postulas en un tablero, con el currículum que enviaste, un recordatorio para hacer seguimiento y la fecha de la entrevista. En {pro}, tus correos de empleo mueven cada tarjeta por ti.",
+      "Registra cada empleo al que postulas en un tablero, con el currículum que enviaste, un recordatorio para hacer seguimiento y la fecha de la entrevista.",
     featuresTitle: "Lo que el seguimiento guarda por ti",
     features: {
       board: {
@@ -223,15 +222,7 @@ export default {
       },
       interviews: {
         title: "Fechas de entrevista",
-        text: "Añade el día y la hora de la entrevista, y Otto te lo recuerda en la campana esa misma mañana.",
-      },
-      emails: {
-        title: "Avisos desde tus correos de empleo ({pro})",
-        text: "Obtén tu propia dirección de Otto y agrega un filtro de Gmail que le reenvíe los correos de empleo. Un correo de “gracias por postularte” agrega el empleo a Postulado, y una invitación a entrevista lo pasa a Entrevistas con la fecha.",
-      },
-      rules: {
-        title: "Leído con reglas, guardando lo mínimo",
-        text: "Otto lee cada correo reenviado con reglas fijas, no con IA. Guarda el dominio del remitente, el asunto y lo que encontró, y descarta el resto. El correo que no puede verificar espera a que lo revises.",
+        text: "Añade el día y la hora de la entrevista, y se quedan en la tarjeta.",
       },
     },
     steps: {
@@ -241,33 +232,23 @@ export default {
       },
       move: {
         title: "Avánzala",
-        text: "Arrastra la tarjeta a medida que te responden, y agrega la fecha y las notas de la entrevista. En {pro}, tus correos de empleo lo hacen por ti.",
+        text: "Arrastra la tarjeta a medida que te responden, y agrega la fecha y las notas de la entrevista.",
       },
       followUp: {
         title: "Haz seguimiento a tiempo",
-        text: "Cuando venza un recordatorio, haz seguimiento, pospónlo o marca el empleo como sin respuesta. En {pro}, Otto escribe el mensaje de seguimiento a partir de tu currículum y el empleo.",
+        text: "Cuando venza un recordatorio, haz seguimiento, pospónlo o marca el empleo como sin respuesta.",
       },
     },
     faq: {
       free: {
         question: "¿El seguimiento de postulaciones es gratis?",
         answer:
-          "Sí. {free} sigue hasta {freeApplications} con recordatorios de seguimiento. {pro} suma avisos desde tus correos de empleo, y {max} sigue hasta {maxApplications}. {pro} cuesta {price} al mes.",
+          "Sí. {free} sigue hasta {freeApplications} con recordatorios de seguimiento. {pro} suma todos los empleos compatibles con su enlace para postular, y cuesta {price} al mes.",
       },
-      email: {
-        question: "¿Cómo se actualiza desde mi correo?",
+      cards: {
+        question: "¿El seguimiento se actualiza solo?",
         answer:
-          "En {pro}, eliges un identificador para tu propia dirección de Otto, la agregas en la configuración de reenvío de Gmail, confirmas que es tu Gmail y luego agregas un filtro para los correos de empleo. Toma unos minutos y termina con un correo de prueba. Después, cada correo de empleo mueve su tarjeta, o espera a que lo revises.",
-      },
-      privacy: {
-        question: "¿Otto lee todo mi correo?",
-        answer:
-          "No. Solo llegan a Otto los correos que reenvía tu filtro de Gmail. Lee cada uno con reglas fijas, no con IA, guarda el dominio del remitente, el asunto y lo que encontró en él, como la empresa, el título del puesto y la fecha de la entrevista, y descarta el resto. Estos registros se eliminan después de seis meses. La <link>política de privacidad</link> tiene los detalles.",
-      },
-      wrong: {
-        question: "¿Y si Otto lee mal un correo?",
-        answer:
-          "Deshaz cualquier cambio desde la lista de correos que leyó Otto. Cuando no puede verificar quién envió un correo, nada se mueve hasta que lo revises.",
+          "No. Arrastras cada tarjeta a medida que te responden, y Otto te recuerda cuándo hacer seguimiento. Al guardar un empleo, o marcarlo como postulado, se agrega al tablero.",
       },
       versions: {
         question: "¿Puedo ver qué currículum consigue entrevistas?",
