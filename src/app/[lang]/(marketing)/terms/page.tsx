@@ -23,6 +23,7 @@ import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish
 import { rich } from "@/i18n/rich";
 import { getFormat, getMessages } from "@/i18n/server";
 import { TRANSCRIBE_LIMITS } from "@/app/api/transcribe/limits";
+import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import {
   Bullets,
   LegalPage,
@@ -34,6 +35,14 @@ import { MERCHANT } from "../_components/merchant";
 import { usd } from "../_components/price-copy";
 
 const PATH = ROUTES.terms;
+
+const OPEN_DATA_LINKS = [
+  SOURCE_INFO.teachingvacancies.homeUrl,
+  "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  SOURCE_INFO.taiwanjobs.homeUrl,
+  SOURCE_INFO.taiwanjobs.termsUrl,
+  SOURCE_INFO.seasonaljobs.homeUrl,
+];
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = (await getMessages("legal")).terms;
@@ -122,6 +131,10 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
   const pageLink = (path: string) => ({
     link: (chunk: string) => <Link href={href(path)}>{chunk}</Link>,
   });
+  // In the sentence's order: each source, then its licence.
+  const dataLinks = {
+    link: (chunk: string, index: number) => <a href={OPEN_DATA_LINKS[index]}>{chunk}</a>,
+  };
   const buyerTerms = (chunk: string) => <a href={MERCHANT.buyerTermsUrl}>{chunk}</a>;
   const includes = {
     ...values,
@@ -146,6 +159,7 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
         <>
           <p>{fmt(terms.service.asIs, values)}</p>
           <p>{terms.service.guidance}</p>
+          <p>{rich(terms.service.openData, dataLinks, values)}</p>
         </>
       ),
     },

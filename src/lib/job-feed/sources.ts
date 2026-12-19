@@ -154,6 +154,30 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
+  // Open Government Licence v3.0: credited on the terms page. Phone numbers and e-mails are cut out of the text.
+  teachingvacancies: {
+    name: "Teaching Vacancies",
+    homeUrl: "https://teaching-vacancies.service.gov.uk",
+    termsUrl: "https://teaching-vacancies.service.gov.uk/pages/terms-and-conditions",
+    republish: true,
+    liveText: false,
+  },
+  // The US Department of Labor's feeds for job sites; the files' names, phones and e-mails are never read.
+  seasonaljobs: {
+    name: "SeasonalJobs.dol.gov",
+    homeUrl: "https://seasonaljobs.dol.gov",
+    termsUrl: "https://seasonaljobs.dol.gov/about",
+    republish: true,
+    liveText: false,
+  },
+  // Open Government Data License 1.0 (Taiwan): credited on the terms page. Contacts are cut out of the text.
+  taiwanjobs: {
+    name: "TaiwanJobs",
+    homeUrl: "https://job.taiwanjobs.gov.tw",
+    termsUrl: "https://data.gov.tw/license",
+    republish: true,
+    liveText: false,
+  },
 };
 
 export function sourceCredit(source: JobSourceId): string {

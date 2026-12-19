@@ -53,6 +53,9 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   usajobs: 6,
   jobtech: 6,
   mpsv: 6,
+  teachingvacancies: 6,
+  seasonaljobs: 6,
+  taiwanjobs: 6,
 };
 
 const dayOf = (now: number) => Math.floor(now / 86_400_000);

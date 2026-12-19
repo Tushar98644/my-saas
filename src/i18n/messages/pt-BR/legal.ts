@@ -266,6 +266,8 @@ export default {
       asIs: "O {brand} encontra vagas que combinam com seu currículo, preenche formulários de candidatura para você revisar e enviar, e permite que você revise, edite e personalize seu currículo e o baixe em PDF. Nós o oferecemos no estado em que se encontra. Trabalhamos muito para mantê-lo preciso e no ar, mas não podemos prometer que ele estará sempre livre de erros ou disponível.",
       guidance:
         "As verificações e sugestões do Otto são orientações, não uma garantia. O software de recrutamento varia de um empregador para outro, e nenhuma ferramenta pode prometer uma entrevista ou um emprego. Você decide o que vai no seu currículo, então leia cada sugestão antes de mantê-la.",
+      openData:
+        "Algumas vagas vêm de dados abertos oficiais: <link>Teaching Vacancies</link> (contém informações do setor público licenciadas sob a <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> do Ministério do Trabalho de Taiwan (<link>Open Government Data License, versão 1.0</link>) e <link>SeasonalJobs.dol.gov</link> do Departamento do Trabalho dos EUA. Esses órgãos não endossam o {brand}.",
     },
     account: {
       title: "Sua conta",

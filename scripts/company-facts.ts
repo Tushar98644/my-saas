@@ -31,13 +31,14 @@ const { sameName } = await import("@/lib/company-facts/names");
 const { refreshCompanies } = await import("@/lib/company-facts/refresh");
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/lib/company-facts/store");
+const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/lib/job-feed/types");
 const { unbrotli } = await import("@/lib/job-files/format");
 const { r2Sink } = await import("@/lib/job-files/sink");
 const { fileJobsByIds, filePosts, jobRun } = await import("@/lib/job-files/read");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
 // Jobs from shared job boards link to the board, whose pages are not ours to read for this.
-const SHARED_BOARDS = new Set(["himalayas", "remoteok", "jobicy", "usajobs", "jobtech", "mpsv"]);
+const SHARED_BOARDS = new Set<string>([...FEED_SOURCES, ...REGISTER_SOURCES]);
 // Room both buckets must have before a run writes.
 const PLANNED_BYTES = 20 * 1024 ** 2;
 
