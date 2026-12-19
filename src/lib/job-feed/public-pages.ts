@@ -512,6 +512,76 @@ export async function companyDetail(
   }));
 }
 
+// companyDetail for many companies, in their order. Each board is unpacked once for all of them: on a public register
+// thousands of employers share one board, which a read a company would unpack thousands of times.
+export async function companyDetails(
+  db: Db,
+  entries: readonly Pick<CompanyEntry, "boards" | "names">[],
+  now: number,
+): Promise<CompanyDetail[]> {
+  const boards = [...new Set(entries.flatMap((entry) => entry.boards))];
+  const names = [...new Set(entries.flatMap((entry) => entry.names))];
+  if (boards.length === 0 || names.length === 0)
+    return entries.map(() => ({ jobs: [], families: [], cities: [] }));
+  const list = (values: readonly SQL[]) => sql.join([...values], sql`, `);
+  const where = and(
+    ...publicConditions(now),
+    sql`${packedJobs.board} in (${list(boards.map((board) => sql`${board}::int`))})`,
+    sql`${NAME} in (${list(names.map((name) => sql`${name}`))})`,
+  ) as SQL;
+  return withTimeout(db, async (tx) => {
+    const rows = rowsOf<{ kind: string; name: string; key: number | string; n: number }>(
+      await tx.execute(sql`
+        with open as materialized (
+          select ${packedJobs.id} as id, ${NAME} as name, ${POSTED}::int as posted,
+            ${packedJobs.family} as family, ${packedJobs.city} as city
+          ${FROM}
+          where ${where}
+        )
+        select 'job' as kind, name, id::bigint as key, posted as n from (
+          select id, name, posted, row_number() over (partition by name order by posted desc, id) as at from open
+        ) newest where at <= ${PUBLIC_PAGE_LIMITS.companyJobs}::int
+        union all
+        select 'family', name, family::bigint, count(*)::int from open where family > 0 group by name, family
+        union all
+        select 'city', name, city::bigint, count(*)::int from open where city > 0 group by name, city
+      `),
+    );
+    type Pairs = [key: number, n: number][];
+    const byName = new Map<string, { job: Pairs; family: Pairs; city: Pairs }>();
+    for (const row of rows) {
+      const own = byName.get(row.name) ?? { job: [], family: [], city: [] };
+      byName.set(row.name, own);
+      own[row.kind as "job" | "family" | "city"].push([Number(row.key), Number(row.n)]);
+    }
+    // A company's names together: its counts added up, its jobs the newest of them all.
+    const of = (entry: Pick<CompanyEntry, "names">, kind: "job" | "family" | "city") =>
+      entry.names.flatMap((name) => byName.get(name)?.[kind] ?? []);
+    const tallied = (pairs: readonly [number, number][]) => {
+      const sums = new Map<number, number>();
+      for (const [key, n] of pairs) sums.set(key, (sums.get(key) ?? 0) + n);
+      return [...sums].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    };
+    const newest = entries.map((entry) =>
+      of(entry, "job")
+        .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+        .slice(0, PUBLIC_PAGE_LIMITS.companyJobs)
+        .map(([id]) => id),
+    );
+    const listed = await listedRows(tx, newest.flat());
+    return entries.map((entry, i) => ({
+      jobs: newest[i]!.flatMap((id) => listed.get(id) ?? []),
+      families: tallied(of(entry, "family")).flatMap(([code, n]) => {
+        const family = familyOf(code);
+        return family ? [{ key: family, n }] : [];
+      }),
+      cities: tallied(of(entry, "city"))
+        .slice(0, PUBLIC_PAGE_LIMITS.topCities)
+        .map(([key, n]) => ({ key, n })),
+    }));
+  });
+}
+
 export const familyBySlug = (slug: string): RoleFamily | null =>
   ROLE_FAMILIES.find((family) => FAMILY_SLUGS[family] === slug) ?? null;
 

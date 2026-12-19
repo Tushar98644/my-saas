@@ -32,7 +32,7 @@ import {
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
-import { readJobtech, readMpsv, type RegisterFetch } from "./registers";
+import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "./job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "./match-index";
@@ -112,6 +112,9 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "zohorecruit.com.au": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
+  "teaching-vacancies.service.gov.uk": 1_000,
+  "api.seasonaljobs.dol.gov": 2_000,
+  "free.taiwanjobs.gov.tw": 1_500,
   "himalayas.app": 1_000,
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
@@ -658,9 +661,7 @@ async function readFeeds(
     try {
       // A register is read whole: saved as a snapshot, so what it dropped closes.
       const raws = isRegister(source)
-        ? source === "jobtech"
-          ? await readJobtech(registerFetch(pace, deadline), Date.now(), deadline)
-          : await readMpsv(registerFetch(pace, deadline))
+        ? await readRegister(source, registerFetch(pace, deadline), Date.now(), deadline)
         : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages);
       add(
         totals,

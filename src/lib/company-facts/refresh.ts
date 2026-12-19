@@ -11,12 +11,13 @@ import {
 } from "./hiring-page";
 import { parseHtml, type Doc } from "./html";
 import { compact, coreName } from "./names";
-import { logoVersion, readJobPageLogo, readLogo } from "./logo";
+import { logoVersion, readJobPageLogo, readLogo, WORD_RATIO } from "./logo";
 import { aboutPages, careersPage, foundersOn, isCompanySite, siteFacts } from "./site";
 import {
   applyRemovals,
   companyRemoved,
   factShard,
+  publishLogos,
   putLogo,
   writeState,
   type FactStore,
@@ -51,6 +52,13 @@ export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<
 export const SAVE_EVERY = 120;
 // Most wait for their turn at the same few hiring systems (fetch.ts: one request a second a host).
 const WORKERS = 12;
+// Groups read side by side: a slow site holds up only its own group. Each website still waits its turn.
+const GROUPS = 4;
+// The mirror can take many seconds over 40 companies; after this many batches without an answer it is left alone.
+const WIKIDATA_TIMEOUT_MS = 45_000;
+const WIKIDATA_FAILURES = 3;
+// Read without Wikidata: due again after the companies never looked at.
+const LOOK_AGAIN = 1;
 // Failed reads in a row before a company's last good record is let go.
 const MAX_MISSES = 3;
 // Companies with no open job for this long are forgotten, people included.
@@ -58,6 +66,8 @@ export const FORGET_MS = 60 * 24 * 60 * 60 * 1_000;
 
 type SiteRead = {
   domain: string | null;
+  // The name with .com, when nothing on the web we may read says whose it is: Wikidata may.
+  guess?: string;
   home: string | null;
   docs: { url: string; doc: Doc }[];
   logo?: Buffer | null;
@@ -118,26 +128,27 @@ async function readHiring(hiring: Hiring | undefined, fetcher: Fetcher): Promise
 }
 
 // The company's name with .com, only when that site links to this very hiring page, at home or on its careers page:
-// a name alone can be somebody else's.
+// a name alone can be somebody else's. unread: a site is there but refuses bots, so it said neither yes nor no.
 async function guessedDomain(
   company: Company,
   hiring: Hiring,
   fetcher: Fetcher,
-): Promise<string | null> {
+): Promise<{ domain: string | null; unread: boolean }> {
+  let unread = false;
   for (const label of new Set([compact(coreName(company.name)), compact(company.name)])) {
     if (!/^[a-z0-9]{4,40}$/.test(label)) continue;
     try {
       const home = await fetcher.page(`https://${label}.com/`);
       if (registrable(home.url.hostname) !== `${label}.com`) continue;
-      if (linksToHiring(home.body, hiring)) return `${label}.com`;
+      if (linksToHiring(home.body, hiring)) return { domain: `${label}.com`, unread };
       const careers = careersPage(parseHtml(home.body), home.url);
       if (careers && linksToHiring((await fetcher.page(careers)).body, hiring))
-        return `${label}.com`;
-    } catch {
-      // No such site, or it refuses bots: nothing is known.
+        return { domain: `${label}.com`, unread };
+    } catch (error) {
+      unread ||= error instanceof JobReadError && error.reason === "blocked";
     }
   }
-  return null;
+  return { domain: null, unread };
 }
 
 async function readOwnSite(
@@ -161,11 +172,17 @@ async function readOwnSite(
     } catch (error) {
       if (temporary(error)) return { ...none, failed: true };
     }
+  // A job from a shared board has no hiring page to check a site against: only Wikidata can tell.
+  let unread = !posting.hiring;
   if (!found && posting.hiring) {
-    const domain = await guessedDomain(company, posting.hiring, fetcher);
-    if (domain) found = { domain, fit: 2 };
+    const guessed = await guessedDomain(company, posting.hiring, fetcher);
+    if (guessed.domain) found = { domain: guessed.domain, fit: 2 };
+    unread = guessed.unread;
   }
-  if (!found) return none;
+  if (!found) {
+    const label = compact(coreName(company.name));
+    return unread && /^[a-z0-9]{3,40}$/.test(label) ? { ...none, guess: `${label}.com` } : none;
+  }
   let home: Page;
   try {
     home = await fetcher.page(`https://${found.domain}/`).catch((error: unknown) => {
@@ -223,7 +240,7 @@ export function recordOf(
   const ownPage = site.docs[0]?.url ?? "";
   if (site.domain) {
     about.website = `https://${site.home ?? site.domain}`;
-    sources.website = ownPage || "job post";
+    sources.website = ownPage || (site.guess ? wikidata!.item : "job post");
   }
   for (const key of ["founded", "hq"] as const) {
     const fromSite = own[key];
@@ -287,6 +304,7 @@ export const wikidataAsk =
         await fetcher.page(WIKIDATA_ENDPOINT, {
           accept: "application/sparql-results+json",
           post: { type: "application/sparql-query", body: query },
+          timeoutMs: WIKIDATA_TIMEOUT_MS,
         })
       ).body,
     );
@@ -315,6 +333,8 @@ export type RefreshOptions = {
   store: FactStore;
   fetcher: Fetcher;
   limit: number;
+  // Look only at companies without a logo.
+  withoutLogo?: boolean;
   deadline?: number;
   now?: () => number;
   log?: (line: string) => void;
@@ -336,72 +356,114 @@ export async function refreshCompanies(
   const listed = new Set(options.companies.map((company) => company.slug));
   for (const [slug, record] of state)
     if (!listed.has(slug) && now() - record.at > FORGET_MS) state.delete(slug);
-  const open = options.companies.filter((company) => !companyRemoved(removals, company.slug));
+  const open = options.companies.filter(
+    (company) =>
+      !companyRemoved(removals, company.slug) &&
+      !(options.withoutLogo && state.get(company.slug)?.logo),
+  );
   const due = dueCompanies(open, state, options.limit);
   const ask = wikidataAsk(fetcher);
   let dirty = new Set<number>();
   let done = 0;
   let unsaved = 0;
-  for (let at = 0; at < due.length && now() < deadline; at += WIKIDATA_BATCH) {
-    const batch = due.slice(at, at + WIKIDATA_BATCH);
+  let unanswered = 0;
+  let next = 0;
+  let saving = Promise.resolve();
+  let asking: Promise<unknown> = Promise.resolve();
+  const group = async (asked: readonly Company[]) => {
     const sites = new Map<string, { site: SiteRead; token: string }>();
-    const queue = [...batch];
+    const queue = [...asked];
     await Promise.all(
       Array.from({ length: WORKERS }, async () => {
         for (let company = queue.shift(); company; company = queue.shift()) {
-          const posting = await options.postingOf(company);
-          const site = await readSite(company, posting, state.get(company.slug)?.domain, fetcher);
-          sites.set(company.slug, { site, token: posting.token });
+          // One company whose jobs can't be read now is left for the next run; the others go on.
+          try {
+            const posting = await options.postingOf(company);
+            const site = await readSite(company, posting, state.get(company.slug)?.domain, fetcher);
+            sites.set(company.slug, { site, token: posting.token });
+          } catch (error) {
+            log(`company facts: ${company.slug} skipped (${String(error)})`);
+          }
         }
       }),
     );
+    const batch = asked.filter((company) => sites.has(company.slug));
     const wanted: Wanted[] = batch.flatMap((company) => {
       const { site } = sites.get(company.slug)!;
-      return site.domain
+      const domain = site.domain ?? site.guess;
+      return domain
         ? [
             {
               slug: company.slug,
               names: [company.name],
-              domain: site.domain,
+              domain,
               ...(site.home ? { home: site.home } : {}),
             },
           ]
         : [];
     });
-    // A slow answer is asked for once more. A query that fails twice stops the run here: what was read before is saved, and this batch is still due.
-    const asked = askWikidata(wanted, ask).catch((error: unknown) => {
-      if (temporary(error)) return askWikidata(wanted, ask);
-      throw error;
+    // Wikidata is an extra. Without its answer the logos and what the sites say are kept, and the batch is due again.
+    // One question at a time, whatever the groups do.
+    const answer = asking.then(async () => {
+      if (unanswered >= WIKIDATA_FAILURES) return null;
+      try {
+        const matches = await askWikidata(wanted, ask);
+        unanswered = 0;
+        return matches;
+      } catch (error) {
+        unanswered++;
+        log(`company facts: Wikidata didn't answer (${String(error)})`);
+        return null;
+      }
     });
-    const matches = await asked.catch(async (error: unknown) => {
-      await writeState(store, state, dirty);
-      throw error;
-    });
+    asking = answer;
+    const matches = await answer;
     for (const company of batch) {
-      const { site } = sites.get(company.slug)!;
+      const read = sites.get(company.slug)!.site;
+      const match = matches?.get(company.slug);
+      // Wikidata gives this name and this website to one organization: the guess was right.
+      const site = match && !read.domain ? { ...read, domain: read.guess! } : read;
+      if (!site.logo && match?.logo)
+        site.logo = (await readHiringLogo([match.logo], fetcher, WORD_RATIO))?.picture;
       const before = state.get(company.slug);
       const misses = site.failed ? (before?.misses ?? 0) + 1 : 0;
-      const next =
+      const record =
         site.failed && before && misses < MAX_MISSES
           ? { ...before, at: now(), misses }
-          : recordOf(company, site, matches.get(company.slug), now());
+          : matches
+            ? recordOf(company, site, match, now())
+            : { ...(before ?? recordOf(company, site, undefined, now())), at: LOOK_AGAIN };
       // A site read whose icon didn't answer this time keeps the logo it had.
       const logo = site.logo ? logoVersion(site.logo) : undefined;
       if (logo && logo !== before?.logo) await putLogo(store, company.slug, site.logo!);
-      const kept = logo ?? (before && before.domain === next.domain ? before.logo : undefined);
-      state.set(company.slug, kept ? { ...next, logo: kept } : next);
+      const kept = logo ?? (before && before.domain === record.domain ? before.logo : undefined);
+      state.set(company.slug, kept ? { ...record, logo: kept } : record);
       dirty.add(factShard(company.slug));
       done++;
     }
     applyRemovals(state, removals);
     unsaved += batch.length;
     if (unsaved >= SAVE_EVERY) {
-      await writeState(store, state, dirty);
+      const shards = dirty;
       dirty = new Set();
       unsaved = 0;
+      saving = saving.then(async () => {
+        await writeState(store, state, shards);
+        await publishLogos(store, state);
+      });
     }
+    await saving;
     log(`company facts: ${done} of ${due.length}`);
-  }
+  };
+  await Promise.all(
+    Array.from({ length: GROUPS }, async () => {
+      while (next < due.length && now() < deadline) {
+        const at = next;
+        next += WIKIDATA_BATCH;
+        await group(due.slice(at, at + WIKIDATA_BATCH));
+      }
+    }),
+  );
   // Every shard: a removal may have changed one that no company of this run is in.
   await writeState(store, state);
   return { done, removed: options.companies.length - open.length };

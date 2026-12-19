@@ -266,6 +266,8 @@ export default {
       asIs: "{brand} encuentra empleos que encajan con tu currículum, rellena formularios de postulación para que los revises y los envíes, y te permite revisar, editar y adaptar tu currículum y descargarlo en PDF. Lo ofrecemos tal cual. Trabajamos duro para que sea preciso y esté en línea, pero no podemos prometer que siempre esté libre de errores o disponible.",
       guidance:
         "Las revisiones y sugerencias de Otto son una orientación, no una garantía. El software de selección varía entre empleadores, y ninguna herramienta puede prometerte una entrevista o un empleo. Tú decides qué va en tu currículum, así que lee cada sugerencia antes de conservarla.",
+      openData:
+        "Algunos empleos proceden de datos abiertos oficiales: <link>Teaching Vacancies</link> (contiene información del sector público con licencia <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> del Ministerio de Trabajo de Taiwán (<link>Open Government Data License, versión 1.0</link>) y <link>SeasonalJobs.dol.gov</link> del Departamento de Trabajo de EE. UU. Estos organismos no respaldan a {brand}.",
     },
     account: {
       title: "Tu cuenta",

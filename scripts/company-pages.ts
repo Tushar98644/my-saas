@@ -3,6 +3,7 @@
 // and the match index; .github/workflows/company-pages.yml runs it alone. Add --full to read every company again.
 // COMPANY_PAGES_CACHE names a folder kept between runs (the workflows restore it with actions/cache): the stored
 // shards are read from there when current, not from the database.
+// COMPANY_PAGES_MINUTES: after that long no new company is read; the rest keep their page until the next run.
 // Uses POSTGRES_URL or DATABASE_URL (the pooler): GitHub's IPv4-only runners can't reach the direct host; JOB_DB_DIR,
 // the daily workflow's own job database when set (src/db/job-db.ts).
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
@@ -23,7 +24,12 @@ async function main() {
   // --full reads every company again (after a change to what a page shows); most days only those that changed.
   const full = process.argv.includes("--full");
   const cacheDir = process.env.COMPANY_PAGES_CACHE?.trim() || null;
-  const built = await buildCompanyPages(await openJobDb(CONNECTIONS), started, { full, cacheDir });
+  const minutes = Number(process.env.COMPANY_PAGES_MINUTES) || Number.POSITIVE_INFINITY;
+  const built = await buildCompanyPages(await openJobDb(CONNECTIONS), started, {
+    full,
+    cacheDir,
+    deadline: started + minutes * 60_000,
+  });
   await closeJobDb();
   console.log(
     `Done in ${Math.round((Date.now() - started) / 1000)}s: ${built.companies} companies, ` +

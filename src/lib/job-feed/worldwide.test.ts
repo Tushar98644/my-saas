@@ -19,14 +19,7 @@ import {
   type CollectRecord,
 } from "./collect";
 import { cardShard, linkShard, postShard } from "@/lib/job-files/layout";
-import {
-  boardOfId,
-  boardRange,
-  listingId,
-  listingIdOf,
-  MAX_BOARD_ID,
-  publicJobId,
-} from "./codes";
+import { boardOfId, boardRange, listingId, listingIdOf, MAX_BOARD_ID, publicJobId } from "./codes";
 import { boardUrl, pacer, runJobsIngest, workdayShard } from "./ingest";
 import { jobsByIds } from "./packs";
 import { contentHash } from "./normalize";

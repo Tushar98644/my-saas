@@ -40,6 +40,9 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "remoteok":
     case "jobtech":
     case "mpsv":
+    case "teachingvacancies":
+    case "seasonaljobs":
+    case "taiwanjobs":
       return null;
   }
 }

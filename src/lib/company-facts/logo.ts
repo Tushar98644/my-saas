@@ -16,6 +16,8 @@ const SMALL_BOX = 72;
 export const ICON_RATIO = 1.6;
 // A job page's logo is often the company's written name.
 export const BOARD_RATIO = 4;
+// The last resort, a long name drawn small, when there is no other picture.
+export const WORD_RATIO = 6;
 const MAX_TRIES = 4;
 const MAX_PIXELS = 4096 * 4096;
 
@@ -143,7 +145,7 @@ export async function logoPicture(bytes: Buffer, ratio = ICON_RATIO): Promise<Bu
     }
     const all = square.length / 4;
     // Nothing drawn, or one flat square.
-    if (seen < all * 0.02 || (seen > all * 0.97 && high - low < 12)) return null;
+    if (seen < all * (wide ? 0.008 : 0.02) || (seen > all * 0.97 && high - low < 12)) return null;
     const picture = sharp(square, { raw: { width: LOGO_SIZE, height: LOGO_SIZE, channels: 4 } });
     const white = seen < all * 0.9 && light > seen * 0.9;
     return await picture

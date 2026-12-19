@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { resetDb } from "@/lib/auth/test-helpers";
 import {
   companyDetail,
+  companyDetails,
   companyEntries,
   companySlug,
   listedRows,
@@ -162,6 +163,14 @@ describe("public job pages", () => {
       "Senior Software Engineer",
     ]);
     expect(detail.cities[0]?.n).toBe(2);
+    // Read together, each company gets what a read of its own gives.
+    const alone: Awaited<ReturnType<typeof companyDetail>>[] = [];
+    for (const company of companies) alone.push(await companyDetail(db, company, NOW));
+    const tidy = (read: (typeof alone)[number]) => ({
+      ...read,
+      families: [...read.families].sort((a, b) => b.n - a.n || a.key.localeCompare(b.key)),
+    });
+    expect((await companyDetails(db, companies, NOW)).map(tidy)).toEqual(alone.map(tidy));
   });
 
   it("reads each job's public row exactly as it reads from the full row", async () => {

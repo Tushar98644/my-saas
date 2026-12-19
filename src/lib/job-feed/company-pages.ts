@@ -12,6 +12,7 @@ import {
 import { noteRead } from "./egress";
 import {
   companyDetail,
+  companyDetails,
   companyEntries,
   type CompanyDetail,
   type CompanyEntry,
@@ -59,6 +60,8 @@ export type CompanyPageData = Pick<
 
 // 8 reads at once keep the pooled database well inside its connection limit.
 const AT_ONCE = 8;
+// Companies read together, those on the same boards next to each other (companyDetails).
+const GROUP = 250;
 
 const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
 const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
@@ -211,7 +214,11 @@ const signatureOf = (entry: CompanyEntry) =>
 export async function buildCompanyPages(
   db: Db,
   now: number,
-  { full = false, cacheDir = null }: { full?: boolean; cacheDir?: string | null } = {},
+  {
+    full = false,
+    cacheDir = null,
+    deadline = Number.POSITIVE_INFINITY,
+  }: { full?: boolean; cacheDir?: string | null; deadline?: number } = {},
 ): Promise<CompanyPagesBuild> {
   // Loaded here, not at the top, so a page that only reads a row never loads the 1.6 MB city list.
   const { cityById } = await import("@/lib/geo/cities");
@@ -253,9 +260,12 @@ export async function buildCompanyPages(
     }
     toRead.push({ entry, sig, rsig });
   }
-  await eachAtOnce(toRead, AT_ONCE, async ({ entry, sig, rsig }) => {
+  const write = async (
+    { entry, sig, rsig }: (typeof toRead)[number],
+    read: () => Promise<CompanyDetail>,
+  ) => {
     try {
-      const detail = await companyDetail(db, entry, now);
+      const detail = await read();
       noteRead(detail.jobs);
       noteRead(detail.families);
       noteRead(detail.cities);
@@ -285,6 +295,41 @@ export async function buildCompanyPages(
         .replace(/\s+/g, " ")
         .slice(0, 300);
     }
+  };
+  // Biggest companies' boards first, and one board's companies together.
+  const place = new Map<number, number>();
+  for (const { entry } of toRead)
+    for (const board of entry.boards) if (!place.has(board)) place.set(board, place.size);
+  const order = toRead
+    .map((item) => ({ item, at: Math.min(...item.entry.boards.map((board) => place.get(board)!)) }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ item }) => item);
+  const groups = Array.from({ length: Math.ceil(order.length / GROUP) }, (_, i) =>
+    order.slice(i * GROUP, (i + 1) * GROUP),
+  );
+  await eachAtOnce(groups, AT_ONCE, async (group) => {
+    if (Date.now() >= deadline) {
+      // Out of time: yesterday's pages stay, and these are read by the next run.
+      for (const { entry } of group) {
+        waiting += 1;
+        const old = before(entry.slug);
+        if (old)
+          pages.set(entry.slug, {
+            page: old.page,
+            sig: old.sigs?.[0] ?? "",
+            rsig: old.sigs?.[1] ?? "",
+          });
+      }
+      return;
+    }
+    const details = await companyDetails(
+      db,
+      group.map(({ entry }) => entry),
+      now,
+    ).catch(() => null);
+    // A group that can't be read is read one by one, so one company's trouble stays its own.
+    for (const [i, item] of group.entries())
+      await write(item, async () => details?.[i] ?? companyDetail(db, item.entry, now));
   });
   const shards = Array.from({ length: SHARDS }, (_, shard) => ({
     shard,

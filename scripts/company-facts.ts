@@ -4,6 +4,7 @@
 //   bun scripts/company-facts.ts --limit 1500 --minutes 60   R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)
 //   bun scripts/company-facts.ts --dir out --limit 40        that folder (removals read from it too); the jobs come
 //                                                            from JOB_FILES_DIR, e.g. .jobs-data
+//   --without-logo   only the companies that have no logo yet
 // Stop it any time: the state is saved every 120 companies and the next run goes on from there.
 export {};
 
@@ -30,13 +31,14 @@ const { sameName } = await import("@/lib/company-facts/names");
 const { refreshCompanies } = await import("@/lib/company-facts/refresh");
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/lib/company-facts/store");
+const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/lib/job-feed/types");
 const { unbrotli } = await import("@/lib/job-files/format");
 const { r2Sink } = await import("@/lib/job-files/sink");
 const { fileJobsByIds, filePosts, jobRun } = await import("@/lib/job-files/read");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
 // Jobs from shared job boards link to the board, whose pages are not ours to read for this.
-const SHARED_BOARDS = new Set(["himalayas", "remoteok", "jobicy", "usajobs", "jobtech", "mpsv"]);
+const SHARED_BOARDS = new Set<string>([...FEED_SOURCES, ...REGISTER_SOURCES]);
 // Room both buckets must have before a run writes.
 const PLANNED_BYTES = 20 * 1024 ** 2;
 
@@ -75,6 +77,7 @@ async function main() {
     store,
     fetcher,
     limit,
+    withoutLogo: process.argv.includes("--without-logo"),
     deadline: started + minutes * 60_000,
     log: console.log,
     async postingOf({ slug, name }) {
@@ -112,6 +115,9 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((error: unknown) => {
-    console.error(`company facts: ${error instanceof Error ? error.message : String(error)}`);
+    const detail = (error as { detail?: string | null }).detail;
+    console.error(
+      `company facts: ${error instanceof Error ? error.message : String(error)}${detail ? ` (${detail})` : ""}`,
+    );
     process.exit(1);
   });

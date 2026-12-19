@@ -97,6 +97,7 @@ export type HiringLogo = { picture: Buffer; square: boolean };
 export async function readHiringLogo(
   pictures: readonly (string | Buffer)[],
   fetcher: Fetcher,
+  ratio = BOARD_RATIO,
 ): Promise<HiringLogo | null> {
   let wide: Buffer | null = null;
   for (const item of pictures)
@@ -106,7 +107,7 @@ export async function readHiringLogo(
       if (!bytes) continue;
       const square = await logoPicture(bytes, ICON_RATIO);
       if (square) return { picture: square, square: true };
-      wide ??= await logoPicture(bytes, BOARD_RATIO);
+      wide ??= await logoPicture(bytes, ratio);
     } catch {
       // Missing or not allowed: the next one.
     }

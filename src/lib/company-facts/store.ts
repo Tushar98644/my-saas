@@ -27,6 +27,8 @@ const LOGO_CACHE = "public, max-age=2592000";
 export const putLogo = (store: FactStore, slug: string, picture: Uint8Array) =>
   store.put("public", logoKey(slug), picture, LOGO_CACHE);
 const FACTS_CACHE = "public, max-age=3600";
+// The logo list is written again every few minutes while a refresh runs.
+export const LOGOS_KEPT_MS = 10 * 60_000;
 
 export const factShard = (slug: string): number =>
   createHash("sha1").update(slug).digest()[0]! % FACT_SHARDS;
@@ -151,6 +153,15 @@ export async function writeState(
 }
 
 // The files the site reads, whole, from the state. Founders first: a public file never runs ahead of the private one.
+// The list the site reads to know who has a logo. Written as the refresh goes, so new logos show the same hour.
+export async function publishLogos(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
+  const logos = jsonFile(
+    Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),
+  );
+  await store.put("public", LOGO_INDEX, logos, `public, max-age=${LOGOS_KEPT_MS / 1_000}`);
+  return logos.byteLength;
+}
+
 export async function publishFacts(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
   let bytes = 0;
   for (const [shard, rows] of sharded(state).entries()) {
@@ -165,10 +176,5 @@ export async function publishFacts(store: FactStore, state: ReadonlyMap<string, 
     await store.put("private", factKeys.founders(shard), files[0]);
     await store.put("public", factKeys.about(shard), files[1], FACTS_CACHE);
   }
-  const logos = jsonFile(
-    Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),
-  );
-  bytes += logos.byteLength;
-  await store.put("public", LOGO_INDEX, logos, FACTS_CACHE);
-  return bytes;
+  return bytes + (await publishLogos(store, state));
 }

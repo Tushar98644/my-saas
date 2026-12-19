@@ -1,0 +1,37 @@
+// @vitest-environment node
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+import { httpRead } from "./http";
+
+let server: http.Server | null = null;
+afterEach(() => void server?.close());
+
+// Answers with these in turn (0 drops the connection), and counts the questions.
+async function answering(statuses: number[]) {
+  const asked = { times: 0 };
+  server = http.createServer((req, res) => {
+    const status = statuses[Math.min(asked.times++, statuses.length - 1)]!;
+    if (status === 0) return void req.socket.destroy();
+    res.writeHead(status).end(String(status));
+  });
+  await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+  return { asked, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/file` };
+}
+
+describe("httpRead", () => {
+  it("asks again when the store is busy or the connection drops", async () => {
+    const { url, asked } = await answering([503, 0, 200]);
+    expect((await httpRead(url)).status).toBe(200);
+    expect(asked.times).toBe(3);
+  });
+  it("gives the last answer after three tries, and a missing file at once", async () => {
+    const busy = await answering([503]);
+    expect((await httpRead(busy.url)).status).toBe(503);
+    expect(busy.asked.times).toBe(3);
+    server!.close();
+    const missing = await answering([404]);
+    expect((await httpRead(missing.url)).status).toBe(404);
+    expect(missing.asked.times).toBe(1);
+  });
+});

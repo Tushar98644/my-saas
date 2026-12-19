@@ -2,7 +2,7 @@ import type { LookupAddress } from "node:dns";
 import { request } from "node:https";
 import type { IncomingMessage } from "node:http";
 import type { LookupFunction } from "node:net";
-import { pipeline, type Readable } from "node:stream";
+import { pipeline, type Readable, type Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 // Connects only to the checked addresses: fetch() would resolve again (DNS rebinding).
@@ -45,9 +45,12 @@ function decoded(res: IncomingMessage): Readable | null {
   const encoding = (res.headers["content-encoding"] ?? "identity").trim().toLowerCase();
   const noop = () => undefined;
   if (encoding === "identity" || encoding === "") return res;
-  if (encoding === "gzip" || encoding === "x-gzip") return pipeline(res, createGunzip(), noop);
-  if (encoding === "deflate") return pipeline(res, createInflate(), noop);
-  if (encoding === "br") return pipeline(res, createBrotliDecompress(), noop);
+  // The listener stays: a reply that is cut short and then discarded unread has no reader left to take the error, and
+  // an error nobody takes ends the process (seen with Bun on 2026-12-19).
+  const unpacked = (by: Transform) => pipeline(res, by, noop).on("error", noop);
+  if (encoding === "gzip" || encoding === "x-gzip") return unpacked(createGunzip());
+  if (encoding === "deflate") return unpacked(createInflate());
+  if (encoding === "br") return unpacked(createBrotliDecompress());
   return null;
 }
 

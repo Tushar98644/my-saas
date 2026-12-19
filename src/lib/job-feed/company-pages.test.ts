@@ -234,10 +234,26 @@ describe("the company page shards", () => {
     }
   });
 
+  it("stops reading at its deadline, keeps yesterday's pages and leaves the rest for the next run", async () => {
+    const db = await seed();
+    expect(await buildCompanyPages(db, NOW, { deadline: 0 })).toMatchObject({
+      written: 0,
+      waiting: 2,
+      failed: [],
+    });
+    expect(await readCompanyPage(db, "bigco")).toBeNull();
+    await buildCompanyPages(db, NOW + 1_000);
+    const late = await buildCompanyPages(db, NOW + 2_000, { full: true, deadline: 0 });
+    expect(late).toMatchObject({ written: 0, waiting: 2, deleted: 0 });
+    expect(await readCompanyPage(db, "bigco")).toMatchObject({ name: "BigCo", jobs: 1 });
+  });
+
   it("keeps yesterday's page for a company whose read failed, so it never turns into a 404", async () => {
     const db = await seed();
     await buildCompanyPages(db, NOW);
     const read = publicPages.companyDetail;
+    // Read in groups; a group that fails is read one by one.
+    const groups = vi.spyOn(publicPages, "companyDetails").mockRejectedValue(new Error("group"));
     const flaky = vi
       .spyOn(publicPages, "companyDetail")
       .mockImplementation((database, entry, now) =>
@@ -256,12 +272,15 @@ describe("the company page shards", () => {
       expect(await readCompanyPage(db, "bigco")).toMatchObject({ name: "BigCo", jobs: 1 });
     } finally {
       flaky.mockRestore();
+      groups.mockRestore();
     }
   });
 
   it("reports the database's own reason for a failed read, on one line, without the query's params", async () => {
     const db = await seed();
     const read = publicPages.companyDetail;
+    // Read in groups; a group that fails is read one by one.
+    const groups = vi.spyOn(publicPages, "companyDetails").mockRejectedValue(new Error("group"));
     const flaky = vi
       .spyOn(publicPages, "companyDetail")
       .mockImplementation((database, entry, now) =>
@@ -285,6 +304,7 @@ describe("the company page shards", () => {
       expect(built.error).toBe("Failed query: select * from jobs");
     } finally {
       flaky.mockRestore();
+      groups.mockRestore();
     }
   });
 });

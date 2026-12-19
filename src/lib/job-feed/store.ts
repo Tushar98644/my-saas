@@ -114,6 +114,9 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   // Registers repeat posts employers also put on their own boards (Teamtailor, Varbi): the board's copy wins.
   jobtech: 1,
   mpsv: 1,
+  teachingvacancies: 1,
+  seasonaljobs: 1,
+  taiwanjobs: 1,
 };
 
 export const FEED_TOKEN = "feed";
