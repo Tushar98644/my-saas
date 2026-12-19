@@ -112,6 +112,9 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((error: unknown) => {
-    console.error(`company facts: ${error instanceof Error ? error.message : String(error)}`);
+    const detail = (error as { detail?: string | null }).detail;
+    console.error(
+      `company facts: ${error instanceof Error ? error.message : String(error)}${detail ? ` (${detail})` : ""}`,
+    );
     process.exit(1);
   });

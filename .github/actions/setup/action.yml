@@ -1,12 +1,17 @@
 name: Set up
 description: Bun and Node at the versions CI uses, then dependencies from bun.lock with Bun's download cache restored.
 
+inputs:
+  bun-version:
+    description: Another Bun than the one the other workflows use
+    default: 1.2.20
+
 runs:
   using: composite
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
-        bun-version: 1.2.20
+        bun-version: ${{ inputs.bun-version }}
     - uses: actions/setup-node@v4
       with:
         node-version: 24

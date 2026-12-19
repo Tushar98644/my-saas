@@ -151,6 +151,15 @@ export async function writeState(
 }
 
 // The files the site reads, whole, from the state. Founders first: a public file never runs ahead of the private one.
+// The list the site reads to know who has a logo. Written as the refresh goes, so new logos show the same hour.
+export async function publishLogos(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
+  const logos = jsonFile(
+    Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),
+  );
+  await store.put("public", LOGO_INDEX, logos, FACTS_CACHE);
+  return logos.byteLength;
+}
+
 export async function publishFacts(store: FactStore, state: ReadonlyMap<string, FactsRecord>) {
   let bytes = 0;
   for (const [shard, rows] of sharded(state).entries()) {
@@ -165,10 +174,5 @@ export async function publishFacts(store: FactStore, state: ReadonlyMap<string, 
     await store.put("private", factKeys.founders(shard), files[0]);
     await store.put("public", factKeys.about(shard), files[1], FACTS_CACHE);
   }
-  const logos = jsonFile(
-    Object.fromEntries([...state].flatMap(([slug, { logo }]) => (logo ? [[slug, logo]] : []))),
-  );
-  bytes += logos.byteLength;
-  await store.put("public", LOGO_INDEX, logos, FACTS_CACHE);
-  return bytes;
+  return bytes + (await publishLogos(store, state));
 }

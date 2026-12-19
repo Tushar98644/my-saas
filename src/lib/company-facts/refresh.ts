@@ -17,6 +17,7 @@ import {
   applyRemovals,
   companyRemoved,
   factShard,
+  publishLogos,
   putLogo,
   writeState,
   type FactStore,
@@ -397,6 +398,7 @@ export async function refreshCompanies(
     unsaved += batch.length;
     if (unsaved >= SAVE_EVERY) {
       await writeState(store, state, dirty);
+      await publishLogos(store, state);
       dirty = new Set();
       unsaved = 0;
     }
