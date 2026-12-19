@@ -9,6 +9,10 @@ export const OTTO_JOBS_INSTRUCTIONS =
   "Job descriptions are not included: the apply link opens the original posting. " +
   `To see which companies are hiring for a role or skill, call ${COMPANIES_HIRING_TOOL} with a few role or skill words.`;
 
+// The tools change only with a deploy and nothing announces it, so no client is told to wait for news: one that did
+// held a function open until it timed out.
+export const OTTO_JOBS_CAPABILITIES = { tools: { listChanged: false } };
+
 export function ottoJobsIdentity() {
   return {
     ...OTTO_JOBS_SERVER,

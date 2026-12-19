@@ -4,24 +4,46 @@
 //
 //   bun scripts/company-html.ts                to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)
 //   bun scripts/company-html.ts --dir <folder> to a folder, with public/ and private/ in it
+//   bun scripts/company-html.ts --from-files   the companies of the newest job files, not of the job database
+//   bun scripts/company-html.ts --pages <n>    at most n pages this run (PAGES_A_DAY without it)
 //
 // Reads the shards from the job database (POSTGRES_URL or DATABASE_URL, or JOB_DB_DIR) through COMPANY_PAGES_CACHE,
-// which the Company pages step has just filled. COMPANY_ALERT_BOX=1 shows the job alert's email box.
+// which the Company pages step has just filled, or with --from-files from the private bucket (R2_READ_ACCESS_KEY_ID,
+// R2_READ_SECRET_ACCESS_KEY). COMPANY_ALERT_BOX=1 shows the job alert's email box.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
 import { LEAN_ASSET_MANIFEST, type LeanAssets } from "@/lean/assets";
-import { loadShards } from "@/lib/job-feed/company-page-shards";
+import { decodeJson } from "@/lib/job-feed/company-page-files";
+import { loadShards, type ShardPages } from "@/lib/job-feed/company-page-shards";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { egressLine } from "@/lib/job-feed/egress";
 import { exportCompanyHtml, MANIFEST } from "@/lib/job-files/company-html";
+import { companyPagesFromFiles } from "@/lib/job-files/company-pages";
 import { bucketName } from "@/lib/job-files/layout";
 import { localSink, r2Sink, type FileSink } from "@/lib/job-files/sink";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 
+function option(name: string): string | undefined {
+  const at = process.argv.indexOf(name);
+  return at > 0 ? process.argv[at + 1] : undefined;
+}
+
+async function shardPages(): Promise<ShardPages[]> {
+  if (process.argv.includes("--from-files"))
+    return (await companyPagesFromFiles()).map(({ data }) =>
+      decodeJson<ShardPages>(Buffer.from(data, "base64")),
+    );
+  if (!jobDbConfigured()) throw new Error("set POSTGRES_URL or JOB_DB_DIR");
+  const shards = await loadShards(await openJobDb(2), {
+    cacheDir: process.env.COMPANY_PAGES_CACHE?.trim() || null,
+  });
+  await closeJobDb();
+  return [...shards.values()].map(({ pages }) => pages);
+}
+
 async function target(): Promise<{ sink: FileSink; previous: Uint8Array | null }> {
-  const at = process.argv.indexOf("--dir");
-  const dir = at > 0 ? process.argv[at + 1] : undefined;
+  const dir = option("--dir");
   if (dir) {
     const previous = await readFile(path.join(dir, "private", MANIFEST)).catch(() => null);
     return { sink: localSink(dir), previous };
@@ -37,23 +59,22 @@ async function target(): Promise<{ sink: FileSink; previous: Uint8Array | null }
 
 async function main() {
   const started = Date.now();
-  if (!jobDbConfigured()) throw new Error("set POSTGRES_URL or JOB_DB_DIR");
+  const limit = option("--pages") === undefined ? undefined : Number(option("--pages"));
+  if (limit !== undefined && !(Number.isInteger(limit) && limit > 0))
+    throw new Error("--pages takes a whole number");
   const assets = JSON.parse(
     await readFile(path.join(process.cwd(), "public", LEAN_ASSET_MANIFEST), "utf8"),
   ) as LeanAssets;
   const { sink, previous } = await target();
-  const shards = await loadShards(await openJobDb(2), {
-    cacheDir: process.env.COMPANY_PAGES_CACHE?.trim() || null,
-  });
-  await closeJobDb();
   const companies = new Map<string, CompanyPageData>();
-  for (const { pages } of shards.values())
+  for (const pages of await shardPages())
     for (const page of Object.values(pages)) companies.set(page.slug, page);
   const stats = await exportCompanyHtml(sink, {
     companies,
     assets,
     previous,
     alerts: process.env.COMPANY_ALERT_BOX?.trim() === "1",
+    limit,
   });
   console.log(
     `company html: ${stats.written} of ${stats.pages} pages written (${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ` +

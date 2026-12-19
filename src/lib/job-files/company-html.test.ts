@@ -6,11 +6,14 @@ import { ENABLED_LOCALES } from "@/i18n/config";
 import { TEST_ASSETS } from "@/lean/assets";
 import live from "@/lean/fixtures/live-company.json";
 import { renderCompany } from "@/lean/pages/company";
+import { LIVE_SCRIPT } from "@/lean/paths";
 import { resetEnvForTests } from "@/lib/env";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { exportCompanyHtml, MANIFEST, pageFile } from "./company-html";
 import { localSink, type FileSink } from "./sink";
 
+// The site's own page but for the shared script, which a file loads from the live deployment.
+const FILE_ASSETS = { ...TEST_ASSETS, js: LIVE_SCRIPT };
 const ROW = live.row as CompanyPageData;
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.UTC(2026, 11, 19, 6);
@@ -62,6 +65,7 @@ describe("finished company pages", () => {
     publicDir = path.join(dir, "site");
     await mkdir(path.join(publicDir, "_l/a"), { recursive: true });
     await writeFile(path.join(publicDir, "_l/a/s.00000000.css"), "body{}");
+    await writeFile(path.join(publicDir, LIVE_SCRIPT), "0");
     return () => rm(dir, { recursive: true, force: true });
   });
 
@@ -70,7 +74,7 @@ describe("finished company pages", () => {
     expect(stats).toMatchObject({ companies: 2, pages: 10, written: 10, waiting: 0, gone: 0 });
     for (const [locale, segment] of ENABLED_LOCALES.map((l) => [l, l.toLowerCase()] as const))
       expect(await page(`${segment}/acme`)).toBe(
-        await renderCompany(locale, company("acme"), TEST_ASSETS, { alerts: true }),
+        await renderCompany(locale, company("acme"), FILE_ASSETS, { alerts: true }),
       );
     expect(puts[0]).toBe("pages/assets/s.00000000.css");
     expect(puts.at(-1)).toBe(MANIFEST);

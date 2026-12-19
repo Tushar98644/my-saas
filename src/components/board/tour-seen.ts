@@ -1,8 +1,8 @@
 import { queryFromAddress } from "./address";
 import { queryParams } from "./types";
 
-// Otto's welcome opens by itself once per browser. It counts as seen the moment it shows, so a reload, the Back
-// button or another visit never brings it up again.
+// Otto's welcome opens by itself until it gets an answer: a tour, a "no thanks" or Escape. After that a reload, the
+// Back button or another visit never brings it up again; a page closed or reloaded before the answer does.
 export const TOUR_SEEN_KEY = "otto.tour.board";
 
 export function markTourSeen(): void {

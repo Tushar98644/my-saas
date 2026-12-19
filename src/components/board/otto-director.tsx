@@ -100,6 +100,7 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
   }, [line]);
 
   const start = useCallback(() => {
+    markTourSeen();
     stop.current?.abort();
     const controller = new AbortController();
     stop.current = controller;
@@ -206,6 +207,7 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
   }, []);
 
   const close = useCallback(() => {
+    markTourSeen();
     stop.current?.abort();
     setPaw((p) => ({ ...p, on: false }));
     setMode("done");
@@ -239,9 +241,7 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
 
   // A welcome someone asked for starts the tour after a short count, unless they choose first.
   useEffect(() => {
-    if (mode !== "welcome") return;
-    markTourSeen();
-    if (waits) return;
+    if (mode !== "welcome" || waits) return;
     const timer = window.setTimeout(start, 3300);
     return () => window.clearTimeout(timer);
   }, [mode, waits, start]);

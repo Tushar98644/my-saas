@@ -2,11 +2,20 @@ import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
 import { describe, expect, it } from "vitest";
 import { handler } from "./handler";
 import { sdkToolsList } from "./sdk-tools-list";
-import { LEGACY_PROTOCOL_VERSIONS, staticReply } from "./static-replies";
+import { LEGACY_PROTOCOL_VERSIONS, MODERN_PROTOCOL_VERSION, staticReply } from "./static-replies";
 import toolsList from "./tools-list.json";
 
 const ACCEPT = "application/json, text/event-stream";
 const INIT = { capabilities: {}, clientInfo: { name: "vitest", version: "1" } };
+const META = {
+  "io.modelcontextprotocol/protocolVersion": MODERN_PROTOCOL_VERSION,
+  "io.modelcontextprotocol/clientInfo": INIT.clientInfo,
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
+const modern = (method: string, params: Record<string, unknown> = { _meta: META }) => ({
+  body: { jsonrpc: "2.0", id: 4, method, params },
+  headers: { "mcp-protocol-version": MODERN_PROTOCOL_VERSION, "mcp-method": method },
+});
 
 function request(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request("http://localhost/api/mcp", {
@@ -74,6 +83,12 @@ const ANSWERED: { name: string; body: unknown; headers?: Record<string, string> 
     body: { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 3 } },
     headers: { "mcp-protocol-version": "2025-11-25" },
   },
+  { name: "2026 server/discover", ...modern("server/discover") },
+  { name: "2026 tools/list", ...modern("tools/list") },
+  {
+    name: "2026 tools/list with a trace",
+    ...modern("tools/list", { _meta: { ...META, progressToken: "p" } }),
+  },
 ];
 
 // Requests the route must leave to the SDK.
@@ -103,15 +118,18 @@ const LEFT: { name: string; body: unknown; headers?: Record<string, string> }[] 
     headers: { "mcp-protocol-version": "2099-01-01" },
   },
   {
-    name: "2026 envelope",
-    body: {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "tools/list",
-      params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } },
-    },
-    headers: { "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/list" },
+    name: "2026 envelope that doesn't say who is asking",
+    ...modern("tools/list", {
+      _meta: { "io.modelcontextprotocol/protocolVersion": MODERN_PROTOCOL_VERSION },
+    }),
   },
+  {
+    name: "2026 request whose header names another method",
+    ...modern("tools/list"),
+    headers: { "mcp-protocol-version": MODERN_PROTOCOL_VERSION, "mcp-method": "tools/call" },
+  },
+  { name: "2026 paged tools/list", ...modern("tools/list", { _meta: META, cursor: "a" }) },
+  { name: "2026 tool call", ...modern("tools/call", { _meta: META, name: "search" }) },
   {
     name: "paged tools/list",
     body: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { cursor: "a" } },
@@ -147,6 +165,23 @@ describe("MCP static replies", () => {
     expect(fast).not.toBeNull();
     const sdk = await handler.fetch(request(body, headers), { parsedBody: body });
     expect(await snapshot(fast!)).toEqual(await snapshot(sdk));
+  });
+
+  // An open stream holds a function until it times out.
+  it("refuses to hold a stream open for news it never sends", async () => {
+    const { body, headers } = modern("subscriptions/listen", {
+      _meta: META,
+      notifications: { toolsListChanged: true },
+    });
+    const res = await handler.fetch(request(body, headers), { parsedBody: body });
+    expect(await res.json()).toMatchObject({ id: 4, error: { code: -32603 } });
+    const discover = staticReply(
+      request(modern("server/discover").body, modern("server/discover").headers),
+      modern("server/discover").body,
+    );
+    expect(await discover!.json()).toMatchObject({
+      result: { capabilities: { tools: { listChanged: false } } },
+    });
   });
 
   it.each(LEFT)("leaves $name to the SDK", ({ body, headers }) => {

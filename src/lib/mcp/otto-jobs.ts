@@ -16,7 +16,7 @@ import {
 import { sourceCredit } from "@/lib/job-feed/sources";
 import { EMPLOYMENT_LABELS, type Seniority } from "@/lib/job-feed/types";
 import { log } from "@/lib/log";
-import { OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
+import { OTTO_JOBS_CAPABILITIES, OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import { COMPANIES_HIRING_TOOL, OTTO_JOBS_SERVER } from "./server-info";
 
 // Same words, same answer until the next ingest drops the jobs cache.
@@ -185,7 +185,10 @@ async function noMatchNote(): Promise<string> {
 }
 
 export function createOttoJobsServer(): McpServer {
-  const server = new McpServer(ottoJobsIdentity(), { instructions: OTTO_JOBS_INSTRUCTIONS });
+  const server = new McpServer(ottoJobsIdentity(), {
+    instructions: OTTO_JOBS_INSTRUCTIONS,
+    capabilities: OTTO_JOBS_CAPABILITIES,
+  });
 
   server.registerTool(
     "search",

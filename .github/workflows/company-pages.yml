@@ -4,7 +4,10 @@ name: Company pages
 # them the first time, or again after a failed daily step. The daily workflow builds them every day. The site
 # serves them from its own files, copied from the shards at each deploy (scripts/company-pages-files.ts), so new
 # pages show after the next deploy.
-# Secret: DATABASE_URL (Supabase's Transaction pooler URL), as in daily.yml.
+# With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database, so the shards are built there only, and
+# this writes the finished HTML pages (docs/job-files.md "Finished company pages") from the newest job files instead:
+# every page at once, where Daily writes 12,000 a run.
+# Secrets: DATABASE_URL (Supabase's Transaction pooler URL), or with JOB_DB_IN_CI the R2 ones, as in daily.yml.
 
 on:
   workflow_dispatch:
@@ -13,6 +16,9 @@ on:
         description: Read every company again, not only those that changed (after a change to what a page shows)
         type: boolean
         default: false
+      pages:
+        description: With JOB_DB_IN_CI, finished pages to write at most (R2's free plan takes 1M writes a month)
+        default: "100000"
 
 permissions:
   contents: read
@@ -26,7 +32,7 @@ concurrency:
 jobs:
   company-pages:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +42,7 @@ jobs:
       # The shards as the last run wrote them (this workflow or daily.yml), so this run reads from the database only
       # those that changed since (~5 to 10 MB when none is cached). Saved again after the run.
       - name: Company pages cache
+        if: ${{ vars.JOB_DB_IN_CI != '1' }}
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/company-pages
@@ -43,21 +50,29 @@ jobs:
           restore-keys: company-pages-
 
       - name: Company pages
+        if: ${{ vars.JOB_DB_IN_CI != '1' }}
         timeout-minutes: 15
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
           FULL: ${{ inputs.full && '--full' || '' }}
-          JOB_DB_IN_CI: ${{ vars.JOB_DB_IN_CI }}
         run: |
-          # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database (docs/job-files.md), not in
-          # Supabase: run Daily with "full" instead, which builds every company page from it.
-          if [ "$JOB_DB_IN_CI" = "1" ]; then
-            echo "::error::JOB_DB_IN_CI is on: run the Daily workflow with full instead (docs/job-files.md)."
-            exit 1
-          fi
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL is not set in this repository's Actions secrets."
             exit 1
           fi
           bun scripts/company-pages.ts $FULL
+
+      - name: Company page files
+        if: ${{ vars.JOB_DB_IN_CI == '1' }}
+        env:
+          COMPANY_ALERT_BOX: ${{ vars.COMPANY_ALERT_BOX }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # This step reads the private company files too: the read names take the same key here.
+          R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PAGES: ${{ inputs.pages }}
+        run: bun scripts/lean-build.ts && bun scripts/company-html.ts --from-files --pages "$PAGES"

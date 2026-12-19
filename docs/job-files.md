@@ -254,8 +254,11 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - A company that is gone keeps its address with the site's "not found" page (noindex). An address that never was a
   company gets Cloudflare's plain 404.
 - A run that reads under half of the companies it had last time writes nothing.
-- Switch on: set `COMPANY_HTML` to 1, let Daily run until the step's line says 0 wait (two or three runs), open a few
-  files on `data.ottosensei.com`, then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
+- Every file loads the shared script from `/_l/a/a.js`, the live deployment's copy under a fixed name: the files are
+  written on GitHub, whose build has none of the site's public keys (PostHog), and a file outlives a deploy.
+- Switch on: set `COMPANY_HTML` to 1; run Actions > Company pages, which writes every page at once from the newest job
+  files (Daily alone takes 12,000 a run); check that its line says 0 wait and open a few files on
+  `data.ottosensei.com`; then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
 
 ## Switch-on order (owner)
 

@@ -5,6 +5,10 @@
 // Under public/: pages in _l/p, hashed assets (CSS, scripts, fonts, drawings) in _l/a.
 export const LEAN_PAGE_DIR = "_l/p";
 export const LEAN_ASSET_DIR = "_l/a";
+// The shared script under one fixed name, for the company pages kept as files in R2 (src/lib/job-files/company-html.ts):
+// they are written on GitHub, where the build lacks the site's public keys, and outlive a deploy, so they load
+// whichever copy the live deployment has.
+export const LIVE_SCRIPT = `/${LEAN_ASSET_DIR}/a.js`;
 
 // The other languages' URL prefixes (src/i18n/config.ts), and English's internal one.
 export const LEAN_LANGS = "es|pt-br|fr|de";

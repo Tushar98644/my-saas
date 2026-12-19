@@ -1,7 +1,7 @@
 // Builds the lean pages (docs/page-weight/architecture.md): hashed assets into public/_l/a, then every published
 // salary hub and salary amount page into public/_l/p. Run by scripts/lean-build.ts before `next build`; the output is git-ignored.
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
@@ -50,7 +50,7 @@ import {
   salaryMxAguinaldoFile,
   salaryMxFiniquitoFile,
 } from "./pages/salary-mx-labor";
-import { LEAN_ASSET_DIR, LEAN_PAGE_DIR } from "./paths";
+import { LEAN_ASSET_DIR, LEAN_PAGE_DIR, LIVE_SCRIPT } from "./paths";
 import { writeGuidePages } from "./guides-build";
 import { writeInHandPages } from "./in-hand-build";
 import { buildListScripts } from "./lists-build";
@@ -156,6 +156,7 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
       served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
   }
   if (!served.a || !served.calc) throw new Error("lean scripts: missing entry output");
+  await copyFile(path.join(publicDir, served.a), path.join(publicDir, LIVE_SCRIPT));
   return { js: served.a, calc: served.calc };
 }
 

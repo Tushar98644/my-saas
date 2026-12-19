@@ -7,6 +7,7 @@ import {
   GUIDE_ROUTES,
   GUIDE_SLUG,
   LEAN_ASSET_DIR,
+  LIVE_SCRIPT,
   LEAN_LANGS,
   LEAN_PAGE_DIR,
   LIST_ROUTES,
@@ -231,6 +232,13 @@ const nextConfig: NextConfig = {
       {
         source: `/${LEAN_ASSET_DIR}/:file*`,
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // All but this one, whose name never changes (the last match wins).
+      {
+        source: LIVE_SCRIPT,
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
+        ],
       },
       // The files behind the lean pages' addresses, if asked for by their own path (headers match the requested
       // path, before rewrites, so the real addresses don't get this).

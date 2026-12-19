@@ -6,7 +6,7 @@ import { isPublished } from "@/i18n/publish";
 import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
 import { renderNotFound } from "@/lean/pages/not-found";
-import { LEAN_ASSET_DIR } from "@/lean/paths";
+import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
 import { decodeJson, encodeJson } from "@/lib/job-feed/company-page-files";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { companyPath } from "@/lib/seo-pages/paths";
@@ -56,7 +56,7 @@ export async function exportCompanyHtml(
   sink: FileSink,
   {
     companies,
-    assets,
+    assets: built,
     previous,
     publicDir = path.join(process.cwd(), "public"),
     alerts,
@@ -74,6 +74,7 @@ export async function exportCompanyHtml(
     limit?: number;
   },
 ): Promise<CompanyHtmlStats> {
+  const assets = { ...built, js: LIVE_SCRIPT };
   const last: Manifest = previous
     ? decodeJson<Manifest>(previous)
     : { live: 0, assets: [], pages: {} };
@@ -123,7 +124,9 @@ export async function exportCompanyHtml(
 
   // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
-  const names = (await readdir(folder)).filter((name) => TYPES[path.extname(name).slice(1)]);
+  const names = (await readdir(folder)).filter(
+    (name) => TYPES[path.extname(name).slice(1)] && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+  );
   const had = new Set(last.assets);
   const newAssets = await Promise.all(
     names
