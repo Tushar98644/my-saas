@@ -52,6 +52,11 @@ export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<
 export const SAVE_EVERY = 120;
 // Most wait for their turn at the same few hiring systems (fetch.ts: one request a second a host).
 const WORKERS = 12;
+// The mirror can take many seconds over 40 companies; after this many batches without an answer it is left alone.
+const WIKIDATA_TIMEOUT_MS = 45_000;
+const WIKIDATA_FAILURES = 3;
+// Read without Wikidata: due again after the companies never looked at.
+const LOOK_AGAIN = 1;
 // Failed reads in a row before a company's last good record is let go.
 const MAX_MISSES = 3;
 // Companies with no open job for this long are forgotten, people included.
@@ -288,6 +293,7 @@ export const wikidataAsk =
         await fetcher.page(WIKIDATA_ENDPOINT, {
           accept: "application/sparql-results+json",
           post: { type: "application/sparql-query", body: query },
+          timeoutMs: WIKIDATA_TIMEOUT_MS,
         })
       ).body,
     );
@@ -343,6 +349,7 @@ export async function refreshCompanies(
   let dirty = new Set<number>();
   let done = 0;
   let unsaved = 0;
+  let unanswered = 0;
   for (let at = 0; at < due.length && now() < deadline; at += WIKIDATA_BATCH) {
     const batch = due.slice(at, at + WIKIDATA_BATCH);
     const sites = new Map<string, { site: SiteRead; token: string }>();
@@ -369,15 +376,16 @@ export async function refreshCompanies(
           ]
         : [];
     });
-    // A slow answer is asked for once more. A query that fails twice stops the run here: what was read before is saved, and this batch is still due.
-    const asked = askWikidata(wanted, ask).catch((error: unknown) => {
-      if (temporary(error)) return askWikidata(wanted, ask);
-      throw error;
-    });
-    const matches = await asked.catch(async (error: unknown) => {
-      await writeState(store, state, dirty);
-      throw error;
-    });
+    // Wikidata is an extra. Without its answer the logos and what the sites say are kept, and the batch is due again.
+    const matches =
+      unanswered < WIKIDATA_FAILURES
+        ? await askWikidata(wanted, ask).catch((error: unknown) => {
+            unanswered++;
+            log(`company facts: Wikidata didn't answer (${String(error)})`);
+            return null;
+          })
+        : null;
+    if (matches) unanswered = 0;
     for (const company of batch) {
       const { site } = sites.get(company.slug)!;
       const before = state.get(company.slug);
@@ -385,7 +393,9 @@ export async function refreshCompanies(
       const next =
         site.failed && before && misses < MAX_MISSES
           ? { ...before, at: now(), misses }
-          : recordOf(company, site, matches.get(company.slug), now());
+          : matches
+            ? recordOf(company, site, matches.get(company.slug), now())
+            : { ...(before ?? recordOf(company, site, undefined, now())), at: LOOK_AGAIN };
       // A site read whose icon didn't answer this time keeps the logo it had.
       const logo = site.logo ? logoVersion(site.logo) : undefined;
       if (logo && logo !== before?.logo) await putLogo(store, company.slug, site.logo!);

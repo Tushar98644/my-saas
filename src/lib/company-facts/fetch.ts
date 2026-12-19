@@ -24,9 +24,20 @@ export const LIMITS = {
 
 // bytes: the answer as it came, for a picture (its body is then empty).
 export type Page = { url: URL; body: string; bytes?: Buffer };
-type Reply = { status: number; location: string | null; type: string; body: string; bytes?: Buffer };
+type Reply = {
+  status: number;
+  location: string | null;
+  type: string;
+  body: string;
+  bytes?: Buffer;
+};
 type Robots = { body: string | null; paceMs: number };
-export type PageRequest = { accept?: string; post?: { type: string; body: string } };
+export type PageRequest = {
+  accept?: string;
+  post?: { type: string; body: string };
+  // Longer than LIMITS.timeoutMs, for a host that works on its answer.
+  timeoutMs?: number;
+};
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
@@ -53,7 +64,7 @@ function raced<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
 
 async function send(url: URL, maxBytes: number, request: PageRequest = {}): Promise<Reply> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), LIMITS.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), request.timeoutMs ?? LIMITS.timeoutMs);
   const { signal } = controller;
   try {
     const addresses = await raced(addressesOf(url), signal);

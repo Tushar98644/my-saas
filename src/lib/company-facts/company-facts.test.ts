@@ -483,7 +483,7 @@ describe("the refresh", () => {
     expect(again.get("acme")!.founders.map((f) => f.name)).toEqual(["Grace Hopper"]);
     expect(JSON.stringify([...again])).not.toContain("Lovelace");
   });
-  it("keeps the last good record when the site is down, and stops when Wikidata is", async () => {
+  it("keeps the last good record when the site is down, and goes on without Wikidata", async () => {
     const state = await run();
     fakeNet.route("https://acme.com/", { status: 503 });
     await run({ state });
@@ -493,7 +493,11 @@ describe("the refresh", () => {
     });
     fakeNet.html("https://acme.com/", HOME);
     fakeNet.route(WIKIDATA_ENDPOINT, { status: 500 });
-    await expect(run({ state: new Map() })).rejects.toThrow();
+    const without = await run({ state: new Map() });
+    expect(without.get("acme")).toMatchObject({ at: 1, about: { website: "https://acme.com" } });
+    expect(dueCompanies([...companies, { slug: "new", name: "New", jobs: 1 }], without, 1)).toEqual(
+      [{ slug: "new", name: "New", jobs: 1 }],
+    );
   });
 });
 
