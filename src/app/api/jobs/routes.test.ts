@@ -8,6 +8,7 @@ import { cookieJar, resetDb, setPlan, signInAs as signInFree } from "@/lib/auth/
 import { saveWorkProfile } from "@/lib/eligibility/records";
 import { emptyWorkProfile } from "@/lib/eligibility/profile";
 import type { RawJob } from "@/lib/job-feed/parsers";
+import { forgetSkillNames } from "@/lib/job-feed/records";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { storedJobIds } from "@/lib/job-feed/test-fixtures";
 import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
@@ -119,6 +120,7 @@ function sendEvent(body: unknown) {
 describe("the Jobs tab on Free", () => {
   beforeEach(async () => {
     await resetDb();
+    forgetSkillNames();
     cookieJar.clear();
   });
 
@@ -299,6 +301,7 @@ describe("the Jobs tab on Free", () => {
 describe("POST /api/jobs/matches", () => {
   beforeEach(async () => {
     await resetDb();
+    forgetSkillNames();
     cookieJar.clear();
   });
 

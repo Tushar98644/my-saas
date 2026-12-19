@@ -129,6 +129,11 @@ export async function skillNames(
   return names;
 }
 
+// Tests: an emptied database hands the same ids out again, to other skills.
+export function forgetSkillNames(): void {
+  skillCache = null;
+}
+
 // A packed job with its board's fields, its title code and its post, as candidateOf reads it.
 type Stored = Omit<PackJob, "code" | "search"> & {
   board: number;
