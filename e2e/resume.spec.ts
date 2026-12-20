@@ -174,10 +174,7 @@ test("a PDF with no text reads as a blank page", async ({ page, user }) => {
   ).toBeVisible();
 });
 
-test("a Free user can start from scratch after a PDF with no text", async ({
-  page,
-  user,
-}) => {
+test("a Free user can start from scratch after a PDF with no text", async ({ page, user }) => {
   expect(user.plan).toBe("free");
   await uploadScan(page);
   await page.getByRole("button", { name: "Start from scratch", exact: true }).click();
