@@ -4,6 +4,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
+import { bucketName } from "@/lib/job-files/layout";
+import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 
 const FAMILIES = [
   "other",
@@ -20,9 +22,41 @@ const FAMILIES = [
   "legal",
 ];
 const FRESH_DAYS = 90;
-const STATS = ["entry-years", "db-sizes"] as const;
+const STATS = ["entry-years", "db-sizes", "r2-sizes"] as const;
 
 const stat = (process.env.STAT ?? process.argv[2] ?? "").trim();
+
+// Where R2's bytes go: each bucket's files by their first two folders, sizes and counts only (lists, reads nothing).
+async function r2Sizes() {
+  const config = r2ConfigFromEnv("write");
+  if (!config) throw new Error("Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.");
+  const client = new R2Client(config);
+  const out: Record<string, unknown> = { stat };
+  for (const kind of ["public", "private"] as const) {
+    const objects = await client.list(bucketName(kind));
+    const groups = new Map<string, { files: number; bytes: number }>();
+    for (const { key, size } of objects) {
+      const parts = key.split("/");
+      const group =
+        parts.length > 2 ? `${parts[0]}/${parts[1]}/` : parts.length > 1 ? `${parts[0]}/` : key;
+      const at = groups.get(group) ?? { files: 0, bytes: 0 };
+      at.files += 1;
+      at.bytes += size;
+      groups.set(group, at);
+    }
+    out[kind] = {
+      files: objects.length,
+      bytes: objects.reduce((sum, item) => sum + item.size, 0),
+      groups: [...groups].sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 40),
+    };
+  }
+  return out;
+}
+
+if (stat === "r2-sizes") {
+  console.log(`CONTENT_STATS ${JSON.stringify(await r2Sizes())}`);
+  process.exit(0);
+}
 if (!jobDbConfigured()) {
   console.error("Set DATABASE_URL or JOB_DB_DIR.");
   process.exit(1);
