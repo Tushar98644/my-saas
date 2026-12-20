@@ -50,6 +50,9 @@ async function r2Sizes() {
       for (const { key } of objects) {
         const found = /^usage\/(\d{4}-\d\d-\d\d)\/.+_(\d+)$/.exec(key);
         if (found) writes[found[1]!] = (writes[found[1]!] ?? 0) + Number(found[2]);
+        // And by the run that wrote them (the writer is <GITHUB_RUN_ID>.<id>).
+        const run = /^usage\/[^/]+\/([^.]+)\./.exec(key)?.[1];
+        if (found && run) writes[`run ${run}`] = (writes[`run ${run}`] ?? 0) + Number(found[2]);
       }
       out.writes = writes;
     }
