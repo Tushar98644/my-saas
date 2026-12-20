@@ -27,14 +27,21 @@ function groups(body: string): Map<string, Rule[]> {
   return out;
 }
 
+// The parts between the stars in order, each at its first place after the last one: no pattern takes longer than one
+// walk along the path.
 function matches(pattern: string, path: string): boolean {
   const anchored = pattern.endsWith("$");
-  const body = anchored ? pattern.slice(0, -1) : pattern;
-  const source = body
-    .split("*")
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${source}${anchored ? "$" : ""}`).test(path);
+  const [first, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split("*");
+  if (!path.startsWith(first!)) return false;
+  let at = first!.length;
+  const last = anchored ? rest.pop() : undefined;
+  if (anchored && last === undefined) return at === path.length;
+  for (const part of rest) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return last === undefined || (path.endsWith(last) && path.length - last.length >= at);
 }
 
 export function robotsAllows(body: string, agent: string, path: string): boolean {

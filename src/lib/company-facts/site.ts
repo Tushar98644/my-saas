@@ -9,6 +9,7 @@ import type { Founder } from "./types";
 // that is only a founder's role. No prose is kept.
 
 const MAX_FOUNDERS = 6;
+const MAX_MENTIONS = 200;
 export const MAX_PAGES = 3;
 
 type Node = Record<string, unknown>;
@@ -137,8 +138,13 @@ function isOthers(doc: Doc, node: Text, at: number): boolean {
   return false;
 }
 
-function textsIn(doc: Doc, el: El): Text[] {
-  return doc.texts.filter((text) => inside(text, el));
+// The texts of an element that holds text number `at`: they stand in a row, as the page does.
+function textsIn(doc: Doc, el: El, at: number): Text[] {
+  let from = at;
+  while (from > 0 && inside(doc.texts[from - 1]!, el)) from--;
+  let to = at + 1;
+  while (to < doc.texts.length && inside(doc.texts[to]!, el)) to++;
+  return doc.texts.slice(from, to);
 }
 
 // The people this page names as founders. One card (the smallest element around the role that holds a name) must
@@ -164,8 +170,11 @@ export function foundersOn(doc: Doc, company: string): Founder[] {
           : undefined;
     out.set(name, { name, role, ...(profile ? { profile } : {}) });
   };
+  const said = (node: Text) => /founder/i.test(node.text) && node.text.length <= 140;
+  // A page that says it this often lists other companies' founders, and each one costs a search of the page.
+  const often = doc.texts.filter(said).length > MAX_MENTIONS;
   doc.texts.forEach((node, at) => {
-    if (!/founder/i.test(node.text) || node.text.length > 140) return;
+    if (often || !said(node)) return;
     // "Ada Lovelace, Co-founder & CEO" in one piece of text.
     const joined = /^([^,–—|:(]+?)\s*(?:,|–|—|\||:|\s-\s|\()\s*(.+?)\)?$/.exec(node.text);
     const joinedName = joined ? personName(joined[1]!) : null;
@@ -178,7 +187,7 @@ export function foundersOn(doc: Doc, company: string): Founder[] {
     if (!role || isOthers(doc, node, at)) return;
     let card: El | null = node.parent;
     for (let up = 0; card && up < 7 && card.tag !== "body"; up++, card = card.parent) {
-      const texts = textsIn(doc, card);
+      const texts = textsIn(doc, card, at);
       const names = new Set(
         texts.map((text) => personName(text.text)).filter((name) => name !== null),
       );

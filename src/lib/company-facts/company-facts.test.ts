@@ -7,7 +7,7 @@ import { JobReadError } from "@/lib/jobs/errors";
 import { fakeNet } from "@/lib/jobs/test-network";
 import { companyDomain, domainFits, nameHints, registrable } from "./domain";
 import { PoliteFetcher } from "./fetch";
-import { parseHtml } from "./html";
+import { metaContent, parseHtml, titleOf } from "./html";
 import { hiringLogos, hiringPage, linksToHiring, statedDomain } from "./hiring-page";
 import { BOARD_RATIO, iconUrls, jobPageLogo, logoPicture } from "./logo";
 import { founderRole, personName, profileUrl, sameName } from "./names";
@@ -224,6 +224,39 @@ describe("Wikidata", () => {
       ]),
     ).get("Q1");
     expect(unsure).toEqual({ about: {}, founders: [] });
+  });
+});
+
+describe("a broken page", () => {
+  const texts = (html: string) => parseHtml(html).texts.map((node) => node.text);
+
+  it("keeps the text around a comment, a drawing or a tag that never closes", () => {
+    expect(texts("<p>One</p><!-- gone --><svg><text>no</text></svg><p>Two</p>")).toEqual([
+      "One",
+      "Two",
+    ]);
+    expect(texts("<p>One</p><svg><g><p>Two</p>")).toEqual(["One", "Two"]);
+    expect(texts("<p>One</p><!-- open <p>Two</p>")).toEqual(["One", "!-- open", "Two"]);
+    expect(texts("<p>One</b></p><p>1 < 2</p><a <p>Two</p>")).toEqual(["One", "1", "2", "a", "Two"]);
+  });
+
+  it.each([
+    ["comments", "<!-- a "],
+    ["drawings", "<svg a><path d='M0'/>"],
+    ["tags", "<div><span>x</b>"],
+    ["icon links", "<link "],
+    ["meta tags", "<meta a "],
+    ["titles", "<title>"],
+    ["founders", "<div><p><i>Founder</i>"],
+  ])("is read as fast as a good one: %s never closed", (_, piece) => {
+    const html = piece.repeat(Math.ceil(1_000_000 / piece.length));
+    const started = performance.now();
+    const doc = parseHtml(html);
+    iconUrls(html, new URL("https://acme.com"));
+    metaContent(doc, "og:title");
+    titleOf(doc);
+    foundersOn(doc, "Acme");
+    expect(performance.now() - started).toBeLessThan(4_000);
   });
 });
 
