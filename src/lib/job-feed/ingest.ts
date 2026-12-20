@@ -34,6 +34,7 @@ import { joinLocation } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
 import { phenomSearchUrl, phenomSite } from "./parsers/phenom";
 import { SF_HOST, sfSearchUrl } from "./parsers/successfactors";
+import { manatalListUrl, parseManatal } from "./parsers/manatal";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
@@ -127,6 +128,8 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "careers.jobscore.com": 1_000,
   // Lever's EU instance, the same Postings API (robots.txt `Crawl-delay: 1`).
   "api.eu.lever.co": 1_000,
+  // Manatal's Career Page Public API (no robots.txt): one host for every careers page.
+  "api.careers-page.com": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
   "teaching-vacancies.service.gov.uk": 1_000,
@@ -233,6 +236,7 @@ const SOURCE_HOSTS: Record<
   zoho: "zohorecruit.com",
   levereu: "api.eu.lever.co",
   jobscore: "careers.jobscore.com",
+  manatal: "api.careers-page.com",
 };
 
 function boardHost(source: BoardSource, token: string): string {
@@ -411,6 +415,8 @@ export function boardUrl(source: BoardSource, token: string): URL {
       // The career site's host: "jobs.example.com"
       if (!SF_HOST.test(token)) throw new FeedShapeError(`bad token ${token}`);
       return new URL(sfSearchUrl(token));
+    case "manatal":
+      return new URL(manatalListUrl(hostLabel(token)));
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -564,6 +570,8 @@ async function readList(
       const json = await getJson(url, pace, deadline);
       return parseJobscore(json, jobscoreCompanyName(json) ?? company);
     }
+    case "manatal":
+      return parseManatal(await getJson(url, pace, deadline), company, token);
   }
 }
 

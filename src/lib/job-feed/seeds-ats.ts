@@ -410,3 +410,20 @@ export const LEVEREU_FOUND: readonly BoardSeed[] = [
   { ats: "levereu", token: "xm", company: "XM" },
   { ats: "levereu", token: "xtb", company: "XTB" },
 ];
+
+// Manatal careers pages found in Common Crawl (`*.careers-page.com`, `careers-page.com/*`), each probed once on the
+// Career Page Public API with open jobs. Most Manatal pages belong to recruitment agencies; those are left out.
+export const MANATAL_FOUND: readonly BoardSeed[] = [
+  { ats: "manatal", token: "ajinomoto", company: "Ajinomoto Philippines", place: "Philippines" },
+  { ats: "manatal", token: "atolye", company: "Atölye", place: "United Arab Emirates" },
+  { ats: "manatal", token: "bridgeit", company: "BridgeIT", place: "India" },
+  {
+    ats: "manatal",
+    token: "clearpath-medical",
+    company: "ClearPath Medical",
+    place: "United States",
+  },
+  { ats: "manatal", token: "dotyeti-design", company: "DotYeti" },
+  { ats: "manatal", token: "fpt-asia-pacific-pte-ltd", company: "FPT Asia Pacific" },
+  { ats: "manatal", token: "hipp-design-consulting-inc", company: "HIPP Design Consulting" },
+];

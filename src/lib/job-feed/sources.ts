@@ -141,6 +141,12 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     name: "Phenom",
     homeUrl: "https://www.phenom.com",
     termsUrl: "https://www.phenom.com/terms-of-use",
+  // Manatal's documented Career Page Public API (no key), the list its careers pages are built from. Link out only.
+  manatal: {
+    name: "Manatal",
+    homeUrl: "https://www.manatal.com",
+    termsUrl:
+      "https://developers.manatal.com/reference/get_career_page_job_posts_open_v1_career_pages__client_slug__job_posts_get",
     republish: false,
     liveText: true,
   },
