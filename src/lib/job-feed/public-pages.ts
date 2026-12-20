@@ -308,14 +308,21 @@ export async function startupSlice(
   db: Db,
   facet: FacetKey,
   now: number,
-  limit: number = facet.kind === "all" ? PUBLIC_PAGE_LIMITS.hubJobs : PUBLIC_PAGE_LIMITS.facetJobs,
+  // Jobs the board lists inside another row (job-files/repeats.ts): counted once here too. A city's own count keeps
+  // them, since the board shows the job in each of its cities.
+  { repeats = [] }: { repeats?: readonly number[] } = {},
 ): Promise<StartupSlice> {
+  const limit = facet.kind === "all" ? PUBLIC_PAGE_LIMITS.hubJobs : PUBLIC_PAGE_LIMITS.facetJobs;
   const extra = facetCondition(facet);
   const where = and(
     ...publicConditions(now),
     sql`${jobBoards.startup}`,
     ...(extra ? [extra] : []),
   ) as SQL;
+  const once =
+    repeats.length > 0 && facet.kind !== "city"
+      ? sql`${where} and ${packedJobs.id} not in (select unnest(${`{${repeats.join(",")}}`}::bigint[]))`
+      : where;
   return withTimeout(db, async (tx) => {
     const fresh = toMinutes(now - NEW_DAYS * 24 * 60 * 60 * 1_000);
     const isYc = sql`coalesce(${jobBoards.yc}, '') <> ''`;
@@ -335,14 +342,14 @@ export async function startupSlice(
           (count(distinct ${NAME}) filter (where ${isYc}))::int as yc_companies,
           (count(*) filter (where ${POSTED} >= ${fresh}))::int as new_week
         ${FROM}
-        where ${where}
+        where ${once}
       `),
     );
     const named = rowsOf<{ name: string; yc: string | null; n: number }>(
       await tx.execute(sql`
         select ${NAME} as name, max(${jobBoards.yc}) as yc, count(*)::int as n
         ${FROM}
-        where ${where}
+        where ${once}
         group by 1 order by 3 desc, 1
         limit ${PUBLIC_PAGE_LIMITS.topCompanies * 3}::int
       `),
@@ -355,7 +362,7 @@ export async function startupSlice(
       yc: Number(totals?.yc ?? 0),
       newWeek: Number(totals?.new_week ?? 0),
       ycCompanies: Number(totals?.yc_companies ?? 0),
-      families: await familyTallies(tx, where),
+      families: await familyTallies(tx, once),
       cities: await cityTallies(tx, where, PUBLIC_PAGE_LIMITS.cityFacets),
       companies,
       jobs: await newestJobs(tx, where, limit),

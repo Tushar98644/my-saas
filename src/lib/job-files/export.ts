@@ -1,5 +1,5 @@
 import { asc, gt, inArray, sql } from "drizzle-orm";
-import { repeatGroups } from "./repeats";
+import { foldedIds, repeatGroups } from "./repeats";
 import type { Db } from "@/db/client";
 import {
   companies,
@@ -16,6 +16,7 @@ import {
 import {
   boardOfId,
   employmentTypeOf,
+  FLAG,
   hash32,
   jobUrlOf,
   levelCode,
@@ -25,6 +26,7 @@ import {
 import { readStoredCounts } from "@/lib/job-feed/match-index";
 import {
   coldOf,
+  FRESH_FOR_MS,
   hotFacts,
   OLD_AFTER_MS,
   partJobs,
@@ -245,7 +247,8 @@ export type PagesFile = {
   report: unknown;
   companies: unknown;
 };
-export type PagesBuilder = (db: Db, now: number) => Promise<PagesFile>;
+// `repeats`: the startup jobs the board folds into another row, so the pages count what the board lists.
+export type PagesBuilder = (db: Db, now: number, repeats: readonly number[]) => Promise<PagesFile>;
 
 export async function exportJobFiles(
   db: Db,
@@ -403,7 +406,15 @@ export async function exportJobFiles(
   );
 
   if (options.pages) {
-    const pages = await options.pages(db, now);
+    const fresh = toMinutes(now - FRESH_FOR_MS);
+    const repeats = foldedIds(
+      scan,
+      (row) =>
+        scan.posted[row]! >= fresh &&
+        (scan.facts[row]! & (FLAG.evergreen | FLAG.copy)) === 0 &&
+        boardById.get(scan.board[row]!)?.startup === true,
+    );
+    const pages = await options.pages(db, now, repeats);
     add("private", `v/${version}/pages.br`, jsonFile(pages), "application/json");
   }
 
