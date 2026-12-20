@@ -152,7 +152,7 @@ Systems we didn't read yet, checked for a documented keyless feed and a way to f
 - **Manatal** (`api.careers-page.com/open/v1/career-pages/{slug}/job-posts`): allowed. Manatal's "Career Page Public
   API" ([developers.manatal.com](https://developers.manatal.com/reference/get_career_page_job_posts_open_v1_career_pages__client_slug__job_posts_get))
   sets no security, unlike its core API, which needs a token; `api.careers-page.com/robots.txt` is a 404. Not built: no
-  board list (no sitemap), and 1,200 name guesses from our company lists found none. Route: Common Crawl for
+  board list (no sitemap), and more than 1,000 name guesses from our company lists (Asian domains and Asian VC portfolios first) found none. Route: Common Crawl for
   `careers-page.com/*`.
 - **HireHive** (`{company}.hirehive.com/api/v2/jobs`): allowed. Documented public Jobs API
   ([docs.hirehive.com](https://docs.hirehive.com/website-integration/jobs-api/list), `security: []`), tenant robots.txt
