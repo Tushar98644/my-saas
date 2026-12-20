@@ -212,6 +212,45 @@ describe("titles in other languages read as the English the rules know", () => {
   });
 });
 
+// The everyday jobs most boards post.
+describe("everyday jobs in seven languages", () => {
+  it.each([
+    ["Undersköterska till hemtjänsten, sommarvikariat", "nursing assistant"],
+    ["Vi söker erfaren svetsare", "welder"],
+    ["Personliga assistenter sökes", "personal care aide"],
+    ["Enhetschef", "operations manager"],
+    ["Verpleegkundige", "nurse"],
+    ["Tandartsassistent - 21/28 uur per week", "dental assistant"],
+    ["Elektromonteur", "electrician"],
+    ["Medewerker klantenservice", "customer service representative"],
+    ["Addetto/a vendite", "sales associate"],
+    ["Manutentore/trice", "maintenance technician"],
+    ["Camerieri/e di sala", "waiter"],
+    ["Zahnmedizinische Fachangestellte (m/w/d)", "dental assistant"],
+    ["Pflegefachfrau/-mann", "nurse"],
+    ["Koch (m/w/d)", "cook"],
+    ["Auxiliaire de vie H/F", "personal care aide"],
+    ["Conducteur de travaux H/F", "construction manager"],
+    ["Dependiente/a", "sales associate"],
+    ["Camarero/a de pisos", "housekeeper"],
+    ["Operador de loja", "sales associate"],
+  ])("%s", (title, english) => {
+    expect(englishTitle(title)).toContain(english);
+    expect(readTitle(title).occupation).not.toBeNull();
+  });
+
+  it("reads a word English shares only where the title names its language", () => {
+    expect(englishTitle("MFA (m/w/d)")).toBe("medical assistant");
+    for (const title of [
+      "MFA Program Manager",
+      "[LTA-IDE] Senior Architect",
+      "Windlasser",
+      "Koch Industries Analyst",
+    ])
+      expect(englishTitle(title)).toBe(title);
+  });
+});
+
 describe("English titles read as before", () => {
   it("leaves every English occupation name and alias as written", () => {
     const corpus = new Set<string>([
