@@ -192,7 +192,7 @@ test.describe("signing out", () => {
 
   test("the studio's account menu signs out", async ({ page, user }) => {
     await page.goto("/studio");
-    const trigger = accountMenu(page, user.email);
+    const trigger = page.getByRole("button", { name: `Account menu for ${user.email}` });
     await expect(trigger).toBeVisible(COMPILE);
     const signOut = page.getByRole("menuitem", { name: "Sign out" });
     await expect(async () => {
