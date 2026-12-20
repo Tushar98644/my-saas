@@ -233,4 +233,15 @@ describe("speed", () => {
     });
     expect(spent / titles.length).toBeLessThan(0.2);
   });
+
+  it.each([
+    ["CT Technologist I - Per Diem", "29-2034.00"],
+    ["Assistant Superintendent", "47-1011.00"],
+    ["Adjunct Faculty", "25-1199.00"],
+    ["Cleaning Operative", "37-2011.00"],
+    ["Lettings Negotiator", "41-9022.00"],
+    ["Service Advisor", "43-4051.00"],
+  ])("reads the everyday job %s", (title, code) => {
+    expect(readTitle(title).occupation).toBe(code);
+  });
 });
