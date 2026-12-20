@@ -190,6 +190,21 @@ test.describe("signing out", () => {
     await expectSignInPage(page);
   });
 
+  test("the studio's account menu signs out", async ({ page, user }) => {
+    await page.goto("/studio");
+    const trigger = accountMenu(page, user.email);
+    await expect(trigger).toBeVisible(COMPILE);
+    const signOut = page.getByRole("menuitem", { name: "Sign out" });
+    await expect(async () => {
+      if (!(await signOut.isVisible())) await trigger.click();
+      await expect(signOut).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await signOut.click();
+
+    await expect(trigger).toHaveCount(0);
+    await expect.poll(() => signedInEmail(page)).toBeNull();
+  });
+
   test("an old session cookie stops working once its owner signs out", async ({
     page,
     context,
