@@ -165,14 +165,20 @@ test.describe("finding a job", () => {
 
   test("the next page of jobs has its own address", async ({ page }) => {
     await open(page, "/");
-    await expect(page.getByText("Page 1 of 2")).toBeVisible();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByText("Page 2 of 2")).toBeVisible();
+    const pages = page.getByRole("navigation", { name: "Pages" });
+    const number = (n: number) =>
+      pages.getByRole("button", { name: `Page ${n} of 2`, exact: true });
+    await expect(number(1)).toHaveAttribute("aria-current", "page");
+    await pages.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(number(2)).toHaveAttribute("aria-current", "page");
     await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
     await expect.poll(() => params(page)).toEqual({ page: "2" });
     await page.reload();
-    await expect(page.getByText("Page 2 of 2")).toBeVisible();
+    await expect(number(2)).toHaveAttribute("aria-current", "page");
     await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
+    await number(1).click();
+    await expect(number(1)).toHaveAttribute("aria-current", "page");
+    await expect(results(page)).toHaveCount(PER_PAGE);
   });
 
   test("a search with no jobs says so and offers a way on", async ({ page }) => {

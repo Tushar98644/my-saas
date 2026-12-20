@@ -139,6 +139,10 @@ describe("region scans", () => {
       const key = `${scan.board[i]}:${scan.grp[i]}`;
       groupRows.set(key, [...(groupRows.get(key) ?? []), i]);
     }
+    // Compared as text and reported together: an assertion per row and place list took half a minute on CI.
+    const whole = Array.from({ length: scan.n }, (_, i) => JSON.stringify(rowOf(scan, i)));
+    const missed: string[] = [];
+    const changed: string[] = [];
     let smaller = 0;
     for (const choice of choices) {
       const accepted = acceptedPlaces(choice)!;
@@ -151,11 +155,14 @@ describe("region scans", () => {
       for (let i = 0; i < scan.n; i++) {
         if (!keeps(scan.dicts.places[scan.places[i]!]!, set)) continue;
         for (const row of groupRows.get(`${scan.board[i]}:${scan.grp[i]}`)!)
-          expect(have.has(scan.id[row]!), `${choice} misses ${scan.id[row]}`).toBe(true);
+          if (!have.has(scan.id[row]!)) missed.push(`${choice} misses ${scan.id[row]}`);
       }
       for (let i = 0; i < merged.n; i++)
-        expect(rowOf(merged, i)).toEqual(rowOf(scan, byId.get(merged.id[i]!)!));
+        if (JSON.stringify(rowOf(merged, i)) !== whole[byId.get(merged.id[i]!)!])
+          changed.push(`${choice} changes ${merged.id[i]}`);
     }
+    expect(missed).toEqual([]);
+    expect(changed).toEqual([]);
     expect(smaller).toBeGreaterThan(choices.length / 2);
   });
 
