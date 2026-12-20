@@ -2,6 +2,7 @@ import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import * as publish from "@/i18n/publish";
+import { parseBoardQuery } from "@/lib/board/query";
 import { resetEnvForTests } from "@/lib/env";
 import type { StartupSlice } from "@/lib/job-feed/public-pages";
 import { TEST_ASSETS } from "../assets";
@@ -108,6 +109,33 @@ describe("the lean startup jobs hub", () => {
       expect(Buffer.byteLength(html), locale).toBeLessThanOrEqual(26 * 1024);
       expect(gzipSync(html).length, locale).toBeLessThanOrEqual(6 * 1024);
     }
+  });
+
+  it("has the board's filters as a plain form that opens the board with startups only", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      const html = await renderStartupHub(locale, HUB, TEST_ASSETS);
+      const form = /<form class="?sf"?.*?<\/form>/s.exec(html)?.[0] ?? "";
+      expect(form, locale).toMatch(/type="?hidden"? name="?startup"? value="?1"?/);
+      const names = [...form.matchAll(/<select name="?(\w+)/g)].map((match) => match[1]);
+      expect(names, locale).toEqual(["role", "country", "workplace", "level", "posted"]);
+      // Every choice is one the board's address takes.
+      for (const name of names) {
+        const menu = form
+          .split(/<select /)
+          .find((part) => part.startsWith(`name=${name}`) || part.startsWith(`name="${name}"`))!;
+        for (const [, value] of menu.matchAll(/<option value="?([\w]+)"?/g)) {
+          const parsed = parseBoardQuery(new URLSearchParams({ [name!]: value! }));
+          expect(parsed.ok && parsed.canonical, `${name}=${value}`).toBe(`${name}=${value}`);
+        }
+      }
+    }
+  });
+
+  it("starts a page's filters from its own role, workplace or city", async () => {
+    const role = (await facetPage("en", "engineering")).html;
+    expect(role).toMatch(/<option value="?engineering"? selected/);
+    const remote = (await facetPage("en", "remote")).html;
+    expect(remote).toMatch(/<option value="?remote"? selected/);
   });
 
   it("shows its empty state with no read (only during `next build`)", async () => {

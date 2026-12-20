@@ -66,6 +66,51 @@ export function Pills({ label, pills }: { label: string; pills: readonly Pill[] 
   );
 }
 
+export type FilterField = {
+  name: string;
+  label: string;
+  // What it says with nothing chosen: the field's own name, so the row needs no second line of labels.
+  any: string;
+  options: readonly { value: string; label: string }[];
+  // Chosen already: the page's own role or workplace.
+  value?: string;
+};
+
+// The board's filters as one row of menus. A plain form: it opens the board with the choices in the address, and the
+// board does the search, so the page stays a file with no script.
+export function FilterBar({
+  label,
+  action,
+  always,
+  fields,
+  submit,
+}: {
+  label: string;
+  action: string;
+  always: Record<string, string>;
+  fields: readonly FilterField[];
+  submit: string;
+}): Html {
+  return (
+    <form class="sf" action={action} role="search" aria-label={label}>
+      {Object.entries(always).map(([name, value]) => (
+        <input type="hidden" name={name} value={value} />
+      ))}
+      {fields.map((field) => (
+        <select name={field.name} aria-label={field.label}>
+          <option value="">{field.any}</option>
+          {field.options.map(({ value, label }) => (
+            <option value={value} selected={value === field.value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      ))}
+      <button>{submit}</button>
+    </form>
+  );
+}
+
 // "San Carlos, CA · Hayward, CA" as "San Carlos, CA +1", with remote or hybrid said once, beside it.
 export function wherePlain(job: Pick<ListedJob, "location" | "remote">): {
   place: string;

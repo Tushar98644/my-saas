@@ -1571,6 +1571,57 @@ nav:has(> .bc) + .ph {
 .sn [aria-current] small {
   background: #fff;
 }
+/* The board's filters in one row: a white bar of round menus, tinted once something is chosen. */
+.sf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 8px;
+  border-radius: 29px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sf select,
+.sf button {
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sf select {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 0 36px 0 16px;
+  appearance: none;
+  background: #f4f5fb var(--id) right 14px center / 15px no-repeat;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.sf select:hover {
+  background-color: #eceefa;
+}
+.sf select:has(option:checked:not([value=""])) {
+  background-color: var(--iris-soft);
+  color: var(--iris-ink);
+}
+.sf button {
+  padding: 0 22px;
+  background: var(--ink);
+  color: #fff;
+}
+@media (width < 40rem) {
+  .sf {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 25px;
+  }
+  .sf button {
+    grid-column: 2;
+  }
+}
 /* The list, and the cards beside it. */
 .sw {
   display: grid;

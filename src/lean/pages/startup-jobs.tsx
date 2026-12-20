@@ -11,7 +11,8 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { pageMetadata } from "@/components/site/page-metadata";
-import { loadLogos } from "@/lib/company-facts/logos";
+import { loadLogos, logoOf } from "@/lib/company-facts/logos";
+import { DAY_MS } from "@/lib/time";
 import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import {
@@ -21,8 +22,11 @@ import {
   startupFacets,
   type Facet,
 } from "@/lib/job-feed/public-pages-load";
+import { WORKPLACES } from "@/lib/board/query";
 import { linkRequired } from "@/lib/job-feed/paywall";
-import { FAMILY_SLUGS, isSlug, type StartupSlice } from "@/lib/job-feed/public-pages";
+import { ROLE_FAMILIES, SENIORITIES } from "@/lib/job-feed/types";
+import { LIST_COUNTRIES } from "@/lib/job-lists/countries";
+import { companySlug, FAMILY_SLUGS, isSlug, type StartupSlice } from "@/lib/job-feed/public-pages";
 import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
 import { SEO_PATHS, startupFacetPath } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
@@ -35,6 +39,7 @@ import { Crumbs, guideContext, Related, type GuideContext } from "./guide-parts"
 import { jobRelated, shareText } from "./list-parts";
 import { renderNotFound } from "./not-found";
 import {
+  FilterBar,
   Glance,
   Group,
   Head,
@@ -95,19 +100,21 @@ function languagesOf(locales: readonly Locale[], path: string): PageLanguage[] {
 }
 
 async function pageWords(locale: Locale, path: string) {
-  const [t, product, words, locales, published] = await Promise.all([
+  const [t, board, product, words, locales, published] = await Promise.all([
     loadMessages(locale, "jobPages"),
+    loadMessages(locale, "board"),
     loadMessages(locale, "product"),
     shellWords(locale),
     publishedLocales(path),
     publishedPages(locale),
   ]);
-  return { t, product, words, locales, href: keptLinks(locale, published) };
+  return { t, board, product, words, locales, href: keptLinks(locale, published) };
 }
 
 type PageWords = {
   locale: Locale;
   t: JobWords;
+  board: Awaited<ReturnType<typeof loadMessages<"board">>>;
   format: ReturnType<typeof formatFor>;
   href: ReturnType<typeof keptLinks>;
 };
@@ -147,6 +154,68 @@ function boardFilter(facet: Facet | null): Record<string, string> | null {
   }
 }
 
+// The board's filters over startup jobs, with the page's own role, city or workplace already chosen.
+function Filters({ page, facet }: { page: PageWords; facet: Facet | null }): Html {
+  const { locale, t, board, href } = page;
+  const words = board.filters;
+  const countries = new Intl.DisplayNames([locale], { type: "region" });
+  const chosen = { ...boardFilter(facet) };
+  const always = { startup: "1", ...(chosen.where ? { where: chosen.where } : {}) };
+  return (
+    <FilterBar
+      label={words.title}
+      action={href(ROUTES.home)}
+      always={always}
+      submit={board.jobs.showAny}
+      fields={[
+        {
+          name: "role",
+          label: words.kind,
+          any: words.kind,
+          options: ROLE_FAMILIES.map((value) => ({ value, label: t.families[value] })),
+          value: chosen.role,
+        },
+        // A city's page already names the place.
+        ...(chosen.where
+          ? []
+          : [
+              {
+                name: "country",
+                label: words.country,
+                any: words.country,
+                options: LIST_COUNTRIES.map(({ code }) => ({
+                  value: code,
+                  label: countries.of(code) ?? code,
+                })),
+              },
+            ]),
+        {
+          name: "workplace",
+          label: words.workplace,
+          any: words.workplace,
+          options: WORKPLACES.map((value) => ({ value, label: board.workplace[value] })),
+          value: chosen.workplace,
+        },
+        {
+          name: "level",
+          label: words.level,
+          any: words.level,
+          options: SENIORITIES.map((value) => ({ value, label: board.level[value] })),
+        },
+        {
+          name: "posted",
+          label: words.posted,
+          any: words.any,
+          options: (["24h", "7d", "30d"] as const).map((value) => ({
+            value,
+            label: words[value],
+          })),
+        },
+      ]}
+    />
+  );
+}
+
 // All startup jobs, remote, Y Combinator and the largest kinds of work, with the open facet among them.
 function FacetPills({
   page: { t, format, href },
@@ -178,8 +247,14 @@ function FacetPills({
   );
 }
 
-// The newest jobs, a few of each startup's first; more of the same ones only fill what is left.
-export function newestRows(jobs: StartupSlice["jobs"]): StartupSlice["jobs"] {
+// The newest jobs, a few of each startup's first; more of the same ones only fill what is left. Within a day the
+// startups with a logo lead, as on the board (logosFirst in src/lib/board/search.ts).
+export function newestRows(newest: StartupSlice["jobs"]): StartupSlice["jobs"] {
+  const dayOf = (job: StartupSlice["jobs"][number]) =>
+    Math.floor(Number(new Date(job.postedAt)) / DAY_MS);
+  const logoFirst = (job: StartupSlice["jobs"][number]) =>
+    logoOf(job.companySlug || companySlug(job.company)) ? 0 : 1;
+  const jobs = [...newest].sort((a, b) => dayOf(b) - dayOf(a) || logoFirst(a) - logoFirst(b));
   const seen = new Map<string, number>();
   const first = jobs.filter((job) => {
     const n = (seen.get(job.company) ?? 0) + 1;
@@ -271,7 +346,7 @@ export async function renderStartupHub(
   hub: StartupSlice | null,
   assets: LeanAssets,
 ): Promise<string> {
-  const [{ t, product, words, locales, href }, ctx, report, hasReport] = await Promise.all([
+  const [{ t, board, product, words, locales, href }, ctx, report, hasReport] = await Promise.all([
     pageWords(locale, PATH),
     guideContext(locale),
     loadMessages(locale, "hiringReport"),
@@ -279,7 +354,7 @@ export async function renderStartupHub(
     isPublished(locale, SEO_PATHS.hiringReport),
   ]);
   const format = formatFor(locale);
-  const page: PageWords = { locale, t, format, href };
+  const page: PageWords = { locale, t, board, format, href };
   const total = hub?.total ?? 0;
   const metadata = await withRootMetadata(
     locale,
@@ -309,6 +384,7 @@ export async function renderStartupHub(
       </Head>
       {hub && hub.total > 0 ? (
         <Fragment>
+          <Filters page={page} facet={null} />
           <Listing page={page} facet={null} slice={hub} />
           <div class="sv">
             {roles.length > 0 ? (
@@ -375,12 +451,12 @@ export async function renderStartupFacet(
   assets: LeanAssets,
 ): Promise<string> {
   const path = startupFacetPath(facet.slug);
-  const [{ t, product, words, locales, href }, ctx] = await Promise.all([
+  const [{ t, board, product, words, locales, href }, ctx] = await Promise.all([
     pageWords(locale, path),
     guideContext(locale),
   ]);
   const format = formatFor(locale);
-  const page: PageWords = { locale, t, format, href };
+  const page: PageWords = { locale, t, board, format, href };
   const title = facetTitle(t, facet);
   const total = slice.total;
   const metadata = await withRootMetadata(
@@ -447,6 +523,7 @@ export async function renderStartupFacet(
       {total > 0 ? (
         <Fragment>
           {total >= FEW_JOBS ? null : <p class="fe">{seeAll}</p>}
+          <Filters page={page} facet={facet} />
           <Listing page={page} facet={facet} slice={slice} />
         </Fragment>
       ) : (

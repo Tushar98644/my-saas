@@ -177,6 +177,8 @@ const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "ATS guides", to: ATS_INDEX },
   { label: "Comparisons", to: COMPARE_INDEX },
   { label: "Blog", to: BLOG },
+  // Files in R2 (docs/job-files.md, "Job list pages"), so only its address is here.
+  { label: "Jobs by role and place", href: "/jobs" },
   { label: "Startup jobs", to: STARTUP_JOBS },
   { label: "Startup hiring report", to: HIRING_REPORT },
   { label: "For students", to: STUDENTS },
