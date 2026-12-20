@@ -1,7 +1,7 @@
 [
   {
     "route": "/[lang]",
-    "initial_kb": 345,
+    "initial_kb": 328,
     "total_kb": 519
   },
   {
@@ -21,17 +21,17 @@
   },
   {
     "route": "/[lang]/chrome-extension",
-    "initial_kb": 293,
-    "total_kb": 466
+    "initial_kb": 273,
+    "total_kb": 467
   },
   {
     "route": "/[lang]/companies",
-    "initial_kb": 302,
+    "initial_kb": 284,
     "total_kb": 476
   },
   {
     "route": "/[lang]/company",
-    "initial_kb": 314,
+    "initial_kb": 296,
     "total_kb": 488
   },
   {
@@ -81,7 +81,7 @@
   },
   {
     "route": "/[lang]/free-tools",
-    "initial_kb": 295,
+    "initial_kb": 276,
     "total_kb": 469
   },
   {
@@ -111,22 +111,22 @@
   },
   {
     "route": "/[lang]/login",
-    "initial_kb": 296,
+    "initial_kb": 277,
     "total_kb": 470
   },
   {
     "route": "/[lang]/login/[variant]",
-    "initial_kb": 296,
+    "initial_kb": 277,
     "total_kb": 470
   },
   {
     "route": "/[lang]/map",
-    "initial_kb": 306,
+    "initial_kb": 288,
     "total_kb": 753
   },
   {
     "route": "/[lang]/map/[city]",
-    "initial_kb": 314,
+    "initial_kb": 296,
     "total_kb": 488
   },
   {
@@ -136,7 +136,7 @@
   },
   {
     "route": "/[lang]/pricing",
-    "initial_kb": 292,
+    "initial_kb": 274,
     "total_kb": 466
   },
   {
@@ -176,7 +176,7 @@
   },
   {
     "route": "/[lang]/salaries",
-    "initial_kb": 300,
+    "initial_kb": 282,
     "total_kb": 474
   },
   {
