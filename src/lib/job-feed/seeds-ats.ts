@@ -340,3 +340,8 @@ export const JOBSCORE_FOUND: readonly BoardSeed[] = [
   { ats: "jobscore", token: "winecom", company: "Wine.com" },
   { ats: "jobscore", token: "wxbrands", company: "WX" },
 ];
+
+export const LEVEREU_FOUND: readonly BoardSeed[] = [
+  { ats: "levereu", token: "easol", company: "Easol", startup: true },
+  { ats: "levereu", token: "frontier", company: "Frontier Developments" },
+];

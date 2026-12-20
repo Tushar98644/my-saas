@@ -2,7 +2,7 @@ import { FOUND_BOARDS } from "./seeds-found";
 import { JAZZHR_FOUND } from "./seeds-jazzhr";
 import { WORKDAY_FOUND } from "./seeds-workday";
 import { ZOHO_FOUND } from "./seeds-zoho";
-import { JOBSCORE_FOUND } from "./seeds-ats";
+import { JOBSCORE_FOUND, LEVEREU_FOUND } from "./seeds-ats";
 import { STARTUP_BOARDS } from "./seeds-startups";
 import type { BoardSeed } from "./types";
 
@@ -1357,4 +1357,5 @@ export const WORLDWIDE_SEEDS: readonly BoardSeed[] = [
   ...JAZZHR_FOUND,
   ...ZOHO_FOUND,
   ...JOBSCORE_FOUND,
+  ...LEVEREU_FOUND,
 ];

@@ -17,6 +17,8 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
       return { kind: "greenhouse", url, token: board, id };
     case "lever":
       return { kind: "lever", url, company: board, id, eu: false };
+    case "levereu":
+      return { kind: "lever", url, company: board, id, eu: true };
     case "ashby":
       return { kind: "ashby", url, org: board, id };
     case "workable":

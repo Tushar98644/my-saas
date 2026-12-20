@@ -121,6 +121,8 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "zohorecruit.eu": 1_000,
   "zohorecruit.com.au": 1_000,
   "careers.jobscore.com": 1_000,
+  // Lever's EU instance, the same Postings API (robots.txt `Crawl-delay: 1`).
+  "api.eu.lever.co": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
   "teaching-vacancies.service.gov.uk": 1_000,
@@ -220,6 +222,7 @@ const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
   homerun: "feed.homerun.co",
   jazzhr: "applytojob.com",
   zoho: "zohorecruit.com",
+  levereu: "api.eu.lever.co",
   jobscore: "careers.jobscore.com",
 };
 
@@ -387,6 +390,8 @@ export function boardUrl(source: BoardSource, token: string): URL {
     }
     case "jobscore":
       return new URL(jobscoreFeedUrl(hostLabel(token)));
+    case "levereu":
+      return new URL(`https://api.eu.lever.co/v0/postings/${name}?mode=json`);
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -507,6 +512,8 @@ async function readList(
       const xml = await getText(url, "xml", pace, deadline);
       return parseZoho(xml, zohoCompanyName(xml) ?? company);
     }
+    case "levereu":
+      return parseLever(await getJson(url, pace, deadline), company);
     case "jobscore": {
       const json = await getJson(url, pace, deadline);
       return parseJobscore(json, jobscoreCompanyName(json) ?? company);

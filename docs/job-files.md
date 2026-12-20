@@ -157,7 +157,7 @@ At 1.5 to 2 million jobs one Jobs step can't read every board inside GitHub's 6 
    | Collector | Boards                                                                             | Pace                                 | Workers |
    | --------- | ---------------------------------------------------------------------------------- | ------------------------------------ | ------- |
    | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash)  | 3 s, one host                        | 2       |
-   | 2         | Greenhouse, Ashby, Lever, Gem, Pinpoint, Jobvite                                   | each service its own                 | 8       |
+   | 2         | Greenhouse, Ashby, Lever (and its EU instance), Gem, Pinpoint, Jobvite             | each service its own                 | 8       |
    | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho, JobScore | 1 s a service (JazzHR 0.5 s)         | 12      |
    | 4         | Workday `wd1` and the small shards                                                 | 1.5 s a shard, one request at a time | 16      |
    | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                     | 1.5 s a shard                        | 16      |

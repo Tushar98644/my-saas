@@ -38,6 +38,7 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   greenhouse: 2,
   ashby: 2,
   lever: 2,
+  levereu: 2,
   gem: 2,
   pinpoint: 2,
   jobvite: 2,

@@ -118,6 +118,14 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // Lever's EU instance: the same documented Postings API for accounts hosted in the EU.
+  levereu: {
+    name: "Lever",
+    homeUrl: "https://www.lever.co",
+    termsUrl: "https://github.com/lever/postings-api",
+    republish: true,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",

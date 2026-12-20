@@ -627,6 +627,18 @@ describe("runJobsIngest on a Workday career site", () => {
   });
 });
 
+describe("boardUrl on Lever's EU instance and JobScore", () => {
+  it("asks the EU Postings API and the JobScore feed", () => {
+    expect(boardUrl("levereu", "frontier").toString()).toBe(
+      "https://api.eu.lever.co/v0/postings/frontier?mode=json",
+    );
+    expect(boardUrl("jobscore", "maqsoftware").toString()).toBe(
+      "https://careers.jobscore.com/jobs/maqsoftware/feed.json",
+    );
+    expect(() => boardUrl("jobscore", "a.b")).toThrow();
+  });
+});
+
 describe("paceKey", () => {
   it("keeps one pace for every company subdomain of a service", () => {
     const spacing = { "recruitee.com": 1_000, "api.lever.co": 1_000 };
