@@ -8,7 +8,7 @@ on:
       stat:
         description: Which count to run
         type: choice
-        options: [entry-years]
+        options: [entry-years, db-sizes]
         default: entry-years
 
 permissions:

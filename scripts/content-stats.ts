@@ -20,7 +20,7 @@ const FAMILIES = [
   "legal",
 ];
 const FRESH_DAYS = 90;
-const STATS = ["entry-years"] as const;
+const STATS = ["entry-years", "db-sizes"] as const;
 
 const stat = (process.env.STAT ?? process.argv[2] ?? "").trim();
 if (!jobDbConfigured()) {
@@ -103,11 +103,54 @@ async function entryYears(tx: Pick<Db, "execute">) {
   };
 }
 
+// Where the job database's bytes go: each table with its indexes and TOAST, its biggest indexes, and for the biggest
+// tables what their columns hold, so live data and free space between rows can be told apart.
+async function dbSizes(tx: Pick<Db, "execute">) {
+  const tables = rowsOf(
+    await tx.execute(sql`
+    select c.relname as name, c.reltuples::bigint as rows,
+      pg_relation_size(c.oid)::bigint as heap,
+      coalesce(pg_total_relation_size(nullif(c.reltoastrelid, 0)), 0)::bigint as toast,
+      pg_indexes_size(c.oid)::bigint as indexes,
+      pg_total_relation_size(c.oid)::bigint as total
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'm')
+    order by pg_total_relation_size(c.oid) desc limit 30`),
+  );
+  const indexes = rowsOf(
+    await tx.execute(sql`
+    select i.relname as name, t.relname as on_table, pg_relation_size(i.oid)::bigint as bytes
+    from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
+      join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public' order by pg_relation_size(i.oid) desc limit 15`),
+  );
+  const columns: Record<string, Row> = {};
+  for (const { name } of tables.slice(0, 8)) {
+    const names = rowsOf(
+      await tx.execute(sql`
+      select column_name as c from information_schema.columns
+      where table_schema = 'public' and table_name = ${name} order by ordinal_position`),
+    ).map((row) => String(row.c));
+    if (names.length === 0) continue;
+    const sums = names
+      .map((c) => `coalesce(sum(pg_column_size("${c}")), 0)::bigint as "${c}"`)
+      .join(", ");
+    const [row] = rowsOf(
+      await tx.execute(sql.raw(`select count(*)::bigint as rows, ${sums} from public."${name}"`)),
+    );
+    columns[String(name)] = row ?? {};
+  }
+  const [db] = rowsOf(
+    await tx.execute(sql`select pg_database_size(current_database())::bigint as bytes`),
+  );
+  return { stat, database: db?.bytes, tables, indexes, columns };
+}
+
 try {
   const db = await openJobDb(1);
   const result = await db.transaction(async (tx) => {
     await tx.execute(sql`set transaction read only`);
-    return entryYears(tx);
+    return stat === "db-sizes" ? dbSizes(tx) : entryYears(tx);
   });
   console.log(`CONTENT_STATS ${JSON.stringify(result)}`);
 } finally {
