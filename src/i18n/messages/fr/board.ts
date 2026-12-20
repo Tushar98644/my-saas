@@ -261,7 +261,7 @@ export default {
     getLink: "Obtenir le lien pour postuler",
     save: "Enregistrer",
     saved: "Enregistrée",
-    fromPrice: "Avec Pro, dès {price} pour 2 semaines",
+    fromPrice: "Avec Pro, dès {price} pour 1 semaine",
     usualAbove: "Environ {pct} % au-dessus du salaire habituel pour {jobs}",
     usualBelow: "Environ {pct} % en dessous du salaire habituel pour {jobs}",
     usualNear: "Proche du salaire habituel pour {jobs}",

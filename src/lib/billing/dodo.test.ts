@@ -32,7 +32,7 @@ const PAY_1 = dodoId("pay", 1);
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
-const PRO_2WEEK = dodoId("pdt", "pro2week");
+const PRO_WEEK = dodoId("pdt", "proweek");
 const PADDLE_SUB = paddleId("sub", 1);
 const PADDLE_CTM = paddleId("ctm", 1);
 const PADDLE_TXN = paddleId("txn", 1);
@@ -499,7 +499,7 @@ describe("changePlan", () => {
       { id: SUB_2, customer: CUS_1, product: PRO_TRIAL, status: "active", trial: true },
     );
     await expect(changePlan(SUB_1, PRO_3MONTH, { fromTrial: false })).resolves.toBeUndefined();
-    await expect(changePlan(SUB_2, PRO_2WEEK, { fromTrial: true })).resolves.toBeUndefined();
+    await expect(changePlan(SUB_2, PRO_WEEK, { fromTrial: true })).resolves.toBeUndefined();
     expect(bodyOf(`POST /subscriptions/${SUB_1}/change-plan`)).toEqual({
       product_id: PRO_3MONTH,
       quantity: 1,
@@ -508,7 +508,7 @@ describe("changePlan", () => {
       on_payment_failure: "prevent_change",
     });
     expect(bodyOf(`POST /subscriptions/${SUB_2}/change-plan`)).toEqual({
-      product_id: PRO_2WEEK,
+      product_id: PRO_WEEK,
       quantity: 1,
       proration_billing_mode: "full_immediately",
       effective_at: "immediately",
@@ -516,7 +516,7 @@ describe("changePlan", () => {
     });
     expect(dodo.subscriptions.map(({ product, trial }) => [product, trial ?? false])).toEqual([
       [PRO_3MONTH, false],
-      [PRO_2WEEK, false],
+      [PRO_WEEK, false],
     ]);
   });
 

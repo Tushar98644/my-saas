@@ -14,7 +14,7 @@ function productIds(): Record<PaidPlanId, Partial<Record<BillingInterval, string
   const e = env();
   return {
     pro: {
-      "2week": e.DODO_PRO_2WEEK_PRODUCT_ID,
+      week: e.DODO_PRO_WEEK_PRODUCT_ID,
       month: e.DODO_PRO_MONTH_PRODUCT_ID,
       "3month": e.DODO_PRO_3MONTH_PRODUCT_ID,
     },
@@ -25,8 +25,8 @@ export function productId(plan: PaidPlanId, interval: BillingInterval): string |
   return productIds()[plan][interval];
 }
 
-// Products sold until 2026-12-18 (Pro and Max, monthly and yearly): never sold again, but a
-// subscription still on one reads as Pro, a yearly one as the longest length sold now.
+// Products sold until 2026-12-18 (Pro and Max, monthly and yearly) and 2026-12-20 (Pro for 2 weeks): never sold
+// again, but a subscription still on one reads as Pro, a yearly one as the longest length sold now.
 function legacyProducts(): (ProductPlan & { legacyId: string })[] {
   const e = env();
   const month = (id: string | undefined) => ({
@@ -39,7 +39,9 @@ function legacyProducts(): (ProductPlan & { legacyId: string })[] {
     plan: "pro" as const,
     interval: "3month" as const,
   });
+  const week = { plan: "pro" as const, interval: "week" as const };
   return [
+    { ...week, id: e.DODO_PRO_2WEEK_PRODUCT_ID },
     month(e.DODO_PRO_MONTHLY_PRODUCT_ID),
     year(e.DODO_PRO_YEARLY_PRODUCT_ID),
     month(e.DODO_MAX_MONTHLY_PRODUCT_ID),

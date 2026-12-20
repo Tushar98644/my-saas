@@ -86,7 +86,7 @@ function devSession(request: NextRequest): SessionUpdate {
 // And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
 export const config = {
   matcher: [
-    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|board/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
+    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|board/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
     {
       source:
         "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing)/:path*",

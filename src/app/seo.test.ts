@@ -543,6 +543,7 @@ describe("robots", () => {
       absoluteUrl("/sitemap.xml"),
       absoluteUrl("/sitemaps/startup-jobs.xml"),
       absoluteUrl("/sitemaps/companies.xml"),
+      absoluteUrl("/sitemaps/jobs.xml"),
     ]);
   });
 

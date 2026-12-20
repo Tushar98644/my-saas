@@ -53,7 +53,7 @@ describe("POST /api/draft", () => {
       expect(res.status).toBe(402);
       expect(((await res.json()) as ApiErrorBody).error).toEqual({
         code: "upgrade_required",
-        message: "Build with Otto comes with Pro. Get Pro from $12.",
+        message: "Build with Otto comes with Pro. Get Pro from $6.",
       });
     }
   });

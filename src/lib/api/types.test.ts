@@ -154,9 +154,9 @@ describe("DraftRequestSchema", () => {
 describe("CheckoutRequestSchema", () => {
   it("buys Pro monthly unless told otherwise", () => {
     expect(CheckoutRequestSchema.parse({})).toEqual({ plan: "pro", interval: "month" });
-    expect(
-      CheckoutRequestSchema.parse({ plan: "pro", interval: "2week", next: "/studio" }),
-    ).toEqual({ plan: "pro", interval: "2week", next: "/studio" });
+    expect(CheckoutRequestSchema.parse({ plan: "pro", interval: "week", next: "/studio" })).toEqual(
+      { plan: "pro", interval: "week", next: "/studio" },
+    );
     expect(CheckoutRequestSchema.parse({ interval: "3month" })).toEqual({
       plan: "pro",
       interval: "3month",
@@ -168,7 +168,7 @@ describe("CheckoutRequestSchema", () => {
 
   it("turns away a plan or interval that can't be bought", () => {
     expect(CheckoutRequestSchema.safeParse({ plan: "free" }).success).toBe(false);
-    expect(CheckoutRequestSchema.safeParse({ interval: "week" }).success).toBe(false);
+    expect(CheckoutRequestSchema.safeParse({ interval: "2week" }).success).toBe(false);
     expect(CheckoutRequestSchema.safeParse({ next: `/${"x".repeat(512)}` }).success).toBe(false);
   });
 });

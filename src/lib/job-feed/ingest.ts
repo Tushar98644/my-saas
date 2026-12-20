@@ -71,6 +71,10 @@ import {
 export const INGEST_LIMITS = {
   maxBytes: 24 * 1024 * 1024,
   timeoutMs: 25_000,
+  // On GitHub, where there is memory for it: SpaceX's and Anduril's boards are over 40 MB with their post text, and
+  // were skipped as too large until 2026-12-20.
+  ciMaxBytes: 128 * 1024 * 1024,
+  ciTimeoutMs: 90_000,
   // More workers would outrun the 5-connection database pool.
   workers: 4,
   // Workers a Workday site may hold while other boards wait; it spends most of a read waiting on its own host.
@@ -85,6 +89,11 @@ export const INGEST_LIMITS = {
   // The closing rebuild's finishing passes, within a cron call's last minute.
   finishMs: 15_000,
 } as const;
+
+export const answerLimits = (ci: boolean) =>
+  ci
+    ? { maxBytes: INGEST_LIMITS.ciMaxBytes, timeoutMs: INGEST_LIMITS.ciTimeoutMs }
+    : { maxBytes: INGEST_LIMITS.maxBytes, timeoutMs: INGEST_LIMITS.timeoutMs };
 
 // One connection per worker and the feed reader, or postgres.js pipelines queries and the pooler loses replies.
 export const ingestConnections = (workers: number) => workers + 1;
@@ -158,6 +167,8 @@ export type IngestOptions = {
   // Workday paced per shard (wd1, wd5, ...): one request at a time each, however many tenants it serves. On by default
   // with the CI job database.
   workdayShardPace?: boolean;
+  // Every Workday site's whole list now, read lately or not (the stalest first), instead of a seventh of them a day.
+  workdayAll?: boolean;
   // A collector of the daily matrix (collect.ts): reads only its own boards and feeds and hands each read to the sink
   // (a file) instead of the database; the merge job saves them. No visa refresh, tidy, weights or index here.
   collect?: { sink: IngestSink; only: (source: JobSourceId, token: string) => boolean };
@@ -289,8 +300,7 @@ async function getText(
   const res = await safeFetch(url, {
     kind,
     deadline,
-    maxBytes: INGEST_LIMITS.maxBytes,
-    timeoutMs: INGEST_LIMITS.timeoutMs,
+    ...answerLimits(STORE_LIMITS.worldwide),
     json,
     headers,
   });
@@ -381,12 +391,14 @@ type RunState = {
   robots: Map<string, Promise<string | null>>;
   shardPosts: Map<string, { left: number }>;
   worldwide: boolean;
+  workdayAll: boolean;
 };
 
-const newRunState = (worldwide: boolean): RunState => ({
+const newRunState = (worldwide: boolean, workdayAll = false): RunState => ({
   robots: new Map(),
   shardPosts: new Map(),
   worldwide,
+  workdayAll,
 });
 
 // robots.txt for a source without a documented feed (JazzHR), once a run per host; a missing file allows all.
@@ -433,7 +445,7 @@ async function readBoard(
         readAt: now,
         deadline,
         // CI: the newest jobs daily, the whole list on the site's weekday.
-        full: !run.worldwide || fullReadDay(token, now),
+        full: !run.worldwide || run.workdayAll || fullReadDay(token, now),
         posts,
         robots: run.robots,
       },
@@ -714,7 +726,7 @@ export async function runJobsIngest(
     : pacer(HOST_SPACING_MS, 1_000, shardPace);
   const collect = options.collect;
   const sink = collect?.sink ?? databaseSink(db);
-  const run = newRunState(worldwide);
+  const run = newRunState(worldwide, options.workdayAll);
   // Workday shards that answered with a challenge or a 429: done for this run.
   const stoppedShards = new Set<string>();
   const totals: Totals = {
@@ -761,6 +773,7 @@ export async function runJobsIngest(
       (board) =>
         (!collect || collect.only(board.source, board.token)) &&
         (board.lastFetchedAt === null ||
+          (options.workdayAll && board.source === "workday") ||
           now - board.lastFetchedAt >= refreshAfter(board.source as BoardSource)),
     )
     .slice(0, options.maxBoards ?? Number.POSITIVE_INFINITY);

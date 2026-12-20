@@ -34,6 +34,7 @@ import homeClose from "./home-close";
 import interviewEmail from "./interview-email";
 import jobForm from "./job-form";
 import jobMatch from "./job-match";
+import jobLists from "./job-lists";
 import jobPages from "./job-pages";
 import jobPostChecker from "./job-post-checker";
 import jobs from "./jobs";
@@ -107,6 +108,7 @@ const en = {
   interviewEmail,
   jobForm,
   jobMatch,
+  jobLists,
   jobPages,
   jobPostChecker,
   jobs,

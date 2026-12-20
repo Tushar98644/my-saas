@@ -10,7 +10,6 @@ import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import s from "./board.module.css";
 import { Icon, type IconName } from "./icons";
-import { LetterSwitch } from "./letter-switch";
 import { APP_PATHS, BOARD_PATHS, useBoardHref, type boardHref } from "./links";
 import { BookmarkIcon } from "./job-row";
 import e from "./jobs.module.css";
@@ -19,8 +18,6 @@ import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "./use-viewer";
 
 export { APP_PATHS, BOARD_PATHS, boardHref, useBoardHref } from "./links";
-
-const LOOKS = ["band", "sky", "top", "ink", "mist", "plain"];
 
 // Board pages plus the signed-in app's own sections; "none" marks no link (account, trash, dashboard home).
 export type NavPage = keyof typeof BOARD_PATHS | "myJobs" | "resumes" | "none";
@@ -76,13 +73,6 @@ export function SiteNav({
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const viewer = useViewer();
-  // Preview only: ?look=band|sky|top|ink|mist|plain picks the background, remembered across pages.
-  useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("look");
-    if (asked && LOOKS.includes(asked)) window.localStorage.setItem("board-look-2", asked);
-    const look = window.localStorage.getItem("board-look-2");
-    document.documentElement.dataset.look = look && LOOKS.includes(look) ? look : "band";
-  }, []);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -121,7 +111,6 @@ export function SiteNav({
     );
   return (
     <header className={cn(s.nav, scrolled && s.navUp)}>
-      <LetterSwitch />
       <div className={cn(s.wrap, s.navIn, active === "jobs" && s.wrapBoard)}>
         <a className={s.brand} href={linkTo(BOARD_PATHS.jobs, fixture)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

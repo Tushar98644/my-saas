@@ -5,14 +5,14 @@ import type { Translation } from "../../types";
 export default {
   prices: {
     cancelAnytime: "Cancele quando quiser.",
-    perInterval: { "2week": "a cada 2 semanas", month: "por mês", "3month": "a cada 3 meses" },
-    priceLabel: { "2week": "{price}/2 semanas", month: "{price}/mês", "3month": "{price}/3 meses" },
+    perInterval: { week: "por semana", month: "por mês", "3month": "a cada 3 meses" },
+    priceLabel: { week: "{price}/semana", month: "{price}/mês", "3month": "{price}/3 meses" },
     trialOffer: "{plan} por {days} dias",
     trialHeadline: "Experimente o {offer}",
     trialSentence:
       "{price} por {days} dias, depois {planPrice} {perInterval}. Cancele quando quiser antes do fim do teste.",
     monthly: "{price} por mês. Cancele quando quiser.",
-    twoWeeks: "{price} a cada 2 semanas. Cancele quando quiser.",
+    weekly: "{price} por semana. Cancele quando quiser.",
     threeMonths:
       "{price} a cada 3 meses, cerca de {perMonth} por mês. {saved} a menos do que pagar mensalmente.",
     threeMonthsFlat: "{price} a cada 3 meses. Cancele quando quiser.",
@@ -141,7 +141,7 @@ export default {
     switch: {
       question: "Posso mudar a frequência de pagamento?",
       answer:
-        "Não no meio de um período. Cancele pela página da sua conta e você continua com o Pro até o fim do período que pagou. Depois escolha 2 semanas, 1 mês ou 3 meses na página de preços. Tudo o que você criou continua lá.",
+        "Não no meio de um período. Cancele pela página da sua conta e você continua com o Pro até o fim do período que pagou. Depois escolha 1 semana, 1 mês ou 3 meses na página de preços. Tudo o que você criou continua lá.",
     },
     cancelled: {
       question: "O que acontece com meus currículos se eu cancelar?",

@@ -45,7 +45,7 @@ export default {
     },
     change: {
       q: "Can I change how often I pay?",
-      a: "Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for, then pick 2 weeks, 1 month or 3 months.",
+      a: "Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for, then pick 1 week, 1 month or 3 months.",
     },
     resumes: {
       q: "What happens to my resumes if I cancel?",

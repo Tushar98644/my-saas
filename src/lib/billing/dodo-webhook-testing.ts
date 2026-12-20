@@ -21,7 +21,7 @@ export const DODO_TEST_IDS = {
 } as const;
 
 export const DODO_TEST_PRODUCTS = {
-  pro2Week: "pdt_TestPro2Week00000001",
+  proWeek: "pdt_TestProWeek00000001",
   proMonth: "pdt_TestProMonth00000001",
   pro3Month: "pdt_TestPro3Month0000001",
   proTrial: "pdt_TestProTrial00000001",

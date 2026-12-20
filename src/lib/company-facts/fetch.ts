@@ -39,6 +39,11 @@ export type PageRequest = {
   timeoutMs?: number;
 };
 
+// Hosts that answer one request in a few seconds only (ingest.ts HOST_SPACING_MS).
+const SLOW_HOSTS: Record<string, number> = { "apply.workable.com": 3_000 };
+// Amazon's file store answers 403 for a file that isn't there, so 403 there means "no robots.txt", not a refusal.
+const FILE_STORE = /(?:^|\.)s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$/;
+
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 async function addressesOf(url: URL): Promise<ResolvedAddress[]> {
@@ -133,7 +138,7 @@ export class PoliteFetcher {
   private async turn(host: string, paceMs: number): Promise<void> {
     const now = Date.now();
     const at = Math.max(now, this.next.get(host) ?? 0);
-    this.next.set(host, at + paceMs);
+    this.next.set(host, at + Math.max(paceMs, SLOW_HOSTS[host] ?? 0));
     if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
     this.requests++;
   }
@@ -160,7 +165,11 @@ export class PoliteFetcher {
           if (delay > LIMITS.maxCrawlDelayMs) return closed;
           return { body: reply.body, paceMs: Math.max(this.paceMs, delay) };
         }
-        if (reply.status >= 400 && reply.status < 500 && ![401, 403, 429].includes(reply.status))
+        const missing = reply.status === 403 && FILE_STORE.test(url.hostname);
+        if (
+          missing ||
+          (reply.status >= 400 && reply.status < 500 && ![401, 403, 429].includes(reply.status))
+        )
           return { body: "", paceMs: this.paceMs };
         return closed;
       }

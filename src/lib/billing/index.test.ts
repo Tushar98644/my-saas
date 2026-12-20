@@ -34,7 +34,7 @@ const KEY = "dodo_test_apikey";
 const SIGNING_SECRET = "billing_signing_secret_for_tests";
 const PRO_MONTH = dodoId("pdt", "promonth");
 const PRO_TRIAL = dodoId("pdt", "protrial");
-const PRO_2WEEK = dodoId("pdt", "pro2week");
+const PRO_WEEK = dodoId("pdt", "proweek");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
 // Products of the plans no longer sold: their subscriptions still count as Pro.
 const OLD_MAX_MONTH = dodoId("pdt", "maxmonth");
@@ -56,7 +56,7 @@ const UNSET = {
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
-  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_MONTH_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
   DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
@@ -206,7 +206,7 @@ describe("mock mode", () => {
       trialEndsAt: null,
     });
 
-    for (const interval of ["2week", "3month"] as const) {
+    for (const interval of ["week", "3month"] as const) {
       const fresh = await createUser();
       expect(await createCheckoutUrl(fresh, "pro", interval)).toBe(
         "/account?checkout=success&plan=pro",
@@ -361,21 +361,21 @@ describe("dodo mode", () => {
   it("checks out the 2-week or 3-month product only once it's set, never on the trial", async () => {
     useDodo(OLD);
     const user = await createUser();
-    for (const interval of ["2week", "3month"] as const) {
+    for (const interval of ["week", "3month"] as const) {
       await expect(createCheckoutUrl(user, "pro", interval)).rejects.toMatchObject({
         code: "unavailable",
       });
     }
     useDodo({
       ...OLD,
-      DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK,
+      DODO_PRO_WEEK_PRODUCT_ID: PRO_WEEK,
       DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH,
     });
-    expect(await createCheckoutUrl(user, "pro", "2week")).toBe(hosted(1));
+    expect(await createCheckoutUrl(user, "pro", "week")).toBe(hosted(1));
     expect(checkoutBody()).toMatchObject({
-      product_cart: [{ product_id: PRO_2WEEK, quantity: 1 }],
+      product_cart: [{ product_id: PRO_WEEK, quantity: 1 }],
       billing_currency: "USD",
-      metadata: { plan: "pro", interval: "2week", trial: "false" },
+      metadata: { plan: "pro", interval: "week", trial: "false" },
       return_url: `${APP_URL}/api/billing/return?plan=pro`,
     });
     expect(await createCheckoutUrl(user, "pro", "3month")).toBe(hosted(2));
@@ -400,7 +400,7 @@ describe("dodo mode", () => {
   });
 
   it("refuses Pro, at any length, to anyone already on Pro or on an old Max or yearly plan, before asking Dodo anything", async () => {
-    useDodo({ DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
+    useDodo({ DODO_PRO_WEEK_PRODUCT_ID: PRO_WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
     const paid = { planStatus: "active", billingCustomerId: cus(1), billingSubscriptionId: sub(1) };
     const pro = await createUser({ plan: "pro", planInterval: "month", ...paid });
     const oldMax = await createUser({ plan: "max", planInterval: "month", ...paid });
@@ -408,7 +408,7 @@ describe("dodo mode", () => {
     expect(oldMax).toMatchObject({ plan: "pro", planInterval: "month" });
     expect(oldYearly).toMatchObject({ plan: "pro", planInterval: "3month" });
     for (const user of [pro, oldMax, oldYearly]) {
-      for (const interval of ["2week", "month", "3month"] as const) {
+      for (const interval of ["week", "month", "3month"] as const) {
         await expect(createCheckoutUrl(user, "pro", interval)).rejects.toMatchObject({
           code: "already_subscribed",
         });

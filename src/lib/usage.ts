@@ -67,7 +67,7 @@ export function addMonths(at: number, months: number): number {
 
 // One billing period of each length Pro is sold in.
 export function addPeriod(at: number, interval: BillingInterval): number {
-  if (interval === "2week") return at + 14 * DAY_MS;
+  if (interval === "week") return at + 7 * DAY_MS;
   return addMonths(at, interval === "3month" ? 3 : 1);
 }
 

@@ -363,6 +363,20 @@ describe("job files match the database", () => {
     expect(await byPlaces()).toEqual(placesFromDb);
   });
 
+  it("leaves out a stored job too old to show", async () => {
+    await resetDb();
+    const db = await getDb();
+    await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+    const board = { source: "greenhouse" as const, board: "acme" };
+    const old = raw("old", { title: "Data Analyst", postedAt: null });
+    await saveJobs(db, board, [old], NOW - 100 * DAY, { snapshot: true });
+    await saveJobs(db, board, [old, raw("new")], NOW, { snapshot: true });
+    await rebuildMatchIndex(db, NOW);
+    dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));
+    const stats = await exportJobFiles(db, localSink(dir), { now: NOW, run: "test" });
+    expect(stats.jobs).toBe(1);
+  });
+
   it("leaves links, board ids and posts out of the public files", async () => {
     await resetDb();
     const db = await getDb();

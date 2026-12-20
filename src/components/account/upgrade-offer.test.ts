@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterUpgradeSignIn, upgradeOffer, type Offer } from "./upgrade-offer";
 
-const ALL: Offer = { pro: ["2week", "month", "3month"] };
+const ALL: Offer = { pro: ["week", "month", "3month"] };
 
 const plans = (offer: ReturnType<typeof upgradeOffer>) => offer.cards.map((card) => card.plan);
 
@@ -17,11 +17,11 @@ describe("upgradeOffer", () => {
       trial: true,
       endsTrial: false,
     });
-    expect(offer.intervals).toEqual(["2week", "month", "3month"]);
+    expect(offer.intervals).toEqual(["week", "month", "3month"]);
   });
 
   it("prices the card for the picked option; the trial is monthly only", () => {
-    for (const picked of ["2week", "3month"] as const) {
+    for (const picked of ["week", "3month"] as const) {
       const offer = upgradeOffer({ current: "free", offer: ALL, picked, trial: true });
       expect(offer.interval).toBe(picked);
       expect(offer.cards.map((card) => [card.plan, card.interval, card.trial])).toEqual([
@@ -33,7 +33,7 @@ describe("upgradeOffer", () => {
   });
 
   it("has nothing to sell Pro, paying or on the trial", () => {
-    for (const currentInterval of ["2week", "month", "3month"] as const) {
+    for (const currentInterval of ["week", "month", "3month"] as const) {
       expect(
         upgradeOffer({ current: "pro", offer: ALL, picked: "month", trial: false, currentInterval })
           .cards,
@@ -50,7 +50,7 @@ describe("upgradeOffer", () => {
     expect(
       upgradeOffer({ current: "free", offer, picked: "month", trial: false }).intervals,
     ).toEqual(["month", "3month"]);
-    const twoWeeks = upgradeOffer({ current: "free", offer, picked: "2week", trial: false });
+    const twoWeeks = upgradeOffer({ current: "free", offer, picked: "week", trial: false });
     expect(twoWeeks.interval).toBe("month");
     expect(twoWeeks.cards.map((card) => [card.plan, card.interval])).toEqual([["pro", "month"]]);
   });

@@ -18,6 +18,9 @@ export const PACK_JOBS = 128;
 // Search numbers per "#m<k>" row of ids.
 export const MAP_DOCS = 4_096;
 export const FRESH_FOR_MS = 90 * DAY_MS;
+// A job this old is shown to nobody (shownConditions), so it leaves the store and the job files (owner, 2026-12-20).
+// A day past FRESH_FOR_MS, so every page has dropped it before it goes.
+export const OLD_AFTER_MS = FRESH_FOR_MS + DAY_MS;
 // Hot only: the location or the title says hybrid. Bit 13 is free in codes.ts FLAG.
 export const HOT_HYBRID = 8192;
 const HYBRID = /(?:^|[^\p{L}\p{N}])hybrid(?:$|[^\p{L}\p{N}])/iu;

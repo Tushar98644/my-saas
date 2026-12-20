@@ -40,13 +40,12 @@ export default {
     get5: "Empleos guardados, para volver a ellos",
     howLong: "¿Por cuánto tiempo lo necesitas?",
     period: {
-      "2week": "2 semanas",
+      week: "1 semana",
       month: "1 mes",
       "3month": "3 meses",
     },
     renews: {
-      "2week":
-        "Se renueva cada 2 semanas hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos.",
+      week: "Se renueva cada semana hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos.",
       month:
         "Se renueva cada mes hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos.",
       "3month":
@@ -57,7 +56,7 @@ export default {
     signIn: "Ingresar para obtener Pro",
     opening: "Abriendo el pago…",
     per: {
-      "2week": "por 2 semanas",
+      week: "por 1 semana",
       month: "al mes",
       "3month": "por 3 meses",
     },

@@ -72,7 +72,7 @@ function verify(headers: Headers, body = VECTOR.body, secret = VECTOR.secret, no
 }
 
 const PLANS: Record<string, { plan: PaidPlanId; interval: BillingInterval }> = {
-  [DODO_TEST_PRODUCTS.pro2Week]: { plan: "pro", interval: "2week" },
+  [DODO_TEST_PRODUCTS.proWeek]: { plan: "pro", interval: "week" },
   [DODO_TEST_PRODUCTS.proMonth]: { plan: "pro", interval: "month" },
   [DODO_TEST_PRODUCTS.pro3Month]: { plan: "pro", interval: "3month" },
   [DODO_TEST_PRODUCTS.proTrial]: { plan: "pro", interval: "month" },
@@ -608,17 +608,17 @@ describe("toState", () => {
     ).toMatchObject({ pricePlan: null, priceInterval: null });
   });
 
-  it("reads Pro for 2 weeks", () => {
+  it("reads Pro for 1 week", () => {
     expect(
       stateOf("subscription.active", {
-        product_id: DODO_TEST_PRODUCTS.pro2Week,
-        next_billing_date: dodoTime(TEST_DATES.start + 14 * DAY_MS),
+        product_id: DODO_TEST_PRODUCTS.proWeek,
+        next_billing_date: dodoTime(TEST_DATES.start + 7 * DAY_MS),
       }),
     ).toMatchObject({
       pricePlan: "pro",
-      priceInterval: "2week",
+      priceInterval: "week",
       status: "active",
-      renewsAt: TEST_DATES.start + 14 * DAY_MS,
+      renewsAt: TEST_DATES.start + 7 * DAY_MS,
     });
   });
 

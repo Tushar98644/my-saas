@@ -25,7 +25,7 @@ export function OttoNote({
   hasResume: boolean;
   byFit: boolean;
   newToday: number;
-  onFit: () => void;
+  onFit?: () => void;
 }) {
   const linkTo = useBoardHref();
   const { t: words, n } = useBoardWords();

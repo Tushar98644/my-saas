@@ -5,14 +5,14 @@ import type { Translation } from "../../types";
 export default {
   prices: {
     cancelAnytime: "Cancela cuando quieras.",
-    perInterval: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
-    priceLabel: { "2week": "{price}/2 semanas", month: "{price}/mes", "3month": "{price}/3 meses" },
+    perInterval: { week: "a la semana", month: "al mes", "3month": "cada 3 meses" },
+    priceLabel: { week: "{price}/semana", month: "{price}/mes", "3month": "{price}/3 meses" },
     trialOffer: "{plan} {days} días",
     trialHeadline: "Prueba {offer}",
     trialSentence:
       "{price} por {days} días, luego {planPrice} {perInterval}. Cancela cuando quieras antes de que termine la prueba.",
     monthly: "{price} al mes. Cancela cuando quieras.",
-    twoWeeks: "{price} cada 2 semanas. Cancela cuando quieras.",
+    weekly: "{price} a la semana. Cancela cuando quieras.",
     threeMonths: "{price} cada 3 meses, unos {perMonth} al mes. {saved} menos que pagar mes a mes.",
     threeMonthsFlat: "{price} cada 3 meses. Cancela cuando quieras.",
     perPeriod: { month: "al mes", trial: "durante la prueba" },
@@ -141,7 +141,7 @@ export default {
     switch: {
       question: "¿Puedo cambiar cada cuánto pago?",
       answer:
-        "No a mitad de un período. Cancela desde la página de tu cuenta y conservas Pro hasta el final del período que pagaste. Después elige 2 semanas, 1 mes o 3 meses en la página de precios. Todo lo que creaste se queda.",
+        "No a mitad de un período. Cancela desde la página de tu cuenta y conservas Pro hasta el final del período que pagaste. Después elige 1 semana, 1 mes o 3 meses en la página de precios. Todo lo que creaste se queda.",
     },
     cancelled: {
       question: "¿Qué pasa con mis currículums si cancelo?",

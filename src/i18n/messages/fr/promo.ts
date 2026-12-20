@@ -17,7 +17,7 @@ export default {
     always: "sur chaque paiement",
   },
   planInterval: {
-    "2week": "{plan}, 2 semaines",
+    week: "{plan}, 1 semaine",
     month: "{plan} mensuel",
     "3month": "{plan}, 3 mois",
   },

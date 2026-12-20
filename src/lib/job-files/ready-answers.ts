@@ -16,10 +16,13 @@ import {
   parseSalariesQuery,
 } from "@/lib/board/query";
 import {
+  COMPANY_JOB_FILES,
   COMPANY_SHARDS,
+  companyJobs,
   companyFile,
   companyShard,
   maybeReady,
+  NEWEST_ANSWERS,
   ofRun,
   READY_PAGES,
   readyFile,
@@ -33,6 +36,7 @@ import { salariesPage } from "@/lib/board/salaries";
 import { preparedFor } from "@/lib/board/search";
 import { suggestFile } from "@/lib/board/suggest";
 import type { SuggestFile } from "@/lib/board/suggest-match";
+import { POINTER_CACHE } from "./layout";
 import { jobRun, keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
 
@@ -201,7 +205,7 @@ export async function exportReadyAnswers(
   const planned = Object.values(questions).reduce((sum, list) => sum + list.length, 0);
   const asking = Object.keys(questions) as ReadyName[];
   const files = new Set(asking.flatMap((name) => questions[name].map((of) => readyFile(name, of))));
-  await sink.begin(planned * 25_000, files.size + COMPANY_SHARDS + 1);
+  await sink.begin(planned * 25_000, files.size + COMPANY_SHARDS + COMPANY_JOB_FILES + 2);
   await put(SUGGEST_FILE, names);
   for (const name of asking) {
     const shared = new Map<string, string[]>();
@@ -233,8 +237,31 @@ export async function exportReadyAnswers(
     stats.companies += Object.keys(file.companies).length;
     await put(companyFile(shard), file);
   }
-  await Promise.all(waiting);
   done(`${stats.companies} companies`);
+
+  const jobFiles = new Map<string, string[]>();
+  for (const [at, slug] of prep.slugs.entries()) {
+    if (!(index.jobs[at]! > 0)) continue;
+    const file = readyFile("board", companyJobs(slug));
+    (jobFiles.get(file) ?? jobFiles.set(file, []).get(file)!).push(companyJobs(slug));
+  }
+  await eachAtOnce([...jobFiles], async ([file, list]) => {
+    const answers: ReadyAnswers<unknown> = { at: data.updatedAt, answers: {} };
+    for (const asked of list)
+      answers.answers[readyKey("board", asked)] = await ANSWER.board(
+        new URLSearchParams(asked),
+        now,
+      );
+    await put(file, answers);
+  });
+  await Promise.all(waiting);
+  done(`${jobFiles.size} files of companies' jobs`);
+
+  // Last, so the browser never looks for an answer that isn't there yet.
+  await sink.put("public", NEWEST_ANSWERS, Buffer.from(JSON.stringify({ version, at: now })), {
+    type: "application/json",
+    cache: POINTER_CACHE,
+  });
   return stats;
 }
 

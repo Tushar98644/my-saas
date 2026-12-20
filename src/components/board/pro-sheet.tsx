@@ -13,7 +13,7 @@ import { PRO_PARAM, PRO_PERIODS, ProPanel, useGetPro } from "./pro-panel";
 import { CloseIcon, Sheet } from "./sheet";
 
 // The period PRO_FROM_USD buys: a button that names that price opens the sheet on it.
-export const PRO_FROM_PERIOD: BillingInterval = "2week";
+export const PRO_FROM_PERIOD: BillingInterval = "week";
 
 // Each with its pen drawing (public/board/tools). The first is why most people pay, so it leads.
 const getsOf = (t: Messages["boardFrame"]["pro"]): { art: string; line: string }[] => [

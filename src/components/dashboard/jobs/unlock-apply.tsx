@@ -1,7 +1,7 @@
 "use client";
 
 // What a job shows in place of its apply link for guests and Free (src/lib/job-feed/paywall.ts empties the link on
-// the server): "Unlock apply links — from $12". In the dashboard it opens the upgrade dialog; elsewhere it goes to
+// the server): "Unlock apply links — from $6". In the dashboard it opens the upgrade dialog; elsewhere it goes to
 // the pricing page in the page's language.
 import Link from "next/link";
 import { Lock } from "lucide-react";

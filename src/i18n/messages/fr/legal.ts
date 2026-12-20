@@ -255,8 +255,7 @@ export default {
       yours: "Tes CV et tout ce que tu écris ou importes restent à toi.",
       guidance:
         "Les vérifications et suggestions d'Otto sont des conseils, pas la garantie d'un entretien ou d'un emploi.",
-      price:
-        "Pro coûte {twoWeeks} toutes les 2 semaines, {month} par mois ou {threeMonths} tous les 3 mois.",
+      price: "Pro coûte {week} par semaine, {month} par mois ou {threeMonths} tous les 3 mois.",
       cancel:
         "Annule à tout moment depuis la page de ton compte, et tu gardes ton forfait jusqu'à la fin de la période payée.",
       kept: "Si un forfait payant prend fin, rien de ce que tu as créé n'est supprimé.",
@@ -328,7 +327,7 @@ export default {
         items: {
           free: "<b>Free :</b> les corrections de ligne et les versions adaptées se réinitialisent au début de chaque mois civil (UTC).",
           monthly:
-            "<b>Forfaits de 2 semaines et mensuels :</b> les limites courent d'un renouvellement au suivant et se réinitialisent au renouvellement de ton forfait.",
+            "<b>Forfaits hebdomadaires et mensuels :</b> les limites courent d'un renouvellement au suivant et se réinitialisent au renouvellement de ton forfait.",
           threeMonth:
             "<b>Forfaits de 3 mois :</b> les mêmes limites par mois, réinitialisées le jour du mois où le forfait a commencé. Pendant un mois plus court, elles se réinitialisent son dernier jour : un forfait commencé le 31 se réinitialise le 30 d'un mois de 30 jours.",
           trial:
@@ -355,7 +354,7 @@ export default {
       atLimit: {
         title: "Quand une limite est atteinte",
         pauses:
-          "La fonction concernée est mise en pause jusqu'à la réinitialisation de tes limites (avec Free, au début du mois suivant ; avec un forfait de 2 semaines ou mensuel, à ton prochain renouvellement ; avec un forfait de 3 mois, au prochain jour de réinitialisation mensuelle ; pendant l'essai, jusqu'au démarrage de Pro) ou, avec Free, jusqu'à ce que tu passes à Pro. Les imports ne s'arrêtent jamais : au-delà des lectures par IA, c'est le lecteur de base qui lit ton fichier. La modification, les vérifications de la vue recruteur et les téléchargements PDF n'ont aucune limite, quel que soit le forfait.",
+          "La fonction concernée est mise en pause jusqu'à la réinitialisation de tes limites (avec Free, au début du mois suivant ; avec un forfait hebdomadaire ou mensuel, à ton prochain renouvellement ; avec un forfait de 3 mois, au prochain jour de réinitialisation mensuelle ; pendant l'essai, jusqu'au démarrage de Pro) ou, avec Free, jusqu'à ce que tu passes à Pro. Les imports ne s'arrêtent jamais : au-delà des lectures par IA, c'est le lecteur de base qui lit ton fichier. La modification, les vérifications de la vue recruteur et les téléchargements PDF n'ont aucune limite, quel que soit le forfait.",
         budget:
           "Chaque forfait payant a aussi un budget IA pour chaque période couverte par ses limites ({proTokens} de tokens avec {pro}, {trialTokens} pendant l'essai) qui couvre une utilisation complète des limites ci-dessus et n'arrête que les usages automatisés ou abusifs.",
         halfMillion: "un demi-million",
@@ -368,12 +367,12 @@ export default {
     payments: {
       title: "Paiements et résiliation",
       prices:
-        "Pro coûte {twoWeeks} toutes les 2 semaines, {month} par mois ou {threeMonths} tous les 3 mois. Les prix sont en dollars américains, plus les éventuelles taxes de ton pays.",
+        "Pro coûte {week} par semaine, {month} par mois ou {threeMonths} tous les 3 mois. Les prix sont en dollars américains, plus les éventuelles taxes de ton pays.",
       trial:
         "Les nouveaux comptes peuvent bénéficier d'un essai Pro de {days} jours pour {price}, une fois par personne. Tu ajoutes une carte au paiement, et le montant de {price} (plus les éventuelles taxes) est prélevé au début de l'essai. À la fin de l'essai, Pro démarre à {proMonth} par mois, sauf si tu annules avant.",
       merchant: "{disclosure} Ses <link>conditions acheteur</link> s'appliquent aussi à l'achat.",
       renewal:
-        "Pro se renouvelle à la fin de chaque période choisie (2 semaines, 1 mois ou 3 mois) jusqu'à ce que tu annules. Annule à tout moment depuis la <link>page de ton compte</link>, et tu le gardes jusqu'à la fin de la période payée. Un forfait ne peut pas changer de durée en cours de période : pour payer une autre durée, annule et choisis-la à la fin de ta période actuelle.",
+        "Pro se renouvelle à la fin de chaque période choisie (1 semaine, 1 mois ou 3 mois) jusqu'à ce que tu annules. Annule à tout moment depuis la <link>page de ton compte</link>, et tu le gardes jusqu'à la fin de la période payée. Un forfait ne peut pas changer de durée en cours de période : pour payer une autre durée, annule et choisis-la à la fin de ta période actuelle.",
       credit:
         "Un forfait payant {pro}, une fois l'éventuel essai terminé, peut ajouter du crédit prépayé, de {min} à {maxUsd} à la fois en dollars entiers, plus les éventuelles taxes. Ce crédit ne paie l'aide IA qu'une fois épuisé le quota mensuel de cette aide, ou le budget IA, aux prix affichés au moment de son utilisation. Le crédit est prépayé et n'est pas remboursable une fois utilisé. Il n'expire pas tant que ton compte existe, ne peut être utilisé qu'avec un forfait payant, et est supprimé quand ton compte est supprimé.",
       failed:

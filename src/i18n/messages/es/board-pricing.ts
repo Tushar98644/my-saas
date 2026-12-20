@@ -48,7 +48,7 @@ export default {
     },
     change: {
       q: "¿Puedo cambiar cada cuánto pago?",
-      a: "No a mitad de un período. Cancela desde la página de tu cuenta y conservas Pro hasta el final del período que pagaste; después elige 2 semanas, 1 mes o 3 meses.",
+      a: "No a mitad de un período. Cancela desde la página de tu cuenta y conservas Pro hasta el final del período que pagaste; después elige 1 semana, 1 mes o 3 meses.",
     },
     resumes: {
       q: "¿Qué pasa con mis currículums si cancelo?",

@@ -179,7 +179,7 @@ export function llmsTxt(base: string, translated: readonly TranslatedBlog[] = []
     {
       title: "Pricing",
       path: ROUTES.pricing,
-      note: `What Free and Pro include, in US dollars: Pro is ${planPrice("pro", "2week")} for 2 weeks, ${planPrice("pro", "month")} a month or ${planPrice("pro", "3month")} for 3 months, with every limit written down.`,
+      note: `What Free and Pro include, in US dollars: Pro is ${planPrice("pro", "week")} for 1 week, ${planPrice("pro", "month")} a month or ${planPrice("pro", "3month")} for 3 months, with every limit written down.`,
     },
     {
       title: "Resume builder",

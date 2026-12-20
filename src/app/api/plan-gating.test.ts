@@ -46,12 +46,12 @@ const CALLS: Call[] = [
   {
     feature: "tailor",
     send: () => tailor(jsonRequest("/api/tailor", { resume: createSampleResume(NOW), job })),
-    message: "Tailoring comes with Pro. Get Pro from $12.",
+    message: "Tailoring comes with Pro. Get Pro from $6.",
   },
   {
     feature: "letter",
     send: () => letter(jsonRequest("/api/letter", { resume: createSampleResume(NOW), job })),
-    message: "Cover letters and answers come with Pro. Get Pro from $12.",
+    message: "Cover letters and answers come with Pro. Get Pro from $6.",
   },
   {
     feature: "draft",
@@ -70,7 +70,7 @@ const CALLS: Call[] = [
           ],
         }),
       ),
-    message: "Build with Otto comes with Pro. Get Pro from $12.",
+    message: "Build with Otto comes with Pro. Get Pro from $6.",
   },
 ];
 

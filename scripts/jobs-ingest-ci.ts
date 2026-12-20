@@ -55,7 +55,8 @@ async function dropSiteCache(): Promise<void> {
 }
 
 // --collect N --out FILE: one collector of the daily matrix (collect.ts) on a read-only copy of the job database; its
-// reads go to FILE, not the database. --merge DIR: every collector's file saved into the job database, then the run's
+// reads go to FILE, not the database; --workday-all reads every Workday site's whole list, not a seventh of them.
+// --merge DIR: every collector's file saved into the job database, then the run's
 // tidy and skill weights (the Match index step rebuilds the index). Both need JOB_DB_DIR (JOB_DB_IN_CI).
 async function collect(id: number, out: string, minutes: number, workers: number) {
   if (!(COLLECTORS as readonly number[]).includes(id)) {
@@ -84,6 +85,7 @@ async function collect(id: number, out: string, minutes: number, workers: number
       progress,
       visa: false,
       rebuild: false,
+      workdayAll: process.argv.includes("--workday-all"),
       collect: {
         sink: fileSink(db, out),
         only: collects(id as (typeof COLLECTORS)[number], started),

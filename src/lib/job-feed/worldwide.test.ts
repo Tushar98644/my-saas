@@ -42,7 +42,13 @@ import {
   WORKABLE_ACCOUNT,
   WORKDAY_ROBOTS,
 } from "./test-fixtures";
-import { fullReadDay, isShardStop, readWorkday } from "./workday";
+import {
+  fullReadDay,
+  isShardStop,
+  readWorkday,
+  WORKDAY_LIMITS,
+  type WorkdayFetch,
+} from "./workday";
 
 vi.mock("node:dns", async (importOriginal) =>
   (await import("@/lib/jobs/test-network")).dnsMock(await importOriginal()),
@@ -217,11 +223,14 @@ const externalId = (i: number) => `acme/Ext${listing(i).externalPath}`;
 
 describe("Workday in the CI job database", () => {
   const limits = { ...STORE_LIMITS };
+  const { perBoard } = WORKDAY_LIMITS;
   beforeEach(() => {
     Object.assign(STORE_LIMITS, { listOnlyRows: true, worldwide: true });
+    Object.assign(WORKDAY_LIMITS, { perBoard: 20_000 });
   });
   afterEach(() => {
     Object.assign(STORE_LIMITS, limits);
+    Object.assign(WORKDAY_LIMITS, { perBoard });
   });
 
   it("reads a site it holds nothing of in full, then daily only up to the first page it holds whole", async () => {
@@ -257,6 +266,58 @@ describe("Workday in the CI job database", () => {
     // Page 1 has the 3 new jobs, page 2 none: stop there.
     expect(day.lists).toEqual([0, 20]);
     expect(day.posts()).toBeGreaterThanOrEqual(3);
+  });
+
+  it("asks a search over Workday's limit in parts, and leaves what time didn't allow open", async () => {
+    // 4,500 jobs in three areas; the search itself says 2,000 and never lists past that.
+    const areas = { eng: 1_900, ops: 2_100, law: 500 } as Record<string, number>;
+    const sites = { north: 1_100, south: 1_000 } as Record<string, number>;
+    const facet = (parameter: string, counts: Record<string, number>) => ({
+      facetParameter: parameter,
+      values: Object.entries(counts).map(([id, count]) => ({ id, descriptor: id, count })),
+    });
+    const asked: string[] = [];
+    const get: WorkdayFetch = {
+      json: (_url, body) => {
+        const { appliedFacets, offset } = body as {
+          appliedFacets: Record<string, string[]>;
+          offset: number;
+        };
+        const { area, place } = appliedFacets;
+        if (offset === 0) asked.push([...(area ?? ["all"]), ...(place ?? [])].join("+"));
+        const size = place
+          ? place.reduce((n, id) => n + sites[id]!, 0)
+          : (area ?? Object.keys(areas)).reduce((n, id) => n + areas[id]!, 0);
+        const total = Math.min(size, 2_000);
+        const name = [...(area ?? []), ...(place ?? [])].join("-");
+        return Promise.resolve({
+          total: offset === 0 ? total : 0,
+          jobPostings: Array.from(
+            { length: Math.max(0, Math.min(20, total - offset)) },
+            (_, i) => ({
+              ...listing(offset + i),
+              title: `Job ${name} ${offset + i}`,
+            externalPath: `/job/Here/${name}-${offset + i}_R1`,
+            }),
+          ),
+          facets: [facet("area", areas), facet("place", sites)],
+        });
+      },
+      text: () => Promise.resolve(WORKDAY_ROBOTS),
+    };
+    const none = () => Promise.resolve(new Map<string, number>());
+    const options = { readAt: NOW, full: true, posts: { left: 0 } };
+    const whole = await readWorkday(BOARD, "Acme", get, none, {
+      ...options,
+      deadline: Date.now() + 600_000,
+    });
+    expect(asked).toEqual(["all", "eng", "ops", "ops+north", "ops+south", "law"]);
+    expect(whole.raws).toHaveLength(4_500);
+    expect(whole).toMatchObject({ partial: false, incremental: false });
+
+    const cut = await readWorkday(BOARD, "Acme", get, none, { ...options, deadline: Date.now() });
+    expect(cut.raws.length).toBeLessThan(4_500);
+    expect(cut).toMatchObject({ partial: true, incremental: true });
   });
 
   it("spends one shard's post budget across its sites", async () => {

@@ -167,7 +167,7 @@ vi.mock("./use-account-arrival", async (importOriginal) => {
   };
 });
 
-const OFFER = { pro: ["2week", "month", "3month"] } satisfies Me["billing"]["offer"];
+const OFFER = { pro: ["week", "month", "3month"] } satisfies Me["billing"]["offer"];
 const FREE: SessionUser = {
   id: "ada",
   email: "ada@example.com",

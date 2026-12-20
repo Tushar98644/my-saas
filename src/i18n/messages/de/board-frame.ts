@@ -40,13 +40,12 @@ export default {
     get5: "Gespeicherte Jobs, damit du sie wiederfindest",
     howLong: "Wie lange brauchst du es?",
     period: {
-      "2week": "2 Wochen",
+      week: "1 Woche",
       month: "1 Monat",
       "3month": "3 Monate",
     },
     renews: {
-      "2week":
-        "Verlängert sich alle 2 Wochen, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen.",
+      week: "Verlängert sich jede Woche, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen.",
       month:
         "Verlängert sich jeden Monat, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen.",
       "3month":
@@ -57,7 +56,7 @@ export default {
     signIn: "Anmelden und Pro holen",
     opening: "Bezahlseite wird geöffnet…",
     per: {
-      "2week": "für 2 Wochen",
+      week: "für 1 Woche",
       month: "im Monat",
       "3month": "für 3 Monate",
     },

@@ -242,7 +242,7 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
         <ul>
           <li>
             {fmt(payments.prices, {
-              twoWeeks: usd(format, PRICES_USD.pro["2week"]),
+              week: usd(format, PRICES_USD.pro.week),
               month: usd(format, PRICES_USD.pro.month),
               threeMonths: usd(format, PRICES_USD.pro["3month"]),
             })}
@@ -322,7 +322,7 @@ export default async function TermsPage() {
   const format = await getFormat();
   const href = await getLocalize();
   const summary = richList(englishMessages().legal.terms.summary, t.terms.summary, {
-    twoWeeks: usd(format, PRICES_USD.pro["2week"]),
+    week: usd(format, PRICES_USD.pro.week),
     month: usd(format, PRICES_USD.pro.month),
     threeMonths: usd(format, PRICES_USD.pro["3month"]),
   });

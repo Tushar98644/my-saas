@@ -18,7 +18,7 @@ export default function compare(v: CompareValues): CompareTranslation {
     },
     paid: {
       answer: `Pro: ${v.proMonthly} pro Monat`,
-      detail: `Oder ${v.proTwoWeeks} für 2 Wochen bzw. ${v.proThreeMonths} für 3 Monate. Jederzeit kündbar.`,
+      detail: `Oder ${v.proWeek} für 1 Woche bzw. ${v.proThreeMonths} für 3 Monate. Jederzeit kündbar.`,
     },
     downloads: {
       answer: "Kostenlose PDFs, ohne Limit",
@@ -294,7 +294,7 @@ export default function compare(v: CompareValues): CompareTranslation {
         },
         {
           title: "Monatliche Abrechnung",
-          text: "Otto Pro wird alle 2 Wochen, jeden Monat oder alle 3 Monate abgerechnet, und du kündigst in deinem Konto. Resume.io verkauft einen Tarif für eine Woche oder für ein Jahr.",
+          text: "Otto Pro wird jede Woche, jeden Monat oder alle 3 Monate abgerechnet, und du kündigst in deinem Konto. Resume.io verkauft einen Tarif für eine Woche oder für ein Jahr.",
         },
       ],
       extras: [SHOWN_SCORE, EMPLOYER_JOBS],
@@ -661,7 +661,7 @@ export default function compare(v: CompareValues): CompareTranslation {
       differences: [
         {
           title: "Preise auf der Seite",
-          text: `Ottos Preise sind öffentlich: Pro kostet ${v.proMonthly} pro Monat, ${v.proTwoWeeks} für 2 Wochen oder ${v.proThreeMonths} für 3 Monate. Die Seiten von Jobright bitten dich, Tarifdetails und Preise in deinem Konto zu prüfen.`,
+          text: `Ottos Preise sind öffentlich: Pro kostet ${v.proMonthly} pro Monat, ${v.proWeek} für 1 Woche oder ${v.proThreeMonths} für 3 Monate. Die Seiten von Jobright bitten dich, Tarifdetails und Preise in deinem Konto zu prüfen.`,
         },
       ],
       extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],

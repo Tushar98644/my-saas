@@ -34,7 +34,7 @@ import {
 const dodoId = (prefix: string, name: string) => `${prefix}_${name.padEnd(21, "0")}`;
 
 const IDS = {
-  DODO_PRO_2WEEK_PRODUCT_ID: dodoId("pdt", "Pro2Week"),
+  DODO_PRO_WEEK_PRODUCT_ID: dodoId("pdt", "ProWeek"),
   DODO_PRO_MONTH_PRODUCT_ID: dodoId("pdt", "ProMonth"),
   DODO_PRO_3MONTH_PRODUCT_ID: dodoId("pdt", "Pro3Month"),
   DODO_PRO_TRIAL_PRODUCT_ID: dodoId("pdt", "ProTrial"),
@@ -52,7 +52,7 @@ const cents = (usd: number) => Math.round(usd * 100);
 const dollars = (usd: number) => `USD ${usd.toFixed(2)}`;
 const TRIAL_AMOUNT = cents(PRO_TRIAL.priceUsd);
 const CYCLES = {
-  "2week": { count: 2, unit: "Week" },
+  week: { count: 1, unit: "Week" },
   month: { count: 1, unit: "Month" },
   "3month": { count: 3, unit: "Month" },
 } as const satisfies Record<BillingInterval, { count: number; unit: string }>;
@@ -110,11 +110,11 @@ function goodProducts(): Record<Variable, DodoProduct> {
     `Otto Sensei Pro (1 month, ${PRO_TRIAL.days}-day trial)`,
   );
   return {
-    DODO_PRO_2WEEK_PRODUCT_ID: recurring(
-      IDS.DODO_PRO_2WEEK_PRODUCT_ID,
+    DODO_PRO_WEEK_PRODUCT_ID: recurring(
+      IDS.DODO_PRO_WEEK_PRODUCT_ID,
       "pro",
-      "2week",
-      "Otto Sensei Pro (2 weeks)",
+      "week",
+      "Otto Sensei Pro (1 week)",
     ),
     DODO_PRO_MONTH_PRODUCT_ID: recurring(
       IDS.DODO_PRO_MONTH_PRODUCT_ID,
@@ -202,7 +202,7 @@ describe("validateCatalog", () => {
     expect(problems(checks)).toEqual([]);
     expect(checks.map((check) => check.message)).toEqual([
       "Environment: test mode (DODO_ENVIRONMENT and the API key agree).",
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): USD 12.00 every 2 weeks plus tax, no trial.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): USD 6.00 every week plus tax, no trial.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): USD 20.00 every month plus tax, no trial.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): USD 40.00 every 3 months plus tax, no trial.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): ${dollars(PRICES_USD.pro.month)} every month plus tax, after a ${PRO_TRIAL.days}-day trial charging ${dollars(PRO_TRIAL.priceUsd)}, card required.`,
@@ -253,11 +253,11 @@ describe("validateCatalog", () => {
       reads({
         DODO_PRO_MONTH_PRODUCT_ID: { price: { currency: "EUR" } },
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { price: 100 } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { price: null } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { price: null } },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it has no price.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it has no price.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): it is in EUR, not USD.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): it costs USD 1.00, but the app shows ${dollars(PRICES_USD.pro["3month"])} (PRICES_USD in src/config/plans.ts).`,
     ]);
@@ -278,12 +278,12 @@ describe("validateCatalog", () => {
       config(),
       reads({
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { type: "one_time_price" } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { type: "usage_based_price" } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { type: "usage_based_price" } },
         DODO_PRO_TRIAL_PRODUCT_ID: { price: { type: "something_new" } },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it is usage-based, not a fixed price.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it is usage-based, not a fixed price.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): it is a one-time price, not a subscription.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): its price type is something_new, not a subscription.`,
     ]);
@@ -295,12 +295,12 @@ describe("validateCatalog", () => {
       reads({
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { payment_frequency_count: 1 } },
         DODO_PRO_MONTH_PRODUCT_ID: { price: { payment_frequency_count: 3 } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { payment_frequency_interval: "Month" } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { payment_frequency_interval: "Month" } },
         DODO_PRO_TRIAL_PRODUCT_ID: { price: { payment_frequency_interval: null } },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it bills every 2 months, not every 2 weeks.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it bills every month, not every week.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): it bills every 3 months, not every month.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): it bills every month, not every 3 months.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): it has no billing cycle.`,
@@ -318,14 +318,14 @@ describe("validateCatalog", () => {
           price: { subscription_period_count: 240, subscription_period_interval: "Month" },
         },
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { subscription_period_count: 5 } },
-        DODO_PRO_2WEEK_PRODUCT_ID: {
-          price: { subscription_period_count: 2, subscription_period_interval: "Week" },
+        DODO_PRO_WEEK_PRODUCT_ID: {
+          price: { subscription_period_count: 1, subscription_period_interval: "Week" },
         },
       }),
     );
     const set = "set the subscription period to 20 years";
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): its subscription period (2 weeks) is no longer than its billing cycle, so it ends after one charge: ${set}.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): its subscription period (1 week) is no longer than its billing cycle, so it ends after one charge: ${set}.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): its subscription period (1 month) is no longer than its billing cycle, so it ends after one charge: ${set}.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): its subscription period is 5 years, so it stops renewing then: ${set}, the longest Dodo allows.`,
     ]);
@@ -351,12 +351,12 @@ describe("validateCatalog", () => {
       reads({
         DODO_PRO_MONTH_PRODUCT_ID: { price: { tax_inclusive: true } },
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { tax_inclusive: null } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { tax_category: "digital_products" },
+        DODO_PRO_WEEK_PRODUCT_ID: { tax_category: "digital_products" },
         DODO_PRO_TRIAL_PRODUCT_ID: { tax_category: null },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): its tax category is digital_products: set it to SaaS.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): its tax category is digital_products: set it to SaaS.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): its price includes tax; turn tax inclusive off: the pricing page and the terms add tax on top.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): it has no tax category: set it to SaaS.`,
     ]);
@@ -371,12 +371,12 @@ describe("validateCatalog", () => {
         },
         DODO_PRO_TRIAL_PRODUCT_ID: { addons: ["adn_Q2c8mJ3vX1aB0cD4eF5gH"] },
         DODO_PRO_3MONTH_PRODUCT_ID: { pricing_mode: "by_country" },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { discount_bps: 1250 } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { discount_bps: 1250 } },
       }),
     );
     const one = "but the app shows one USD price everywhere";
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it has a 12.5% discount, but the app shows the full price: remove it.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it has a 12.5% discount, but the app shows the full price: remove it.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): it has purchasing power parity on, ${one}: turn it off.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): it has a 10% discount, but the app shows the full price: remove it.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): it has localized prices (by_country), ${one}: remove them.`,
@@ -389,7 +389,7 @@ describe("validateCatalog", () => {
       config(),
       reads({
         DODO_PRO_MONTH_PRODUCT_ID: { price: { discount: 0, discount_bps: null } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { discount: 0, discount_bps: 0 } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { discount: 0, discount_bps: 0 } },
       }),
     );
     expect(problems(checks)).toEqual([]);
@@ -401,11 +401,11 @@ describe("validateCatalog", () => {
       reads({
         DODO_PRO_MONTH_PRODUCT_ID: { price: { trial_period_days: null, trial_amount: null } },
         DODO_PRO_3MONTH_PRODUCT_ID: { price: { trial_amount: TRIAL_AMOUNT } },
-        DODO_PRO_2WEEK_PRODUCT_ID: { price: { trial_period_days: 7, trial_amount: 0 } },
+        DODO_PRO_WEEK_PRODUCT_ID: { price: { trial_period_days: 7, trial_amount: 0 } },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it has a 7-day trial; only DODO_PRO_TRIAL_PRODUCT_ID should.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it has a 7-day trial; only DODO_PRO_TRIAL_PRODUCT_ID should.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): it has a trial charge of ${dollars(PRO_TRIAL.priceUsd)}; only DODO_PRO_TRIAL_PRODUCT_ID should.`,
     ]);
   });
@@ -505,12 +505,12 @@ describe("validateCatalog", () => {
       reads({
         DODO_PRO_MONTH_PRODUCT_ID: { name: "Otto Sensei Max (monthly)" },
         DODO_PRO_3MONTH_PRODUCT_ID: { name: "PRO plan, 3 months (Otto Sensei)" },
-        DODO_PRO_2WEEK_PRODUCT_ID: { name: "  " },
+        DODO_PRO_WEEK_PRODUCT_ID: { name: "  " },
         DODO_PRO_TRIAL_PRODUCT_ID: { name: null },
       }),
     );
     expect(problems(checks)).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): it has no name: buyers see it at checkout and on receipts, so name it for Pro.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): it has no name: buyers see it at checkout and on receipts, so name it for Pro.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): it holds the Pro price but is called "Otto Sensei Max (monthly)": buyers see that name, so name it for Pro.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): it has no name: buyers see it at checkout and on receipts, so name it for Pro.`,
     ]);
@@ -533,7 +533,7 @@ describe("validateCatalog", () => {
       "Pro trial: DODO_PRO_TRIAL_PRODUCT_ID is not set, so there is no trial.",
     );
     expect(notes(checks)).toContain(
-      "Pro 2 weeks: DODO_PRO_2WEEK_PRODUCT_ID is not set, so Pro 2 weeks isn't offered.",
+      "Pro 1 week: DODO_PRO_WEEK_PRODUCT_ID is not set, so Pro 1 week isn't offered.",
     );
   });
 
@@ -557,14 +557,14 @@ describe("validateCatalog", () => {
           ...IDS,
           DODO_PRO_MONTH_PRODUCT_ID: `${IDS.DODO_PRO_MONTH_PRODUCT_ID}\n`,
           DODO_PRO_3MONTH_PRODUCT_ID: `pri_${"a1".repeat(13)}`,
-          DODO_PRO_2WEEK_PRODUCT_ID: dodoId("sub", "Iuaq622bbmmfOGrVTqdXv"),
+          DODO_PRO_WEEK_PRODUCT_ID: dodoId("sub", "Iuaq622bbmmfOGrVTqdXv"),
           DODO_PRO_TRIAL_PRODUCT_ID: "not-a-product-id",
         },
       }),
       reads(),
     );
     expect(problems(checks)).toEqual([
-      "Pro 2 weeks: DODO_PRO_2WEEK_PRODUCT_ID isn't a Dodo product id: it should be pdt_ followed by letters and digits.",
+      "Pro 1 week: DODO_PRO_WEEK_PRODUCT_ID isn't a Dodo product id: it should be pdt_ followed by letters and digits.",
       "Pro 1 month: DODO_PRO_MONTH_PRODUCT_ID has a space or line break around the id: remove it.",
       "Pro 3 months: DODO_PRO_3MONTH_PRODUCT_ID holds a Paddle price id: set it to the Dodo product id (pdt_...).",
       "Pro trial: DODO_PRO_TRIAL_PRODUCT_ID isn't a Dodo product id: it should be pdt_ followed by letters and digits.",
@@ -589,7 +589,7 @@ describe("validateCatalog", () => {
         validateCatalog(
           config(),
           failing({
-            DODO_PRO_2WEEK_PRODUCT_ID: { found: false, reason: "http", status: 500 },
+            DODO_PRO_WEEK_PRODUCT_ID: { found: false, reason: "http", status: 500 },
             DODO_PRO_MONTH_PRODUCT_ID: { found: false, reason: "not_found" },
             DODO_PRO_3MONTH_PRODUCT_ID: { found: false, reason: "network" },
             DODO_PRO_TRIAL_PRODUCT_ID: { found: false, reason: "timeout" },
@@ -597,7 +597,7 @@ describe("validateCatalog", () => {
         ),
       ),
     ).toEqual([
-      `Pro 2 weeks (${IDS.DODO_PRO_2WEEK_PRODUCT_ID}): Dodo answered HTTP 500. Try again.`,
+      `Pro 1 week (${IDS.DODO_PRO_WEEK_PRODUCT_ID}): Dodo answered HTTP 500. Try again.`,
       `Pro 1 month (${IDS.DODO_PRO_MONTH_PRODUCT_ID}): not in the test mode catalog. Copy it from test mode; test and live ids differ.`,
       `Pro 3 months (${IDS.DODO_PRO_3MONTH_PRODUCT_ID}): Dodo couldn't be reached. Check the connection and try again.`,
       `Pro trial (${IDS.DODO_PRO_TRIAL_PRODUCT_ID}): Dodo didn't answer within 8 seconds. Try again.`,
@@ -863,7 +863,7 @@ describe("productSpec", () => {
 
   it("passes the three Pro products as made in Dodo: tagged, named and priced per length", () => {
     const made = [
-      ["DODO_PRO_2WEEK_PRODUCT_ID", "2week", "Otto Sensei Pro (2 weeks)", 1200, 2, "Week"],
+      ["DODO_PRO_WEEK_PRODUCT_ID", "week", "Otto Sensei Pro (1 week)", 600, 1, "Week"],
       ["DODO_PRO_MONTH_PRODUCT_ID", "month", "Otto Sensei Pro (1 month)", 2000, 1, "Month"],
       ["DODO_PRO_3MONTH_PRODUCT_ID", "3month", "Otto Sensei Pro (3 months)", 4000, 3, "Month"],
     ] as const;
@@ -1272,7 +1272,7 @@ describe("runCatalogCheck", () => {
     vi.stubEnv("DODO_WEBHOOK_SECRET", WEBHOOK_SECRET);
     vi.stubEnv("BILLING_SIGNING_SECRET", SIGNING_SECRET);
     for (const [name, id] of Object.entries(IDS)) vi.stubEnv(name, id);
-    vi.stubEnv("DODO_PRO_2WEEK_PRODUCT_ID", "");
+    vi.stubEnv("DODO_PRO_WEEK_PRODUCT_ID", "");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://www.ottosensei.com/");
     resetEnvForTests();
     expect(catalogConfig()).toEqual({
@@ -1280,7 +1280,7 @@ describe("runCatalogCheck", () => {
       apiKey: "dodo_live_x",
       webhookSecret: WEBHOOK_SECRET,
       signingSecret: SIGNING_SECRET,
-      productIds: { ...IDS, DODO_PRO_2WEEK_PRODUCT_ID: undefined },
+      productIds: { ...IDS, DODO_PRO_WEEK_PRODUCT_ID: undefined },
       appUrl: APP,
     });
     const fetchStub = serve();

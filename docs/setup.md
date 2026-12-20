@@ -358,7 +358,7 @@ there, so no payment script ever runs on our site. Dodo sends the buyer back to
 `/account?checkout=success` (or `checkout=cancelled`). The app only stores the plan its webhooks
 report.
 
-**What's free and what's paid.** There is one paid plan, Pro, sold for 2 weeks, 1 month or 3 months.
+**What's free and what's paid.** There is one paid plan, Pro, sold for 1 week, 1 month or 3 months.
 Prices and limits are in `src/config/plans.ts`. Free has job search, the recruiter view, editing, PDF
 downloads, the application tracker, a few job matches a day, and a small monthly allowance of tailored
 versions and line fixes. Apply links, saving jobs, founder details and every other AI feature are Pro.
@@ -454,7 +454,7 @@ subscription when its period runs out, so it gets the longest one):
 | Variable                               | Product                                              | Bills every |
 | -------------------------------------- | ---------------------------------------------------- | ----------- |
 | `DODO_PRO_MONTH_PRODUCT_ID` (required) | Otto Sensei Pro, 1 month                             | 1 month     |
-| `DODO_PRO_2WEEK_PRODUCT_ID`            | Otto Sensei Pro, 2 weeks                             | 2 weeks     |
+| `DODO_PRO_WEEK_PRODUCT_ID`             | Otto Sensei Pro, 1 week                              | 1 week      |
 | `DODO_PRO_3MONTH_PRODUCT_ID`           | Otto Sensei Pro, 3 months                            | 3 months    |
 | `DODO_PRO_TRIAL_PRODUCT_ID`            | Otto Sensei Pro with a 7-day trial (not offered now) | 1 month     |
 
@@ -562,7 +562,7 @@ vercel env add DODO_API_KEY production                  # the otto-sensei key, n
 vercel env add DODO_WEBHOOK_SECRET production
 vercel env add BILLING_SIGNING_SECRET production
 vercel env add DODO_PRO_MONTH_PRODUCT_ID production
-vercel env add DODO_PRO_2WEEK_PRODUCT_ID production
+vercel env add DODO_PRO_WEEK_PRODUCT_ID production
 vercel env add DODO_PRO_3MONTH_PRODUCT_ID production
 ```
 
@@ -883,7 +883,7 @@ quietly; the rest of the app runs the same.
 
 | Variable                                                                                                      | Turns on                                                                                                                                                                                                                                       | Step |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `DODO_PRO_2WEEK_PRODUCT_ID`, `DODO_PRO_3MONTH_PRODUCT_ID`                                                     | Pro for 2 weeks and for 3 months                                                                                                                                                                                                               | 10   |
+| `DODO_PRO_WEEK_PRODUCT_ID`, `DODO_PRO_3MONTH_PRODUCT_ID`                                                      | Pro for 1 week and for 3 months                                                                                                                                                                                                                | 10   |
 | `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b  |
 | `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c  |
 | `USAJOBS_API_KEY`, `USAJOBS_EMAIL`                                                                            | US federal jobs from USAJOBS in the Jobs tab (both are needed)                                                                                                                                                                                 | 10f  |
@@ -946,7 +946,8 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
 ```
 
 - No PostHog script on any page. The browser sends a small beacon to our own `/api/activity`
-  (once the page is idle, or as it's hidden) and the server forwards it to PostHog in one batch.
+  (after the first tap, key, scroll or five seconds on the page, so a page only loaded and closed
+  sends nothing) and the server forwards it to PostHog in one batch.
 - Page views on every page (`$pageview`): the page's template (`/resume-examples/[role]`, never
   the address with its ids or slugs), the referring site's name only, utm tags, the device type
   and a session id, so PostHog's **Web analytics** works. Web vitals (LCP, INP, CLS, TTFB) for a

@@ -14,7 +14,7 @@ export default {
   trialEnding: {
     subject: "Your {plan} trial ends on {day}",
     at: "{day} at {time}",
-    price: { "2week": "{price}/2 weeks", month: "{price}/month", "3month": "{price}/3 months" },
+    price: { week: "{price}/week", month: "{price}/month", "3month": "{price}/3 months" },
     lead: "A quick heads-up: your {plan} trial ends on {when}.",
     charge:
       "After that, {plan} costs {price} (in US dollars, plus any sales tax or VAT where you live) until you cancel. If you'd like to keep {plan}, there's nothing to do.",

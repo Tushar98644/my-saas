@@ -41,6 +41,10 @@ on:
       collect_minutes:
         description: With JOB_DB_IN_CI, minutes each collector may read (scheduled runs take 170)
         default: "170"
+      workday_all:
+        description: With JOB_DB_IN_CI, read every Workday site's whole list (give collect_minutes 290), not a seventh
+        type: boolean
+        default: false
       full:
         description: Read every job and company again (match index and company pages), as the 1st of the month does
         type: boolean
@@ -63,9 +67,9 @@ jobs:
     name: Collect ${{ matrix.collector }}
     if: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
     runs-on: ubuntu-latest
-    # The read stops itself at collect_minutes (170) and writes its last line; 5 more for a stuck request, up to 30 for
+    # The read stops itself at collect_minutes (170, at most 290) and writes its last line; 5 more for a stuck request, up to 30 for
     # setup, the copy and the upload.
-    timeout-minutes: 210
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
@@ -104,14 +108,15 @@ jobs:
         run: bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
       - name: Read
         continue-on-error: true
-        timeout-minutes: 180
+        timeout-minutes: 300
         env:
           DATABASE_URL: ""
           MINUTES: ${{ inputs.collect_minutes || '170' }}
+          ALL: ${{ inputs.workday_all && '--workday-all' || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/collect"
           bun scripts/jobs-ingest-ci.ts --collect ${{ matrix.collector }} --workers ${{ matrix.workers }} \
-            --minutes "$MINUTES" --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
+            --minutes "$MINUTES" $ALL --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
           ls -l "$RUNNER_TEMP/collect"
       # Whatever the read wrote, even when it was cut off: the merge keeps every whole line.
       - name: Upload what was read
@@ -371,6 +376,22 @@ jobs:
           R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/ready-answers.ts
+
+      # The job list pages (docs/job-files.md "Job list pages"), from the same job files.
+      - name: Job list pages
+        id: job_lists
+        if: ${{ vars.COMPANY_HTML == '1' && steps.job_files.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ""
+          NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/lean-build.ts && bun scripts/job-lists.ts
 
       # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 3 archives kept), after
       # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the

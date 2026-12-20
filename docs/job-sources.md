@@ -111,6 +111,29 @@ Owner's new target: 1.5 to 2 million open jobs from every continent, startup or 
 - **Need the owner first:** USAJOBS (free key; its terms allow commercial reuse; but `data.usajobs.gov/robots.txt` is `Disallow: /`, so decide whether a keyed API call is a crawl), Norway NAV (free token by email to nav.team.arbeidsplassen@nav.no; 13,903 ads; ads must be removed as soon as they close).
 - **More boards on the services we read:** `seeds-found.ts` now holds **11,401 boards** (328,858 open jobs, 191,996 from the last 90 days). Workable stopped at a 429 after ~800 more probes at a 5 s pace (about 5,300 StoreSignal and crawl candidates still unasked); Lever stays small because its robots.txt keeps Common Crawl out.
 
+### Reading all of the big employers (2026-12-20)
+
+- **Workday's search stops at 2,000.** However many jobs match, a search pages through at most 2,000
+  (`WORKDAY_SEARCH_MOST`); past that it repeats. `listAll` in `workday.ts` splits a bigger site by one of its own
+  filters (`splitSearch`), up to three deep, and reads each part. A site it could not finish is kept as a partial read:
+  nothing is closed.
+- **A full read on demand:** Actions > Daily job update with `workday_all` on (and `collect_minutes` 290) reads every
+  Workday site whole, the stalest first. Other days read the newest jobs, with one full read a week per site.
+- **Up to 20,000 jobs a Workday site** (`perBoard`), 5,000 in countries outside the target list
+  (`perBoardElsewhere`).
+- **Answers over 24 MB.** Greenhouse sends a board's post text with its list, so SpaceX and Anduril answer with more
+  than 40 MB and were skipped as too large. On GitHub the limit is 128 MB (`answerLimits`); elsewhere it stays 24 MB.
+- **Employer names.** Workday's list names no employer, so names came from its code ("Firstam"). Each site's own job
+  post names the employer (`hiringOrganization`); 569 employers now carry that spelling, read once by hand-checked
+  script. One name per Workday tenant.
+- **Grown startups:** 33 private, venture-backed companies with more than 150 open jobs, or a name the list rule
+  missed, are marked by hand ("Grown startup: private, venture-backed"). Public and acquired companies, consultancies
+  and trading firms are not.
+- **Boards found but never read:** `scripts/discover-more-boards.ts --add` adds live boards from its own probe cache
+  that no list had taken: 1,070 employers with about 6,100 recent jobs, 720 of them on Personio (mostly Germany). Read
+  by name first: test boards and recruiters are out (`NOT_EMPLOYER_TOKENS`), old or public companies, consultancies and
+  funds carry no startup mark (`NOT_STARTUP_TOKENS`), and "Careers" or "Karriere" is cut from a name (`cleanName`).
+
 ## How many jobs Otto shows
 
 The number on the Jobs tab and `/jobs` ("open jobs") is `countShownJobs` in `records.ts`: rows in `listings` (every row is open: a closed job is deleted) that aren't a general-application post (from `isFillerTitle`) and were first posted within 90 days (`least(posted, seen)`, so a board's own date counts when it is earlier than our first read). It counts rows, so a job listed in three cities counts three times; matching works on openings (the listing each rebuild marks as the lead of its copies). The match index stores it as `job_counts.open_jobs` after every ingest.

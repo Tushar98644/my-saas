@@ -1203,7 +1203,7 @@ const WORKDAY_SITES: readonly BoardSeed[] = [
   { ats: "workday", token: "ffive.wd5/f5jobs", company: "F5" },
   { ats: "workday", token: "factset.wd108/FactSetCareers", company: "FactSet" },
   { ats: "workday", token: "fanniemae.wd1/FannieMaeCareers", company: "Fannie Mae" },
-  { ats: "workday", token: "fifththird.wd5/53careers", company: "Fifth Third Bank" },
+  { ats: "workday", token: "fifththird.wd5/53careers", company: "Fifth Third" },
   { ats: "workday", token: "fox.wd1/Domestic", company: "FOX" },
   { ats: "workday", token: "fticonsulting.wd108/FTIConsultingCareers", company: "FTI Consulting" },
   { ats: "workday", token: "gehc.wd5/GEHC_ExternalSite", company: "GE HealthCare" },

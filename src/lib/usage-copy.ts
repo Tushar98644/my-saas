@@ -45,7 +45,7 @@ export function resetSentence(period: UsagePeriod | null | undefined, timeZone?:
 export function resetRule(interval: BillingInterval): string {
   if (interval === "3month")
     return "Limits reset each month, on the day of the month your plan started.";
-  if (interval === "2week") return "Limits reset every 2 weeks, when your plan renews.";
+  if (interval === "week") return "Limits reset each week, when your plan renews.";
   return "Limits reset each month, when your plan renews.";
 }
 

@@ -36,9 +36,9 @@ export default {
     get4: "The apply link on every job",
     get5: "Saved jobs, so you can come back to them",
     howLong: "How long do you need it?",
-    period: { "2week": "2 weeks", month: "1 month", "3month": "3 months" },
+    period: { week: "1 week", month: "1 month", "3month": "3 months" },
     renews: {
-      "2week": "Renews every 2 weeks until you cancel, anytime from your account. Taxes may apply.",
+      week: "Renews every week until you cancel, anytime from your account. Taxes may apply.",
       month: "Renews every month until you cancel, anytime from your account. Taxes may apply.",
       "3month":
         "Renews every 3 months until you cancel, anytime from your account. Taxes may apply.",
@@ -48,7 +48,7 @@ export default {
     signIn: "Sign in to get Pro",
     opening: "Opening checkout…",
     per: {
-      "2week": "for 2 weeks",
+      week: "for 1 week",
       month: "a month",
       "3month": "for 3 months",
     },

@@ -74,7 +74,10 @@ export function sourceFromEnv(): FileSource {
   return {
     async pub(key, part) {
       const range = part ? `bytes=${part.from}-${part.from + part.length - 1}` : "";
-      const reply = await httpRead(`${base}/${key}`, range ? { headers: { range } } : {});
+      // The CDN may hold yesterday's pointer for a minute, and the workflow's next step reads it within seconds of the
+      // export: on 2026-12-20 the day's ready answers went into the run before's folder.
+      const fresh = key === LATEST && onGitHub() ? `?at=${Date.now()}` : "";
+      const reply = await httpRead(`${base}/${key}${fresh}`, range ? { headers: { range } } : {});
       if (reply.status === 404) return null;
       // A CDN may answer a range with the whole file.
       if (reply.status === 200) return part ? partOf(reply.body, part) : reply.body;
@@ -85,6 +88,8 @@ export function sourceFromEnv(): FileSource {
     priv: client ? (key) => client.get(bucketName("private"), key) : null,
   };
 }
+
+const onGitHub = () => process.env.GITHUB_ACTIONS === "true";
 
 let source: FileSource | null = null;
 const src = () => (source ??= sourceFromEnv());
@@ -174,7 +179,8 @@ type Loaded = {
 let current: Loaded | null = null;
 
 async function readLatest(now: number): Promise<Latest> {
-  if (pointer && now - pointer.at < POINTER_MS) return pointer.latest;
+  // A script on GitHub reads one run's files from start to end.
+  if (pointer && (onGitHub() || now - pointer.at < POINTER_MS)) return pointer.latest;
   try {
     const bytes = await src().pub(LATEST);
     if (!bytes) throw new Error("No latest.json: the job files were never exported");

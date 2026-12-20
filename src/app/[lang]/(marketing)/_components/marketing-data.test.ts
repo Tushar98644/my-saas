@@ -91,11 +91,11 @@ describe("plan copy", () => {
     expect(limitLine("pro", "tailor")).toBe("150 tailored versions a month");
   });
 
-  it("sells Pro for 2 weeks, 1 month or 3 months, with no weekly or yearly plan", () => {
-    expect(BILLING_INTERVALS).toEqual(["2week", "month", "3month"]);
+  it("sells Pro for 1 week, 1 month or 3 months, with no yearly plan", () => {
+    expect(BILLING_INTERVALS).toEqual(["week", "month", "3month"]);
     for (const plan of PLAN_ORDER) expect(Object.keys(PLANS[plan])).not.toContain("weeklyLimits");
     expect(Object.keys(PRICES_USD)).toEqual(["pro"]);
-    expect(PRICES_USD.pro).toEqual({ "2week": 12, month: 20, "3month": 40 });
+    expect(PRICES_USD.pro).toEqual({ week: 6, month: 20, "3month": 40 });
   });
 
   it("never claims unlimited use or fair use", () => {

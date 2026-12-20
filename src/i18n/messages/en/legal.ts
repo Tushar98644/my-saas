@@ -248,7 +248,7 @@ export default {
       yours: "Your resumes and anything you write or upload stay yours.",
       guidance:
         "Otto's checks and suggestions are guidance, not a guarantee of an interview or a job.",
-      price: "Pro costs {twoWeeks} every 2 weeks, {month} a month or {threeMonths} every 3 months.",
+      price: "Pro costs {week} a week, {month} a month or {threeMonths} every 3 months.",
       cancel:
         "Cancel anytime from your account page, and you keep your plan until the end of the period you paid for.",
       kept: "If a paid plan ends, nothing you made is deleted.",
@@ -318,7 +318,7 @@ export default {
         items: {
           free: "<b>Free:</b> line fixes and tailored versions reset at the start of each calendar month (UTC).",
           monthly:
-            "<b>2-week and monthly plans:</b> limits run from one renewal to the next and reset when your plan renews.",
+            "<b>Weekly and monthly plans:</b> limits run from one renewal to the next and reset when your plan renews.",
           threeMonth:
             "<b>3-month plans:</b> the same limits per month, reset on the day of the month the plan started. In a shorter month they reset on its last day: a plan started on the 31st resets on the 30th in a 30-day month.",
           trial: "<b>The Pro trial:</b> its own smaller limits for the whole trial.",
@@ -345,7 +345,7 @@ export default {
       atLimit: {
         title: "At a limit",
         pauses:
-          "That feature pauses until your limits reset (on Free, at the start of the next month; on a 2-week or monthly plan, at your next renewal; on a 3-month plan, on the next monthly reset day; on the trial, until Pro starts), or, on Free, until you move to Pro. Uploads never stop: past the AI reads, the basic reader reads your file instead. Editing, recruiter checks and PDF downloads have no limit on any plan.",
+          "That feature pauses until your limits reset (on Free, at the start of the next month; on a weekly or monthly plan, at your next renewal; on a 3-month plan, on the next monthly reset day; on the trial, until Pro starts), or, on Free, until you move to Pro. Uploads never stop: past the AI reads, the basic reader reads your file instead. Editing, recruiter checks and PDF downloads have no limit on any plan.",
         budget:
           "Each paid plan also has an AI budget for each period its limits cover ({proTokens} tokens on {pro}, {trialTokens} on the trial) that covers full use of the limits above and only stops automated or abusive use.",
         halfMillion: "half a million",
@@ -358,12 +358,12 @@ export default {
     payments: {
       title: "Payments and cancelling",
       prices:
-        "Pro costs {twoWeeks} every 2 weeks, {month} a month or {threeMonths} every 3 months. Prices are in US dollars, plus any taxes where you live.",
+        "Pro costs {week} a week, {month} a month or {threeMonths} every 3 months. Prices are in US dollars, plus any taxes where you live.",
       trial:
         "New accounts can have a {days}-day Pro trial for {price}, once per person. You add a card at checkout, and the {price} (plus any taxes) is charged when the trial starts. When the trial ends, Pro starts at {proMonth} a month unless you cancel before then.",
       merchant: "{disclosure} Its <link>buyer terms</link> also apply to the purchase.",
       renewal:
-        "Pro renews at the end of every period you picked (2 weeks, 1 month or 3 months) until you cancel. Cancel anytime from your <link>account page</link>, and you keep it until the end of the period you paid for. A plan can't change length partway through: to pay for another length, cancel and pick it once your current period ends.",
+        "Pro renews at the end of every period you picked (1 week, 1 month or 3 months) until you cancel. Cancel anytime from your <link>account page</link>, and you keep it until the end of the period you paid for. A plan can't change length partway through: to pay for another length, cancel and pick it once your current period ends.",
       // Only while credit is on sale, like the pricing page's line about it.
       credit:
         "A paid {pro} plan past any trial can add prepaid credit, from {min} to {maxUsd} at a time in whole dollars, plus any taxes. It pays for AI help only once a month's allowance for that help, or the AI budget, runs out, at the prices shown at the time it's used. Credit is prepaid and isn't refundable once used. It doesn't expire while your account exists, can be used only while you're on a paid plan, and is removed when your account is deleted.",

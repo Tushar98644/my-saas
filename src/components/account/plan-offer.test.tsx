@@ -5,7 +5,7 @@ import { perWeekUsd, threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { PlanOffer } from "./plan-offer";
 import { upgradeOffer, type Offer } from "./upgrade-offer";
 
-const ALL: Offer = { pro: ["2week", "month", "3month"] };
+const ALL: Offer = { pro: ["week", "month", "3month"] };
 const usd = (amount: number) => `$${amount}`;
 
 function render(
@@ -54,7 +54,7 @@ describe("PlanOffer", () => {
 
   it("shows every length with its price and what it comes to a week, and no trial past monthly", () => {
     const { text, html } = render("free", "3month", { trial: true });
-    for (const interval of ["2week", "month", "3month"] as const) {
+    for (const interval of ["week", "month", "3month"] as const) {
       expect(text).toContain(usd(PRICES_USD.pro[interval]));
       expect(text).toContain(`About ${usd(perWeekUsd("pro", interval))} a week`);
     }
@@ -82,7 +82,7 @@ describe("PlanOffer", () => {
     const { text } = render("free", "3month", { offer: { pro: ["month", "3month"] } });
     expect(text).toContain("1 month");
     expect(text).toContain("3 months");
-    expect(text).not.toContain("2 weeks");
+    expect(text).not.toContain("1 week");
 
     expect(render("free", "month", { offer: { pro: ["month"] } }).text).not.toContain(
       "How long do you need it?",

@@ -311,7 +311,7 @@ describe("Free's resume limit", () => {
     expect(second.status).toBe(402);
     expect(await errorOf(second)).toEqual({
       code: "upgrade_required",
-      message: "Free keeps 1 resume. Get Pro from $12.",
+      message: "Free keeps 1 resume. Get Pro from $6.",
     });
     expect(await list()).toEqual([first]);
 

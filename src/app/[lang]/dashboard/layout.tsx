@@ -1,7 +1,7 @@
 import "@/components/site-v2/site-v2.css";
 import "@/components/dashboard/app-v3.css";
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif, Newsreader } from "next/font/google";
+import { Geist, Newsreader } from "next/font/google";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,16 +17,8 @@ import { cn } from "@/lib/utils";
 import { DASHBOARD_NAMESPACES } from "./namespaces";
 import { dashboardSeeds } from "./seeds";
 
-// The board's faces: Geist for text, Newsreader for headings (components/dashboard/app-v3.css). Instrument Serif stays
-// only while the letters are being chosen (board/letter-switch.tsx).
+// The board's faces: Geist for text, Newsreader for headings (components/dashboard/app-v3.css).
 const boardSans = Geist({ subsets: ["latin"], display: "swap", variable: "--font-board-sans" });
-const boardSerif = Instrument_Serif({
-  weight: "400",
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-  variable: "--font-board-serif",
-});
 const boardTitle = Newsreader({
   subsets: ["latin"],
   axes: ["opsz"],
@@ -72,7 +64,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         className={cn(
           SITE_V2_FONT_CLASSES,
           boardSans.variable,
-          boardSerif.variable,
           boardTitle.variable,
           "site-v2",
           "app-v3",

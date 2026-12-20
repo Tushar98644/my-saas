@@ -135,7 +135,7 @@ export function pricingPage(trial: boolean): SeoPage {
   return {
     path: ROUTES.pricing,
     title: `Pricing and plans: ${free.name} and ${pro.name}`,
-    description: `Free shows your closest job matches. ${pro.name} from ${planPrice("pro", "2week")}: every match, every apply link, saved jobs and Fill with Otto on job forms. ${close}`,
+    description: `Free shows your closest job matches. ${pro.name} from ${planPrice("pro", "week")}: every match, every apply link, saved jobs and Fill with Otto on job forms. ${close}`,
     lastModified: PRODUCT_PAGES_UPDATED,
   };
 }

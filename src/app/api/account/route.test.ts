@@ -51,7 +51,7 @@ function useBilling(mode: "dodo" | "mock") {
     BILLING_SIGNING_SECRET: BILLING_TEST_SIGNING_SECRET,
     DODO_PRO_MONTH_PRODUCT_ID: PRODUCT,
     DODO_PRO_3MONTH_PRODUCT_ID: undefined,
-    DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+    DODO_PRO_WEEK_PRODUCT_ID: undefined,
     DODO_PRO_TRIAL_PRODUCT_ID: undefined,
   })) {
     vi.stubEnv(name, value);

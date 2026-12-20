@@ -178,7 +178,8 @@ describe("public job pages", () => {
     const ids = (await storedJobs(db)).map((row) => row.id);
     const full = await listingRows(db, ids);
     const listed = await listedRows(db, ids);
-    expect(full.length).toBe(8);
+    // The seed's job over 90 days old isn't stored.
+    expect(full.length).toBe(7);
     expect(listed.size).toBe(full.length);
     for (const row of full)
       expect(listed.get(row.listing)).toStrictEqual({

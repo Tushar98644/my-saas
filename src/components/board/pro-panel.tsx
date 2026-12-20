@@ -16,7 +16,7 @@ import { APP_PATHS, BOARD_PATHS, useBoardHref } from "./links";
 
 // months: compared with paying by the month for as long.
 export const PRO_PERIODS: { id: BillingInterval; months?: number }[] = [
-  { id: "2week" },
+  { id: "week" },
   { id: "month" },
   { id: "3month", months: 3 },
 ];

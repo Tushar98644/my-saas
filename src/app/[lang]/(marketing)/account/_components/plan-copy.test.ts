@@ -8,7 +8,7 @@ import { longerOffer, nextStep, planPill, priceParts, type PlanView } from "./pl
 const NOV_23 = Date.UTC(2026, 10, 23, 12);
 const EN = formatFor("en");
 const W = en.account.plan;
-const OFFER: Me["billing"]["offer"] = { pro: ["2week", "month", "3month"] };
+const OFFER: Me["billing"]["offer"] = { pro: ["week", "month", "3month"] };
 
 const paid: PlanView = {
   kind: "paid",

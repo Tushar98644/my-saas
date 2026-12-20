@@ -56,7 +56,7 @@ export default {
     },
     endsToday: "se termine aujourd'hui",
     daysLeft: { one: "{count} jour restant", other: "{count} jours restants" },
-    per: { "2week": "/2 semaines", month: "/mois", "3month": "/3 mois" },
+    per: { week: "/semaine", month: "/mois", "3month": "/3 mois" },
     nothingMore: "Plus rien à payer",
     from: "à partir du {day}",
     until: "jusqu'au {day}",
@@ -72,8 +72,7 @@ export default {
     trialEnding:
       "Ton essai se termine le {day} et {name} ne démarrera pas, donc tu ne paieras rien de plus.",
     trialStarts: {
-      "2week":
-        "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} toutes les 2 semaines. On te prévient la veille.",
+      week: "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} par semaine. On te prévient la veille.",
       month:
         "Tu as payé {trial} pour l'essai. Le {day}, {name} démarre à {price} par mois. On te prévient la veille.",
       "3month":
@@ -84,15 +83,14 @@ export default {
     setToEnd:
       "Ton forfait va se terminer, et ton compte passera alors sur Free. Tu ne seras plus facturé.",
     renewsOn: {
-      "2week":
-        "Ton forfait est renouvelé le {day} à {price} toutes les 2 semaines. Annule quand tu veux d'ici là.",
+      week: "Ton forfait est renouvelé le {day} à {price} par semaine. Annule quand tu veux d'ici là.",
       month:
         "Ton forfait est renouvelé le {day} à {price} par mois. Annule quand tu veux d'ici là.",
       "3month":
         "Ton forfait est renouvelé le {day} à {price} tous les 3 mois. Annule quand tu veux d'ici là.",
     },
     renewsEach: {
-      "2week": "Ton forfait est renouvelé toutes les 2 semaines à {price}. Annule quand tu veux.",
+      week: "Ton forfait est renouvelé toutes les semaines à {price}. Annule quand tu veux.",
       month: "Ton forfait est renouvelé chaque mois à {price} par mois. Annule quand tu veux.",
       "3month": "Ton forfait est renouvelé tous les 3 mois à {price}. Annule quand tu veux.",
     },

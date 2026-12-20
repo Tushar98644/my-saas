@@ -512,11 +512,11 @@ describe("plans from prices", () => {
     expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "month" });
 
     await applySubscriptionState(
-      subscription({ subscriptionId: "sub_i", priceInterval: "2week" }),
+      subscription({ subscriptionId: "sub_i", priceInterval: "week" }),
       source(),
       NOW,
     );
-    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "2week" });
+    expect(await reload(user.id)).toMatchObject({ plan: "pro", planInterval: "week" });
 
     await applySubscriptionState(
       subscription({ subscriptionId: "sub_i", priceInterval: "3month" }),

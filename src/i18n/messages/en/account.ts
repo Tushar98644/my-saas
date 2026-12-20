@@ -54,7 +54,7 @@ export default {
     },
     endsToday: "ends today",
     daysLeft: { one: "{count} day left", other: "{count} days left" },
-    per: { "2week": "/2 weeks", month: "/month", "3month": "/3 months" },
+    per: { week: "/week", month: "/month", "3month": "/3 months" },
     nothingMore: "Nothing more to pay",
     from: "from {day}",
     until: "until {day}",
@@ -69,8 +69,7 @@ export default {
     },
     trialEnding: "Your trial ends on {day} and {name} won't start, so you won't pay anything more.",
     trialStarts: {
-      "2week":
-        "You paid {trial} for the trial. On {day} {name} starts at {price} every 2 weeks. We remind you the day before.",
+      week: "You paid {trial} for the trial. On {day} {name} starts at {price} a week. We remind you the day before.",
       month:
         "You paid {trial} for the trial. On {day} {name} starts at {price} a month. We remind you the day before.",
       "3month":
@@ -81,12 +80,12 @@ export default {
     setToEnd:
       "Your plan is set to end, and your account moves to Free then. You won't be charged again.",
     renewsOn: {
-      "2week": "Your plan renews on {day} at {price} every 2 weeks. Cancel anytime before then.",
+      week: "Your plan renews on {day} at {price} a week. Cancel anytime before then.",
       month: "Your plan renews on {day} at {price} a month. Cancel anytime before then.",
       "3month": "Your plan renews on {day} at {price} every 3 months. Cancel anytime before then.",
     },
     renewsEach: {
-      "2week": "Your plan renews every 2 weeks at {price}. Cancel anytime.",
+      week: "Your plan renews every week at {price}. Cancel anytime.",
       month: "Your plan renews each month at {price} a month. Cancel anytime.",
       "3month": "Your plan renews every 3 months at {price}. Cancel anytime.",
     },

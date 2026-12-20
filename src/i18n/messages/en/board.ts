@@ -248,7 +248,7 @@ export default {
     getLink: "Get the apply link",
     save: "Save",
     saved: "Saved",
-    fromPrice: "On Pro, from {price} for 2 weeks",
+    fromPrice: "On Pro, from {price} for 1 week",
     usualAbove: "About {pct}% above the usual pay for {jobs}",
     usualBelow: "About {pct}% below the usual pay for {jobs}",
     usualNear: "About the usual pay for {jobs}",

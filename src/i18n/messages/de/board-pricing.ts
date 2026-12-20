@@ -48,7 +48,7 @@ export default {
     },
     change: {
       q: "Kann ich ändern, wie oft ich zahle?",
-      a: "Nicht mitten im Zeitraum. Kündige auf deiner Kontoseite, dann behältst du Pro bis zum Ende des bezahlten Zeitraums und wählst danach 2 Wochen, 1 Monat oder 3 Monate.",
+      a: "Nicht mitten im Zeitraum. Kündige auf deiner Kontoseite, dann behältst du Pro bis zum Ende des bezahlten Zeitraums und wählst danach 1 Woche, 1 Monat oder 3 Monate.",
     },
     resumes: {
       q: "Was passiert mit meinen Lebensläufen, wenn ich kündige?",

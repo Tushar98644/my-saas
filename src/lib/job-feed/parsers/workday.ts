@@ -176,6 +176,51 @@ export function countryFacet(facets: readonly WorkdayFacet[]): CountryFacet | nu
   };
 }
 
+// A search answers this many jobs at most, however many match: a site of 38,000 says 2,000 and stops there.
+export const WORKDAY_SEARCH_MOST = 2_000;
+
+const ONE_VALUE = /^(?:timeType|jobFamily(?:Group)?|locationCountry|Location_Country)$/;
+
+export type SearchParts = { parameter: string; groups: string[][] };
+
+// How to ask a search over that limit in parts: by the facet that covers it with the fewest repeats, its values in
+// groups under the limit. A value over the limit stands alone and is split again by another facet.
+export function splitSearch(
+  facets: readonly WorkdayFacet[],
+  asked: Readonly<Record<string, string[]>>,
+  most = WORKDAY_SEARCH_MOST,
+): SearchParts | null {
+  const sized = facets
+    .filter((f) => !(f.parameter in asked) && f.parameter !== "distance" && f.values.length > 1)
+    .map((facet) => ({
+      facet,
+      sum: facet.values.reduce((n, value) => n + value.count, 0),
+      top: Math.max(...facet.values.map((value) => value.count)),
+    }))
+    .filter(({ sum }) => sum >= most);
+  if (sized.length === 0) return null;
+  // These give a job one value, so their sum is how many jobs there are; a facet well under it leaves jobs out, and one
+  // over it (a job in three cities) repeats them.
+  const once = sized.filter(({ facet }) => ONE_VALUE.test(facet.parameter));
+  const all = Math.max(...(once.length > 0 ? once : sized).map(({ sum }) => sum));
+  const whole = sized.filter(({ sum }) => sum >= all * 0.95);
+  const [best] = whole.sort(
+    (a, b) => Number(a.top >= most) - Number(b.top >= most) || a.sum - b.sum || a.top - b.top,
+  );
+  const groups: string[][] = [];
+  let room = 0;
+  for (const value of best!.facet.values) {
+    if (value.count <= 0) continue;
+    if (value.count > room || groups.length === 0) {
+      groups.push([]);
+      room = most - 1;
+    }
+    groups.at(-1)!.push(value.id);
+    room -= value.count;
+  }
+  return { parameter: best!.facet.parameter, groups };
+}
+
 // Where Otto's readers are asked to look first (owner decision 2026-11-22).
 const TARGET_COUNTRIES = new Set(["US", "GB", "AU"]);
 

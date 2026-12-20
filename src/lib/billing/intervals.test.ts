@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BILLING_INTERVALS } from "@/config/plans";
+import { asInterval, BILLING_INTERVALS } from "@/config/plans";
 import { resetEnvForTests } from "@/lib/env";
 import {
   billingOffer,
@@ -36,6 +36,7 @@ const NONE = {
   DODO_WEBHOOK_SECRET: undefined,
   DODO_ENVIRONMENT: undefined,
   BILLING_SIGNING_SECRET: undefined,
+  DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_2WEEK_PRODUCT_ID: undefined,
   DODO_PRO_MONTH_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: "",
@@ -68,8 +69,8 @@ describe("billing intervals", () => {
 
   it("in development without payment keys, offers every length (mock checkout)", () => {
     useEnv(NONE);
-    expect(billingOffer()).toEqual({ pro: ["2week", "month", "3month"] });
-    expect(BILLING_INTERVALS).toEqual(["2week", "month", "3month"]);
+    expect(billingOffer()).toEqual({ pro: ["week", "month", "3month"] });
+    expect(BILLING_INTERVALS).toEqual(["week", "month", "3month"]);
     expect(paidProductIds()).toEqual([]);
   });
 
@@ -80,7 +81,7 @@ describe("billing intervals", () => {
     expect(paidProductIds()).toEqual(["pdt_month"]);
   });
 
-  it("adds 2 weeks and 3 months once their products are set", () => {
+  it("adds 1 week and 3 months once their products are set", () => {
     useEnv({
       ...NONE,
       ...LIVE,
@@ -90,11 +91,11 @@ describe("billing intervals", () => {
     expect(offeredIntervals()).toEqual(["month", "3month"]);
     expect(productId("pro", "3month")).toBe("pdt_3month");
 
-    useEnv({ DODO_PRO_2WEEK_PRODUCT_ID: "pdt_2week" });
-    expect(offeredIntervals()).toEqual(["2week", "month", "3month"]);
-    expect(paidProductIds()).toEqual(["pdt_2week", "pdt_month", "pdt_3month"]);
+    useEnv({ DODO_PRO_WEEK_PRODUCT_ID: "pdt_week" });
+    expect(offeredIntervals()).toEqual(["week", "month", "3month"]);
+    expect(paidProductIds()).toEqual(["pdt_week", "pdt_month", "pdt_3month"]);
 
-    useEnv({ DODO_PRO_3MONTH_PRODUCT_ID: undefined, DODO_PRO_2WEEK_PRODUCT_ID: undefined });
+    useEnv({ DODO_PRO_3MONTH_PRODUCT_ID: undefined, DODO_PRO_WEEK_PRODUCT_ID: undefined });
     expect(offeredIntervals()).toEqual(["month"]);
   });
 
@@ -102,18 +103,30 @@ describe("billing intervals", () => {
     useEnv({
       ...NONE,
       ...LIVE,
-      DODO_PRO_2WEEK_PRODUCT_ID: "pdt_pro_2week",
+      DODO_PRO_WEEK_PRODUCT_ID: "pdt_pro_week",
       DODO_PRO_MONTH_PRODUCT_ID: "pdt_pro_month",
       DODO_PRO_3MONTH_PRODUCT_ID: "pdt_pro_3month",
     });
     expect(paidProductIds().map((id) => [id, planForProduct(id)])).toEqual([
-      ["pdt_pro_2week", { plan: "pro", interval: "2week" }],
+      ["pdt_pro_week", { plan: "pro", interval: "week" }],
       ["pdt_pro_month", { plan: "pro", interval: "month" }],
       ["pdt_pro_3month", { plan: "pro", interval: "3month" }],
     ]);
     expect(planForProduct("pdt_someone_else")).toBeNull();
     expect(planForProduct(null)).toBeNull();
     expect(planForProduct("")).toBeNull();
+  });
+
+  it("reads a subscription on the old 2-week product as Pro for 1 week, and never sells it", () => {
+    useEnv({
+      ...NONE,
+      ...LIVE,
+      DODO_PRO_MONTH_PRODUCT_ID: "pdt_month",
+      DODO_PRO_2WEEK_PRODUCT_ID: "pdt_old_2week",
+    });
+    expect(planForProduct("pdt_old_2week")).toEqual({ plan: "pro", interval: "week" });
+    expect(offeredIntervals()).toEqual(["month"]);
+    expect(asInterval("2week")).toBe("week");
   });
 
   it("reads the old Pro and Max products as Pro: monthly ones by the month, yearly ones as 3 months", () => {

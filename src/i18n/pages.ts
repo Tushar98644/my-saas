@@ -56,6 +56,8 @@ export const PAGE_NAMESPACES = {
   "/chrome-extension": ["boardMeta", "boardFrame", "board", "boardExtension", "freeTools"],
   // English only, like the blog: its own words are an English namespace until the report is translated.
   "/startup-hiring-report": ["product", "jobPages", "hiringReport"],
+  // Finished files in R2 (src/lib/job-files/job-lists.ts), English only.
+  "/jobs": ["product", "seo", "jobPages", "jobLists"],
 } as const satisfies Record<string, readonly Namespace[]>;
 
 export type PageKey = keyof typeof PAGE_NAMESPACES;
@@ -71,6 +73,7 @@ export const SECTION_KEYS: readonly PageKey[] = [
   "/blog",
   "/salary-to-hourly-calculator",
   "/startup-jobs",
+  "/jobs",
   "/companies",
   "/map",
 ];

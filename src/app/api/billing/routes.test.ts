@@ -50,7 +50,7 @@ const DODO_UNSET = {
   BILLING_SIGNING_SECRET: undefined,
   DODO_PRO_MONTH_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
-  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: undefined,
 };
 const DODO = {
@@ -204,7 +204,7 @@ describe("POST /api/billing/checkout", () => {
 
   it("in mock checkout, sells every length without any product set", async () => {
     for (const [email, interval] of [
-      ["two@example.com", "2week"],
+      ["two@example.com", "week"],
       ["three@example.com", "3month"],
     ] as const) {
       const user = await signIn({ email });

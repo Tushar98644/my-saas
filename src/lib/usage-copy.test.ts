@@ -58,7 +58,7 @@ describe("usage period copy", () => {
 
   it("states each billing option's reset rule, and keeps the two promises", () => {
     expect(resetRule("month")).toBe("Limits reset each month, when your plan renews.");
-    expect(resetRule("2week")).toBe("Limits reset every 2 weeks, when your plan renews.");
+    expect(resetRule("week")).toBe("Limits reset each week, when your plan renews.");
     expect(resetRule("3month")).toBe(
       "Limits reset each month, on the day of the month your plan started.",
     );

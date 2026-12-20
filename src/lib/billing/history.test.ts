@@ -117,7 +117,7 @@ function useBilling(mode: "dodo" | "mock" | "disabled") {
     DODO_WEBHOOK_SECRET: dodo ? "whsec_aGlzdG9yeS10ZXN0LXdlYmhvb2sta2V5" : undefined,
     BILLING_SIGNING_SECRET: dodo ? "billing_signing_secret_for_history" : undefined,
     DODO_PRO_MONTH_PRODUCT_ID: dodo ? PRO_MONTH : undefined,
-    DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+    DODO_PRO_WEEK_PRODUCT_ID: undefined,
     DODO_PRO_3MONTH_PRODUCT_ID: undefined,
     DODO_PRO_TRIAL_PRODUCT_ID: dodo ? PRO_TRIAL_PRODUCT : undefined,
   })) {
@@ -361,7 +361,7 @@ describe("payment rows", () => {
     expect(item({ plan: "max", interval: "month" })).toBe("Pro, 1 month");
     expect(item({ plan: "pro", interval: "year" })).toBe("Pro, 3 months");
     expect(item({ plan: "max", interval: "year" })).toBe("Pro, 3 months");
-    expect(item({ plan: "pro", interval: "2week" })).toBe("Pro, 2 weeks");
+    expect(item({ plan: "pro", interval: "week" })).toBe("Pro, 1 week");
   });
 
   it("only lists payments that charged or tried to", () => {

@@ -35,6 +35,7 @@ export default {
       atsGuides: "Guides ATS",
       comparisons: "Comparatifs",
       blog: "Blog",
+      jobLists: "Offres par métier et lieu",
       startupJobs: "Offres en startup",
       hiringReport: "Rapport sur le recrutement en startup",
       students: "Pour les étudiants",

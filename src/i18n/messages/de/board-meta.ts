@@ -34,7 +34,7 @@ export default {
   pricing: {
     title: "Preise: kostenlos suchen, mit Pro bewerben",
     description:
-      "Lies alle Jobs kostenlos. Pro öffnet die Bewerbungslinks, passt deinen Lebenslauf an jeden Job an und füllt die Formulare aus. Zwei Wochen, ein Monat oder drei.",
+      "Lies alle Jobs kostenlos. Pro öffnet die Bewerbungslinks, passt deinen Lebenslauf an jeden Job an und füllt die Formulare aus. Eine Woche, ein Monat oder drei.",
   },
   extension: {
     title: "Chrome-Erweiterung, die Bewerbungen ausfüllt",

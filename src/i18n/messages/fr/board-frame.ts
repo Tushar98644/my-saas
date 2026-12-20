@@ -40,13 +40,12 @@ export default {
     get5: "Les offres enregistrées, pour y revenir",
     howLong: "Tu en as besoin pour combien de temps ?",
     period: {
-      "2week": "2 semaines",
+      week: "1 semaine",
       month: "1 mois",
       "3month": "3 mois",
     },
     renews: {
-      "2week":
-        "Se renouvelle toutes les 2 semaines jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer.",
+      week: "Se renouvelle toutes les semaines jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer.",
       month:
         "Se renouvelle chaque mois jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer.",
       "3month":
@@ -57,7 +56,7 @@ export default {
     signIn: "Me connecter pour passer à Pro",
     opening: "Ouverture du paiement…",
     per: {
-      "2week": "pour 2 semaines",
+      week: "pour 1 semaine",
       month: "par mois",
       "3month": "pour 3 mois",
     },

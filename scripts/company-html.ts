@@ -18,7 +18,7 @@ import { decodeJson } from "@/lib/job-feed/company-page-files";
 import { loadShards, type ShardPages } from "@/lib/job-feed/company-page-shards";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { egressLine } from "@/lib/job-feed/egress";
-import { exportCompanyHtml, MANIFEST } from "@/lib/job-files/company-html";
+import { exportCompanyHtml, MANIFEST, shownPages } from "@/lib/job-files/company-html";
 import { companyPagesFromFiles } from "@/lib/job-files/company-pages";
 import { bucketName } from "@/lib/job-files/layout";
 import { localSink, r2Sink, type FileSink } from "@/lib/job-files/sink";
@@ -75,6 +75,7 @@ async function main() {
     previous,
     alerts: process.env.COMPANY_ALERT_BOX?.trim() === "1",
     limit,
+    shown: shownPages(),
   });
   console.log(
     `company html: ${stats.written} of ${stats.pages} pages written (${(stats.bytes / 1024 ** 2).toFixed(1)} MB), ` +

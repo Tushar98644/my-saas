@@ -41,10 +41,11 @@ const EnvSchema = z.object({
         ["live", "live_mode", "production"].includes(value.trim().toLowerCase()) ? "live" : "test",
       ),
   ),
-  DODO_PRO_2WEEK_PRODUCT_ID: optionalString,
+  DODO_PRO_WEEK_PRODUCT_ID: optionalString,
   DODO_PRO_MONTH_PRODUCT_ID: optionalString,
   DODO_PRO_3MONTH_PRODUCT_ID: optionalString,
   // Products sold until 2026-12-18, read only so their subscriptions still map to Pro.
+  DODO_PRO_2WEEK_PRODUCT_ID: optionalString,
   DODO_PRO_MONTHLY_PRODUCT_ID: optionalString,
   DODO_PRO_YEARLY_PRODUCT_ID: optionalString,
   DODO_MAX_MONTHLY_PRODUCT_ID: optionalString,

@@ -27,7 +27,7 @@ export default function compare(v: CompareValues): CompareTranslation {
     },
     paid: {
       answer: `Pro: ${v.proMonthly} por mês`,
-      detail: `Ou ${v.proTwoWeeks} por 2 semanas, ou ${v.proThreeMonths} por 3 meses. Cancele quando quiser.`,
+      detail: `Ou ${v.proWeek} por 1 semana, ou ${v.proThreeMonths} por 3 meses. Cancele quando quiser.`,
     },
     downloads: {
       answer: "PDFs grátis, sem limite",
@@ -302,7 +302,7 @@ export default function compare(v: CompareValues): CompareTranslation {
         },
         {
           title: "Cobrança mensal",
-          text: "O Otto Pro é cobrado a cada 2 semanas, a cada mês ou a cada 3 meses, e você cancela pela sua conta. O Resume.io vende um plano de uma semana ou de um ano.",
+          text: "O Otto Pro é cobrado a cada semana, a cada mês ou a cada 3 meses, e você cancela pela sua conta. O Resume.io vende um plano de uma semana ou de um ano.",
         },
       ],
       extras: [SHOWN_SCORE, EMPLOYER_JOBS],
@@ -674,7 +674,7 @@ export default function compare(v: CompareValues): CompareTranslation {
       differences: [
         {
           title: "Preços à vista",
-          text: `Os preços do Otto são públicos: o Pro custa ${v.proMonthly} por mês, ${v.proTwoWeeks} por 2 semanas ou ${v.proThreeMonths} por 3 meses. As páginas do Jobright pedem para conferir os detalhes e preços do plano na sua conta.`,
+          text: `Os preços do Otto são públicos: o Pro custa ${v.proMonthly} por mês, ${v.proWeek} por 1 semana ou ${v.proThreeMonths} por 3 meses. As páginas do Jobright pedem para conferir os detalhes e preços do plano na sua conta.`,
         },
       ],
       extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],

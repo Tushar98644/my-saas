@@ -3,6 +3,7 @@ import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { LEAN_ASSET_MANIFEST } from "./src/lean/assets";
+import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "./src/lib/job-lists/subjects";
 import {
   GUIDE_ROUTES,
   GUIDE_SLUG,
@@ -98,6 +99,23 @@ const COMPANY_FILE_REWRITES = COMPANY_PAGES_URL
         source: `/:lang(${LEAN_LANGS})${COMPANY_SLUG}`,
         destination: `${COMPANY_PAGES_URL}/company/:lang/:slug.html`,
       },
+    ]
+  : [];
+// The job list pages (docs/job-files.md "Job list pages"), finished files in the same folder. Only their own subjects:
+// any other old /jobs address still goes to the startup jobs.
+const LIST_SUBJECTS = `(?:${REMOTE_PREFIX})?(?:${[...KIND_SUBJECTS, ...ROLE_SUBJECTS].map(({ slug }) => slug).join("|")})`;
+const JOB_LIST_REWRITES = COMPANY_PAGES_URL
+  ? [
+      { source: "/jobs", destination: `${COMPANY_PAGES_URL}/jobs/index.html` },
+      {
+        source: `/jobs/:subject(${LIST_SUBJECTS})`,
+        destination: `${COMPANY_PAGES_URL}/jobs/:subject.html`,
+      },
+      {
+        source: `/jobs/:subject(${LIST_SUBJECTS})/:place([a-z0-9-]+)`,
+        destination: `${COMPANY_PAGES_URL}/jobs/:subject/:place.html`,
+      },
+      { source: "/sitemaps/jobs.xml", destination: `${COMPANY_PAGES_URL}/jobs/sitemap.xml` },
     ]
   : [];
 const COMPANY_ASSET_REWRITES = COMPANY_PAGES_URL
@@ -251,9 +269,20 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       // The old public jobs pages became the startup jobs hub.
-      { source: "/jobs", destination: "/startup-jobs", permanent: true },
-      { source: "/jobs/:path*", destination: "/startup-jobs", permanent: true },
-      { source: "/en/jobs/:path*", destination: "/startup-jobs", permanent: true },
+      ...(COMPANY_PAGES_URL
+        ? [
+            {
+              source: `/jobs/:path((?!${LIST_SUBJECTS}(?:/|$)).+)`,
+              destination: "/startup-jobs",
+              permanent: true,
+            },
+            { source: "/en/jobs/:path*", destination: "/jobs/:path*", permanent: true },
+          ]
+        : [
+            { source: "/jobs", destination: "/startup-jobs", permanent: true },
+            { source: "/jobs/:path*", destination: "/startup-jobs", permanent: true },
+            { source: "/en/jobs/:path*", destination: "/startup-jobs", permanent: true },
+          ]),
       {
         source: "/:lang(es|pt-br|fr|de)/jobs/:path*",
         destination: "/:lang/startup-jobs",
@@ -314,6 +343,7 @@ const nextConfig: NextConfig = {
         ...LEAN_LIST_REWRITES,
         ...LEAN_GUIDE_REWRITES,
         ...COMPANY_FILE_REWRITES,
+        ...JOB_LIST_REWRITES,
         ...PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
       ],
       afterFiles: COMPANY_ASSET_REWRITES,

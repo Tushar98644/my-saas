@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/pages";
+import { loadMessages } from "@/i18n/messages";
 import { publishedPages } from "@/i18n/publish";
 import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
@@ -11,8 +12,8 @@ import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
 import { decodeJson, encodeJson } from "@/lib/job-feed/company-page-files";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { keptIn, worthAPage } from "@/lib/seo-pages/kept";
-import { companyPath, companyViewPath } from "@/lib/seo-pages/paths";
+import { keptCompanySlugs, keptIn, worthAPage } from "@/lib/seo-pages/kept";
+import { companyPath, companyViewPath, SEO_PATHS } from "@/lib/seo-pages/paths";
 import type { FileSink } from "./sink";
 import { IMMUTABLE, LIVE_PAGES } from "./layout";
 
@@ -51,13 +52,20 @@ export type CompanyHtmlStats = {
 
 // Cloudflare swaps an email link in any page it serves for one of its own (/cdn-cgi/…), which is a dead link once the
 // page is shown at the site's address. Its own marks tell it to leave the link alone.
-const keepEmails = (html: string) =>
+export const keepEmails = (html: string) =>
   html.replace(/<a [^>]*href="?mailto:[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
 
 const DAY = 24 * 60 * 60 * 1_000;
 const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
 export const pageFile = (key: string) => `${PAGE_PREFIX}/${key}.html`;
+
+// Every company page Google has shown to someone. An address with no file is Cloudflare's own "Object not found",
+// so each of these has one, with or without open jobs.
+export const shownPages = (): string[] =>
+  ENABLED_LOCALES.flatMap((locale) =>
+    keptCompanySlugs(locale).map((slug) => pageKey(locale, slug)),
+  );
 
 const TYPES: Record<string, string> = {
   css: "text/css; charset=utf-8",
@@ -67,12 +75,14 @@ const TYPES: Record<string, string> = {
   webp: "image/webp",
   png: "image/png",
 };
+// The content type of a lean build's file, undefined for one that isn't served.
+export const assetType = (name: string): string | undefined => TYPES[path.extname(name).slice(1)];
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 // The page left at an address that lost its own: it sends a visitor, and a search engine, on to the one that stays.
-function movedPage(locale: Locale, name: string, path: string): string {
+export function movedPage(locale: Locale, name: string, path: string): string {
   const to = escape(absoluteUrl(path));
   return (
     `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${escape(name)}</title>` +
@@ -91,6 +101,7 @@ export async function exportCompanyHtml(
     alerts,
     now = Date.now(),
     limit = PAGES_A_DAY,
+    shown = [],
   }: {
     companies: ReadonlyMap<string, CompanyPageData>;
     assets: LeanAssets;
@@ -101,6 +112,8 @@ export async function exportCompanyHtml(
     alerts: boolean;
     now?: number;
     limit?: number;
+    // Pages that must be there even when their company has no open jobs (shownPages).
+    shown?: readonly string[];
   },
 ): Promise<CompanyHtmlStats> {
   const assets = { ...built, js: LIVE_SCRIPT };
@@ -133,10 +146,14 @@ export async function exportCompanyHtml(
 
   const bySegment = new Map(locales.map((locale) => [localeSegment(locale), locale]));
   const missing = new Map<Locale, string>();
-  for (const locale of locales)
-    missing.set(locale, keepEmails(await renderNotFound(locale, companyRoute(locale), assets)));
+  for (const locale of locales) {
+    const t = await loadMessages(locale, "jobPages");
+    const link = { label: t.hub.allCompanies, path: SEO_PATHS.companies };
+    const html = await renderNotFound(locale, companyRoute(locale), assets, { ...t.noJobs, link });
+    missing.set(locale, keepEmails(html));
+  }
   // An address that lost its page sends on: a translation to the English page, a company with too few jobs to the
-  // board's own view of it. One with no jobs is the site's "not found" page, which search engines are told to drop.
+  // board's own view of it. One with no jobs says so, and search engines are told to drop it.
   const draw = async (key: string): Promise<string | null> => {
     const cut = key.indexOf("/");
     const locale = bySegment.get(key.slice(0, cut));
@@ -159,9 +176,10 @@ export async function exportCompanyHtml(
   );
   const current = new Set(keys);
   const dropped = Object.keys(last.pages).filter((key) => !current.has(key));
+  const closed = shown.filter((key) => !current.has(key) && !last.pages[key]);
   const fresh: string[] = [];
   const changed: string[] = [];
-  for (const key of [...keys, ...dropped]) {
+  for (const key of [...keys, ...dropped, ...closed]) {
     const html = await draw(key);
     if (html === null) continue;
     const before = last.pages[key];
@@ -176,7 +194,7 @@ export async function exportCompanyHtml(
   // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
-    (name) => TYPES[path.extname(name).slice(1)] && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+    (name) => assetType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
   );
   const had = new Set(last.assets);
   const newAssets = await Promise.all(
@@ -192,7 +210,7 @@ export async function exportCompanyHtml(
   await Promise.all(
     newAssets.map(([name, bytes]) =>
       sink.put("public", `${ASSET_PREFIX}/${name}`, bytes, {
-        type: TYPES[path.extname(name).slice(1)],
+        type: assetType(name),
         cache: IMMUTABLE,
       }),
     ),
@@ -234,7 +252,7 @@ export async function exportCompanyHtml(
     pages: keys.length,
     written: chosen.length,
     waiting: due.length - chosen.length,
-    gone: dropped.length,
+    gone: dropped.length + closed.length,
     bytes,
   };
 }

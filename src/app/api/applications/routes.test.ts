@@ -299,7 +299,7 @@ describe("the tracker on Free", () => {
     expect(past.status).toBe(402);
     expect(await errorOf(past)).toEqual({
       code: "upgrade_required",
-      message: "Free tracks up to 1,000 applications. Get Pro from $12.",
+      message: "Free tracks up to 1,000 applications. Get Pro from $6.",
     });
 
     expect((await remove(first.id)).status).toBe(200);

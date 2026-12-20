@@ -224,6 +224,19 @@ export async function readLogo(html: string, home: URL, fetcher: Fetcher): Promi
   return wide;
 }
 
+// The icon of a company's website as DuckDuckGo keeps it, for a site that refuses bots or whose icon can't be read.
+// Google's icon service closes its robots.txt to us; this one is open.
+export async function readKnownIcon(domain: string, fetcher: Fetcher): Promise<Buffer | null> {
+  try {
+    const url = `https://icons.duckduckgo.com/ip3/${domain}.ico`;
+    const { bytes } = await fetcher.page(url, { accept: "image/*" });
+    return bytes ? await logoPicture(bytes) : null;
+  } catch {
+    // None kept for this website.
+    return null;
+  }
+}
+
 // The logo a job page gives for its hiring organization, when that is this company.
 export function jobPageLogo(html: string, page: URL, company: string): URL | null {
   const nodes: unknown[] = [...parseHtml(html).jsonLd];

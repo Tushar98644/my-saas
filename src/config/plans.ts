@@ -71,25 +71,25 @@ export function nextPlan(plan: PlanId): PaidPlanId | null {
   return plan === "free" ? "pro" : null;
 }
 
-// Pro is sold in three lengths (owner, 2026-12-18), each renewing until cancelled.
+// Pro is sold in three lengths, each renewing until cancelled. 1 week took the place of 2 weeks (owner, 2026-12-20).
 // Dodo charges what each product says: change prices here and in Dodo together.
-export type BillingInterval = "2week" | "month" | "3month";
+export type BillingInterval = "week" | "month" | "3month";
 export const BILLING_INTERVALS = [
-  "2week",
+  "week",
   "month",
   "3month",
 ] as const satisfies readonly BillingInterval[];
 export const DEFAULT_INTERVAL: BillingInterval = "month";
 export const PRICES_USD: Record<PaidPlanId, Record<BillingInterval, number>> = {
-  pro: { "2week": 12, month: PLANS.pro.priceUsd, "3month": 40 },
+  pro: { week: 6, month: PLANS.pro.priceUsd, "3month": 40 },
 };
-// Lowest price anyone can start Pro at, for "from $12" lines.
+// Lowest price anyone can start Pro at, for "from $6" lines.
 export const PRO_FROM_USD = Math.min(...Object.values(PRICES_USD.pro));
 
-// What older rows and Dodo products may still say: Max and yearly were sold until 2026-12-18.
-// Each reads as Pro; a yearly period reads as the longest length sold now.
+// What older rows and Dodo products may still say: Max and yearly were sold until 2026-12-18, 2 weeks until 2026-12-20.
+// Each reads as Pro; a yearly period reads as the longest length sold now and 2 weeks as the shortest.
 export type StoredPlan = PlanId | "max";
-export type StoredInterval = BillingInterval | "year";
+export type StoredInterval = BillingInterval | "2week" | "year";
 export function asPlan(stored: StoredPlan): PlanId;
 export function asPlan(stored: StoredPlan | null | undefined): PlanId | null;
 export function asPlan(stored: StoredPlan | null | undefined): PlanId | null {
@@ -98,6 +98,7 @@ export function asPlan(stored: StoredPlan | null | undefined): PlanId | null {
 }
 export function asInterval(stored: StoredInterval | null | undefined): BillingInterval | null {
   if (stored == null) return null;
+  if (stored === "2week") return "week";
   return stored === "year" ? "3month" : stored;
 }
 

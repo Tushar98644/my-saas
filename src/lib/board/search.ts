@@ -640,6 +640,24 @@ export function countBoard(
   return { total, paid };
 }
 
+// Each company's rows, newest first, by its slug's index: worked out once a load, so one company's page walks its own
+// jobs and not every open one.
+const companyRows = new WeakMap<Prepared, Int32Array[]>();
+const NO_ROWS = new Int32Array(0);
+function rowsOfCompany(prep: Prepared, company: string): Int32Array {
+  let lists = companyRows.get(prep);
+  if (!lists) {
+    const rows: number[][] = prep.slugs.map(() => []);
+    for (const i of prep.order) {
+      const slug = prep.companyOf[i]! < 0 ? -1 : prep.slugOf[prep.companyOf[i]!]!;
+      if (slug >= 0) rows[slug]!.push(i);
+    }
+    lists = rows.map((list) => Int32Array.from(list));
+    companyRows.set(prep, lists);
+  }
+  return lists[prep.slugAt.get(company) ?? -1] ?? NO_ROWS;
+}
+
 export const RELAX_MAX = 3;
 
 // For a search with no jobs: what it finds without each one of its filters, in one pass; the best few, most first.
@@ -651,7 +669,6 @@ export function relaxCounts(
   const rank = filters.rank ?? null;
   const { posted } = prep.data.scan;
   const fresh = oldestShown(prep.data);
-  const slug = query.company ? (prep.slugAt.get(query.company) ?? -1) : null;
   const fails = failsOf(prep, query, now);
   const dims = (Object.keys(DIM) as RelaxFilter[]).map((filter) => ({
     filter,
@@ -659,11 +676,9 @@ export function relaxCounts(
     count: 0,
     foldInto: repeatsOf(prep),
   }));
-  for (const i of prep.order) {
+  for (const i of query.company ? rowsOfCompany(prep, query.company) : prep.order) {
     if (posted[i]! < fresh) break;
     if (qRows && qRows[i] !== 1) continue;
-    if (slug !== null && (prep.companyOf[i]! < 0 || prep.slugOf[prep.companyOf[i]!] !== slug))
-      continue;
     if (rank?.only && tierOf(prep, rank, i) === 2) continue;
     let bits = fails(i);
     if ((bits & (bits - 1)) !== 0) continue;
@@ -699,8 +714,6 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
     month: toMinutes(now - POSTED_MS["30d"]),
   };
   const failsAt = failsOf(prep, query, now);
-  // One company's jobs: its slug's index, -1 (matches nothing) for a slug with no open job.
-  const slug = query.company ? (prep.slugAt.get(query.company) ?? -1) : null;
 
   const postedCounts = { any: 0, day: 0, week: 0, month: 0 };
   const levelCounts = new Array<number>(8).fill(0);
@@ -745,17 +758,19 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
     for (let r = 0; bits !== 0; r++, bits >>= 1) if (bits & 1) regionCounts[r]!++;
   };
 
-  const { order } = prep;
+  // New today on the whole board, whatever was asked.
+  for (const i of prep.order) {
+    if (posted[i]! < fresh || posted[i]! < cut.day) break;
+    newToday++;
+  }
+  const order = query.company ? rowsOfCompany(prep, query.company) : prep.order;
   for (let k = 0; k < order.length; k++) {
     const i = order[k]!;
     const p = posted[i]!;
     // Newest first: every row after this one is older than 90 days too.
     if (p < fresh) break;
-    if (p >= cut.day) newToday++;
     if (qRows && qRows[i] !== 1) continue;
     if (where && !where(i)) continue;
-    if (slug !== null && (prep.companyOf[i]! < 0 || prep.slugOf[prep.companyOf[i]!] !== slug))
-      continue;
     const tier = rank ? tierOf(prep, rank, i) : 0;
     if (rank?.only && tier === 2) continue;
     const fails = failsAt(i);

@@ -2,7 +2,7 @@ import {
   companyFile,
   companyShard,
   maybeReady,
-  NEWEST_RUN,
+  NEWEST_ANSWERS,
   ofRun,
   READY_URL,
   readyFile,
@@ -18,6 +18,9 @@ import {
 
 // Past this the API is asked instead, however slow the bucket is.
 const READY_WAIT_MS = 1_500;
+// A company's page waits longer for its files: the server has nothing newer, and crawlers on slow lines made it the
+// server's busiest question (2026-12-20).
+const COMPANY_WAIT_MS = 4_000;
 const KEPT_MS = 10 * 60_000;
 const KEPT_MAX = 40;
 const kept = new Map<string, { at: number; value: unknown }>();
@@ -59,12 +62,12 @@ async function publicFile<T>(
   }
 }
 
-// Which run's files are the newest: asked once, then again every few minutes. A failed read isn't kept.
+// Which run's answers are the newest: asked once, then again every few minutes. A failed read isn't kept.
 const RUN_KEPT_MS = 5 * 60_000;
 let newest: { at: number; version: Promise<string | null> } | null = null;
 function newestRun(): Promise<string | null> {
   if (newest && Date.now() - newest.at < RUN_KEPT_MS) return newest.version;
-  const version = publicFile<{ version: string }>(NEWEST_RUN, undefined, READY_WAIT_MS).then(
+  const version = publicFile<{ version: string }>(NEWEST_ANSWERS, undefined, COMPANY_WAIT_MS).then(
     (latest) => {
       if (!latest && newest?.version === version) newest = null;
       return latest?.version ?? null;
@@ -76,6 +79,8 @@ function newestRun(): Promise<string | null> {
 // Ahead of the first search, so that one waits for a single file.
 if (typeof window !== "undefined" && readyOn()) void newestRun();
 
+const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms));
+
 // A file of the newest run's answers; null as publicFile's.
 export async function readyJson<T>(
   file: string,
@@ -83,7 +88,7 @@ export async function readyJson<T>(
   waitMs = READY_WAIT_MS,
 ): Promise<T | null> {
   const started = performance.now();
-  const version = await newestRun();
+  const version = await Promise.race([newestRun(), after(waitMs)]);
   if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
   const left = waitMs - (performance.now() - started);
   return version && left > 0 ? publicFile<T>(ofRun(version, file), signal, left) : null;
@@ -98,7 +103,11 @@ export async function askBoard<T>(
   const known = inHand<T>(key);
   if (known) return known;
   if (readyOn() && maybeReady(name, params)) {
-    const ready = await readyJson<ReadyAnswers<T>>(readyFile(name, params), signal);
+    const ready = await readyJson<ReadyAnswers<T>>(
+      readyFile(name, params),
+      signal,
+      params.startsWith("company=") ? COMPANY_WAIT_MS : READY_WAIT_MS,
+    );
     const body = ready && stillFresh(ready.at, params, Date.now()) ? ready.answers[key] : undefined;
     if (body) return keep(key, body);
   }
@@ -114,7 +123,11 @@ export async function askCompany<T>(slug: string, signal?: AbortSignal): Promise
   const known = inHand<T>(key);
   if (known) return known;
   if (readyOn()) {
-    const file = await readyJson<ReadyCompanies<T>>(companyFile(companyShard(slug)), signal);
+    const file = await readyJson<ReadyCompanies<T>>(
+      companyFile(companyShard(slug)),
+      signal,
+      COMPANY_WAIT_MS,
+    );
     const found = file && stillFresh(file.at, "", Date.now()) ? file.companies[slug] : undefined;
     if (found) return keep(key, found);
   }

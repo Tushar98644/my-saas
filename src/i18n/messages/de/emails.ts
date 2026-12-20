@@ -17,7 +17,7 @@ export default {
     subject: "Deine {plan}-Testphase endet am {day}",
     at: "{day} um {time}",
     price: {
-      "2week": "{price}/2 Wochen",
+      week: "{price}/Woche",
       month: "{price} pro Monat",
       "3month": "{price}/3 Monate",
     },

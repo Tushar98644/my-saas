@@ -77,15 +77,24 @@ export function changedUrls(
   return [...new Set(urls)];
 }
 
+/** What to remember after a run. URLs it had no time to send stay as they were before, so the next run sends them. */
 export function nextState(
   sitemaps: Readonly<Record<string, readonly SitemapEntry[]>>,
+  before: IndexNowState | null = null,
+  unsent: ReadonlySet<string> = new Set(),
 ): IndexNowState {
   return {
     sitemaps: Object.fromEntries(
-      Object.entries(sitemaps).map(([path, entries]) => [
-        path,
-        Object.fromEntries(entries.map((entry) => [entry.url, entry.lastmod])),
-      ]),
+      Object.entries(sitemaps).map(([path, entries]) => {
+        const seen = before?.sitemaps[path];
+        const left = Object.entries(seen ?? {}).filter(([url]) => unsent.has(url));
+        // A sitemap seen for the first time sends nothing, so all of it is remembered.
+        const done = entries.filter((entry) => !seen || !unsent.has(entry.url));
+        return [
+          path,
+          Object.fromEntries([...left, ...done.map((entry) => [entry.url, entry.lastmod])]),
+        ];
+      }),
     ),
   };
 }

@@ -16,6 +16,8 @@ type Page = {
   close: () => void;
   restore: () => void;
   scrollTo: (y: number) => void;
+  touch: () => void;
+  timers: Array<{ run: () => void; ms: number }>;
   answer: { identified: boolean };
   location: { search: string; href: string; hostname: string };
 };
@@ -51,6 +53,8 @@ function stubBrowser({
       (window as unknown as { scrollY: number }).scrollY = y;
       fire("scroll", false);
     },
+    touch: () => fire("pointerdown", false),
+    timers: [],
   };
   const storage = {
     getItem: (key: string) => {
@@ -88,6 +92,12 @@ function stubBrowser({
     requestIdleCallback: (run: () => void) => idle.push(run),
     addEventListener: (type: string, listener: (event: { persisted: boolean }) => void) =>
       windowListeners.set(type, [...(windowListeners.get(type) ?? []), listener]),
+    removeEventListener: (type: string, listener: (event: { persisted: boolean }) => void) =>
+      windowListeners.set(
+        type,
+        (windowListeners.get(type) ?? []).filter((known) => known !== listener),
+      ),
+    setTimeout: (run: () => void, ms: number) => page.timers.push({ run, ms }),
   });
   vi.stubGlobal(
     "fetch",
@@ -107,7 +117,9 @@ async function loadClient(): Promise<Client> {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+// Someone is there (the first tap), and the browser has a quiet moment.
 function runIdle(page: Page) {
+  page.touch();
   for (const run of page.idle.splice(0)) run();
 }
 
@@ -357,6 +369,41 @@ describe("the visitor id", () => {
   });
 });
 
+describe("a visit counts once someone is there", () => {
+  it("sends nothing for a page that is only loaded and closed", async () => {
+    const page = stubBrowser();
+    const client = await loadClient();
+    client.trackPageView("/company/[slug]", "/company/acme");
+    client.trackVitals("/company/[slug]", { LCP: 900 });
+    expect(page.idle).toHaveLength(0);
+    page.hide();
+    page.close();
+    expect(page.sent).toHaveLength(0);
+  });
+
+  it("sends the view and the leave in one call when the page was kept open", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 11, 20, 9));
+    const page = stubBrowser();
+    const client = await loadClient();
+    client.trackPageView("/", "/");
+    vi.setSystemTime(Date.UTC(2026, 11, 20, 9, 0, 6));
+    page.close();
+    expect(page.sent).toHaveLength(1);
+    expect(page.sent[0]?.items.map((item) => item.type)).toEqual(["view", "leave"]);
+  });
+
+  it("sends the view after five seconds without a tap", async () => {
+    const page = stubBrowser();
+    const client = await loadClient();
+    client.trackPageView("/", "/");
+    expect(page.timers.map((timer) => timer.ms)).toEqual([5_000]);
+    page.timers[0]!.run();
+    for (const run of page.idle.splice(0)) run();
+    expect(page.sent[0]?.items.map((item) => item.type)).toEqual(["view"]);
+  });
+});
+
 describe("sending", () => {
   it("sends what is queued at once when the page is hidden", async () => {
     const page = stubBrowser();
@@ -371,9 +418,12 @@ describe("sending", () => {
     expect(page.sent).toHaveLength(1);
   });
 
-  it("sends web vitals straight away", async () => {
+  it("sends web vitals straight away once someone is there", async () => {
     const page = stubBrowser();
     const client = await loadClient();
+    client.trackPageView("/pricing", "/pricing");
+    runIdle(page);
+    page.sent.length = 0;
     client.trackVitals("/pricing", { LCP: 1200, CLS: 0.02 });
     expect(page.sent[0]?.items).toEqual([
       { type: "vitals", route: "/pricing", metrics: { LCP: 1200, CLS: 0.02 } },

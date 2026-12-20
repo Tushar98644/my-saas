@@ -260,7 +260,7 @@ export default {
     getLink: "Bewerbungslink holen",
     save: "Speichern",
     saved: "Gespeichert",
-    fromPrice: "Mit Pro, ab {price} für 2 Wochen",
+    fromPrice: "Mit Pro, ab {price} für 1 Woche",
     usualAbove: "Etwa {pct} % über dem üblichen Gehalt für {jobs}",
     usualBelow: "Etwa {pct} % unter dem üblichen Gehalt für {jobs}",
     usualNear: "Nah am üblichen Gehalt für {jobs}",

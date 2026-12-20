@@ -991,7 +991,7 @@ describe("checkout_completed analytics", () => {
       paymentEvent("payment.succeeded", { charge_type: "on_demand", metadata: mine }),
       paymentEvent("payment.succeeded", { charge_type: null, metadata: mine }),
       paymentEvent("payment.succeeded", { metadata: { ...mine, plan: "ebook" } }),
-      paymentEvent("payment.succeeded", { metadata: { ...mine, interval: "week" } }),
+      paymentEvent("payment.succeeded", { metadata: { ...mine, interval: "2week" } }),
       paymentEvent("payment.succeeded", { metadata: { user_id: user.id } }),
       paymentEvent("payment.succeeded", { subscription_id: null, metadata: mine }),
       paymentEvent("payment.succeeded", {

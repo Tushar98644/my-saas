@@ -64,8 +64,12 @@ const GUIDE_PATH = new RegExp(
 );
 
 // True for a same-site link to a lean page or the job board, in any language, with or without a query or hash.
+// The job list pages (src/lib/job-files/job-lists.ts): finished files in R2, in English only.
+const JOB_LIST_PATH = /^\/jobs(?:\/[^/?#]+){0,2}\/?(?:[?#]|$)/;
+
 export function isLeanPath(href: string): boolean {
   return (
+    JOB_LIST_PATH.test(href) ||
     LEAN_PATH.test(href) ||
     COMPANY_PATH.test(href) ||
     BOARD_PATH.test(href) ||

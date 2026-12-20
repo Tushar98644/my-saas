@@ -58,7 +58,7 @@
 
 /* Page titles in the board's serif, at its weight; small labels in sentence case. */
 .app-v3 main :is(h1, [data-app-title]) {
-  font-family: var(--font-board-title, var(--font-board-serif)), Georgia, serif;
+  font-family: var(--font-board-title), Georgia, serif;
   font-size-adjust: var(--title-adjust, none);
   font-weight: 400;
   letter-spacing: -0.01em;
@@ -96,7 +96,7 @@
 }
 /* Section titles in the board's serif, like the board's own section heads. */
 .app-v3 main h2.text-2xl\/8 {
-  font-family: var(--font-board-title, var(--font-board-serif)), Georgia, serif;
+  font-family: var(--font-board-title), Georgia, serif;
   font-size-adjust: var(--title-adjust, none);
   font-weight: 400;
   font-size: 1.875rem;
@@ -137,11 +137,6 @@
     .rounded-xl
   ) {
   border-radius: 999px;
-}
-/* Development only, with board/letter-switch.tsx: the letters before 2026-12-19. */
-html[data-letters="old"] .app-v3 {
-  --font-board-title: var(--font-board-serif);
-  --title-adjust: none;
 }
 
 /* The resume studio (app/[lang]/studio/layout.tsx): the same frame with the public pages' copies of the two faces, on

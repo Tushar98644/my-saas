@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const PRO_MONTH = dodoId("pdt", "promonth");
-const PRO_2WEEK = dodoId("pdt", "pro2week");
+const PRO_WEEK = dodoId("pdt", "proweek");
 const PRO_3MONTH = dodoId("pdt", "pro3month");
 const PRO_TRIAL = dodoId("pdt", "protrial");
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
@@ -38,7 +38,7 @@ const DODO = {
   BILLING_SIGNING_SECRET: "billing_signing_secret_for_promo_tests",
   NEXT_PUBLIC_APP_URL: "https://otto.example",
   DODO_PRO_MONTH_PRODUCT_ID: PRO_MONTH,
-  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: PRO_TRIAL,
 };
@@ -312,7 +312,7 @@ describe("promoOffer", () => {
       expiresAt: null,
       customers: "any",
     });
-    useEnv({ DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
+    useEnv({ DODO_PRO_WEEK_PRODUCT_ID: PRO_WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
     expect(promoOffer(promo())).toMatchObject({
       interval: null,
       plans: [{ plan: "pro", interval: null }],
@@ -341,16 +341,16 @@ describe("promoOffer", () => {
   });
 
   it("names each length a code covers when it covers 2 of the 3", () => {
-    useEnv({ DODO_PRO_2WEEK_PRODUCT_ID: PRO_2WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
-    expect(promoOffer(promo({ productIds: [PRO_2WEEK, PRO_3MONTH] }))).toMatchObject({
+    useEnv({ DODO_PRO_WEEK_PRODUCT_ID: PRO_WEEK, DODO_PRO_3MONTH_PRODUCT_ID: PRO_3MONTH });
+    expect(promoOffer(promo({ productIds: [PRO_WEEK, PRO_3MONTH] }))).toMatchObject({
       plans: [
-        { plan: "pro", interval: "2week" },
+        { plan: "pro", interval: "week" },
         { plan: "pro", interval: "3month" },
       ],
       interval: null,
     });
-    expect(line({ productIds: [PRO_2WEEK, PRO_3MONTH] })).toBe(
-      "Code LAUNCH: 50% off Pro, 2 weeks and Pro, 3 months for your first 3 billing periods.",
+    expect(line({ productIds: [PRO_WEEK, PRO_3MONTH] })).toBe(
+      "Code LAUNCH: 50% off Pro, 1 week and Pro, 3 months for your first 3 billing periods.",
     );
   });
 

@@ -95,6 +95,9 @@ async function main() {
       const posts = await filePosts(ids);
       const board = own.length > 0 ? boards.get(scan.board[own[0]!]!) : undefined;
       const first = own.length > 0 ? jobs.find((job) => job.id === scan.id[own[0]!]!) : undefined;
+      const ad = jobs
+        .map((job) => /^https:\/\/arbetsformedlingen\.se\/.*?\/(\d+)\/?$/.exec(job.url ?? "")?.[1])
+        .find(Boolean);
       const abroad = new Map<number, number>();
       for (const row of rows) {
         const code = ix.prep.country[row]!;
@@ -108,6 +111,7 @@ async function main() {
         texts: [...posts.values()].map((bytes) => unbrotli(bytes).toString("utf8")),
         token: first ? (boards.get(scan.board[own[0]!]!)?.token ?? "") : "",
         ...(board && sameName(board.company, name) ? { hiring: board } : {}),
+        ...(own.length === 0 && ad ? { ad: { source: "jobtech", token: ad } } : {}),
       };
     },
   });

@@ -156,7 +156,7 @@ test.describe("finding a job", () => {
     await expect(
       sheet.getByText("The apply link for this job at Harbour Clinic is on Pro."),
     ).toBeVisible();
-    await expect(sheet.getByRole("radio", { name: /^2 weeks/ })).toBeChecked();
+    await expect(sheet.getByRole("radio", { name: /^1 week/ })).toBeChecked();
     await expect(sheet.getByRole("button", { name: "Sign in to get Pro" })).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toBeHidden();

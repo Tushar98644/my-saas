@@ -5,9 +5,9 @@ import type { Translation } from "../../types";
 export default {
   prices: {
     cancelAnytime: "Jederzeit kündbar.",
-    perInterval: { "2week": "alle 2 Wochen", month: "pro Monat", "3month": "alle 3 Monate" },
+    perInterval: { week: "pro Woche", month: "pro Monat", "3month": "alle 3 Monate" },
     priceLabel: {
-      "2week": "{price}/2 Wochen",
+      week: "{price}/Woche",
       month: "{price}/Monat",
       "3month": "{price}/3 Monate",
     },
@@ -16,7 +16,7 @@ export default {
     trialSentence:
       "{price} für {days} Tage, danach {planPrice} {perInterval}. Du kannst jederzeit vor Ende der Testphase kündigen.",
     monthly: "{price} pro Monat. Jederzeit kündbar.",
-    twoWeeks: "{price} alle 2 Wochen. Jederzeit kündbar.",
+    weekly: "{price} pro Woche. Jederzeit kündbar.",
     threeMonths:
       "{price} alle 3 Monate, etwa {perMonth} pro Monat. {saved} weniger als bei monatlicher Zahlung.",
     threeMonthsFlat: "{price} alle 3 Monate. Jederzeit kündbar.",
@@ -146,7 +146,7 @@ export default {
     switch: {
       question: "Kann ich ändern, wie oft ich zahle?",
       answer:
-        "Nicht mitten im Zeitraum. Kündige auf deiner Kontoseite, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Wähl danach auf der Preisseite 2 Wochen, 1 Monat oder 3 Monate. Alles, was du erstellt hast, bleibt.",
+        "Nicht mitten im Zeitraum. Kündige auf deiner Kontoseite, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Wähl danach auf der Preisseite 1 Woche, 1 Monat oder 3 Monate. Alles, was du erstellt hast, bleibt.",
     },
     cancelled: {
       question: "Was passiert mit meinen Lebensläufen, wenn ich kündige?",

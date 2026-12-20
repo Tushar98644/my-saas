@@ -61,7 +61,7 @@ describe("GuestJobs", () => {
     );
     expect(html).not.toContain('target="_blank"');
     expect(html).toContain('href="/pricing"');
-    expect(text(html)).toContain("Unlock apply links — from $12");
+    expect(text(html)).toContain("Unlock apply links — from $6");
     expect(render(data([job()]))).not.toContain("Unlock apply links");
   });
 

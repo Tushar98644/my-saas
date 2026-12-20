@@ -19,6 +19,8 @@ export const JOB_SITEMAPS = {
   index: "/sitemaps/index.xml",
   startupJobs: "/sitemaps/startup-jobs.xml",
   companies: "/sitemaps/companies.xml",
+  // A finished file in R2 (src/lib/job-files/job-lists.ts), like the pages it lists.
+  jobLists: "/sitemaps/jobs.xml",
 } as const;
 
 export type SitemapEntry = {

@@ -78,7 +78,7 @@ describe("/api/writings", () => {
     expect(res.status).toBe(402);
     expect(await errorOf(res)).toEqual({
       code: "upgrade_required",
-      message: "Cover letters and answers come with Pro. Get Pro from $12.",
+      message: "Cover letters and answers come with Pro. Get Pro from $6.",
     });
     expect(await list()).toEqual({ ok: true, writings: [], total: 0 });
   });

@@ -379,7 +379,7 @@ describe("comparisons", () => {
     expect(REZI_PRO_USD).toBe(PRO_PRICE_COMPARISON.priceUsd);
     const paid = competitorBySlug("jobscan")?.rows.find((row) => row.label === "Paid plans");
     expect(paid?.otto.answer).toBe(`Pro: $${PRICES_USD.pro.month} a month`);
-    expect(paid?.otto.detail).toContain(`$${PRICES_USD.pro["2week"]} for 2 weeks`);
+    expect(paid?.otto.detail).toContain(`$${PRICES_USD.pro.week} for 1 week`);
     expect(paid?.otto.detail).toContain(`$${PRICES_USD.pro["3month"]} for 3 months`);
   });
 });
@@ -468,7 +468,7 @@ describe("public SEO pages", () => {
 
   it("prices the pricing page from the plan config, naming the trial only when it's offered", () => {
     const withTrial = pricingPage(true).description;
-    expect(withTrial).toContain(`from $${PRICES_USD.pro["2week"]}`);
+    expect(withTrial).toContain(`from $${PRICES_USD.pro.week}`);
     expect(withTrial).not.toContain("Max");
     expect(withTrial).toContain("Try Pro");
     expect(pricingPage(false).description).not.toContain("Try Pro");

@@ -99,6 +99,22 @@ describe("IndexNow", () => {
     ).toEqual([`${SITE}/companies/acme`]);
   });
 
+  it("keeps what a run had no time to send for the next run", () => {
+    const entry = (path: string, lastmod: string) => ({ url: `${SITE}${path}`, lastmod });
+    const before = nextState({
+      "/a.xml": [entry("/same", "1"), entry("/moved", "1"), entry("/gone", "1")],
+    });
+    const now = { "/a.xml": [entry("/same", "1"), entry("/moved", "2"), entry("/new", "2")] };
+    const urls = changedUrls(now, before);
+    expect(urls).toEqual([`${SITE}/moved`, `${SITE}/new`, `${SITE}/gone`]);
+
+    const stopped = nextState(now, before, new Set(urls.slice(1)));
+    expect(changedUrls(now, stopped)).toEqual([`${SITE}/new`, `${SITE}/gone`]);
+    expect(changedUrls(now, nextState(now, stopped))).toEqual([]);
+    // Seen for the first time: remembered whole, even when a page of it waits in another sitemap.
+    expect(changedUrls(now, nextState(now, null, new Set([`${SITE}/new`])))).toEqual([]);
+  });
+
   it("reads a state file from before 2026-12-16 as /sitemap.xml's", () => {
     expect(stateOf({ [SITE]: "2026-11-22" })).toEqual({
       sitemaps: { "/sitemap.xml": { [SITE]: "2026-11-22" } },

@@ -56,7 +56,7 @@ export default {
     },
     endsToday: "endet heute",
     daysLeft: { one: "noch {count} Tag", other: "noch {count} Tage" },
-    per: { "2week": "/2 Wochen", month: "/Monat", "3month": "/3 Monate" },
+    per: { week: "/Woche", month: "/Monat", "3month": "/3 Monate" },
     nothingMore: "Nichts mehr zu zahlen",
     from: "ab {day}",
     until: "bis {day}",
@@ -73,8 +73,7 @@ export default {
     trialEnding:
       "Deine Testphase endet am {day} und {name} startet nicht, du zahlst also nichts mehr.",
     trialStarts: {
-      "2week":
-        "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} alle 2 Wochen. Wir erinnern dich am Tag davor.",
+      week: "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Woche. Wir erinnern dich am Tag davor.",
       month:
         "Du hast {trial} für die Testphase bezahlt. Am {day} startet {name} für {price} pro Monat. Wir erinnern dich am Tag davor.",
       "3month":
@@ -85,15 +84,14 @@ export default {
     setToEnd:
       "Dein Tarif ist zur Beendigung vorgemerkt, dann wechselt dein Konto zu Free. Dir wird nichts mehr berechnet.",
     renewsOn: {
-      "2week":
-        "Dein Tarif verlängert sich am {day} für {price} alle 2 Wochen. Du kannst bis dahin jederzeit kündigen.",
+      week: "Dein Tarif verlängert sich am {day} für {price} pro Woche. Du kannst bis dahin jederzeit kündigen.",
       month:
         "Dein Tarif verlängert sich am {day} für {price} pro Monat. Du kannst bis dahin jederzeit kündigen.",
       "3month":
         "Dein Tarif verlängert sich am {day} für {price} alle 3 Monate. Du kannst bis dahin jederzeit kündigen.",
     },
     renewsEach: {
-      "2week": "Dein Tarif verlängert sich alle 2 Wochen für {price}. Jederzeit kündbar.",
+      week: "Dein Tarif verlängert sich jede Woche für {price}. Jederzeit kündbar.",
       month: "Dein Tarif verlängert sich jeden Monat für {price} pro Monat. Jederzeit kündbar.",
       "3month": "Dein Tarif verlängert sich alle 3 Monate für {price}. Jederzeit kündbar.",
     },

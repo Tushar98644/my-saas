@@ -341,13 +341,49 @@ describe("job store", () => {
     expect(left.map((row) => row.source)).toEqual(["greenhouse"]);
   });
 
-  it("keeps a board's jobs of any age while the board lists them", async () => {
+  it("saves no job posted more than 90 days ago, and deletes one that gets there", async () => {
     const db = await getDb();
-    const stats = await saveJobs(db, ACME, [raw("old", { postedAt: NOW - 200 * DAY })], NOW, {
+    const list = [
+      raw("old", { postedAt: NOW - 200 * DAY }),
+      raw("aging", { postedAt: NOW - 85 * DAY }),
+      raw("new"),
+    ];
+    expect(await saveJobs(db, ACME, list, NOW, { snapshot: true })).toMatchObject({ added: 2 });
+    expect((await rows()).map((row) => row.ext)).toEqual(["aging", "new"]);
+    expect(await tidyJobs(db, NOW + 5 * DAY)).toMatchObject({ aged: 0 });
+    expect(await tidyJobs(db, NOW + 7 * DAY)).toMatchObject({ aged: 1 });
+    expect((await rows()).map((row) => row.ext)).toEqual(["new"]);
+    // The board still lists both, and neither comes back.
+    const again = await saveJobs(db, ACME, list, NOW + 8 * DAY, { snapshot: true });
+    expect(again).toMatchObject({ added: 0, closed: 0 });
+    expect((await rows()).map((row) => row.ext)).toEqual(["new"]);
+  });
+
+  it("keeps an old undated job, so it can't come back as new, and drops its post", async () => {
+    const db = await getDb();
+    const posts = async () => (await db.select({ id: jobPosts.id }).from(jobPosts)).length;
+    const list = [raw("undated", { postedAt: null })];
+    const feed = { source: "himalayas" as const, board: "" };
+    await saveJobs(db, feed, list, NOW, { snapshot: false });
+    expect(await posts()).toBe(1);
+    // A feed's jobs go after 30 days by their own rule; a board's stay.
+    await saveJobs(db, ACME, [raw("board", { postedAt: null, title: "Data Analyst" })], NOW, {
       snapshot: true,
     });
-    expect(stats.added).toBe(1);
-    expect(await tidyJobs(db, NOW + DAY)).toMatchObject({ aged: 0 });
+    await tidyJobs(db, NOW + 100 * DAY);
+    expect((await rows()).map((row) => row.ext)).toEqual(["board"]);
+    expect(await posts()).toBe(0);
+  });
+
+  it("keeps an old Workday job without its post, since its list never says how old it is", async () => {
+    const db = await getDb();
+    const site = { source: "workday" as const, board: "acme.wd1.myworkdayjobs.com/acme/Careers" };
+    await syncBoards(db, [...SEEDS, { ats: "workday", token: site.board, company: "Acme" }]);
+    const list = [raw("acme/Careers/job/1", { postedAt: NOW - 200 * DAY })];
+    expect(await saveJobs(db, site, list, NOW, { snapshot: true })).toMatchObject({ added: 1 });
+    expect(await tidyJobs(db, NOW)).toMatchObject({ aged: 0 });
+    expect(await rows()).toHaveLength(1);
+    expect(await db.select().from(jobPosts)).toEqual([]);
   });
 
   it("keeps no text for a job its source can be read again from, and a feed's text", async () => {

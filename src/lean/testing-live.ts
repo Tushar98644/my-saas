@@ -35,6 +35,8 @@ const FOOTER_ADDED = /^(?:\/[a-z-]+)?\/about$/;
 // tool's page ends on three more tools.
 const FRAME_ADDED = new Set<string>([
   SEO_PATHS.startupJobs,
+  // English pages link the job lists (2026-12-21).
+  SEO_PATHS.jobLists,
   SEO_PATHS.students,
   ...Object.values(BOARD_PATHS),
   ...HUB_TOOLS.map((tool) => tool.page.path),

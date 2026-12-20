@@ -94,12 +94,12 @@ describe("promoLine", () => {
     const mixed = offer({
       interval: null,
       plans: [
-        { plan: "pro", interval: "2week" },
+        { plan: "pro", interval: "week" },
         { plan: "pro", interval: "month" },
       ],
     });
     expect(promoLine(en, EN, mixed)).toBe(
-      "Code PRODUCTHUNT: 50% off Pro, 2 weeks and Pro monthly for your first 3 billing periods.",
+      "Code PRODUCTHUNT: 50% off Pro, 1 week and Pro monthly for your first 3 billing periods.",
     );
   });
 

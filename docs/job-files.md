@@ -216,6 +216,10 @@ team, leadership or about pages) and Wikidata (CC0).
   Greenhouse, Lever, Workday, Teamtailor, Recruitee, Personio; only when the board is that company's), else its
   website's icon, else a long one from the hiring page, else the one its job page names. Never a guess: none of them,
   and the first letter stands in. On 120 live companies, without their posts, 84 had one (2026-12-20).
+  Also from JazzHR, Workable and Pinpoint pages and Sweden's JobTech ads (2026-12-20). An S3 host that answers 403 for
+  robots.txt has none: that answer had kept out the logos Lever, JazzHR and Workable keep there. Last, for a company
+  whose website is known and that has no logo yet, the site's own icon as DuckDuckGo keeps it (`readKnownIcon`; Google's
+  icon service closes its robots.txt to us).
 - **Wikidata**: an item counts only when its official website is on that domain, its name is the company's, it is an
   organization that still exists, and no second item fits. Wikidata's robots.txt closes its own query service and API
   to bots, so the script asks QLever (University of Freiburg), which serves the public dump. If QLever is down, the run
@@ -268,6 +272,34 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
   files (Daily alone takes 6,000 a run); check that its line says 0 wait and open a few files on
   `data.ottosensei.com`; then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
 
+## Old jobs
+
+Nobody is shown a job posted more than 90 days ago (`FRESH_FOR_MS`), so from 91 days (`OLD_AFTER_MS`) it isn't kept either:
+
+- The export leaves it out of every file.
+- `saveJobs` doesn't add a job posted more than 90 days ago, and `tidyJobs` deletes the ones that get there.
+- Two kinds stay in the job database as a row without its post: Workday's, whose list says only "30+ days ago", and jobs with no date. Deleted, they would come back as new on the next read.
+
+## Job list pages
+
+`/jobs/<role>`, `/jobs/<role>/<country or city>`, the same for `remote-<role>`, and lists by kind (`/jobs/in/germany`,
+`/jobs/remote/canada`, `/jobs/visa-sponsorship`, `/jobs/internships`, `/jobs/entry-level`, `/jobs/part-time`), all linked
+from `/jobs`. Finished HTML files in the public bucket like the company pages, in English only. Code: `src/lib/job-lists/`
+(what they are about and which ones exist), `src/lean/pages/job-list.tsx` (the page), `src/lib/job-files/job-lists.ts` and
+`scripts/job-lists.ts` (the writer: the daily workflow's "Job list pages" step, on with `COMPANY_HTML`, or Actions >
+Company pages), the rewrites in `next.config.ts` (on with `COMPANY_PAGES_URL`).
+
+- Each list is one search of the board: the same filters, the same jobs and counts. Nothing is worked out twice.
+- A list has a page with 20 open jobs or more (one that has a page keeps it down to 8), in the countries of
+  `src/lib/job-lists/countries.ts`, unless one company has over 60% of the jobs. At most 2,500 pages, the best first.
+- `pages/jobs/<list>.html`, `pages/jobs/index.html` and `pages/jobs/sitemap.xml` (served as `/sitemaps/jobs.xml`).
+  `job-lists/manifest.br` (private bucket) holds each page's hash, so only changed pages are written.
+- A list that went sends people on to the same role anywhere, or to `/jobs`. Other old `/jobs/...` addresses go to the
+  startup jobs, as before.
+- They hold no `JobPosting` data: Google wants the whole description and a free way to apply on such a page.
+- A run that finds under half of the lists it had last time writes nothing.
+- Order for the first time: run Actions > Company pages (it writes the files), then deploy.
+
 ## Ready answers
 
 What the site's common questions answer, worked out on GitHub after each run, so the browser reads a file and no
@@ -275,15 +307,17 @@ function runs. Code: `src/lib/board/ready.ts` (names and rules both sides share)
 and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers" step, on when the repository variable
 `READY_ANSWERS` is 1, or Actions > Company pages), `src/components/board/ask.ts` (the reader).
 
-- In the run's own folder, `v/<run>/answers/`, so an old run's answers are never shown with newer jobs: the browser reads
-  `latest.json` first (once, then every five minutes) and asks the API when that run has no answers yet.
+- In the run's own folder, `v/<run>/answers/`. The browser reads `answers.json` first (once, then every five minutes),
+  which names the newest run whose answers are all written. Between a run's job files and its answers, or when the
+  answers step fails, it keeps the run before's, so those minutes never fall on the server.
 - `<board|salaries>/<n>.json` (256 and 64 files, about ten answers each) and `<companies|places>/<hash>.json`: the same
   answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
   titles and places, and the first pages.
 - `company/<shard>.json`: each company's own summary, 512 files.
+- `company-jobs/<n>.json`: what `/company/<slug>` opens with, each company's first page of jobs, 1,024 files.
 - `suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
 - The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
-  seconds, so switching the writer off only makes the site slower.
+  seconds (4 for a company's page), so switching the writer off only makes the site slower.
 - The writer reads each of the 256 card files once and works on 16 files at once.
 
 ## R2's free plan
@@ -291,7 +325,7 @@ and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers"
 1M writes (class A) and 10M reads (class B) a month. `src/lib/r2/budget.ts` counts every write of every workflow over
 the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run that would pass 800,000; the job
 database's own save is never refused. Small files are packed together for this (cards, words, short answers): a run is
-about 900 files and 1,000 ready answers, so a month is about 60K, and at most 180K more for company pages. One file a
+about 900 files and 2,000 ready answers, so a month is about 90K, and at most 180K more for company pages. One file a
 card shard, a word file and an answer was 16,000 writes a run. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
 
 ## Switch-on order (owner)

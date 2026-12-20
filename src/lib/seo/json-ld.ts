@@ -109,7 +109,7 @@ export function websiteJsonLd(base: string, page: JsonLdLocale = ENGLISH_JSON_LD
 }
 
 const INTERVALS: Record<BillingInterval, { name: string; duration: string; unit: string }> = {
-  "2week": { name: "2 weeks", duration: "P2W", unit: "2 weeks" },
+  week: { name: "1 week", duration: "P1W", unit: "week" },
   month: { name: "1 month", duration: "P1M", unit: "month" },
   "3month": { name: "3 months", duration: "P3M", unit: "3 months" },
 };

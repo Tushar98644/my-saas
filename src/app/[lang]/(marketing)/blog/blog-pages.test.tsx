@@ -84,7 +84,7 @@ describe("the blog in other languages (docs/blog-translation.md)", () => {
 
   it("puts each article in llms.txt, translations under their language, and its full text in llms-full.txt", async () => {
     const links = llmsTxt(BASE, await translatedBlogs());
-    const full = llmsFullTxt(BASE, { pro: ["2week", "month", "3month"] });
+    const full = llmsFullTxt(BASE, { pro: ["week", "month", "3month"] });
     expect(links).toMatch(/^## Blog$/m);
     expect(links).toMatch(/^## Blog \(Español\)$/m);
     expect(full).toContain(`## Blog\n\nPage: ${BASE}/blog\n`);

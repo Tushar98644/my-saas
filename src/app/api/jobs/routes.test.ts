@@ -154,7 +154,7 @@ describe("the Jobs tab on Free", () => {
     expect(put.status).toBe(402);
     expect(((await put.json()) as ApiErrorBody).error).toEqual({
       code: "upgrade_required",
-      message: "Filters, saved jobs and every match come with Pro. Get Pro from $12.",
+      message: "Filters, saved jobs and every match come with Pro. Get Pro from $6.",
     });
     await setPlan(user, "trial");
     const full = await ranked({ filters: { remote: true } });

@@ -29,7 +29,7 @@ export default {
   pricing: {
     title: "Pricing: free to browse, Pro to apply",
     description:
-      "Read every open job for free. Pro opens the apply links, tailors your resume to each job and fills in the forms. Pay for two weeks, a month or three.",
+      "Read every open job for free. Pro opens the apply links, tailors your resume to each job and fills in the forms. Pay for a week, a month or three.",
   },
   extension: {
     title: "Chrome extension that fills in job forms",

@@ -5,6 +5,11 @@ import type { Translation } from "../../types";
 export default {
   crumb: "Empleos en startups",
   companiesCrumb: "Empresas",
+  // A company page whose company has no open jobs.
+  noJobs: {
+    title: "Ahora no hay ofertas abiertas aquí",
+    text: "Hoy no tenemos ofertas abiertas de esta empresa. Cada día llegan ofertas nuevas.",
+  },
   families: {
     engineering: "Ingeniería",
     data: "Datos e IA",

@@ -27,7 +27,9 @@ import {
   boardJobs,
   boardOfId,
   dropPosts,
+  FRESH_FOR_MS,
   lockBoards,
+  OLD_AFTER_MS,
   partJobs,
   putPosts,
   writeBoards,
@@ -633,6 +635,9 @@ export async function saveJobs(
   for (const { raw, ext, id } of fresh) {
     const stored = differs.get(id);
     if (stored === false) {
+      // Too old to show. A Workday job is kept all the same (tidyJobs says why).
+      if (scope.source !== "workday" && raw.postedAt !== null && raw.postedAt < now - FRESH_FOR_MS)
+        continue;
       if (!raw.listingOnly) {
         additions.push({ id, ext, job: normalizeJob(raw, now, boilerplate, textChars) });
       } else if (STORE_LIMITS.listOnlyRows) {
@@ -898,7 +903,14 @@ export async function boardFailed(
   return 0;
 }
 
-export type TidyStats = { expired: number; aged: number; trimmed: number; history: number };
+export type TidyStats = {
+  expired: number;
+  aged: number;
+  trimmed: number;
+  history: number;
+  // Posts dropped from jobs too old to show.
+  texts: number;
+};
 
 // cap: the run's jobRoom cap, so a database at its size limit trims back to it; STORE_LIMITS.maxRows by default.
 export async function tidyJobs(
@@ -946,13 +958,43 @@ export async function tidyJobs(
           ),
           now,
         );
+  // Jobs nobody is shown any more go. Two kinds stay, without their post and out of the job files (export.ts), because
+  // deleting them would bring them back as new on the next read: Workday's, whose list says only "30+ days ago", and
+  // the undated, which count from the day they were first seen (posted = seen).
+  const old = toMinutes(now - OLD_AFTER_MS);
+  // packed_jobs holds only the earlier of the two dates, so the parts with an old job are read whole.
+  const parts = await db
+    .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
+    .from(jobPacks)
+    .where(
+      sql`${old} > any(${jobPacks.posted}) and ${jobPacks.board} not in (select id from public.job_boards where source = 'workday')`,
+    );
+  const tooOld: number[] = [];
+  for (const slice of chunks(parts, 200))
+    for (const job of await partJobs(db, slice))
+      if (job.posted < old && job.posted < job.seen) tooOld.push(job.id);
+  const gone = await removeJobs(db, tooOld, now);
+  const texts = rowsOf<{ n: number }>(
+    await db.execute(sql`
+      with dropped as (
+        delete from public.job_posts p using public.packed_jobs j
+        where j.id = p.id and least(j.posted, j.seen) < ${old} returning 1
+      )
+      select count(*)::int as n from dropped`),
+  );
 
   const [total] = await db
     .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
     .from(jobPacks);
   const excess = Number(total?.n ?? 0) - Math.min(cap, STORE_LIMITS.maxRows);
   const trimmed = excess > 0 ? await removeJobs(db, await ids(sql`true`, excess), now) : 0;
-  return { expired, aged, trimmed, history: await pruneHistory(db, now) };
+  return {
+    expired,
+    aged: aged + gone,
+    trimmed,
+    history: await pruneHistory(db, now),
+    texts: Number(texts[0]?.n ?? 0),
+  };
 }
 
 export type JobsFileStats = {

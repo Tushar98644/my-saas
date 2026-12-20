@@ -5,6 +5,7 @@ import {
   isTargetCountry,
   parseWorkdayJob,
   parseWorkdayList,
+  splitSearch,
   workdayJobUrl,
   workdayExternalId,
   workdayListBody,
@@ -12,8 +13,10 @@ import {
   workdayListUrl,
   workdayRobotsUrl,
   WORKDAY_PAGE_SIZE,
+  WORKDAY_SEARCH_MOST,
   type WorkdayBoard,
   type WorkdayListing,
+  type WorkdayPage,
 } from "./parsers/workday";
 import type { RawJob } from "./parsers";
 import { robotsAllows } from "./robots";
@@ -21,8 +24,10 @@ import { STORE_LIMITS } from "./store";
 
 export const WORKDAY_LIMITS = {
   // Newest first, US jobs, then the other target countries, then the rest, so one giant tenant can't crowd out the others.
-  // The CI job database (worldwide round, 2026-12-18) keeps 5,000 a site: the 286 seeded sites alone list 243K jobs.
-  perBoard: STORE_LIMITS.worldwide ? 5_000 : 100,
+  // The CI job database keeps 20,000 a site: a few employers list more (CVS Health and Dollar Tree about 18,000 each).
+  perBoard: STORE_LIMITS.worldwide ? 20_000 : 100,
+  // Of those, outside the target countries: Accenture alone lists 31,000 in India.
+  perBoardElsewhere: 5_000,
   // Each post is its own request, read only when the job is new or its listing changed.
   postsPerRead: 120,
   readMs: 180_000,
@@ -148,9 +153,58 @@ async function listNew(
   return [...out.values()];
 }
 
-async function listAll(board: WorkdayBoard, get: WorkdayFetch): Promise<WorkdayListing[]> {
+// How often a search over Workday's limit is split again.
+const SPLITS = 3;
+
+// Every job the site lists. Cut short at stopAt: whole is then false, and what it didn't reach is not closed.
+async function listAll(
+  board: WorkdayBoard,
+  get: WorkdayFetch,
+  stopAt: number,
+): Promise<{ listings: WorkdayListing[]; whole: boolean }> {
   const url = workdayListUrl(board);
-  const first = parseWorkdayList(await get.json(url, workdayListBody(0)));
+  const ask = async (offset: number, facets: Record<string, string[]>) =>
+    parseWorkdayList(await get.json(url, workdayListBody(offset, facets)));
+  const out = new Map<string, WorkdayListing>();
+  let whole = true;
+  let most: number = WORKDAY_LIMITS.perBoard;
+
+  // False when the read must stop: the site's share is full or the time is up.
+  const read = async (
+    facets: Record<string, string[]>,
+    first: WorkdayPage,
+    splits = SPLITS,
+  ): Promise<boolean> => {
+    // Only the first page of a search carries its total.
+    const { total } = first;
+    const parts =
+      total >= WORKDAY_SEARCH_MOST && splits > 0 ? splitSearch(first.facets, facets) : null;
+    if (parts) {
+      for (const ids of parts.groups) {
+        const part = { ...facets, [parts.parameter]: ids };
+        if (!(await read(part, await ask(0, part), splits - 1))) return false;
+      }
+      return true;
+    }
+    let page = first;
+    let offset = 0;
+    for (;;) {
+      for (const listing of page.listings) {
+        if (out.size >= most) return false;
+        if (!out.has(listing.externalPath)) out.set(listing.externalPath, listing);
+      }
+      offset += page.listings.length;
+      const short = page.listings.length < WORKDAY_PAGE_SIZE;
+      if (page.listings.length === 0 || (total > 0 ? offset >= total : short)) return true;
+      if (Date.now() >= stopAt) {
+        whole = false;
+        return false;
+      }
+      page = await ask(offset, facets);
+    }
+  };
+
+  const first = await ask(0, {});
   const countries = countryFacet(first.facets);
   const values = countries?.values ?? [];
   const target = (code: string | null) => code !== null && isTargetCountry(code);
@@ -159,29 +213,15 @@ async function listAll(board: WorkdayBoard, get: WorkdayFetch): Promise<WorkdayL
     values.filter((value) => value.code !== FIRST_COUNTRY && target(value.code)),
     values.filter((value) => !target(value.code)),
   ].filter((tier) => tier.length > 0);
-  const passes: (Record<string, string[]> | null)[] =
-    countries && tiers.length > 1
-      ? tiers.map((tier) => ({ [countries.parameter]: tier.map((value) => value.id) }))
-      : [null];
-
-  const out = new Map<string, WorkdayListing>();
-  for (const facets of passes) {
-    let page = facets ? parseWorkdayList(await get.json(url, workdayListBody(0, facets))) : first;
-    // Only the first page of a search carries its total.
-    const total = page.total;
-    let offset = 0;
-    for (;;) {
-      for (const listing of page.listings) {
-        if (out.size >= WORKDAY_LIMITS.perBoard) return [...out.values()];
-        if (!out.has(listing.externalPath)) out.set(listing.externalPath, listing);
-      }
-      offset += page.listings.length;
-      const short = page.listings.length < WORKDAY_PAGE_SIZE;
-      if (page.listings.length === 0 || (total > 0 ? offset >= total : short)) break;
-      page = parseWorkdayList(await get.json(url, workdayListBody(offset, facets ?? {})));
+  if (countries && tiers.length > 1)
+    for (const tier of tiers) {
+      if (!tier.some((value) => target(value.code)))
+        most = Math.min(most, out.size + WORKDAY_LIMITS.perBoardElsewhere);
+      const facets = { [countries.parameter]: tier.map((value) => value.id) };
+      if (!(await read(facets, await ask(0, facets)))) break;
     }
-  }
-  return [...out.values()];
+  else await read({}, first);
+  return { listings: [...out.values()], whole };
 }
 
 export async function readWorkday(
@@ -195,8 +235,9 @@ export async function readWorkday(
   const known: Known = (listings) =>
     storedHashes(listings.map((listing) => workdayExternalId(board, listing.externalPath)));
   const newest = full ? undefined : await listNew(board, get, known);
-  const incremental = newest !== undefined;
-  const listings = newest ?? (await listAll(board, get));
+  const all = newest ? null : await listAll(board, get, deadline - WORKDAY_LIMITS.saveMarginMs);
+  const listings = newest ?? all!.listings;
+  const incremental = newest !== undefined || !all!.whole;
   const listed = listings.flatMap((listing) => {
     const raw = workdayListingJob(board, listing, company, readAt);
     return raw ? [{ listing, raw }] : [];
@@ -217,7 +258,8 @@ export async function readWorkday(
 
   const raws: RawJob[] = [];
   let posts = 0;
-  let partial = false;
+  // A list cut short is due again in the next run.
+  let partial = all !== null && !all.whole;
   let shardStop = false;
   let postsDone = false;
   for (const { listing, raw } of listed) {

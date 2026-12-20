@@ -8,6 +8,8 @@
 // --cc-fetch: reads older Common Crawl URL indexes for every service above (CC_CRAWLS), cached, 1 request a second.
 // --names: asks board pages for the company names the APIs don't give.
 // --write: writes src/lib/job-feed/seeds-found.ts from the probes. --dry: prints the counts only.
+// --add: keeps every board seeds-found.ts has and adds the live ones in the probe cache that no list took yet (with
+//   --dry, only says which).
 // Probes are cached in node_modules/.cache/more-boards, so a run can stop and carry on.
 import {
   appendFileSync,
@@ -114,7 +116,7 @@ type Candidate = {
   token: string;
   // The company as the list names it; null when only the board can say.
   name: string | null;
-  source: "storesignal" | "crawl" | "crawl-old" | "wikidata";
+  source: "storesignal" | "crawl" | "crawl-old" | "wikidata" | "cache";
   // For a guessed Lever token: words its jobs must name (the company, its website).
   words?: string[];
   seen?: number;
@@ -391,13 +393,36 @@ function csvRows(text: string): string[][] {
   return rows;
 }
 
-const SEEDED = new Set(
-  BOARD_SEEDS.filter((seed) => !FOUND_BOARDS.includes(seed)).map((seed) =>
-    keyOf(seed.ats, seed.token),
-  ),
+// Without what the page adds to the name: "Jobs @ Acme", "Acme - Karriere", "Acme Early Careers".
+const CAREERS =
+  "(?:(?:early |all |contract |linkedin |operations |corporate )?(?:careers(?: opportunities| page)?|career (?:opportunities|page)|jobs)|karriere(?:seite)?|open positions|offene stellen|stellenangebote)";
+const CAREERS_FIRST = new RegExp(
+  `^(?:${CAREERS}|trabajos|join (?:the team|our team))(?:\\s+(?:at|bei|en)\\s+|\\s*[-@:|]\\s*)`,
+  "i",
 );
+const CAREERS_LAST = new RegExp(`(?:\\s*[-|:]\\s*|\\s+)${CAREERS}(?:\\s*\\([A-Z]{2}\\))?$`, "i");
+const cleanName = (name: string) =>
+  decodeEntities(name)
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(CAREERS_FIRST, "")
+    .replace(CAREERS_LAST, "")
+    .slice(0, 80);
+// Gem names some boards by their web address: "acme.com" is "Acme" there. Elsewhere impact.com is the brand.
+const gemName = (name: string) =>
+  name.replace(
+    /^([a-z0-9-]+)\.(?:com|org)$/,
+    (_, word: string) => word[0]!.toUpperCase() + word.slice(1),
+  );
+
+// What another list already reads; with --add, what this one reads too.
+const OTHERS = has("--add")
+  ? BOARD_SEEDS
+  : BOARD_SEEDS.filter((seed) => !FOUND_BOARDS.includes(seed));
+const SEEDED = new Set(OTHERS.map((seed) => keyOf(seed.ats, seed.token)));
+// Compared without "Careers" and the like: "Acme" must not join a list that already has "Acme Careers".
 const SEEDED_NAMES = new Set(
-  BOARD_SEEDS.filter((seed) => !FOUND_BOARDS.includes(seed)).map((seed) => norm(seed.company)),
+  OTHERS.flatMap((seed) => [norm(seed.company), norm(cleanName(seed.company))]),
 );
 
 function tokenOk(ats: Ats, token: string): boolean {
@@ -805,6 +830,7 @@ async function runNames() {
       probes.has(`name:${probe.key}`)
     )
       return false;
+    if (has("--add")) return !SEEDED.has(probe.key);
     return named.has(probe.key) && !named.get(probe.key);
   });
   await Promise.all(
@@ -859,12 +885,85 @@ const NOT_EMPLOYER_TOKENS = new Set([
   "greenhouse:hrtechx",
   "greenhouse:privateequityinsights",
   "workable:mediix-recruitment",
+  // Read by name on 2026-12-20: test boards, recruiters, and a page that never names its company.
+  "gem:testbox-buffer4",
+  "gem:testbox-buffer5",
+  "gem:blazetalent",
+  "gem:ketchtalent",
+  "gem:ssg",
+  "personio:suhm-ventures",
 ]);
 
-// A page title such as "V.Group | V.Group" or "Acme | Careers": its first part.
-const pageName = (title: string) => title.split(/\s+[|–—]\s+/)[0] ?? "";
-const cleanName = (name: string) => decodeEntities(name).replace(/\s+/g, " ").trim().slice(0, 80);
+// Boards the "small board" rule took for a startup's, read by name on 2026-12-20: public and long-standing companies,
+// consultancies, agencies, trading firms, investors, foundations and big groups' own units.
+const NOT_STARTUP_TOKENS = new Set(
+  `ashby: acd crossjoin-solutions teragenenergy
+   gem: a16z-speedrun accellor baxter-aerospace bohler- caelumresearch cip cox-exponential daxko
+     denali-advanced-integration expedition-technology fulton-river-partners gbh hachette-book-group
+     index-exchange kaizen-equity-partners kempersolutions-com lower-llc lutra massman-construction-co-
+     midwestern-interactive s32 shorr-careers soeffects tecolote the-swift-group value-creed
+   lever: iqm
+   personio: 9elements acm-aerospace adac-pincamp adbaker-gmbh adi-solutions-gmbh aeyde
+     albert-schweitzer-stiftung areus-gmbh aroundhome asseco-solutions azeti bbc-studios-germany-gmbh
+     bitgrip-gmbh boerse-group bridgemaker-gmbh buergelin-gmbh-1 codecampn comma-soft dgi dlubal docmedico
+     duh-group-gmbh efr-gmbh elgin-energy eurofun-touristik everbrent fit-reisen ftm fuchs-eule
+     fujikin-deutschland-gmbh garant-holding-gmbh gicom-ag hd-unternehmensberatung-gmbh
+     hochfrequenz-unternehmensberatung-gmbh hubject-gmbh humanoo iakw id1 iges-institut-gmbh
+     intrafind-software-ag ioki-gmbh it-p jacob-elektronik jam-software-gmbh kramer-crew-gmbh-co-kg lcm
+     leki-lenhart-gmbh lnds maharishi-foundation manos-holding-ag marcapo marpinion-gmbh menlo-systems-gmbh
+     midea-europe-gmbh munich-security-conference-1 nahketing netzlink now-gmbh olmatic-gmbh opensynergy
+     otto-group-solution-provider-spain-sl-1 pcs-systemtechnik-gmbh peter-communication-systems-gmbh pixum
+     propain qaware qbees-gmbh qcg restlos rindus sbit-ag scalefree scopeland-technology-gmbh smight-gmbh
+     somengo-gmbh spherea-gmbh st-engineering staburo stegmannsystems studiokurbos syseleven team-gmbh
+     the-marmalade theespartner thermoteknix turbine-kreuzberg virtual-solution-ag vmt-gmbh vocali vstep
+     wksimonsfeld woran-wir-glauben-gmbh zim-aircraft-seating-gmbh
+   pinpoint: ardentprinciples arkatechture cfra cgt dea gig made-tech naimaudio oxfordmetrics peninsula360 sabio
+     scorpiogroup securiancanada spiralyze whiteswandata woodrodgers
+   workable: bce commify ikh informed-solutions`
+    .split(/\n\s*(?=\w+:)/)
+    .flatMap((group) => {
+      const [ats, ...tokens] = group.trim().split(/:?\s+/);
+      return tokens.map((token) => `${ats}:${token}`);
+    }),
+);
 
+// Names a board's page gives wrongly or not at all, by board.
+const NAMES: Record<string, string> = {
+  "gem:bloomylearning-com": "Bloomy Learning",
+  "gem:butcher-power-products": "Butcher Power Products",
+  "gem:curiouscardinals-com": "Curious Cardinals",
+  "gem:hallow": "Hallow",
+  "gem:hopaero-com": "Hop Aero",
+  "gem:inspiresemi-com": "InspireSemi",
+  "gem:meettie-com": "Tie",
+  "gem:questdb-com": "QuestDB",
+  "gem:stratarobot-com": "Strata Robotics",
+  "gem:supio": "Supio",
+  "gem:syntheticfi-com": "SyntheticFi",
+  "gem:think-company": "Think Company",
+  "gem:tofu": "Tofu",
+  "gem:wyzecam-com": "Wyze",
+  "greenhouse:mcclureoilcorporation": "McClure Oil Corporation",
+  "personio:aoniclife": "Aonic",
+  "personio:antares-consulting-1": "Evidenze",
+  "personio:antenne-deutschland": "Antenne Deutschland",
+  "personio:boerse-group": "boerse-group",
+  "personio:cto-balzuweit-gmbh": "CTO Balzuweit",
+  "personio:deeploi": "deeploi",
+  "personio:deutsche-giganetz": "Deutsche GigaNetz",
+  "personio:europa-center-ag": "EUROPA-CENTER",
+  "personio:haefft": "Häfft-Verlag",
+  "personio:leipfinger-bader-gmbh": "Leipfinger-Bader",
+  "personio:maisenbacher-hort-partner-1": "MHP Maisenbacher, Hort & Partner",
+  "personio:swagelok-duesseldorf": "Swagelok Düsseldorf",
+  "personio:smartekarriere": "VR Smart Finanz",
+  "personio:zettl-group": "Zettl Group",
+  "workable:simpleciti": "Simpleciti",
+};
+
+// A page title such as "V.Group | V.Group" or "Acme | Careers": its first part.
+const pageName = (title: string) =>
+  (title.split(/\s+[|–—]\s+/)[0] ?? "").replace(/^(Jobs|Careers|Karriere)\s+(at|bei)(\s+|$)/i, "");
 type Evidence = { yc: YcCompany | null; backer: string | null; wiki: WikiCompany | null };
 type Found = BoardSeed & { jobs: number; fresh: number; source: string; strict: boolean };
 
@@ -943,16 +1042,23 @@ function startupWhy(
   return null;
 }
 
+// Every board a probe found live that no list reads yet, whichever list named it first.
+function probed(): Candidate[] {
+  return [...probes.values()].flatMap(({ key, status }): Candidate[] => {
+    const [ats, ...token] = key.split(":");
+    return status === "ok" && !SEEDED.has(key) && (ATS as readonly string[]).includes(ats!)
+      ? [{ ats: ats as Ats, token: token.join(":"), name: null, source: "cache" }]
+      : [];
+  });
+}
+
 async function pick(): Promise<Found[]> {
   loadProbes();
   const file = argOf("--storesignal");
   const wiki = existsSync(path.join(CACHE, "wikidata.json")) ? await wikidata() : [];
-  const candidates = [
-    ...(file ? storeSignal(file) : []),
-    ...crawl(),
-    ...crawlOld(),
-    ...leverGuesses(wiki),
-  ];
+  const candidates = has("--add")
+    ? probed()
+    : [...(file ? storeSignal(file) : []), ...crawl(), ...crawlOld(), ...leverGuesses(wiki)];
   const evidenceOf = evidenceIndex(wiki);
   const byKey = new Map<string, Found>();
   for (const candidate of candidates) {
@@ -961,9 +1067,10 @@ async function pick(): Promise<Found[]> {
     if (!probe || probe.status !== "ok" || probe.fresh < RULES.minFresh || byKey.has(key)) continue;
     // A guessed token is the company's only when its jobs name the company or its website.
     if (candidate.source === "wikidata" && probe.hits.length === 0) continue;
-    const name = cleanName(
+    const page = cleanName(
       candidate.name ?? probe.name ?? pageName(probes.get(`name:${key}`)?.name ?? ""),
     );
+    const name = NAMES[key] ?? (candidate.ats === "gem" ? gemName(page) : page);
     if (
       !name ||
       NOT_EMPLOYER.test(name) ||
@@ -972,7 +1079,7 @@ async function pick(): Promise<Found[]> {
     )
       continue;
     const evidence = evidenceOf(name);
-    const startup = startupWhy(probe, name, evidence);
+    const startup = NOT_STARTUP_TOKENS.has(key) ? null : startupWhy(probe, name, evidence);
     const yc = startup && evidence.yc ? ycBatch(evidence.yc.batch) : null;
     byKey.set(key, {
       ats: candidate.ats,
@@ -999,6 +1106,17 @@ async function pick(): Promise<Found[]> {
       ATS.indexOf(a.ats as Ats) - ATS.indexOf(b.ats as Ats) || a.token.localeCompare(b.token),
   );
 }
+
+// What seeds-found.ts already says, as rows of its own file.
+const known = (): Found[] =>
+  FOUND_BOARDS.map((seed) => ({
+    ...seed,
+    company: cleanName(seed.company) || seed.company,
+    jobs: 0,
+    fresh: 0,
+    source: "seeds",
+    strict: false,
+  }));
 
 // The store keeps a startup board's newest 1,000 jobs and another board's newest 200 (STORE_LIMITS in store.ts).
 const kept = (row: Found) => Math.min(row.fresh, row.startup ? 1_000 : 200);
@@ -1098,6 +1216,15 @@ if (import.meta.main) {
           )
           .join("\n"),
       );
-    if (has("--write")) writeSeeds(list);
+    if (has("--write"))
+      writeSeeds(
+        has("--add")
+          ? [...known(), ...list].sort(
+              (a, b) =>
+                ATS.indexOf(a.ats as Ats) - ATS.indexOf(b.ats as Ats) ||
+                a.token.localeCompare(b.token),
+            )
+          : list,
+      );
   }
 }

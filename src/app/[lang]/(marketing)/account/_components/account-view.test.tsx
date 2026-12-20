@@ -54,7 +54,7 @@ vi.mock("@/components/account/lazy-dialogs", () => ({
       : null,
 }));
 
-const OFFER = { pro: ["2week", "month", "3month"] } satisfies Me["billing"]["offer"];
+const OFFER = { pro: ["week", "month", "3month"] } satisfies Me["billing"]["offer"];
 const TRIAL_END = Date.UTC(2026, 10, 23, 12);
 
 function page(

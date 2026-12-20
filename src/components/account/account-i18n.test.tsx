@@ -62,7 +62,7 @@ describe("plan offers in Spanish", () => {
   it("draws the plan cards and billing note from the upgrade namespace", async () => {
     const { cards, intervals, interval } = upgradeOffer({
       current: "free",
-      offer: { pro: ["2week", "month", "3month"] },
+      offer: { pro: ["week", "month", "3month"] },
       picked: "month",
       trial: false,
     });

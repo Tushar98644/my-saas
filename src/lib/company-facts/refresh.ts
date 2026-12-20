@@ -11,7 +11,7 @@ import {
 } from "./hiring-page";
 import { parseHtml, type Doc } from "./html";
 import { compact, coreName } from "./names";
-import { logoVersion, readJobPageLogo, readLogo, WORD_RATIO } from "./logo";
+import { logoVersion, readJobPageLogo, readKnownIcon, readLogo, WORD_RATIO } from "./logo";
 import { aboutPages, careersPage, foundersOn, isCompanySite, siteFacts } from "./site";
 import {
   applyRemovals,
@@ -49,6 +49,8 @@ export type Posting = {
   token: string;
   // Only when that page is this company's: one agency's board can hold another company's jobs.
   hiring?: Hiring;
+  // For a job from a shared board that gives the employer's logo: that board and the job's id there.
+  ad?: Hiring;
   // Where nearly all its jobs are (ISO code), to tell it from a namesake abroad.
   country?: string;
 };
@@ -98,7 +100,7 @@ export async function readSite(
 ): Promise<SiteRead> {
   let asked: Promise<Page> | null = null;
   const jobPage = () => (asked ??= fetcher.page(posting.page!));
-  const own = await readHiring(posting.hiring, fetcher);
+  const own = await readHiring(posting.hiring ?? posting.ad, fetcher);
   const read = await readOwnSite(company, posting, known, own, fetcher, jobPage);
   const logo = own.logo?.square ? own.logo.picture : (read.logo ?? own.logo?.picture);
   const site = logo ? { ...read, logo } : read;
@@ -114,7 +116,10 @@ async function readHiring(hiring: Hiring | undefined, fetcher: Fetcher): Promise
   const none: HiringRead = { logo: null, html: "", domain: null };
   const page = hiring && hiringPage(hiring);
   if (!page) return none;
-  const ask = () => fetcher.page(page.url, page.picture ? { accept: "image/*" } : {});
+  const ask = () => {
+    const accept = page.picture ? "image/*" : page.accept;
+    return fetcher.page(page.url, accept ? { accept } : {});
+  };
   try {
     // These hosts serve thousands of companies and are slow at times: asked once more.
     const { url, body, bytes } = await ask().catch((error: unknown) => {
@@ -448,6 +453,13 @@ export async function refreshCompanies(
       asking = found;
       named = await found;
     }
+    // Last, the icon of a website whose own couldn't be read.
+    const icon = async (company: Company, site: SiteRead) => {
+      const before = state.get(company.slug);
+      const domain = site.domain ?? before?.domain;
+      if (site.logo || before?.logo || !domain) return;
+      site.logo = await readKnownIcon(domain, fetcher);
+    };
     for (const company of batch) {
       const read = sites.get(company.slug)!.site;
       const match = matches?.get(company.slug);
@@ -456,6 +468,7 @@ export async function refreshCompanies(
       const commons = match?.logo ?? named.get(company.slug);
       if (!site.logo && commons)
         site.logo = (await readHiringLogo([commons], fetcher, WORD_RATIO))?.picture;
+      await icon(company, site);
       const before = state.get(company.slug);
       const misses = site.failed ? (before?.misses ?? 0) + 1 : 0;
       const record =

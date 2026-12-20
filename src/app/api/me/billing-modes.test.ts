@@ -35,7 +35,7 @@ const UNSET: Env = {
   BILLING_SIGNING_SECRET: undefined,
   DODO_PRO_MONTH_PRODUCT_ID: undefined,
   DODO_PRO_3MONTH_PRODUCT_ID: undefined,
-  DODO_PRO_2WEEK_PRODUCT_ID: undefined,
+  DODO_PRO_WEEK_PRODUCT_ID: undefined,
   DODO_PRO_MONTHLY_PRODUCT_ID: undefined,
   DODO_PRO_TRIAL_PRODUCT_ID: undefined,
 };
@@ -109,10 +109,10 @@ describe("GET /api/me with Dodo billing set up", () => {
 
     useEnv({
       ...DODO,
-      DODO_PRO_2WEEK_PRODUCT_ID: dodoId("pdt", "pro2week"),
+      DODO_PRO_WEEK_PRODUCT_ID: dodoId("pdt", "proweek"),
       DODO_PRO_3MONTH_PRODUCT_ID: dodoId("pdt", "pro3month"),
     });
-    expect((await me()).billing.offer).toEqual({ pro: ["2week", "month", "3month"] });
+    expect((await me()).billing.offer).toEqual({ pro: ["week", "month", "3month"] });
   });
 
   it("keeps billing off without the 1-month product, even with only the old monthly one set", async () => {

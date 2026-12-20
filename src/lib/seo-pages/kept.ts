@@ -27,6 +27,12 @@ function keptCompanies(): Map<string, string> {
   return companies;
 }
 
+// Every company address Google has shown, by language: each needs a page even when its company has no open jobs.
+export function keptCompanySlugs(locale: Locale): string[] {
+  const flag = locale === DEFAULT_LOCALE ? "" : (FLAGS[locale] ?? "-");
+  return [...keptCompanies()].flatMap(([slug, flags]) => (flags.includes(flag) ? [slug] : []));
+}
+
 export function worthAPage({ slug, jobs }: { slug: string; jobs: number }, had = false): boolean {
   if (jobs <= 0) return false;
   return jobs >= (had ? JOBS_TO_KEEP_IT : JOBS_FOR_A_PAGE) || keptCompanies().has(slug);

@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES } from "@/i18n/config";
 import { TEST_ASSETS } from "@/lean/assets";
@@ -40,7 +41,7 @@ describe("finished company pages", () => {
   };
   const run = async (
     companies: Map<string, CompanyPageData>,
-    options: { now?: number; limit?: number } = {},
+    options: { now?: number; limit?: number; shown?: string[] } = {},
   ) => {
     puts = [];
     return exportCompanyHtml(sink(), {
@@ -114,15 +115,29 @@ describe("finished company pages", () => {
     expect(await run(all)).toMatchObject({ written: 7, waiting: 0 });
   });
 
-  it("turns a gone company's page into the not-found page, once, and back when it returns", async () => {
+  it("turns a gone company's page into one that says it has no jobs, once, and back when it returns", async () => {
     await run(set(company("acme"), company("globex")));
     expect(await run(set(company("acme")))).toMatchObject({ written: 5, gone: 5 });
     const html = await page("en/globex");
     expect(html).toContain("noindex");
     expect(html).not.toContain("globex");
+    expect(html).toContain("No open jobs here right now");
+    expect(html).toMatch(/href="?\/companies["? >]/);
     expect(await run(set(company("acme")))).toMatchObject({ written: 0, gone: 5 });
     await run(set(company("acme"), company("globex")));
     expect(await page("en/globex")).toContain("globex");
+  });
+
+  it("writes a page Google has shown though its company has no jobs, after the real ones, once", async () => {
+    const shown = ["en/acme", "en/closed-co", "de/closed-co"];
+    expect(await run(set(company("acme")), { shown, limit: 5 })).toMatchObject({ waiting: 2 });
+    expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
+    expect(await run(set(company("acme")), { shown })).toMatchObject({ written: 2, gone: 2 });
+    expect(await page("de/closed-co")).toContain("Hier gibt es gerade keine offenen Stellen");
+    expect(await page("en/closed-co")).toContain("noindex");
+    expect(await run(set(company("acme")), { shown })).toMatchObject({ written: 0 });
+    await run(set(company("acme"), company("closed-co")), { shown });
+    expect(await page("en/closed-co")).toContain("closed-co");
   });
 
   it("refuses to run on an empty or half-read store", async () => {
@@ -139,22 +154,19 @@ describe("the site's address rules", () => {
     vi.resetModules();
     if (url) vi.stubEnv("COMPANY_PAGES_URL", url);
     const { default: config } = await import("../../../next.config");
-    const found = (await config.rewrites?.()) as { beforeFiles: Rule[]; afterFiles: Rule[] };
+    const found = {
+      ...((await config.rewrites?.()) as { beforeFiles: Rule[]; afterFiles: Rule[] }),
+      redirects: (await config.redirects?.()) as Rule[],
+    };
     vi.unstubAllEnvs();
     return found;
   };
   const to = (found: Rule[], address: string) => {
     for (const rule of found) {
-      const names: string[] = [];
-      const pattern = rule.source.replace(/:(\w+)(\([^)]*\))?(\+)?/g, (_, name, group, more) => {
-        names.push(name as string);
-        return (group as string) ?? (more ? "(.+)" : "([^/]+)");
-      });
-      const match = new RegExp(`^${pattern}$`).exec(address);
-      if (match)
-        return names.reduce(
-          (out, name, i) => out.replace(`:${name}`, match[i + 1]!).replace(/\+$/, ""),
-          rule.destination,
+      const params = getPathMatch(rule.source, { strict: true })(address);
+      if (params)
+        return rule.destination.replace(/:(\w+)[*+]?/g, (_, key: string) =>
+          [params[key] ?? ""].flat().join("/"),
         );
     }
     return null;
@@ -174,5 +186,24 @@ describe("the site's address rules", () => {
     expect(to(on.beforeFiles, "/companies")).toBe("/en/companies");
     expect(to(on.beforeFiles, "/companies/a-z/b")).toBe("/en/companies/a-z/b");
     expect(to(on.beforeFiles, "/es/companies/ats/workday")).toBeNull();
+  });
+
+  it("serve the job lists from their files, and send other old jobs addresses to the startup jobs", async () => {
+    const on = await rules("https://data.ottosensei.com/pages/");
+    const files = "https://data.ottosensei.com/pages/jobs";
+    expect(to(on.beforeFiles, "/jobs")).toBe(`${files}/index.html`);
+    expect(to(on.beforeFiles, "/jobs/registered-nurse")).toBe(`${files}/registered-nurse.html`);
+    expect(to(on.beforeFiles, "/jobs/remote-registered-nurse/canada")).toBe(
+      `${files}/remote-registered-nurse/canada.html`,
+    );
+    expect(to(on.beforeFiles, "/jobs/in/new-york")).toBe(`${files}/in/new-york.html`);
+    expect(to(on.beforeFiles, "/sitemaps/jobs.xml")).toBe(`${files}/sitemap.xml`);
+    expect(to(on.beforeFiles, "/jobs/abc")).toBeNull();
+    for (const address of ["/jobs", "/jobs/remote", "/jobs/remote/germany", "/jobs/chef/ireland"])
+      expect(to(on.redirects, address), address).toBeNull();
+    for (const address of ["/jobs/abc", "/jobs/chefs", "/jobs/abc/germany"])
+      expect(to(on.redirects, address), address).toBe("/startup-jobs");
+    expect(to(on.redirects, "/de/jobs/abc")).toBe("/de/startup-jobs");
+    expect(to((await rules()).redirects, "/jobs/remote")).toBe("/startup-jobs");
   });
 });

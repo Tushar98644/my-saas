@@ -224,8 +224,8 @@ describe("api JSON requests", () => {
     await api.checkout();
     expect(jsonSent()).toEqual({ plan: "pro", interval: "month" });
 
-    await api.checkout("pro", "2week", null);
-    expect(jsonSent()).toEqual({ plan: "pro", interval: "2week" });
+    await api.checkout("pro", "week", null);
+    expect(jsonSent()).toEqual({ plan: "pro", interval: "week" });
 
     await api.checkout("pro", "3month", "/studio");
     expect([last().url, jsonSent()]).toEqual([

@@ -28,14 +28,22 @@ function Mark({ company, slug }: { company: string; slug: string }): Html {
   );
 }
 
-export function Head({ title, children }: { title: string; children?: Child }): Html {
+export function Head({
+  title,
+  image = "/board/startups.webp",
+  children,
+}: {
+  title: string;
+  image?: string;
+  children?: Child;
+}): Html {
   return (
     <header class="sh">
       <div>
         <h1>{title}</h1>
         {children}
       </div>
-      <img src="/board/startups.webp" alt="" width={560} height={352} loading="lazy" />
+      <img src={image} alt="" width={560} height={352} loading="lazy" />
     </header>
   );
 }

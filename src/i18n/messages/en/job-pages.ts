@@ -2,6 +2,11 @@
 export default {
   crumb: "Startup jobs",
   companiesCrumb: "Companies",
+  // A company page whose company has no open jobs.
+  noJobs: {
+    title: "No open jobs here right now",
+    text: "This company has no open jobs with us today. New jobs come in every day.",
+  },
   families: {
     engineering: "Engineering",
     data: "Data and AI",

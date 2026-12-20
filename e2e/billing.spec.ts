@@ -18,7 +18,7 @@ test.use({ timezoneId: "UTC" });
 
 const landing = (plan: PaidPlanId) => `/account?checkout=success&plan=${plan}`;
 const PERIODS: Record<BillingInterval, string> = {
-  "2week": "2 weeks",
+  week: "1 week",
   month: "1 month",
   "3month": "3 months",
 };
@@ -121,7 +121,7 @@ test.describe("pricing page", () => {
     await expect(lengths.getByRole("radio")).toHaveCount(BILLING_INTERVALS.length);
     await expect(lengths.getByRole("radio", { name: /^1 month/ })).toBeChecked();
     await expect(lengths.getByText(`Save ${SAVED}`)).toBeVisible();
-    for (const interval of ["3month", "2week", "month"] as const) {
+    for (const interval of ["3month", "week", "month"] as const) {
       // A press before the page's script runs is tried again.
       await expect(async () => {
         await pick(lengths, new RegExp(`^${PERIODS[interval]}`));
@@ -227,13 +227,13 @@ test.describe("Pro on the job board", () => {
     );
     // next dev closes the reopened sheet (see the pricing page's test), so the link is pressed again.
     await panel.getByRole("button", { name: "Get the apply link" }).click();
-    await expect(proSheet(page).getByRole("radio", { name: /^2 weeks/ })).toBeChecked();
-    await proSheet(page).getByRole("button", { name: "Get Pro for 2 weeks" }).click();
+    await expect(proSheet(page).getByRole("radio", { name: /^1 week/ })).toBeChecked();
+    await proSheet(page).getByRole("button", { name: "Get Pro for 1 week" }).click();
     await expect(
       panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
     ).toBeVisible();
     expect(checkouts).toHaveLength(1);
-    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "2week" });
+    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "week" });
 
     // Saving is on Pro too.
     const save = page.waitForResponse(

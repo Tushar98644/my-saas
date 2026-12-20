@@ -11,6 +11,10 @@ const ENDPOINT = "/api/activity";
 const VISITOR_KEY = "otto:visitor";
 const SESSION_IDLE_MS = 30 * 60_000;
 const MAX_ITEMS = 20;
+// A visit counts once someone does something, or keeps the page open this long. Scripts that only load pages do
+// neither, and each note costs a server call.
+const STAYED_MS = 5_000;
+const SIGNS_OF_LIFE = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"] as const;
 
 type Visitor = { id: string; linked: boolean; session: string; seenAt: number };
 type Scroll = {
@@ -31,6 +35,8 @@ let currentRoute = "/";
 let openPage: OpenPage | null = null;
 let watchingLeave = false;
 let scrollQueued = false;
+let someone = false;
+let openedAt: number | null = null;
 // Kept here as well, so a browser that blocks storage still has one id for the whole visit.
 let memory: Visitor | null = null;
 
@@ -122,8 +128,28 @@ export function flushBeacon(): void {
   send({ visitor: id, linked, session, items }, id);
 }
 
+function scheduleFlush(): void {
+  if (scheduled || queue.length === 0) return;
+  scheduled = true;
+  whenIdle(flushBeacon);
+}
+
+function someoneIsHere(): void {
+  if (someone) return;
+  someone = true;
+  for (const sign of SIGNS_OF_LIFE) window.removeEventListener(sign, someoneIsHere);
+  scheduleFlush();
+}
+
+const stayed = () => someone || (openedAt !== null && Date.now() - openedAt >= STAYED_MS);
+
+// On the way out there is no later: send what a real visit left behind, all in one call.
+function flushOnLeave(): void {
+  if (stayed()) flushBeacon();
+}
+
 function onHidden(): void {
-  if (document.visibilityState === "hidden") flushBeacon();
+  if (document.visibilityState === "hidden") flushOnLeave();
 }
 
 function enqueue(item: BeaconItem): void {
@@ -131,11 +157,15 @@ function enqueue(item: BeaconItem): void {
   queue.push(item);
   if (!listening) {
     listening = true;
+    openedAt = Date.now();
     document.addEventListener("visibilitychange", onHidden);
+    for (const sign of SIGNS_OF_LIFE)
+      window.addEventListener(sign, someoneIsHere, { passive: true });
+    window.setTimeout(someoneIsHere, STAYED_MS);
   }
-  if (scheduled) return;
-  scheduled = true;
-  whenIdle(flushBeacon);
+  // Something done on the page (a button, a download) is a sign of life by itself.
+  if (item.type === "event") someoneIsHere();
+  if (someone) scheduleFlush();
 }
 
 function deviceType(): "Mobile" | "Tablet" | "Desktop" {
@@ -224,7 +254,7 @@ function leavePage(now: number): void {
 function onPageHide(): void {
   measureScroll();
   leavePage(Date.now());
-  flushBeacon();
+  flushOnLeave();
 }
 
 // Back from the browser's page cache: the same page, open again.
@@ -278,7 +308,7 @@ export function track<E extends ClientEvent>(
 
 export function trackVitals(route: string, metrics: Partial<Record<string, number>>): void {
   enqueue({ type: "vitals", route, metrics });
-  flushBeacon();
+  flushOnLeave();
 }
 
 // A new visitor id after signing out, so whoever uses this browser next isn't counted as the same person.
@@ -297,4 +327,6 @@ export function resetAnalyticsForTests(): void {
   openPage = null;
   watchingLeave = false;
   scrollQueued = false;
+  someone = false;
+  openedAt = null;
 }

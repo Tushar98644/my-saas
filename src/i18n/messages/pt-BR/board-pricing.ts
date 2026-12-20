@@ -48,7 +48,7 @@ export default {
     },
     change: {
       q: "Posso mudar a frequência do pagamento?",
-      a: "Não no meio de um período. Cancele na página da sua conta e você mantém o Pro até o fim do período pago; depois escolha 2 semanas, 1 mês ou 3 meses.",
+      a: "Não no meio de um período. Cancele na página da sua conta e você mantém o Pro até o fim do período pago; depois escolha 1 semana, 1 mês ou 3 meses.",
     },
     resumes: {
       q: "O que acontece com meus currículos se eu cancelar?",

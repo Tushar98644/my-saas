@@ -164,7 +164,7 @@ describe("softwareJsonLd", () => {
   type Offer = { name: string; price: string; priceCurrency: string; url: string };
 
   it("offers Free and every billing option on sale, priced from PRICES_USD", () => {
-    const data = softwareJsonLd({ pro: ["2week", "month", "3month"] }, BASE);
+    const data = softwareJsonLd({ pro: ["week", "month", "3month"] }, BASE);
     expect(data).toMatchObject({
       "@type": "WebApplication",
       name: BRAND.name,
@@ -174,7 +174,7 @@ describe("softwareJsonLd", () => {
     const offers = data.offers as Offer[];
     expect(offers.map((offer) => [offer.name, offer.price])).toEqual([
       ["Free", "0"],
-      ["Pro 2 weeks", String(PRICES_USD.pro["2week"])],
+      ["Pro 1 week", String(PRICES_USD.pro.week)],
       ["Pro 1 month", String(PRICES_USD.pro.month)],
       ["Pro 3 months", String(PRICES_USD.pro["3month"])],
     ]);
@@ -183,7 +183,7 @@ describe("softwareJsonLd", () => {
       expect(offer.url).toBe(`${BASE}/pricing`);
     }
     expect(offers[1]).toMatchObject({
-      priceSpecification: { billingDuration: "P2W", price: PRICES_USD.pro["2week"] },
+      priceSpecification: { billingDuration: "P1W", price: PRICES_USD.pro.week },
     });
     expect(offers[3]).toMatchObject({
       priceSpecification: { billingDuration: "P3M", price: PRICES_USD.pro["3month"] },

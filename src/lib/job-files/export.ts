@@ -20,9 +20,17 @@ import {
   jobUrlOf,
   levelCode,
   seniorityOf,
+  toMinutes,
 } from "@/lib/job-feed/codes";
 import { readStoredCounts } from "@/lib/job-feed/match-index";
-import { coldOf, hotFacts, partJobs, saysHybrid, type PackJob } from "@/lib/job-feed/packs";
+import {
+  coldOf,
+  hotFacts,
+  OLD_AFTER_MS,
+  partJobs,
+  saysHybrid,
+  type PackJob,
+} from "@/lib/job-feed/packs";
 import { decodePay, payCodeOf } from "@/lib/job-feed/pay";
 import { packPost } from "@/lib/job-feed/post-bytes";
 import { rowsOf } from "@/lib/job-feed/records";
@@ -60,7 +68,7 @@ import {
 import { splitScan } from "./regions";
 import type { FileSink } from "./sink";
 
-// The daily export (docs/job-files.md): every stored job and what the app reads with it, from the job database to
+// The daily export (docs/job-files.md): every job young enough to show and what the app reads with it, from the job database to
 // files the app reads in place of job_packs, job_words and job_posts. Built whole in memory (about 1 KB a job), then
 // checked against the bucket limit, uploaded, and latest.json written last, so a reader never sees half a run.
 
@@ -256,10 +264,18 @@ export async function exportJobFiles(
   const counts = await readStoredCounts(db);
   const boards = await db.select().from(jobBoards).orderBy(asc(jobBoards.id));
   const boardById = new Map(boards.map((board) => [board.id, board]));
-  const jobs = await allJobs(db);
-  log(`read ${jobs.length} jobs on ${boards.length} boards`);
+  const stored = await allJobs(db);
+  const oldest = toMinutes(now - OLD_AFTER_MS);
+  const jobs = stored.filter((job) => Math.min(job.posted, job.seen) >= oldest);
+  log(
+    `read ${stored.length} jobs on ${boards.length} boards, ${stored.length - jobs.length} too old to show`,
+  );
   const history = await historyByKey(db);
   const posts = await allPosts(db);
+  if (jobs.length < stored.length) {
+    const kept = new Set(jobs.map((job) => job.id));
+    for (const id of posts.keys()) if (!kept.has(id)) posts.delete(id);
+  }
   const words = rowsOf<{ word: string; docs: Uint8Array }>(
     await db.execute(sql`select word, docs from ${jobWords}`),
   );

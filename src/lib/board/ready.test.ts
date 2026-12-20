@@ -120,7 +120,10 @@ describe("ready answers", () => {
   });
 
   it("are looked for only where one may exist", () => {
-    expect(maybeReady("board", "company=acme")).toBe(false);
+    // A company's jobs as its page opens, and nothing narrower.
+    expect(maybeReady("board", "company=acme")).toBe(true);
+    expect(maybeReady("board", "company=acme&role=sales")).toBe(false);
+    expect(maybeReady("board", "company=acme&page=2")).toBe(false);
     expect(maybeReady("board", "level=mid%2Csenior")).toBe(false);
     expect(maybeReady("board", "level=mid&role=sales&workplace=remote")).toBe(false);
     expect(maybeReady("board", "page=9")).toBe(false);

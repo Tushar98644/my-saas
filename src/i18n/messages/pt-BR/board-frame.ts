@@ -40,13 +40,12 @@ export default {
     get5: "Vagas salvas, para você voltar a elas",
     howLong: "Por quanto tempo você precisa?",
     period: {
-      "2week": "2 semanas",
+      week: "1 semana",
       month: "1 mês",
       "3month": "3 meses",
     },
     renews: {
-      "2week":
-        "Renova a cada 2 semanas até você cancelar, quando quiser, na sua conta. Pode haver impostos.",
+      week: "Renova toda semana até você cancelar, quando quiser, na sua conta. Pode haver impostos.",
       month: "Renova todo mês até você cancelar, quando quiser, na sua conta. Pode haver impostos.",
       "3month":
         "Renova a cada 3 meses até você cancelar, quando quiser, na sua conta. Pode haver impostos.",
@@ -56,7 +55,7 @@ export default {
     signIn: "Entrar para assinar o Pro",
     opening: "Abrindo o pagamento…",
     per: {
-      "2week": "por 2 semanas",
+      week: "por 1 semana",
       month: "por mês",
       "3month": "por 3 meses",
     },

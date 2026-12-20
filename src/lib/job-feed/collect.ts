@@ -277,7 +277,9 @@ export async function applyCollected(
   stats.expired = tidy.expired;
   stats.aged = tidy.aged;
   stats.trimmed = tidy.trimmed;
-  progress(`tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed`);
+  progress(
+    `tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed, ${tidy.texts} old posts dropped`,
+  );
   stats.skills = await refreshSkillWeights(db, Date.now());
   // The workflow's Match index step rebuilds the index once, after the title vectors.
   await noteBoardsRead(db);

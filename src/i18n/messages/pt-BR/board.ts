@@ -260,7 +260,7 @@ export default {
     getLink: "Ver o link de candidatura",
     save: "Salvar",
     saved: "Salva",
-    fromPrice: "No Pro, a partir de {price} por 2 semanas",
+    fromPrice: "No Pro, a partir de {price} por 1 semana",
     usualAbove: "Cerca de {pct}% acima do salário típico para {jobs}",
     usualBelow: "Cerca de {pct}% abaixo do salário típico para {jobs}",
     usualNear: "Perto do salário típico para {jobs}",

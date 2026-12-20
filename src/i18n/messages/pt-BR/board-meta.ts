@@ -34,7 +34,7 @@ export default {
   pricing: {
     title: "Preços: grátis para buscar, Pro para se candidatar",
     description:
-      "Leia todas as vagas de graça. O Pro abre os links de candidatura, personaliza seu currículo e preenche os formulários. Pague por duas semanas, um mês ou três.",
+      "Leia todas as vagas de graça. O Pro abre os links de candidatura, personaliza seu currículo e preenche os formulários. Pague por uma semana, um mês ou três.",
   },
   extension: {
     title: "Extensão do Chrome que preenche candidaturas",

@@ -48,7 +48,7 @@ export default {
     },
     change: {
       q: "Puis-je changer la fréquence de paiement ?",
-      a: "Pas en cours de période. Annule depuis la page de ton compte : tu gardes Pro jusqu'à la fin de la période payée, puis tu choisis 2 semaines, 1 mois ou 3 mois.",
+      a: "Pas en cours de période. Annule depuis la page de ton compte : tu gardes Pro jusqu'à la fin de la période payée, puis tu choisis 1 semaine, 1 mois ou 3 mois.",
     },
     resumes: {
       q: "Que deviennent mes CV si j'annule ?",

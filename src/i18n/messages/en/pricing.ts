@@ -3,9 +3,9 @@ export default {
   // src/lib/billing/prices.ts and src/lib/usage-copy.ts in this language.
   prices: {
     cancelAnytime: "Cancel anytime.",
-    perInterval: { "2week": "every 2 weeks", month: "a month", "3month": "every 3 months" },
+    perInterval: { week: "a week", month: "a month", "3month": "every 3 months" },
     priceLabel: {
-      "2week": "{price}/2 weeks",
+      week: "{price}/week",
       month: "{price}/month",
       "3month": "{price}/3 months",
     },
@@ -14,7 +14,7 @@ export default {
     trialSentence:
       "{price} for {days} days, then {planPrice} {perInterval}. Cancel anytime before the trial ends.",
     monthly: "{price} a month. Cancel anytime.",
-    twoWeeks: "{price} every 2 weeks. Cancel anytime.",
+    weekly: "{price} a week. Cancel anytime.",
     threeMonths:
       "{price} every 3 months, about {perMonth} a month. {saved} less than paying monthly.",
     threeMonthsFlat: "{price} every 3 months. Cancel anytime.",
@@ -145,7 +145,7 @@ export default {
     switch: {
       question: "Can I change how often I pay?",
       answer:
-        "Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for. Then pick 2 weeks, 1 month or 3 months on the pricing page. Everything you made stays.",
+        "Not partway through a period. Cancel from your account page and you keep Pro until the end of the period you paid for. Then pick 1 week, 1 month or 3 months on the pricing page. Everything you made stays.",
     },
     cancelled: {
       question: "What happens to my resumes if I cancel?",

@@ -10,13 +10,17 @@ export type ReadyCompanies<T> = { at: number; companies: Record<string, T> };
 
 // The public bucket's address (job-files/layout.ts DEFAULT_DATA_URL).
 export const READY_URL = "https://data.ottosensei.com";
-// The run's pointer (job-files/layout.ts LATEST), and a file of that run's answers.
-export const NEWEST_RUN = "latest.json";
+// Which run's answers to read, written once all of them are there, so the minutes between a run's job files and its
+// answers, or a run whose answers failed, keep the run before's and never fall on the server. And a file of them.
+export const NEWEST_ANSWERS = "answers.json";
 export const ofRun = (version: string, file: string) => `v/${version}/answers/${file}`;
 // R2's free plan counts every file written, so short answers share files, about ten to one. The map's and the company
 // lists' are long and few: one each.
 const SHARED_FILES: Partial<Record<ReadyName, number>> = { board: 256, salaries: 64 };
 export const COMPANY_SHARDS = 512;
+// Each company's own first page of jobs, what /company/<slug> opens with: many companies a file, few enough to load fast.
+export const COMPANY_JOB_FILES = 1024;
+export const companyJobs = (slug: string) => `company=${slug}`;
 export const READY_PAGES = 3;
 
 const HOUR = 60 * 60 * 1_000;
@@ -41,6 +45,8 @@ function hash(text: string): number {
 export const readyKey = (name: ReadyName, params: string) => `${name}?${params}`;
 export function readyFile(name: ReadyName, params: string): string {
   const of = hash(readyKey(name, params));
+  if (name === "board" && params.startsWith("company="))
+    return `company-jobs/${of % COMPANY_JOB_FILES}.json`;
   const files = SHARED_FILES[name];
   return `${name}/${files ? of % files : of.toString(36)}.json`;
 }
@@ -52,6 +58,8 @@ export const SUGGEST_FILE = "suggest.json";
 // would only cost a missing file before the API is asked.
 export function maybeReady(name: ReadyName, params: string): boolean {
   const asked = new URLSearchParams(params);
+  // A company's jobs as its page opens; any filter or later page of them is asked of the API.
+  if (name === "board" && asked.has("company")) return asked.size === 1;
   if (asked.has("company") || asked.has("job") || asked.has("currency")) return false;
   const page = Number(asked.get("page") ?? "1");
   if (!(page <= READY_PAGES)) return false;

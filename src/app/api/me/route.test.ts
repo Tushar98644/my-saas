@@ -57,7 +57,7 @@ describe("GET /api/me", () => {
       aiBudget: null,
       billing: {
         mode: "mock",
-        offer: { pro: ["2week", "month", "3month"] },
+        offer: { pro: ["week", "month", "3month"] },
         trial: true,
         paymentIssue: false,
         cancelScheduled: false,
@@ -91,7 +91,7 @@ describe("GET /api/me", () => {
       aiBudget: null,
       billing: {
         mode: "mock",
-        offer: { pro: ["2week", "month", "3month"] },
+        offer: { pro: ["week", "month", "3month"] },
         trial: true,
         paymentIssue: false,
         cancelScheduled: false,

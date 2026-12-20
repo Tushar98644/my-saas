@@ -16,7 +16,7 @@ vi.mock("./use-me", () => ({
 }));
 
 const { paymentIssue: PAYMENT_ISSUE_NOTICE } = trialUpgradeCopy(EN_UPGRADE.trial, formatFor("en"));
-const OFFER = { pro: ["2week", "month", "3month"] } satisfies Me["billing"]["offer"];
+const OFFER = { pro: ["week", "month", "3month"] } satisfies Me["billing"]["offer"];
 const TRIAL_END = Date.UTC(2026, 10, 23, 12);
 const ON_TRIAL = { plan: "pro", planInterval: "month", trialEndsAt: TRIAL_END } as const;
 

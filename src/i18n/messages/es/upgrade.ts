@@ -55,8 +55,8 @@ export default {
     howLong: "¿Por cuánto tiempo lo necesitas?",
     perWeek: "Cerca de {price} por semana",
     suggested: "Sugerido",
-    intervals: { "2week": "2 semanas", month: "1 mes", "3month": "3 meses" },
-    per: { "2week": "/2 semanas", month: "/mes", "3month": "/3 meses" },
+    intervals: { week: "1 semana", month: "1 mes", "3month": "3 meses" },
+    per: { week: "/semana", month: "/mes", "3month": "/3 meses" },
     save: "Ahorra {amount}",
     // Under the plan picker's button.
     noCommitment: {
@@ -87,7 +87,7 @@ export default {
     upgradeTo: "Pásate a {plan}",
     startNow: "Empezar {plan} ahora",
     trialThen: "Luego {planPrice} {perInterval}.",
-    perInterval: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
+    perInterval: { week: "a la semana", month: "al mes", "3month": "cada 3 meses" },
     endsTrial: "Termina hoy tu prueba de {trialPlan} y empieza {plan} a {priceLabel}.",
   },
   billing: {

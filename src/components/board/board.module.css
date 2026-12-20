@@ -1,5 +1,5 @@
 /* The job board's own look (from mockup v4's "Hiring now" section): mist page, white panels, serif headings,
-   dense rows. Fonts come from the (board) layout: --font-board-sans (Geist), --font-board-serif, --font-hand. */
+   dense rows. Fonts come from the (board) layout: --font-board-sans (Geist), --font-board-title (Newsreader), --font-hand. */
 .root {
   --fern: #0a0a0a;
   --fern-2: #262626;
@@ -54,7 +54,7 @@
   --paint-pink: #f5a6b5;
   --paint-pink-soft: #ffeef1;
   --paint-pink-ink: #a34560;
-  --serif: var(--font-board-title, var(--font-board-serif)), Georgia, serif;
+  --serif: var(--font-board-title), Georgia, serif;
   --sans: var(--font-board-sans), system-ui, sans-serif;
   --navH: 76px;
   font-family: var(--sans);
@@ -2604,23 +2604,17 @@ a.hireRow:hover {
     padding: 4px 0 24px;
     text-align: center;
   }
-  :global(html[data-look="band"]) .heroHead,
-  :global(html[data-look="ink"]) .heroHead {
+  :global(html:root) .heroHead {
     margin-top: 8px;
     margin-bottom: 8px;
     padding: 32px 24px 36px;
     border-radius: 22px;
   }
-  :global(html[data-look="band"]) .heroHead {
+  :global(html:root) .heroHead {
     background: #f4f6fd;
     box-shadow: inset 0 0 0 1px #e6ebf7;
   }
-  :global(html[data-look="ink"]) .heroHead {
-    background: var(--ink-700);
-    color: #fff;
-  }
-  :global(html[data-look="band"]) .found,
-  :global(html[data-look="ink"]) .found {
+  :global(html:root) .found {
     padding: 24px 20px 26px;
   }
   .field {
@@ -3374,131 +3368,44 @@ a.hireRow:hover {
   visibility: hidden;
 }
 
-/* Background looks (preview: ?look=ink|sky|mist|plain). One ink blue, flat colour, no gradients. */
-:global(html[data-look="band"]) .hero,
-:global(html[data-look="band"]) .head,
-:global(html[data-look="band"]) .extHero,
-:global(html[data-look="ink"]) .hero,
-:global(html[data-look="ink"]) .head,
-:global(html[data-look="ink"]) .extHero {
+/* The coloured top: one ink blue, flat colour, no gradients. html:root outranks the plain rules above. */
+:global(html:root) .hero,
+:global(html:root) .head,
+:global(html:root) .extHero {
   border-radius: 28px;
   margin-top: 8px;
   padding-left: 56px;
   padding-right: 56px;
 }
-:global(html[data-look="band"]) .hero,
-:global(html[data-look="band"]) .head,
-:global(html[data-look="band"]) .extHero {
+:global(html:root) .hero,
+:global(html:root) .head,
+:global(html:root) .extHero {
   background: #f4f6fd;
   box-shadow: inset 0 0 0 1px #e6ebf7;
 }
-:global(html[data-look="band"]) .head,
-:global(html[data-look="ink"]) .head {
+:global(html:root) .head {
   padding-top: 52px;
   padding-bottom: 44px;
   margin-bottom: 24px;
 }
-:global(html[data-look="band"]) .extHero,
-:global(html[data-look="ink"]) .extHero {
+:global(html:root) .extHero {
   padding-top: 56px;
   padding-bottom: 56px;
 }
-:global(html[data-look="band"]) .hero,
-:global(html[data-look="ink"]) .hero {
+:global(html:root) .hero {
   padding-bottom: 52px;
   margin-bottom: 28px;
 }
-:global(html[data-look="band"]) .h1 span {
+:global(html:root) .h1 span {
   color: #6b7280;
 }
-:global(html[data-look="band"]) .tourBtn {
+:global(html:root) .tourBtn {
   box-shadow: inset 0 0 0 1px var(--ink-200);
 }
-
-:global(html[data-look="ink"]) .hero,
-:global(html[data-look="ink"]) .head,
-:global(html[data-look="ink"]) .extHero {
-  background: var(--ink-700);
-  color: #fff;
-}
-:global(html[data-look="ink"]) .h1 span {
-  color: var(--ink-200);
-}
-:global(html[data-look="ink"]) .lede,
-:global(html[data-look="ink"]) .head .sub,
-:global(html[data-look="ink"]) .extHero .sub {
-  color: var(--ink-100);
-}
-:global(html[data-look="ink"]) .lede b,
-:global(html[data-look="ink"]) .lede em,
-:global(html[data-look="ink"]) .head .sub b {
-  color: #fff;
-}
-:global(html[data-look="ink"]) .quick {
-  color: var(--ink-200);
-}
-:global(html[data-look="ink"]) .quick button {
-  color: #fff;
-}
-:global(html[data-look="ink"]) .quick button:hover {
-  background: rgb(255 255 255 / 0.12);
-}
-:global(html[data-look="ink"]) .tourBtn {
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
-}
-:global(html[data-look="ink"]) .tourBtn .play {
-  background: #fff;
-  color: var(--ink-700);
-}
-:global(html[data-look="ink"]) .tourLen {
-  background: rgb(255 255 255 / 0.14);
-  color: var(--ink-100);
-}
-:global(html[data-look="ink"]) .search {
-  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.5);
-}
-:global(html[data-look="ink"]) .extHero .btn.line {
-  background: transparent;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
-}
-:global(html[data-look="ink"]) .extHero .btn.fern {
-  background: #fff;
-  color: var(--ink);
-}
-:global(html[data-look="ink"]) .fine {
-  color: var(--ink-200);
-}
-:global(html[data-look="ink"]) .head .sort {
-  background: rgb(255 255 255 / 0.12);
-}
-:global(html[data-look="ink"]) .head .sort button {
-  color: var(--ink-100);
-}
-:global(html[data-look="ink"]) .head .sort button[aria-pressed="true"] {
-  color: var(--ink);
-}
-
-:global(html[data-look="mist"]) .root {
-  background: #f3f5f9;
-}
-:global(html[data-look="mist"]) .nav {
-  background: #f3f5f9;
-}
-:global(html[data-look="mist"]) .card {
-  box-shadow:
-    0 0 0 1px #e3e7ee,
-    0 1px 2px rgb(15 23 42 / 0.03);
-}
-:global(html[data-look="mist"]) .board {
-  border-top-color: #e3e7ee;
-}
 /* The band: one pale flat colour. */
-:global(html[data-look="band"]) .hero,
-:global(html[data-look="band"]) .head,
-:global(html[data-look="band"]) .extHero {
+:global(html:root) .hero,
+:global(html:root) .head,
+:global(html:root) .extHero {
   background: #f4f6fd;
 }
 .browserInline .inp.done::after {
@@ -3507,12 +3414,11 @@ a.hireRow:hover {
 .browserInline .inp.done {
   box-shadow: inset 3px 0 0 var(--ink-500);
 }
-:global(html[data-look="band"]) .head {
+:global(html:root) .head {
   background-size: 100% auto;
   background-position: center 72%;
 }
-:global(html[data-look="band"]) .extHero,
-:global(html[data-look="ink"]) .extHero {
+:global(html:root) .extHero {
   padding-left: 40px;
   padding-right: 40px;
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
@@ -3528,182 +3434,8 @@ a.hireRow:hover {
 }
 
 /* Sky: the whole page is a pale sky. */
-:global(html[data-look="sky"]) {
-  background: #fbfcff;
-}
-:global(html[data-look="sky"]) .root {
-  background: #fbfcff;
-}
-:global(html[data-look="sky"]) .nav {
-  background: #fbfcff;
-}
-:global(html[data-look="sky"]) .navUp {
-  box-shadow: 0 1px 0 #dfe5f2;
-}
-:global(html[data-look="sky"]) .hero,
-:global(html[data-look="sky"]) .head,
-:global(html[data-look="sky"]) .extHero {
-  position: relative;
-  isolation: isolate;
-}
-:global(html[data-look="sky"]) .hero::before,
-:global(html[data-look="sky"]) .head::before,
-:global(html[data-look="sky"]) .extHero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -76px;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  right: calc(50% - 50vw);
-  pointer-events: none;
-}
-:global(html[data-look="sky"]) .hero {
-  padding-bottom: 64px;
-}
-:global(html[data-look="sky"]) .h1 span {
-  color: #6b7280;
-}
-:global(html[data-look="sky"]) .tourBtn {
-  box-shadow: inset 0 0 0 1px #d5ddef;
-}
-:global(html[data-look="sky"]) .board {
-  border-top-color: #dfe5f2;
-}
-:global(html[data-look="sky"]) .card {
-  box-shadow:
-    0 0 0 1px #e1e6f0,
-    0 1px 2px rgb(30 50 110 / 0.04);
-}
-:global(html[data-look="sky"]) .browser.browserInline {
-  box-shadow:
-    0 0 0 1px #dfe5f2,
-    0 24px 60px -30px rgb(30 50 110 / 0.35);
-}
-:global(html[data-look="sky"]) .steps li {
-  background: #fff;
-  box-shadow: 0 0 0 1px #e1e6f0;
-}
-:global(html[data-look="sky"]) .faq details {
-  border-color: #dfe5f2;
-}
-:global(html[data-look="sky"]) .endBand {
-  background: #fff;
-  box-shadow: 0 0 0 1px #e1e6f0;
-}
-:global(html[data-look="sky"]) .search {
-  box-shadow:
-    0 0 0 1px #dde3ef,
-    0 2px 6px rgb(30 50 110 / 0.05),
-    0 18px 40px -20px rgb(30 50 110 / 0.22);
-}
-:global(html[data-look="sky"]) .head::before {
-  bottom: -70px;
-}
-:global(html[data-look="sky"]) .extHero::before {
-  bottom: -150px;
-}
-:global(html[data-look="sky"]) .quick button:hover {
-  color: var(--ink);
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #d5ddef,
-    0 1px 2px rgb(30 50 110 / 0.06);
-}
-:global(html[data-look="sky"]) .quick button:focus-visible {
-  outline: 2px solid var(--ink-500);
-  outline-offset: 1px;
-}
 
 /* Top: white page, the sky colour only behind the top section. */
-:global(html[data-look="top"]) .navUp {
-  box-shadow: 0 1px 0 #dfe5f2;
-}
-:global(html[data-look="top"]) .hero,
-:global(html[data-look="top"]) .head,
-:global(html[data-look="top"]) .extHero {
-  position: relative;
-  isolation: isolate;
-}
-:global(html[data-look="top"]) .hero::before,
-:global(html[data-look="top"]) .head::before,
-:global(html[data-look="top"]) .extHero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -76px;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  right: calc(50% - 50vw);
-  pointer-events: none;
-}
-:global(html[data-look="top"]) .hero {
-  padding-bottom: 64px;
-}
-:global(html[data-look="top"]) .h1 span {
-  color: #6b7280;
-}
-:global(html[data-look="top"]) .tourBtn {
-  box-shadow: inset 0 0 0 1px #d5ddef;
-}
-:global(html[data-look="top"]) .board {
-  border-top-color: #dfe5f2;
-}
-:global(html[data-look="top"]) .card {
-  box-shadow:
-    0 0 0 1px #e1e6f0,
-    0 1px 2px rgb(30 50 110 / 0.04);
-}
-:global(html[data-look="top"]) .browser.browserInline {
-  box-shadow:
-    0 0 0 1px #dfe5f2,
-    0 24px 60px -30px rgb(30 50 110 / 0.35);
-}
-:global(html[data-look="top"]) .steps li {
-  background: #fff;
-  box-shadow: 0 0 0 1px #e1e6f0;
-}
-:global(html[data-look="top"]) .faq details {
-  border-color: #dfe5f2;
-}
-:global(html[data-look="top"]) .endBand {
-  background: #fff;
-  box-shadow: 0 0 0 1px #e1e6f0;
-}
-:global(html[data-look="top"]) .search {
-  box-shadow:
-    0 0 0 1px #dde3ef,
-    0 2px 6px rgb(30 50 110 / 0.05),
-    0 18px 40px -20px rgb(30 50 110 / 0.22);
-}
-:global(html[data-look="top"]) .head::before {
-  bottom: -70px;
-}
-:global(html[data-look="top"]) .extHero::before {
-  bottom: -150px;
-}
-:global(html[data-look="top"]) .quick button:hover {
-  color: var(--ink);
-  background: #fff;
-  box-shadow:
-    0 0 0 1px #d5ddef,
-    0 1px 2px rgb(30 50 110 / 0.06);
-}
-:global(html[data-look="top"]) .quick button:focus-visible {
-  outline: 2px solid var(--ink-500);
-  outline-offset: 1px;
-}
-:global(html[data-look="top"]) .nav {
-  background: #f4f6fd;
-}
-:global(html[data-look="top"]) .nav.navUp {
-  background: #fff;
-}
-:global(html[data-look="top"]) .hero::before,
-:global(html[data-look="top"]) .head::before,
-:global(html[data-look="top"]) .extHero::before {
-  background-color: #f4f6fd;
-}
 
 /* City page: a photo beside the name, then companies | jobs | the picked company or job. */
 .cityHero {
@@ -3869,7 +3601,7 @@ a.hireRow:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-:global(html[data-look="band"]) .quick button:hover {
+:global(html:root) .quick button:hover {
   color: var(--ink);
   background: #fff;
   box-shadow:
@@ -4610,12 +4342,12 @@ a.hireRow:hover {
 }
 
 /* top band: less air above the list */
-:global(html[data-look="band"]) .hero {
+:global(html:root) .hero {
   padding-top: 36px;
   padding-bottom: 32px;
   margin-bottom: 8px;
 }
-:global(html[data-look="band"]) .hero.heroFound {
+:global(html:root) .hero.heroFound {
   padding-top: 26px;
   padding-bottom: 24px;
 }
@@ -5112,10 +4844,10 @@ a.hireRow:hover {
   .heroFound .go {
     height: 46px;
   }
-  :global(html[data-look="band"]) .heroHead {
+  :global(html:root) .heroHead {
     padding: 24px 16px 26px;
   }
-  :global(html[data-look="band"]) .found {
+  :global(html:root) .found {
     padding: 16px 16px 18px;
   }
   .heroFound .foundH {
@@ -5576,7 +5308,7 @@ a.uRow:hover .uGo {
   }
 }
 @media (max-width: 640px) {
-  :global(html[data-look]) .head {
+  :global(html:root) .head {
     padding-left: 20px;
     padding-right: 20px;
     padding-top: 32px;
@@ -5649,7 +5381,7 @@ a.uRow:hover .uGo {
 
 /* After a search the band is one row on a wide screen: the title and count, then the search box. */
 @media (min-width: 1101px) {
-  :global(html[data-look]) .hero.heroFound {
+  :global(html:root) .hero.heroFound {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
     align-items: center;
@@ -6216,10 +5948,10 @@ a.uRow:hover .uGo {
   .textBtn {
     min-height: 44px;
   }
-  :global(html[data-look]) .hero.heroFound {
+  :global(html:root) .hero.heroFound {
     padding: 0;
   }
-  :global(html[data-look]) .heroFound .found {
+  :global(html:root) .heroFound .found {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -6305,7 +6037,7 @@ a.uRow:hover .uGo {
 }
 
 /* finish: map and city. A short band, the place search in plain boxes, and jobs near the top. */
-:global(html[data-look]) .headSlim {
+:global(html:root) .headSlim {
   padding-top: 22px;
   padding-bottom: 20px;
   margin-bottom: 16px;
@@ -6491,14 +6223,14 @@ a.uRow:hover .uGo {
   border-top: 1px solid var(--rule-2);
 }
 @media (max-width: 1100px) {
-  :global(html[data-look]) .extHero {
+  :global(html:root) .extHero {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: 32px 24px;
   }
 }
 @media (max-width: 640px) {
-  :global(html[data-look]) .extHero {
+  :global(html:root) .extHero {
     padding: 28px 18px 24px;
     border-radius: 20px;
   }
@@ -6543,8 +6275,8 @@ a.uRow:hover .uGo {
   }
 
   /* The list's header is one row: sort on the left, job alert and saved as icons on the right. */
-  :global(html[data-look]) .hero,
-  :global(html[data-look]) .hero.heroSlim {
+  :global(html:root) .hero,
+  :global(html:root) .hero.heroSlim {
     padding-bottom: 0;
     margin-bottom: 0;
   }
@@ -6711,7 +6443,7 @@ a.uRow:hover .uGo {
 }
 
 /* The Jobs page opens on plain white: the search is the first thing with any weight. */
-:global(html[data-look="band"]) .hero {
+:global(html:root) .hero {
   background: none;
   box-shadow: none;
   border-radius: 0;
@@ -6719,11 +6451,11 @@ a.uRow:hover .uGo {
   padding: 28px 0 30px;
   margin-bottom: 0;
 }
-:global(html[data-look="band"]) .hero.heroFound,
-:global(html[data-look="band"]) .hero.heroSlim {
+:global(html:root) .hero.heroFound,
+:global(html:root) .hero.heroSlim {
   padding: 18px 0 22px;
 }
-:global(html[data-look="band"]) .quick button:hover {
+:global(html:root) .quick button:hover {
   background: #eaecf5;
   box-shadow: none;
 }
@@ -6904,7 +6636,7 @@ a.uRow:hover .uGo {
   font-size: 13px;
 }
 @media (max-width: 640px) {
-  :global(html[data-look="band"]) .heroHead {
+  :global(html:root) .heroHead {
     background: none;
     box-shadow: none;
     padding: 18px 8px 14px;
@@ -6958,6 +6690,21 @@ a.uRow:hover .uGo {
 }
 
 /* Otto's word: a small card, so what jobs pay fits under it on the first screen. */
+.noteTop {
+  display: none;
+  margin: 0 0 12px;
+}
+@media (max-width: 1100px) {
+  .noteTop {
+    display: block;
+  }
+}
+/* The list runs to a phone's edges; the card keeps clear of them. */
+@media (max-width: 640px) {
+  .noteTop {
+    margin: 12px 12px 4px;
+  }
+}
 .ottoNote {
   --noteGo: var(--paint-blue);
   display: grid;
@@ -7059,11 +6806,11 @@ a.uRow:hover .uGo {
   .hero .quick {
     margin-top: 18px;
   }
-  :global(html[data-look="band"]) .hero {
+  :global(html:root) .hero {
     padding: 36px 0 36px;
   }
-  :global(html[data-look="band"]) .hero.heroFound,
-  :global(html[data-look="band"]) .hero.heroSlim {
+  :global(html:root) .hero.heroFound,
+  :global(html:root) .hero.heroSlim {
     padding: 0 0 18px;
   }
   .hero.heroSlim .dock {
@@ -7221,20 +6968,20 @@ a.uRow:hover .uGo {
 .salBig {
   font-size: 52px;
 }
-:global(html:not([data-letters="old"])) .brand {
+:global(html:root) .brand {
   font-size: 24px;
   letter-spacing: -0.022em;
 }
-:global(html:not([data-letters="old"])) .brand img {
+:global(html:root) .brand img {
   position: relative;
   top: -1px;
 }
 @media (max-width: 640px) {
-  :global(html:not([data-letters="old"])) .brand {
+  :global(html:root) .brand {
     font-size: 21px;
     gap: 8px;
   }
-  :global(html:not([data-letters="old"])) .h1 {
+  :global(html:root) .h1 {
     font-size: clamp(30px, 9.6vw, 42px);
     letter-spacing: -0.025em;
   }
@@ -7314,10 +7061,4 @@ a.uRow:hover .uGo {
   :global(#board-rail) .rung {
     font-size: 12.5px;
   }
-}
-
-/* Development only: the letters before 2026-12-19, to compare (letter-switch.tsx). */
-:global(html[data-letters="old"]) .root {
-  --serif: var(--font-board-serif), Georgia, serif;
-  --title-adjust: none;
 }

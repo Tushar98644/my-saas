@@ -924,6 +924,12 @@ export function JobBoard({
                 ) : null}
               </div>
             ) : null}
+            {/* A narrow screen has no right column, so the one step that matters most to a new member comes here. */}
+            {viewer.user && fit.hasResume === false && !savedJobs && !sample ? (
+              <div className={s.noteTop}>
+                <OttoNote pending={false} signedIn hasResume={false} byFit={false} newToday={0} />
+              </div>
+            ) : null}
             {state.instead && !savedJobs && !bestList && !state.loading ? (
               <p className={s.fitNote} role="status">
                 {rich(

@@ -65,7 +65,7 @@ export function priceCopy(t: Pick<PricingMessages, "prices">, format: Format) {
     priceSentence: (plan: PaidPlanId, interval: BillingInterval) => {
       const price = planPrice(plan, interval);
       if (interval === "month") return fmt(words.monthly, { price });
-      if (interval === "2week") return fmt(words.twoWeeks, { price });
+      if (interval === "week") return fmt(words.weekly, { price });
       return threeMonthSavingsUsd(plan) > 0
         ? fmt(words.threeMonths, {
             price,

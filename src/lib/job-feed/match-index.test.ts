@@ -97,7 +97,7 @@ describe("match index", () => {
           { sid: row.sid, openJobs: row.openJobs, weighted: row.weight !== null },
         ]),
       );
-    const stale = raw("old", { text: "Elixir and Go.", postedAt: NOW - 200 * DAY });
+    const stale = raw("old", { text: "Elixir and Go.", postedAt: NOW - 89 * DAY });
     await ingest([raw("1"), stale]);
     const first = await table();
     const ids = new Map([...first].map(([skill, row]) => [skill, row.sid]));

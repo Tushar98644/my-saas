@@ -21,6 +21,8 @@ export const SEO_PATHS = {
   jobPostChecker: "/job-post-checker",
   hiringSignals: "/hiring-signals",
   blog: "/blog",
+  // English only (src/lib/job-lists).
+  jobLists: "/jobs",
   startupJobs: "/startup-jobs",
   companies: "/companies",
   hiringReport: "/startup-hiring-report",

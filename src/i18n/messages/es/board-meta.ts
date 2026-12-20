@@ -34,7 +34,7 @@ export default {
   pricing: {
     title: "Precios: gratis para buscar, Pro para postularte",
     description:
-      "Lee todos los empleos gratis. Pro abre los enlaces para postularte, adapta tu currículum y llena los formularios. Paga por dos semanas, un mes o tres.",
+      "Lee todos los empleos gratis. Pro abre los enlaces para postularte, adapta tu currículum y llena los formularios. Paga por una semana, un mes o tres.",
   },
   extension: {
     title: "Extensión de Chrome que llena postulaciones",

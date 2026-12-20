@@ -21,7 +21,7 @@ import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/co
 import { llmsFullTxt } from "./full-text";
 
 const BASE = "https://www.ottosensei.com";
-const text = llmsFullTxt(BASE, { pro: ["2week", "month", "3month"] });
+const text = llmsFullTxt(BASE, { pro: ["week", "month", "3month"] });
 const EN = englishMessages();
 const FORMAT = formatFor("en");
 const PRICES = priceCopy(EN.pricing, FORMAT);
@@ -78,7 +78,7 @@ describe("llms-full.txt", () => {
 
   it("prices only what's on sale, from the plan config", () => {
     expect(text).toContain(`$${PRICES_USD.pro.month} a month`);
-    expect(text).toContain(`$${PRICES_USD.pro["2week"]} every 2 weeks`);
+    expect(text).toContain(`$${PRICES_USD.pro.week} a week`);
     expect(text).toContain(`$${PRICES_USD.pro["3month"]} every 3 months`);
     expect(text).not.toMatch(/\bMax\b|once a year/);
     const onlyMonth = llmsFullTxt(BASE, { pro: ["month"] });

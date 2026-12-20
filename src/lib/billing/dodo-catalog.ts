@@ -36,7 +36,7 @@ const TAX_CATEGORY = "saas";
 const PERIOD_YEARS = 20;
 // How often each Pro length bills, in Dodo's words.
 const DODO_CYCLE: Record<BillingInterval, { count: number; unit: "Week" | "Month" }> = {
-  "2week": { count: 2, unit: "Week" },
+  week: { count: 1, unit: "Week" },
   month: { count: 1, unit: "Month" },
   "3month": { count: 3, unit: "Month" },
 };
@@ -70,10 +70,10 @@ export const DODO_WEBHOOK_EVENTS = [
   "dispute.lost",
 ] as const;
 
-// The old Pro and Max monthly and yearly products are no longer sold or checked here;
+// The old Pro products (2 weeks, monthly, yearly) and Max are no longer sold or checked here;
 // src/lib/billing/intervals.ts still reads their subscriptions as Pro.
 const PRODUCT_VARIABLES = [
-  "DODO_PRO_2WEEK_PRODUCT_ID",
+  "DODO_PRO_WEEK_PRODUCT_ID",
   "DODO_PRO_MONTH_PRODUCT_ID",
   "DODO_PRO_3MONTH_PRODUCT_ID",
   "DODO_PRO_TRIAL_PRODUCT_ID",
@@ -101,7 +101,7 @@ function slot(
 }
 
 export const PRODUCT_SLOTS: readonly ProductSlot[] = [
-  slot("DODO_PRO_2WEEK_PRODUCT_ID", "pro", "2week"),
+  slot("DODO_PRO_WEEK_PRODUCT_ID", "pro", "week"),
   slot("DODO_PRO_MONTH_PRODUCT_ID", "pro", "month"),
   slot("DODO_PRO_3MONTH_PRODUCT_ID", "pro", "3month"),
   slot("DODO_PRO_TRIAL_PRODUCT_ID", PRO_TRIAL.plan, PRO_TRIAL.interval, true),

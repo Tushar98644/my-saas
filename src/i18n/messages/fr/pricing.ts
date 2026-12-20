@@ -6,12 +6,12 @@ export default {
   prices: {
     cancelAnytime: "Annule quand tu veux.",
     perInterval: {
-      "2week": "toutes les 2 semaines",
+      week: "par semaine",
       month: "par mois",
       "3month": "tous les 3 mois",
     },
     priceLabel: {
-      "2week": "{price}/2 semaines",
+      week: "{price}/semaine",
       month: "{price}/mois",
       "3month": "{price}/3 mois",
     },
@@ -20,7 +20,7 @@ export default {
     trialSentence:
       "{price} pendant {days} jours, puis {planPrice} {perInterval}. Annule quand tu veux avant la fin de l'essai.",
     monthly: "{price} par mois. Annule quand tu veux.",
-    twoWeeks: "{price} toutes les 2 semaines. Annule quand tu veux.",
+    weekly: "{price} par semaine. Annule quand tu veux.",
     threeMonths:
       "{price} tous les 3 mois, soit environ {perMonth} par mois. {saved} de moins qu'en payant au mois.",
     threeMonthsFlat: "{price} tous les 3 mois. Annule quand tu veux.",
@@ -150,7 +150,7 @@ export default {
     switch: {
       question: "Puis-je changer la fréquence de paiement ?",
       answer:
-        "Pas en cours de période. Annule depuis la page de ton compte et tu gardes Pro jusqu'à la fin de la période payée. Choisis ensuite 2 semaines, 1 mois ou 3 mois sur la page des tarifs. Tout ce que tu as créé reste là.",
+        "Pas en cours de période. Annule depuis la page de ton compte et tu gardes Pro jusqu'à la fin de la période payée. Choisis ensuite 1 semaine, 1 mois ou 3 mois sur la page des tarifs. Tout ce que tu as créé reste là.",
     },
     cancelled: {
       question: "Que deviennent mes CV si j'annule ?",

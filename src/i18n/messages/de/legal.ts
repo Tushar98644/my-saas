@@ -252,8 +252,7 @@ export default {
       yours: "Deine Lebensläufe und alles, was du schreibst oder hochlädst, bleiben deine.",
       guidance:
         "Ottos Prüfungen und Vorschläge sind eine Orientierungshilfe, keine Garantie für ein Interview oder einen Job.",
-      price:
-        "Pro kostet {twoWeeks} alle 2 Wochen, {month} pro Monat oder {threeMonths} alle 3 Monate.",
+      price: "Pro kostet {week} pro Woche, {month} pro Monat oder {threeMonths} alle 3 Monate.",
       cancel:
         "Kündige jederzeit auf deiner Kontoseite, und du behältst deinen Tarif bis zum Ende des bezahlten Zeitraums.",
       kept: "Wenn ein bezahlter Tarif endet, wird nichts gelöscht, was du erstellt hast.",
@@ -324,7 +323,7 @@ export default {
         items: {
           free: "<b>Free:</b> Zeilenkorrekturen und angepasste Versionen werden zu Beginn jedes Kalendermonats (UTC) zurückgesetzt.",
           monthly:
-            "<b>2-Wochen- und Monatstarife:</b> Die Limits gelten von einer Verlängerung bis zur nächsten und werden zurückgesetzt, wenn sich dein Tarif verlängert.",
+            "<b>Wochen- und Monatstarife:</b> Die Limits gelten von einer Verlängerung bis zur nächsten und werden zurückgesetzt, wenn sich dein Tarif verlängert.",
           threeMonth:
             "<b>3-Monats-Tarife:</b> dieselben Limits pro Monat, zurückgesetzt an dem Tag im Monat, an dem der Tarif begonnen hat. In einem kürzeren Monat werden sie an dessen letztem Tag zurückgesetzt: Ein Tarif, der am 31. begonnen hat, wird in einem Monat mit 30 Tagen am 30. zurückgesetzt.",
           trial: "<b>Die Pro-Testphase:</b> eigene, kleinere Limits für die ganze Testphase.",
@@ -349,7 +348,7 @@ export default {
       atLimit: {
         title: "Bei Erreichen eines Limits",
         pauses:
-          "Diese Funktion pausiert, bis deine Limits zurückgesetzt werden (bei Free zu Beginn des nächsten Monats, bei einem 2-Wochen- oder Monatstarif bei deiner nächsten Verlängerung, bei einem 3-Monats-Tarif am nächsten monatlichen Rücksetzungstag, in der Testphase bis Pro startet) oder, bei Free, bis du zu Pro wechselst. Uploads stoppen nie: Nach den KI-Auswertungen wird deine Datei stattdessen ohne KI eingelesen. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads haben in keinem Tarif ein Limit.",
+          "Diese Funktion pausiert, bis deine Limits zurückgesetzt werden (bei Free zu Beginn des nächsten Monats, bei einem Wochen- oder Monatstarif bei deiner nächsten Verlängerung, bei einem 3-Monats-Tarif am nächsten monatlichen Rücksetzungstag, in der Testphase bis Pro startet) oder, bei Free, bis du zu Pro wechselst. Uploads stoppen nie: Nach den KI-Auswertungen wird deine Datei stattdessen ohne KI eingelesen. Bearbeiten, Recruiter-Prüfungen und PDF-Downloads haben in keinem Tarif ein Limit.",
         budget:
           "Jeder bezahlte Tarif hat außerdem ein KI-Budget für jeden Zeitraum seiner Limits ({proTokens} Tokens bei {pro}, {trialTokens} in der Testphase), das die volle Nutzung der oben genannten Limits abdeckt und nur automatisierte oder missbräuchliche Nutzung stoppt.",
         halfMillion: "eine halbe Million",
@@ -362,13 +361,13 @@ export default {
     payments: {
       title: "Zahlungen und Kündigung",
       prices:
-        "Pro kostet {twoWeeks} alle 2 Wochen, {month} pro Monat oder {threeMonths} alle 3 Monate. Die Preise sind in US-Dollar, zzgl. etwaiger Steuern an deinem Wohnort.",
+        "Pro kostet {week} pro Woche, {month} pro Monat oder {threeMonths} alle 3 Monate. Die Preise sind in US-Dollar, zzgl. etwaiger Steuern an deinem Wohnort.",
       trial:
         "Neue Konten können eine {days}-tägige Pro-Testphase für {price} bekommen, einmal pro Person. Du hinterlegst beim Bezahlen eine Karte, und die {price} (zuzüglich etwaiger Steuern) werden belastet, wenn die Testphase beginnt. Wenn die Testphase endet, startet Pro für {proMonth} pro Monat, außer du kündigst vorher.",
       merchant:
         "{disclosure} Für den Kauf gelten außerdem die <link>Käuferbedingungen</link> des Anbieters.",
       renewal:
-        "Pro verlängert sich am Ende jedes gewählten Zeitraums (2 Wochen, 1 Monat oder 3 Monate), bis du kündigst. Kündige jederzeit auf deiner <link>Kontoseite</link>, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern: Um eine andere Laufzeit zu zahlen, kündige und wähl sie, wenn dein aktueller Zeitraum endet.",
+        "Pro verlängert sich am Ende jedes gewählten Zeitraums (1 Woche, 1 Monat oder 3 Monate), bis du kündigst. Kündige jederzeit auf deiner <link>Kontoseite</link>, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern: Um eine andere Laufzeit zu zahlen, kündige und wähl sie, wenn dein aktueller Zeitraum endet.",
       credit:
         "Ein bezahlter {pro}-Tarif nach einer etwaigen Testphase kann vorausbezahltes Guthaben aufladen, von {min} bis {maxUsd} auf einmal in ganzen Dollar, zuzüglich etwaiger Steuern. Es bezahlt KI-Hilfe erst, wenn das Monatskontingent für diese Hilfe oder das KI-Budget aufgebraucht ist, zu den Preisen, die zum Zeitpunkt der Nutzung angezeigt werden. Guthaben ist vorausbezahlt und nach der Nutzung nicht erstattungsfähig. Es verfällt nicht, solange dein Konto besteht, kann nur mit einem bezahlten Tarif genutzt werden und wird entfernt, wenn dein Konto gelöscht wird.",
       failed:

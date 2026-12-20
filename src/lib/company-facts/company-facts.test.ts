@@ -332,6 +332,17 @@ describe("the polite fetcher", () => {
     robots("acme.com", "", 404);
     expect(await refused("https://acme.com/")).toBe("read");
   });
+  it("takes a 403 from Amazon's file store as no robots.txt, and from nobody else", async () => {
+    for (const host of ["s3.amazonaws.com", "logos.s3.us-west-2.amazonaws.com"]) {
+      fakeNet.resolve(host, PUBLIC_IP);
+      robots(host, "", 403);
+      fakeNet.route(`https://${host}/logo`, { headers: { "content-type": "text/html" }, body: "" });
+      expect(await refused(`https://${host}/logo`)).toBe("read");
+    }
+    fakeNet.resolve("s3.amazonaws.com.acme.com", PUBLIC_IP);
+    robots("s3.amazonaws.com.acme.com", "", 403);
+    expect(await refused("https://s3.amazonaws.com.acme.com/")).toBe("blocked:robots_unread");
+  });
   it("asks the other host's robots.txt before following a redirect", async () => {
     fakeNet.resolve("www.acme.com", PUBLIC_IP);
     fakeNet.redirect("https://acme.com/", "https://www.acme.com/");
@@ -668,6 +679,13 @@ describe("logos", () => {
     expect(hiringPage({ source: "teamtailor", token: "jobs.acme.com" })?.url).toBe(
       "https://jobs.acme.com/",
     );
+    expect(hiringPage({ source: "jazzhr", token: "acme" })?.url).toBe(
+      "https://acme.applytojob.com/apply",
+    );
+    expect(hiringPage({ source: "workable", token: "acme" })).toEqual({
+      url: "https://apply.workable.com/api/v1/accounts/acme",
+      accept: "application/json",
+    });
     expect(hiringPage({ source: "jobicy", token: "feed" })).toBeNull();
     expect(hiringPage({ source: "ashby", token: "a?b#c" })).toBeNull();
     expect(
@@ -676,6 +694,14 @@ describe("logos", () => {
         `"logoWordmarkImageUrl":"https://a.io/w.png","logoSquareImageUrl":"https://a.io/s.png"`,
       ),
     ).toEqual(["https://a.io/s.png", "https://a.io/w.png"]);
+    const jazz = "//s3.amazonaws.com/resumator/customer_1/logos/acme.png";
+    expect(
+      hiringLogos("jazzhr", `<img src="/img/logos/jazzhr-logo.png"><img src="${jazz}" alt="">`),
+    ).toEqual([`https:${jazz}`]);
+    expect(hiringLogos("jazzhr", `<img src="/img/logos/jazzhr-logo.png">`)).toEqual([]);
+    expect(hiringLogos("jobtech", `{"logo_url": "https://a.se/logo.png"}`)).toEqual([
+      "https://a.se/logo.png",
+    ]);
     expect(
       hiringLogos("lever", `<img alt="Lever logo" src="/img/lever-logo-refresh.svg">`),
     ).toEqual([]);
@@ -687,6 +713,11 @@ describe("logos", () => {
     ).toBe("acme.com");
     expect(statedDomain("greenhouse", "", new URL("https://careers.acme.com/"))).toBe("acme.com");
     expect(statedDomain("greenhouse", "", board)).toBeNull();
+    const ad = new URL("https://jobsearch.api.jobtechdev.se/ad/1");
+    expect(statedDomain("jobtech", `{"employer": {"url": "https://www.acme.se"}}`, ad)).toBe(
+      "acme.se",
+    );
+    expect(statedDomain("jobtech", `{"employer": {"url": null}}`, ad)).toBeNull();
     const hiring = { source: "workday", token: "acme.wd5/Careers" };
     expect(linksToHiring(`href="https://acme.wd5.myworkdayjobs.com/Careers"`, hiring)).toBe(true);
     expect(linksToHiring(`href="https://other.wd5.myworkdayjobs.com/acme"`, hiring)).toBe(false);

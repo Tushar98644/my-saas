@@ -251,8 +251,7 @@ export default {
       yours: "Seus currículos e tudo o que você escreve ou envia continuam sendo seus.",
       guidance:
         "As verificações e sugestões do Otto são orientações, não uma garantia de entrevista ou de emprego.",
-      price:
-        "O Pro custa {twoWeeks} a cada 2 semanas, {month} por mês ou {threeMonths} a cada 3 meses.",
+      price: "O Pro custa {week} por semana, {month} por mês ou {threeMonths} a cada 3 meses.",
       cancel:
         "Cancele quando quiser na página da sua conta, e você continua com seu plano até o fim do período que pagou.",
       kept: "Se um plano pago terminar, nada do que você criou é excluído.",
@@ -323,7 +322,7 @@ export default {
         items: {
           free: "<b>Free:</b> os ajustes de linha e as versões personalizadas são renovados no início de cada mês do calendário (UTC).",
           monthly:
-            "<b>Planos de 2 semanas e mensais:</b> os limites valem de uma renovação até a seguinte e são renovados quando seu plano renova.",
+            "<b>Planos semanais e mensais:</b> os limites valem de uma renovação até a seguinte e são renovados quando seu plano renova.",
           threeMonth:
             "<b>Planos de 3 meses:</b> os mesmos limites por mês, renovados no dia do mês em que o plano começou. Num mês mais curto, eles são renovados no último dia: um plano iniciado no dia 31 é renovado no dia 30 de um mês de 30 dias.",
           trial: "<b>O teste do Pro:</b> limites próprios, menores, para o teste inteiro.",
@@ -348,7 +347,7 @@ export default {
       atLimit: {
         title: "Ao atingir um limite",
         pauses:
-          "Esse recurso fica pausado até seus limites serem renovados (no Free, no início do mês seguinte; num plano de 2 semanas ou mensal, na próxima renovação; num plano de 3 meses, no próximo dia de renovação mensal; no teste, até o Pro começar) ou, no Free, até você mudar para o Pro. Os envios de arquivos nunca param: depois das leituras por IA, o leitor básico lê seu arquivo. Edição, verificações do recrutador e downloads em PDF não têm limite em nenhum plano.",
+          "Esse recurso fica pausado até seus limites serem renovados (no Free, no início do mês seguinte; num plano semanal ou mensal, na próxima renovação; num plano de 3 meses, no próximo dia de renovação mensal; no teste, até o Pro começar) ou, no Free, até você mudar para o Pro. Os envios de arquivos nunca param: depois das leituras por IA, o leitor básico lê seu arquivo. Edição, verificações do recrutador e downloads em PDF não têm limite em nenhum plano.",
         budget:
           "Cada plano pago também tem um orçamento de IA para cada período dos seus limites ({proTokens} tokens no {pro}, {trialTokens} no teste) que cobre o uso completo dos limites acima e só barra uso automatizado ou abusivo.",
         halfMillion: "meio milhão",
@@ -361,13 +360,13 @@ export default {
     payments: {
       title: "Pagamentos e cancelamento",
       prices:
-        "O Pro custa {twoWeeks} a cada 2 semanas, {month} por mês ou {threeMonths} a cada 3 meses. Os preços são em dólares americanos, mais os impostos de onde você mora.",
+        "O Pro custa {week} por semana, {month} por mês ou {threeMonths} a cada 3 meses. Os preços são em dólares americanos, mais os impostos de onde você mora.",
       trial:
         "Contas novas podem ter um teste de {days} dias do Pro por {price}, uma vez por pessoa. Você adiciona um cartão no checkout, e o valor de {price} (mais impostos aplicáveis) é cobrado quando o teste começa. Quando o teste termina, o Pro começa a {proMonth} por mês, a menos que você cancele antes.",
       merchant:
         "{disclosure} Os <link>termos para compradores</link> dela também se aplicam à compra.",
       renewal:
-        "O Pro se renova ao fim de cada período escolhido (2 semanas, 1 mês ou 3 meses) até você cancelar. Cancele quando quiser na <link>página da sua conta</link>, e você continua com ele até o fim do período que pagou. Um plano não pode mudar de duração no meio do período: para pagar outra duração, cancele e escolha-a quando o período atual acabar.",
+        "O Pro se renova ao fim de cada período escolhido (1 semana, 1 mês ou 3 meses) até você cancelar. Cancele quando quiser na <link>página da sua conta</link>, e você continua com ele até o fim do período que pagou. Um plano não pode mudar de duração no meio do período: para pagar outra duração, cancele e escolha-a quando o período atual acabar.",
       credit:
         "Um plano pago {pro}, fora do período de teste, pode adicionar crédito pré-pago, de {min} a {maxUsd} por vez, em dólares inteiros, mais impostos aplicáveis. Ele paga a ajuda de IA só quando a cota mensal dessa ajuda, ou o orçamento de IA, acaba, pelos preços mostrados no momento do uso. O crédito é pré-pago e não é reembolsável depois de usado. Ele não expira enquanto sua conta existir, só pode ser usado enquanto você estiver num plano pago e é removido quando sua conta é excluída.",
       failed:

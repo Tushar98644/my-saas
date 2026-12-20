@@ -56,7 +56,7 @@ const freeFormats = FREE_TEMPLATES.map((id) => TEMPLATE_INFO[id].name).join(" an
 const systemCount = Object.keys(HIRING_SYSTEMS).length;
 const fixes = PLANS.free.limits.fix;
 const proMonthly = planPrice("pro", "month");
-const proTwoWeeks = planPrice("pro", "2week");
+const proWeek = planPrice("pro", "week");
 const proThreeMonths = planPrice("pro", "3month");
 
 const OTTO_SIDE = {
@@ -75,7 +75,7 @@ const OTTO_SIDE = {
   },
   paid: {
     answer: `Pro: ${proMonthly} a month`,
-    detail: `Or ${proTwoWeeks} for 2 weeks, or ${proThreeMonths} for 3 months. Cancel anytime.`,
+    detail: `Or ${proWeek} for 1 week, or ${proThreeMonths} for 3 months. Cancel anytime.`,
   },
   downloads: {
     answer: "Free PDFs, no cap",
@@ -430,7 +430,7 @@ const resumeio = {
     },
     {
       title: "Billed by the month",
-      text: "Otto Pro is billed every 2 weeks, every month or every 3 months, and you cancel from your account. Resume.io sells a one-week or a one-year plan.",
+      text: "Otto Pro is billed every week, every month or every 3 months, and you cancel from your account. Resume.io sells a one-week or a one-year plan.",
     },
   ],
   extras: [SHOWN_SCORE, EMPLOYER_JOBS],
@@ -935,7 +935,7 @@ const jobright = {
   differences: [
     {
       title: "Prices on the page",
-      text: `Otto's prices are public: Pro is ${proMonthly} a month, ${proTwoWeeks} for 2 weeks or ${proThreeMonths} for 3 months. Jobright's pages ask you to check plan details and prices in your account.`,
+      text: `Otto's prices are public: Pro is ${proMonthly} a month, ${proWeek} for 1 week or ${proThreeMonths} for 3 months. Jobright's pages ask you to check plan details and prices in your account.`,
     },
   ],
   extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],
@@ -1267,7 +1267,7 @@ export type CompareValues = {
   freeApplications: number;
   proApplications: string;
   proMonthly: string;
-  proTwoWeeks: string;
+  proWeek: string;
   proThreeMonths: string;
   templateCount: string;
   freeTemplateCount: string;
@@ -1292,7 +1292,7 @@ export function compareValues(format: Format): CompareValues {
     freeApplications: applicationLimit("free"),
     proApplications: format.number(applicationLimit("pro")),
     proMonthly: usd(PRICES_USD.pro.month),
-    proTwoWeeks: usd(PRICES_USD.pro["2week"]),
+    proWeek: usd(PRICES_USD.pro.week),
     proThreeMonths: usd(PRICES_USD.pro["3month"]),
     templateCount: format.number(TEMPLATE_IDS.length),
     freeTemplateCount: format.number(FREE_TEMPLATES.length),

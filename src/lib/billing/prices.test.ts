@@ -17,14 +17,14 @@ import {
 describe("plan prices", () => {
   it("are the owner's numbers", () => {
     expect(PAID_PLANS).toEqual(["pro"]);
-    expect(PRICES_USD).toEqual({ pro: { "2week": 12, month: 20, "3month": 40 } });
-    expect(PRO_FROM_USD).toBe(12);
-    expect(proFromPrice()).toBe("$12");
+    expect(PRICES_USD).toEqual({ pro: { week: 6, month: 20, "3month": 40 } });
+    expect(PRO_FROM_USD).toBe(6);
+    expect(proFromPrice()).toBe("$6");
   });
 
   it("writes each length from the config", () => {
     expect(BILLING_INTERVALS.map((interval) => planPriceLabel("pro", interval))).toEqual([
-      "$12/2 weeks",
+      "$6/week",
       "$20/month",
       "$40/3 months",
     ]);
@@ -33,7 +33,7 @@ describe("plan prices", () => {
   it("states the 3-month saving it really gives, and the price per month", () => {
     expect(threeMonthSavingsUsd("pro")).toBe(20);
     expect(perMonthUsd("pro")).toBe(13.33);
-    expect(perWeekUsd("pro", "2week")).toBe(6);
+    expect(perWeekUsd("pro", "week")).toBe(6);
     expect(perWeekUsd("pro", "month")).toBe(4.62);
     expect(perWeekUsd("pro", "3month")).toBe(3.08);
     expect(perMonth("pro")).toBe("$13.33");
@@ -41,7 +41,7 @@ describe("plan prices", () => {
       "$40 every 3 months, about $13.33 a month. $20 less than paying monthly.",
     );
     expect(priceSentence("pro", "month")).toBe("$20 a month. Cancel anytime.");
-    expect(priceSentence("pro", "2week")).toBe("$12 every 2 weeks. Cancel anytime.");
+    expect(priceSentence("pro", "week")).toBe("$6 a week. Cancel anytime.");
   });
 });
 

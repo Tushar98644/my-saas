@@ -3,7 +3,7 @@
 // new, moved and removed URLs, 100 a post with a pause between (Bing warns against batch mode). A first run, or a
 // sitemap seen for the first time, sends nothing: the engines already crawl the sitemaps (changedUrls).
 // Usage: bun scripts/indexnow.ts --site https://www.ottosensei.com --state .indexnow/state.json [--dry-run]
-// It never exits with an error: a failed ping waits for the next deploy, which sends the same URLs again.
+// It never exits with an error: what a run couldn't send, for a refusal or for time, the next run sends.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
@@ -26,6 +26,8 @@ const FALLBACK = ["/sitemap.xml"];
 const TIMEOUT_MS = 20_000;
 // Between posts, so a day of changed company pages reaches the engine as a trickle.
 const PAUSE_MS = 1_000;
+// The workflow step ends at 10 minutes. Stopping before that saves what was sent; the next run carries on from there.
+const SEND_MS = 7 * 60_000;
 
 function flag(name: string): string | null {
   const index = process.argv.indexOf(`--${name}`);
@@ -88,9 +90,9 @@ async function main(): Promise<void> {
     `${total} URLs in ${paths.length} sitemaps, ${urls.length} changed to send.` +
       (fresh.length > 0 ? ` First seen, only remembered: ${fresh.join(", ")}.` : ""),
   );
-  const save = () => {
+  const save = (unsent: readonly string[] = []) => {
     mkdirSync(dirname(statePath), { recursive: true });
-    writeFileSync(statePath, JSON.stringify(nextState(sitemaps)));
+    writeFileSync(statePath, JSON.stringify(nextState(sitemaps, sent, new Set(unsent))));
   };
   if (dryRun) {
     for (const url of urls) console.log(url);
@@ -101,7 +103,16 @@ async function main(): Promise<void> {
     return;
   }
 
-  for (const [index, payload] of indexNowPayloads(site, urls).entries()) {
+  const payloads = indexNowPayloads(site, urls);
+  const unsentFrom = (index: number) => payloads.slice(index).flatMap((payload) => payload.urlList);
+  const stopAt = Date.now() + SEND_MS;
+  for (const [index, payload] of payloads.entries()) {
+    if (Date.now() > stopAt) {
+      const unsent = unsentFrom(index);
+      save(unsent);
+      console.log(`Out of time: ${unsent.length} URLs wait for the next run.`);
+      return;
+    }
     if (index > 0) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
     const response = await fetch(INDEXNOW_ENDPOINT, {
       method: "POST",
@@ -110,6 +121,7 @@ async function main(): Promise<void> {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!accepted(response.status)) {
+      save(unsentFrom(index));
       console.log(`IndexNow refused ${payload.urlList.length} URLs: HTTP ${response.status}.`);
       return;
     }

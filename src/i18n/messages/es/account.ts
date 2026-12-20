@@ -56,7 +56,7 @@ export default {
     },
     endsToday: "termina hoy",
     daysLeft: { one: "queda {count} día", other: "quedan {count} días" },
-    per: { "2week": "/2 semanas", month: "/mes", "3month": "/3 meses" },
+    per: { week: "/semana", month: "/mes", "3month": "/3 meses" },
     nothingMore: "Nada más que pagar",
     from: "desde el {day}",
     until: "hasta el {day}",
@@ -71,8 +71,7 @@ export default {
     },
     trialEnding: "Tu prueba termina el {day} y {name} no empezará, así que no pagarás nada más.",
     trialStarts: {
-      "2week":
-        "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} cada 2 semanas. Te avisamos el día anterior.",
+      week: "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} a la semana. Te avisamos el día anterior.",
       month:
         "Pagaste {trial} por la prueba. El {day}, {name} empieza a {price} al mes. Te avisamos el día anterior.",
       "3month":
@@ -83,15 +82,14 @@ export default {
     setToEnd:
       "Tu plan está programado para terminar y tu cuenta pasará a Free en ese momento. No se te volverá a cobrar.",
     renewsOn: {
-      "2week":
-        "Tu plan se renueva el {day} a {price} cada 2 semanas. Cancela cuando quieras antes de esa fecha.",
+      week: "Tu plan se renueva el {day} a {price} a la semana. Cancela cuando quieras antes de esa fecha.",
       month:
         "Tu plan se renueva el {day} a {price} al mes. Cancela cuando quieras antes de esa fecha.",
       "3month":
         "Tu plan se renueva el {day} a {price} cada 3 meses. Cancela cuando quieras antes de esa fecha.",
     },
     renewsEach: {
-      "2week": "Tu plan se renueva cada 2 semanas a {price}. Cancela cuando quieras.",
+      week: "Tu plan se renueva cada semana a {price}. Cancela cuando quieras.",
       month: "Tu plan se renueva cada mes a {price} al mes. Cancela cuando quieras.",
       "3month": "Tu plan se renueva cada 3 meses a {price}. Cancela cuando quieras.",
     },

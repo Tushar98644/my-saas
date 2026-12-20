@@ -8,7 +8,7 @@ import { EMPTY_QUERY, type BoardQuery } from "./types";
 import { wordsFor } from "./words";
 
 const me = vi.hoisted(() => ({
-  billing: { mode: "dodo", offer: { pro: ["2week", "month", "3month"] } },
+  billing: { mode: "dodo", offer: { pro: ["week", "month", "3month"] } },
   user: null as { plan: string } | null,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

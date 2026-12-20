@@ -392,14 +392,14 @@ describe("billing months", () => {
     });
   });
 
-  it("give a 2-week plan its own billing period, then the next one", () => {
-    const end = P_START + 14 * 24 * HOUR;
-    const twoWeeks = {
-      planInterval: "2week" as const,
+  it("give a weekly plan its own billing period, then the next one", () => {
+    const end = P_START + 7 * 24 * HOUR;
+    const weekly = {
+      planInterval: "week" as const,
       planPeriodStartsAt: P_START,
       planPeriodEndsAt: end,
     };
-    expect(billingMonth(twoWeeks, P_START + HOUR)).toEqual({ start: P_START, end });
+    expect(billingMonth(weekly, P_START + HOUR)).toEqual({ start: P_START, end });
   });
 
   it("are unknown until a webhook stores the period", () => {

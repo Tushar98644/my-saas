@@ -8,21 +8,21 @@ import {
 } from "@/config/plans";
 
 export const INTERVAL_NAMES: Record<BillingInterval, string> = {
-  "2week": "2 weeks",
+  week: "1 week",
   month: "1 month",
   "3month": "3 months",
 };
 
-// After a price: "$12 every 2 weeks", "$20 a month".
+// After a price: "$6 a week", "$20 a month".
 export const PER_INTERVAL: Record<BillingInterval, string> = {
-  "2week": "every 2 weeks",
+  week: "a week",
   month: "a month",
   "3month": "every 3 months",
 };
 
-// After "/" or "each": "$12/2 weeks", "renews each month".
+// After "/" or "each": "$6/week", "renews each month".
 const INTERVAL_UNITS: Record<BillingInterval, string> = {
-  "2week": "2 weeks",
+  week: "week",
   month: "month",
   "3month": "3 months",
 };
@@ -57,7 +57,7 @@ export function perMonthUsd(plan: PaidPlanId): number {
 }
 
 // The same price by the week, so the three lengths compare: $20 a month is $4.62 a week.
-const WEEKS: Record<BillingInterval, number> = { "2week": 2, month: 52 / 12, "3month": 13 };
+const WEEKS: Record<BillingInterval, number> = { week: 1, month: 52 / 12, "3month": 13 };
 export function perWeekUsd(plan: PaidPlanId, interval: BillingInterval): number {
   return Math.round((PRICES_USD[plan][interval] / WEEKS[interval]) * 100) / 100;
 }

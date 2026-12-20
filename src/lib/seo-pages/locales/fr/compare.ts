@@ -18,7 +18,7 @@ export default function compare(v: CompareValues): CompareTranslation {
     },
     paid: {
       answer: `Pro : ${v.proMonthly} par mois`,
-      detail: `Ou ${v.proTwoWeeks} pour 2 semaines, ou ${v.proThreeMonths} pour 3 mois. Annule quand tu veux.`,
+      detail: `Ou ${v.proWeek} pour 1 semaine, ou ${v.proThreeMonths} pour 3 mois. Annule quand tu veux.`,
     },
     downloads: {
       answer: "PDF gratuits, sans limite",
@@ -301,7 +301,7 @@ export default function compare(v: CompareValues): CompareTranslation {
         },
         {
           title: "Facturé au mois",
-          text: "Otto Pro est facturé toutes les 2 semaines, tous les mois ou tous les 3 mois, et tu annules depuis ton compte. Resume.io vend un forfait d'une semaine ou d'un an.",
+          text: "Otto Pro est facturé toutes les semaines, tous les mois ou tous les 3 mois, et tu annules depuis ton compte. Resume.io vend un forfait d'une semaine ou d'un an.",
         },
       ],
       extras: [SHOWN_SCORE, EMPLOYER_JOBS],
@@ -677,7 +677,7 @@ export default function compare(v: CompareValues): CompareTranslation {
       differences: [
         {
           title: "Des prix affichés",
-          text: `Les prix d'Otto sont publics : Pro coûte ${v.proMonthly} par mois, ${v.proTwoWeeks} pour 2 semaines ou ${v.proThreeMonths} pour 3 mois. Les pages de Jobright te demandent de vérifier le détail et le prix du forfait dans ton compte.`,
+          text: `Les prix d'Otto sont publics : Pro coûte ${v.proMonthly} par mois, ${v.proWeek} pour 1 semaine ou ${v.proThreeMonths} pour 3 mois. Les pages de Jobright te demandent de vérifier le détail et le prix du forfait dans ton compte.`,
         },
       ],
       extras: [FREE_PDFS, SHOWN_SCORE, READ_BACK],
