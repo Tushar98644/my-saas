@@ -393,10 +393,10 @@ jobs:
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/lean-build.ts && bun scripts/job-lists.ts
 
-      # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 3 archives kept), after
+      # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 2 archives kept), after
       # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the
       # database was restored; a folder that won't open is not saved, and the next run restores the last good one.
-      # The 1st of the month (UTC) or a manual "full" run vacuums full, giving the free space back.
+      # Every save vacuums full, giving the space each day's rewrites leave back (src/lib/job-db/archive.ts settleDir).
       - name: Save job database
         id: job_db_save
         if: ${{ always() && vars.JOB_DB_IN_CI == '1' && steps.job_db.outcome == 'success' }}
@@ -406,13 +406,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          FULL: ${{ inputs.full && '1' || '' }}
-        run: |
-          if [ "$FULL" = "1" ] || [ "$(date -u +%d)" = "01" ]; then
-            bun scripts/job-db.ts save --dir "$JOB_DB_DIR" --full
-          else
-            bun scripts/job-db.ts save --dir "$JOB_DB_DIR"
-          fi
+        run: bun scripts/job-db.ts save --dir "$JOB_DB_DIR"
 
       - name: Page cache
         id: page_cache

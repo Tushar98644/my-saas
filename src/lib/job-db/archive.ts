@@ -45,17 +45,19 @@ export async function unpackTo(archive: Uint8Array, dir: string): Promise<void> 
 }
 
 // Before an archive is made: a clean open (PGlite replays its log if a step stopped without shutting down), a vacuum
-// (PGlite has no autovacuum: without it each day's rewritten board parts would only grow the files) and a clean
-// shutdown, so the folder holds every page. full: vacuum full, which gives the space back (the 1st of the month).
-// Old log segments are deleted, not kept for reuse, so the archive carries the data and not 100+ MB of spent log.
-export async function settleDir(dir: string, { full = false } = {}): Promise<{ mb: number }> {
+// full and a clean shutdown, so the folder holds every page. Every save vacuums full: a plain vacuum only marks the
+// space each day's rewritten board parts and history buckets leave behind, the files never shrink, and the database
+// opens next day at its biggest size, which is what the room check (store.ts jobRoom) reads: 1,771 MB on disk held
+// 300 MB of jobs and left room for none (2026-12-21). Old log segments are deleted, not kept for reuse, so the
+// archive carries the data and not 100+ MB of spent log.
+export async function settleDir(dir: string): Promise<{ mb: number }> {
   const client = new PGlite(dir, { extensions: PGLITE_EXTENSIONS });
   try {
     await client.exec("alter system set wal_recycle = off");
     await client.exec("alter system set min_wal_size = '32MB'");
     await client.exec("select pg_reload_conf()");
     // One statement a call: VACUUM can't run inside the transaction a multi-statement call makes.
-    await client.exec(full ? "vacuum full" : "vacuum");
+    await client.exec("vacuum full");
     await client.exec("analyze");
     // The second checkpoint lets the first one's segments go.
     await client.exec("checkpoint");

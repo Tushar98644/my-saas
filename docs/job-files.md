@@ -9,8 +9,9 @@ example, a fake S3 that checks every signature, the 5 GB guard, and the same ans
 
 ## Buckets and files
 
-Both buckets delete everything under `v/` after 3 days. Each export writes one run under `v/<day>/<run>/`
-(immutable, a year's cache), then `latest.json` (60 s cache) in the public bucket, last, so a reader never sees half
+Each export first deletes every run's files but the live one's (`prune.ts`), then writes its own run under
+`v/<day>/<run>/`, so R2 holds two runs at most; both buckets also delete everything under `v/` after 3 days. The run's files
+(immutable, a year's cache) go up first, then `latest.json` (60 s cache) in the public bucket, last, so a reader never sees half
 a run.
 
 | File                        | Bucket  | What                                                                                                                                                                                                                                                                                                                      |
@@ -76,16 +77,16 @@ State in the private bucket, under `state/jobs-db/` (outside `v/`, so the 3-day 
 | `state/jobs-db/<time>-<run>.tar.zst` | the PGlite folder after a vacuum and a clean shutdown (tar, then zstd -3), never overwritten            |
 | `state/jobs-db/current.json`         | the pointer: newest archive's key, sha256, size, `runs` (runs restored since the bootstrap), 2 previous |
 
-A save writes the archive, then the pointer, then deletes archives the pointer no longer names (it keeps 3). A
+A save writes the archive, then the pointer, then deletes archives the pointer no longer names (it keeps 2). A
 restore takes the newest archive whose checksum matches, else the one before (with a warning). A save refuses,
-writing nothing, when both buckets would pass the 5 GB guard. The 1st of the month (UTC) or a `full` run saves with
-`vacuum full`; other days a plain vacuum (PGlite has no autovacuum). R2 use: about 3 reads and 3 writes a day, and
-3 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts share|waiting|save|prune
+writing nothing, when both buckets would pass the 5 GB guard. Every save runs `vacuum full` (PGlite has no autovacuum,
+and a plain one never shrinks the files: 1,771 MB on disk held 300 MB of jobs, 2026-12-21). R2 use: about 3 reads and 3 writes a day, and
+2 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts share|waiting|save|prune
 --app`) and the `job_files_state` marker (`APP_DATABASE_URL`).
 
 With `JOB_DB_DIR` set the caps are sized for 2 million jobs (`STORE_LIMITS` in `store.ts`: 10,000 a board, 2.2M
 jobs, 900 MB job database; `HISTORY_MAX_ROWS` 2M keys); without it they stay at Supabase's (1,000, 550K, 175 MB,
-150K). R2 is then the limit: 3 archives plus 3 days of job files under 5 GB.
+150K). R2 is then the limit: 2 archives plus two runs of job files under 5 GB.
 
 Bootstrap: one manual Daily run with `bootstrap_job_db` copies the 12 job tables (`JOB_TABLES` in
 `src/lib/job-db/bootstrap.ts`) from Supabase with `COPY ... (format binary)`: one read of about the job tables' size
@@ -185,12 +186,12 @@ repeat more than the synthetic ones, so titles and history should come in lower.
 | What                                                                   | Measured                                                        | At 1.5M                                                                                                |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Job database (`jobsFileStats`: packs, words, titles, history, indexes) | 295 B a job; 28.7 MB database for 39,848                        | 450–630 MB, plus about 70 MB of JobTech and MPSV text (kept, 6,000 characters); under the 900 MB guard |
-| Archive (`tar.zst -3` of the vacuumed folder)                          | 1.28× the database (36.8 MB)                                    | 0.7–0.9 GB each, 2.0–2.7 GB for the 3 kept                                                             |
+| Archive (`tar.zst -3` of the vacuumed folder)                          | 1.28× the database (36.8 MB)                                    | 0.7–0.9 GB each, 1.4–1.8 GB for the 2 kept                                                             |
 | Job files a run                                                        | 193 B a job (7.7 MB: cards 5.6, scan 1.2, links 0.6, words 0.4) | about 290 MB, plus about 45 MB of region scans                                                         |
 | Job files kept (`v/` lives 3 days)                                     |                                                                 | 1.0–1.35 GB                                                                                            |
 | **R2 in all**                                                          |                                                                 | **3.0–4.1 GB of the 5 GB guard**                                                                       |
 
-At 2 million the same sums reach 4.0–5.4 GB: before that, keep 2 archives in place of 3 (`saveState` keeps 3).
+At 2 million the same sums reach 4.0–5.4 GB: before that, the 2 archives `saveState` keeps leave room.
 Collector files are artifacts (1 day), not R2: about 1 GB a day uncompressed on the first days, then mostly lists.
 
 ## Company details

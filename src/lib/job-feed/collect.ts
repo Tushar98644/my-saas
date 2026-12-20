@@ -3,6 +3,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { Db } from "@/db/client";
 import { log } from "@/lib/log";
+import { noteNewPosts, type NewPost } from "./history";
 import { databaseSink, refreshVisaIfDue, type IngestSink } from "./ingest";
 import { noteBoardsRead } from "./match-index";
 import { boilerplateLines, contentHash } from "./normalize";
@@ -231,6 +232,7 @@ export async function applyCollected(
   const room = await jobRoom(db);
   progress(`boards synced, ${dedupe.size} open jobs keyed, room for ${room.left} more`);
   const sink = databaseSink(db);
+  const history: NewPost[] = [];
   for (const file of files) {
     let ended = false;
     let records = 0;
@@ -248,6 +250,7 @@ export async function applyCollected(
               boilerplate: record.bp ? new Set(record.bp) : undefined,
               dedupe,
               room,
+              history,
             },
           );
           for (const key of Object.keys(NO_STATS) as (keyof SaveStats)[]) stats[key] += saved[key];
@@ -271,6 +274,8 @@ export async function applyCollected(
       }
     }
     if (!ended) stats.cutShort += 1;
+    // The file's new jobs into their history in one write (history.ts noteNewPosts).
+    await db.transaction((tx) => noteNewPosts(tx, history.splice(0)));
     progress(`${path.basename(file)}: ${records} records${ended ? "" : ", cut short"}`);
   }
   const tidy = await tidyJobs(db, Date.now(), room.cap);
