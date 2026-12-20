@@ -117,6 +117,29 @@ const ALIASES: Array<[string, string]> = [
   ["northern ireland", "GB"],
   ["czech republic", "CZ"],
   ["holland", "NL"],
+  // Countries as their own job posts write them.
+  ["sverige", "SE"],
+  ["danmark", "DK"],
+  ["norge", "NO"],
+  ["suomi", "FI"],
+  ["deutschland", "DE"],
+  ["österreich", "AT"],
+  ["schweiz", "CH"],
+  ["suisse", "CH"],
+  ["svizzera", "CH"],
+  ["nederland", "NL"],
+  ["belgië", "BE"],
+  ["belgique", "BE"],
+  ["españa", "ES"],
+  ["italia", "IT"],
+  ["polska", "PL"],
+  ["česko", "CZ"],
+  ["česká republika", "CZ"],
+  ["magyarország", "HU"],
+  ["brasil", "BR"],
+  // Names that hold a country's name and are elsewhere.
+  ["new south wales", "AU"],
+  ["new england", "US"],
   ["turkey", "TR"],
   ["china", "CN"],
   ["hong kong", "HK"],
@@ -291,6 +314,8 @@ const CITIES: Record<string, string> = {
 };
 
 const AMBIGUOUS = new Set(["georgia", "jordan", "chad", "jersey"]);
+// Streets and hospitals, not countries: "43 New Scotland Avenue, Albany", "Beth Israel Medical Center".
+const NO_PLACE = ["new scotland", "beth israel", "mount israel"];
 
 type NameMatcher = { pattern: RegExp; codes: Map<string, string> };
 const nameMatchers = new Map<boolean, NameMatcher>();
@@ -306,6 +331,7 @@ function namedPlaces(cities: boolean): NameMatcher {
     }
   }
   for (const [name, code] of ALIASES) codes.set(name, code);
+  for (const name of NO_PLACE) codes.set(name, "");
   if (cities)
     for (const [code, names] of Object.entries(CITIES))
       for (const name of names.split("|")) codes.set(name, code);

@@ -217,6 +217,19 @@ describe("checkEligibility: posts without rules", () => {
 });
 
 describe("findPlaces", () => {
+  it("reads countries as their own posts write them, and no country in a street's or hospital's name", () => {
+    const codes = (line: string) =>
+      findPlaces(line).map(({ place }) => (place.kind === "country" ? place.code : place.group));
+    expect(codes("Gotland · Gotlands län · Sverige")).toEqual(["SE"]);
+    expect(codes("Köln, Deutschland")).toEqual(["DE"]);
+    expect(codes("Sydney, New South Wales")).toEqual(["AU"]);
+    expect(codes("Cardiff, Wales")).toEqual(["GB"]);
+    expect(codes("43 New Scotland Avenue Albany")).toEqual([]);
+    expect(codes("Edinburgh, Scotland")).toEqual(["GB"]);
+    expect(codes("Beth Israel Deaconess Medical Center, United States")).toEqual(["US"]);
+    expect(codes("Tel Aviv, Israel")).toEqual(["IL"]);
+  });
+
   const codes = (line: string) =>
     findPlaces(line).map(({ place }) => (place.kind === "group" ? place.group : place.code));
 

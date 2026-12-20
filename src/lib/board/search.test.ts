@@ -834,6 +834,25 @@ describe("board data quality", () => {
   });
 });
 
+describe("jobs whose place names no country", () => {
+  const placed = (n: number, places: string): Row[] =>
+    Array.from({ length: n }, () => ({ daysAgo: 1, places, location: places }));
+  const campus: Row = { daysAgo: 1, location: "Main Campus" };
+
+  it("are in their employer's one country, unless they are remote", () => {
+    const rows = [...placed(20, "US"), campus, { ...campus, remote: true, location: "Remote" }];
+    expect(run("country=US", rows).result.total).toBe(21);
+    expect(run("region=north_america", rows).result.total).toBe(21);
+  });
+
+  it("stay without one when the employer is in several countries or says too little", () => {
+    expect(run("country=US", [...placed(20, "US"), ...placed(2, "CA"), campus]).result.total).toBe(
+      20,
+    );
+    expect(run("country=US", [...placed(19, "US"), campus]).result.total).toBe(19);
+  });
+});
+
 describe("companies with a logo", () => {
   afterEach(() => {
     logos.index = {};

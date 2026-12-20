@@ -250,6 +250,25 @@ export function workdayExternalId(board: WorkdayBoard, externalPath: string): st
 const remoteFrom = (texts: readonly string[], remoteType: string) =>
   /\bremote\b/i.test(remoteType) || texts.some((text) => REMOTE_WORDS.test(text));
 
+const COUNT_ONLY = /^\d+\s+\w+$/;
+
+// Where a listing is. A job in several places says only how many ("3 Locations"); its address still names the main one:
+// /job/USA---New-Jersey---Rahway/Scientist_R1. Workday writes each space and sign there as a hyphen.
+export function listingPlace(listing: WorkdayListing): string {
+  const said = listing.locationsText;
+  if (!COUNT_ONLY.test(said)) return said;
+  const [, , place, title] = listing.externalPath.split("/");
+  if (!place || !title) return said;
+  let text = place;
+  try {
+    text = decodeURIComponent(place);
+  } catch {
+    // Kept as written.
+  }
+  const signs: Record<string, string> = { "-": " ", "--": ", " };
+  return text.replace(/-+/g, (run) => signs[run] ?? " - ").trim() || said;
+}
+
 function listedFields(board: WorkdayBoard, listing: WorkdayListing) {
   const url = httpsLink(`https://${board.host}/${board.site}${listing.externalPath}`);
   const externalId = workdayExternalId(board, listing.externalPath);
@@ -258,7 +277,9 @@ function listedFields(board: WorkdayBoard, listing: WorkdayListing) {
     externalId,
     url,
     // The list never shows the post, so a job changes when its title, places or link do.
-    hashKey: [listing.title, listing.locationsText, listing.externalPath].join("\u0000"),
+    hashKey: [listing.title, listing.locationsText, listing.externalPath]
+      .concat(COUNT_ONLY.test(listing.locationsText) ? listingPlace(listing) : [])
+      .join("\u0000"),
   };
 }
 
@@ -270,12 +291,13 @@ export function workdayListingJob(
 ): RawJob | null {
   const fields = listedFields(board, listing);
   if (!fields) return null;
-  const remote = remoteFrom([listing.locationsText], "");
+  const location = listingPlace(listing);
+  const remote = remoteFrom([location], "");
   return {
     ...fields,
     company,
     title: listing.title,
-    location: listing.locationsText,
+    location,
     remote,
     employmentType: null,
     postedAt: workdayPostedAt(listing.postedOn, readAt),

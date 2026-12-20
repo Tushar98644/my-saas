@@ -123,6 +123,11 @@ Owner's new target: 1.5 to 2 million open jobs from every continent, startup or 
   (`perBoardElsewhere`).
 - **Answers over 24 MB.** Greenhouse sends a board's post text with its list, so SpaceX and Anduril answer with more
   than 40 MB and were skipped as too large. On GitHub the limit is 128 MB (`answerLimits`); elsewhere it stays 24 MB.
+- **Places.** A job in several places only says "3 Locations" in the list; its address names the main one
+  (`/job/Madrid/…`, `listingPlace`), so about 22,000 jobs get a country. Countries are also read as posts write them
+  ("Sverige", "Deutschland"), and "New Scotland Avenue" or "Beth Israel" name none. A job whose place names no country
+  ("Main Campus") is in its employer's one country when 97% of that employer's jobs are there, 20 or more
+  (`prepareBoard`), never when it is remote.
 - **Employer names.** Workday's list names no employer, so names came from its code ("Firstam"). Each site's own job
   post names the employer (`hiringOrganization`); 569 employers now carry that spelling, read once by hand-checked
   script. One name per Workday tenant.

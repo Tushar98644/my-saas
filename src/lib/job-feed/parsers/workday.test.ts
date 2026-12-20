@@ -7,6 +7,7 @@ import {
   parseWorkdayList,
   workdayBoard,
   workdayJobUrl,
+  listingPlace,
   workdayListingJob,
   workdayListUrl,
   workdayPostedAt,
@@ -188,5 +189,37 @@ describe("parseWorkdayJob", () => {
       jobPostingInfo: { ...WORKDAY_JOB_UK.jobPostingInfo, canApply: false },
     };
     expect(parseWorkdayJob(closed, NVIDIA, uk!, "NVIDIA", READ_AT)).toBeNull();
+  });
+});
+
+describe("the place of a job in several places", () => {
+  const listing = (locationsText: string, externalPath: string) => ({
+    externalPath,
+    title: "Scientist",
+    locationsText,
+    postedOn: "Posted Today",
+  });
+
+  it("is the main one its address names, when the list only counts them", () => {
+    expect(listingPlace(listing("3 Locations", "/job/Madrid/Scientist_R1"))).toBe("Madrid");
+    expect(
+      listingPlace(listing("2 Locations", "/job/USA---New-Jersey---Rahway/Scientist_R1")),
+    ).toBe("USA - New Jersey - Rahway");
+    expect(listingPlace(listing("2 Standorte", "/job/Berlin--Germany/Scientist_R1"))).toBe(
+      "Berlin, Germany",
+    );
+  });
+
+  it("stays as listed when the list names it, or the address doesn't", () => {
+    expect(listingPlace(listing("Oslo", "/job/Bergen/Scientist_R1"))).toBe("Oslo");
+    expect(listingPlace(listing("3 Locations", "/job/Scientist_R1"))).toBe("3 Locations");
+  });
+
+  it("marks the stored job as changed, so it is read again with its place", () => {
+    const at = (text: string) =>
+      workdayListingJob(NVIDIA, listing(text, "/job/Madrid/Scientist_R1"), "NVIDIA", READ_AT)!;
+    expect(at("3 Locations").location).toBe("Madrid");
+    expect(at("3 Locations").hashKey!.split("\u0000").at(-1)).toBe("Madrid");
+    expect(at("Oslo").hashKey!.split("\u0000").at(-1)).toBe("/job/Madrid/Scientist_R1");
   });
 });

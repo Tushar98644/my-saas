@@ -106,6 +106,10 @@ function tokenRegions(token: string): number {
   return bits;
 }
 
+// An employer's one country: at least this many of its jobs name a country, and this share of them the same one.
+const HOME_MIN_JOBS = 20;
+const HOME_SHARE = 0.97;
+
 export function prepareBoard(data: BoardData, now: number): Prepared {
   const { scan } = data;
   const n = scan.n;
@@ -186,6 +190,9 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
   const keyOfName = new Map<string, string>();
   const countries = new Set<number>();
   const fresh = oldestShown(data);
+  // Per board: its jobs by country, and those whose place names none ("Main Campus"), remote ones aside.
+  const boardCountries = new Map<number, Map<number, number>>();
+  const unplaced: number[] = [];
   for (let i = 0; i < n; i++) {
     const facts = scan.facts[i]!;
     const board = scan.board[i]!;
@@ -213,6 +220,10 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     if (bits === 0 && cityCountry[i]! >= 0)
       bits = regionBit(regionOfCountry(COUNTRY_CODES[cityCountry[i]!]!));
     region[i] = bits;
+    if (country[i]! >= 0) {
+      const seen = boardCountries.get(board) ?? new Map<number, number>();
+      boardCountries.set(board, seen.set(country[i]!, (seen.get(country[i]!) ?? 0) + 1));
+    } else if (among.length === 0 && bits === 0 && (facts & REMOTE) === 0) unplaced.push(i);
     workplace[i] =
       (facts & REMOTE) !== 0
         ? 1
@@ -249,6 +260,20 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
       if (companyOf[i]! >= 0) companies.add(companyList[companyOf[i]!]!.key);
       if (country[i]! >= 0) countries.add(country[i]!);
     }
+  }
+  // "Main Campus" at a hospital whose other jobs are in the US is in the US too. Never for a remote job, nor for an
+  // employer in several countries.
+  const home = new Map<number, number>();
+  for (const [board, seen] of boardCountries) {
+    const total = [...seen.values()].reduce((sum, count) => sum + count, 0);
+    const [most, count] = [...seen].reduce((a, b) => (b[1] > a[1] ? b : a));
+    if (total >= HOME_MIN_JOBS && count >= total * HOME_SHARE) home.set(board, most);
+  }
+  for (const i of unplaced) {
+    const at = home.get(scan.board[i]!);
+    if (at === undefined) continue;
+    country[i] = at;
+    region[i] = regionBit(regionOfCountry(COUNTRY_CODES[at]!));
   }
   const slugOf = new Int32Array(companyList.length).fill(-1);
   const slugs: string[] = [];
