@@ -727,7 +727,9 @@ export async function runJobsIngest(
   const collect = options.collect;
   const sink = collect?.sink ?? databaseSink(db);
   const run = newRunState(worldwide, options.workdayAll);
-  // Workday shards that answered with a challenge or a 429: done for this run.
+  // Workday shards, and other systems' hosts, that answered with a challenge or a 429: done for this run. Workable
+  // takes about 500 reads, then refuses every one for a while (2026-12-20); counted as failures, those refusals closed
+  // the jobs of 1,244 boards.
   const stoppedShards = new Set<string>();
   const totals: Totals = {
     added: 0,
@@ -817,8 +819,10 @@ export async function runJobsIngest(
       }
       const source = board.source as BoardSource;
       const shard = source === "workday" ? shardOf(board.token) : null;
+      // Workday answers for a shard of its sites, the other systems for their whole host.
+      const answers = source === "workday" ? shard : boardHost(source, board.token);
       // Left due: the next run reads it.
-      if (shard && stoppedShards.has(shard)) {
+      if (answers && stoppedShards.has(answers)) {
         stopped = true;
         continue;
       }
@@ -863,18 +867,24 @@ export async function runJobsIngest(
           stopped = true;
           continue;
         }
-        // A challenge or a 429 is the shard's answer to us, not the site's fault: the site stays due.
-        if (shard && isShardStop(error)) {
-          if (!stoppedShards.has(shard)) {
-            stoppedShards.add(shard);
-            say(`::warning::Workday ${shard} answered with a challenge; stopped for this run`);
-            log.warn("jobs.workday_shard_stopped", { shard, token: board.token });
+        // A challenge or a 429 is the shard's or host's answer to us, not the board's fault: the board stays due.
+        if (answers && isShardStop(error)) {
+          if (!stoppedShards.has(answers)) {
+            stoppedShards.add(answers);
+            say(`::warning::${answers} answered with a challenge or a 429; stopped for this run`);
+            log.warn("jobs.workday_shard_stopped", { shard: answers, token: board.token });
           }
           stopped = true;
           continue;
         }
         totals.boardsFailed += 1;
-        say(`${source}/${board.token}: failed after ${Date.now() - started} ms`);
+        const why =
+          error instanceof JobReadError
+            ? [error.reason, error.detail].filter(Boolean).join(" ")
+            : error instanceof Error
+              ? error.name
+              : "unknown";
+        say(`${source}/${board.token}: failed after ${Date.now() - started} ms (${why})`);
         if (!(error instanceof JobReadError || error instanceof FeedShapeError)) {
           log.error("jobs.board_failed", error, { source, token: board.token });
         }
@@ -889,7 +899,7 @@ export async function runJobsIngest(
     ...Array.from({ length: options.workers ?? INGEST_LIMITS.workers }, worker),
   ]);
   say(`boards read: ${totals.boards}, ${totals.added} added, ${totals.updated} updated`);
-  if (stoppedShards.size > 0) say(`Workday shards stopped: ${[...stoppedShards].join(", ")}`);
+  if (stoppedShards.size > 0) say(`Stopped for this run: ${[...stoppedShards].join(", ")}`);
   if (collect) {
     return {
       stats: { ...totals, boardsLeft: queue.length, shardsStopped: stoppedShards.size },

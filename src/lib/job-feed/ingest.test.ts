@@ -267,6 +267,29 @@ describe("runJobsIngest", () => {
     expect(withPlace([{ ...rawJob(), location: "Remote" }], undefined)[0]!.location).toBe("Remote");
   });
 
+  it("stops reading a system that answers 429, and leaves its boards due with their jobs", async () => {
+    const seeds = [...SEEDS, { ats: "workable" as const, token: "acme", company: "Acme" }];
+    fakeNet.json(boardUrl("workable", "acme").toString(), WORKABLE_ACCOUNT);
+    await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+    const db = await getDb();
+    const workable = () =>
+      db.select().from(jobBoards).where(eq(jobBoards.source, "workable")).orderBy(jobBoards.token);
+    const before = await workable();
+    const kept = (await storedJobs()).filter((job) => job.source === "workable").length;
+
+    vi.setSystemTime(NOW + 2 * 24 * 60 * 60 * 1_000);
+    for (const token of ["acme", "blueground"])
+      fakeNet.json(boardUrl("workable", token).toString(), { error: "Too many requests" }, 429);
+    const refused = await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+    expect(refused.complete).toBe(false);
+    expect(refused.stats).toMatchObject({ boards: 5, boardsFailed: 1 });
+    const after = await workable();
+    expect(after.map((board) => [board.failures, board.lastFetchedAt])).toEqual(
+      before.map((board) => [board.failures, board.lastFetchedAt]),
+    );
+    expect((await storedJobs()).filter((job) => job.source === "workable")).toHaveLength(kept);
+  });
+
   it("stops at the deadline and leaves the rest for the next run", async () => {
     const outcome = await runJobsIngest(
       { now: Date.now(), deadline: Date.now() - 1 },
