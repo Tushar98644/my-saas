@@ -270,7 +270,7 @@ export default {
       guidance:
         "Les vérifications et suggestions d'Otto sont des conseils, pas une garantie. Les logiciels de recrutement diffèrent d'un employeur à l'autre, et aucun outil ne peut te promettre un entretien ou un emploi. C'est toi qui décides de ce qui figure sur ton CV, alors lis chaque suggestion avant de la garder.",
       openData:
-        "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> (contient des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>) et <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis. Ces organismes ne cautionnent pas {brand}.",
+        "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> et <link>NHS Jobs</link> (contiennent des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>) et <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis. Ces organismes ne cautionnent pas {brand}.",
     },
     account: {
       title: "Ton compte",

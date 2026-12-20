@@ -119,6 +119,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   teachingvacancies: 1,
   seasonaljobs: 1,
   taiwanjobs: 1,
+  nhsjobs: 1,
 };
 
 export const FEED_TOKEN = "feed";

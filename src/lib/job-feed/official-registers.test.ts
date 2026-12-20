@@ -3,10 +3,12 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { JobReadError } from "@/lib/jobs/errors";
 import { calmCase, withoutPeople } from "./parsers/contacts";
+import { nhsPay, parseNhsJobs } from "./parsers/nhs-jobs";
 import { parseSeasonalJobs } from "./parsers/seasonal-jobs";
 import { parseTaiwanJobs, TAIWAN_CATEGORIES, TAIWAN_DISTRICTS } from "./parsers/taiwan-jobs";
 import { parseTeachingVacancies } from "./parsers/teaching-vacancies";
 import {
+  readNhsJobs,
   readSeasonalJobs,
   readTaiwanJobs,
   readTeachingVacancies,
@@ -231,5 +233,66 @@ describe("TaiwanJobs", () => {
   it("lists each district once", () => {
     expect(new Set(TAIWAN_DISTRICTS).size).toBe(TAIWAN_DISTRICTS.length);
     expect(TAIWAN_DISTRICTS.length).toBeGreaterThan(350);
+  });
+});
+
+// Two adverts as the feed gives them (trimmed from a real page, 2026-12-21), and one without an employer.
+const nhsAdvert = (id: number, more = "") =>
+  `<vacancyDetails><id>${id}</id><reference>A0887-26-${id}</reference><title>Practice Cleaner </title>` +
+  `<description>Introduction to the Role We are seeking a reliable Cleaner &amp; porter. Call 0113 496 0000...</description>` +
+  `<employer>East Park Medical Centre</employer><type>Bank</type><salary>£14.50 to £16.50</salary>` +
+  `<closeDate>2027-01-04</closeDate><postDate>2026-12-20T20:13:55.292383339</postDate>` +
+  `<url>https://beta.jobs.nhs.uk/candidate/jobadvert/A0887-26-${id}</url>` +
+  `<locations><location>Leeds, LS9 9JD</location><location>Newcastle Upon Tyne, NE27 0QJ</location></locations>${more}</vacancyDetails>`;
+const nhsPage = (adverts: string[], pages: number) =>
+  `<?xml version='1.0' encoding='UTF-8'?><nhsJobs>${adverts.join("")}<totalPages>${pages}</totalPages><totalResults>${adverts.length}</totalResults></nhsJobs>`;
+
+describe("NHS Jobs", () => {
+  it("reads a page's adverts with towns, pay and contract, and no phone number", () => {
+    const { jobs, pages } = parseNhsJobs(
+      nhsPage([nhsAdvert(5743884), nhsAdvert(1).replace(/<employer>.*<\/employer>/, "")], 126),
+    );
+    expect(pages).toBe(126);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({
+      externalId: "5743884",
+      company: "East Park Medical Centre",
+      title: "Practice Cleaner",
+      location: "Leeds · Newcastle Upon Tyne · United Kingdom",
+      employmentType: "temporary",
+      postedAt: Date.parse("2026-12-20T20:13:55.292Z"),
+      validThrough: Date.parse("2027-01-04T23:59:59Z"),
+      url: "https://beta.jobs.nhs.uk/candidate/jobadvert/A0887-26-5743884",
+      pay: { min: 14.5, max: 16.5, currency: "GBP", period: "hour" },
+    });
+    expect(jobs[0]!.text).toContain("Cleaner & porter.");
+    expect(jobs[0]!.text).toContain("Pay: £14.50 to £16.50");
+    expect(jobs[0]!.text).not.toContain("496");
+    expect(() => parseNhsJobs("<html>busy</html>")).toThrow();
+  });
+  it("reads a year's pay range or one figure, and no pay from words", () => {
+    expect(nhsPay("£25,760.00 to £27,476.00")).toMatchObject({
+      min: 25_760,
+      max: 27_476,
+      period: "year",
+    });
+    expect(nhsPay("£25564.50")).toMatchObject({ min: 25_564.5, max: 25_564.5, period: "year" });
+    expect(nhsPay("Negotiable")).toBeNull();
+    expect(nhsPay("£500 to £900")).toBeNull();
+  });
+  it("reads every page, asks a failed one again, and gives up when it stays down", async () => {
+    let failures = 1;
+    const asked: string[] = [];
+    const text = async (url: URL) => {
+      const page = url.searchParams.get("page")!;
+      asked.push(page);
+      expect(url.searchParams.get("limit")).toBe("100");
+      if (page === "2" && failures-- > 0) throw new JobReadError("unreachable");
+      return nhsPage([nhsAdvert(Number(page))], 2);
+    };
+    expect(await readNhsJobs(get({ text }), LATER, 0)).toHaveLength(2);
+    expect(asked).toEqual(["1", "2", "2"]);
+    const down = async () => Promise.reject(new JobReadError("unreachable"));
+    await expect(readNhsJobs(get({ text: down }), LATER, 0)).rejects.toThrow();
   });
 });

@@ -266,7 +266,7 @@ export default {
       guidance:
         "As verificações e sugestões do Otto são orientações, não uma garantia. O software de recrutamento varia de um empregador para outro, e nenhuma ferramenta pode prometer uma entrevista ou um emprego. Você decide o que vai no seu currículo, então leia cada sugestão antes de mantê-la.",
       openData:
-        "Algumas vagas vêm de dados abertos oficiais: <link>Teaching Vacancies</link> (contém informações do setor público licenciadas sob a <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> do Ministério do Trabalho de Taiwan (<link>Open Government Data License, versão 1.0</link>) e <link>SeasonalJobs.dol.gov</link> do Departamento do Trabalho dos EUA. Esses órgãos não endossam o {brand}.",
+        "Algumas vagas vêm de dados abertos oficiais: <link>Teaching Vacancies</link> e <link>NHS Jobs</link> (contêm informações do setor público licenciadas sob a <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> do Ministério do Trabalho de Taiwan (<link>Open Government Data License, versão 1.0</link>) e <link>SeasonalJobs.dol.gov</link> do Departamento do Trabalho dos EUA. Esses órgãos não endossam o {brand}.",
     },
     account: {
       title: "Sua conta",

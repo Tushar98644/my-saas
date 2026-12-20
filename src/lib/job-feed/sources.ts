@@ -178,6 +178,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
+  // The feed is offered for use on other sites; Open Government Licence v3.0, credited on the terms page. Only each
+  // advert's opening lines come with it.
+  nhsjobs: {
+    name: "NHS Jobs",
+    homeUrl: "https://www.jobs.nhs.uk",
+    termsUrl: "https://www.nhsbsa.nhs.uk/about-nhs-jobs/nhs-jobs-integration-and-benefits",
+    republish: true,
+    liveText: false,
+  },
 };
 
 export function sourceCredit(source: JobSourceId): string {

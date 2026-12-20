@@ -124,6 +124,7 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "teaching-vacancies.service.gov.uk": 1_000,
   "api.seasonaljobs.dol.gov": 2_000,
   "free.taiwanjobs.gov.tw": 1_500,
+  "www.jobs.nhs.uk": 1_000,
   "himalayas.app": 1_000,
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
