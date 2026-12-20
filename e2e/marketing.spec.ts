@@ -102,7 +102,7 @@ const BLOG: PublicPage = {
 const STARTUP_JOBS: PublicPage = {
   name: "startup jobs",
   path: "/startup-jobs",
-  heading: "Jobs at startups, from their own job boards",
+  heading: "Startup jobs",
 };
 const STUDENTS: PublicPage = {
   name: "students",
