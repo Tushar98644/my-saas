@@ -283,3 +283,10 @@ test("the download step hands over a PDF of the edited resume", async ({ page, u
     { timeout: STEP_TIMEOUT },
   );
 });
+
+test("a sample resume's link opens a copy of it in the studio", async ({ page }) => {
+  await page.goto("/studio?example=data-analyst");
+  await expect(basicsToggle(page)).toBeVisible({ timeout: STEP_TIMEOUT });
+  await expect(basicsToggle(page)).toContainText("Emily Nguyen");
+  expect(new URL(page.url()).search).toBe("");
+});
