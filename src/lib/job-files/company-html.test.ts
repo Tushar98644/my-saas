@@ -102,6 +102,14 @@ describe("finished company pages", () => {
     expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
   });
 
+  it("leaves a page whose only change is its Updated day as it is", async () => {
+    await run(set({ ...company("acme"), built: "2026-12-18" }));
+    expect((await run(set({ ...company("acme"), built: "2026-12-19" }))).written).toBe(0);
+    await run(set({ ...company("acme", 13), built: "2026-12-19" }));
+    expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
+    expect(written().length).toBeGreaterThan(0);
+  });
+
   it("stays under a day's limit: new pages first, then the ones written longest ago", async () => {
     await run(set(company("old")), { now: NOW - 5 * DAY });
     await run(set(company("old"), company("mid")), { now: NOW - DAY });

@@ -56,7 +56,13 @@ export const keepEmails = (html: string) =>
   html.replace(/<a [^>]*href="?mailto:[\s\S]*?<\/a>/g, "<!--email_off-->$&<!--/email_off-->");
 
 const DAY = 24 * 60 * 60 * 1_000;
-const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
+// A page's "Updated" day (company.tsx Updated, its only <time>) is the day its row was built, so it moves every day:
+// a page counts as changed only when the rest of it does, and keeps the day it last really changed. With the day in
+// the hash every page changed daily: 6,000 writes a day and 13,000 more waiting (2026-12-21).
+const withoutDay = (html: string) =>
+  html.replace(/<time datetime="?\d{4}-\d{2}-\d{2}"?>[^<]*<\/time>/gi, "<time></time>");
+const hashOf = (html: string) =>
+  createHash("sha256").update(withoutDay(html)).digest("base64url").slice(0, 16);
 export const pageKey = (locale: Locale, slug: string) => `${localeSegment(locale)}/${slug}`;
 export const pageFile = (key: string) => `${PAGE_PREFIX}/${key}.html`;
 
