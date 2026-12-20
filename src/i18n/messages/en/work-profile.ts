@@ -54,7 +54,6 @@ export default {
     description: "Every setting stays on the Account page.",
   },
   card: {
-    eyebrow: "Before you apply",
     title: "Can they hire you from here?",
     rules: { one: "{count} rule in this post", other: "{count} rules in this post" },
     checked: ", checked against your work profile",

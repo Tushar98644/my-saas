@@ -31,7 +31,7 @@ import {
   renderCompany,
   type CompanyReader,
 } from "./company";
-import { JobRows } from "./job-rows";
+import { JobCard } from "./startup-parts";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
 vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
@@ -114,7 +114,8 @@ describe("a lean company page", () => {
       const lean = words(`${visibleText(html)} ${labels.join(" ")}`);
       // The jobs moved above "how to apply" (2026-12-17), so its line points up now.
       // The link to the employer's own job board is gone (2026-12-19): apply links are Pro's.
-      const moved = new Set(["below", "unten", "opening", "page"]);
+      // A job row names its source only where the source's terms ask for it (2026-12-20).
+      const moved = new Set(["below", "unten", "opening", "page", "via", "über"]);
       const missing = [...words(live[locale].text)].filter(
         (word) => !lean.has(word) && !moved.has(word) && !OLD_FOOTER_WORDS.has(word),
       );
@@ -133,7 +134,7 @@ describe("a lean company page", () => {
     expect(
       html.match(/<p id=nt hidden>\(opens the original post in a new tab\)<\/p>/g),
     ).toHaveLength(1);
-    expect(html).toContain("<p>Kuala Lumpur</p><p>Posted Dec 9, 2026 · via Workday</p>");
+    expect(html).toContain("<p>Kuala Lumpur</p><p>Posted Dec 9, 2026</p>");
     expect(html).not.toContain("nofollow");
     expect(html).toMatch(/<body class=site-v2 data-r="\/companies\/\[slug\]">/);
     expect(await render("de")).toMatch(/<html lang=de>.*data-r="\/\[lang\]\/companies\/\[slug\]"/s);
@@ -466,13 +467,21 @@ describe("links into company pages", () => {
     expect(isLeanPath("/companies/pwc/jobs")).toBe(false);
   });
 
-  it("from a job row on a list of many companies, with the company named and its YC batch", async () => {
+  it("from a job row on a startup jobs page, with the company named and its YC batch", async () => {
     const t = await loadMessages("es", "jobPages");
     const href = localizer("es", await publish.publishedPages("es"));
-    const job = { ...ROW.detail.jobs[0]!, remote: true, yc: "W24", location: "Madrid" };
-    const html = JobRows({ jobs: [job], t, format: formatFor("es"), href }).value;
+    const job = { ...ROW.detail.jobs[0]!, remote: true, yc: "W24", location: "Madrid · Lisboa" };
+    const html = JobCard({
+      title: "Ofertas",
+      jobs: [job],
+      more: { href: "/es?startup=1", label: "Ver" },
+      t,
+      format: formatFor("es"),
+      href,
+      boardHref: (params) => `/es?${new URLSearchParams(params)}`,
+    }).value;
     expect(html).toContain(
-      `<p class=jm><a href=/es/companies/pwc>PwC</a><span aria-hidden=true>·</span><span title=Madrid>Madrid</span><span aria-hidden=true>·</span><span>${t.card.remote}</span><b>YC W24</b></p>`,
+      `<p><a href=/es/companies/pwc>PwC</a><span title="Madrid · Lisboa">Madrid +1</span><span>${t.card.remote}</span><em>YC W24</em></p>`,
     );
   });
 });

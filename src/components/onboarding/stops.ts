@@ -4,6 +4,7 @@ import type { StudioStep } from "@/lib/store/resume-store";
 import { planStudioTour, type StudioStopId } from "./studio-plan";
 import {
   downloadControl,
+  fixAllButton,
   fixStepShown,
   fixWithOttoButton,
   lineRow,
@@ -53,6 +54,8 @@ export function studioStops({
       id: "fix-with-otto",
       ...STUDIO_COPY["fix-with-otto"],
       target: () => {
+        const all = fixAllButton();
+        if (all) return all;
         const row = lineRow(plan.flaggedLineIds) ?? lineRow(plan.lineIds);
         return row ? fixWithOttoButton(row) : null;
       },

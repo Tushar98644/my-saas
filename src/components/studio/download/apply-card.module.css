@@ -1,0 +1,75 @@
+/* The end of the way from a job to its application: what to do now, then the letter, then everything else in a row. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 24px 22px;
+  border-radius: 18px;
+  background: var(--paint-blue-soft);
+  text-align: center;
+}
+.say {
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.keys {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 18px;
+}
+.keys > * {
+  width: 100%;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 12px 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  font-size: 14.5px;
+  line-height: 20px;
+  text-align: left;
+  color: var(--ink);
+}
+button.row {
+  padding-right: 18px;
+  cursor: pointer;
+}
+button.row:hover b {
+  color: var(--paint-blue-ink);
+}
+.row b {
+  flex: 1;
+  font-weight: 600;
+}
+.row > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+button.row > svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+button.row[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}

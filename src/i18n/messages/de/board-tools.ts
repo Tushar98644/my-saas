@@ -186,4 +186,21 @@ export default {
       flags: "3 Warnzeichen",
     },
   },
+  ai: {
+    pick: "Deine App",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    cantCopy: "Kopieren nicht möglich",
+    selectText: "Markier den Text im Feld und kopier ihn von dort.",
+    example: "Ein Beispiel",
+    ask: "Finde Remote-Jobs in der Pflege in Deutschland",
+    answer: "Hier sind 3 offene Jobs.",
+    place: "Remote, Deutschland",
+    open: "Job öffnen",
+    jobs: {
+      one: "Pflegefachkraft",
+      two: "Pflegeberatung am Telefon",
+      three: "Case Management",
+    },
+  },
 } satisfies Translation<Messages["boardTools"]>;

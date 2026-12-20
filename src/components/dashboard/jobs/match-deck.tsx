@@ -1,11 +1,28 @@
 "use client";
 
-import { Check, Clock, Heart, History, Info, MapPin, Plane, X } from "lucide-react";
+import {
+  Banknote,
+  BookOpen,
+  BriefcaseBusiness,
+  ChartNoAxesColumnIncreasing,
+  Check,
+  Ellipsis,
+  ExternalLink,
+  FileText,
+  Heart,
+  History,
+  Info,
+  MapPin,
+  Plane,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
+import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { Logo } from "@/components/board/logo";
 import { Otto } from "@/components/mascot/otto";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { JobLike, JobLikeKind } from "@/lib/api/types";
@@ -17,7 +34,7 @@ import { StatusIcon } from "../applications/status-menu";
 import type { JobsMessages } from "../i18n";
 import { stageHref } from "../my-jobs-stage";
 import { ApplyButton } from "./apply-button";
-import { FitTag, fitPaint, fitWords } from "./fit-tag";
+import { FitTag, fitPaint } from "./fit-tag";
 import { TEXT_BUTTON } from "./job-filters";
 import { JobReader } from "./job-reader";
 import s from "./match-deck.module.css";
@@ -28,10 +45,11 @@ import { historyLabel, matchLead, placeOnly, postedLabel } from "./view";
 // My jobs' matches as real cards: the one being decided on, what's next and the person's picks beside it. The same
 // deck as the home page's sample (job-deck.tsx); both keep their state in use-deck.ts.
 
-// Most skills drawn as segments on the card's meter, and most shown as chips.
-const SEGMENTS = 12;
-const SKILLS = 8;
-const NEXT_SHOWN = 3;
+// Most jobs drawn as steps beside "Job 3 of 11".
+const STEPS = 12;
+// The card is read in seconds: a few skills of each kind, and the rest wait in the job itself.
+const SKILLS = 3;
+const NEXT_SHOWN = 5;
 
 // How far across a card starts to fade, so it never covers the list beside it.
 const FADE_FROM = 160;
@@ -44,6 +62,7 @@ export function MatchDeck({
   free,
   userId,
   labels,
+  returned = null,
   tailoringId,
   loggingId,
   morePages,
@@ -62,7 +81,7 @@ export function MatchDeck({
   const { cards, deck: d, card } = t;
   const format = useFormat();
   const titleId = useId();
-  const deck = useDeck({ jobs, free, userId, labels, onSave, onPass, onPick });
+  const deck = useDeck({ jobs, free, userId, labels, returned, onSave, onPass, onPick });
   const { job, next, chosen, asking, fit, offset, lean, dragging } = deck;
   const [reading, setReading] = useState<MatchedJob | null>(null);
   const { factsOf, logoOf } = useJobFacts(
@@ -99,8 +118,32 @@ export function MatchDeck({
       topRef.current?.focus({ preventScroll: true });
   }, [shown]);
 
+  // The picks scroll inside their own box, so a job just kept is brought into view there; the page itself stays put.
+  const picksRef = useRef<HTMLUListElement>(null);
+  const chosenIds = chosen.map(({ id }) => id).join(" ");
+  const before = useRef<string | null>(null);
+  useEffect(() => {
+    const had = before.current?.split(" ");
+    before.current = chosenIds;
+    const list = picksRef.current;
+    const added = had && chosenIds.split(" ").find((id) => id && !had.includes(id));
+    const row = added && list?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(added)}"]`);
+    if (row && list) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  }, [chosenIds]);
+  // Back from tailoring one of the picks: it's shown where it waits.
+  useEffect(() => {
+    const row =
+      returned &&
+      picksRef.current?.querySelector<HTMLElement>(`[data-pick="${CSS.escape(returned)}"]`);
+    if (row) row.scrollIntoView({ block: "center" });
+  }, [returned]);
+
   const logoFor = (target: MatchedJob) => factsOf(target.id)?.logo ?? logoOf(target.company);
-  const tailorButton = (target: MatchedJob, variant: "primary" | "secondary" = "secondary") =>
+  const tailorButton = (
+    target: MatchedJob,
+    variant: "primary" | "secondary" = "secondary",
+    short = false,
+  ) =>
     labels.get(target.id)?.tailoredTitle ? (
       <Button variant={variant} size="sm" onClick={() => onOpenTailored(target)}>
         {card.openTailored}
@@ -111,13 +154,30 @@ export function MatchDeck({
         size="sm"
         loading={tailoringId === target.id}
         onClick={() => onTailor(target)}
+        aria-label={short ? `${card.tailor}: ${target.title}` : undefined}
       >
-        {card.tailor}
+        {short ? cards.tailorShort : card.tailor}
       </Button>
     );
+  const hasResume = (target: MatchedJob) => Boolean(labels.get(target.id)?.tailoredTitle);
   const applyButton = (target: MatchedJob) => (
     <ApplyButton job={target} free={free} onOpen={onOpen} />
   );
+  // With its resume ready, a job opens where that resume is taken and sent. On Free the employer's link is Pro's, so
+  // there the button names the resume.
+  const goButton = (target: MatchedJob, variant: "primary" | "secondary", short = false) => {
+    const words = free ? (short ? cards.resume : card.openTailored) : cards.apply;
+    return (
+      <Button
+        variant={variant}
+        size="sm"
+        onClick={() => onOpenTailored(target)}
+        aria-label={`${words}: ${target.title}`}
+      >
+        {words}
+      </Button>
+    );
+  };
 
   const learnedLine = learned
     ? fmt(d.learned, {
@@ -142,7 +202,7 @@ export function MatchDeck({
               : d.phoneTitle}
           </h2>
           <span aria-hidden className={s.steps}>
-            {total <= SEGMENTS
+            {total <= STEPS
               ? Array.from({ length: total }, (_, i) => (
                   <i key={i} data-on={i < done || undefined} />
                 ))
@@ -157,6 +217,8 @@ export function MatchDeck({
                 </button>
               ) : null}
             </p>
+          ) : job && !fit && done === 0 ? (
+            <p className={s.hint}>{cards.hint}</p>
           ) : null}
         </div>
         <p aria-live="polite" className="sr-only">
@@ -190,7 +252,7 @@ export function MatchDeck({
                   inert
                   className={cn(s.card, s.under, fitPaint(next.match))}
                   style={{
-                    transform: `translateY(${12 - 12 * Math.abs(lean)}px) scale(${0.975 + 0.025 * Math.abs(lean)})`,
+                    transform: `translateY(${8 - 8 * Math.abs(lean)}px) scale(${0.975 + 0.025 * Math.abs(lean)})`,
                     transition: dragging ? "none" : `transform ${LEAVE_MS}ms ease`,
                   }}
                 >
@@ -213,24 +275,24 @@ export function MatchDeck({
                 }}
               >
                 <Lean shown={lean} yes={free ? cards.like : cards.save} no={cards.notForMe} />
+                {hasResume(job) ? (
+                  <p className={s.ready}>
+                    <Check aria-hidden />
+                    {cards.ready}
+                  </p>
+                ) : null}
                 <Face
                   job={job}
                   now={now}
                   facts={factsOf(job.id)}
                   logo={logoFor(job)}
                   titleId={`${titleId}-${job.id}`}
-                  likes={
-                    <Likes
-                      job={job}
-                      liked={deck.likesOf(job)}
-                      onLike={(like) => deck.toggleLike(job, like)}
-                    />
-                  }
                 />
                 <div className={s.foot}>
                   <div className={s.decide}>
                     <Button
                       variant="secondary"
+                      size="sm"
                       onClick={() => deck.send("left")}
                       aria-label={`${cards.notForMe}: ${job.title}`}
                     >
@@ -238,6 +300,8 @@ export function MatchDeck({
                       {cards.notForMe}
                     </Button>
                     <Button
+                      size="sm"
+                      variant={hasResume(job) ? "secondary" : "primary"}
                       onClick={() => deck.send("right")}
                       aria-label={`${free ? cards.like : cards.save}: ${job.title}`}
                     >
@@ -249,8 +313,7 @@ export function MatchDeck({
                     <Button variant="ghost" size="sm" onClick={() => setReading(job)}>
                       {cards.read}
                     </Button>
-                    {tailorButton(job)}
-                    {applyButton(job)}
+                    {hasResume(job) ? goButton(job, "primary") : tailorButton(job)}
                   </div>
                 </div>
               </article>
@@ -270,73 +333,96 @@ export function MatchDeck({
             </div>
           )}
         </div>
-        {job && !fit ? <p className={s.hint}>{cards.hint}</p> : null}
+        {learnedLine ? <p className={s.learned}>{learnedLine}</p> : null}
       </section>
 
       <aside className={s.rail}>
-        {upNext.length > 0 && !asking && !fit ? (
-          <section aria-labelledby={`${titleId}-next`} className={s.nextBox}>
-            <h2 id={`${titleId}-next`}>{cards.upNext}</h2>
-            <ul>
-              {upNext.map((item) => (
-                <li key={item.id} className={fitPaint(item.match)}>
-                  <button
-                    type="button"
-                    aria-label={fmt(cards.lookAt, { title: item.title })}
-                    onClick={() => deck.bringUp(item.id)}
-                  >
-                    <Logo company={item.company} src={logoFor(item)} className={s.logoS} />
-                    <span className={s.two}>
-                      <b>{item.title}</b>
-                      <span className={s.nextLine}>
-                        <span>{item.company}</span>
-                        <span className={s.nextFit}>{fitWords(item.match, t)}</span>
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <div className={s.railIn}>
+          {upNext.length > 0 && !asking && !fit ? (
+            <section aria-labelledby={`${titleId}-next`} className={s.nextBox}>
+              <h2 id={`${titleId}-next`}>{cards.upNext}</h2>
+              <ul>
+                {upNext.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      title={`${item.title}, ${item.company}`}
+                      aria-label={fmt(cards.lookAt, { title: item.title })}
+                      onClick={() => deck.bringUp(item.id)}
+                    >
+                      <Logo company={item.company} src={logoFor(item)} className={s.logoS} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <section aria-labelledby={`${titleId}-picks`} className={s.picks}>
+            <div className={s.railHead}>
+              <h2 id={`${titleId}-picks`}>
+                {chosen.length > 0
+                  ? fmt(d.picks, { count: format.number(chosen.length) })
+                  : cards.picks}
+              </h2>
+              {free ? null : (
+                <Link href={stageHref("to_apply")} className={s.all}>
+                  {cards.allSaved}
+                </Link>
+              )}
+            </div>
+            {chosen.length === 0 ? (
+              <p className={s.quiet}>{free ? cards.picksEmptyFree : cards.picksEmptyPro}</p>
+            ) : (
+              <ul ref={picksRef}>
+                {chosen.map((pick) => (
+                  <Pick
+                    key={pick.id}
+                    job={pick}
+                    logo={logoFor(pick)}
+                    label={labels.get(pick.id) ?? null}
+                    logging={loggingId === pick.id}
+                    action={
+                      hasResume(pick)
+                        ? goButton(pick, "secondary", true)
+                        : pick.closed
+                          ? null
+                          : tailorButton(pick, "secondary", true)
+                    }
+                    onRead={() => setReading(pick)}
+                    onApply={
+                      pick.url
+                        ? () => {
+                            window.open(pick.url, "_blank", "noopener");
+                            onOpen(pick);
+                          }
+                        : free
+                          ? () => openUpgradePrompt("jobs")
+                          : null
+                    }
+                    onOpenTailored={() => onOpenTailored(pick)}
+                    onMarkApplied={() => onMarkApplied(pick)}
+                    onRemove={() => deck.unkeep(pick.id)}
+                  />
+                ))}
+              </ul>
+            )}
           </section>
-        ) : null}
-        <section aria-labelledby={`${titleId}-picks`} className={s.picks}>
-          <h2 id={`${titleId}-picks`}>
-            {chosen.length > 0
-              ? fmt(d.picks, { count: format.number(chosen.length) })
-              : cards.picks}
-          </h2>
-          {chosen.length === 0 ? (
-            <p className={s.quiet}>{free ? cards.picksEmptyFree : cards.picksEmptyPro}</p>
-          ) : (
-            <ul>
-              {chosen.map((pick) => (
-                <Pick
-                  key={pick.id}
-                  job={pick}
-                  logo={logoFor(pick)}
-                  label={labels.get(pick.id) ?? null}
-                  likes={deck.likesOf(pick)}
-                  logging={loggingId === pick.id}
-                  tailor={pick.closed ? null : tailorButton(pick)}
-                  apply={applyButton(pick)}
-                  onMarkApplied={onMarkApplied}
-                  onRemove={() => deck.unkeep(pick.id)}
-                />
-              ))}
-            </ul>
-          )}
-          {free ? null : (
-            <Link href={stageHref("to_apply")} className={s.all}>
-              {cards.allSaved}
-            </Link>
-          )}
-        </section>
-        {learnedLine ? <p className={s.learned}>{learnedLine}</p> : null}
+        </div>
       </aside>
 
       <JobReader
         job={reading}
         onClose={() => setReading(null)}
+        details={reading ? <Details job={reading} now={now} facts={factsOf(reading.id)} /> : null}
+        end={
+          reading ? (
+            <Likes
+              job={reading}
+              liked={deck.likesOf(reading)}
+              onLike={(like) => deck.toggleLike(reading, like)}
+            />
+          ) : null
+        }
         footer={
           reading ? (
             <>
@@ -402,41 +488,50 @@ function Likes({
   );
 }
 
-// The card's face: who and where, the plain facts, then how well it fits and why.
+// What a job's post says in single words, for the card's one line and for the table above the post.
+function useJobWords(job: MatchedJob, facts: JobFacts | null) {
+  const t = useMessages("jobs");
+  const shared = useMessages("jobsShared");
+  const workplace = facts?.workplace ?? (job.remote ? "remote" : null);
+  return {
+    pay: payLine(facts?.pay ?? null, t),
+    workplace: workplace ? t.cards[workplace] : null,
+    // The first place and how many more; the dialog names them all under its title.
+    place: placeOnly({
+      location: job.location,
+      morePlaces: job.otherPlaces.length + job.morePlaces,
+    }),
+    level: job.seniority ? shared.levels[job.seniority] : null,
+    type: job.employmentType ? t.card.employment[job.employmentType] : null,
+  };
+}
+
+// The card's face, read in a few seconds: which job, its facts in one line, a ring for the fit and the skills behind it.
 function Face({
   job,
   now,
   facts,
   logo,
   titleId,
-  likes,
 }: {
   job: MatchedJob;
   now: number;
   facts: JobFacts | null;
   logo: string | null;
   titleId?: string;
-  likes?: ReactNode;
 }) {
   const t = useMessages("jobs");
-  const shared = useMessages("jobsShared");
-  const { cards, card, deck: d } = t;
+  const { cards, card } = t;
   const format = useFormat();
+  const words = useJobWords(job, facts);
   const posted = postedLabel(job.postedAt, now, t, format);
   const past = historyLabel(job.history, now, t, format);
-  const place = placeOnly(job);
-  const workplace = facts?.workplace ?? (job.remote ? "remote" : null);
-  const pay = payLine(facts?.pay ?? null, t);
   const { found, missing, notes, reason } = job.match;
-  const total = found.length + missing.length;
-  const segments = Math.min(total, SEGMENTS);
-  const why = matchLead(job.match, card.notFound) ?? (total > 0 ? null : reason);
-  const cells = [
-    { name: cards.pay, value: pay ?? cards.payNone, quiet: pay === null },
-    workplace ? { name: cards.workplace, value: cards[workplace] } : null,
-    job.seniority ? { name: cards.level, value: shared.levels[job.seniority] } : null,
-    job.employmentType ? { name: cards.type, value: card.employment[job.employmentType] } : null,
-  ].filter((cell) => cell !== null);
+  // With no skills to compare, the reason is said instead; one thing to watch out for is said too.
+  const why =
+    found.length + missing.length > 0 ? null : (matchLead(job.match, card.notFound) ?? reason);
+  const watch = past || notes[0];
+  const where = [words.workplace, words.place].filter(Boolean).join(", ");
   return (
     <div className={s.face}>
       <div className={s.who}>
@@ -445,82 +540,135 @@ function Face({
           <h3 id={titleId} data-app-title="">
             {job.title}
           </h3>
-          <p className={s.where}>
+          <p>
             <b>{job.company}</b>
-            {place ? (
-              <span>
-                <MapPin aria-hidden />
-                {place}
-              </span>
-            ) : null}
-            {posted ? (
-              <span>
-                <Clock aria-hidden />
-                {posted}
-              </span>
-            ) : null}
+            {posted ? <span>{posted}</span> : null}
           </p>
         </div>
-        <FitTag match={job.match} />
       </div>
+      <Fit job={job} />
+      <ul className={s.facts}>
+        {words.pay ? (
+          <li data-pay="">
+            <Banknote aria-hidden />
+            {words.pay}
+          </li>
+        ) : null}
+        {where ? (
+          <li title={where}>
+            <MapPin aria-hidden />
+            <span>{where}</span>
+          </li>
+        ) : null}
+        {words.level ? (
+          <li>
+            <ChartNoAxesColumnIncreasing aria-hidden />
+            {words.level}
+          </li>
+        ) : null}
+        {/* Full-time is what most posts are, so only another type is worth a word here. */}
+        {words.type && job.employmentType !== "full_time" ? (
+          <li>
+            <BriefcaseBusiness aria-hidden />
+            {words.type}
+          </li>
+        ) : null}
+      </ul>
+      <div className={s.skills}>
+        {why ? <p>{why}</p> : null}
+        <Skills title={cards.have} items={found} kind="have" max={SKILLS} />
+        <Skills title={cards.missing} items={missing} kind="missing" max={SKILLS} />
+        {watch ? (
+          <p className={s.watch}>
+            {past ? <History aria-hidden /> : <Info aria-hidden />}
+            {watch}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
-      <dl className={s.facts}>
+// How well it fits as a ring: the skills the post names, and how many of them are on the resume.
+function Fit({ job }: { job: MatchedJob }) {
+  const { cards, deck: d } = useMessages("jobs");
+  const format = useFormat();
+  const have = job.match.found.length;
+  const total = have + job.match.missing.length;
+  return (
+    <div className={s.fit}>
+      {total > 0 ? (
+        <div className={s.ring}>
+          <svg aria-hidden viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="42" />
+            <circle
+              data-on=""
+              cx="48"
+              cy="48"
+              r="42"
+              pathLength={100}
+              strokeDasharray={`${(have / total) * 100} 200`}
+              transform="rotate(-90 48 48)"
+            />
+          </svg>
+          <p aria-hidden>
+            <span>
+              <b>{format.number(have)}</b>/{format.number(total)}
+            </span>
+            <small>{cards.skills}</small>
+          </p>
+          <p className="sr-only">
+            {fmt(d.skillsHave, { have: format.number(have), total: format.number(total) })}
+          </p>
+        </div>
+      ) : null}
+      <FitTag match={job.match} />
+    </div>
+  );
+}
+
+// Everything the card leaves out, above the post it comes from.
+function Details({ job, now, facts }: { job: MatchedJob; now: number; facts: JobFacts | null }) {
+  const t = useMessages("jobs");
+  const { cards } = t;
+  const format = useFormat();
+  const words = useJobWords(job, facts);
+  const past = historyLabel(job.history, now, t, format);
+  const cells = [
+    { name: cards.pay, value: words.pay ?? cards.payNone, quiet: words.pay === null },
+    { name: cards.workplace, value: words.workplace },
+    { name: cards.level, value: words.level },
+    { name: cards.type, value: words.type },
+  ].filter((cell) => cell.value !== null);
+  const notes = [
+    ...job.match.notes.map((text) => ({ text, Icon: Info })),
+    ...(past ? [{ text: past, Icon: History }] : []),
+    ...job.visa.map((text) => ({ text, Icon: Plane })),
+  ];
+  return (
+    <div className={s.details}>
+      <dl>
         {cells.map((cell) => (
           <div key={cell.name}>
             <dt>{cell.name}</dt>
-            <dd data-quiet={("quiet" in cell && cell.quiet) || undefined}>{cell.value}</dd>
+            <dd data-quiet={cell.quiet || undefined}>{cell.value}</dd>
           </div>
         ))}
       </dl>
-
-      <div className={s.fit}>
-        <div className={s.fitHead}>
-          <h4>{cards.fit}</h4>
-          {segments > 0 ? (
-            <span aria-hidden className={s.meter}>
-              {Array.from({ length: segments }, (_, i) => (
-                <i
-                  key={i}
-                  data-on={i < Math.round((found.length / total) * segments) || undefined}
-                />
-              ))}
-            </span>
-          ) : null}
-        </div>
-        {why ? <p>{why}</p> : null}
-        {total > 0 ? (
-          <p>
-            {fmt(d.skillsHave, { have: format.number(found.length), total: format.number(total) })}
-          </p>
-        ) : null}
-        <div className={s.skills}>
-          <Skills title={cards.have} items={found} kind="have" />
-          <Skills title={cards.missing} items={missing} kind="missing" />
-        </div>
-        {notes.length > 0 || past || job.visa.length > 0 ? (
-          <ul className={s.notes}>
-            {notes.map((note) => (
-              <li key={note}>
-                <Info aria-hidden />
-                {note}
-              </li>
-            ))}
-            {past ? (
-              <li>
-                <History aria-hidden />
-                {past}
-              </li>
-            ) : null}
-            {job.visa.map((line) => (
-              <li key={line}>
-                <Plane aria-hidden />
-                {line}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+      <div className={s.skills}>
+        <Skills title={cards.have} items={job.match.found} kind="have" />
+        <Skills title={cards.missing} items={job.match.missing} kind="missing" />
       </div>
-      {likes}
+      {notes.length > 0 ? (
+        <ul className={s.notes}>
+          {notes.map(({ text, Icon }) => (
+            <li key={text}>
+              <Icon aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -529,27 +677,32 @@ function Skills({
   title,
   items,
   kind,
+  max = items.length,
 }: {
   title: string;
   items: readonly string[];
   kind: "have" | "missing";
+  max?: number;
 }) {
   const { card } = useMessages("jobs");
   const format = useFormat();
   if (items.length === 0) return null;
-  const more = items.length - SKILLS;
+  const more = items.length - max;
   return (
     <div data-kind={kind}>
-      <h5>{title}</h5>
+      <h4>{title}</h4>
       <ul>
-        {items.slice(0, SKILLS).map((skill) => (
+        {items.slice(0, max).map((skill) => (
           <li key={skill}>
             {kind === "have" ? <Check aria-hidden /> : null}
             {skill}
           </li>
         ))}
         {more > 0 ? (
-          <li className={s.moreSkills}>{fmt(card.andMore, { count: format.number(more) })}</li>
+          <li className={s.moreSkills}>
+            <span aria-hidden>+{format.number(more)}</span>
+            <span className="sr-only">{fmt(card.andMore, { count: format.number(more) })}</span>
+          </li>
         ) : null}
       </ul>
     </div>
@@ -650,52 +803,55 @@ function FitMoment({
   );
 }
 
+// A kept job: what it is, the one thing to do next, and the rest behind a small menu.
 function Pick({
   job,
   logo,
   label,
-  likes,
   logging,
-  tailor,
-  apply,
+  action,
+  onRead,
+  onApply,
+  onOpenTailored,
   onMarkApplied,
   onRemove,
 }: {
   job: MatchedJob;
   logo: string | null;
   label: DeckLabel | null;
-  likes: readonly JobLike[];
   logging: boolean;
-  tailor: ReactNode;
-  apply: ReactNode;
-  onMarkApplied: (job: MatchedJob) => void;
+  action: ReactNode;
+  onRead: () => void;
+  // Null where the person has no way to apply from here.
+  onApply: (() => void) | null;
+  onOpenTailored: () => void;
+  onMarkApplied: () => void;
   onRemove: () => void;
 }) {
-  const t = useMessages("jobs");
+  const { card, cards } = useMessages("jobs");
   const { statuses } = useMessages("applications");
+  const more = fmt(card.moreFor, { title: job.title });
+  const items: MenuEntry[] = [{ label: cards.read, icon: BookOpen, onSelect: onRead }];
+  if (label?.tailoredTitle && label.applied)
+    items.push({ label: card.openTailored, icon: FileText, onSelect: onOpenTailored });
+  if (onApply && (!label?.tailoredTitle || !job.url))
+    items.push({ label: cards.apply, icon: ExternalLink, onSelect: onApply, pro: !job.url });
+  if (!label?.applied)
+    items.push({
+      label: card.markApplied,
+      icon: Check,
+      onSelect: onMarkApplied,
+      disabled: logging,
+    });
+  items.push("separator", { label: cards.remove, icon: X, onSelect: onRemove });
   return (
-    <li className={s.pick}>
+    <li className={s.pick} data-pick={job.id} data-ready={label?.tailoredTitle ? "" : undefined}>
       <Logo company={job.company} src={logo} className={s.logoS} />
       <span className={s.two}>
-        <b>{job.title}</b>
+        <b title={job.title}>{job.title}</b>
         <span>{job.company}</span>
       </span>
-      <button
-        type="button"
-        className={s.remove}
-        aria-label={fmt(t.cards.remove, { title: job.title })}
-        onClick={onRemove}
-      >
-        <X aria-hidden />
-      </button>
-      {likes.length > 0 ? (
-        <p className={s.liked}>
-          <Heart aria-hidden />
-          {fmt(t.deck.liked, { parts: likes.map((like) => likeLabel(like, t)).join(", ") })}
-        </p>
-      ) : null}
-      <div className={s.pickFoot}>
-        {tailor}
+      <span className={s.pickDo}>
         {label?.applied ? (
           <Link
             href={applicationHref(label.applied.id)}
@@ -703,17 +859,20 @@ function Pick({
           >
             <StatusIcon status={label.applied.status} />
             {statuses[label.applied.status]}
-            <span className="sr-only">{t.card.openApplication}</span>
+            <span className="sr-only">{card.openApplication}</span>
           </Link>
         ) : (
-          <>
-            {apply}
-            <Button variant="ghost" size="sm" loading={logging} onClick={() => onMarkApplied(job)}>
-              {t.card.markApplied}
-            </Button>
-          </>
+          action
         )}
-      </div>
+      </span>
+      <Menu
+        label={more}
+        align="end"
+        triggerLabel={more}
+        triggerClassName={s.pickMore}
+        trigger={<Ellipsis aria-hidden />}
+        items={items}
+      />
     </li>
   );
 }

@@ -183,4 +183,21 @@ export default {
       flags: "3 red flags",
     },
   },
+  ai: {
+    pick: "Your app",
+    copy: "Copy",
+    copied: "Copied",
+    cantCopy: "Couldn't copy",
+    selectText: "Select the text in the box and copy it from there.",
+    example: "An example",
+    ask: "Find remote nursing jobs in Canada",
+    answer: "Here are 3 open jobs.",
+    place: "Remote, Canada",
+    open: "Open the job",
+    jobs: {
+      one: "Registered nurse",
+      two: "Telehealth nurse",
+      three: "Nurse case manager",
+    },
+  },
 } as const;

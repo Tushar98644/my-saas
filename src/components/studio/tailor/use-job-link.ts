@@ -61,6 +61,8 @@ export type JobLinkOptions = {
   queued?: QueuedJob | null;
   // Set while the form shows on the Tailor step: a link pasted anywhere on it lands here.
   onPageLink?: () => void;
+  // The job couldn't be read on its own, so the person has to see the form.
+  onTrouble?: () => void;
 };
 
 function postingFrom(job: QueuedJob): ReadJob {
@@ -83,6 +85,7 @@ export function useJobLink({
   busy,
   queued = null,
   onPageLink,
+  onTrouble,
 }: JobLinkOptions): JobLink {
   const linkRef = useRef<HTMLInputElement>(null);
   const postRef = useRef<HTMLTextAreaElement>(null);
@@ -115,8 +118,14 @@ export function useJobLink({
     }
   });
 
-  function openPasteFields(next: TailorDraft, reason: Notice | null = null) {
+  function trouble(reason: Notice) {
     setNotice(reason);
+    onTrouble?.();
+  }
+
+  function openPasteFields(next: TailorDraft, reason: Notice | null = null) {
+    if (reason) trouble(reason);
+    else setNotice(null);
     focusPostAfterRender.current = true;
     onChange(next);
   }
@@ -127,33 +136,58 @@ export function useJobLink({
     onChange(next);
   }
 
+  // The post's words as they came with the job.
+  function sendText(job: QueuedJob) {
+    const { link, title, company, jobId } = job;
+    const posting = link && !closedSite(link) ? postingFrom(job) : null;
+    const paste = posting === null;
+    send({ link, posting, paste, title, company, text: job.text, jobId }, job.compare !== false);
+  }
+
   async function read(typed?: string, backup?: QueuedJob) {
     if (reading || busy) return;
     const raw = typed ?? link;
     const value = raw.trim();
     if (/\s/.test(value) && value.length >= MIN_POST_CHARS) {
-      openPasteFields({ ...draft, link: "", posting: null, paste: true, text: value });
+      openPasteFields({
+        ...draft,
+        link: "",
+        posting: null,
+        paste: true,
+        text: value,
+        jobId: undefined,
+      });
       return;
     }
     const invalid = linkProblem(t, value);
     if (invalid) {
-      setNotice({ link: raw, message: invalid, on: "field" });
+      trouble({ link: raw, message: invalid, on: "field" });
       linkRef.current?.focus();
       return;
     }
 
+    // A link typed by hand names a job of its own, not one of ours.
+    const jobId = backup?.jobId;
+    // Our own jobs come with their post, so a page that can't be read never stops them.
+    const known = backup && backup.text.trim().length >= MIN_POST_CHARS ? backup : null;
+
     // These sites refuse every app, so the box opens at once and the link stays for the tracker.
     const site = closedSite(value);
+    if (site && known) {
+      sendText(known);
+      return;
+    }
     if (site) {
-      const known = backup ?? (pasting ? draft : null);
+      const typedIn = backup ?? (pasting ? draft : null);
       openPasteFields(
         {
           link: value,
           posting: null,
           paste: true,
-          title: known?.title ?? "",
-          company: known?.company ?? "",
-          text: known?.text ?? "",
+          title: typedIn?.title ?? "",
+          company: typedIn?.company ?? "",
+          text: typedIn?.text ?? "",
+          jobId,
         },
         { link: value, message: fmt(t.closedSite, { site }), on: "paste" },
       );
@@ -165,18 +199,30 @@ export function useJobLink({
     try {
       const { text, ...job } = (await api.readJob({ url: value })).posting;
       send(
-        { link: value, posting: job, paste: false, title: job.title, company: job.company, text },
+        {
+          link: value,
+          posting: job,
+          paste: false,
+          title: job.title,
+          company: job.company,
+          text,
+          jobId,
+        },
         backup?.compare !== false,
       );
     } catch (caught) {
+      if (known) {
+        sendText(known);
+        return;
+      }
       const failure = readFailure(t, caught, offline);
       if (!failure.backup) {
-        setNotice({ link: raw, message: failure.message, on: "field" });
+        trouble({ link: raw, message: failure.message, on: "field" });
         linkRef.current?.focus();
         return;
       }
       let next: TailorDraft = pasting
-        ? { ...draft, link: value, posting: null }
+        ? { ...draft, link: value, posting: null, jobId }
         : { link: value, posting: null, paste: true, title: "", company: "", text: "" };
       if (backup) {
         next = {
@@ -186,6 +232,7 @@ export function useJobLink({
           title: backup.title,
           company: backup.company,
           text: backup.text,
+          jobId,
         };
       }
       openPasteFields(next, { link: value, message: failure.message, on: "paste" });
@@ -198,27 +245,34 @@ export function useJobLink({
   function open(job: QueuedJob) {
     if (reading || busy) return;
     const text = job.text.trim();
+    const { jobId } = job;
     const compare = job.compare !== false;
     if (job.posting && text) {
       const { title, company } = job.posting;
-      const next = { link: job.link, posting: job.posting, paste: false, title, company };
+      const next = { link: job.link, posting: job.posting, paste: false, title, company, jobId };
       send({ ...next, text: job.text }, compare);
       return;
     }
     if (job.link && (job.readLink || !text)) {
-      onChange({ ...draft, link: job.link, posting: null, paste: false });
+      onChange({ ...draft, link: job.link, posting: null, paste: false, jobId });
       void read(job.link, job);
       return;
     }
-    if (!text) return;
-    const { link, title, company } = job;
-    const posting = link && !closedSite(link) ? postingFrom(job) : null;
-    send({ link, posting, paste: posting === null, title, company, text: job.text }, compare);
+    if (!text) {
+      onTrouble?.();
+      return;
+    }
+    sendText(job);
+  }
+
+  function changeLink(value: string) {
+    const next = { ...draft, link: value, jobId: undefined };
+    onChange(pasting ? next : { ...next, posting: null });
   }
 
   function pasteAndRead(text: string) {
     const value = text.trim();
-    onChange(pasting ? { ...draft, link: value } : { ...draft, link: value, posting: null });
+    changeLink(value);
     void read(value);
   }
 
@@ -272,8 +326,7 @@ export function useJobLink({
     status,
     linkRef,
     postRef,
-    edit: (value) =>
-      onChange(pasting ? { ...draft, link: value } : { ...draft, link: value, posting: null }),
+    edit: changeLink,
     read: () => read(),
     pasteAndRead,
     pasteInstead: () => openPasteFields({ ...draft, posting: null, paste: true }),

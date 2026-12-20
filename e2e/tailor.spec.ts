@@ -10,9 +10,9 @@ const JOB_TITLE = "Senior Product Marketing Manager";
 const COMPANY = "Acme Analytics";
 const COPY_TITLE = `${JOB_TITLE} at ${COMPANY}`;
 const MARKETO_LINE = "Ran Marketo nurture campaigns for trial users";
-const HEADLINE = "Must-haves proven: 3 of 7 · Nice-to-haves: 0 of 1";
+const HEADLINE = "This job has 7 must-haves. Your work proves 3.";
 
-// The demo tailor reads this as 7 must-haves (3 shown in the sample resume, Marketo missing) and Tableau as a nice-to-have.
+// The demo tailor reads this as 7 must-haves (3 proven by the sample resume's lines, Marketo missing) and Tableau as a nice-to-have.
 const JOB_POST = `Senior Product Marketing Manager
 
 About the role
@@ -82,15 +82,9 @@ async function pasteJobPost(page: Page, text: string, job?: { title: string; com
   await page.getByRole("textbox", { name: "Job post", exact: true }).fill(text);
 }
 
-// The results fold into sections that open from their heading.
-async function openSection(results: Locator, title: string): Promise<Locator> {
-  const heading = results.getByRole("heading", { name: title, exact: true });
-  const section = results
-    .getByRole("group")
-    .filter({ has: results.page().getByRole("heading", { name: title, exact: true }) });
-  if ((await section.getAttribute("open")) === null) await heading.click();
-  await expect(section).toHaveAttribute("open", "");
-  return section;
+// The job on top of the step, named with its company.
+function jobBar(page: Page): Locator {
+  return page.getByRole("region", { name: "The job you're tailoring for" });
 }
 
 function tailorCalls(page: Page): string[] {
@@ -129,15 +123,15 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   const results = page.getByRole("region", { name: "Tailoring results" });
   await expect(results.getByText(HEADLINE, { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(results.getByText(/^Demo mode: these are sample suggestions/)).toBeVisible();
-  await expect(page.getByText(`${JOB_TITLE} · ${COMPANY}`, { exact: true })).toBeVisible();
+  await expect(jobBar(page)).toContainText(JOB_TITLE);
+  await expect(jobBar(page)).toContainText(COMPANY);
   await expect(page.getByRole("textbox", { name: "Job post", exact: true })).toBeHidden();
 
-  // A missing must-have: say yes and add a line in your own words.
-  const requirements = await openSection(results, "Requirements, one by one");
-  await requirements
-    .getByRole("group", { name: "Have you used Marketo?" })
-    .getByRole("button", { name: "Yes" })
-    .click();
+  // One question at a time. Pressing a missing must-have asks about it: say yes and add a line in your own words.
+  await expect(results.getByText(/^Question 1 of \d+$/)).toBeVisible();
+  await results.getByRole("button", { name: "Marketo", exact: true }).click();
+  await expect(results.getByRole("heading", { name: "Have you used Marketo?" })).toBeVisible();
+  await results.getByRole("button", { name: "Yes, add it" }).click();
   await expect(results.getByRole("combobox", { name: "Where did you do it?" })).toHaveValue(
     base.experience[0]!.id,
   );
@@ -146,55 +140,28 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   await expect(results.getByRole("textbox", { name: "Your new line" })).toHaveValue(MARKETO_LINE);
   await results.getByRole("button", { name: "Add this line" }).click();
   await expect(
-    requirements.getByText("Must-haves proven: 4 of 7 · Nice-to-haves: 0 of 1", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    requirements
-      .getByRole("region", { name: "Must-haves" })
-      .getByText("Your new line, for the tailored copy"),
+    results.getByText("This job has 7 must-haves. Your work proves 4.", { exact: true }),
   ).toBeVisible();
 
   // A nice-to-have the user doesn't have stays off the resume.
-  await requirements
-    .getByRole("group", { name: "Have you used Tableau?" })
-    .getByRole("button", { name: "No" })
-    .click();
-  await expect(requirements.getByText("It stays off your resume.")).toBeVisible();
+  const tableau = results.getByRole("button", { name: "Tableau", exact: true });
+  await tableau.click();
+  await expect(results.getByRole("heading", { name: "Have you used Tableau?" })).toBeVisible();
+  await results.getByRole("button", { name: "No", exact: true }).click();
+  await tableau.click();
+  await expect(results.getByText("It stays off your resume.")).toBeVisible();
 
-  // Keep one job's lines in their original order.
-  const bestFirst = await openSection(results, "Your best lines first");
-  await expect(bestFirst.getByText("Lines move up in 3 of 3 jobs", { exact: true })).toBeVisible();
-  const northwind = bestFirst.getByRole("checkbox", {
-    name: /Marketing Specialist at Northwind Analytics/,
-  });
-  await expect(northwind).toBeChecked();
-  await northwind.uncheck();
-  await expect(bestFirst.getByText("Lines move up in 2 of 3 jobs", { exact: true })).toBeVisible();
+  // The resume being made lists every change, each with its own tick.
+  const panel = results.getByRole("region", { name: "Your resume for this job" });
+  await expect(panel.getByText(MARKETO_LINE)).toBeVisible();
+  await expect(panel.getByText("Adds 1 skill to your Skills section")).toBeVisible();
+  await expect(panel.getByRole("checkbox", { name: "Best lines first" })).toBeChecked();
+  await panel.getByRole("button", { name: "Use this resume" }).click();
 
-  // A sticky bar repeats the card's button while the card is scrolled away, so this stays on the card.
-  const copyCard = results
-    .locator("div")
-    .filter({ has: page.getByRole("heading", { name: "Your tailored copy", exact: true }) })
-    .filter({ has: page.getByRole("button", { name: "Create tailored version" }) });
-  await expect(
-    copyCard.getByText(
-      "Picked for this job. Change any of it below. Your original stays the same.",
-    ),
-  ).toBeVisible();
-  await expect(copyCard.getByRole("listitem")).toHaveText([
-    "Adds 1 line you confirmed",
-    "Adds 1 skill to your Skills section",
-    "Puts your best lines first in 2 jobs",
-  ]);
-  await copyCard.getByRole("button", { name: "Create tailored version" }).click();
-
-  await expect(
-    page.getByText("Your tailored copy is ready. Your original stays untouched."),
-  ).toBeVisible();
-  await expect(currentStep(page)).toHaveAccessibleName("Download");
-  await expect(
-    page.getByRole("button", { name: `Current resume: ${COPY_TITLE}. Switch resume` }),
-  ).toBeVisible();
+  // It opens where you take it and apply, named for the job.
+  await expect(currentStep(page)).toHaveAccessibleName("Apply");
+  await expect(page.getByText("Your resume is ready", { exact: true })).toBeVisible();
+  await expect(switcher(page, COPY_TITLE)).toBeVisible();
 
   // The copy reaches the account with exactly the picked changes, and the original is untouched.
   let copy: Resume | undefined;
@@ -214,9 +181,11 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
     MARKETO_LINE,
     "Responsible for creating sales enablement materials for the sales team.",
   ]);
-  expect(bulletTexts(copy!, "Northwind Analytics")).toEqual(
-    bulletTexts(base, "Northwind Analytics"),
-  );
+  // Best lines first only moves lines: the same ones, in another order.
+  const moved = bulletTexts(copy!, "Northwind Analytics")!;
+  const before = bulletTexts(base, "Northwind Analytics")!;
+  expect(moved).not.toEqual(before);
+  expect([...moved].sort()).toEqual([...before].sort());
   expect(bulletTexts(copy!, "Fieldnote Studio")?.[0]).toMatch(/^Wrote customer case studies/);
   const skills = copy!.skills.flatMap((group) => group.items);
   expect(skills).toContain("Marketo");
@@ -242,7 +211,7 @@ test("a Pro account tailors a pasted job post, picks the changes and gets a save
   await device.close();
 });
 
-test("tailoring results come back after a reload and warn once the post changes", async ({
+test("tailoring results come back after a reload and leave once the job changes", async ({
   page,
   user,
 }) => {
@@ -261,17 +230,17 @@ test("tailoring results come back after a reload and warn once the post changes"
   await page.reload();
   await expect(currentStep(page)).toHaveAccessibleName("Tailor");
   await expect(headline).toBeVisible();
-  await expect(page.getByText(`${JOB_TITLE} · ${COMPANY}`, { exact: true })).toBeVisible();
+  await expect(jobBar(page)).toContainText(COMPANY);
 
-  await page.getByRole("button", { name: "Change the job post" }).click();
-  const post = page.getByRole("textbox", { name: "Job post", exact: true });
-  await expect(post).toHaveValue(JOB_POST);
-  await post.fill(`${JOB_POST}\n- Experience with Looker\n`);
-  await expect(page.getByText("These results are for the post you sent before")).toBeVisible();
-
-  await page.getByRole("button", { name: "Start over with another job" }).click();
+  // Another job starts on a clean form with no sign of the last one; one press brings its results back.
+  await jobBar(page).getByRole("button", { name: "Change job" }).click();
+  const link = page.getByRole("textbox", { name: "Job link" });
+  await expect(link).toHaveValue("");
   await expect(headline).toBeHidden();
-  await expect(page.getByRole("textbox", { name: "Job link" })).toHaveValue("");
+  await expect(jobBar(page)).toBeHidden();
+  await page.getByRole("button", { name: "Back to the results" }).click();
+  await expect(headline).toBeVisible();
+  await expect(jobBar(page)).toContainText(COMPANY);
 });
 
 test("a Free account has a few tailored versions a month", async ({ page, user }) => {
@@ -302,10 +271,14 @@ test("a signed-out visitor gets the skills check instead of a tailored copy", as
   await page.getByRole("button", { name: "Compare with my resume" }).click();
 
   await expect(
-    page.getByText("Here's each skill this post names, and where your resume shows it."),
+    page.getByText(/^This job has \d+ must-haves\. Your work proves \d+\.$/),
   ).toBeVisible();
-  await expect(page.getByText("Tailoring goes further")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create tailored version" })).toHaveCount(0);
+  const offer = page.getByRole("region", { name: "Let Otto tailor it" });
+  await expect(offer.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(
+    offer.getByText(`A free account gets ${PLANS.free.limits.tailor} tailored versions a month.`),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use this resume" })).toHaveCount(0);
   expect(calls).toEqual([]);
 });
 

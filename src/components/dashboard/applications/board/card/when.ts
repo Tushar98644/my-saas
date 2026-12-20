@@ -57,7 +57,9 @@ export function interviewWhen(
   return { month, day, lead, detail, spoken, past: offset < 0, soon: offset === 0 || offset === 1 };
 }
 
-export type StageTime = { text: string; late: boolean };
+// short: "2 weeks ago", for a card that already stands under its stage's name. On the day itself it stays whole: a bare
+// "Today" under Interview would read as the interview's day.
+export type StageTime = { text: string; short: string; late: boolean };
 
 // How long the card has been at its stage; nothing for closed ones, or once an interview day says it better.
 export function stageTime(
@@ -77,6 +79,13 @@ export function stageTime(
         card.item.copy && !card.item.job && !card.item.postId
           ? say(days, when.tailoredToday, when.tailored)
           : say(days, when.savedToday, when.saved),
+      short: say(
+        days,
+        card.item.copy && !card.item.job && !card.item.postId
+          ? when.tailoredToday
+          : when.savedToday,
+        when.ago,
+      ),
       late: false,
     };
   }
@@ -86,15 +95,24 @@ export function stageTime(
       const since = Math.max(0, Math.floor((now - application.appliedAt) / DAY_MS));
       return {
         text: say(since, when.appliedToday, when.applied),
+        short: say(since, when.appliedToday, when.ago),
         late: isOverdue(card, now) && !needsAction(card, now),
       };
     }
     case "interview":
       return application.interviewAt === null
-        ? { text: say(days, when.interviewingToday, when.interviewing), late: false }
+        ? {
+            text: say(days, when.interviewingToday, when.interviewing),
+            short: say(days, when.interviewingToday, when.ago),
+            late: false,
+          }
         : null;
     case "offer":
-      return { text: say(days, when.offerToday, when.offer), late: false };
+      return {
+        text: say(days, when.offerToday, when.offer),
+        short: say(days, when.offerToday, when.ago),
+        late: false,
+      };
     default:
       return null;
   }

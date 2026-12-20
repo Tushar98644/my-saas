@@ -186,4 +186,21 @@ export default {
       flags: "3 signaux d'alerte",
     },
   },
+  ai: {
+    pick: "Ton appli",
+    copy: "Copier",
+    copied: "Copié",
+    cantCopy: "Copie impossible",
+    selectText: "Sélectionne le texte dans la zone et copie-le depuis là.",
+    example: "Un exemple",
+    ask: "Trouve des offres d'infirmier en télétravail en France",
+    answer: "Voici 3 offres ouvertes.",
+    place: "Télétravail, France",
+    open: "Ouvrir l'offre",
+    jobs: {
+      one: "Infirmier diplômé",
+      two: "Infirmier en télésanté",
+      three: "Coordinateur de soins",
+    },
+  },
 } satisfies Translation<Messages["boardTools"]>;

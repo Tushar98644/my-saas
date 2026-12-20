@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { roomForApplication } from "@/components/account/pro-tools";
 import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
+import { rememberJobOrigin, type JobOrigin } from "@/components/studio/tailor/job-origin";
 import { queueJobForTailor, type QueuedJob } from "@/components/studio/tailor/session";
 import { toast } from "@/components/ui/toast";
 import { undoToast } from "@/components/ui/undo-toast";
@@ -77,8 +78,14 @@ export function useJobActions({
       .catch(() => undefined);
   }
 
-  function startTailor(job: FeedJob, text: string, posting: QueuedJob["posting"]) {
+  function startTailor(
+    job: FeedJob,
+    text: string,
+    posting: QueuedJob["posting"],
+    from: JobOrigin | null,
+  ) {
     if (!resume) return;
+    rememberJobOrigin(job.id, from);
     queueJobForTailor({
       link: job.url,
       title: job.title,
@@ -93,7 +100,7 @@ export function useJobActions({
     actions.open(resume.id, "tailor");
   }
 
-  async function tailor(job: MatchedJob) {
+  async function tailor(job: MatchedJob, from: JobOrigin | null = "matches") {
     if (!resume) return;
     note(job, "tailor");
     setBusy({ id: job.id, action: "tailor" });
@@ -110,7 +117,7 @@ export function useJobActions({
         return;
       }
     }
-    startTailor(job, text, posting);
+    startTailor(job, text, posting, from);
   }
 
   function closedToast() {
@@ -118,13 +125,13 @@ export function useJobActions({
   }
 
   // A link from an email names a job that may not be on this page, so it's read by its id.
-  async function tailorById(id: string) {
+  async function tailorById(id: string, from: JobOrigin | null) {
     if (!resume) return;
     const shown = data?.jobs.find((item) => item.id === id);
     if (shown) {
-      if (tailoredFor(resumes, shown)) openTailored(shown);
+      if (tailoredFor(resumes, shown)) openTailored(shown, from);
       else if (shown.closed) closedToast();
-      else await tailor(shown);
+      else await tailor(shown, from);
       return;
     }
     setBusy({ id, action: "tailor" });
@@ -132,7 +139,8 @@ export function useJobActions({
       const post = await api.jobPost(id);
       const copy = tailoredFor(resumes, post.job);
       if (copy) {
-        actions.open(copy.id, "fix");
+        rememberJobOrigin(id, from);
+        actions.open(copy.id, "download");
         return;
       }
       if (post.job.closed) {
@@ -140,7 +148,7 @@ export function useJobActions({
         closedToast();
         return;
       }
-      startTailor(post.job, post.text, post.posting ?? undefined);
+      startTailor(post.job, post.text, post.posting ?? undefined, from);
     } catch (error) {
       setBusy(null);
       toast({
@@ -151,9 +159,12 @@ export function useJobActions({
     }
   }
 
-  function openTailored(job: MatchedJob) {
+  // Opens where the copy is downloaded and the job applied to.
+  function openTailored(job: MatchedJob, from: JobOrigin | null = "matches") {
     const copy = tailoredFor(resumes, job);
-    if (copy) actions.open(copy.id, "fix");
+    if (!copy) return;
+    rememberJobOrigin(job.id, from);
+    actions.open(copy.id, "download");
   }
 
   // Clicks on one job queue up so a quick save-unsave reaches the server in order.

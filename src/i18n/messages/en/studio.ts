@@ -25,6 +25,8 @@ export default {
     fix: "Fix lines",
     tailor: "Tailor",
     download: "Download",
+    // The last step of a resume made for one job.
+    apply: "Apply",
   },
   stepper: {
     nav: "Studio steps",

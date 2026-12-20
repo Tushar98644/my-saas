@@ -100,6 +100,9 @@ export default {
       edit: "Edit",
       accept: "Accept",
     },
+    // Otto's line in the Pro pop-up a Free account gets from "Fix N lines".
+    withPro:
+      "Fixing every line at once comes with Pro. Free has {count} line fixes a month, one line at a time.",
     toasts: {
       allGood: "Every line reads well",
       allGoodNote: "Nothing for Otto to fix right now.",

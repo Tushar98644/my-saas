@@ -82,8 +82,7 @@ export default {
   },
   hub: {
     eyebrow: "Offres en startup",
-    title: "Les offres des startups,",
-    titleEm: "depuis leurs propres pages carrières",
+    all: "Toutes",
     intro: {
       one: "{count} offre ouverte dans une startup, lue chaque jour sur sa propre page carrières.",
       other:
@@ -91,11 +90,9 @@ export default {
     },
     introNone:
       "Offres ouvertes en startup, lues chaque jour sur la page carrières de chaque startup.",
-    introTail: "Tu postules sur l'annonce d'origine ; Pro en ouvre le lien.",
     newest: "Les offres en startup les plus récentes",
     byRole: "Offres en startup par métier",
     byCity: "Offres en startup par ville",
-    more: "Télétravail et Y Combinator",
     topCompanies: "Les startups qui recrutent le plus",
     allCompanies: "Voir toutes les entreprises qui recrutent",
   },
@@ -115,6 +112,7 @@ export default {
     others: "Plus d'offres en startup",
     few: "Peu d'offres correspondent en ce moment. De nouvelles arrivent chaque jour.",
     seeAll: "Voir toutes les offres en startup",
+    onBoard: "En voir plus dans la recherche d'offres",
   },
   familyWords: {
     engineering: "ingénierie",
@@ -266,7 +264,7 @@ export default {
   },
   about: {
     title: "D'où viennent ces offres",
-    text: "Otto lit chaque jour la page carrières de chaque entreprise, sur des logiciels comme Greenhouse, Lever et Ashby, et liste les offres qu'il y trouve. Les offres publiées il y a plus de 90 jours et les candidatures spontanées sont écartées, et une offre publiée dans plusieurs villes n'apparaît qu'une fois.",
+    text: "Otto lit chaque jour la page carrières de chaque entreprise et liste les offres qu'il y trouve. Les offres publiées il y a plus de 90 jours et les candidatures spontanées sont écartées, et une offre publiée dans plusieurs villes n'apparaît qu'une fois.",
   },
   unavailable:
     "La liste des offres n'est pas disponible pour le moment. Réessaie dans quelques minutes.",

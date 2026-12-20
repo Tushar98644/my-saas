@@ -58,8 +58,14 @@ export function companiesFrom(search: string): CompaniesQuery {
   };
 }
 
-// The companies list: newest answer wins, older requests are dropped. Page 2 and on add to what is shown, and keep
-// page 1's filter counts. `query` null: the page's address is still being read. `initial` is the plain page's list.
+// The page of the list an address asks for.
+export function companiesPageFrom(search: string): number {
+  const page = Number(new URLSearchParams(search).get("page"));
+  return Number.isInteger(page) && page > 0 && page <= 2_000 ? page : 1;
+}
+
+// The companies list: newest answer wins, older requests are dropped. Only page 1 has the filters' counts, so another
+// page keeps them, or asks for them when the list was opened on it. `query` null: the page's address is still being read. `initial` is the plain page's list.
 export function useCompanies(
   fixture: boolean,
   query: CompaniesQuery | null,
@@ -72,6 +78,7 @@ export function useCompanies(
   // The question `data` answers: another one is loading while they differ.
   const [shown, setShown] = useState<string | null>(initial ? "" : null);
   const params = query && companiesParams(query, page);
+  const counts = useRef({ of: "", facets: initial?.facets });
   useEffect(() => {
     if (params === null || !query) return;
     const have = first.current;
@@ -88,15 +95,20 @@ export function useCompanies(
             setShown(params);
             return;
           }
-          const next = await askBoard<CompaniesResponse>("companies", params, controller.signal);
+          const of = companiesParams(query);
+          const ask = (asked: string) =>
+            askBoard<CompaniesResponse>("companies", asked, controller.signal);
+          const known = counts.current.of === of ? counts.current.facets : undefined;
+          const [next, first] = await Promise.all([
+            ask(params),
+            page > 1 && !known ? ask(of) : null,
+          ]);
           if (controller.signal.aborted) return;
+          const facets = next.facets ?? first?.facets ?? known;
+          counts.current = { of, facets };
           setFailed(false);
           setShown(params);
-          setData((prev) =>
-            page > 1 && prev
-              ? { ...next, facets: prev.facets, companies: [...prev.companies, ...next.companies] }
-              : next,
-          );
+          setData({ ...next, facets });
         } catch (error) {
           if ((error as Error).name === "AbortError") return;
           setFailed(true);

@@ -160,7 +160,7 @@ test.describe("Jobs tab", () => {
     const card = jobCard(page, top.title);
     await expect(card.getByText(top.company, { exact: true }).first()).toBeVisible();
     await expect(card.getByText("Strong match", { exact: true })).toBeVisible();
-    await expect(card.getByText("On your resume", { exact: true })).toBeVisible();
+    await expect(card.getByText("You have", { exact: true })).toBeVisible();
     for (const skill of top.match.found) {
       await expect(card.getByText(skill, { exact: true })).toBeVisible();
     }
@@ -201,6 +201,61 @@ test.describe("Jobs tab", () => {
     await page.getByRole("menuitem", { name: "Remove from Saved" }).click();
     await expect(waiting).toHaveCount(0);
     await expect(toasts(page)).toContainText("Removed from Saved");
+  });
+
+  test("a match is tailored, used and back on top, and each job shows only its own result", async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await withResume(page);
+    await subscribe(page, "pro", "month");
+    await fakeJobFeed(page);
+    // Each post names one tool of its own, so a result shown beside the wrong job gives itself away.
+    const tools = ["Marketo", "Tableau"];
+    await page.route(/\/api\/jobs\/e2e0b000-[0-9a-f-]+$/, (route) => {
+      const at = FEED_JOBS.findIndex(({ id }) => route.request().url().endsWith(id));
+      const job = FEED_JOBS[at]!;
+      const text = `${job.title}\n\nRequirements\n- Strong positioning and messaging skills\n- Sales enablement programs that reps use every week\n- Experience running campaigns in ${tools[at]}\n`;
+      return route.fulfill({ json: { ok: true, job, text, posting: null } });
+    });
+    await page.goto("/dashboard/jobs");
+    const [first, second] = [FEED_JOBS[0]!, FEED_JOBS[1]!];
+    const bar = page.getByRole("region", { name: "The job you're tailoring for" });
+    const results = page.getByRole("region", { name: "Tailoring results" });
+    const tailor = (title: string) =>
+      jobCard(page, title).getByRole("button", { name: "Tailor my resume" });
+
+    await tailor(first.title).click(FIRST_LOAD);
+    await expect(bar).toContainText(first.company, FIRST_LOAD);
+    await expect(results.getByRole("button", { name: "Marketo", exact: true })).toBeVisible(
+      FIRST_LOAD,
+    );
+    await results.getByRole("button", { name: "Use this resume" }).click();
+    // The last step is for applying: this job on top, its resume ready, and the tools out of the way.
+    const apply = page.getByRole("region", { name: "Apply for this job" });
+    await expect(apply).toContainText("Your resume is ready");
+    await expect(bar).toContainText(first.company);
+    await expect(apply.getByRole("link", { name: "Download and apply" })).toBeVisible(FIRST_LOAD);
+    await expect(page.getByRole("heading", { name: "Design" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Design, Word file and checks" }).click();
+    await expect(page.getByRole("heading", { name: "Design" })).toBeVisible();
+
+    // Back on that very job, which now has its resume.
+    await page.getByRole("link", { name: "Back to the job" }).click();
+    await expect(jobCard(page, first.title)).toContainText(
+      "Your resume for this job is ready",
+      FIRST_LOAD,
+    );
+
+    // The next job starts on its own: nothing of the last one shows beside it.
+    await page.getByRole("button", { name: `Look at ${second.title} now`, exact: true }).click();
+    await tailor(second.title).click();
+    await expect(bar).toContainText(second.company, FIRST_LOAD);
+    await expect(results.getByRole("button", { name: "Tableau", exact: true })).toBeVisible(
+      FIRST_LOAD,
+    );
+    await expect(bar).not.toContainText(first.company);
+    await expect(results.getByRole("button", { name: "Marketo", exact: true })).toHaveCount(0);
   });
 
   test("a saved job waits under Saved until it moves to Applied", async ({ page }) => {
@@ -256,22 +311,23 @@ test.describe("Jobs tab", () => {
     await page.getByRole("button", { name: "Keep swiping" }).click();
     await keep(second.title).click();
     const card = pick(first.title);
-    await card.getByRole("button", { name: "Mark applied" }).click();
+    const choose = async (title: string, item: string | RegExp) => {
+      await page.getByRole("button", { name: `More for ${title}`, exact: true }).click();
+      await page.getByRole("menuitem", { name: item }).click();
+    };
+    await choose(first.title, "Mark applied");
     const followUp = day(Date.now() + 7 * DAY_MS);
     await expect(toasts(page)).toContainText(`Marked as applied at ${first.company}`);
     await expect(toasts(page)).toContainText(`I'll remind you to follow up on ${followUp}.`);
     await expect(card.getByRole("link", { name: APPLIED_LINK })).toBeVisible();
-    await expect(card.getByRole("button", { name: "Mark applied" })).toHaveCount(0);
 
-    await pick(second.title)
-      .getByRole("button", { name: /^Apply/ })
-      .click();
+    await choose(second.title, /^Apply/);
     const upgrade = page.getByRole("dialog").filter({ hasText: "come with Pro" });
     await expect(upgrade).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(upgrade).toBeHidden();
 
-    await pick(second.title).getByRole("button", { name: "Mark applied" }).click();
+    await choose(second.title, "Mark applied");
     await expect(toasts(page)).toContainText(`Marked as applied at ${second.company}`);
     await expect(pick(second.title).getByRole("link", { name: APPLIED_LINK })).toBeVisible();
 

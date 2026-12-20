@@ -15,12 +15,10 @@ export default {
     onPlan: "You're on {plan}",
     updateCard: "Update your card",
     upgradeTo: "Upgrade to {plan}",
-    choose: "Choose your plan",
     trial: "Try {plan} for {days} days",
   },
   resets: "It resets {when}. Need more before then? Email us.",
   resetsCredit: "It resets {when}. Need more before then? Add credit, or email us.",
-  cancelAnytime: "Cancel anytime from your account.",
   inPlace: "Your subscription changes in place: you pay only the difference, never twice.",
   creditFrom: "Or add credit from {min}: {buys}.",
   balance: "Your balance: {balance}.",
@@ -51,20 +49,17 @@ export default {
   },
   // The plan cards (plan-offer.tsx) and how often to pay.
   offer: {
-    howOften: "How often to pay",
+    howLong: "How long do you need it?",
+    perWeek: "About {price} a week",
+    suggested: "Suggested",
     intervals: { "2week": "2 weeks", month: "1 month", "3month": "3 months" },
-    spoken: { "2week": "every 2 weeks", month: "per month", "3month": "every 3 months" },
     per: { "2week": "/2 weeks", month: "/month", "3month": "/3 months" },
-    current: "Current plan",
-    popular: "Most chosen",
     save: "Save {amount}",
     // Under the plan picker's button.
     noCommitment: {
       trial: "No commitment. Cancel anytime before the trial ends.",
       plan: "No commitment. Cancel anytime from your account.",
     },
-    monthlyOnly: "Sold monthly only, for now.",
-    aboutMonth: "About {price} a month.",
     highlight: {
       month: "{count} {label} a month",
       trial: "{count} {label} during the trial",
@@ -76,11 +71,7 @@ export default {
       import: "AI reads of an uploaded resume",
       draft: "Build with Otto drafts",
     },
-    // Pro's card, in the pricing page's words.
-    // The plan picker: each plan's one line, and the side panel's heading.
-    summary: {
-      pro: "Every job match, and applications filled for you.",
-    },
+    // What the plan gives, above the lengths.
     gets: "What {plan} gives you",
     proPoints: {
       tailor: "Otto tailors your resume to each job and writes cover letters",
@@ -91,18 +82,9 @@ export default {
     tryPlan: "Try {plan} for {price} for {days} days",
     upgradeTo: "Upgrade to {plan}",
     startNow: "Start {plan} now",
-    // The trial card's price, big, then its terms under it.
-    trialFor: "for {days} days",
     trialThen: "Then {planPrice} {perInterval}.",
-    trialSentence:
-      "{price} for {days} days, then {planPrice} {perInterval}. Cancel anytime before the trial ends.",
     perInterval: { "2week": "every 2 weeks", month: "a month", "3month": "every 3 months" },
     endsTrial: "Ends your {trialPlan} trial today and starts {plan} at {priceLabel}.",
-    monthly: "{price} a month. Cancel anytime.",
-    twoWeeks: "{price} every 2 weeks. Cancel anytime.",
-    threeMonths:
-      "{price} every 3 months, about {perMonth} a month. {saved} less than paying monthly.",
-    threeMonthsFlat: "{price} every 3 months. Cancel anytime.",
   },
   billing: {
     testMode: "Test mode",

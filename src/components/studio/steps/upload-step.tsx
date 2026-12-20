@@ -16,8 +16,8 @@ import { openFormat } from "@/components/formats/apply-format";
 import { ChosenFormatNote, useChosenFormat } from "@/components/formats/chosen-format-note";
 import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { OttoWorking } from "@/components/mascot/otto-working";
+import { StepHead } from "@/components/studio/step-head";
 import { Button } from "@/components/ui/button";
 import { Dropzone } from "@/components/ui/dropzone";
 import { Lazy, whenIdle } from "@/components/ui/lazy";
@@ -205,7 +205,9 @@ export function UploadStep() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-      <OttoNote
+      <StepHead
+        art="resume-templates"
+        paint="sky"
         message={full && state.status === "idle" ? ottoLines.limit.tool("resumes", false) : otto}
       >
         {retryFile ? (
@@ -218,7 +220,7 @@ export function UploadStep() {
             {tryPro}
           </Button>
         ) : null}
-      </OttoNote>
+      </StepHead>
 
       {format ? <ChosenFormatNote format={format} onSample={trySample} disabled={reading} /> : null}
 

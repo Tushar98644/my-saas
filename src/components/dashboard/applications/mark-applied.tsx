@@ -71,10 +71,17 @@ export function MarkApplied({
   resume,
   describedBy,
   copy = englishCopy,
+  label,
+  variant = "secondary",
+  size = "sm",
 }: {
   resume: Resume;
   describedBy?: string;
   copy?: MarkAppliedCopy;
+  // Its words and look where it answers a question: "Yes, I applied".
+  label?: string;
+  variant?: "primary" | "secondary";
+  size?: "sm" | "md";
 }) {
   const { words } = copy;
   const { items } = useApplications();
@@ -147,13 +154,13 @@ export function MarkApplied({
         </Link>
       ) : (
         <Button
-          variant="secondary"
-          size="sm"
+          variant={variant}
+          size={size}
           aria-describedby={describedBy}
           loading={saving}
           onClick={() => void markApplied()}
         >
-          {words.mark}
+          {label ?? words.mark}
         </Button>
       )}
       <Lazy

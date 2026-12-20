@@ -79,7 +79,7 @@ describe("buildScreener", () => {
     expect(after.rows[2]?.proof.line?.bulletId).toBe("n1");
   });
 
-  it("explains each row and lists what to fix first for the job", () => {
+  it("explains each row and keeps the tips to what isn't asked about", () => {
     const none: TailorChoices = { requirements: {}, reorder: {}, useSummary: false };
     const screener = buildScreener(resume(), result(), none, NOW);
     expect(screener.reasons.r3?.text).toBe(
@@ -88,7 +88,7 @@ describe("buildScreener", () => {
     expect(screener.reasons.r2?.text).toBe(
       "Shown at Mapline, but that line doesn't say what changed.",
     );
-    expect(screener.fixFirst.map((item) => item.key)).toEqual(["listed", "weak"]);
+    expect(screener.tips.map((item) => item.key)).toEqual(["weak"]);
     expect(screener.lines.map((line) => line.bulletId)).toEqual(["a"]);
 
     const added: TailorChoices = {
@@ -102,7 +102,7 @@ describe("buildScreener", () => {
     };
     const after = buildScreener(resume(), result(), added, NOW);
     expect(after.reasons.r3?.text).toBe("Shown in a line at Mapline.");
-    expect(after.fixFirst.map((item) => item.key)).toEqual(["weak"]);
+    expect(after.tips.map((item) => item.key)).toEqual(["weak"]);
   });
 
   it("checks the summary the copy will have", () => {

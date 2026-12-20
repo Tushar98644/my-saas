@@ -44,27 +44,26 @@ const SettledSummary = memo(function SettledSummary({
   const items = [...review.top, ...review.items.filter((item) => !review.top.includes(item))];
 
   return (
-    <div className="flex flex-col pl-12">
-      <Button
-        variant="ghost"
-        size="sm"
+    <div className="flex flex-col rounded-2xl bg-surface">
+      <button
+        type="button"
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
-        className="-ml-3 self-start text-muted hover:text-ink max-sm:h-11"
+        className="flex min-h-12 items-center gap-2.5 rounded-2xl px-5 text-left text-[15px]/6 font-medium text-ink transition-colors hover:bg-surface-hover"
       >
-        <ListChecks />
+        <ListChecks aria-hidden className="size-[18px] shrink-0 text-(--paint-iris)" />
         {countText(format, t.worthALook, items.length)}
-        <span aria-hidden className="text-subtle">
-          ·
-        </span>
-        {open ? t.hide : t.show}
-        <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-      </Button>
+        <span className="ml-auto text-sm font-normal text-muted">{open ? t.hide : t.show}</span>
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4 shrink-0 text-subtle transition-transform", open && "rotate-180")}
+        />
+      </button>
       <ul
         id={listId}
         hidden={!open}
-        className="mt-2 flex flex-col divide-y divide-border rounded-2xl bg-surface px-4"
+        className="flex flex-col divide-y divide-border border-t border-border px-5"
       >
         {open
           ? items.map((item) => <ReviewRow key={item.id} resumeId={resumeId} item={item} />)

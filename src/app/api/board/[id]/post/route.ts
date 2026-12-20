@@ -5,7 +5,7 @@ import { boardJobById } from "@/lib/board/board";
 import { BAD_CACHE, BOARD_POST_CACHE, limitBoard } from "@/lib/board/http";
 import { listingIdOf } from "@/lib/job-feed/codes";
 import { readFullPost, readsLive } from "@/lib/job-feed/full-post";
-import { guestPost } from "@/lib/job-feed/paywall";
+import { openingLines } from "@/lib/job-feed/paywall";
 import { jobById } from "@/lib/job-feed/records";
 import { log } from "@/lib/log";
 import { retryAfterHeader, waitText } from "@/lib/rate-limit";
@@ -13,8 +13,8 @@ import { retryAfterHeader, waitText } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// One job's description for anyone, signed in or not: whole where its source lets a post be shown again, its
-// opening elsewhere (lib/job-feed/paywall.ts). Never the apply link, board id or source. The CDN keeps each a day,
+// The first lines of one job's description, for anyone (lib/job-feed/paywall.ts): the rest takes a free account, through
+// /api/jobs/[id]. Never the apply link, board id or source. The CDN keeps each a day,
 // so the employer's board is asked about once a day and nothing is written to the app's own cache.
 export const GET = withApiLocale(async function GET(
   req: Request,
@@ -42,7 +42,7 @@ export const GET = withApiLocale(async function GET(
     const { text, posting } = await readFullPost(job);
     // A board that didn't answer is asked again within the hour, not the day.
     const missed = readsLive(job) && !posting;
-    return ok(guestPost(job.source, text), {
+    return ok(openingLines(text), {
       headers: { "Cache-Control": missed ? BAD_CACHE : BOARD_POST_CACHE },
     });
   } catch (error) {

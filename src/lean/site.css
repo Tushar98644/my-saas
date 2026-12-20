@@ -1107,6 +1107,9 @@ body:has([data-tool-back]) #mn nav a:last-child {
   align-items: flex-start;
   gap: 8px;
 }
+nav:has(> .bc) + .ph {
+  margin-top: 14px;
+}
 .ph p:first-child {
   order: 1;
   font: 500 14px/1.4 var(--sans);
@@ -1167,7 +1170,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
 .co section > p {
   @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
 }
-.co section > p a,
+.co section > p a:not(.b),
 .ap li a,
 .tl a {
   @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
@@ -1483,6 +1486,522 @@ body:has([data-tool-back]) #mn nav a:last-child {
   .nf .b {
     width: 100%;
     max-width: 340px;
+  }
+}
+/* ----- Startup jobs (startup-parts.tsx), in the job board's look ----- */
+.sj {
+  --blue-soft: #e9eefc;
+  --coral-soft: #ffece8;
+  --iris: #7264d8;
+  --iris-soft: #e7e3fb;
+  --iris-ink: #463a9c;
+  --link: #243ea0;
+}
+.sj section,
+.sj aside section {
+  margin-top: 0;
+}
+/* The title and its round links, the drawing at the end. */
+.sh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding-block: 18px 30px;
+}
+.sh > div > p {
+  margin-top: 8px;
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.sh > img {
+  width: 235px;
+  height: auto;
+}
+.sn {
+  margin-top: 18px;
+}
+.sn ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 7px;
+}
+.sn a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 7px 0 15px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(20 30 90 / 0.07),
+    0 1px 2px rgb(20 30 90 / 0.06),
+    0 4px 12px rgb(20 30 90 / 0.05);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  transition: box-shadow 0.15s;
+}
+.sn small {
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef0fa;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: #40434f;
+  font-variant-numeric: tabular-nums;
+}
+.sn a:hover {
+  box-shadow:
+    0 0 0 1px rgb(114 100 216 / 0.45),
+    0 6px 16px rgb(20 30 90 / 0.09);
+}
+.sn [aria-current] {
+  background: var(--iris-soft);
+  box-shadow: inset 0 0 0 1.5px var(--iris);
+  color: var(--iris-ink);
+}
+.sn [aria-current] small {
+  background: #fff;
+}
+/* The list, and the cards beside it. */
+.sw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 324px;
+  align-items: start;
+  gap: 20px;
+}
+.sw aside {
+  display: grid;
+  gap: 16px;
+}
+.sl,
+.sa,
+.sg {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+#main .sj.co section > h2 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+#main .sj.co .i > h2,
+#main .sj.co .rl > h2,
+#main .sj.co .sc h2 {
+  font-size: 27px;
+  line-height: 1.2;
+}
+#main .sj.co .sc h2 {
+  font-family: var(--title);
+  font-size-adjust: 0.425;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.sj .sl > h2 {
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.sj .sl > h2 + ul,
+.sj .sa > h2 + *,
+.sj .sg > h2 + ul {
+  margin-top: 0;
+}
+.lo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #f1f2f7;
+  object-fit: contain;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 500;
+  color: #55585f;
+}
+img.lo {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sl li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 14px;
+  padding: 13px 20px;
+  border-bottom: 1px solid #eceef4;
+  transition: background-color 0.15s;
+}
+.sl li:hover {
+  background: #f8f9fd;
+}
+.sl .lo {
+  grid-row: 1 / span 2;
+}
+.sl h3 {
+  grid-column: 2;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+/* The whole row opens the job; the company's own link stays above it. */
+.sl h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sl h3 a:focus-visible {
+  outline: 0;
+}
+.sl li:has(h3 a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.sl li > p {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.sl li > p :is(a, b) {
+  font-weight: 500;
+  color: var(--ink);
+}
+.sl li > p a {
+  position: relative;
+  z-index: 1;
+}
+.sl li > p a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sl em,
+.sa em {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--link);
+}
+.sl time {
+  grid-area: 1 / 3 / span 2;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.sj .sl > p {
+  max-width: none;
+  padding: 18px 20px 20px;
+  text-align: center;
+}
+.sj.co .sl > p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(20 30 90 / 0.1),
+    0 4px 12px rgb(20 30 90 / 0.06);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  color: var(--ink);
+}
+.sj.co .sl > p a:hover {
+  box-shadow:
+    0 0 0 1px rgb(114 100 216 / 0.45),
+    0 6px 16px rgb(20 30 90 / 0.1);
+}
+.sj .sa > h2 {
+  padding: 16px 18px 8px;
+}
+.sa ul {
+  padding: 0 8px;
+}
+.sa li a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--ink);
+}
+.sa li a:hover {
+  background: var(--bg);
+}
+.sa .lo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.sa li span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.sa small,
+.sg small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.sj .sa > p {
+  padding: 8px 18px 16px;
+  font-size: 14px;
+}
+.sj.co .sa > p a {
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--link);
+}
+.sj.co .sa > p a:hover {
+  text-decoration: underline;
+}
+.sa dl {
+  padding: 2px 18px 14px;
+}
+.sa dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sa dt {
+  color: var(--ink-3);
+}
+.sa dd {
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* Cards of links, each under its own soft band. */
+.sv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+.sg.w {
+  grid-column: 1 / -1;
+}
+.sj .sg > h2 {
+  padding: 12px 24px;
+}
+.sg[data-paint="blue"] > h2 {
+  background: var(--blue-soft);
+}
+.sg[data-paint="coral"] > h2 {
+  background: var(--coral-soft);
+}
+.sg[data-paint="iris"] > h2 {
+  background: var(--iris-soft);
+}
+.sg ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 8px;
+  padding: 12px 12px 14px;
+}
+.sg.w ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sg li > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.sg li > a:hover {
+  background: var(--bg);
+}
+.sg li span {
+  flex: 1;
+  min-width: 0;
+}
+/* The resume checks, on a soft panel with a drawing. */
+.sj .sc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 16px;
+  padding: 30px 44px 32px 32px;
+  border-radius: 20px;
+  background: var(--iris-soft);
+}
+.sc p {
+  margin-top: 8px;
+  max-width: 60ch;
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: #40434f;
+}
+.sc > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.sc .b {
+  height: 44px;
+  font-size: 15px;
+}
+.sc .g {
+  background: #fff;
+}
+.sj .i,
+.sj .rl {
+  margin-top: 48px;
+}
+.sj .fe {
+  margin-bottom: 16px;
+}
+.sj .rl ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-top: 14px;
+  border: 0;
+}
+.sj .rl li {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.sj .rl a {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding-block: 16px;
+}
+.sj .rl a::after {
+  content: none;
+}
+.sj .rl b {
+  font-size: 15.5px;
+}
+.sj .rl a span {
+  font-size: 14.5px;
+}
+@media (width <= 1000px) {
+  .sw,
+  .sv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg.w ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sj .rl ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width <= 760px) {
+  .sh {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 8px 22px;
+  }
+  .sh > img,
+  .sc > img {
+    display: none;
+  }
+  /* One line of round links that slides under the thumb. */
+  .sn ul {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--px) * -1);
+    padding: 2px var(--px) 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sj .sl > h2,
+  .sl li {
+    padding-inline: 16px;
+  }
+  .sl li {
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 1px 12px;
+  }
+  .sl .lo {
+    margin-top: 2px;
+  }
+  .sl time {
+    grid-row: 1;
+    line-height: 21px;
+  }
+  /* Who and where on one line, a long place cut short. */
+  .sl li > p {
+    grid-area: 2 / 2 / auto / -1;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .sl li > p > * {
+    flex: none;
+  }
+  .sl li > p > :is(a, b),
+  .sl li > p > :is(a, b) + span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sl li > p > :is(a, b) {
+    max-width: 62%;
+  }
+  .sl li > p > :is(a, b) + span {
+    flex: 0 1 auto;
+  }
+  .sj .sg > h2 {
+    padding-inline: 18px;
+  }
+  .sg ul,
+  .sg.w ul {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 6px 10px;
+  }
+  .sg li > *,
+  .sa li a {
+    min-height: 44px;
+  }
+  .sj .sc {
+    padding: 24px 20px 26px;
   }
 }
 /* ===== end company pages ===== */
@@ -2535,7 +3054,7 @@ a.tk:hover::after {
   font-weight: 500;
   color: var(--ink);
 }
-.jl > div {
+.jl > div:not(.ca) {
   @apply flex flex-col gap-3 sm:flex-row;
 }
 .jl input {

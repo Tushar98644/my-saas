@@ -29,6 +29,7 @@ export function FixDialogProvider({
             if (!open) all.closeUpsell();
           }}
           feature={all.upsell.feature}
+          reason={all.upsell.reason}
         />
         {flow.dialogs}
         {all.dialogs}

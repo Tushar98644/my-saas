@@ -7,6 +7,7 @@ import { getLocale, getMessages } from "@/i18n/server";
 import { TrackView } from "@/lib/analytics/track-view";
 import { billingOffer } from "@/lib/billing/intervals";
 import { firstJobs } from "@/lib/board/first-jobs";
+import { startupLinks } from "@/lib/board/startup-links";
 import { appUrl } from "@/lib/env";
 import { emailConfigured, mailPostalAddress } from "@/lib/notifications/email";
 import { softwareJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
@@ -25,11 +26,12 @@ export const revalidate = 86400;
 
 export default async function Home() {
   await requirePublished(PATH);
-  const [common, locale, href, jobs] = await Promise.all([
+  const [common, locale, href, jobs, startups] = await Promise.all([
     getMessages("common"),
     getLocale(),
     getLocalize(),
     firstJobs(),
+    startupLinks(),
   ]);
   const page = homeJsonLdLocale(locale, common.brand.description, href);
   return (
@@ -37,7 +39,11 @@ export default async function Home() {
       <JsonLd data={websiteJsonLd(appUrl(), page)} />
       <JsonLd data={softwareJsonLd(billingOffer(), appUrl(), page)} />
       <TrackView event="landing_viewed" />
-      <JobBoard initial={jobs} emailsOn={emailConfigured() && mailPostalAddress() !== null} />
+      <JobBoard
+        initial={jobs}
+        startups={startups}
+        emailsOn={emailConfigured() && mailPostalAddress() !== null}
+      />
     </>
   );
 }

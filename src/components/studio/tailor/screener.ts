@@ -41,7 +41,8 @@ export type Screener = {
   unrelated: number;
   title: TitleCheck | null;
   summary: SummaryCheck;
-  fixFirst: FixFirst[];
+  // Besides the skills, which are asked about one by one: a line that reads weakly, the title, the summary.
+  tips: FixFirst[];
 };
 
 // The reader's words for the screener; English when left out.
@@ -85,7 +86,15 @@ export function buildScreener(
     unrelated,
     title,
     summary,
-    fixFirst: tailorFixFirst({ rows, reasons, lines, title, summary, words, locale }),
+    tips: tailorFixFirst({
+      rows: rows.filter((row) => row.status === "proven" || reasons[row.id]?.form),
+      reasons,
+      lines,
+      title,
+      summary,
+      words,
+      locale,
+    }),
   };
 }
 

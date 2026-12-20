@@ -13,7 +13,40 @@ import { needsAction, type BoardCard } from "../board";
 import s from "../board.module.css";
 import { stageTime } from "./when";
 
-// What the card needs now (a follow-up, a long silence, a closed post), then how long it has been there.
+// How long the card has been at its stage, and a bell when a reminder is set. The whole sentence is there on hover and
+// for screen readers; the card shows only the short of it.
+export function CardWhen({ card, now }: { card: BoardCard; now: number }) {
+  const t = useMessages("applications");
+  const format = useFormat();
+  const time = stageTime(card, now, t, format);
+  const application = card.kind === "application" ? card.application : null;
+  const reminder =
+    application &&
+    application.followUpAt !== null &&
+    followUpState(application, now) === "scheduled"
+      ? fmt(t.card.followUpOn, { day: formatDay(format, application.followUpAt, now) })
+      : null;
+  const said = time && !time.late ? time : null;
+  if (!said && !reminder) return null;
+  return (
+    <p className={s.when}>
+      {said ? (
+        <span title={said.text}>
+          <span aria-hidden>{said.short}</span>
+          <span className="sr-only">{said.text}</span>
+        </span>
+      ) : null}
+      {reminder ? (
+        <span title={reminder}>
+          <Bell aria-hidden />
+          <span className="sr-only">{reminder}</span>
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+// What the card needs now: a follow-up, a long silence, a closed post.
 export function CardMarks({
   card,
   now,
@@ -25,7 +58,7 @@ export function CardMarks({
 }) {
   const t = useMessages("applications");
   const format = useFormat();
-  const marks: { key: string; node: ReactNode; line?: boolean }[] = [];
+  const marks: { key: string; node: ReactNode }[] = [];
   const time = stageTime(card, now, t, format);
   const application = card.kind === "application" ? card.application : null;
 
@@ -94,40 +127,11 @@ export function CardMarks({
       ),
     });
   }
-  if (time && !time.late)
-    marks.push({
-      key: "time",
-      line: true,
-      node: (
-        <>
-          <Clock aria-hidden />
-          {time.text}
-        </>
-      ),
-    });
-  if (
-    application &&
-    application.followUpAt !== null &&
-    followUpState(application, now) === "scheduled"
-  )
-    marks.push({
-      key: "scheduled",
-      line: true,
-      node: (
-        <>
-          <Bell aria-hidden />
-          {fmt(t.card.followUpOn, { day: formatDay(format, application.followUpAt, now) })}
-        </>
-      ),
-    });
-
   if (marks.length === 0) return null;
   return (
     <ul aria-label={t.card.about} className={s.marks}>
       {marks.map((mark) => (
-        <li key={mark.key} className={mark.line ? s.time : undefined}>
-          {mark.node}
-        </li>
+        <li key={mark.key}>{mark.node}</li>
       ))}
     </ul>
   );

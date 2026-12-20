@@ -22,6 +22,12 @@ export function livePage(key: string): { locale: string; path: string } {
   return { locale, path };
 }
 
+// A page drawn anew keeps the head its live page had: the title, description and language links search engines know.
+export function expectLiveHead(html: string, live: LivePage, label: string): void {
+  const expected = live.head.filter(([name]) => !DROPPED.has(name ?? ""));
+  expect(headTags(html).sort(), `${label} head`).toEqual(expected.sort());
+}
+
 // isNew names the links the page has gained on purpose since it was saved.
 // Links every page's footer gained after the live pages were read: the about page (2026-12-17).
 const FOOTER_ADDED = /^(?:\/[a-z-]+)?\/about$/;
@@ -42,8 +48,7 @@ export function expectLikeLive(
   label: string,
   isNew: (path: string) => boolean = () => false,
 ): void {
-  const expected = live.head.filter(([name]) => !DROPPED.has(name ?? ""));
-  expect(headTags(html).sort(), `${label} head`).toEqual(expected.sort());
+  expectLiveHead(html, live, label);
   // The menu button's hidden label is its aria-label now.
   const labels = [...html.matchAll(/<button aria-label="?([^">]+)/g)].map(([, text]) => text);
   const lean = words(`${visibleText(html)} ${labels.join(" ")}`);

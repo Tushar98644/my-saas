@@ -103,6 +103,9 @@ describe("stageTime", () => {
     expect(text(app({ status: "interview" }))).toBe("Moved here today");
     expect(text(app({ status: "rejected" }))).toBeUndefined();
     expect(stageTime(app(), 0, EN.applications, FORMAT_EN)).toBeNull();
+    const short = (card: BoardCard) => stageTime(card, NOW, EN.applications, FORMAT_EN)?.short;
+    expect(short(app())).toBe("Applied today");
+    expect(short(app({ status: "interview", stageReached: "interview" }))).toBe("Moved here today");
   });
 
   it("says how long it has been, in words", () => {
@@ -110,10 +113,12 @@ describe("stageTime", () => {
       stageTime(app({ appliedAt: NOW - 9 * DAY_MS }), NOW, EN.applications, FORMAT_EN),
     ).toEqual({
       text: "Applied 9 days ago",
+      short: "9 days ago",
       late: false,
     });
     expect(stageTime(saved(NOW - 15 * DAY_MS), NOW, EN.applications, FORMAT_EN)).toEqual({
       text: "Saved 2 weeks ago",
+      short: "2 weeks ago",
       late: false,
     });
     expect(
@@ -146,6 +151,7 @@ describe("stageTime", () => {
     const long = { appliedAt: NOW - 16 * DAY_MS, statusChangedAt: NOW - 16 * DAY_MS };
     expect(stageTime(app(long), NOW, EN.applications, FORMAT_EN)).toEqual({
       text: "Applied 2 weeks ago",
+      short: "2 weeks ago",
       late: true,
     });
     expect(

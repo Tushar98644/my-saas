@@ -1,0 +1,264 @@
+/* The pop-ups where Otto rewrites lines: yours above, his under it, and what to do with it. */
+
+/* One mark per line, in the colour of where it stands. */
+.meter {
+  display: flex;
+  gap: 4px;
+  max-width: 420px;
+  margin: 14px 0 0 54px;
+}
+.meter span {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #fff;
+  transition: background-color 0.2s;
+}
+.meter [data-state="ready"] {
+  background: var(--paint-iris);
+}
+.meter [data-state="working"] {
+  background: color-mix(in srgb, var(--paint-iris) 50%, #fff);
+}
+.meter :is([data-state="accepted"], [data-state="good"]) {
+  background: var(--paint-blue);
+}
+.meter :is([data-state="asking"], [data-state="failed"]) {
+  background: var(--paint-coral);
+}
+.meter [data-state="kept"] {
+  background: #b5b7c6;
+}
+
+.groups {
+  display: grid;
+  gap: 24px;
+}
+.place {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: grid;
+  gap: 12px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.yours {
+  display: grid;
+  gap: 2px;
+  padding: 0 4px;
+}
+.yours > :first-child,
+.label {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.yours > p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.yours > p.big {
+  font-size: 16px;
+  color: var(--ink);
+}
+/* Otto's line: the one to read, on his soft violet. */
+.new {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px 12px 11px;
+  border-radius: 12px;
+  background: #f3f1fd;
+}
+.new > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 2px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.new[data-state="waiting"] {
+  background: #f7f7fb;
+}
+.new[data-state="waiting"] > p,
+.new[data-state="working"] > p,
+.new[data-state="failed"] > p {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.new[data-state="failed"] {
+  background: var(--paint-coral-soft);
+}
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #fff;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.keys > p {
+  flex: 1 1 12rem;
+  margin: 0 8px 0 4px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.take {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-left: 4px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paint-iris-soft);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--paint-iris-ink);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.take:hover {
+  background: var(--paint-iris);
+  color: #fff;
+}
+.take:focus-visible {
+  outline: 2px solid var(--paint-iris);
+  outline-offset: 2px;
+}
+.take:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.take svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A line you've decided on folds to one row. */
+.settled {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px 11px 12px;
+  border-radius: 14px;
+  background: #f7f7fb;
+}
+.settled[data-state="accepted"] {
+  background: var(--paint-blue-soft);
+}
+.settled > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 24px;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.settled[data-state="kept"] > p {
+  color: var(--ink-2);
+}
+.settled > b {
+  flex: none;
+  font-size: 13.5px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.settled[data-state="accepted"] > b {
+  color: var(--paint-blue-ink);
+}
+.settled > button {
+  margin: -6px -8px -6px -4px;
+}
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--paint-blue);
+}
+.settled[data-state="accepted"] .check {
+  background: var(--paint-blue);
+  color: #fff;
+}
+.check svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The facts only you know. */
+.ask {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff5f3;
+}
+.ask h3 {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--paint-coral-ink);
+}
+.fields {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .fields[data-two] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+@media (max-width: 639px) {
+  .meter {
+    margin-left: 0;
+  }
+  .line {
+    padding: 12px;
+  }
+  .take {
+    height: 44px;
+  }
+}

@@ -5,12 +5,15 @@ import { OttoWorking } from "@/components/mascot/otto-working";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n/client";
 import { nextStageIn, tailorStage } from "./stages";
+import s from "./tailor.module.css";
 
-export type TailorWaitProps = { startedAt: number; onCancel: () => void };
+// With no start yet, Otto is still reading the job that was handed over.
+export type TailorWaitProps = { startedAt: number | null; onCancel: () => void };
 
 export function TailorWait({ startedAt, onCancel }: TailorWaitProps) {
   const [now, setNow] = useState(() => Date.now());
-  const wait = nextStageIn(now - startedAt);
+  const spent = startedAt === null ? null : now - startedAt;
+  const wait = spent === null ? null : nextStageIn(spent);
   const t = useMessages("studioTailor");
   useEffect(() => {
     if (wait === null) return;
@@ -19,11 +22,17 @@ export function TailorWait({ startedAt, onCancel }: TailorWaitProps) {
   }, [wait]);
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-      <OttoWorking task="tailor" message={t.stages[tailorStage(now - startedAt)]} />
-      <Button variant="ghost" onClick={onCancel} className="self-start max-sm:ml-28 sm:self-auto">
-        {t.cancel}
-      </Button>
+    <div className={s.wait}>
+      <OttoWorking
+        task={spent === null ? "job" : "tailor"}
+        message={spent === null ? undefined : t.stages[tailorStage(spent)]}
+        delayMs={0}
+      />
+      {spent === null ? null : (
+        <Button variant="secondary" onClick={onCancel}>
+          {t.cancel}
+        </Button>
+      )}
     </div>
   );
 }

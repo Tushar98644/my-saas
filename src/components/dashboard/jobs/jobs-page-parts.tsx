@@ -205,15 +205,19 @@ export function MoreWithPro({
   return (
     <section
       aria-labelledby="jobs-more"
-      className="flex flex-col items-start gap-5 rounded-2xl border border-border bg-surface px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7"
+      className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <h2 id="jobs-more" data-app-title="" className="text-2xl/8 text-ink">
+        <h2 id="jobs-more" data-app-title="" className="text-lg/6 text-ink">
           {copy.title}
         </h2>
-        <p className="mt-1.5 max-w-[68ch] text-[15.5px]/6 text-pretty text-muted">{copy.body}</p>
+        <p className="text-sm/5 text-pretty text-muted">{copy.body}</p>
       </div>
-      <Button onClick={() => openUpgradePrompt("jobs")} className="shrink-0 max-sm:w-full">
+      <Button
+        size="sm"
+        onClick={() => openUpgradePrompt("jobs")}
+        className="shrink-0 max-sm:min-h-11 max-sm:w-full"
+      >
         {tryPro}
       </Button>
     </section>

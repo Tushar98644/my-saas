@@ -13,10 +13,11 @@ import { Drawing } from "./drawing";
 import { CLEAR_FILTERS, FilterSide, filterChips } from "./filters";
 import f from "./fixes.module.css";
 import { moneyText } from "./format";
+import { Flag } from "./flag";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
 import m from "./map.module.css";
-import { FLAGS_URL, TILES_ORIGIN, WORLD_URL } from "./map-files";
+import { TILES_ORIGIN, WORLD_URL } from "./map-files";
 import { SuggestBox } from "./search-bar";
 import { CloseIcon, Sheet } from "./sheet";
 import { BOARD_PATHS, SiteNav, useBoardHref } from "./site-nav";
@@ -144,20 +145,12 @@ function CityCard({
   );
 }
 
-function Flag({ code, className }: { code: string; className?: string }) {
-  return (
-    <svg className={cn(m.flag, className)} viewBox="0 0 512 512" aria-hidden>
-      <use href={`${FLAGS_URL}#${code.toLowerCase()}`} />
-    </svg>
-  );
-}
-
 function CountryRow({ place, onPick }: { place: PlaceCountry; onPick: () => void }) {
   const { count, n, country } = useBoardWords();
   const t = useBoardMap();
   return (
     <button type="button" className={m.country} onClick={onPick}>
-      <Flag code={place.code} />
+      <Flag code={place.code} className={m.flag} />
       <span className={m.name}>
         <b>{country(place.code)}</b>
       </span>
@@ -426,7 +419,7 @@ export function MapPage({ fixture = false }: { fixture?: boolean }) {
                     aria-label={fmt(t.remove, { filter: countryName(country) })}
                     onClick={() => change({ country: [] })}
                   >
-                    <Flag code={country} className={m.flagSmall} />
+                    <Flag code={country} className={cn(m.flag, m.flagSmall)} />
                     {countryName(country)}
                     <CloseIcon />
                   </button>

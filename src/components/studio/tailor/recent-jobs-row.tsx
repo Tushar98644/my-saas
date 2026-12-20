@@ -15,7 +15,7 @@ import { useAppQueryClient } from "@/lib/queries/client";
 import { savedJobsQuery } from "@/lib/queries/options";
 import { useStudioStore } from "@/lib/store/resume-store";
 import { recentJobs, savedJobQueued, type RecentJob } from "./recent-jobs";
-import { rememberJobRef, type QueuedJob } from "./session";
+import type { QueuedJob } from "./session";
 
 const NO_SAVED: SavedJob[] = [];
 
@@ -46,7 +46,6 @@ export function RecentJobs({ onPick, disabled }: RecentJobsProps) {
 
   // A chip fills the form; the Compare press stays, so a tap never spends a tailored version.
   function fill(job: QueuedJob) {
-    rememberJobRef(job);
     onPick({ ...job, compare: false });
   }
 

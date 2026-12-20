@@ -284,7 +284,7 @@ export default {
     moreAt: "More at {company}",
     post: "Job description",
     about: "About the job",
-    readAll: "Sign in free to read the rest",
+    postLocked: "Sign in to read the full description",
     postFailed: "The description didn't load.",
     noPost: "The company posted this job without a description.",
     postLoading: "Loading the description",
@@ -436,7 +436,7 @@ export default {
     track: "Track",
     // product designer and Europe are typed into the search, so they stay in English.
     say1: "Every job here is real, read from company career pages. Let's find you one.",
-    say2: "Search any job, anywhere. Let's try product designer, in Europe.",
+    say2: "Search any job, anywhere. Let's try product designer.",
     say3: "Each filter shows how many jobs it leaves, so you never land on an empty page.",
     say4: "Add a resume and every job gets a fit score. Watch the best ones rise to the top.",
     say5: "Open one to see why it fits, and which skills you're missing.",
@@ -446,5 +446,33 @@ export default {
     say9: "The Otto Chrome extension fills their form for you. You check it and press submit.",
     say10: "Then Otto tracks it for you, from applied to offer.",
     say11: "Your turn. What job are you looking for?",
+  },
+  browse: {
+    title: "Browse every open job",
+    lede: "Pick one, and the list above shows only those jobs.",
+    kinds: "By kind of work",
+    countries: "By country",
+    ways: "By level and type",
+    startups: "Startup jobs",
+    allStartups: "See all startup jobs",
+    questions: "Questions",
+    faq: {
+      from: {
+        q: "Where do the jobs come from?",
+        a: "From companies' own career pages and from public job boards. Otto reads them again every day.",
+      },
+      age: {
+        q: "How old can a job be?",
+        a: "{days} days at most. A job leaves the list when the company closes it, or {days} days after it was posted.",
+      },
+      free: {
+        q: "Is Otto Sensei free?",
+        a: "Searching every job is free, for as long as you like. You see the title, company, place, pay and first lines, and a free account opens every full description. Pro opens the apply link, tailors your resume and fills in the forms.",
+      },
+      fit: {
+        q: "How does Otto find the jobs that fit me?",
+        a: "Add your resume. Otto compares it with every open job, puts the closest first and says why each one fits. Free shows your {count} closest each day.",
+      },
+    },
   },
 } as const;

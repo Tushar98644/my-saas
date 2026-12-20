@@ -504,78 +504,229 @@
   padding-block: 16px;
 }
 
-.plain a {
-  grid-template-columns: minmax(0, 1fr);
+.group h2.local {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-
-/* Otto Jobs in an AI app, and the questions */
-.ai,
-.ask {
-  margin-top: 44px;
-  padding-top: 36px;
-  border-top: 1px solid var(--rule);
-  scroll-margin-top: 70px;
+.flag {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgb(20 24 50 / 0.12);
 }
-.ai > p {
-  margin: 8px 0 0;
-  max-width: 68ch;
+.flag + .flag {
+  margin-left: -4px;
+}
+/* Otto Jobs in other apps: the steps, and what an answer looks like. */
+.group.aiCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  margin: 16px 0 0;
+}
+.aiSteps {
+  padding: 30px 32px 28px;
+}
+.group.aiCard h2 {
+  padding: 0;
+  background: none;
+}
+.aiSteps > p {
+  margin: 10px 0 0;
+  max-width: 56ch;
   font-size: 15.5px;
   line-height: 1.55;
   color: var(--slate);
   text-wrap: pretty;
 }
-.ai > .code {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 12px;
-  max-width: none;
-  margin-top: 16px;
+.aiPick {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 20px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--hair, #e3e4ec);
 }
-.code code {
-  max-width: 100%;
-  padding: 6px 12px;
-  overflow-x: auto;
-  border-radius: 10px;
+.aiPick button {
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--slate);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aiPick button:hover {
+  color: var(--ink);
+}
+.aiPick button[aria-pressed="true"] {
   background: #fff;
-  box-shadow: 0 0 0 1px var(--hair, #e3e4ec);
+  box-shadow:
+    0 0 0 1px rgb(20 30 90 / 0.08),
+    0 1px 3px rgb(20 30 90 / 0.1);
+  color: var(--ink);
+}
+.aiSteps ol {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.aiSteps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 15px;
+  line-height: 26px;
+  color: var(--ink);
+  counter-increment: step;
+}
+.aiSteps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--deep);
+}
+.aiSteps ol.one li {
+  grid-template-columns: minmax(0, 1fr);
+}
+.aiSteps ol.one li::before {
+  content: none;
+}
+.copyBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 14px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--hair, #e3e4ec);
+}
+.copyBox code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 13.5px;
-  color: var(--ink);
   white-space: nowrap;
 }
-.apps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-}
-.apps > div {
-  padding: 20px 24px 22px;
-  border-radius: 20px;
+.copyBox button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
   background: #fff;
-  box-shadow: 0 0 0 1px var(--hair, #e3e4ec);
-}
-.apps h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  box-shadow: 0 0 0 1px rgb(20 30 90 / 0.1);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 32px;
   color: var(--ink);
+  cursor: pointer;
 }
-.apps ol {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding-left: 20px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink);
+.copyBox button:hover {
+  box-shadow: 0 0 0 1px var(--paint);
 }
-.apps p {
-  margin: 12px 0 0;
+.aiSteps .aiNote {
+  margin: 14px 0 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--slate);
+}
+.aiSteps > .aiFoot {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #ecedf3;
+  max-width: none;
+  font-size: 13.5px;
+}
+.aiFoot a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aiShow {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px;
+  background: var(--soft);
+}
+.aiShow p {
+  margin: 0;
+}
+.aiAsk {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 10px 16px;
+  border-radius: 18px 18px 5px 18px;
+  background: var(--deep);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #fff;
+}
+.aiAnswer {
+  padding: 16px 18px 8px;
+  border-radius: 5px 18px 18px 18px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(40 30 110 / 0.08);
+}
+.aiAnswer p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.aiAnswer ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.aiAnswer li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ecedf3;
+}
+.aiAnswer li b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.aiAnswer li span {
+  grid-row: 2;
+  font-size: 13.5px;
+  color: var(--slate);
+}
+.aiAnswer li small {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px #d4d5de;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ask {
+  margin-top: 44px;
+  padding-top: 36px;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 70px;
 }
 .ask {
   padding-bottom: 96px;
@@ -634,9 +785,12 @@
   }
 }
 @media (max-width: 640px) {
-  .apps {
+  .group.aiCard {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+  }
+  .aiSteps,
+  .aiShow {
+    padding: 22px 18px;
   }
   .ask {
     padding-bottom: 64px;

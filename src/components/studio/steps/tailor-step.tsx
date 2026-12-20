@@ -10,24 +10,23 @@ import {
   useSyncExternalStore,
 } from "react";
 import dynamic from "next/dynamic";
-import { Pencil } from "lucide-react";
 import { useResumeAfterSignIn } from "@/components/account/account-gate";
 import { useProTools } from "@/components/account/pro-tools";
 import { useMe } from "@/components/account/use-me";
 import { EligibilityCard } from "@/components/eligibility/eligibility-card";
 import { Otto } from "@/components/mascot/otto";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { OttoWorking } from "@/components/mascot/otto-working";
+import { StepHead } from "@/components/studio/step-head";
 import { preparePdf, printedResume } from "@/components/studio/download/pdf-cache";
 import { usePageSize } from "@/components/studio/download/use-page-size";
 import { defaultChoices } from "@/components/studio/tailor/apply";
+import { JobBar } from "@/components/studio/tailor/job-bar";
 import { JobForm } from "@/components/studio/tailor/job-form";
+import { openingFor, showsFor, type Opening } from "@/components/studio/tailor/opening";
 import { buildScreener } from "@/components/studio/tailor/screener";
 import {
   EMPTY_DRAFT,
   flushTailorSession,
-  loadDraft,
-  peekQueuedJob,
   queuedJobVersion,
   queueTailorSession,
   subscribeQueuedJob,
@@ -42,11 +41,9 @@ import {
   useTailorRun,
   type ResultPatch,
 } from "@/components/studio/tailor/use-tailor";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { PLANS } from "@/config/plans";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -55,6 +52,7 @@ import { TrackView } from "@/lib/analytics/track-view";
 import { preloadPdfRenderer } from "@/lib/pdf/render";
 import type { Resume } from "@/lib/resume/schema";
 import { useActiveResume, useStudioStore } from "@/lib/store/resume-store";
+import { cn } from "@/lib/utils";
 import { screenerLine } from "@/components/studio/tailor/otto";
 import { thisPeriodIn } from "@/components/studio/usage";
 
@@ -84,24 +82,19 @@ function useUsageNote(t: Tailor): string | null {
   return fmt(t.left, { left, limit: usage.limit, period: thisPeriodIn(usageWords, me?.period) });
 }
 
-function jobLabel(t: Tailor, title: string, company: string): string {
-  const parts = [title.trim(), company.trim()].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : t.pastedPost;
-}
-
 const noQueue = () => 0;
 
-function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: string | null }) {
-  const [queued] = useState(peekQueuedJob);
-  const [draft, setDraft] = useState<TailorDraft>(() =>
-    queued ? { ...EMPTY_DRAFT, link: queued.link } : loadDraft(),
-  );
+function TailorWorkspace({ source, opening }: { source: Resume; opening: Opening }) {
+  const { queued } = opening;
+  const [draft, setDraft] = useState<TailorDraft>(opening.draft);
   const [editingPost, setEditingPost] = useState(false);
+  // A job handed over reads and compares itself, so its form stays away unless something needs the person.
+  const [arriving, setArriving] = useState(queued !== null && queued.compare !== false);
   // The post a Free account last compared, shown with the free word check instead of a paywall.
   const [freeJob, setFreeJob] = useState<TailorDraft | null>(null);
   const pro = useProTools();
   const { user } = useMe();
-  const run = useTailorRun(source);
+  const run = useTailorRun(source, opening);
   const t = useMessages("studioTailor");
   const format = useFormat();
   const usageNote = useUsageNote(t);
@@ -138,42 +131,38 @@ function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: str
     [update, lastId],
   );
 
+  const busy = run.loading || arriving;
   // Once a sign-in shows the plan includes tailoring, the free check makes way for the real one.
-  const free = pro === true ? null : freeJob;
+  const free = !busy && pro !== true && freeJob && showsFor(freeJob, draft) ? freeJob : null;
+  const own = !busy && !free && last && showsFor(last.job, draft) ? last : null;
+  const ready = !editingPost && (free !== null || own !== null);
+  const form = !busy && !ready;
+  // The results wait behind the form while another job is being picked.
+  const waiting = form && last && editingPost ? last.job : null;
 
   let otto: string = t.otto.intro;
   if (run.loading) otto = t.otto.working;
   else if (run.error) otto = run.error;
   else if (run.cancelled) otto = t.otto.cancelled;
-  else if (free) otto = t.free.otto;
-  else if (screener) {
-    otto = screenerLine(t.otto.screener, format, screener.counts.must, screener.counts.nice);
-  }
 
-  const showingResults = !free && Boolean(last && choices && screener);
-  const shownJob = free ?? run.last?.job ?? null;
-  const postChanged = shownJob !== null && shownJob.text.trim() !== draft.text.trim();
-  const folded =
-    Boolean(free ?? (last && screener)) && !editingPost && !run.loading && !postChanged;
-  let jobName = "";
-  if (free) jobName = jobLabel(t, free.title, free.company);
-  else if (last) {
-    jobName = jobLabel(
-      t,
-      last.job.title || last.result.job.title,
-      last.job.company || last.result.job.company,
-    );
-  }
+  const title = draft.title || own?.result.job.title || "";
+  const company = draft.company || own?.result.job.company || "";
 
+  // Another job starts on a clean form; the one just tailored never shows in it.
+  function changeJob() {
+    setDraft(EMPTY_DRAFT);
+    setEditingPost(true);
+  }
   async function compare() {
     setEditingPost(false);
     const job = draft;
     if (await tailorIncluded()) {
       setFreeJob(null);
-      void run.start(job);
+      await run.start(job);
     } else {
       setFreeJob(job);
     }
+    setArriving(false);
   }
   // Signing in re-renders the workspace before it resolves, so the compare that follows sees the account.
   const compareNow = useRef(compare);
@@ -187,38 +176,39 @@ function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: str
   const location = draft.posting?.location ?? "";
   const eligibility = useMemo(
     () =>
-      folded && draft.text.trim() ? (
-        <EligibilityCard location={location} text={draft.text} />
+      ready && draft.text.trim() ? (
+        <EligibilityCard location={location} text={draft.text} quiet />
       ) : null,
-    [folded, location, draft.text],
+    [ready, location, draft.text],
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <OttoNote message={otto} />
-      {baseTitle ? (
-        <Alert title={fmt(t.base.title, { title: baseTitle })} className="bg-surface">
-          {t.base.note}
-        </Alert>
-      ) : null}
-      {folded ? (
-        <Card className="gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Eyebrow>{t.comparedWith}</Eyebrow>
-            <p className="text-base/6 font-semibold text-pretty text-ink">{jobName}</p>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setEditingPost(true)}
-            className="self-start sm:self-auto"
-          >
-            <Pencil />
-            {t.changePost}
-          </Button>
-        </Card>
-      ) : null}
-      <Card hidden={folded}>
+    <div
+      className={cn(
+        "mx-auto flex w-full flex-col gap-4 sm:gap-5",
+        form ? "max-w-3xl" : "max-w-5xl",
+      )}
+    >
+      {form ? null : (
+        <JobBar
+          title={title}
+          company={company}
+          jobId={draft.jobId}
+          onChange={ready ? changeJob : undefined}
+        />
+      )}
+      {own && ready && screener ? (
+        <p aria-live="polite" className="sr-only">
+          {screenerLine(t.otto.screener, format, screener.counts.must, screener.counts.nice)}
+        </p>
+      ) : free && ready ? (
+        <p aria-live="polite" className="sr-only">
+          {t.free.otto}
+        </p>
+      ) : busy ? null : (
+        <StepHead art="job-match" paint="blue" message={otto} />
+      )}
+      <Card hidden={!form}>
         <JobForm
           draft={draft}
           onChange={setDraft}
@@ -227,39 +217,33 @@ function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: str
           note={usageNote}
           queued={queued}
           onPageLink={() => setEditingPost(true)}
+          onTrouble={() => setArriving(false)}
           recent
         />
       </Card>
-      {run.loading && run.startedAt !== null ? (
-        <TailorWait startedAt={run.startedAt} onCancel={run.cancel} />
+      {waiting ? (
+        <Button
+          variant="secondary"
+          className="self-start"
+          onClick={() => {
+            setDraft(waiting);
+            setEditingPost(false);
+          }}
+        >
+          {t.backToResults}
+        </Button>
       ) : null}
-      {free ? (
-        <>
-          {postChanged ? (
-            <Alert variant="warn" title={t.stale.freeTitle}>
-              {t.stale.freeNote}
-            </Alert>
-          ) : null}
-          <FreeMatch
-            source={source}
-            jobText={free.text}
-            job={{ title: free.title, location: free.posting?.location }}
-            onSignIn={user ? undefined : () => void signInAndCompare()}
-          />
-          <Button
-            variant="ghost"
-            onClick={() => {
-              run.clear();
-              setFreeJob(null);
-              setDraft(EMPTY_DRAFT);
-              setEditingPost(false);
-            }}
-            className="self-start"
-          >
-            {t.startOver}
-          </Button>
-        </>
-      ) : last && choices && screener ? (
+      {arriving || run.loading ? (
+        <TailorWait startedAt={run.loading ? run.startedAt : null} onCancel={run.cancel} />
+      ) : null}
+      {free && ready ? (
+        <FreeMatch
+          source={source}
+          jobText={free.text}
+          job={{ title: free.title, location: free.posting?.location }}
+          onSignIn={user ? undefined : () => void signInAndCompare()}
+        />
+      ) : own && ready && choices && screener ? (
         <>
           <TrackView
             event="screener_viewed"
@@ -269,40 +253,32 @@ function TailorWorkspace({ source, baseTitle }: { source: Resume; baseTitle: str
               nice: screener.counts.nice.total,
               nice_proven: screener.counts.nice.proven,
             }}
-            once={last.id}
+            once={own.id}
           />
-          {postChanged ? (
-            <Alert variant="warn" title={t.stale.title}>
-              {t.stale.note}
-            </Alert>
-          ) : null}
           <Results
-            key={last.id}
+            key={own.id}
             source={source}
-            saved={last}
+            saved={own}
             choices={choices}
             screener={screener}
             onPatch={patchLast}
             beforeApply={eligibility}
+            left={pro === false ? usageNote : null}
           />
-          <Button
-            variant="ghost"
-            onClick={() => {
-              run.clear();
-              setFreeJob(null);
-              setDraft(EMPTY_DRAFT);
-              setEditingPost(false);
-            }}
-            className="self-start"
-          >
-            {t.startOver}
-          </Button>
         </>
       ) : null}
-      {showingResults ? null : <SkipBar />}
+      {form ? <SkipBar /> : null}
       {run.dialogs}
     </div>
   );
+}
+
+// What it opens on is read once, so the job on it never changes under the person's hands.
+function OpenWorkspace({ active, source }: { active: Resume; source: Resume }) {
+  const [opening] = useState(() =>
+    openingFor(active, source, (id) => useStudioStore.getState().resumes[id] !== undefined),
+  );
+  return <TailorWorkspace source={source} opening={opening} />;
 }
 
 export function TailorStep() {
@@ -347,8 +323,5 @@ export function TailorStep() {
   }
   // Tailoring a copy would stack two jobs' changes, so work from the original while it exists.
   const source = base ?? active;
-  const baseTitle = base ? base.title || t.base.fallback : null;
-  return (
-    <TailorWorkspace key={`${source.id}:${queueVersion}`} source={source} baseTitle={baseTitle} />
-  );
+  return <OpenWorkspace key={`${active.id}:${queueVersion}`} active={active} source={source} />;
 }

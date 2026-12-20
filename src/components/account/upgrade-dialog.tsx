@@ -3,9 +3,9 @@
 import { ArrowLeft, CreditCard } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { useOtto } from "@/components/mascot/use-otto";
 import { upgradeHref } from "@/components/site/routes";
+import { OttoWords } from "@/components/studio/step-head";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog, type DialogSize } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
@@ -43,6 +43,21 @@ import { useBillingRedirect } from "./use-billing-redirect";
 import { useMe } from "./use-me";
 import { useSignInWords } from "./use-sign-in-words";
 
+// The pen drawing beside Otto's words, by what the person was doing.
+const ART: Record<Feature | ProTool, string> = {
+  fix: "line-checker",
+  tailor: "job-match",
+  letter: "resume-builder",
+  import: "resume-checker",
+  draft: "resume-builder",
+  resumes: "resume-templates",
+  formats: "resume-templates",
+  word: "resume-checker",
+  tracker: "application-tracker",
+  jobs: "who-is-hiring",
+  eligibility: "job-post-checker",
+};
+
 export type ReplaceOffer = { title: string; onReplace: () => void };
 
 export type UpgradeDialogProps = {
@@ -50,6 +65,8 @@ export type UpgradeDialogProps = {
   onOpenChange: (open: boolean) => void;
   feature?: Feature;
   budget?: boolean;
+  // Otto's line when the feature isn't used up, only part of it is on Pro.
+  reason?: string;
   tool?: ProTool;
   plan?: PaidPlanId;
   interval?: BillingInterval;
@@ -64,7 +81,7 @@ export type UpgradeDialogProps = {
 type Stage = "pitch" | "sign-in";
 
 type View = {
-  // Otto's line above the body; none on the plain plan picker, so it fits without a scroll.
+  // Otto's line beside the drawing.
   message: string | null;
   title: string;
   description?: string;
@@ -76,8 +93,9 @@ type View = {
 export function UpgradeDialog({
   open,
   onOpenChange,
-  feature,
+  feature: about,
   budget = false,
+  reason,
   tool,
   plan,
   interval,
@@ -87,6 +105,8 @@ export function UpgradeDialog({
   startAtSignIn = false,
 }: UpgradeDialogProps) {
   const { me, user, loading } = useMe();
+  // The feature whose allowance ran out; with a reason of its own, nothing has.
+  const feature = reason ? undefined : about;
   const t = useMessages("upgrade");
   const signInWords = useSignInWords();
   const otto = useOtto();
@@ -130,7 +150,7 @@ export function UpgradeDialog({
   const period = me?.period;
   // A paid plan at its number of resumes or applications: its line names the next plan itself.
   const full = tool && isKeptTool(tool) && isPaidPlan(current);
-  let limitLine: string | null = null;
+  let limitLine: string | null = reason ?? null;
   if (tool && current === "free") limitLine = otto.limit.tool(tool, trialOnOffer);
   else if (full) limitLine = otto.limit.full(tool, current, held, target !== null);
   else if (feature) {
@@ -233,13 +253,13 @@ export function UpgradeDialog({
         focusPlan={target?.plan}
         pendingPlan={checkout.pending ? (chosen ?? target?.plan ?? null) : null}
         disabled={loading}
+        feature={about}
       />
       <BillingNote mode={mode} />
       {creditLine}
       {replaceNote}
     </div>
   );
-  const size: DialogSize = offer.cards.length > 1 ? "lg" : "sm";
   const notNow = (
     <Button variant="secondary" onClick={close}>
       {t.buttons.notNow}
@@ -319,21 +339,18 @@ export function UpgradeDialog({
         ? (limitLine ?? t.otto.billingOff)
         : limitLine && upgrading && !full
           ? fmt(t.otto.hasMore, { line: limitLine, plan: PLANS[target.plan].name })
-          : limitLine,
-      title: upgrading
-        ? upgradeTo(target.plan)
-        : offer.cards.length > 1
-          ? t.title.choose
-          : target.trial
-            ? fmt(t.title.trial, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
-            : upgradeTo(target.plan),
+          : (limitLine ?? t.otto.pitch),
+      title: target.trial
+        ? fmt(t.title.trial, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
+        : upgradeTo(target.plan),
+      // On Free, the line under the button already says it can be cancelled.
       description: !upgrading
-        ? t.cancelAnytime
+        ? undefined
         : onTrial
           ? trialCopy.notice(target.plan, target.interval)
           : t.inPlace,
       body: pitch,
-      size,
+      size: "lg",
       footer: billingOff ? (
         <>
           <Button variant="secondary" onClick={close}>
@@ -360,10 +377,11 @@ export function UpgradeDialog({
       <Dialog
         open={open}
         onOpenChange={onOpenChange}
-        size={view.size ?? "sm"}
+        size={view.size ?? "md"}
+        art={ART[about ?? tool ?? "jobs"]}
         title={view.title}
         description={view.description}
-        illustration={view.message ? <OttoNote size="sm" message={view.message} /> : undefined}
+        illustration={view.message ? <OttoWords live={false} message={view.message} /> : undefined}
         footer={view.footer}
       >
         {view.body}

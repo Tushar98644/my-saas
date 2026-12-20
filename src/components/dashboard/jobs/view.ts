@@ -1,3 +1,4 @@
+import type { JobOrigin } from "@/components/studio/tailor/job-origin";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Application } from "@/lib/applications/schema";
@@ -27,16 +28,25 @@ export function matchingResumeId(resumes: readonly Resume[], picked: string | nu
 }
 
 const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TAILOR_PARAM = "tailor";
+const FROM_PARAM = "from";
 
-// The weekly email links to /dashboard/jobs?tailor=<job id>; `rest` is the address without it.
-export function tailorLink(href: string): { jobId: string | null; rest: string } | null {
+// A link that names one job, /dashboard/jobs?<param>=<job id>; `rest` is the address without it. ?tailor= (the weekly
+// email, the board, Applications) opens the job in the studio; ?job= is the way back from there, to the job itself.
+export type JobParam = "tailor" | "job";
+
+export function linkedJob(
+  href: string,
+  param: JobParam,
+): { jobId: string | null; from: JobOrigin | null; rest: string } | null {
   const url = new URL(href);
-  if (!url.searchParams.has(TAILOR_PARAM)) return null;
-  const value = url.searchParams.get(TAILOR_PARAM) ?? "";
-  url.searchParams.delete(TAILOR_PARAM);
+  if (!url.searchParams.has(param)) return null;
+  const value = url.searchParams.get(param) ?? "";
+  const from = url.searchParams.get(FROM_PARAM) === "applications" ? "applications" : null;
+  url.searchParams.delete(param);
+  url.searchParams.delete(FROM_PARAM);
   return {
     jobId: JOB_ID.test(value) ? value.toLowerCase() : null,
+    from,
     rest: `${url.pathname}${url.search}${url.hash}`,
   };
 }

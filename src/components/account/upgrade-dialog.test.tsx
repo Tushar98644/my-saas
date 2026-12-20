@@ -57,6 +57,15 @@ describe("UpgradeDialog", () => {
     expect(dialog(ON_TRIAL, { cancelScheduled: true })).toContain("You're on Pro");
   });
 
+  it("says why it opened, and doesn't call an allowance used up when it isn't", () => {
+    const reason = "Fixing every line at once comes with Pro.";
+    const body = dialog({ plan: "free" }, {}, "fix", { reason });
+    expect(body).toContain(reason);
+    expect(body).toContain("750 line fixes a month");
+    expect(body).not.toContain("You've used");
+    expect(dialog({ plan: "free" }, {}, "fix")).toContain("You've used");
+  });
+
   it("on hold after a failed payment, points to Manage billing instead of selling a plan", () => {
     const body = dialog({ plan: "free" }, { paymentIssue: true });
     expect(body).toContain("Update your card");

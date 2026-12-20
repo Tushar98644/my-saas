@@ -19,13 +19,11 @@ export default {
     onPlan: "Du hast {plan}",
     updateCard: "Karte aktualisieren",
     upgradeTo: "Upgrade auf {plan}",
-    choose: "Wähl deinen Tarif",
     trial: "Teste {plan} {days} Tage lang",
   },
   resets: "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Schreib uns.",
   resetsCredit:
     "Es wird {when} zurückgesetzt. Brauchst du vorher mehr? Lade Guthaben auf oder schreib uns.",
-  cancelAnytime: "Jederzeit in deinem Konto kündbar.",
   inPlace: "Dein Abo ändert sich direkt: Du zahlst nur die Differenz, nie doppelt.",
   creditFrom: "Oder lade Guthaben ab {min} auf: {buys}.",
   balance: "Dein Guthaben: {balance}.",
@@ -56,20 +54,17 @@ export default {
       "Dein Tarif ist zur Beendigung vorgemerkt. Setz ihn unter Zahlung verwalten fort, um den Tarif zu wechseln.",
   },
   offer: {
-    howOften: "Zahlweise",
+    howLong: "Wie lange brauchst du es?",
+    perWeek: "Etwa {price} pro Woche",
+    suggested: "Empfohlen",
     intervals: { "2week": "2 Wochen", month: "1 Monat", "3month": "3 Monate" },
-    spoken: { "2week": "alle 2 Wochen", month: "pro Monat", "3month": "alle 3 Monate" },
     per: { "2week": "/2 Wochen", month: "/Monat", "3month": "/3 Monate" },
-    current: "Aktueller Tarif",
-    popular: "Am häufigsten gewählt",
     save: "{amount} gespart",
     // Under the plan picker's button.
     noCommitment: {
       trial: "Keine Bindung. Jederzeit vor Ende der Testphase kündbar.",
       plan: "Keine Bindung. Jederzeit in deinem Konto kündbar.",
     },
-    monthlyOnly: "Vorerst nur monatlich.",
-    aboutMonth: "Etwa {price} pro Monat.",
     highlight: {
       month: "{count} {label} pro Monat",
       trial: "{count} {label} in der Testphase",
@@ -81,11 +76,7 @@ export default {
       import: "KI-Lesungen eines hochgeladenen Lebenslaufs",
       draft: "Entwürfe mit Otto",
     },
-    // Pro's card, in the pricing page's words.
-    // The plan picker: each plan's one line, and the side panel's heading.
-    summary: {
-      pro: "Alle passenden Jobs, und Bewerbungen, die Otto für dich ausfüllt.",
-    },
+    // What the plan gives, above the lengths.
     gets: "Das bekommst du mit {plan}",
     proPoints: {
       tailor: "Otto passt deinen Lebenslauf an jeden Job an und schreibt Anschreiben",
@@ -97,18 +88,9 @@ export default {
     tryPlan: "Teste {plan} {days} Tage lang für {price}",
     upgradeTo: "Upgrade auf {plan}",
     startNow: "{plan} jetzt starten",
-    // The trial card's price, big, then its terms under it.
-    trialFor: "für {days} Tage",
     trialThen: "Danach {planPrice} {perInterval}.",
-    trialSentence:
-      "{price} für {days} Tage, danach {planPrice} {perInterval}. Du kannst jederzeit vor Ende der Testphase kündigen.",
     perInterval: { "2week": "alle 2 Wochen", month: "pro Monat", "3month": "alle 3 Monate" },
     endsTrial: "Beendet heute deine {trialPlan}-Testphase und startet {plan} für {priceLabel}.",
-    monthly: "{price} pro Monat. Jederzeit kündbar.",
-    twoWeeks: "{price} alle 2 Wochen. Jederzeit kündbar.",
-    threeMonths:
-      "{price} alle 3 Monate, etwa {perMonth} pro Monat. {saved} weniger als bei monatlicher Zahlung.",
-    threeMonthsFlat: "{price} alle 3 Monate. Jederzeit kündbar.",
   },
   billing: {
     testMode: "Testmodus",

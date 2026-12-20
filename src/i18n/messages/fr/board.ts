@@ -297,7 +297,7 @@ export default {
     moreAt: "Autres offres chez {company}",
     post: "Description du poste",
     about: "À propos du poste",
-    readAll: "Connecte-toi gratuitement pour lire la suite",
+    postLocked: "Connecte-toi pour lire la description complète",
     postFailed: "La description n'a pas pu être chargée.",
     noPost: "L'entreprise a publié cette offre sans description.",
     postLoading: "Chargement de la description",
@@ -452,7 +452,7 @@ export default {
     apply: "Postuler",
     track: "Suivre",
     say1: "Toutes les offres ici sont réelles, tirées des pages carrières des entreprises. Trouvons la tienne.",
-    say2: "Cherche n'importe quel emploi, n'importe où. Essayons product designer, en Europe.",
+    say2: "Cherche n'importe quel emploi, n'importe où. Essayons product designer.",
     say3: "Chaque filtre montre combien d'offres il laisse, tu n'arrives donc jamais sur une page vide.",
     say4: "Ajoute un CV et chaque offre reçoit un score. Regarde les meilleures remonter.",
     say5: "Ouvres-en une pour voir pourquoi elle te correspond, et quelles compétences te manquent.",
@@ -462,5 +462,33 @@ export default {
     say9: "L'extension Chrome d'Otto remplit leur formulaire pour toi. Tu vérifies et tu envoies.",
     say10: "Ensuite, Otto suit tout pour toi, de la candidature à la proposition.",
     say11: "À toi. Quel emploi cherches-tu ?",
+  },
+  browse: {
+    title: "Parcours toutes les offres ouvertes",
+    lede: "Choisis une option, et la liste du dessus ne montre que ces offres.",
+    kinds: "Par type de travail",
+    countries: "Par pays",
+    ways: "Par niveau et contrat",
+    startups: "Offres en startup",
+    allStartups: "Voir toutes les offres en startup",
+    questions: "Questions fréquentes",
+    faq: {
+      from: {
+        q: "D'où viennent les offres ?",
+        a: "Des pages carrières des entreprises elles-mêmes et de sites d'emploi publics. Otto les relit chaque jour.",
+      },
+      age: {
+        q: "Quel âge peut avoir une offre ?",
+        a: "{days} jours au maximum. Une offre quitte la liste quand l'entreprise la ferme, ou {days} jours après sa publication.",
+      },
+      free: {
+        q: "Otto Sensei est-il gratuit ?",
+        a: "Chercher des offres est gratuit, aussi longtemps que tu veux. Tu vois le poste, l'entreprise, le lieu, le salaire et les premières lignes, et avec un compte gratuit tu lis chaque description complète. Pro ouvre le lien pour postuler, adapte ton CV et remplit les formulaires.",
+      },
+      fit: {
+        q: "Comment Otto trouve-t-il les offres qui me correspondent ?",
+        a: "Ajoute ton CV. Otto le compare à toutes les offres ouvertes, met les plus proches en premier et explique pourquoi. Le forfait gratuit t'en montre {count} par jour.",
+      },
+    },
   },
 } satisfies Translation<Messages["board"]>;

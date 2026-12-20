@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXCERPT_CHARS, excerpt, guestPost, lockJob, lockJobs, seesFullJobs } from "./paywall";
+import { lockJob, lockJobs, OPENING_CHARS, openingLines, seesFullJobs } from "./paywall";
 
 const JOB = {
   id: "j1",
@@ -26,23 +26,25 @@ describe("the jobs paywall", () => {
     expect(lockJobs([JOB, remote]).map((job) => job.url)).toEqual(["", remote.url]);
   });
 
-  it("gives a visitor the whole post where its source allows that, and its opening elsewhere", () => {
-    const post = `${"a".repeat(300)}\n\n${"b".repeat(900)}`;
-    expect(guestPost("greenhouse", post)).toEqual({ text: post, cut: false });
-    expect(guestPost("workday", post)).toEqual({ text: excerpt(post), cut: true });
-    expect(guestPost("workday", " Short post. ")).toEqual({ text: "Short post.", cut: false });
+  it("shows the first lines of a post without Pro, and says there is more", () => {
+    const post = `About the role\n\n${"We build calm software for nurses. ".repeat(30)}\n\nApply by Friday.`;
+    const { text, cut } = openingLines(post);
+    expect(cut).toBe(true);
+    expect(text.startsWith("We build calm software")).toBe(true);
+    expect(text.length).toBeLessThanOrEqual(OPENING_CHARS + 1);
+    expect(text).toMatch(/\w…$/);
+    expect(text).not.toContain("Apply by Friday");
   });
 
-  it("keeps a short text whole and cuts a long one at a paragraph, a sentence or a word", () => {
-    expect(excerpt("  Short post.  ")).toBe("Short post.");
-    const para = `${"a".repeat(300)}\n\n${"b".repeat(400)}`;
-    expect(excerpt(para)).toBe(`${"a".repeat(300)}\n\n…`);
-    const sentences = `${"Word ".repeat(70).trim()}. ${"More words ".repeat(60)}`;
-    const cut = excerpt(sentences);
-    expect(cut.endsWith(". …")).toBe(true);
-    expect(cut.length).toBeLessThanOrEqual(EXCERPT_CHARS + 2);
-    const words = "word ".repeat(400);
-    expect(excerpt(words).endsWith("word…")).toBe(true);
-    expect(excerpt("x".repeat(2_000))).toBe(`${"x".repeat(EXCERPT_CHARS)}…`);
+  it("joins short lines, cuts at a word, and never loses a short post", () => {
+    expect(openingLines(" Short post. ")).toEqual({ text: "Short post.", cut: false });
+    expect(openingLines("• Drive the van.\n• Load it.")).toEqual({
+      text: "Drive the van. Load it.",
+      cut: false,
+    });
+    // Only titles: the first of them is still something to read.
+    expect(openingLines("Driver\nFull-time")).toEqual({ text: "Driver Full-time", cut: false });
+    expect(openingLines("")).toEqual({ text: "", cut: false });
+    expect(openingLines("x".repeat(2_000)).text).toBe(`${"x".repeat(OPENING_CHARS)}…`);
   });
 });

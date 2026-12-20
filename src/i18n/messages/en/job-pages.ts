@@ -81,18 +81,15 @@ export default {
   },
   hub: {
     eyebrow: "Startup jobs",
-    title: "Jobs at startups,",
-    titleEm: "from their own job boards",
+    all: "All",
     intro: {
       one: "{count} open job at a startup, read every day from the startup's own job board.",
       other: "{count} open jobs at startups, read every day from each startup's own job board.",
     },
     introNone: "Open jobs at startups, read every day from each startup's own job board.",
-    introTail: "You apply on the original post; Pro opens the link to it.",
     newest: "Newest startup jobs",
     byRole: "Startup jobs by role",
     byCity: "Startup jobs by city",
-    more: "Remote and Y Combinator",
     topCompanies: "Startups hiring the most",
     allCompanies: "See every company hiring",
   },
@@ -110,6 +107,7 @@ export default {
     others: "More startup jobs",
     few: "Only a few jobs match right now. New ones come in every day.",
     seeAll: "See all startup jobs",
+    onBoard: "See more on the job board",
   },
   // Each kind of work inside a sentence: "Open data and AI roles at startups".
   familyWords: {
@@ -257,7 +255,7 @@ export default {
   },
   about: {
     title: "Where these jobs come from",
-    text: "Otto reads each company's own job board every day, on systems such as Greenhouse, Lever and Ashby, and lists the openings it finds there. Jobs first posted more than 90 days ago and general applications are left out, and a job posted in several cities shows once.",
+    text: "Otto reads each company's own job board every day and lists the openings it finds there. Jobs first posted more than 90 days ago and general applications are left out, and a job posted in several cities shows once.",
   },
   unavailable: "The job list isn't available right now. Try again in a few minutes.",
 } as const;

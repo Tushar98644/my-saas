@@ -173,3 +173,37 @@ export function countItems(items: readonly FixAllItem[]): FixAllCounts {
     taken: items.filter((item) => item.status !== "too-long").length,
   };
 }
+
+export type LineState =
+  "waiting" | "working" | "ready" | "asking" | "accepted" | "kept" | "good" | "failed";
+
+// Where a line stands, for its mark in the meter and the look of its row.
+export function lineState(item: FixAllItem): LineState {
+  switch (item.status) {
+    case "waiting":
+    case "working":
+      return item.status;
+    case "stopped":
+      return "waiting";
+    case "too-long":
+    case "failed":
+      return "failed";
+    case "ready":
+      if (lineGood(item)) return "good";
+      if (item.decision !== "open") return item.decision === "accepted" ? "accepted" : "kept";
+      return canAccept(item) ? "ready" : "asking";
+  }
+}
+
+// The lines of one job together, so its name shows once over them.
+export function groupByPlace(
+  items: readonly FixAllItem[],
+): { place: string; items: FixAllItem[] }[] {
+  const groups: { place: string; items: FixAllItem[] }[] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last?.place === item.place) last.items.push(item);
+    else groups.push({ place: item.place, items: [item] });
+  }
+  return groups;
+}

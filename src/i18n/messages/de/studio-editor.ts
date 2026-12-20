@@ -118,6 +118,9 @@ export default {
       edit: "Bearbeiten",
       accept: "Übernehmen",
     },
+    // Otto's line in the Pro pop-up a Free account gets from "Fix N lines".
+    withPro:
+      "Alle Zeilen auf einmal zu verbessern gibt es mit Pro. Kostenlos sind {count} Zeilenkorrekturen im Monat, eine nach der anderen.",
     toasts: {
       allGood: "Jede Zeile liest sich gut",
       allGoodNote: "Für Otto gibt es gerade nichts zu korrigieren.",

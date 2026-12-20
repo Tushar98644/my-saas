@@ -63,7 +63,6 @@ export default {
     description: "Todos los ajustes siguen en la página de Cuenta.",
   },
   card: {
-    eyebrow: "Antes de postularte",
     title: "¿Pueden contratarte desde donde estás?",
     rules: {
       one: "{count} regla en esta oferta",

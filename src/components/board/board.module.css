@@ -1405,14 +1405,6 @@
 .later:hover {
   color: var(--ink);
 }
-.countdown {
-  position: absolute;
-  inset: 0;
-  border-radius: 11px;
-  background: rgb(255 255 255 / 0.14);
-  transform-origin: left;
-  animation: count 3.2s linear forwards;
-}
 .tourBtn {
   display: inline-flex;
   align-items: center;
@@ -1503,14 +1495,6 @@
   from {
     transform: translateY(18px) scale(0.98);
     opacity: 0;
-  }
-}
-@keyframes count {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 
@@ -4608,6 +4592,10 @@ a.hireRow:hover {
   padding: 20px 0 96px;
   border-top: 0;
 }
+/* The jobs page goes on below the list, with its own space above. */
+.wrapBoard .board {
+  padding-bottom: 24px;
+}
 .board.open {
   grid-template-columns: 220px minmax(0, 1fr) minmax(0, 600px);
   gap: 24px;
@@ -6071,17 +6059,22 @@ a.uRow:hover .uGo {
   object-fit: contain;
 }
 
-/* The Get Pro sheet: a rounded card by the right edge, the whole screen on a phone. */
+/* The Get Pro sheet: a rounded card by the right edge, the whole screen on a phone. White and quiet: the only colour
+   is a breath of violet on the picked length, and the pen drawings. */
 .proSheet.proSheet {
   inset: 12px 12px 12px auto;
-  width: 432px;
+  width: 408px;
   height: calc(100dvh - 24px);
-  border-radius: 28px;
+  border-radius: 24px;
   overflow: hidden;
+}
+.proSheet.proSheet::backdrop {
+  background: rgb(228 229 238 / 0.62);
+  backdrop-filter: blur(6px); /* slop-ok: the page behind goes quiet, as behind every pop-up */
 }
 .proIn {
   height: 100%;
-  padding: 10px;
+  padding: 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -6089,40 +6082,86 @@ a.uRow:hover .uGo {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 4px 18px 16px;
 }
 .proHead h2 {
   margin: 0 auto 0 0;
   font-family: var(--serif);
   font-size-adjust: var(--title-adjust, none);
-  font-size: 25px;
+  font-size: 21px;
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.3;
   text-wrap: balance;
 }
 .proHead .x {
-  width: 40px;
-  height: 40px;
-  margin: -6px 0 0;
+  width: 36px;
+  height: 36px;
+  margin: -5px -8px 0 0;
   border-radius: 999px;
-  color: var(--ink);
+  color: var(--slate);
+}
+.proPlain .proPick {
+  margin-top: 20px;
+}
+.proPlain .proPick legend {
+  font-size: 14px;
+}
+.proPlain .proOpt {
+  min-height: 56px;
+  padding: 7px 14px;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.proPlain .proOpt:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paint-iris) 40%, #fff);
+}
+.proPlain .proOpt:has(input:checked) {
+  background: color-mix(in srgb, var(--paint-iris-soft) 45%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paint-iris) 55%, #fff);
+}
+.proPlain .proOpt input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--paint-iris);
+}
+.proPlain .proOpt b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.proPlain .proOpt .proPrice {
+  font-size: 16px;
+  font-weight: 600;
+}
+.proPlain .proTag {
+  background: var(--paint-iris-soft);
+  color: var(--paint-iris-ink);
+}
+.proPlain .proGo {
+  background: var(--ink);
+  font-size: 15px;
+}
+.proPlain .proGo:hover {
+  background: #2a2a2e;
+}
+.proPlain .proFine {
+  color: var(--slate);
 }
 .proMore {
-  padding: 22px 16px 14px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-2);
 }
 .proMore h3 {
-  margin: 0 0 12px;
-  font-family: var(--serif);
-  font-size-adjust: var(--title-adjust, none);
-  font-size: 21px;
-  font-weight: 400;
-  line-height: 1.2;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 .proMore .proGets {
-  gap: 9px;
+  gap: 10px;
 }
-.proIn .proPanel {
-  padding-top: 20px;
+.proMore .proGets li {
+  gap: 12px;
+  font-size: 14px;
+  color: var(--slate);
 }
 @media (max-width: 760px) {
   .proPanel {
@@ -6744,22 +6783,73 @@ a.uRow:hover .uGo {
 .post li::marker {
   color: #9a9a9a;
 }
-.readAll {
-  justify-self: start;
-  height: 38px;
-  padding: 0 16px;
-  border: 0;
+.post .postOpening {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+/* The rest of the description, as grey lines that fade out behind the way to open it. */
+.postLock {
+  display: grid;
+  place-items: center;
+}
+.postLock > * {
+  grid-area: 1 / 1;
+}
+.postHid {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 0 10px;
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 0.2));
+}
+.postHid i {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: #e9ebf3;
+}
+.postHid i:nth-child(2) {
+  width: 94%;
+}
+.postHid i:nth-child(3) {
+  width: 97%;
+}
+.postHid i:last-child {
+  width: 68%;
+}
+.postLock a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px 10px 17px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #c9c9c9;
-  font: inherit;
-  font-size: 14px;
+  box-shadow:
+    0 0 0 1px rgb(20 30 90 / 0.09),
+    0 1px 2px rgb(20 30 90 / 0.06),
+    0 6px 18px rgb(20 30 90 / 0.1);
+  font-size: 14.5px;
   font-weight: 500;
+  line-height: 1.3;
   color: var(--ink);
   cursor: pointer;
+  transition: box-shadow 0.15s;
 }
-.readAll:hover {
-  box-shadow: inset 0 0 0 1px var(--ink);
+.postLock a:hover {
+  box-shadow:
+    0 0 0 1px rgb(114 100 216 / 0.45),
+    0 1px 2px rgb(20 30 90 / 0.06),
+    0 8px 22px rgb(20 30 90 / 0.13);
+}
+.postLock svg {
+  flex: none;
+  color: var(--paint-iris-ink);
 }
 .jobCo {
   display: grid;
@@ -7055,11 +7145,6 @@ a.uRow:hover .uGo {
 .post ul {
   max-width: 68ch;
   text-wrap: pretty;
-}
-a.readAll {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
 }
 .tourLink {
   display: none;

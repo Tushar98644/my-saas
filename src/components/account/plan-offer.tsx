@@ -1,60 +1,22 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useId, useState } from "react";
-import { Otto } from "@/components/mascot/otto";
-import { Badge } from "@/components/ui/badge";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
-import { PLANS, PRO_TRIAL, type BillingInterval, type PaidPlanId } from "@/config/plans";
+import {
+  DEFAULT_INTERVAL,
+  PLANS,
+  PRO_TRIAL,
+  type BillingInterval,
+  type Feature,
+  type PaidPlanId,
+} from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import type { Format } from "@/i18n/intl";
-import type { Messages } from "@/i18n/messages";
-import { perMonthUsd, threeMonthSavingsUsd } from "@/lib/billing/prices";
-import { cn } from "@/lib/utils";
+import { perWeekUsd, threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { planPriceIn, trialPriceIn, usdIn } from "./local-prices";
+import s from "./plan-offer.module.css";
 import type { OfferCard } from "./upgrade-offer";
-
-export type OfferWords = Messages["upgrade"]["offer"];
-
-// lib/billing/prices' sentences in the reader's language; English reads as they do.
-export function offerPrices(t: OfferWords, format: Format) {
-  const planPrice = (plan: PaidPlanId, interval: BillingInterval) =>
-    planPriceIn(format, plan, interval);
-  const perMonth = (plan: PaidPlanId) => usdIn(format, perMonthUsd(plan));
-  return {
-    planPrice,
-    perMonth,
-    priceLabel: (plan: PaidPlanId, interval: BillingInterval) =>
-      `${planPrice(plan, interval)}${t.per[interval]}`,
-    trialSentence: () =>
-      fmt(t.trialSentence, {
-        price: trialPriceIn(format),
-        days: PRO_TRIAL.days,
-        planPrice: planPrice(PRO_TRIAL.plan, PRO_TRIAL.interval),
-        perInterval: t.perInterval[PRO_TRIAL.interval],
-      }),
-    endsTrialSentence: (plan: PaidPlanId, interval: BillingInterval) =>
-      fmt(t.endsTrial, {
-        trialPlan: PLANS[PRO_TRIAL.plan].name,
-        plan: PLANS[plan].name,
-        priceLabel: `${planPrice(plan, interval)}${t.per[interval]}`,
-      }),
-    priceSentence: (plan: PaidPlanId, interval: BillingInterval) => {
-      const price = planPrice(plan, interval);
-      if (interval === "month") return fmt(t.monthly, { price });
-      if (interval === "2week") return fmt(t.twoWeeks, { price });
-      const saved = threeMonthSavingsUsd(plan);
-      return saved > 0
-        ? fmt(t.threeMonths, { price, perMonth: perMonth(plan), saved: usdIn(format, saved) })
-        : fmt(t.threeMonthsFlat, { price });
-    },
-  };
-}
-
-export function useOfferWords(): OfferWords {
-  return useMessages("upgrade").offer;
-}
 
 export type PlanOfferProps = {
   cards: readonly OfferCard[];
@@ -65,10 +27,11 @@ export type PlanOfferProps = {
   focusPlan?: PaidPlanId | null;
   pendingPlan?: PaidPlanId | null;
   disabled?: boolean;
+  // What the person was doing when it opened: its monthly number leads the list.
+  feature?: Feature;
 };
 
-// The usual plan picker: one side says what the picked plan gives you, the other picks it.
-// Plans are rows to pick from, and one button acts on the picked row.
+// What the plan gives, how long to take it for, and the one button that buys it.
 export function PlanOffer({
   cards,
   intervals,
@@ -78,199 +41,112 @@ export function PlanOffer({
   focusPlan,
   pendingPlan = null,
   disabled = false,
+  feature,
 }: PlanOfferProps) {
-  const t = useOfferWords();
-  const choose = useMessages("upgrade").title.choose;
+  const t = useMessages("upgrade").offer;
   const format = useFormat();
-  const open = cards.filter((card) => !card.current);
-  const first =
-    open.find((card) => card.plan === focusPlan) ??
-    open.find((card) => card.popular) ??
-    open[0] ??
-    null;
-  const [pickedPlan, setPickedPlan] = useState<PaidPlanId | null>(first?.plan ?? null);
-  const picked = open.find((card) => card.plan === pickedPlan) ?? first;
   const name = useId();
-  const pending = picked !== null && pendingPlan === picked.plan;
+  const open = cards.filter((card) => !card.current);
+  const card = open.find((one) => one.plan === focusPlan) ?? open[0];
+  if (!card) return null;
+
+  const { plan, trial } = card;
+  const pending = pendingPlan === plan;
+  const points: string[] = [
+    t.proPoints.jobs,
+    t.proPoints.tailor,
+    t.proPoints.apply,
+    t.proPoints.links,
+  ];
+  if (feature) {
+    const limits = trial ? PRO_TRIAL.limits : PLANS[plan].limits;
+    points.splice(
+      feature === "tailor" || feature === "letter" ? 1 : 0,
+      1,
+      fmt(t.highlight[trial ? "trial" : "month"], {
+        count: format.number(limits[feature]),
+        label: t.labels[feature],
+      }),
+    );
+  }
+
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      {picked ? <PlanPanel card={picked} /> : <div />}
-      <div className="flex min-w-0 flex-col gap-3">
-        {intervals.length > 1 ? (
-          <fieldset className="flex gap-1 self-start rounded-lg bg-surface-muted p-0.5">
-            <legend className="sr-only">{t.howOften}</legend>
-            {intervals.map((value) => (
-              <label key={value} className="relative">
-                <input
-                  type="radio"
-                  name={`${name}-interval`}
-                  value={value}
-                  checked={value === interval}
-                  onChange={() => onIntervalChange(value)}
-                  className="peer sr-only"
-                />
-                <span className="flex h-8 cursor-pointer items-center rounded-md px-3 text-sm font-medium text-muted transition-colors peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-control peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:text-ink">
-                  {t.intervals[value]}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        ) : null}
-        <div role="radiogroup" aria-label={choose} className="flex flex-col gap-2">
-          {cards.map((card) => (
-            <PlanRow
-              key={card.plan}
-              name={name}
-              card={card}
-              picked={interval}
-              checked={!card.current && card.plan === picked?.plan}
-              onPick={() => setPickedPlan(card.plan)}
-            />
+    <div className={s.offer}>
+      <div>
+        <h3 className={s.title}>{fmt(t.gets, { plan: PLANS[plan].name })}</h3>
+        <ul role="list" className={s.gets}>
+          {points.map((point) => (
+            <li key={point}>
+              <Check aria-hidden />
+              <span>{point}</span>
+            </li>
           ))}
-        </div>
-        {onChoose && picked ? (
+        </ul>
+      </div>
+      <fieldset className={s.lengths}>
+        {intervals.length > 1 ? <legend className={s.title}>{t.howLong}</legend> : null}
+        {intervals.map((value) => {
+          const saved = value === "3month" ? threeMonthSavingsUsd(plan) : 0;
+          return (
+            <label key={value} className={s.length}>
+              <input
+                type="radio"
+                name={name}
+                value={value}
+                checked={value === interval}
+                onChange={() => onIntervalChange(value)}
+              />
+              <span className={s.name}>{t.intervals[value]}</span>
+              <span className={s.price}>
+                <b>{planPriceIn(format, plan, value)}</b>
+                {saved > 0 ? (
+                  <span className={s.tag}>{fmt(t.save, { amount: usdIn(format, saved) })}</span>
+                ) : value === DEFAULT_INTERVAL && intervals.length > 1 ? (
+                  <span className={s.tag}>{t.suggested}</span>
+                ) : null}
+              </span>
+              <span className={s.week}>
+                {fmt(t.perWeek, { price: usdIn(format, perWeekUsd(plan, value)) })}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {onChoose ? (
+        <div>
           <Button
-            className="mt-1 w-full"
+            className="w-full"
             loading={pending}
             disabled={disabled || (pendingPlan !== null && !pending)}
-            onClick={() => onChoose(picked)}
+            onClick={() => onChoose(card)}
             autoFocus
             data-autofocus
           >
-            {picked.trial
+            {trial
               ? fmt(t.tryPlan, {
                   plan: PLANS[PRO_TRIAL.plan].name,
                   price: trialPriceIn(format),
                   days: PRO_TRIAL.days,
                 })
-              : picked.endsTrial
-                ? fmt(t.startNow, { plan: PLANS[picked.plan].name })
-                : fmt(t.upgradeTo, { plan: PLANS[picked.plan].name })}
+              : fmt(card.endsTrial ? t.startNow : t.upgradeTo, { plan: PLANS[plan].name })}
           </Button>
-        ) : null}
-        {picked?.endsTrial ? (
-          <p className="text-xs/5 text-muted">
-            {offerPrices(t, format).endsTrialSentence(picked.plan, picked.interval)}
+          {/* Said where people decide, not only in the FAQ. */}
+          <p className={s.fine}>
+            {card.endsTrial
+              ? fmt(t.endsTrial, {
+                  trialPlan: PLANS[PRO_TRIAL.plan].name,
+                  plan: PLANS[plan].name,
+                  priceLabel: `${planPriceIn(format, plan, card.interval)}${t.per[card.interval]}`,
+                })
+              : trial
+                ? `${fmt(t.trialThen, {
+                    planPrice: planPriceIn(format, PRO_TRIAL.plan, PRO_TRIAL.interval),
+                    perInterval: t.perInterval[PRO_TRIAL.interval],
+                  })} ${t.noCommitment.trial}`
+                : t.noCommitment.plan}
           </p>
-        ) : onChoose && picked && !picked.current ? (
-          // Said where people decide, not only in the FAQ.
-          <p className="text-center text-xs/5 text-muted">
-            {picked.trial ? t.noCommitment.trial : t.noCommitment.plan}
-          </p>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
-  );
-}
-
-// What the picked plan gives you, on the app's mint panel with Otto.
-function PlanPanel({ card }: { card: OfferCard }) {
-  const t = useOfferWords();
-  const { plan } = card;
-  const points = [t.proPoints.jobs, t.proPoints.tailor, t.proPoints.apply, t.proPoints.links];
-  return (
-    <div className="art-panel relative flex flex-col gap-3 overflow-hidden rounded-2xl p-5 tint-mint">
-      {/* Pointing at the plans, his arm and a slow float both loop while the dialog is open. */}
-      <div className="-mb-1 -ml-1 self-start motion-safe:animate-scene-float">
-        <Otto pose="point" size={80} lively />
-      </div>
-      <p className="text-base/6 font-semibold text-ink">
-        {fmt(t.gets, { plan: PLANS[plan].name })}
-      </p>
-      <ul className="flex flex-col gap-2.5">
-        {points.map((point) => (
-          <li key={point} className="flex items-start gap-2 text-sm/5 text-ink">
-            <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            <span>{point}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function PlanRow({
-  name,
-  card,
-  picked,
-  checked,
-  onPick,
-}: {
-  name: string;
-  card: OfferCard;
-  picked: BillingInterval;
-  checked: boolean;
-  onPick: () => void;
-}) {
-  const t = useOfferWords();
-  const format = useFormat();
-  const prices = offerPrices(t, format);
-  const { plan, interval } = card;
-  const saved = interval === "3month" ? threeMonthSavingsUsd(plan) : 0;
-  const sub = card.trial
-    ? fmt(t.trialThen, {
-        planPrice: prices.planPrice(PRO_TRIAL.plan, PRO_TRIAL.interval),
-        perInterval: t.perInterval[PRO_TRIAL.interval],
-      })
-    : interval !== picked
-      ? t.monthlyOnly
-      : interval === "3month"
-        ? fmt(t.aboutMonth, { price: prices.perMonth(plan) })
-        : null;
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-xl border bg-surface p-3.5 transition-colors",
-        checked
-          ? "border-primary/40 bg-primary/[0.03]"
-          : "border-border hover:border-border-control",
-        card.current && "cursor-default opacity-70",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        disabled={card.current}
-        onChange={onPick}
-        className="mt-1 size-4 shrink-0 accent-(--color-primary)"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2">
-          <span className="text-sm/5 font-semibold text-ink">{PLANS[plan].name}</span>
-          {card.current ? (
-            <Badge>{t.current}</Badge>
-          ) : card.popular ? (
-            <Badge variant="pass">{t.popular}</Badge>
-          ) : null}
-        </span>
-        <span className="text-xs/5 text-pretty text-muted">{t.summary[plan]}</span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end text-right">
-        {card.trial ? (
-          <span className="text-sm/5 font-semibold text-ink tabular-nums">
-            {trialPriceIn(format)}{" "}
-            <span className="font-normal text-muted">
-              {fmt(t.trialFor, { days: PRO_TRIAL.days })}
-            </span>
-          </span>
-        ) : (
-          <span className="flex items-baseline gap-1 text-sm/5 font-semibold text-ink tabular-nums">
-            {prices.planPrice(plan, interval)}
-            <span aria-hidden="true" className="font-normal text-muted">
-              {t.per[interval]}
-            </span>
-            <span className="sr-only">{t.spoken[interval]}</span>
-          </span>
-        )}
-        {sub ? <span className="text-xs/5 text-muted">{sub}</span> : null}
-        {/* Under the price, so the name row never wraps. */}
-        {saved > 0 ? (
-          <span className="text-xs/5 font-medium text-primary">
-            {fmt(t.save, { amount: usdIn(format, saved) })}
-          </span>
-        ) : null}
-      </span>
-    </label>
   );
 }

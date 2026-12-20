@@ -31,7 +31,7 @@ const SCREEN_TIMEOUT_MS = 6_000;
 const EDGE_SELECTOR = "header, nav, [data-tour-edge]";
 const RING: Record<StopShape, { padding: number; radius: string }> = {
   card: { padding: 6, radius: "rounded-3xl" },
-  control: { padding: 4, radius: "rounded-2xl" },
+  control: { padding: 4, radius: "rounded-full" },
 };
 
 export function startTour({
@@ -222,7 +222,7 @@ function Tip({ stop, target, position, total, labels, onBack, onNext, onSkip }: 
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm/5 text-subtle tabular-nums">
-              <span className="font-medium text-ink">{BRAND.mascotName}</span> ·{" "}
+              <span className="mr-2 font-medium text-ink">{BRAND.mascotName}</span>
               {fmt(labels.position, { position, total })}
             </p>
             <p id="otto-tip-title" className="mt-1 text-base/6 font-semibold text-ink">

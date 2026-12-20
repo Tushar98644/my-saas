@@ -107,6 +107,9 @@ export default {
       edit: "Editar",
       accept: "Aceptar",
     },
+    // Otto's line in the Pro pop-up a Free account gets from "Fix N lines".
+    withPro:
+      "Corregir todas las líneas a la vez viene con Pro. El plan gratis tiene {count} correcciones de línea al mes, una por una.",
     toasts: {
       allGood: "Todas las líneas se leen bien",
       allGoodNote: "Por ahora Otto no tiene nada que corregir.",

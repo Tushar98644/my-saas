@@ -28,6 +28,8 @@ export default {
     fix: "Zeilen korrigieren",
     tailor: "Anpassen",
     download: "Herunterladen",
+    // The last step of a resume made for one job.
+    apply: "Bewerben",
   },
   stepper: {
     nav: "Schritte in der Werkstatt",

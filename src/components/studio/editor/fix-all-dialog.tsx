@@ -2,19 +2,20 @@
 
 import type { ReactNode } from "react";
 import { useMe } from "@/components/account/use-me";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 import { PLANS, type PlanId, type UsagePeriod } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { countText } from "../count";
+import { OttoWords } from "../step-head";
 import { thisPeriodIn } from "../usage";
-import { countItems, type FixAllCounts } from "./fix-all";
+import { countItems, groupByPlace, type FixAllCounts } from "./fix-all";
 import { FixAllRow } from "./fix-all-row";
+import { FixMeter } from "./fix-meter";
 import { problemMessage, type FixWords } from "./fix-text";
 import { useFixWords } from "./fix-words";
+import s from "./fix.module.css";
 import type { FixAll, FixAllStop } from "./use-fix-all";
 
 export type FixAllDialogProps = { all: FixAll };
@@ -49,11 +50,11 @@ function ottoLine(
   return counts.acceptable > 0 ? otto.allReview : otto.allDone;
 }
 
-function ottoMeta({ t, format }: FixWords, counts: FixAllCounts): string {
-  const parts = [countText(format, t.counts.lines, counts.total)];
-  if (counts.running > 0) parts.push(fmt(t.all.done, { count: counts.finished }));
-  if (counts.questions > 0) parts.push(countText(format, t.counts.questions, counts.questions));
-  return parts.join(" · ");
+function ottoTags({ t, format }: FixWords, counts: FixAllCounts): string[] {
+  const tags: string[] = [];
+  if (counts.running > 0) tags.push(fmt(t.all.done, { count: counts.finished }));
+  if (counts.questions > 0) tags.push(countText(format, t.counts.questions, counts.questions));
+  return tags;
 }
 
 export function FixAllDialog({ all }: FixAllDialogProps) {
@@ -103,32 +104,26 @@ export function FixAllDialog({ all }: FixAllDialogProps) {
       }}
       title={countText(format, t.title, counts.total)}
       size="lg"
+      art="line-checker"
       illustration={
-        <OttoNote
-          size="sm"
-          meta={ottoMeta(words, counts)}
-          message={ottoLine(words, state.stop, counts, account)}
-        >
-          {canResume ? (
-            <Button variant="secondary" size="sm" onClick={all.fixRest}>
-              {countText(format, t.fixRest, counts.stopped)}
-            </Button>
-          ) : null}
-        </OttoNote>
+        <>
+          <OttoWords
+            tags={ottoTags(words, counts)}
+            message={ottoLine(words, state.stop, counts, account)}
+          >
+            {canResume ? (
+              <Button variant="secondary" size="sm" onClick={all.fixRest}>
+                {countText(format, t.fixRest, counts.stopped)}
+              </Button>
+            ) : null}
+          </OttoWords>
+          <FixMeter items={state.items} label={t.progress} />
+        </>
       }
       footer={footer}
     >
       {state.open ? (
         <div aria-busy={working || undefined} className="flex flex-col gap-4">
-          {working ? (
-            <Progress
-              value={counts.finished}
-              max={counts.total}
-              label={t.progress}
-              hideLabel
-              size="sm"
-            />
-          ) : null}
           {state.capped > 0 ? (
             <Alert variant="info">
               {fmt(t.capped, {
@@ -139,11 +134,18 @@ export function FixAllDialog({ all }: FixAllDialogProps) {
               })}
             </Alert>
           ) : null}
-          <ol role="list" className="flex flex-col divide-y divide-border">
-            {state.items.map((item) => (
-              <FixAllRow key={item.bulletId} item={item} actions={all} />
+          <div data-fix-list="" className={s.groups}>
+            {groupByPlace(state.items).map((group) => (
+              <section key={group.items[0]?.bulletId}>
+                {group.place ? <h3 className={s.place}>{group.place}</h3> : null}
+                <ol role="list" className={s.lines}>
+                  {group.items.map((item) => (
+                    <FixAllRow key={item.bulletId} item={item} actions={all} />
+                  ))}
+                </ol>
+              </section>
             ))}
-          </ol>
+          </div>
         </div>
       ) : null}
     </Dialog>

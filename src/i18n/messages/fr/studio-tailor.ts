@@ -13,7 +13,6 @@ export default {
     intro: "Colle le lien d’une offre. Je te montre ce qu’elle demande et ce que tu as déjà.",
     working:
       "Lunettes sur le nez. Ça prend jusqu’à une minute. Tu peux quitter cette étape, je continue.",
-    done: "Ton CV adapté est prêt. Ton original ne bouge pas.",
     cancelled:
       "Arrêté. Ça peut quand même compter comme 1 version adaptée, car j’avais déjà commencé.",
     screener: {
@@ -38,27 +37,81 @@ export default {
     otto: "Voici chaque compétence citée par cette offre, et où ton CV la montre.",
     usage:
       "Sans compte, tu vois les compétences citées par l’offre et où tu les montres. Un compte gratuit a {count} versions adaptées par mois.",
-    title: "Adapter va plus loin",
-    note: "Otto lit l’offre pour son sens, pas seulement ses mots. Il place en premier tes meilleures lignes pour ce poste, écrit un résumé pour lui et t’aide à ajouter des lignes pour ce qui manque, à partir des faits que tu lui donnes. Tout va dans un CV adapté, donc ton original ne bouge pas.",
-    already: "Tu as déjà un compte ?",
+    title: "Laisse Otto l’adapter",
+    missing: "Des lignes pour ce qui manque",
+    used: {
+      one: "Tu as utilisé ta {count} version adaptée gratuite de ce mois.",
+      other: "Tu as utilisé tes {count} versions adaptées gratuites de ce mois.",
+    },
+    account: {
+      one: "Un compte gratuit a {count} version adaptée par mois.",
+      other: "Un compte gratuit a {count} versions adaptées par mois.",
+    },
     signIn: "Connecte-toi",
   },
   left: "Il te reste {left} versions adaptées sur {limit} {period}.",
   pastedPost: "L’offre que tu as collée",
   empty: "Ajoute d’abord un CV",
-  base: {
-    title: "Adaptation d’une copie de « {title} »",
-    note: "Ce CV est déjà adapté, alors je pars de l’original dont il vient. Chaque offre a sa propre copie.",
-    fallback: "ton CV original",
+  bar: {
+    label: "L’offre pour laquelle tu adaptes ton CV",
+    change: "Changer d’offre",
+    back: "Retour à l’offre",
   },
-  comparedWith: "Comparé avec",
-  changePost: "Changer d’offre",
-  startOver: "Recommencer avec une autre offre",
-  stale: {
-    freeTitle: "Cette vérification porte sur l’offre comparée avant",
-    freeNote: "Compare à nouveau pour vérifier l’offre telle qu’elle est maintenant.",
-    title: "Ces résultats portent sur l’offre envoyée avant",
-    note: "Compare à nouveau pour les mettre à jour avec l’offre telle qu’elle est maintenant.",
+  backToResults: "Retour aux résultats",
+  questions: {
+    count: "Question {n} sur {total}",
+    listed: "Tu cites {name}. Où l’as-tu utilisé ?",
+    postSays: "L’offre dit : {text}",
+    yes: "Oui, ajoute-le",
+    add: "Ajouter une ligne",
+    no: "Non",
+    skip: "Passer",
+    done: "C’est tout ce qu’il me fallait",
+    doneNote: "Ton CV est prêt à l’emploi.",
+    skipped: {
+      one: "Tu as passé {count} question.",
+      other: "Tu as passé {count} questions.",
+    },
+    again: "Y répondre",
+    nothing: "Ton CV montre déjà ce que demande cette offre",
+    unclear: "Cette offre ne dit pas ce qu’elle demande",
+  },
+  fit: {
+    title: "Ton niveau d’accord avec l’offre",
+    must: {
+      one: "Ce poste a {count} exigence obligatoire. Ton travail en prouve {proven}.",
+      other: "Ce poste a {count} exigences obligatoires. Ton travail en prouve {proven}.",
+    },
+    nice: {
+      one: "Ce poste a {count} exigence souhaitée. Ton travail en prouve {proven}.",
+      other: "Ce poste a {count} exigences souhaitées. Ton travail en prouve {proven}.",
+    },
+    skills: {
+      one: "Ce poste cite {count} compétence. Ton travail en prouve {proven}.",
+      other: "Ce poste cite {count} compétences. Ton travail en prouve {proven}.",
+    },
+    on: "Prouvé",
+    listed: "Seulement cité",
+    off: "Absent",
+    notes: {
+      on: "Une ligne de ton travail le montre",
+      listed: "Dans ta liste de compétences, sans ligne qui le raconte",
+      off: "Pas dans ton CV",
+    },
+    extra: "Un plus",
+    more: { one: "Afficher {count} de plus", other: "Afficher {count} de plus" },
+  },
+  copy: {
+    title: "Ton CV pour cette offre",
+    bestFirst: "Meilleures lignes d’abord",
+    summary: "Nouveau résumé",
+    see: "Voir",
+    hide: "Masquer",
+    use: "Utiliser ce CV",
+    note: "Ton original ne bouge pas.",
+    ready: "Ton CV est prêt",
+    open: "Continuer pour postuler",
+    another: "En créer un autre",
   },
   savedJobFailed: "Impossible d’ouvrir cette offre enregistrée",
   errors: {
@@ -68,21 +121,11 @@ export default {
     badPost: "Cette offre n’est pas passée. Vérifie que c’est l’offre complète, puis réessaie.",
   },
   row: {
-    status: {
-      proven: { label: "Prouvé", chip: "Prouvé" },
-      listed: { label: "Mentionné mais pas prouvé", chip: "Mentionné, pas prouvé" },
-      missing: { label: "Absent", chip: "Absent" },
-      declined: { label: "Tu as dit non", chip: "Tu as dit non" },
-    },
     newLine: "Ta nouvelle ligne, pour le CV adapté",
-    matchedByOtto: "trouvé par Otto",
     removeLine: "Retirer la ligne",
     showLine: "Voir la ligne",
     unproven:
       "Cette ligne va dans le CV adapté, mais elle ne cite pas {name}, donc un filtre ne la comptera pas.",
-    showWhere: "Montre où tu l’as utilisé",
-    yes: "Oui",
-    no: "Non",
     staysOff: "Ça reste hors de ton CV.",
     changeAnswer: "Changer de réponse",
   },
@@ -114,111 +157,15 @@ export default {
     label: "Résultats de l’adaptation",
     gone: "Ce CV n’existe plus",
     goneNote: "Choisis-en un autre et réessaie.",
-    bestFirst: "Tes meilleures lignes d’abord",
-    bestFirstNote:
-      "Les lignes qui prouvent une exigence obligatoire remontent en haut de leur emploi, là où les filtres et les recruteurs regardent en premier.",
-    movedIn: {
-      one: "Des lignes remontent dans {moved} emploi sur {count}",
-      other: "Des lignes remontent dans {moved} emplois sur {count}",
-    },
     tips: "Conseils pour cette offre",
     tipCount: { one: "{count} conseil", other: "{count} conseils" },
   },
-  copy: {
-    title: "Ton CV adapté",
-    picked: "Choisi pour cette offre. Change ce que tu veux plus bas. Ton original ne bouge pas.",
-    create: "Créer la version adaptée",
-    ready: "Ton CV adapté est prêt",
-    readyNote: "{title}. Ton original ne bouge pas.",
-    open: "Ouvrir la version adaptée",
-    another: "En créer une autre",
-    barReady: "Ta copie pour cette offre est prête : {title}.",
-  },
   changes: {
-    lines: {
-      one: "Ajoute {count} ligne que tu as confirmée",
-      other: "Ajoute {count} lignes que tu as confirmées",
-    },
     skills: {
       one: "Ajoute {count} compétence à ta section Compétences",
       other: "Ajoute {count} compétences à ta section Compétences",
     },
-    reordered: {
-      one: "Met tes meilleures lignes en premier dans {count} emploi",
-      other: "Met tes meilleures lignes en premier dans {count} emplois",
-    },
-    summary: "Utilise le nouveau résumé",
-    inline: {
-      lines: {
-        one: "ajoute {count} ligne que tu as confirmée",
-        other: "ajoute {count} lignes que tu as confirmées",
-      },
-      skills: {
-        one: "ajoute {count} compétence à ta section Compétences",
-        other: "ajoute {count} compétences à ta section Compétences",
-      },
-      reordered: {
-        one: "met tes meilleures lignes en premier dans {count} emploi",
-        other: "met tes meilleures lignes en premier dans {count} emplois",
-      },
-      summary: "utilise le nouveau résumé",
-    },
-    sentence: "La copie {changes}. Ton original ne bouge pas.",
-    none: "Aucun changement choisi. La copie garde tes lignes telles quelles, avec le nom de cette offre.",
-  },
-  lines: {
-    title: "Tes lignes pour cette offre",
-    shows: {
-      one: "{count} ligne montre ce que demande cette offre",
-      other: "{count} lignes montrent ce que demande cette offre",
-    },
-    weak: "{count} pourraient mieux le dire",
-    unrelated: {
-      one: "{count} autre ligne ne montre rien de ce qu’elle demande ; elle peut rester, plus bas.",
-      other:
-        "{count} autres lignes ne montrent rien de ce qu’elle demande ; elles peuvent rester, plus bas.",
-    },
-    must: "obligatoire",
-    nice: "souhaité",
-    newLine: "Ta nouvelle ligne, pour le CV adapté",
-    couldBeBetter: "Pourrait être mieux :",
-    showLine: "Voir la ligne",
-    fewer: "Voir moins",
-    all: "Voir les {count} lignes",
-  },
-  top: {
-    title: "Le haut de ton CV",
-    note: "Un recruteur lit ton titre et ton résumé avant toute ligne.",
-    bothFit: "Ton titre et ton résumé collent à cette offre",
-    summaryFits: "Ton résumé colle à cette offre",
-    bothOff: "Ton titre et ton résumé pourraient mieux coller à cette offre",
-    titleOff: "Ton titre pourrait mieux coller à cette offre",
-    summaryOff: "Ton résumé pourrait mieux coller à cette offre",
-    jobTitle: "Titre",
-    summary: "Résumé",
-    looksRight: " : c’est bon",
-    couldBeBetter: " : pourrait être mieux",
-    suggested: "Résumé suggéré",
-    suggestedNote: "Écrit uniquement à partir de ce qui est déjà dans ton CV.",
-    useSummary: "Utiliser ce résumé",
-    replaces: "Remplace ton résumé actuel dans le CV adapté seulement.",
-    fillsGap: "Ton CV n’a pas encore de résumé, celui-ci comble le manque.",
-  },
-  screener: {
-    eyebrow: "Vue du filtre IA",
-    none: "Pas d’exigences claires dans cette offre",
-    noneNote:
-      "Elle ne dit pas ce dont un candidat a besoin. Une offre plus complète, avec ses exigences, marche mieux.",
-    title: "Les exigences, une par une",
-    note: "Des outils comme HiredScore et Ashby vérifient chaque exigence séparément. Voici cette vérification, faite au grand jour. Ce n’est la note exacte d’aucun outil.",
-    groups: { must: "Obligatoires", nice: "Souhaitées" },
-  },
-  overview: {
-    title: "À corriger en premier pour cette offre",
-    allShown: "Chaque exigence obligatoire apparaît dans une ligne sur ce que tu as fait.",
-    showLine: "Voir la ligne",
-    goTo: "Y aller",
-    see: "Voir",
+    none: "Aucun changement choisi. Tes lignes restent telles quelles.",
   },
   recent: {
     title: "Offres récentes",
@@ -240,11 +187,8 @@ export default {
       "Je ne sais pas lesquelles cet employeur utilise. Réponds avec honnêteté, et toujours de la même façon.",
   },
   kit: {
-    title: "Postuler à cette offre",
-    meta: "Une lettre de motivation et des réponses aux questions du formulaire",
-    note: "Écrit uniquement à partir de ton CV et de cette offre, avec des mots simples. Tu le copies là où il faut.",
+    title: "Lettre de motivation",
     letterWritten: "Lettre de motivation écrite",
-    answers: { one: "{count} réponse", other: "{count} réponses" },
   },
   letter: {
     title: "Lettre de motivation",
@@ -270,10 +214,6 @@ export default {
     remove: "Retirer cette réponse",
     copy: "Copier",
     words: "{count} mots",
-  },
-  reorder: {
-    moveUp: "Nous remonterons ces lignes :",
-    more: "Et {count} de plus.",
   },
   reasons: {
     places: {

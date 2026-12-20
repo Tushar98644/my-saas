@@ -1,0 +1,83 @@
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 7px;
+  margin-top: 16px;
+}
+.picks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 7px 0 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(20 30 90 / 0.07),
+    0 1px 2px rgb(20 30 90 / 0.06),
+    0 4px 12px rgb(20 30 90 / 0.05);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+/* Without its number yet, the words still sit in the middle. */
+.picks button:not(:has(small)) {
+  padding-right: 15px;
+}
+.sketch {
+  flex: none;
+  stroke: #1b1b1b;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.picks small {
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef0fa;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: #3d4466;
+  font-variant-numeric: tabular-nums;
+}
+.picks button:hover {
+  box-shadow:
+    0 0 0 1px rgb(114 100 216 / 0.45),
+    0 1px 2px rgb(20 30 90 / 0.06),
+    0 6px 16px rgb(20 30 90 / 0.09);
+}
+.picks button[aria-pressed="true"] {
+  background: var(--paint-iris-soft);
+  box-shadow: inset 0 0 0 1.5px var(--paint-iris);
+  color: var(--paint-iris-ink);
+}
+.picks button[aria-pressed="true"] small {
+  background: #fff;
+  color: var(--paint-iris-ink);
+}
+@media (max-width: 640px) {
+  /* One row to swipe, out to the edges of the screen; the room above and below keeps the shadows whole. */
+  .picks {
+    flex-wrap: nowrap;
+    margin: 10px -16px -12px;
+    padding: 6px 16px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .picks button {
+    flex: none;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picks button {
+    transition: none;
+  }
+}

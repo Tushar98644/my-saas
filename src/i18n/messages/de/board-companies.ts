@@ -37,8 +37,6 @@ export default {
   noName: "Heute gibt es hier kein Unternehmen mit diesem Namen.",
   noFilters: "Heute erfüllt kein Unternehmen all diese Filter.",
   every: "Alle Unternehmen zeigen",
-  showing: "{shown} von {total} angezeigt",
-  more: "Mehr Unternehmen zeigen",
   show: {
     one: "{count} Unternehmen zeigen",
     other: "{count} Unternehmen zeigen",

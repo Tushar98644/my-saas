@@ -434,13 +434,7 @@ export async function renderCompany(
           </p>
         ) : null}
         {jobs.length > 0 ? (
-          <JobRows
-            jobs={jobs.slice(0, FIRST_JOBS)}
-            t={t}
-            format={format}
-            href={href}
-            linkCompany={false}
-          />
+          <JobRows jobs={jobs.slice(0, FIRST_JOBS)} t={t} format={format} href={href} />
         ) : (
           <p>{t.company.none}</p>
         )}
@@ -454,14 +448,7 @@ export async function renderCompany(
           />
         ) : null}
         {jobs.length > FIRST_JOBS ? (
-          <JobRows
-            jobs={jobs.slice(FIRST_JOBS)}
-            t={t}
-            format={format}
-            href={href}
-            linkCompany={false}
-            unlock={false}
-          />
+          <JobRows jobs={jobs.slice(FIRST_JOBS)} t={t} format={format} href={href} unlock={false} />
         ) : null}
       </section>
       <dl aria-label={t.stats.label} class="st">

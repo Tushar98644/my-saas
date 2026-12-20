@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PRICES_USD, type BillingInterval, type PlanId } from "@/config/plans";
-import { perMonth, threeMonthSavingsUsd } from "@/lib/billing/prices";
+import { PLANS, PRICES_USD, type BillingInterval, type Feature, type PlanId } from "@/config/plans";
+import { perWeekUsd, threeMonthSavingsUsd } from "@/lib/billing/prices";
 import { PlanOffer } from "./plan-offer";
 import { upgradeOffer, type Offer } from "./upgrade-offer";
 
@@ -16,7 +16,14 @@ function render(
     trial = false,
     buy = true,
     onTrial = false,
-  }: { offer?: Offer; trial?: boolean; buy?: boolean; onTrial?: boolean } = {},
+    feature,
+  }: {
+    offer?: Offer;
+    trial?: boolean;
+    buy?: boolean;
+    onTrial?: boolean;
+    feature?: Feature;
+  } = {},
 ) {
   const { cards, intervals, interval } = upgradeOffer({ current, offer, picked, trial, onTrial });
   const html = renderToStaticMarkup(
@@ -27,15 +34,15 @@ function render(
       onIntervalChange={() => {}}
       onChoose={buy ? () => {} : undefined}
       focusPlan={cards.find((card) => !card.current)?.plan}
+      feature={feature}
     />,
   );
   return { html, text: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") };
 }
 
 describe("PlanOffer", () => {
-  it("shows Free the Pro card for the picked option, with the trial on monthly", () => {
+  it("shows Free what Pro gives and the trial on monthly", () => {
     const { text, html } = render("free", "month", { trial: true });
-    expect(text).toContain("$1 for 7 days");
     expect(text).toContain("Try Pro for $1 for 7 days");
     expect(text).toContain(`Then ${usd(PRICES_USD.pro.month)} a month.`);
     expect(text).not.toMatch(/free for|try pro free|Max|year/i);
@@ -45,18 +52,25 @@ describe("PlanOffer", () => {
     expect(html.match(/data-autofocus/g)).toHaveLength(1);
   });
 
-  it("follows the picked billing option: 3 months shows its saving and monthly cost, no trial", () => {
-    const { text } = render("free", "3month", { trial: true });
-    expect(text).toContain(`${usd(PRICES_USD.pro["3month"])} /3 months`);
+  it("shows every length with its price and what it comes to a week, and no trial past monthly", () => {
+    const { text, html } = render("free", "3month", { trial: true });
+    for (const interval of ["2week", "month", "3month"] as const) {
+      expect(text).toContain(usd(PRICES_USD.pro[interval]));
+      expect(text).toContain(`About ${usd(perWeekUsd("pro", interval))} a week`);
+    }
     expect(text).toContain(`Save ${usd(threeMonthSavingsUsd("pro"))}`);
-    expect(text).toContain(`About ${perMonth("pro")} a month.`);
-    expect(text).not.toContain("Try Pro for");
+    expect(text).toContain("Suggested");
+    expect(html).toMatch(/<input[^>]*checked=""[^>]*value="3month"|value="3month"[^>]*checked=""/);
     expect(text).toContain("Upgrade to Pro");
-    expect(text).not.toMatch(/weekly|\/week|a week|Max|year/i);
+    expect(text).not.toMatch(/Try Pro for|Max|year/i);
+  });
 
-    const twoWeeks = render("free", "2week").text;
-    expect(twoWeeks).toContain(`${usd(PRICES_USD.pro["2week"])} /2 weeks`);
-    expect(twoWeeks).not.toContain("Save");
+  it("leads with the monthly number of what the person was doing", () => {
+    const { text } = render("free", "month", { feature: "fix" });
+    expect(text).toContain(`${PLANS.pro.limits.fix} line fixes a month`);
+    expect(render("free", "month", { trial: true, feature: "fix" }).text).toContain(
+      "50 line fixes during the trial",
+    );
   });
 
   it("offers Pro nothing more to buy", () => {
@@ -71,7 +85,7 @@ describe("PlanOffer", () => {
     expect(text).not.toContain("2 weeks");
 
     expect(render("free", "month", { offer: { pro: ["month"] } }).text).not.toContain(
-      "How often to pay",
+      "How long do you need it?",
     );
   });
 

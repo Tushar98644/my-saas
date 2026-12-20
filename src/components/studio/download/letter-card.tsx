@@ -13,11 +13,10 @@ import type { PdfPageSize } from "@/lib/pdf/page-size";
 import { renderLetterPdf } from "@/lib/pdf/render";
 import type { Resume } from "@/lib/resume/schema";
 
-export function LetterCard({ resume, pageSize }: { resume: Resume; pageSize: PdfPageSize }) {
+export function useLetterDownload(resume: Resume, pageSize: PdfPageSize) {
   const [rendering, setRendering] = useState(false);
   const t = useMessages("studioDownload").letter;
   const letter = resume.tailor?.coverLetter?.trim() ?? "";
-  if (!letter) return null;
 
   async function download() {
     setRendering(true);
@@ -32,6 +31,13 @@ export function LetterCard({ resume, pageSize }: { resume: Resume; pageSize: Pdf
     }
   }
 
+  return { letter, rendering, download };
+}
+
+export function LetterCard({ resume, pageSize }: { resume: Resume; pageSize: PdfPageSize }) {
+  const { letter, rendering, download } = useLetterDownload(resume, pageSize);
+  const t = useMessages("studioDownload").letter;
+  if (!letter) return null;
   return (
     <Card>
       <CardHeader>

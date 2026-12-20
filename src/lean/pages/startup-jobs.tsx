@@ -11,6 +11,7 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { pageMetadata } from "@/components/site/page-metadata";
+import { loadLogos } from "@/lib/company-facts/logos";
 import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import {
@@ -20,23 +21,41 @@ import {
   startupFacets,
   type Facet,
 } from "@/lib/job-feed/public-pages-load";
+import { linkRequired } from "@/lib/job-feed/paywall";
 import { FAMILY_SLUGS, isSlug, type StartupSlice } from "@/lib/job-feed/public-pages";
 import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
-import { SEO_PATHS, companyPath, companyViewPath, startupFacetPath } from "@/lib/seo-pages/paths";
+import { SEO_PATHS, startupFacetPath } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
-import { Fragment } from "../jsx-runtime";
+import { Fragment, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
 import type { LeanPageResult } from "./company";
-import { JobRows, NewTabNote, type JobWords } from "./job-rows";
-import { CheckCta, Crumbs, guideContext, LinkCards, Related, type LinkCard } from "./guide-parts";
-import { Intro, Section, Stats, Tallies, countMeta, jobRelated, shareText } from "./list-parts";
+import { NewTabNote, type JobWords } from "./job-rows";
+import { Crumbs, guideContext, Related, type GuideContext } from "./guide-parts";
+import { jobRelated, shareText } from "./list-parts";
 import { renderNotFound } from "./not-found";
+import {
+  Glance,
+  Group,
+  Head,
+  JobCard,
+  Pills,
+  ResumeCard,
+  TopCompanies,
+  type Choice,
+} from "./startup-parts";
 
 const PATH = SEO_PATHS.startupJobs;
 
 // A facet page with fewer jobs than this also points to all startup jobs.
 const FEW_JOBS = 5;
+// The newest jobs listed on a page; the board has the rest.
+const ROWS = 15;
+// One startup posting many jobs on the same day takes this many rows at most, while others have jobs to show.
+const ROWS_PER_COMPANY = 3;
+// The round links after "All": one line of them on a desktop.
+const PILLS = 5;
+const HUB_CITIES = 18;
 
 // The App Router routes these pages replaced, as routeTemplate() names them for analytics.
 export function startupJobsRoute(locale: Locale): string {
@@ -86,6 +105,166 @@ async function pageWords(locale: Locale, path: string) {
   return { t, product, words, locales, href: keptLinks(locale, published) };
 }
 
+type PageWords = {
+  locale: Locale;
+  t: JobWords;
+  format: ReturnType<typeof formatFor>;
+  href: ReturnType<typeof keptLinks>;
+};
+
+// A facet in one or two words, for links whose title already says these are startup jobs.
+function facetName(t: JobWords, facet: Facet): string {
+  switch (facet.kind) {
+    case "family":
+      return t.families[facet.family];
+    case "city":
+      return facet.name;
+    case "remote":
+      return t.card.remote;
+    default:
+      return "Y Combinator";
+  }
+}
+
+// The board with these filters or this job open.
+const boardHref =
+  ({ href }: Pick<PageWords, "href">) =>
+  (params: Record<string, string>) =>
+    `${href(ROUTES.home)}?${new URLSearchParams(params)}`;
+
+// A facet's jobs on the board: the same filter there, with startups only. Null when the board has no such filter.
+function boardFilter(facet: Facet | null): Record<string, string> | null {
+  if (!facet) return { startup: "1" };
+  switch (facet.kind) {
+    case "family":
+      return { role: facet.family, startup: "1" };
+    case "city":
+      return { startup: "1", where: facet.name.toLowerCase() };
+    case "remote":
+      return { startup: "1", workplace: "remote" };
+    default:
+      return null;
+  }
+}
+
+// All startup jobs, remote, Y Combinator and the largest kinds of work, with the open facet among them.
+function FacetPills({
+  page: { t, format, href },
+  hub,
+  open,
+}: {
+  page: PageWords;
+  hub: StartupSlice;
+  open: Facet | null;
+}): Html {
+  const listed = startupFacets(hub).filter((facet) => indexable(facet.n));
+  const ways = listed.filter((facet) => facet.kind === "remote" || facet.kind === "yc");
+  const roles = listed.filter((facet) => facet.kind === "family").slice(0, PILLS - ways.length);
+  const shown = [...ways, ...roles];
+  const pills = open && !shown.some((facet) => facet.slug === open.slug) ? [open, ...shown] : shown;
+  return (
+    <Pills
+      label={t.hub.eyebrow}
+      pills={[
+        { label: t.hub.all, href: href(PATH), count: format.number(hub.total), on: !open },
+        ...pills.map((facet) => ({
+          label: facetName(t, facet),
+          href: href(startupFacetPath(facet.slug)),
+          count: format.number(facet.n),
+          on: facet.slug === open?.slug,
+        })),
+      ]}
+    />
+  );
+}
+
+// The newest jobs, a few of each startup's first; more of the same ones only fill what is left.
+export function newestRows(jobs: StartupSlice["jobs"]): StartupSlice["jobs"] {
+  const seen = new Map<string, number>();
+  const first = jobs.filter((job) => {
+    const n = (seen.get(job.company) ?? 0) + 1;
+    seen.set(job.company, n);
+    return n <= ROWS_PER_COMPANY;
+  });
+  const picked = new Set([...first, ...jobs.filter((job) => !first.includes(job))].slice(0, ROWS));
+  return jobs.filter((job) => picked.has(job));
+}
+
+// The list of jobs, and beside it the startups hiring the most and the page's numbers.
+function Listing({
+  page,
+  facet,
+  slice,
+}: {
+  page: PageWords;
+  facet: Facet | null;
+  slice: StartupSlice;
+}): Html {
+  const { t, format, href } = page;
+  const board = boardHref(page);
+  const filter = boardFilter(facet);
+  const topCity = slice.cities[0] ? cityName(slice.cities[0].key) : null;
+  return (
+    <div class="sw">
+      <JobCard
+        title={facet ? t.facet.newest : t.hub.newest}
+        jobs={newestRows(slice.jobs)}
+        more={
+          facet && filter
+            ? { href: board(filter), label: t.facet.onBoard }
+            : { href: board({ startup: "1" }), label: t.facet.seeAll }
+        }
+        t={t}
+        format={format}
+        href={href}
+        boardHref={board}
+      />
+      <aside>
+        {slice.companies.length > 0 ? (
+          <TopCompanies
+            title={facet ? t.facet.companies : t.hub.topCompanies}
+            companies={slice.companies}
+            t={t}
+            format={format}
+            href={href}
+            all={{ href: href(SEO_PATHS.companies), label: t.hub.allCompanies }}
+          />
+        ) : null}
+        <Glance
+          title={t.stats.label}
+          rows={[
+            { label: t.stats.jobs, value: format.number(slice.total) },
+            { label: t.stats.companies, value: format.number(slice.companyCount) },
+            { label: t.stats.remote, value: shareText(t, format, slice.remote, slice.total) },
+            ...(slice.yc > 0 ? [{ label: t.stats.yc, value: format.number(slice.yc) }] : []),
+            ...(topCity && facet?.kind !== "city" ? [{ label: t.stats.city, value: topCity }] : []),
+          ]}
+        />
+      </aside>
+    </div>
+  );
+}
+
+const facetChoices = ({ t, format, href }: PageWords, facets: readonly Facet[]): Choice[] =>
+  facets.map((facet) => ({
+    label: facetName(t, facet),
+    href: href(startupFacetPath(facet.slug)),
+    count: format.number(facet.n),
+  }));
+
+const Resume = ({ ctx }: { ctx: GuideContext }): Html => (
+  <ResumeCard
+    title={ctx.seo.checkCta.title}
+    text={ctx.seo.checkCta.text}
+    match={{ href: ctx.href(SEO_PATHS.jobMatch), label: ctx.product.common.checkButtons.match }}
+    check={{ href: ctx.href(ROUTES.studio), label: ctx.product.common.checkButtons.check }}
+  />
+);
+
+// Printed once on a page with a job that opens its source's own post (startup-parts.tsx Row).
+const newTabNote = (t: JobWords, slice: StartupSlice) =>
+  newestRows(slice.jobs).some((job) => linkRequired(job.source)) ? <NewTabNote t={t} /> : null;
+
 // The hub; with no read (only during `next build`, keptRead) it shows its empty state.
 export async function renderStartupHub(
   locale: Locale,
@@ -100,6 +279,7 @@ export async function renderStartupHub(
     isPublished(locale, SEO_PATHS.hiringReport),
   ]);
   const format = formatFor(locale);
+  const page: PageWords = { locale, t, format, href };
   const total = hub?.total ?? 0;
   const metadata = await withRootMetadata(
     locale,
@@ -116,88 +296,59 @@ export async function renderStartupHub(
     { name: product.common.home, path: href(ROUTES.home) },
     { name: t.crumb, path: href(PATH) },
   ];
-  const facets = hub ? startupFacets(hub) : [];
-  const card = (facet: Facet): LinkCard => ({
-    href: href(startupFacetPath(facet.slug)),
-    title: facetTitle(t, facet),
-    meta: countMeta(t, format, facet.n),
-  });
-  const shown = (facet: Facet) => indexable(facet.n);
-  const roles = facets.filter((facet) => facet.kind === "family" && shown(facet));
-  const cities = facets.filter((facet) => facet.kind === "city" && shown(facet)).slice(0, 18);
-  const more = facets.filter(
-    (facet) => (facet.kind === "remote" || facet.kind === "yc") && shown(facet),
-  );
+  const facets = hub ? startupFacets(hub).filter((facet) => indexable(facet.n)) : [];
+  const roles = facets.filter((facet) => facet.kind === "family");
+  const cities = facets.filter((facet) => facet.kind === "city").slice(0, HUB_CITIES);
 
   const main = (
-    <div class="co">
+    <div class="co sj">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro eyebrow={t.hub.eyebrow} title={t.hub.title} em={t.hub.titleEm}>
+      <Head title={t.hub.eyebrow}>
         <p>{hub && hub.total > 0 ? format.plural(t.hub.intro, hub.total) : t.hub.introNone}</p>
-        <p>{t.hub.introTail}</p>
-      </Intro>
+        {hub && hub.total > 0 ? <FacetPills page={page} hub={hub} open={null} /> : null}
+      </Head>
       {hub && hub.total > 0 ? (
         <Fragment>
-          <Stats
-            label={t.stats.label}
-            stats={[
-              { label: t.stats.jobs, value: format.number(hub.total) },
-              { label: t.stats.companies, value: format.number(hub.companyCount) },
-              { label: t.stats.remote, value: shareText(t, format, hub.remote, hub.total) },
-              { label: t.stats.yc, value: format.number(hub.yc) },
-            ]}
-          />
-          <Section id="newest-title" title={t.hub.newest}>
-            <JobRows jobs={hub.jobs} t={t} format={format} href={href} />
-          </Section>
-          {roles.length > 0 ? (
-            <Section id="roles-title" title={t.hub.byRole}>
-              <LinkCards cards={roles.map(card)} />
-            </Section>
-          ) : null}
-          {cities.length > 0 ? (
-            <Section id="cities-title" title={t.hub.byCity}>
-              <LinkCards cards={cities.map(card)} />
-            </Section>
-          ) : null}
-          {more.length > 0 ? (
-            <Section id="more-title" title={t.hub.more}>
-              <LinkCards cards={more.map(card)} />
-            </Section>
-          ) : null}
-          {hub.companies.length > 0 ? (
-            <Section id="companies-title" title={t.hub.topCompanies}>
-              <LinkCards
-                cards={hub.companies.map((company) => ({
-                  href: href((company.view ? companyViewPath : companyPath)(company.slug)),
-                  title: company.name,
-                  text: company.yc ? fmt(t.company.eyebrowYc, { batch: company.yc }) : undefined,
-                  meta: countMeta(t, format, company.n),
-                }))}
+          <Listing page={page} facet={null} slice={hub} />
+          <div class="sv">
+            {roles.length > 0 ? (
+              <Group
+                id="roles-title"
+                title={t.hub.byRole}
+                paint="blue"
+                wide
+                choices={facetChoices(page, roles)}
               />
-              <p class="m">
-                <a href={href(SEO_PATHS.companies)}>{t.hub.allCompanies}</a>
-              </p>
-            </Section>
-          ) : null}
+            ) : null}
+            {cities.length > 0 ? (
+              <Group
+                id="cities-title"
+                title={t.hub.byCity}
+                paint="coral"
+                wide
+                choices={facetChoices(page, cities)}
+              />
+            ) : null}
+          </div>
         </Fragment>
       ) : (
         <p class="u">{t.unavailable}</p>
       )}
-      <Section id="about-title" title={t.about.title}>
+      <Resume ctx={ctx} />
+      <section aria-labelledby="about-title" class="i">
+        <h2 id="about-title">{t.about.title}</h2>
         <p>{t.about.text}</p>
         {hasReport ? (
-          <p class="m">
+          <p>
             <a href={SEO_PATHS.hiringReport}>{report.link}</a>
           </p>
         ) : null}
-      </Section>
-      <CheckCta ctx={ctx} title={ctx.seo.checkCta.title} text={ctx.seo.checkCta.text} />
+      </section>
       <Related
         title={t.related.title}
         links={jobRelated(t, href, ["companies", "ats", "jobMatch"])}
       />
-      {hub && hub.total > 0 && hub.jobs.length > 0 ? <NewTabNote t={t} /> : null}
+      {hub ? newTabNote(t, hub) : null}
     </div>
   );
 
@@ -224,8 +375,12 @@ export async function renderStartupFacet(
   assets: LeanAssets,
 ): Promise<string> {
   const path = startupFacetPath(facet.slug);
-  const { t, product, words, locales, href } = await pageWords(locale, path);
+  const [{ t, product, words, locales, href }, ctx] = await Promise.all([
+    pageWords(locale, path),
+    guideContext(locale),
+  ]);
   const format = formatFor(locale);
+  const page: PageWords = { locale, t, format, href };
   const title = facetTitle(t, facet);
   const total = slice.total;
   const metadata = await withRootMetadata(
@@ -244,11 +399,6 @@ export async function renderStartupFacet(
     { name: t.crumb, path: href(PATH) },
     { name: title, path: href(path) },
   ];
-  const card = (other: Facet): LinkCard => ({
-    href: href(startupFacetPath(other.slug)),
-    title: facetTitle(t, other),
-    meta: countMeta(t, format, other.n),
-  });
   const facets = startupFacets(hub);
   const cityPages = new Map(
     facets.flatMap((other) => (other.kind === "city" ? [[other.city, other.slug] as const] : [])),
@@ -256,7 +406,30 @@ export async function renderStartupFacet(
   const others = facets
     .filter((other) => other.slug !== facet.slug && indexable(other.n))
     .slice(0, 24);
-  const topCity = slice.cities[0] ? cityName(slice.cities[0].key) : null;
+  const roles: Choice[] =
+    facet.kind !== "family" && slice.families.length > 1
+      ? slice.families.map((tally) => ({
+          label: t.families[tally.key],
+          href: href(startupFacetPath(FAMILY_SLUGS[tally.key])),
+          count: format.number(tally.n),
+        }))
+      : [];
+  const cities: Choice[] =
+    facet.kind === "city"
+      ? []
+      : slice.cities.slice(0, 12).flatMap((tally) => {
+          const name = cityName(tally.key);
+          const slug = cityPages.get(tally.key);
+          return name
+            ? [
+                {
+                  label: name,
+                  href: slug ? href(startupFacetPath(slug)) : null,
+                  count: format.number(tally.n),
+                },
+              ]
+            : [];
+        });
   const seeAll = (
     <Fragment>
       {`${t.facet.few} `}
@@ -265,83 +438,55 @@ export async function renderStartupFacet(
   );
 
   const main = (
-    <div class="co">
+    <div class="co sj">
       <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro eyebrow={t.hub.eyebrow} title={title}>
+      <Head title={title}>
         <p>{facetIntro(t, facet)}</p>
-        <p>{t.hub.introTail}</p>
-      </Intro>
+        <FacetPills page={page} hub={hub} open={{ ...facet, n: total }} />
+      </Head>
       {total > 0 ? (
         <Fragment>
-          <Stats
-            label={t.stats.label}
-            stats={[
-              { label: t.stats.jobs, value: format.number(total) },
-              { label: t.stats.companies, value: format.number(slice.companyCount) },
-              { label: t.stats.remote, value: shareText(t, format, slice.remote, total) },
-              facet.kind === "city"
-                ? { label: t.stats.yc, value: format.number(slice.yc) }
-                : { label: t.stats.city, value: topCity ?? t.stats.none },
-            ]}
-          />
           {total >= FEW_JOBS ? null : <p class="fe">{seeAll}</p>}
-          <Section id="newest-title" title={t.facet.newest}>
-            <JobRows jobs={slice.jobs} t={t} format={format} href={href} />
-          </Section>
-          {slice.companies.length > 0 ? (
-            <Section id="companies-title" title={t.facet.companies}>
-              <LinkCards
-                cards={slice.companies.map((company) => ({
-                  href: href((company.view ? companyViewPath : companyPath)(company.slug)),
-                  title: company.name,
-                  text: company.yc ? fmt(t.company.eyebrowYc, { batch: company.yc }) : undefined,
-                  meta: countMeta(t, format, company.n),
-                }))}
-              />
-            </Section>
-          ) : null}
-          {facet.kind !== "family" && slice.families.length > 1 ? (
-            <Section id="roles-title" title={t.facet.roles}>
-              <LinkCards
-                cards={slice.families.map((tally) => ({
-                  href: href(startupFacetPath(FAMILY_SLUGS[tally.key])),
-                  title: t.families[tally.key],
-                  meta: countMeta(t, format, tally.n),
-                }))}
-              />
-            </Section>
-          ) : null}
-          {facet.kind !== "city" && slice.cities.length > 0 ? (
-            <Section id="cities-title" title={t.facet.cities}>
-              <Tallies
-                rows={slice.cities.slice(0, 12).flatMap((tally) => {
-                  const name = cityName(tally.key);
-                  const slug = cityPages.get(tally.key);
-                  if (!name) return [];
-                  return [
-                    {
-                      label: slug ? <a href={href(startupFacetPath(slug))}>{name}</a> : name,
-                      meta: countMeta(t, format, tally.n),
-                    },
-                  ];
-                })}
-              />
-            </Section>
-          ) : null}
+          <Listing page={page} facet={facet} slice={slice} />
         </Fragment>
       ) : (
         <p class="u">{seeAll}</p>
       )}
-      {others.length > 0 ? (
-        <Section id="others-title" title={t.facet.others}>
-          <LinkCards cards={others.map(card)} />
-        </Section>
-      ) : null}
+      <div class="sv">
+        {roles.length > 0 ? (
+          <Group
+            id="roles-title"
+            title={t.facet.roles}
+            paint="blue"
+            wide={cities.length === 0}
+            choices={roles}
+          />
+        ) : null}
+        {cities.length > 0 ? (
+          <Group
+            id="cities-title"
+            title={t.facet.cities}
+            paint="coral"
+            wide={roles.length === 0}
+            choices={cities}
+          />
+        ) : null}
+        {others.length > 0 ? (
+          <Group
+            id="others-title"
+            title={t.facet.others}
+            paint="iris"
+            wide
+            choices={facetChoices(page, others)}
+          />
+        ) : null}
+      </div>
+      <Resume ctx={ctx} />
       <Related
         title={t.related.title}
         links={jobRelated(t, href, ["startupJobs", "companies", "jobMatch"])}
       />
-      {total > 0 && slice.jobs.length > 0 ? <NewTabNote t={t} /> : null}
+      {newTabNote(t, slice)}
     </div>
   );
 
@@ -390,9 +535,10 @@ export async function startupHubFor(
 ): Promise<LeanPageResult> {
   const locale = await pageLocale(segment);
   if (!locale) return notFound(segment, startupJobsRoute, assets);
+  const [hub] = await Promise.all([read(), loadLogos()]);
   return {
     status: 200,
-    html: await renderStartupHub(locale, await read(), assets),
+    html: await renderStartupHub(locale, hub, assets),
     noindex: false,
   };
 }
@@ -411,7 +557,7 @@ export async function startupFacetFor(
   const hub = await read.hub();
   const facet = facetBySlug(hub, slug);
   if (!facet) return notFound(segment, startupFacetRoute, assets);
-  const slice = await read.slice(facet);
+  const [slice] = await Promise.all([read.slice(facet), loadLogos()]);
   return {
     status: 200,
     html: await renderStartupFacet(locale, hub, facet, slice, assets),

@@ -186,4 +186,21 @@ export default {
       flags: "3 sinais de alerta",
     },
   },
+  ai: {
+    pick: "Seu app",
+    copy: "Copiar",
+    copied: "Copiado",
+    cantCopy: "Não foi possível copiar",
+    selectText: "Selecione o texto da caixa e copie de lá.",
+    example: "Um exemplo",
+    ask: "Encontre vagas remotas de enfermagem no Brasil",
+    answer: "Aqui estão 3 vagas abertas.",
+    place: "Remoto, Brasil",
+    open: "Abrir a vaga",
+    jobs: {
+      one: "Enfermeira",
+      two: "Enfermeira de telessaúde",
+      three: "Gestora de casos",
+    },
+  },
 } satisfies Translation<Messages["boardTools"]>;

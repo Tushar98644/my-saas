@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { payAmountPath } from "@/lib/pay/amounts";
 import { BR_NET_SLUG, BR_NET_WORDS } from "@/lib/pay/br-net-words";
-import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { LABOR_KINDS, type LaborKind } from "@/lib/pay/br-labor-form";
 import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
 import { ES_NET_SLUG, ES_NET_WORDS } from "@/lib/pay/es-net-words";
 import {
@@ -63,7 +63,16 @@ export const HUB_TOOLS: readonly HubTool[] = [
 
 // Tools one language has alone, in that language's own words, listed after the shared ones: Brazil's, Spain's and
 // Mexico's in their language with no English page, and India's in English with no other language's page.
-export type LocalTool = { name: string; text: string; path: string };
+// art: its drawing in public/board/tools (scripts/drawings/tool-icons.mjs).
+export type LocalTool = { name: string; text: string; path: string; art: string };
+
+const LABOR_ART: Record<LaborKind, string> = {
+  rescisao: "resignation-letter",
+  ferias: "holiday-pay",
+  "hora-extra": "overtime-pay",
+  fgts: "savings-pay",
+  "decimo-terceiro": "bonus-pay",
+};
 
 export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
   en: [
@@ -71,43 +80,65 @@ export const LOCAL_TOOLS: Partial<Record<Locale, readonly LocalTool[]>> = {
       name: IN_HAND_LINK,
       text: "Your monthly take home pay from your CTC, after EPF, professional tax and income tax, FY 2026-27.",
       path: IN_HAND_HUB_PATH,
+      art: "in-hand-salary",
     },
     {
       name: IN_LABOUR_META.gratuity.link,
       text: "Gratuity on leaving a job in India: basic + DA ÷ 26 × 15 × years, the legal cap and the tax-free part.",
       path: inLabourPath("gratuity"),
+      art: "bonus-pay",
     },
     {
       name: IN_LABOUR_META.hike.link,
       text: "Your new CTC and in hand pay after a raise, or the hike % from your old and new CTC.",
       path: inLabourPath("hike"),
+      art: "pay-raise",
     },
     {
       name: IN_LABOUR_META.leave.link,
       text: "Cash for unused earned leave in India: basic + DA ÷ 30 × days, and the tax-free part on leaving.",
       path: inLabourPath("leave"),
+      art: "leave-pay",
     },
   ],
   "pt-BR": [
-    { name: BR_NET_WORDS.link, text: BR_NET_WORDS.linkText, path: payAmountPath(BR_NET_SLUG) },
+    {
+      name: BR_NET_WORDS.link,
+      text: BR_NET_WORDS.linkText,
+      path: payAmountPath(BR_NET_SLUG),
+      art: "net-pay",
+    },
     ...LABOR_KINDS.map((kind) => ({
       name: BR_LABOR_WORDS[kind].link,
       text: BR_LABOR_WORDS[kind].linkText,
       path: payAmountPath(BR_LABOR_SLUG[kind]),
+      art: LABOR_ART[kind],
     })),
   ],
   es: [
-    { name: ES_NET_WORDS.link, text: ES_NET_WORDS.linkText, path: payAmountPath(ES_NET_SLUG) },
-    { name: MX_NET_WORDS.link, text: MX_NET_WORDS.linkText, path: payAmountPath(MX_NET_SLUG) },
+    {
+      name: ES_NET_WORDS.link,
+      text: ES_NET_WORDS.linkText,
+      path: payAmountPath(ES_NET_SLUG),
+      art: "net-pay",
+    },
+    {
+      name: MX_NET_WORDS.link,
+      text: MX_NET_WORDS.linkText,
+      path: payAmountPath(MX_NET_SLUG),
+      art: "net-pay",
+    },
     {
       name: MX_FINIQUITO_WORDS.link,
       text: MX_FINIQUITO_WORDS.linkText,
       path: payAmountPath(MX_FINIQUITO_SLUG),
+      art: "resignation-letter",
     },
     {
       name: MX_AGUINALDO_WORDS.link,
       text: MX_AGUINALDO_WORDS.linkText,
       path: payAmountPath(MX_AGUINALDO_SLUG),
+      art: "bonus-pay",
     },
   ],
 };
@@ -117,6 +148,13 @@ export const LOCAL_TITLE: Partial<Record<Locale, string>> = {
   en: "Pay in India",
   "pt-BR": "Salário e rescisão no Brasil",
   es: "Sueldos en España y México",
+};
+
+// The countries they are for, as flags beside that title.
+export const LOCAL_FLAGS: Partial<Record<Locale, readonly string[]>> = {
+  en: ["IN"],
+  "pt-BR": ["BR"],
+  es: ["ES", "MX"],
 };
 
 // Public directories that list Otto Jobs; names stay as written.

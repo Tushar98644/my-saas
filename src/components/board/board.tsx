@@ -11,6 +11,7 @@ import { Drawing } from "./drawing";
 import { QUICK } from "./quick";
 import g from "./pages.module.css";
 import { ApplyWindow } from "./apply-window";
+import { Browse } from "./browse";
 import { CLEAR_FILTERS, FilterSide, filterChips, filterPills, NOT_PILLS } from "./filters";
 import { alertReturn } from "./alert-choice";
 import { BellIcon, JobAlert } from "./job-alert";
@@ -25,6 +26,7 @@ import { Rail } from "./rail";
 import { BOARD_PATHS, SiteNav, useBoardHref } from "./site-nav";
 import { RollingNumber } from "./rolling-number";
 import { sampleFit } from "./sample-resume";
+import { tourJob } from "./tour-job";
 import type { DirectorBoard } from "./tour-script";
 import {
   EMPTY_QUERY,
@@ -41,6 +43,7 @@ import { useBest, useFit } from "./use-fit";
 import { ListWaiting, useSlow } from "./waiting";
 import { useBoardWords, type BoardWords } from "./words";
 import { api } from "@/lib/api/client";
+import type { StartupLinks } from "@/lib/board/startup-links";
 import type { SavedJob } from "@/lib/job-feed/types";
 
 // A saved job in the board's row shape.
@@ -295,11 +298,14 @@ function FewJobs({
 
 export function JobBoard({
   initial,
+  startups = null,
   fixture = false,
   emailsOn = true,
 }: {
   // The newest jobs, written into the page; a search in the address loads its own.
   initial: BoardResponse | null;
+  // The startup jobs pages, linked under the list.
+  startups?: StartupLinks | null;
   fixture?: boolean;
   // Whether this server sends the weekly jobs email (the job alert says so when it doesn't).
   emailsOn?: boolean;
@@ -541,6 +547,7 @@ export function JobBoard({
     setWhere: (where) => draft({ where }),
     reset: () => setQuery(EMPTY_QUERY),
     setSample,
+    pickJob: () => tourJob(jobs)?.id ?? null,
     setPlaying,
     closePanel: () => openOne(null),
     setApplying,
@@ -1083,6 +1090,16 @@ export function JobBoard({
             />
           )}
         </div>
+
+        <Browse
+          facets={initial?.facets ?? (filtered ? null : (data?.facets ?? null))}
+          startups={startups}
+          onPick={(patch) => {
+            openOne(null);
+            toTop();
+            void search({ ...CLEAR_FILTERS, q: "", where: "", ...patch });
+          }}
+        />
       </main>
 
       {applying && openJob && !narrow ? (

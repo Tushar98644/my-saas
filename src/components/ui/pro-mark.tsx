@@ -5,7 +5,16 @@ import { useWordsOr } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 // Quiet on purpose: Free should read as the product, not a demo of it.
-export function ProMark({ className, label }: { className?: string; label?: string }) {
+// short: the lock alone, where the word has no room; screen readers still hear it.
+export function ProMark({
+  className,
+  label,
+  short = false,
+}: {
+  className?: string;
+  label?: string;
+  short?: boolean;
+}) {
   const comesWith = useWordsOr("app")(label, (app) => app.pro.comesWith);
   return (
     <span
@@ -16,7 +25,7 @@ export function ProMark({ className, label }: { className?: string; label?: stri
     >
       <Lock aria-hidden className="size-3" />
       <span className="sr-only">{comesWith}</span>
-      Pro
+      {short ? null : "Pro"}
     </span>
   );
 }

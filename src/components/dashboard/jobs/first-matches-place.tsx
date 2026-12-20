@@ -101,11 +101,11 @@ export function FirstMatchesPlace({
       <section
         aria-label={words.lead}
         className={cn(
-          "flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 sm:pl-5",
+          "flex flex-wrap items-center gap-2.5 rounded-2xl bg-(--paint-blue-soft) px-4 py-2.5 sm:pl-5 sm:[&_select]:h-9",
           short && "max-sm:hidden",
         )}
       >
-        <p className="flex flex-[1_1_20rem] items-center gap-2.5 text-[15px]/6 font-medium text-ink">
+        <p className="flex flex-[2_1_26rem] items-center gap-2.5 text-sm/6 font-medium text-ink">
           <MapPin aria-hidden className="size-[18px] shrink-0 text-(--paint-blue)" />
           <span>{words.lead}</span>
         </p>
@@ -141,14 +141,14 @@ export function FirstMatchesPlace({
         </div>
         <div className="flex items-center gap-1">
           <Button
-            size="md"
+            size="sm"
             disabled={saving}
             aria-busy={saving || undefined}
             onClick={() => onSave({ country, remote })}
           >
             {words.save}
           </Button>
-          <Button variant="ghost" size="md" disabled={saving} onClick={onLater}>
+          <Button variant="ghost" size="sm" disabled={saving} onClick={onLater}>
             {words.later}
           </Button>
         </div>

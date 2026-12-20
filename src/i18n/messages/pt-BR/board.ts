@@ -296,7 +296,7 @@ export default {
     moreAt: "Mais na {company}",
     post: "Descrição da vaga",
     about: "Sobre a vaga",
-    readAll: "Entre grátis para ler o resto",
+    postLocked: "Entre para ler a descrição completa",
     postFailed: "A descrição não carregou.",
     noPost: "A empresa publicou esta vaga sem descrição.",
     postLoading: "Carregando a descrição",
@@ -449,7 +449,7 @@ export default {
     apply: "Candidatar-se",
     track: "Acompanhar",
     say1: "Todas as vagas aqui são reais, lidas das páginas de carreiras das empresas. Vamos achar uma para você.",
-    say2: "Busque qualquer vaga, em qualquer lugar. Vamos tentar product designer, em Europe.",
+    say2: "Busque qualquer vaga, em qualquer lugar. Vamos tentar product designer.",
     say3: "Cada filtro mostra quantas vagas sobram, então você nunca cai em uma página vazia.",
     say4: "Adicione um currículo e cada vaga ganha uma nota de compatibilidade. Veja as melhores subirem.",
     say5: "Abra uma para ver por que combina e quais habilidades faltam.",
@@ -459,5 +459,33 @@ export default {
     say9: "A extensão do Otto para Chrome preenche o formulário deles por você. Você confere e clica em enviar.",
     say10: "Depois o Otto acompanha tudo para você, da candidatura à proposta.",
     say11: "Sua vez. Que vaga você está procurando?",
+  },
+  browse: {
+    title: "Explore todas as vagas abertas",
+    lede: "Escolha uma opção e a lista acima mostra só essas vagas.",
+    kinds: "Por tipo de trabalho",
+    countries: "Por país",
+    ways: "Por nível e contrato",
+    startups: "Vagas em startups",
+    allStartups: "Ver todas as vagas em startups",
+    questions: "Perguntas",
+    faq: {
+      from: {
+        q: "De onde vêm as vagas?",
+        a: "Das páginas de carreiras das próprias empresas e de sites de vagas públicos. O Otto lê tudo de novo todo dia.",
+      },
+      age: {
+        q: "Quão antiga uma vaga pode ser?",
+        a: "{days} dias no máximo. Uma vaga sai da lista quando a empresa a fecha ou {days} dias depois de publicada.",
+      },
+      free: {
+        q: "O Otto Sensei é grátis?",
+        a: "Buscar vagas é grátis, por quanto tempo você quiser. Você vê o cargo, a empresa, o local, o salário e as primeiras linhas, e com uma conta grátis lê cada descrição completa. O Pro abre o link de candidatura, personaliza seu currículo e preenche os formulários.",
+      },
+      fit: {
+        q: "Como o Otto encontra as vagas que combinam comigo?",
+        a: "Adicione seu currículo. O Otto compara com todas as vagas abertas, coloca primeiro as que mais combinam e explica por quê. O plano grátis mostra {count} por dia.",
+      },
+    },
   },
 } satisfies Translation<Messages["board"]>;

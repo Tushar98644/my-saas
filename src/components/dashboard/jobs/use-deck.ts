@@ -19,6 +19,8 @@ export type DeckProps = {
   free: boolean;
   userId: string;
   labels: ReadonlyMap<string, DeckLabel>;
+  // The job the person just tailored a resume for: it's the one on top.
+  returned?: string | null;
   tailoringId: string | null;
   loggingId: string | null;
   // Pro: another page of matches follows this one.
@@ -92,10 +94,14 @@ export function useDeck({
   free,
   userId,
   labels,
+  returned = null,
   onSave,
   onPass,
   onPick,
-}: Pick<DeckProps, "jobs" | "free" | "userId" | "labels" | "onSave" | "onPass" | "onPick">) {
+}: Pick<
+  DeckProps,
+  "jobs" | "free" | "userId" | "labels" | "returned" | "onSave" | "onPass" | "onPick"
+>) {
   const { deck: d } = useMessages("jobs");
   // What this browser kept (picks, likes) is read only once on the client, so the server's HTML matches.
   const mounted = useSyncExternalStore(noChange, onClient, onServer);
@@ -146,8 +152,9 @@ export function useDeck({
       job.id !== asking?.id,
   );
   // A job picked from what's next comes to the top; the others keep their order.
-  const deck = first
-    ? [...waiting.filter(({ id }) => id === first), ...waiting.filter(({ id }) => id !== first)]
+  const lead = first ?? returned;
+  const deck = lead
+    ? [...waiting.filter(({ id }) => id === lead), ...waiting.filter(({ id }) => id !== lead)]
     : waiting;
   const job = asking ? null : (deck[0] ?? null);
   const chosen = jobs.filter(picked);

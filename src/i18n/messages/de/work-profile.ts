@@ -64,7 +64,6 @@ export default {
     description: "Alle Einstellungen bleiben auf der Konto-Seite.",
   },
   card: {
-    eyebrow: "Bevor du dich bewirbst",
     title: "Können sie dich von hier aus einstellen?",
     rules: {
       one: "{count} Regel in dieser Anzeige",

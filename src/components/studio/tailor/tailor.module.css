@@ -1,0 +1,806 @@
+/* The Tailor step with a job on it: the job on top, Otto's questions and the fit on the left, the resume being made on
+   the right, in view at all times. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.logo.logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.job {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-2);
+}
+.job b,
+.job span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.job b {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.barKeys {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.results {
+  display: grid;
+  gap: 16px;
+}
+.demo {
+  grid-column: 1 / -1;
+}
+.main {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .results {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+  }
+  .copy {
+    position: sticky;
+    top: 80px;
+  }
+  .copyBar {
+    display: none;
+  }
+}
+
+.card,
+.copy,
+.ask,
+.fold,
+.hire > section {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+.card h2,
+.copy h2,
+.ask h2,
+.fold h2,
+.hire h3 {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Otto's question */
+.ask {
+  display: flex;
+  gap: 14px;
+  padding: 18px 20px;
+  border-color: transparent;
+  background: var(--paint-blue-soft);
+}
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: #fff;
+}
+.askWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.askTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+.steps {
+  display: flex;
+  gap: 4px;
+}
+.steps i {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff;
+}
+.steps i[data-on] {
+  background: var(--paint-blue);
+}
+.steps i[data-now] {
+  background: color-mix(in srgb, var(--paint-blue) 45%, #fff);
+}
+.ask h2 {
+  margin-top: 2px;
+  font-size: 18px;
+  line-height: 26px;
+  outline: none;
+  text-wrap: balance;
+}
+.askWords > p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.post.post {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.answer {
+  margin-top: 14px;
+}
+.answer > div {
+  background: #fff;
+}
+
+/* How well it fits */
+.card {
+  padding: 16px 20px 18px;
+}
+.card h2 {
+  font-size: 15px;
+  line-height: 22px;
+}
+.card > p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-2);
+}
+/* Blue is proven by a line of work, violet only named in a list, pale missing. */
+.fit {
+  --on: var(--paint-blue);
+  --listed: #b3a9f2; /* slop-ok: the board's violet, lighter so colour-blind readers tell it from the blue */
+  --off: #f7d8d1;
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  grid-template-areas: "ring head" "ring groups" "ring detail";
+  grid-template-rows: auto auto 1fr;
+  column-gap: 24px;
+  align-items: start;
+}
+.ring {
+  position: relative;
+  grid-area: ring;
+  width: 124px;
+  aspect-ratio: 1;
+}
+.ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.ring circle {
+  fill: none;
+  stroke-width: 13;
+  stroke: var(--on);
+  transition:
+    stroke-dasharray 0.4s ease,
+    stroke-dashoffset 0.4s ease;
+}
+.ring circle[data-kind="listed"] {
+  stroke: var(--listed);
+}
+.ring circle[data-kind="off"] {
+  stroke: var(--off);
+}
+.ring p {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  line-height: 1.1;
+  color: var(--ink-3);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.ring p b {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.ring small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
+}
+.fitHead {
+  grid-area: head;
+}
+.fitHead p {
+  margin: 1px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.fit .groups {
+  grid-area: groups;
+}
+.fit .detail {
+  grid-area: detail;
+}
+.groups {
+  display: grid;
+  gap: 13px;
+  margin: 14px 0 0;
+}
+.groups > div {
+  display: grid;
+  gap: 4px;
+}
+.groups [data-extra] {
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.groups dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 7px;
+  font-size: 13.5px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.groups dt i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--on);
+}
+.groups [data-kind="listed"] dt i {
+  background: var(--listed);
+}
+.groups [data-kind="off"] dt i {
+  background: var(--off);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paint-coral) 45%, #fff);
+}
+.groups dt b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.groups dt span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.groups dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.groups button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paint-blue-soft);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--paint-blue-ink);
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+.groups button > span {
+  overflow: hidden;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.groups button[data-kind="listed"] {
+  background: var(--paint-iris-soft);
+  color: var(--paint-iris-ink);
+}
+.groups button[data-kind="off"] {
+  background: var(--paint-coral-soft);
+  color: var(--paint-coral-ink);
+}
+.groups button[data-kind="rest"] {
+  background: var(--page);
+  color: var(--ink-2);
+}
+.groups button:hover,
+.groups button[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1.5px currentcolor;
+}
+.groups svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--page);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink);
+}
+.detail p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-2);
+}
+
+/* The match score: a gauge, a bar for each part, and what would raise it */
+.score {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: center;
+}
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.gauge svg {
+  display: block;
+  width: 124px;
+}
+.gauge path {
+  fill: none;
+  stroke: #e7e8ee;
+  stroke-width: 13;
+}
+.gauge path[data-on] {
+  stroke: var(--paint-blue);
+}
+.gauge p {
+  margin: -32px 0 0;
+  font-size: 13px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.gauge p b {
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.gauge > span {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--paint-coral-soft);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--paint-coral-ink);
+}
+.gauge > span[data-band="close"] {
+  background: var(--paint-iris-soft);
+  color: var(--paint-iris-ink);
+}
+.gauge > span[data-band="strong"] {
+  background: var(--paint-blue-soft);
+  color: var(--paint-blue-ink);
+}
+.bars {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: center;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.bars dt {
+  color: var(--ink-2);
+}
+.bars dd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.bars dd > i {
+  flex: 1;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  background: #e7e8ee;
+}
+.bars dd > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--paint-blue);
+}
+.bars dd span {
+  min-width: 40px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-3);
+}
+.bars dd b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.raise {
+  grid-column: 1 / -1;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.raise h3 {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.raise ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.raise li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 28px;
+  color: var(--ink);
+}
+.raise li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--paint-blue-ink);
+}
+.raise p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+/* Rows that stay closed until asked for, and whether they can hire you */
+.fold {
+  scroll-margin-top: 96px;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 20px;
+  border-radius: 17px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary:hover h2 {
+  color: var(--paint-blue-ink);
+}
+.main .fold h2,
+.hire h3 {
+  flex: 1;
+  font-size: 15px;
+  font-size-adjust: none;
+  line-height: 22px;
+  letter-spacing: normal;
+}
+.fold summary span {
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.fold summary svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform 0.15s;
+}
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+.foldIn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 20px 20px;
+  color: var(--ink);
+}
+.hire > section {
+  padding: 16px 20px;
+}
+.hire:empty {
+  display: none;
+}
+
+/* While Otto reads the job and compares */
+.wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 132px;
+  padding: 18px 24px;
+  border-radius: 18px;
+  background: var(--paint-blue-soft);
+}
+
+/* The resume being made */
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 18px;
+}
+.copy h2 {
+  font-size: 16px;
+  line-height: 23px;
+}
+.copy ul {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+.copy li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink);
+}
+.copy li + li {
+  border-top: 1px solid var(--line);
+}
+.copy label {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+.copy input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--paint-blue);
+  cursor: pointer;
+}
+.copy li > q,
+.copy li > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.copy li > q {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.tick {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  stroke-width: 2.6;
+  color: var(--paint-blue);
+}
+.copy li > button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  line-height: 22px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.copy li > button:hover {
+  color: var(--ink);
+}
+.copy li > button svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+.see {
+  text-decoration: underline;
+  text-decoration-color: #c9ccd8;
+  text-underline-offset: 3px;
+}
+.preview {
+  flex-basis: 100%;
+  overflow-y: auto;
+  max-height: 220px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-2);
+  scrollbar-width: thin;
+}
+.preview[hidden] {
+  display: none;
+}
+.preview b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.preview p {
+  margin: 0;
+}
+.preview div > p,
+.preview div + div {
+  margin-top: 6px;
+}
+.quiet {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  color: var(--ink-3);
+}
+ul + .quiet {
+  text-align: left;
+}
+.copyBar {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 10;
+}
+
+.tips {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-2);
+  list-style: none;
+}
+.tips b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.tips p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring circle {
+    transition: none;
+  }
+}
+@media (max-width: 639px) {
+  .fit {
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-areas: "ring head" "groups groups" "detail detail";
+    grid-template-rows: auto;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .ring {
+    width: 92px;
+  }
+  .ring p {
+    font-size: 13px;
+  }
+  .ring small {
+    font-size: 10.5px;
+    line-height: 13px;
+  }
+  .score {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .bars > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ring p b {
+    font-size: 25px;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+  .job b {
+    white-space: normal;
+  }
+  .barKeys {
+    flex: 1 0 100%;
+  }
+  .barKeys > * {
+    flex: 1;
+    min-height: 40px;
+  }
+  .ask {
+    gap: 12px;
+    padding: 16px;
+  }
+  .face {
+    display: none;
+  }
+  .answers > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .groups button {
+    height: 34px;
+  }
+}

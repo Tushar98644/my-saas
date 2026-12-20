@@ -18,12 +18,10 @@ export default {
     onPlan: "Estás en {plan}",
     updateCard: "Actualiza tu tarjeta",
     upgradeTo: "Pásate a {plan}",
-    choose: "Elige tu plan",
     trial: "Prueba {plan} por {days} días",
   },
   resets: "Se reinicia {when}. ¿Necesitas más antes? Escríbenos.",
   resetsCredit: "Se reinicia {when}. ¿Necesitas más antes? Agrega crédito o escríbenos.",
-  cancelAnytime: "Cancela cuando quieras desde tu cuenta.",
   inPlace: "Tu suscripción cambia en el momento: solo pagas la diferencia, nunca dos veces.",
   creditFrom: "O agrega crédito desde {min}: {buys}.",
   balance: "Tu saldo: {balance}.",
@@ -54,20 +52,17 @@ export default {
       "Tu plan está programado para terminar. Reanúdalo en Gestionar pagos para cambiar de plan.",
   },
   offer: {
-    howOften: "Cada cuánto pagar",
+    howLong: "¿Por cuánto tiempo lo necesitas?",
+    perWeek: "Cerca de {price} por semana",
+    suggested: "Sugerido",
     intervals: { "2week": "2 semanas", month: "1 mes", "3month": "3 meses" },
-    spoken: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
     per: { "2week": "/2 semanas", month: "/mes", "3month": "/3 meses" },
-    current: "Plan actual",
-    popular: "La más elegida",
     save: "Ahorra {amount}",
     // Under the plan picker's button.
     noCommitment: {
       trial: "Sin compromiso. Cancela cuando quieras antes de que acabe la prueba.",
       plan: "Sin compromiso. Cancela cuando quieras desde tu cuenta.",
     },
-    monthlyOnly: "Por ahora solo se vende mensual.",
-    aboutMonth: "Unos {price} al mes.",
     highlight: {
       month: "{count} {label} al mes",
       trial: "{count} {label} durante la prueba",
@@ -79,11 +74,7 @@ export default {
       import: "lecturas con IA de un currículum subido",
       draft: "borradores de Construir con Otto",
     },
-    // Pro's card, in the pricing page's words.
-    // The plan picker: each plan's one line, and the side panel's heading.
-    summary: {
-      pro: "Todos los empleos compatibles, y formularios rellenados para ti.",
-    },
+    // What the plan gives, above the lengths.
     gets: "Lo que te da {plan}",
     proPoints: {
       tailor: "Otto adapta tu currículum a cada empleo y escribe cartas de presentación",
@@ -95,17 +86,9 @@ export default {
     tryPlan: "Prueba {plan} {days} días por {price}",
     upgradeTo: "Pásate a {plan}",
     startNow: "Empezar {plan} ahora",
-    // The trial card's price, big, then its terms under it.
-    trialFor: "por {days} días",
     trialThen: "Luego {planPrice} {perInterval}.",
-    trialSentence:
-      "{price} por {days} días, luego {planPrice} {perInterval}. Cancela cuando quieras antes de que termine la prueba.",
     perInterval: { "2week": "cada 2 semanas", month: "al mes", "3month": "cada 3 meses" },
     endsTrial: "Termina hoy tu prueba de {trialPlan} y empieza {plan} a {priceLabel}.",
-    monthly: "{price} al mes. Cancela cuando quieras.",
-    twoWeeks: "{price} cada 2 semanas. Cancela cuando quieras.",
-    threeMonths: "{price} cada 3 meses, unos {perMonth} al mes. {saved} menos que pagar mes a mes.",
-    threeMonthsFlat: "{price} cada 3 meses. Cancela cuando quieras.",
   },
   billing: {
     testMode: "Modo de prueba",

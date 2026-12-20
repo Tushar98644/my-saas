@@ -90,7 +90,7 @@ async function readPost(id: string, userId: string): Promise<Post | null> {
   return { job, text: description, posting: null };
 }
 
-// Free: the job and its whole text, without the link or the read post (src/lib/job-feed/paywall.ts).
+// Free: the job and its whole description, without its link or the read post (src/lib/job-feed/paywall.ts).
 function forPlan(post: Post, full: boolean): Post {
   return full ? post : { job: lockJob(post.job), text: post.text, posting: null };
 }

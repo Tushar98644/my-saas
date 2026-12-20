@@ -70,37 +70,53 @@ describe("the matches as cards", () => {
     expect(html).toContain('aria-label="Not for me: Engineer b"');
     expect(html).toContain('aria-label="Look at Engineer c now"');
     expect(html).toContain("Your picks (1)");
-    expect(html).toContain('aria-label="Remove Engineer a from your picks"');
+    expect(html).toContain('aria-label="Tailor my resume: Engineer a"');
+    expect(html).toContain('aria-label="More for Engineer a"');
     expect(html).toContain("See all saved jobs");
     // The card underneath is a picture of what comes next: it can't be used.
     expect(html).not.toContain('aria-label="Save: Engineer c"');
   });
 
-  it("says the facts and the fit in plain words", () => {
+  it("puts the job just tailored for on top, its resume ready and applying next", () => {
+    const jobs = [job("a"), job("b"), job("c")];
+    const labels = new Map([["c", { applied: null, tailoredTitle: "Engineer c at Acme" }]]);
+    const html = render({ jobs, labels, returned: "c" });
+    expect(html).toContain('aria-label="Save: Engineer c"');
+    expect(html).toContain("Your resume for this job is ready");
+    expect(html).toContain('aria-label="Apply: Engineer c"');
+    expect(html).not.toContain("Tailor my resume");
+    // The employer's link is Pro's, so on Free the button names the resume itself.
+    expect(render({ jobs, labels, returned: "c", free: true })).toContain(
+      'aria-label="Open tailored copy: Engineer c"',
+    );
+    expect(render({ jobs, labels })).not.toContain("Your resume for this job is ready");
+  });
+
+  it("says the facts and the fit in a few words, and leaves the rest to the job itself", () => {
     const html = render({ jobs: [job("a")] });
     for (const words of [
-      "Not in the post",
-      "Remote",
+      "Remote, Germany",
       "Mid level",
-      "Full-time",
       "Strong match",
       "You have 2 of the 3 skills they ask for.",
-      "On your resume",
-      "Not on your resume",
+      "You have",
+      "Missing",
       "GraphQL",
       "Read the job",
       "Tailor my resume",
     ])
       expect(html).toContain(words);
-    expect(html).toContain("https://example.com/jobs/a");
-    expect(html).not.toContain("greenhouse");
+    for (const left of ["Not in the post", "Full-time", "What do you like about it?", "greenhouse"])
+      expect(html).not.toContain(left);
+    // Pay is said when the post gives it, and another type than full-time is worth a word.
+    expect(render({ jobs: [job("a", { employmentType: "contract" })] })).toContain("Contract");
   });
 
   it("gives Free a pick, not a save, and no link it doesn't have", () => {
     const html = render({ jobs: [job("a", { url: "" })], free: true });
     expect(html).toContain('aria-label="I like it: Engineer a"');
     expect(html).toContain("I like it");
-    expect(html).toContain("Apply");
+    expect(html).not.toContain("Apply");
     expect(html).not.toContain("https://example.com");
     expect(html).not.toContain("See all saved jobs");
   });

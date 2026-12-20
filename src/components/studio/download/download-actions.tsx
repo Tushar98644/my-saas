@@ -16,7 +16,6 @@ import { fmt } from "@/i18n/format";
 import { countText } from "../count";
 import { downloadMenuItems } from "./download-menu";
 import { FitOffer, type NearFitState } from "./fit-offer";
-import { OpenJob } from "./open-job";
 import { copyPlainText, PlainTextDetails } from "./plain-text-copy";
 import type { ResumePdf } from "./use-resume-pdf";
 import { useWordDownload } from "./word-download";
@@ -132,7 +131,6 @@ export function DownloadActions({
             items={items}
           />
         </div>
-        <OpenJob key={resume.id} resume={resume} />
       </div>
       <PlainTextDetails resume={resume} />
     </Card>

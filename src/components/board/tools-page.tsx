@@ -8,6 +8,7 @@ import { appUrl } from "@/lib/env";
 import {
   claudeCodeCommand,
   HUB_ANCHORS,
+  LOCAL_FLAGS,
   LOCAL_TITLE,
   LOCAL_TOOLS,
   MCP_LISTINGS,
@@ -15,10 +16,12 @@ import {
 import { BOARD_PATHS, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { cn } from "@/lib/utils";
+import { AiApps } from "./ai-apps";
 import board from "./board.module.css";
+import { Flag } from "./flag";
 import g from "./pages.module.css";
 import { SiteNav } from "./site-nav";
-import { type Paint, ToolFinder } from "./tool-finder";
+import { type Paint, Rows, ToolFinder } from "./tool-finder";
 import s from "./tools-page.module.css";
 
 // What Otto offers besides the jobs, by what the visitor is trying to do: the tools, then the ones one country has
@@ -149,80 +152,25 @@ async function localTools() {
       (await isPublished(locale, tool.path)) ? [tool] : [],
     ),
   );
-  return { title: LOCAL_TITLE[locale], tools: shown.flat(), href };
+  return {
+    title: LOCAL_TITLE[locale],
+    flags: LOCAL_FLAGS[locale] ?? [],
+    tools: shown.flat(),
+    href,
+  };
 }
 
-function LocalTools({ title, tools, href }: Awaited<ReturnType<typeof localTools>>) {
+function LocalTools({ title, flags, tools, href }: Awaited<ReturnType<typeof localTools>>) {
   if (!tools.length) return null;
   return (
-    <section className={cn(s.group, s.wide)} data-paint="blue" aria-labelledby="tools-local">
-      <h2 id="tools-local">{title}</h2>
-      <ul className={cn(s.rows, s.plain)}>
-        {tools.map(({ name, text, path }) => (
-          <li key={path}>
-            <a href={href(path)}>
-              <span>
-                <b>{name}</b>
-                <span>{text}</span>
-              </span>
-            </a>
-          </li>
+    <section className={cn(s.group, s.wide)} data-paint="sky" aria-labelledby="tools-local">
+      <h2 id="tools-local" className={s.local}>
+        {title}
+        {flags.map((code) => (
+          <Flag key={code} code={code} className={s.flag} />
         ))}
-      </ul>
-    </section>
-  );
-}
-
-function Steps({ name, steps, note }: { name: string; steps: readonly string[]; note: string }) {
-  return (
-    <div>
-      <h3>{name}</h3>
-      <ol>
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <p>{note}</p>
-    </div>
-  );
-}
-
-// docs/mcp.md's steps for each app; the apps' names stay as written.
-function InAiApps({ t, server }: { t: Messages["freeTools"]["mcp"]; server: string }) {
-  return (
-    <section id={HUB_ANCHORS.mcp} className={s.ai} aria-labelledby="tools-mcp">
-      <h2 id="tools-mcp" className={g.h2}>
-        {t.title}
       </h2>
-      <p>{t.intro}</p>
-      <p className={s.code}>
-        {t.url} <code>{server}</code>
-      </p>
-      <div className={s.apps}>
-        <Steps
-          name="Claude"
-          steps={[t.claude.one, t.claude.two, t.claude.three]}
-          note={t.claude.team}
-        />
-        <Steps
-          name="ChatGPT"
-          steps={[t.chatgpt.one, t.chatgpt.two, t.chatgpt.three]}
-          note={t.chatgpt.plans}
-        />
-      </div>
-      <p className={s.code}>
-        {t.claudeCode} <code>{claudeCodeCommand(server)}</code>
-      </p>
-      <p className={g.foot}>
-        {t.never} {t.listed}{" "}
-        {MCP_LISTINGS.map(({ name, href }, i) => (
-          <Fragment key={href}>
-            {i ? ", " : ""}
-            <a href={href}>{name}</a>
-          </Fragment>
-        ))}
-        .
-      </p>
+      <Rows tools={tools.map(({ path, ...tool }) => ({ ...tool, href: href(path) }))} />
     </section>
   );
 }
@@ -230,13 +178,31 @@ function InAiApps({ t, server }: { t: Messages["freeTools"]["mcp"]; server: stri
 export async function ToolsPage() {
   const [t, hub] = await Promise.all([getMessages("boardTools"), getMessages("freeTools")]);
   const [groups, local] = await Promise.all([groupsIn(t), localTools()]);
+  const server = absoluteUrl(OTTO_JOBS_MCP_PATH, appUrl());
   return (
     <div className={board.root}>
       <SiteNav active="tools" />
       <main id="main" className={board.wrap}>
         <ToolFinder groups={groups} words={t} />
-        <LocalTools {...local} />
-        <InAiApps t={hub.mcp} server={absoluteUrl(OTTO_JOBS_MCP_PATH, appUrl())} />
+        <div className={s.tools}>
+          <LocalTools {...local} />
+          <AiApps
+            id={HUB_ANCHORS.mcp}
+            steps={hub.mcp}
+            words={t.ai}
+            server={server}
+            command={claudeCodeCommand(server)}
+          >
+            {hub.mcp.never} {hub.mcp.listed}{" "}
+            {MCP_LISTINGS.map(({ name, href }, i) => (
+              <Fragment key={href}>
+                {i ? ", " : ""}
+                <a href={href}>{name}</a>
+              </Fragment>
+            ))}
+            .
+          </AiApps>
+        </div>
         <section className={s.ask}>
           <h2 className={g.h2}>{hub.faqTitle}</h2>
           <div className={cn(board.faq, g.faq)}>

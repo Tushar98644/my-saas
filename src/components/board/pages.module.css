@@ -38,7 +38,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 40px;
+  gap: 24px;
   padding: 30px 0 34px;
 }
 /* Pricing: the words sit level with the middle of the drawing, and the cards follow closer. */

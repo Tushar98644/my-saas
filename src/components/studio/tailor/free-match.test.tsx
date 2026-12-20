@@ -23,16 +23,16 @@ const resume = {
 };
 
 describe("FreeMatch", () => {
-  it("shows the free word check first, then what tailoring adds", () => {
+  it("shows how well it fits in one look, then what Otto would add", () => {
     const html = renderToStaticMarkup(
       inStudio(<FreeMatch source={resume} jobText={"Requirements\n- TypeScript\n- GraphQL"} />),
     );
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(text).toContain("Found 1 of 2 skills the post names");
-    expect(text).toContain("Engineer at Ledgerly, line 1");
-    expect(text.indexOf("Found 1 of 2")).toBeLessThan(text.indexOf("Tailoring goes further"));
+    expect(text).toContain("This job has 2 must-haves. Your work proves 1.");
+    expect(text.indexOf("Your work proves 1.")).toBeLessThan(text.indexOf("Let Otto tailor it"));
+    expect(text).toContain("used your 2 free tailored versions this month.");
     expect(text).toContain("Try Pro for 7 days");
-    expect(text).not.toContain("Have an account?");
+    expect(text).not.toContain("A free account gets");
   });
 
   it("scores the studio's resume the same way, with the post's title from its link", () => {
@@ -49,7 +49,7 @@ describe("FreeMatch", () => {
     expect(text).toContain("Match score");
     expect(text).toContain("“Senior Engineer” matches “Engineer” in your resume");
     expect(text).toContain("Add GraphQL to a line about your work");
-    expect(text.indexOf("Match score")).toBeLessThan(text.indexOf("Found 1 of 2"));
+    expect(text.indexOf("Your work proves")).toBeLessThan(text.indexOf("Match score"));
   });
 
   it("offers a signed-out visitor, who may already have an account, a way to sign in", () => {
@@ -58,8 +58,7 @@ describe("FreeMatch", () => {
         <FreeMatch source={resume} jobText={"Requirements\n- TypeScript"} onSignIn={() => {}} />,
       ),
     );
-    expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain(
-      "Have an account? Sign in",
-    );
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Sign in A free account gets 2 tailored versions a month.");
   });
 });

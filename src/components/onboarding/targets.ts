@@ -51,6 +51,11 @@ export function lineRow(lineIds: readonly string[]): Element | null {
   return null;
 }
 
+// The button over the editor that hands Otto every weak line: at the top, so pointing at it scrolls nothing.
+export function fixAllButton(): Element | null {
+  return tagged("studio-fix-all");
+}
+
 export function fixWithOttoButton(row: Element): HTMLButtonElement | null {
   return row.querySelector<HTMLButtonElement>('button[data-tour="studio-fix-line"]:not(:disabled)');
 }

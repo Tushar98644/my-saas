@@ -84,7 +84,7 @@ describe("plan offers in Spanish", () => {
       ),
     );
     const words = text(html);
-    expect(words).toContain("Cada cuánto pagar");
+    expect(words).toContain("¿Por cuánto tiempo lo necesitas?");
     expect(words).toContain("Pásate a Pro");
     expect(words).toContain("3 meses");
     expect(words).toContain("El enlace para postular de cada empleo");

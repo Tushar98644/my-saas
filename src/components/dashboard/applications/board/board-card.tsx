@@ -35,7 +35,7 @@ import {
 } from "./board";
 import s from "./board.module.css";
 import { InterviewTicket } from "./card/interview-ticket";
-import { CardMarks } from "./card/marks";
+import { CardMarks, CardWhen } from "./card/marks";
 import { stagePaint } from "./stage-paint";
 
 export type CardAction =
@@ -247,8 +247,9 @@ export function BoardCardView({
 
         {interviewAt !== null ? <InterviewTicket at={interviewAt} now={now} /> : null}
         <CardMarks card={card} now={now} hasLetter={hasLetter} />
-        {next && isStep(next) ? (
-          <div className={s.foot}>
+        <div className={s.foot}>
+          <CardWhen card={card} now={now} />
+          {next && isStep(next) ? (
             <button
               type="button"
               title={fmt(words.moveOn, { column: board.columns[next] })}
@@ -258,8 +259,8 @@ export function BoardCardView({
             >
               {words.next[STEP_FROM[next]]}
             </button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </article>
     </li>
   );
@@ -303,13 +304,14 @@ function links(
       onSelect: () => onAction(card, { kind: "open-copy", copyId: copy.id }),
     });
   }
-  // Opens Matches with that job in the tailoring step (view.ts tailorLink).
+  // Opens Matches with that job in the tailoring step (jobs/view.ts linkedJob).
   if (card.kind === "to_apply" && card.item.job && !copy) {
     const jobId = card.item.job.id;
     out.push({
       label: words.tailor,
       icon: FileText,
-      onSelect: () => go(`${ROUTES.dashboardJobs}?tailor=${encodeURIComponent(jobId)}`),
+      onSelect: () =>
+        go(`${ROUTES.dashboardJobs}?tailor=${encodeURIComponent(jobId)}&from=applications`),
     });
   }
   const url = card.kind === "application" ? card.application.jobUrl : card.item.jobUrl;

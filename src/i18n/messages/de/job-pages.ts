@@ -82,19 +82,16 @@ export default {
   },
   hub: {
     eyebrow: "Startup-Jobs",
-    title: "Jobs bei Startups,",
-    titleEm: "direkt von ihren eigenen Jobseiten",
+    all: "Alle",
     intro: {
       one: "{count} offene Stelle bei einem Startup, täglich von der eigenen Jobseite des Startups gelesen.",
       other:
         "{count} offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
     },
     introNone: "Offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
-    introTail: "Du bewirbst dich in der Originalanzeige; mit Pro öffnest du den Link dorthin.",
     newest: "Die neuesten Startup-Jobs",
     byRole: "Startup-Jobs nach Bereich",
     byCity: "Startup-Jobs nach Stadt",
-    more: "Remote und Y Combinator",
     topCompanies: "Startups mit den meisten Stellen",
     allCompanies: "Alle Unternehmen, die einstellen",
   },
@@ -113,6 +110,7 @@ export default {
     others: "Mehr Startup-Jobs",
     few: "Gerade passen nur wenige Stellen. Jeden Tag kommen neue dazu.",
     seeAll: "Alle Startup-Jobs ansehen",
+    onBoard: "Mehr davon in der Jobsuche",
   },
   familyWords: {
     engineering: "Technik und Entwicklung",
@@ -262,7 +260,7 @@ export default {
   },
   about: {
     title: "Woher diese Stellen kommen",
-    text: "Otto liest jeden Tag die Jobseite jedes Unternehmens, auf Systemen wie Greenhouse, Lever und Ashby, und listet die Stellen, die er dort findet. Stellen, die vor mehr als 90 Tagen veröffentlicht wurden, und Initiativbewerbungen bleiben draußen, und eine Stelle in mehreren Städten erscheint nur einmal.",
+    text: "Otto liest jeden Tag die Jobseite jedes Unternehmens und listet die Stellen, die er dort findet. Stellen, die vor mehr als 90 Tagen veröffentlicht wurden, und Initiativbewerbungen bleiben draußen, und eine Stelle in mehreren Städten erscheint nur einmal.",
   },
   unavailable:
     "Die Stellenliste ist gerade nicht verfügbar. Versuch es in ein paar Minuten noch einmal.",

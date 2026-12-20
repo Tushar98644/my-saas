@@ -64,7 +64,6 @@ export default {
     description: "Todas as configurações continuam na página Conta.",
   },
   card: {
-    eyebrow: "Antes de se candidatar",
     title: "Eles podem contratar você daí?",
     rules: {
       one: "{count} regra nesta vaga",

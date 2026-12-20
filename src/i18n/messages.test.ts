@@ -83,7 +83,7 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "working.general",
     "design.color",
     "design.densities.normal",
-    "row.no",
+    "questions.no",
     "coverLetters.tones.natural",
     "coverLetters.tones.formal",
     "interviewPrep.levels.staff",

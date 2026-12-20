@@ -40,6 +40,7 @@ export type JobFormProps = {
   action?: { label: string; icon: LucideIcon };
   checks?: boolean;
   onPageLink?: () => void;
+  onTrouble?: () => void;
   // A pick sends the job at once, so only Tailor shows them, not the letter dialog.
   recent?: boolean;
 };
@@ -205,7 +206,9 @@ function PasteFields({
                 maxLength={MAX_FIELD_CHARS}
                 autoComplete="off"
                 placeholder={t.titlePlaceholder}
-                onChange={(event) => onChange({ ...draft, title: event.target.value })}
+                onChange={(event) =>
+                  onChange({ ...draft, title: event.target.value, jobId: undefined })
+                }
               />
             </Field>
             <Field label={t.company} optional>
@@ -214,7 +217,9 @@ function PasteFields({
                 maxLength={MAX_FIELD_CHARS}
                 autoComplete="off"
                 placeholder={t.companyPlaceholder}
-                onChange={(event) => onChange({ ...draft, company: event.target.value })}
+                onChange={(event) =>
+                  onChange({ ...draft, company: event.target.value, jobId: undefined })
+                }
               />
             </Field>
           </div>

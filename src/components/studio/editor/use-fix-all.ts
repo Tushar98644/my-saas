@@ -11,7 +11,7 @@ import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import { toast } from "@/components/ui/toast";
 import { undoToast } from "@/components/ui/undo-toast";
-import type { Feature } from "@/config/plans";
+import { PLANS, type Feature } from "@/config/plans";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { api, isApiError, isBudgetReached } from "@/lib/api/client";
@@ -45,7 +45,7 @@ export type FixAllState = {
   stop: FixAllStop | null;
 };
 
-type Upsell = { open: boolean; feature?: Feature };
+type Upsell = { open: boolean; feature?: Feature; reason?: string };
 
 type Asked = { response: FixResponse } | { problem: FixProblem; halt: boolean };
 
@@ -94,7 +94,7 @@ function failureMessage(problem: FixProblem): string | null {
 
 export function useFixAll(resumeId: string) {
   const gate = useAccountGate();
-  const t = useMessages("studioEditor").all.toasts;
+  const { toasts: t, withPro } = useMessages("studioEditor").all;
   const format = useFormat();
   const [state, setState] = useState<FixAllState>(CLOSED);
   const [upsell, setUpsell] = useState<Upsell>({ open: false });
@@ -179,7 +179,11 @@ export function useFixAll(resumeId: string) {
       const plan = meSnapshot().me?.user?.plan ?? null;
       const left = fixesLeft();
       if (plan === "free" || left === 0) {
-        setUpsell({ open: true, feature: left === 0 ? "fix" : undefined });
+        setUpsell({
+          open: true,
+          feature: "fix",
+          reason: left === 0 ? undefined : fmt(withPro, { count: PLANS.free.limits.fix }),
+        });
         return;
       }
       const resume = getResume(resumeId);
@@ -195,7 +199,7 @@ export function useFixAll(resumeId: string) {
     } finally {
       startingRef.current = false;
     }
-  }, [resumeId, run, t]);
+  }, [resumeId, run, t, withPro]);
 
   const start = useCallback(() => void begin(), [begin]);
 

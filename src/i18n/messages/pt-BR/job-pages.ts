@@ -82,19 +82,16 @@ export default {
   },
   hub: {
     eyebrow: "Vagas em startups",
-    title: "Vagas em startups,",
-    titleEm: "direto das próprias páginas de vagas",
+    all: "Todas",
     intro: {
       one: "{count} vaga aberta em uma startup, lida todo dia na própria página de vagas da startup.",
       other:
         "{count} vagas abertas em startups, lidas todo dia na página de vagas de cada startup.",
     },
     introNone: "Vagas abertas em startups, lidas todo dia na página de vagas de cada startup.",
-    introTail: "Você se candidata no anúncio original; o Pro abre o link.",
     newest: "Vagas mais novas em startups",
     byRole: "Vagas em startups por área",
     byCity: "Vagas em startups por cidade",
-    more: "Remoto e Y Combinator",
     topCompanies: "Startups que mais contratam",
     allCompanies: "Ver todas as empresas contratando",
   },
@@ -113,6 +110,7 @@ export default {
     others: "Mais vagas em startups",
     few: "Poucas vagas combinam agora. Chegam novas todo dia.",
     seeAll: "Ver todas as vagas em startups",
+    onBoard: "Ver mais na busca de vagas",
   },
   familyWords: {
     engineering: "engenharia",
@@ -259,7 +257,7 @@ export default {
   },
   about: {
     title: "De onde vêm estas vagas",
-    text: "O Otto lê todo dia a página de vagas de cada empresa, em sistemas como Greenhouse, Lever e Ashby, e lista as vagas que encontra lá. Vagas publicadas há mais de 90 dias e candidaturas gerais ficam de fora, e uma vaga publicada em várias cidades aparece uma vez só.",
+    text: "O Otto lê todo dia a página de vagas de cada empresa e lista as vagas que encontra lá. Vagas publicadas há mais de 90 dias e candidaturas gerais ficam de fora, e uma vaga publicada em várias cidades aparece uma vez só.",
   },
   unavailable: "A lista de vagas não está disponível agora. Tente de novo em alguns minutos.",
 } satisfies Translation<Messages["jobPages"]>;

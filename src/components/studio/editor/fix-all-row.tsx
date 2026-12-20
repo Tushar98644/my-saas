@@ -1,19 +1,18 @@
 "use client";
 
-import { TriangleExclamationPoint } from "lucide-react";
+import { Check, Minus, PenLine } from "lucide-react";
 import { useId, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { StatusPill } from "@/components/ui/status";
-import { BRAND } from "@/config/brand";
 import { TEXT_LIMITS } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
-import { asksForFacts, canAccept, lineGood, proposedText, type FixAllItem } from "./fix-all";
-import { DraftField, QuestionsForm } from "./fix-dialog-parts";
+import { asksForFacts, canAccept, lineState, proposedText, type FixAllItem } from "./fix-all";
+import { DraftField, OttoLine, QuestionsForm } from "./fix-dialog-parts";
 import { hasPlaceholders, splitPlaceholders } from "./fix-text";
+import s from "./fix.module.css";
 import type { FixAll } from "./use-fix-all";
 
 type Actions = Pick<FixAll, "retry" | "refine" | "setAnswer" | "setDraft" | "reject" | "accept">;
@@ -21,8 +20,10 @@ type RowCopy = Messages["studioEditor"]["all"]["row"];
 
 // The pressed row's keys go away, so hand focus to the next line still waiting on a decision.
 function focusNextRow(event: MouseEvent<HTMLElement>) {
-  const row = event.currentTarget.closest("li");
-  const rows = Array.from(row?.parentElement?.children ?? []);
+  const row = event.currentTarget.closest("[data-fix-row]");
+  const rows = Array.from(
+    row?.closest("[data-fix-list]")?.querySelectorAll("[data-fix-row]") ?? [],
+  );
   const at = row ? rows.indexOf(row) : -1;
   for (const next of [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))]) {
     const key = next.querySelector<HTMLElement>("[data-fix-accept]:not(:disabled)");
@@ -37,24 +38,39 @@ export function FixAllRow({ item, actions }: { item: FixAllItem; actions: Action
   const baseId = useId();
   const yoursId = `${baseId}-yours`;
   const draftId = `${baseId}-draft`;
-  const { bulletId, result, draft, decision } = item;
-  const open = item.status === "ready" && decision === "open" && !lineGood(item);
-  const asking = asksForFacts(item);
+  const { bulletId, result, draft } = item;
+  const state = lineState(item);
+  const open = state === "ready" || state === "asking";
   const t = useMessages("studioEditor").all.row;
 
+  if (state === "accepted" || state === "good" || state === "kept") {
+    return (
+      <li data-fix-row="" data-state={state} className={s.settled}>
+        <span aria-hidden className={s.check}>
+          {state === "kept" ? <Minus /> : <Check />}
+        </span>
+        <p id={yoursId}>{state === "accepted" ? proposedText(item) : item.text}</p>
+        <b>{state === "accepted" ? t.accepted : state === "good" ? t.works : t.kept}</b>
+        {state === "kept" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-describedby={yoursId}
+            onClick={() => actions.reject(bulletId, false)}
+          >
+            {t.undo}
+          </Button>
+        ) : null}
+      </li>
+    );
+  }
+
   return (
-    <li className="flex flex-col gap-3 py-4">
-      {item.place ? <p className="text-xs/5 text-subtle">{item.place}</p> : null}
-      <dl className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm/6">
-        <dt className="text-subtle">{t.yours}</dt>
-        <dd id={yoursId} className="text-pretty text-muted">
-          {item.text}
-        </dd>
-        <dt className="text-subtle">{BRAND.mascotName}</dt>
-        <dd className="text-pretty text-ink">
-          <Proposal item={item} t={t} />
-        </dd>
-      </dl>
+    <li data-fix-row="" className={s.line}>
+      <div className={s.yours}>
+        <span>{t.yours}</span>
+        <p id={yoursId}>{item.text}</p>
+      </div>
       {open && draft !== null ? (
         <DraftField
           id={draftId}
@@ -62,8 +78,12 @@ export function FixAllRow({ item, actions }: { item: FixAllItem; actions: Action
           onChange={(value) => actions.setDraft(bulletId, value)}
           onSubmit={() => actions.accept(bulletId)}
         />
-      ) : null}
-      {asking && result ? (
+      ) : (
+        <OttoLine state={state}>
+          <Proposal item={item} t={t} />
+        </OttoLine>
+      )}
+      {asksForFacts(item) && result ? (
         <QuestionsForm
           idPrefix={baseId}
           questions={result.questions}
@@ -88,28 +108,22 @@ export function FixAllRow({ item, actions }: { item: FixAllItem; actions: Action
 function Proposal({ item, t }: { item: FixAllItem; t: RowCopy }) {
   switch (item.status) {
     case "waiting":
-      return <span className="text-subtle">{t.waiting}</span>;
+      return t.waiting;
     case "working":
       return (
-        <span className="inline-flex items-center gap-2 text-muted">
+        <span className="inline-flex items-center gap-2">
           <Spinner />
           {t.working}
         </span>
       );
     case "stopped":
-      return <span className="text-subtle">{t.stopped}</span>;
+      return t.stopped;
     case "too-long":
     case "failed":
-      return (
-        <span className="inline-flex items-start gap-1.5 text-muted">
-          <TriangleExclamationPoint aria-hidden className="mt-1 size-4 shrink-0 text-warn" />
-          {item.status === "too-long"
-            ? fmt(t.tooLong, { count: TEXT_LIMITS.bulletChars })
-            : (item.message ?? t.failed)}
-        </span>
-      );
+      return item.status === "too-long"
+        ? fmt(t.tooLong, { count: TEXT_LIMITS.bulletChars })
+        : (item.message ?? t.failed);
     case "ready": {
-      if (lineGood(item)) return <span className="text-muted">{t.good}</span>;
       const text = item.draft ?? item.result?.suggestion ?? "";
       return splitPlaceholders(text).map((part, index) =>
         part.placeholder ? (
@@ -139,12 +153,12 @@ function RowActions({
   actions: Actions;
   t: RowCopy;
 }) {
-  const { bulletId, decision } = item;
+  const { bulletId } = item;
   if (item.status === "failed") {
     return (
-      <div className="flex justify-end">
+      <div className={s.keys}>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           aria-describedby={describedBy}
           onClick={() => void actions.retry(bulletId)}
@@ -154,38 +168,16 @@ function RowActions({
       </div>
     );
   }
-  if (item.status !== "ready") return null;
-  if (lineGood(item) || decision === "accepted") {
-    return (
-      <div className="flex justify-end">
-        <StatusPill status="pass">{decision === "accepted" ? t.accepted : t.works}</StatusPill>
-      </div>
-    );
-  }
-  if (decision === "rejected") {
-    return (
-      <div className="flex items-center justify-end gap-2">
-        <p className="text-sm text-muted">{t.kept}</p>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-describedby={describedBy}
-          onClick={() => actions.reject(bulletId, false)}
-        >
-          {t.undo}
-        </Button>
-      </div>
-    );
-  }
   if (!open) return null;
   const blanks = hasPlaceholders(proposedText(item));
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      {blanks ? <p className="mr-auto text-sm text-muted">{t.blanks}</p> : null}
+    <div className={s.keys}>
+      {blanks ? <p>{t.blanks}</p> : null}
       <Button
         variant="ghost"
         size="sm"
         aria-describedby={describedBy}
+        className="text-muted hover:text-ink"
         onClick={(event) => {
           focusNextRow(event);
           actions.reject(bulletId, true);
@@ -203,22 +195,27 @@ function RowActions({
             document.getElementById(draftId)?.focus();
           }}
         >
+          <PenLine aria-hidden />
           {t.edit}
         </Button>
       ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-describedby={describedBy}
-        onClick={(event) => {
-          focusNextRow(event);
-          actions.accept(bulletId);
-        }}
-        disabled={!canAccept(item)}
-        data-fix-accept=""
-      >
-        {t.accept}
-      </Button>
+      {/* A line with blanks in it can only be answered or edited, so it has no Accept until it's yours. */}
+      {canAccept(item) || item.draft !== null ? (
+        <button
+          type="button"
+          className={s.take}
+          aria-describedby={describedBy}
+          onClick={(event) => {
+            focusNextRow(event);
+            actions.accept(bulletId);
+          }}
+          disabled={!canAccept(item)}
+          data-fix-accept=""
+        >
+          <Check aria-hidden />
+          {t.accept}
+        </button>
+      ) : null}
     </div>
   );
 }

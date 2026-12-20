@@ -16,7 +16,7 @@ import {
   skillList,
   splitLead,
   tailoredFor,
-  tailorLink,
+  linkedJob,
 } from "./view";
 
 const NOW = new Date(2026, 10, 8, 15).getTime();
@@ -49,10 +49,24 @@ describe("Jobs tab helpers", () => {
 
   it("reads a job id from the ?tailor= link and gives back the address without it", () => {
     const id = "6F9619FF-8B86-4D01-B42D-00C04FC964FF";
-    const at = (query: string) => tailorLink(`https://otto.test/dashboard/jobs${query}`);
-    expect(at(`?tailor=${id}`)).toEqual({ jobId: id.toLowerCase(), rest: "/dashboard/jobs" });
+    const at = (query: string) => linkedJob(`https://otto.test/dashboard/jobs${query}`, "tailor");
+    expect(at(`?tailor=${id}`)).toEqual({
+      jobId: id.toLowerCase(),
+      from: null,
+      rest: "/dashboard/jobs",
+    });
+    expect(at(`?tailor=${id}&from=applications`)).toEqual({
+      jobId: id.toLowerCase(),
+      from: "applications",
+      rest: "/dashboard/jobs",
+    });
+    expect(linkedJob(`https://otto.test/dashboard/jobs?job=${id}`, "job")?.jobId).toBe(
+      id.toLowerCase(),
+    );
+    expect(linkedJob(`https://otto.test/dashboard/jobs?job=${id}`, "tailor")).toBeNull();
     expect(at(`?a=1&tailor=${id}&tailor=x#top`)).toEqual({
       jobId: id.toLowerCase(),
+      from: null,
       rest: "/dashboard/jobs?a=1#top",
     });
     expect(at("")).toBeNull();
@@ -60,6 +74,7 @@ describe("Jobs tab helpers", () => {
     for (const bad of ["", "../account", `${id}x`]) {
       expect(at(`?tailor=${encodeURIComponent(bad)}`)).toEqual({
         jobId: null,
+        from: null,
         rest: "/dashboard/jobs",
       });
     }

@@ -33,8 +33,6 @@ export default {
   noName: "No company by that name matches today.",
   noFilters: "No company matches all of these filters today.",
   every: "Show every company",
-  showing: "Showing {shown} of {total}",
-  more: "Show more companies",
   show: {
     one: "Show {count} company",
     other: "Show {count} companies",

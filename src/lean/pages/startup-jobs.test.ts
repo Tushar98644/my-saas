@@ -7,9 +7,10 @@ import type { StartupSlice } from "@/lib/job-feed/public-pages";
 import { TEST_ASSETS } from "../assets";
 import live from "../fixtures/live-startup-jobs.json";
 import { isLeanPath } from "../paths";
-import { ORIGIN } from "../testing";
-import { expectLikeLive, jsonLdTypes, livePage, type LivePage } from "../testing-live";
+import { ORIGIN, siteLinks } from "../testing";
+import { expectLiveHead, jsonLdTypes, livePage, type LivePage } from "../testing-live";
 import {
+  newestRows,
   renderStartupHub,
   startupFacetFor,
   startupFacetRoute,
@@ -36,6 +37,16 @@ type FacetFixture = { hub: Partial<StartupSlice>; slice: StartupSlice };
 const FACETS = live.facets as Record<string, FacetFixture>;
 const PAGES = live.pages as Record<string, LivePage>;
 const hubFor = (slug: string): StartupSlice => ({ ...HUB, ...FACETS[slug]!.hub });
+
+// The pages were drawn anew on 2026-12-20: each keeps its live page's head, and every startup jobs page it linked.
+function expectHeadAndPages(html: string, page: LivePage, key: string): void {
+  expectLiveHead(html, page, key);
+  const links = new Set(
+    siteLinks(html, new URL(livePage(key).path, ORIGIN)).map((url) => url.pathname),
+  );
+  const lost = page.links.filter((link) => link.includes("/startup-jobs") && !links.has(link));
+  expect(lost, `${key} pages lost`).toEqual([]);
+}
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 async function facetPage(locale: Locale, slug: string, slice?: StartupSlice) {
@@ -50,31 +61,31 @@ async function facetPage(locale: Locale, slug: string, slice?: StartupSlice) {
 }
 
 describe("the lean startup jobs hub", () => {
-  it("prints the live page's head, words and links in every language", async () => {
+  it("keeps the live page's head and its links to every startup jobs page, in every language", async () => {
     for (const [key, page] of Object.entries(PAGES)) {
       const { locale, path } = livePage(key);
       if (!/\/startup-jobs$/.test(path)) continue;
       const html = await renderStartupHub(locale as Locale, HUB, TEST_ASSETS);
-      expectLikeLive(html, page, key);
+      expectHeadAndPages(html, page, key);
       expect(jsonLdTypes(html), key).toEqual(["BreadcrumbList"]);
       expect(html, key).not.toContain("__next_f");
       expect(html, key).not.toMatch(/<meta name=robots/);
     }
   });
 
-  it("lists the 30 newest jobs, their apply links behind Pro, one new-tab note, and names the route", async () => {
+  it("lists the newest jobs, each opening on the board with no apply link or source named, and names the route", async () => {
     const html = await renderStartupHub("en", HUB, TEST_ASSETS);
     // The paywall (src/lib/job-feed/paywall.ts): a title links its post only where the source's terms ask for it.
-    const linked = [
-      ...html.matchAll(/<li><a href=\S+ target=_blank rel=noopener aria-describedby=nt>/g),
-    ];
-    const held = [...html.matchAll(/<li><span data-j=[^>]+>/g)];
-    expect(linked.length + held.length).toBe(30);
-    expect(held.length).toBeGreaterThan(0);
-    expect(html).toContain("<p class=jp>");
-    expect(html).toContain("Unlock apply links — from $12");
-    expect(html.match(/<p id=nt hidden>/g)).toHaveLength(1);
-    expect(html).not.toContain("nofollow");
+    const rows = newestRows(HUB.jobs);
+    const open = [...html.matchAll(/<h3><a href="\/\?job=([^"]+)" rel=nofollow>/g)];
+    expect(rows).toHaveLength(15);
+    expect(open.map(([, id]) => id)).toEqual(rows.map((job) => job.id));
+    const list = /<section [^>]*class=sl>.*?<\/section>/s.exec(html)?.[0] ?? "";
+    expect(list).toContain(rows[0]!.company);
+    expect(list).not.toMatch(/greenhouse|ashby|lever\.co|workable|\bvia /i);
+    expect(html).not.toContain("id=nt");
+    // The rest of them, on the board with the same filter.
+    expect(html).toContain('href="/?startup=1" rel=nofollow>See all startup jobs</a>');
     expect(html).toMatch(/<body class=site-v2 data-r="\/startup-jobs">/);
     expect(await renderStartupHub("de", HUB, TEST_ASSETS)).toContain(
       'data-r="/[lang]/startup-jobs"',
@@ -105,12 +116,38 @@ describe("the lean startup jobs hub", () => {
       "Open jobs at startups, read every day from each startup's own job board.",
     );
     expect(html).toContain("<p class=u>");
-    expect(html).not.toContain("class=jb");
+    expect(html).not.toContain("class=sl");
+  });
+
+  it("shows at most three jobs of one startup while others have some, newest first", () => {
+    const job = (id: string, company: string) => ({ ...HUB.jobs[0]!, id, company });
+    const many = Array.from({ length: 20 }, (_, i) => job(`a${i}`, "Acme"));
+    const others = Array.from({ length: 12 }, (_, i) => job(`b${i}`, `Other ${i}`));
+    expect(newestRows([...many, ...others]).map(({ id }) => id)).toEqual([
+      "a0",
+      "a1",
+      "a2",
+      ...others.map(({ id }) => id),
+    ]);
+    // With nobody else to show, the same startup's jobs fill the list.
+    expect(newestRows(many)).toEqual(many.slice(0, 15));
+  });
+
+  it("keeps the link and the name of a source whose terms ask for them", async () => {
+    const jobs = HUB.jobs.map((job, i) =>
+      i ? job : { ...job, source: "remoteok" as const, url: "https://remoteok.com/l/1" },
+    );
+    const html = await renderStartupHub("en", { ...HUB, jobs }, TEST_ASSETS);
+    expect(html).toContain(
+      "<h3><a href=https://remoteok.com/l/1 target=_blank rel=noopener aria-describedby=nt>",
+    );
+    expect(html).toContain("<span>via Remote OK</span>");
+    expect(html.match(/<p id=nt hidden>/g)).toHaveLength(1);
   });
 });
 
 describe("a lean startup jobs facet", () => {
-  it("prints the live page's head, words and links: a role, a city and remote", async () => {
+  it("keeps the live page's head and its links to the other pages: a role, a city and remote", async () => {
     for (const [key, page] of Object.entries(PAGES)) {
       const { locale, path } = livePage(key);
       const slug = /\/startup-jobs\/(.+)$/.exec(path)?.[1];
@@ -118,7 +155,7 @@ describe("a lean startup jobs facet", () => {
       const result = await facetPage(locale as Locale, slug);
       expect(result.status, key).toBe(200);
       expect(result.noindex, key).toBe(false);
-      expectLikeLive(result.html, page, key);
+      expectHeadAndPages(result.html, page, key);
       expect(jsonLdTypes(result.html), key).toEqual(["BreadcrumbList"]);
     }
   });
@@ -151,7 +188,7 @@ describe("a lean startup jobs facet", () => {
     expect(page).toMatchObject({ status: 200, noindex: true });
     expect(page.html).toContain('<meta name=robots content="noindex, follow">');
     expect(page.html).toContain("<p class=u>");
-    expect(page.html).not.toContain("class=jb");
+    expect(page.html).not.toContain("class=sl");
   });
 
   it("names the analytics routes as the App Router did", () => {

@@ -7,7 +7,9 @@ import {
   applyFixes,
   canAccept,
   countItems,
+  groupByPlace,
   lineGood,
+  lineState,
   planFixAll,
   readyPatch,
   stopWaiting,
@@ -206,5 +208,59 @@ describe("stopWaiting and countItems", () => {
       stopped: 1,
       taken: 4,
     });
+  });
+});
+
+describe("lineState", () => {
+  const item = (patch: Partial<FixAllItem> = {}): FixAllItem => ({
+    ...planFixAll([ref("a", "Helped with sales")], null).items[0]!,
+    ...patch,
+  });
+  const answer = (suggestion: string, questions: string[] = []): FixResult => ({
+    issues: ["No result"],
+    questions,
+    suggestion,
+    needsAnswers: questions.length > 0,
+  });
+
+  it("follows a line from waiting to your decision", () => {
+    expect(lineState(item())).toBe("waiting");
+    expect(lineState(item({ status: "working" }))).toBe("working");
+    const ready = item(readyPatch(answer("Closed 12 deals in a quarter")));
+    expect(lineState(ready)).toBe("ready");
+    expect(lineState({ ...ready, decision: "accepted" })).toBe("accepted");
+    expect(lineState({ ...ready, decision: "rejected" })).toBe("kept");
+  });
+
+  it("asks for facts while the new line has blanks, and not once they are filled in", () => {
+    const blanks = item(readyPatch(answer("Closed [number] deals", ["How many deals?"])));
+    expect(lineState(blanks)).toBe("asking");
+    expect(lineState({ ...blanks, draft: "Closed 12 deals" })).toBe("ready");
+  });
+
+  it("marks a line that already works, one that failed and one Otto never reached", () => {
+    const good = {
+      issues: [],
+      questions: [],
+      suggestion: "Helped with sales",
+      needsAnswers: false,
+    };
+    expect(lineState(item(readyPatch(good)))).toBe("good");
+    expect(lineState(item({ status: "failed" }))).toBe("failed");
+    expect(lineState(item({ status: "too-long" }))).toBe("failed");
+    expect(lineState(item({ status: "stopped" }))).toBe("waiting");
+  });
+});
+
+describe("groupByPlace", () => {
+  it("puts the lines of one job together, in the resume's order", () => {
+    const { items } = planFixAll([ref("a", "One"), ref("b", "Two"), ref("c", "Three")], null);
+    items[2] = { ...items[2]!, place: "Designer at Beta" };
+    const groups = groupByPlace(items);
+    expect(groups.map(({ place }) => place)).toEqual(["Engineer at Acme", "Designer at Beta"]);
+    expect(groups.map((group) => group.items.map(({ bulletId }) => bulletId))).toEqual([
+      ["a", "b"],
+      ["c"],
+    ]);
   });
 });

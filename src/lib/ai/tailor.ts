@@ -23,6 +23,7 @@ const TailorOutputSchema = z.object({
   requirements: z.array(
     z.object({
       text: z.string(),
+      label: z.string().describe("1 to 4 words"),
       importance: z.string().describe('"must" or "nice"'),
       source: z.string().describe('"wording", "structure" or "guess"'),
       terms: z.array(z.string()),
@@ -78,7 +79,9 @@ const SNIPPET_WORDS = 6;
 
 function snippet(text: string): string {
   const words = text.trim().split(/\s+/);
-  return words.length > SNIPPET_WORDS ? `${words.slice(0, SNIPPET_WORDS).join(" ")}…` : words.join(" ");
+  return words.length > SNIPPET_WORDS
+    ? `${words.slice(0, SNIPPET_WORDS).join(" ")}…`
+    : words.join(" ");
 }
 
 export function withoutAliases(note: string, refs: readonly EntryRef[]): string {

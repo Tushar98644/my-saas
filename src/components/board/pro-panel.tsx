@@ -9,15 +9,16 @@ import { meSnapshot, refreshMe, useMe } from "@/components/account/use-me";
 import { DEFAULT_INTERVAL, PRICES_USD, type BillingInterval } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
+import { perWeekUsd } from "@/lib/billing/prices";
 import { cn } from "@/lib/utils";
 import s from "./board.module.css";
 import { APP_PATHS, BOARD_PATHS, useBoardHref } from "./links";
 
 // months: compared with paying by the month for as long.
-export const PRO_PERIODS: { id: BillingInterval; weeks: number; months?: number }[] = [
-  { id: "2week", weeks: 2 },
-  { id: "month", weeks: 52 / 12 },
-  { id: "3month", weeks: 13, months: 3 },
+export const PRO_PERIODS: { id: BillingInterval; months?: number }[] = [
+  { id: "2week" },
+  { id: "month" },
+  { id: "3month", months: 3 },
 ];
 
 // Someone who signs in to buy comes back with ?pro=<period> (read by the sheet's host).
@@ -80,20 +81,25 @@ export function ProPanel({
   pro: { periods, chosen, pick, buy, pending, closed, who },
   label,
   fine,
+  plain = false,
 }: {
   pro: ReturnType<typeof useGetPro>;
   label: string;
   fine: string;
+  // In the sheet: no coloured panel and no second price above the rows.
+  plain?: boolean;
 }) {
   const { pro: t, nav } = useMessages("boardFrame");
   return (
-    <div className={s.proPanel}>
-      <div className={s.proTop}>
-        <h2>Pro</h2>
-        <p className={s.planPrice} aria-live="polite">
-          <b>${PRICES_USD.pro[chosen]}</b> {t.per[chosen]}
-        </p>
-      </div>
+    <div className={plain ? s.proPlain : s.proPanel}>
+      {plain ? null : (
+        <div className={s.proTop}>
+          <h2>Pro</h2>
+          <p className={s.planPrice} aria-live="polite">
+            <b>${PRICES_USD.pro[chosen]}</b> {t.per[chosen]}
+          </p>
+        </div>
+      )}
       {who === "pro" ? (
         <>
           <p className={s.proNote}>{t.already}</p>
@@ -105,7 +111,7 @@ export function ProPanel({
         <>
           <fieldset className={s.proPick}>
             <legend>{t.howLong}</legend>
-            {periods.map(({ id, weeks, months }) => {
+            {periods.map(({ id, months }) => {
               const price = PRICES_USD.pro[id];
               const saved = months ? PRICES_USD.pro.month * months - price : 0;
               return (
@@ -128,7 +134,7 @@ export function ProPanel({
                         </span>
                       ) : null}
                     </b>
-                    <small>{fmt(t.perWeek, { price: dollars(price / weeks) })}</small>
+                    <small>{fmt(t.perWeek, { price: dollars(perWeekUsd("pro", id)) })}</small>
                   </span>
                   <b className={s.proPrice}>${price}</b>
                 </label>

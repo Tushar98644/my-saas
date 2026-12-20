@@ -299,7 +299,7 @@ export default {
     moreAt: "Más en {company}",
     post: "Descripción del empleo",
     about: "Sobre el empleo",
-    readAll: "Ingresa gratis para leer el resto",
+    postLocked: "Ingresa para leer la descripción completa",
     postFailed: "No se cargó la descripción.",
     noPost: "La empresa publicó este empleo sin descripción.",
     postLoading: "Cargando la descripción",
@@ -451,7 +451,7 @@ export default {
     apply: "Postular",
     track: "Seguir",
     say1: "Todos los empleos de aquí son reales, leídos de las páginas de empleo de las empresas. Busquemos uno para ti.",
-    say2: "Busca cualquier empleo, en cualquier lugar. Probemos con product designer, en Europe.",
+    say2: "Busca cualquier empleo, en cualquier lugar. Probemos con product designer.",
     say3: "Cada filtro muestra cuántos empleos quedan, así nunca llegas a una página vacía.",
     say4: "Agrega un currículum y cada empleo recibe una puntuación de compatibilidad. Mira cómo suben los mejores.",
     say5: "Abre uno para ver por qué encaja y qué habilidades te faltan.",
@@ -461,5 +461,33 @@ export default {
     say9: "La extensión de Otto para Chrome llena su formulario por ti. Tú lo revisas y presionas enviar.",
     say10: "Después Otto le da seguimiento por ti, desde la postulación hasta la oferta.",
     say11: "Te toca a ti. ¿Qué empleo estás buscando?",
+  },
+  browse: {
+    title: "Explora todos los empleos abiertos",
+    lede: "Elige una opción y la lista de arriba muestra solo esos empleos.",
+    kinds: "Por tipo de trabajo",
+    countries: "Por país",
+    ways: "Por nivel y jornada",
+    startups: "Empleos en startups",
+    allStartups: "Ver todos los empleos en startups",
+    questions: "Preguntas",
+    faq: {
+      from: {
+        q: "¿De dónde salen los empleos?",
+        a: "De las páginas de empleo de las propias empresas y de bolsas de trabajo públicas. Otto las lee de nuevo cada día.",
+      },
+      age: {
+        q: "¿Qué antigüedad puede tener un empleo?",
+        a: "{days} días como máximo. Un empleo sale de la lista cuando la empresa lo cierra o {days} días después de publicarse.",
+      },
+      free: {
+        q: "¿Otto Sensei es gratis?",
+        a: "Buscar empleos es gratis, todo el tiempo que quieras. Ves el puesto, la empresa, el lugar, el sueldo y las primeras líneas, y con una cuenta gratis lees cada descripción completa. Pro abre el enlace para postularte, adapta tu currículum y llena los formularios.",
+      },
+      fit: {
+        q: "¿Cómo encuentra Otto los empleos que encajan conmigo?",
+        a: "Agrega tu currículum. Otto lo compara con todos los empleos abiertos, pone primero los que mejor encajan y explica por qué. El plan gratis te muestra {count} cada día.",
+      },
+    },
   },
 } satisfies Translation<Messages["board"]>;

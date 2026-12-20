@@ -67,6 +67,7 @@ vi.mock("@/lib/board/first-jobs", () => ({
   firstJobs: async () => null,
   firstCompanies: async () => null,
 }));
+vi.mock("@/lib/board/startup-links", () => ({ startupLinks: async () => null }));
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -121,6 +122,7 @@ const pricingHtml = () => boardPageHtml(PricingPage());
 // FAQPage earns no rich result for a site like this one, so pages show their questions and mark none up.
 describe("FAQ markup", () => {
   it.each([
+    ["home", homeHtml],
     ["pricing", pricingHtml],
     ["job match", async () => renderToStaticMarkup(await JobMatchPage())],
     ["resume templates", async () => renderToStaticMarkup(await ResumeTemplatesPage())],
@@ -132,11 +134,10 @@ describe("FAQ markup", () => {
     expect(ofType(html, "FAQPage")).toEqual([]);
   });
 
-  it("stays off pages that show no questions and answers, the home page included", async () => {
-    for (const html of [await homeHtml(), await boardPageHtml(MapPage())]) {
-      expect(visibleFaq(html)).toEqual([]);
-      expect(ofType(html, "FAQPage")).toEqual([]);
-    }
+  it("stays off a page that shows no questions and answers", async () => {
+    const html = await boardPageHtml(MapPage());
+    expect(visibleFaq(html)).toEqual([]);
+    expect(ofType(html, "FAQPage")).toEqual([]);
   });
 });
 

@@ -28,8 +28,11 @@ export function ApplyKit(props: ApplyKitProps) {
     : otto.writing(user?.plan, me?.usage?.letter, me?.period, me?.billing.trial !== false);
   const t = useMessages("studioTailor").kit;
   return (
-    <ResultSection id={APPLY_KIT_ID} title={t.title} meta={props.letter ? t.letterWritten : t.meta}>
-      <p className="text-sm text-muted">{t.note}</p>
+    <ResultSection
+      id={APPLY_KIT_ID}
+      title={t.title}
+      meta={props.letter ? t.letterWritten : undefined}
+    >
       <LetterPanel
         letter={props.letter}
         writing={props.writing}

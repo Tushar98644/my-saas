@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { useProTools, useTryProLabel } from "@/components/account/pro-tools";
@@ -9,6 +10,7 @@ import { saveLookingForChoice, useWorkProfile } from "@/components/eligibility/u
 import { finishFirstMatches, useFirstMatchesVisit } from "@/components/setup/first-matches";
 import { JobsWorkPrompt } from "@/components/setup/jobs-work-prompt";
 import { useSetupGuess } from "@/components/setup/use-account-setup";
+import { ROUTES } from "@/components/site/routes";
 import { useNow } from "@/components/studio/use-now";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -81,7 +83,7 @@ import { rememberFilters, useFilterMemory } from "./use-filter-memory";
 import { useJobActions } from "./use-job-actions";
 import { pageFilters, useJobMatches } from "./use-job-matches";
 import { useAppliedPrompts } from "./use-opened-jobs";
-import { useTailorLink } from "./use-tailor-link";
+import { useLinkedJob } from "./use-linked-job";
 import { useWiderCount, WIDER_BELOW, widerWorthIt } from "./use-wider-count";
 import { appliedFor, matchingResumeId, moreWithProCopy, tailoredFor } from "./view";
 
@@ -129,6 +131,7 @@ export function JobsPage() {
   const hydrated = useStudioHydrated();
   const resumes = useResumeList();
   const actions = useStudioActions();
+  const router = useRouter();
   const work = useWorkProfile();
   const userId = useSessionUserId();
   const loadingResumes = useFirstLoadPending(userId);
@@ -252,7 +255,17 @@ export function JobsPage() {
     answerApplied,
   } = useJobActions({ data, resume, resumes, applications, userId, patch, actions, free });
   // On a new device the resumes arrive from the cloud after hydration, and the link needs one.
-  useTailorLink(hydrated && !loadingResumes, (id) => void tailorById(id));
+  useLinkedJob("tailor", hydrated && !loadingResumes, (id, from) => void tailorById(id, from));
+  // Back from tailoring: the job comes to the top of the cards, or opens on the job board when this page has moved on.
+  const [returned, setReturned] = useState<string | null>(null);
+  useLinkedJob("job", state.status === "ready", (id) => {
+    if (!pageJobIds?.includes(id)) {
+      router.replace(`${ROUTES.home}?job=${id}`);
+      return;
+    }
+    setPicked("cards");
+    setReturned(id);
+  });
 
   function changeFilters(next: Partial<FilterMemory>) {
     rememberFilters(userId, next);
@@ -411,6 +424,7 @@ export function JobsPage() {
     lookingFor && profile ? (
       <LookingForCard
         tone="inset"
+        placeAsked={Boolean(firstVisit && userId && work.status === "ready" && data)}
         value={lookingFor}
         occupation={
           data?.lookingFor?.title === lookingFor.title ? (data?.occupation ?? null) : null
@@ -488,6 +502,7 @@ export function JobsPage() {
         free={free}
         userId={userId}
         labels={labels}
+        returned={returned}
         tailoringId={busy?.action === "tailor" ? busy.id : null}
         loggingId={busy?.action === "apply" ? busy.id : null}
         morePages={!locked && data.page < pages}

@@ -286,14 +286,14 @@ test.describe("account page", () => {
 
     const choose = page.getByRole("dialog", { name: UPGRADE });
     await expect(
-      choose.getByText("Cancel anytime from your account.", { exact: true }),
+      choose.getByText("No commitment. Cancel anytime from your account.", { exact: true }),
     ).toBeVisible();
     await expect(choose.getByText("No real payment. Your plan switches right away.")).toBeVisible();
-    const pro = choose.getByRole("radio", { name: /^Pro / });
-    await expect(pro).toHaveAccessibleName(new RegExp(`\\${price("month")} per month$`));
+    const month = choose.getByRole("radio", { name: /^1 month/ });
+    await expect(month).toBeChecked();
+    await expect(month).toHaveAccessibleName(new RegExp(`\\${price("month")}\\b`));
 
-    await pick(choose, /^3 months$/);
-    await expect(pro).toHaveAccessibleName(new RegExp(`\\${price("3month")}\\b`));
+    await pick(choose, new RegExp(`^3 months.*\\${price("3month")}\\b`));
     expect(checkouts).toEqual([]);
     await choose.getByRole("button", { name: UPGRADE }).click();
 

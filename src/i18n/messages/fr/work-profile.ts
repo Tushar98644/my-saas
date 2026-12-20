@@ -63,7 +63,6 @@ export default {
     description: "Tous les réglages restent sur la page Compte.",
   },
   card: {
-    eyebrow: "Avant de postuler",
     title: "Peuvent-ils t’embaucher depuis chez toi ?",
     rules: {
       one: "{count} règle dans cette offre",

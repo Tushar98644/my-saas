@@ -1,0 +1,78 @@
+.paging.paging {
+  justify-content: center;
+  gap: 10px;
+}
+.paging ol {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paging button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.paging button:hover {
+  background: var(--page);
+}
+.paging button[aria-current] {
+  background: var(--paint-iris-soft);
+  box-shadow: inset 0 0 0 1.5px var(--paint-iris);
+  color: var(--paint-iris-ink);
+  cursor: default;
+}
+.paging .step {
+  padding: 0 14px;
+}
+.paging button:disabled {
+  background: none;
+  opacity: 0.35;
+  cursor: default;
+}
+.gap {
+  width: 22px;
+  text-align: center;
+  color: var(--slate);
+}
+/* On the page's own colour, not on a white card. */
+.open button:hover {
+  background: #fff;
+}
+@media (max-width: 640px) {
+  .paging.paging {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .paging ol {
+    gap: 1px;
+  }
+  .paging button {
+    min-width: 42px;
+    height: 44px;
+    padding: 0 7px;
+  }
+  .step span {
+    display: none;
+  }
+}
+/* A narrow column (the list beside an open job, a phone) keeps the first page, the open one and the last. */
+@media (max-width: 400px) {
+  .beside:not(:nth-child(1)):not(:last-child) {
+    display: none;
+  }
+}

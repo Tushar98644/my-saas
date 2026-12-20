@@ -102,6 +102,13 @@
   font-size: 1.875rem;
   letter-spacing: -0.01em;
 }
+.app-v3 main .shadow-key {
+  background-image: none;
+  box-shadow: none;
+}
+.app-v3 main .shadow-key.bg-primary:hover {
+  background-color: #2b2b30;
+}
 /* Small labels read as plain words, and buttons stay flat black, as on the board. */
 .app-v3 main :is(.uppercase, p[class*="eyebrow"]) {
   font-family: inherit;
@@ -202,6 +209,19 @@ html[data-letters="old"] .app-v3 {
   .app-studio.app-v3[data-app-shell] {
     --text-base: 16px;
   }
+}
+/* Softer than the site's berry: the editor shows many of these at once. */
+.app-studio {
+  --warn: #a34560;
+  --warn-soft: #fff0f4;
+  --warn-ink: #8c3350;
+  --color-highlight: #e0e7fc;
+}
+/* Otto's tips stand outside the page, so they need the app's round, flat keys said again. */
+:root:has(.app-v3) [data-otto-tour] button {
+  border-radius: 999px;
+  background-image: none;
+  box-shadow: none;
 }
 /* The account menu's letter, in the board's blue. */
 .app-studio .from-\[\#d6ecdf\] {

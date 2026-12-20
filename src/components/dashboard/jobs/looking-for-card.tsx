@@ -29,6 +29,8 @@ import {
 import { OccupationSearch } from "./occupation-search";
 
 export type LookingForCardProps = {
+  // The place question stands beside the matches, so the line doesn't name the place a second time.
+  placeAsked?: boolean;
   value: LookingFor;
   occupation: OccupationOption | null;
   choice: LookingForChoice;
@@ -66,6 +68,7 @@ const COMMON_PLACES: readonly PlaceChoice[] = [
 ];
 
 export function LookingForCard({
+  placeAsked = false,
   value,
   occupation,
   choice,
@@ -236,23 +239,27 @@ export function LookingForCard({
           }
           items={roleItems}
         />
-        {tone === "inset" ? null : (
-          <span aria-hidden className="shrink-0">
-            ·
-          </span>
+        {placeAsked ? null : (
+          <>
+            {tone === "inset" ? null : (
+              <span aria-hidden className="shrink-0">
+                ·
+              </span>
+            )}
+            <Menu
+              label={card.place}
+              triggerLabel={fmt(card.placeTrigger, { place })}
+              triggerClassName={trigger}
+              trigger={
+                <>
+                  <span className="truncate">{place}</span>
+                  <ChevronDown aria-hidden className="size-3.5 text-subtle" />
+                </>
+              }
+              items={placeItems}
+            />
+          </>
         )}
-        <Menu
-          label={card.place}
-          triggerLabel={fmt(card.placeTrigger, { place })}
-          triggerClassName={trigger}
-          trigger={
-            <>
-              <span className="truncate">{place}</span>
-              <ChevronDown aria-hidden className="size-3.5 text-subtle" />
-            </>
-          }
-          items={placeItems}
-        />
         {JOB_LANGUAGES_LIVE ? (
           <Menu
             label={card.langs}

@@ -13,6 +13,8 @@ export type DirectorBoard = {
   setWhere: (text: string) => void;
   reset: () => Promise<unknown>;
   setSample: (on: boolean) => void;
+  // The job to open, by id (tour-job.ts), of those listed now.
+  pickJob: () => string | null;
   setPlaying: (on: boolean) => void;
   closePanel: () => void;
   setApplying: (on: boolean) => void;
@@ -45,17 +47,18 @@ export async function playTour(d: Director, t: Messages["board"]["tour"]): Promi
 
   d.chapter("search");
   d.say(t.say2, "point", "#board-search-form");
+  b().setWhere("");
   await d.type("#board-q", "product designer", (v) => b().setQ(v));
-  await d.type("#board-where", "Europe", (v) => b().setWhere(v));
   await d.click("#board-search");
   await d.wait(1500);
 
   d.chapter("filter");
   await d.scrollTo("#board-list", 150);
   d.say(t.say3, "read", "#board-rail", "over");
-  await d.click("#posted-7d");
+  // These two leave jobs that say their type and their pay, so the one opened next has every fact filled in.
+  await d.click("#type-full_time");
   await d.wait(1200);
-  await d.click("#workplace-remote");
+  await d.click("#pay");
   await d.wait(1600);
 
   d.chapter("fit");
@@ -67,7 +70,8 @@ export async function playTour(d: Director, t: Messages["board"]["tour"]): Promi
 
   d.chapter("job");
   d.say(t.say5, "read", "#board-rail", "over");
-  await d.click("[data-job] h3 button");
+  const id = b().pickJob();
+  await d.click(`${id ? `[data-job="${id}"]` : "[data-job]"} h3 button`);
   await d.wait(900);
   d.stand("#board-panel", "below");
   await d.wait(2600);

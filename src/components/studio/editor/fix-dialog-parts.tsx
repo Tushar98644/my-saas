@@ -2,17 +2,18 @@
 
 import { TriangleExclamationPoint } from "lucide-react";
 import { StatusPill } from "@/components/ui/status";
-import { useId, type FormEvent, type KeyboardEvent } from "react";
+import { useId, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { OttoMark } from "@/components/site/otto-mark";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { OttoWorking } from "@/components/mascot/otto-working";
 import { VoiceInput, VoiceTextarea } from "@/components/ui/voice-field";
+import { BRAND } from "@/config/brand";
 import { useMessages } from "@/i18n/client";
 import { singleLine } from "./edits";
 import { FIX_ANSWER_LIMITS, hasPlaceholders, splitMarks, splitPlaceholders } from "./fix-text";
+import s from "./fix.module.css";
 import { CHAR_LIMITS } from "./limits";
-
-const LABEL_CLASSES = "text-sm font-medium text-ink";
 
 export type OriginalLineProps = {
   text: string;
@@ -22,9 +23,9 @@ export type OriginalLineProps = {
 export function OriginalLine({ text, marks = [] }: OriginalLineProps) {
   const t = useMessages("studioEditor").dialog;
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className={LABEL_CLASSES}>{t.yourLine}</h3>
-      <p className="rounded-xl bg-surface-muted px-4 py-3 text-base/7 text-ink">
+    <div className={s.yours}>
+      <h3>{t.yourLine}</h3>
+      <p className={s.big}>
         {splitMarks(text, marks).map((part, index) =>
           part.marked ? (
             <mark key={index} className="highlighter text-ink">
@@ -39,12 +40,25 @@ export function OriginalLine({ text, marks = [] }: OriginalLineProps) {
   );
 }
 
+// Otto's own line, apart from yours at a glance: his face on a soft violet.
+export function OttoLine({ state = "ready", children }: { state?: string; children: ReactNode }) {
+  return (
+    <div className={s.new} data-state={state}>
+      <span className={s.face}>
+        <OttoMark className="size-5" />
+        <span className="sr-only">{BRAND.mascotName}</span>
+      </span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
 export function IssueList({ issues }: { issues: string[] }) {
   const t = useMessages("studioEditor").dialog;
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className={LABEL_CLASSES}>{t.improve}</h3>
-      <ul role="list" className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 px-1">
+      <h3 className={s.label}>{t.improve}</h3>
+      <ul role="list" className="flex flex-col gap-1">
         {issues.map((issue, index) => (
           <li key={index} className="flex items-start gap-2 text-sm text-ink">
             <TriangleExclamationPoint className="mt-0.5 size-4 shrink-0 text-warn" />
@@ -68,31 +82,29 @@ export function Suggestion({ text, hintId, asking }: SuggestionProps) {
   const t = useMessages("studioEditor").dialog;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className={LABEL_CLASSES}>
-        {t.ottoVersion}
-      </h3>
-      <div className="flex flex-col gap-2 border-b border-border-strong py-2.5 sm:flex-row sm:items-start sm:gap-3">
-        <p className="min-w-0 flex-1 text-base/7 text-ink">
-          {splitPlaceholders(text).map((part, index) =>
-            part.placeholder ? (
-              <mark key={index} className="rounded-sm bg-warn-soft px-1 font-medium text-warn-ink">
-                {part.text}
-              </mark>
-            ) : (
-              part.text
-            ),
-          )}
-        </p>
-        <span className="shrink-0 sm:mt-0.5">
-          {blanks ? (
-            <StatusPill status="warn">{t.fillBlanks}</StatusPill>
-          ) : (
-            <StatusPill status="pass">{t.newLine}</StatusPill>
-          )}
-        </span>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h3 id={headingId} className={s.label}>
+          {t.ottoVersion}
+        </h3>
+        {blanks ? (
+          <StatusPill status="warn">{t.fillBlanks}</StatusPill>
+        ) : (
+          <StatusPill status="pass">{t.newLine}</StatusPill>
+        )}
       </div>
+      <OttoLine>
+        {splitPlaceholders(text).map((part, index) =>
+          part.placeholder ? (
+            <mark key={index} className="rounded-sm bg-warn-soft px-1 font-medium text-warn-ink">
+              {part.text}
+            </mark>
+          ) : (
+            part.text
+          ),
+        )}
+      </OttoLine>
       {blanks ? (
-        <p id={hintId} className="text-sm text-muted">
+        <p id={hintId} className="px-1 text-sm text-pretty text-muted">
           {t.blanks} {asking ? t.blanksAsking : t.blanksEdit}
         </p>
       ) : null}
@@ -135,30 +147,27 @@ export function QuestionsForm({
   }
 
   return (
-    <form
-      aria-labelledby={headingId}
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-2xl bg-surface-muted p-4"
-    >
-      <h3 id={headingId} className={LABEL_CLASSES}>
-        {t.questions}
-      </h3>
-      {questions.map((question, index) => (
-        <Field key={index} label={question} optional>
-          <VoiceInput
-            id={answerInputId(idPrefix, index)}
-            value={answers[index] ?? ""}
-            onChange={(event) => onAnswer(index, event.target.value)}
-            onDictate={(text) => onAnswer(index, text)}
-            maxLength={FIX_ANSWER_LIMITS.answerChars}
-          />
-        </Field>
-      ))}
+    <form aria-labelledby={headingId} onSubmit={handleSubmit} className={s.ask}>
+      <h3 id={headingId}>{t.questions}</h3>
+      <div className={s.fields} data-two={questions.length > 1 ? "" : undefined}>
+        {questions.map((question, index) => (
+          <Field key={index} label={question} optional>
+            <VoiceInput
+              id={answerInputId(idPrefix, index)}
+              value={answers[index] ?? ""}
+              onChange={(event) => onAnswer(index, event.target.value)}
+              onDictate={(text) => onAnswer(index, text)}
+              maxLength={FIX_ANSWER_LIMITS.answerChars}
+            />
+          </Field>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           id={updateButtonId(idPrefix)}
           type="submit"
           variant="secondary"
+          size="sm"
           loading={refining}
           disabled={!answered}
         >

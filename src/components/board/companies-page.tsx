@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ import { Icon } from "./icons";
 import { BOARD_PATHS, useBoardHref } from "./links";
 import { Logo } from "./logo";
 import g from "./pages.module.css";
+import { Pages } from "./pages";
+import { type Picture, Picks } from "./picks";
 import { CloseIcon, Sheet, useNarrow } from "./sheet";
 import { SiteNav } from "./site-nav";
 import tools from "./tools-page.module.css";
@@ -19,6 +21,7 @@ import type { CompaniesQuery, CompanySummary, CompaniesResponse } from "./types"
 import {
   ALL_COMPANIES,
   companiesFrom,
+  companiesPageFrom,
   companiesParams,
   NO_FILTERS,
   useCompanies,
@@ -97,30 +100,43 @@ export function CompaniesPage({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const narrow = useNarrow();
   const { data, failed, loading } = useCompanies(fixture, query, page, initial);
-  // Another page is added under the list, so only a new search replaces it.
-  const waiting = useSlow(loading && page === 1);
+  const waiting = useSlow(loading);
+  const list = useRef<HTMLElement>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setQuery(companiesFrom(window.location.search));
+    setPage(companiesPageFrom(window.location.search));
   }, []);
 
   const now = query ?? ALL_COMPANIES;
-  const change = (patch: Partial<CompaniesQuery>) => {
-    const next = { ...now, ...patch };
+  const show = (next: CompaniesQuery, to: number) => {
     setQuery(next);
-    setPage(1);
+    setPage(to);
     const url = new URL(window.location.href);
-    url.search = companiesParams(next);
+    url.search = companiesParams(next, to);
     if (fixture) url.searchParams.set("fixture", "1");
     window.history.replaceState(window.history.state, "", url);
+  };
+  const change = (patch: Partial<CompaniesQuery>) => show({ ...now, ...patch }, 1);
+  const turn = (to: number) => {
+    show(now, to);
+    const top = list.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollBy({ top: top - 88, behavior: "instant" });
   };
   const chips = companyChips(now, words, t);
   const total = data?.total ?? 0;
   const facets = data?.facets ?? null;
   const remote = now.workplace.includes("remote");
   // The filters people reach for first, the same ones as in the sidebar.
-  const quick: { label: string; on: boolean; n?: number; patch: Partial<CompaniesQuery> }[] = [
+  const quick: {
+    picture: Picture;
+    label: string;
+    on: boolean;
+    n?: number;
+    patch: Partial<CompaniesQuery>;
+  }[] = [
     {
+      picture: "remote",
       label: jobWords.found.remote,
       on: remote,
       n: facets?.workplace.remote,
@@ -130,9 +146,21 @@ export function CompaniesPage({
           : [...now.workplace, "remote"],
       },
     },
-    { label: words.t.panel.newWeek, on: now.week, n: facets?.week, patch: { week: !now.week } },
-    { label: f2.startups, on: now.startup, n: facets?.startup, patch: { startup: !now.startup } },
-    { label: f2.pay, on: now.pay, n: facets?.pay, patch: { pay: !now.pay } },
+    {
+      picture: "week",
+      label: words.t.panel.newWeek,
+      on: now.week,
+      n: facets?.week,
+      patch: { week: !now.week },
+    },
+    {
+      picture: "startup",
+      label: f2.startups,
+      on: now.startup,
+      n: facets?.startup,
+      patch: { startup: !now.startup },
+    },
+    { picture: "pay", label: f2.pay, on: now.pay, n: facets?.pay, patch: { pay: !now.pay } },
   ];
 
   return (
@@ -155,20 +183,21 @@ export function CompaniesPage({
                 aria-label={t.find}
               />
             </label>
-            <div className={tools.kinds} role="group" aria-label={jobWords.quickFilters}>
-              {quick.map(({ label, on, n: found, patch }) => (
-                <button key={label} type="button" aria-pressed={on} onClick={() => change(patch)}>
-                  {label} {found === undefined ? null : <small>{n(found)}</small>}
-                </button>
-              ))}
-            </div>
+            <Picks
+              label={jobWords.quickFilters}
+              picks={quick.map(({ n: found, patch, ...pick }) => ({
+                ...pick,
+                count: found === undefined ? undefined : n(found),
+                onPick: () => change(patch),
+              }))}
+            />
           </div>
           <Drawing name="companies" width={920} height={783} />
         </header>
 
         <div className={g.coBoard}>
           <CompanyFilters query={now} facets={facets} onChange={change} />
-          <section aria-label={t.label}>
+          <section ref={list} aria-label={t.label}>
             <div className={cn(s.toolbar, g.tools)}>
               <button
                 type="button"
@@ -247,17 +276,8 @@ export function CompaniesPage({
                 </button>
               </div>
             ) : null}
-            {data && !waiting && data.page < data.pages ? (
-              <div className={cn(s.uMore, g.more)}>
-                <span>{fmt(t.showing, { shown: n(data.companies.length), total: n(total) })}</span>
-                <button
-                  type="button"
-                  className={cn(s.btn, s.line, s.big)}
-                  onClick={() => setPage(data.page + 1)}
-                >
-                  {t.more}
-                </button>
-              </div>
+            {data && !waiting && data.pages > 1 ? (
+              <Pages page={data.page} pages={data.pages} onTurn={turn} />
             ) : null}
           </section>
         </div>

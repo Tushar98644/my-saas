@@ -36,8 +36,6 @@ export default {
   noName: "Hoy no hay ninguna empresa con ese nombre.",
   noFilters: "Hoy ninguna empresa cumple con todos estos filtros.",
   every: "Mostrar todas las empresas",
-  showing: "Mostrando {shown} de {total}",
-  more: "Mostrar más empresas",
   show: {
     one: "Mostrar {count} empresa",
     other: "Mostrar {count} empresas",

@@ -1,8 +1,9 @@
-/* My jobs, Matches: one job to decide on, what's next and the person's picks beside it. */
+/* My jobs, Matches: one job to decide on, what's next and the person's picks beside it. The two lists share the card's
+   own height and the picks scroll inside, so keeping jobs never makes the page longer. */
 .deck {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 332px;
-  gap: 32px;
+  gap: 24px;
   align-items: start;
   overflow-x: clip;
   margin: 0 -8px;
@@ -16,8 +17,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  min-height: 28px;
-  margin-bottom: 12px;
+  min-height: 24px;
+  margin-bottom: 10px;
 }
 .progress.progress {
   margin: 0;
@@ -44,14 +45,14 @@
 }
 .status {
   margin: 0 0 0 auto;
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 24px;
   color: var(--ink-2);
 }
 
 .stack {
   position: relative;
-  padding-bottom: 14px;
+  padding-bottom: 10px;
 }
 .card {
   position: relative;
@@ -63,24 +64,16 @@
 .under {
   overflow: clip;
 }
-.top::before,
-.under::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--tag, #a3a3a3);
-}
 .under {
   position: absolute;
-  inset: 0 0 14px;
+  inset: 0 0 10px;
   transform-origin: 50% 100%;
 }
 .top {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  min-height: 420px;
+  min-height: 318px;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -100,27 +93,29 @@
   }
 }
 
+/* Words on the left, the fit as a ring on the right. */
 .face {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  gap: 22px;
-  padding: 28px 28px 22px;
+  grid-template: "who fit" auto "facts fit" auto "skills fit" 1fr / minmax(0, 1fr) auto;
+  gap: 20px 28px;
+  padding: 26px 30px 22px 26px;
 }
 .who {
   display: flex;
+  grid-area: who;
   align-items: flex-start;
-  gap: 18px;
+  gap: 16px;
 }
 .logoL.logoL {
-  width: 60px;
-  height: 60px;
-  border-radius: 14px;
-  font-size: 22px;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  font-size: 20px;
 }
 .logoL.logoL img {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
 }
 .name {
   flex: 1;
@@ -128,116 +123,127 @@
 }
 .name h3 {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.18;
+  font-size: 22px;
+  line-height: 27px;
   color: var(--ink);
   text-wrap: balance;
 }
-.where {
+.name p {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 18px;
-  margin: 8px 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink-2);
+  gap: 0 10px;
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
 }
-.where b {
+.name b {
   font-weight: 600;
   color: var(--ink);
-}
-.where span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.where svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  color: var(--ink-3);
 }
 
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 0;
+  grid-area: facts;
+  gap: 4px 20px;
+  min-width: 0;
   margin: 0;
-  padding: 16px 0;
-  border-block: 1px solid var(--line);
-}
-.facts > div {
-  flex: 1 1 auto;
-  min-width: 118px;
-  padding: 0 20px;
-  border-left: 1px solid var(--line);
-}
-.facts > div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.facts dt {
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ink-3);
-}
-.facts dd {
-  margin: 2px 0 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  line-height: 22px;
   color: var(--ink);
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: min(100%, 320px);
+}
+.facts li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts [data-pay] {
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.facts dd[data-quiet] {
-  font-weight: 400;
+.facts svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.fit {
+  display: flex;
+  flex-direction: column;
+  grid-area: fit;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+}
+.ring {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ring circle {
+  fill: none;
+  stroke: #e7e8ee;
+  stroke-width: 10;
+}
+.ring circle[data-on] {
+  stroke: var(--tag, #a3a3a3);
+}
+.ring > p:not([class]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.ring b {
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.ring small {
+  font-size: 12px;
+  line-height: 16px;
   color: var(--ink-2);
 }
 
-.fitHead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.fit h4 {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.meter {
-  display: flex;
-  flex: 0 1 190px;
-  gap: 4px;
-}
-.meter i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: #e7e8ee;
-}
-.meter i[data-on] {
-  background: var(--tag, #a3a3a3);
-}
-.fit > p {
-  margin: 4px 0 0;
-  font-size: 15.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
 .skills {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px 28px;
-  margin-top: 16px;
+  grid-area: skills;
+  align-content: start;
+  gap: 9px;
 }
-.skills h5 {
-  margin: 0 0 8px;
+.skills > div {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 0 10px;
+}
+.skills h4 {
+  margin: 0;
   font-size: 13.5px;
-  line-height: 20px;
+  line-height: 27px;
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -253,13 +259,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 999px;
-  font-size: 14px;
-  line-height: 28px;
+  font-size: 13.5px;
+  line-height: 27px;
   font-weight: 500;
 }
-.skills svg {
+.skills li svg {
   width: 13px;
   height: 13px;
   stroke-width: 3;
@@ -277,35 +283,89 @@
   background: none;
   color: var(--ink-2);
 }
-.notes {
-  display: grid;
-  gap: 6px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
+.skills > p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+  text-wrap: pretty;
 }
+.skills > .watch,
 .notes li {
   display: flex;
-  gap: 8px;
-  font-size: 14.5px;
-  line-height: 22px;
+  gap: 7px;
+  font-size: 13.5px;
+  line-height: 20px;
   color: var(--ink-2);
 }
+.watch svg,
 .notes svg {
   flex: none;
-  width: 15px;
-  height: 15px;
-  margin-top: 3.5px;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
   color: var(--ink-3);
 }
 
+/* Above the post, in the dialog that reads it: all the card leaves out. */
+.details {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.details > .skills {
+  grid-area: auto;
+}
+.details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 0;
+  padding: 10px 0;
+  border-radius: 12px;
+  background: var(--page);
+}
+.details dl > div {
+  flex: 1 1 auto;
+  min-width: 118px;
+  padding: 0 16px;
+}
+.details dt {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--ink-3);
+}
+.details dd {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.details dd[data-quiet] {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.notes {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .likes {
-  margin-top: auto;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 .likes p {
-  margin: 0 0 10px;
-  font-size: 14.5px;
-  line-height: 22px;
+  margin: 0 0 7px;
+  font-size: 13.5px;
+  line-height: 20px;
   color: var(--ink-2);
 }
 .likes b {
@@ -315,19 +375,19 @@
 .likes div {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .likes button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   max-width: 100%;
-  min-height: 36px;
-  padding: 0 14px 0 12px;
+  min-height: 30px;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--line-2);
   border-radius: 999px;
   background: #fff;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
@@ -345,8 +405,8 @@
 }
 .likes svg {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--ink-3);
 }
 .likes button[aria-pressed="true"] {
@@ -359,6 +419,25 @@
   color: var(--paint-coral);
 }
 
+.ready {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 26px 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--paint-blue-soft);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--paint-blue-ink);
+}
+.ready svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.6;
+}
 .foot {
   position: sticky;
   bottom: 0;
@@ -366,7 +445,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 28px;
+  padding: 12px 26px;
+  border-radius: 0 0 15px 15px;
   border-top: 1px solid var(--line);
   background: #fff;
 }
@@ -402,14 +482,14 @@
   color: var(--paint-coral-ink);
 }
 .hint {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 22px;
+  margin: 0 0 0 auto;
+  font-size: 13px;
+  line-height: 24px;
   color: var(--ink-3);
 }
 
 .why {
-  padding: 32px 28px 22px;
+  padding: 24px 22px 16px;
   animation: settle 0.2s ease-out;
 }
 .whyJob {
@@ -425,8 +505,8 @@
 }
 .why h3,
 .moment h3 {
-  margin: 6px 0 0;
-  font-size: 28px;
+  margin: 4px 0 0;
+  font-size: 22px;
   line-height: 1.2;
   color: var(--ink);
   text-wrap: balance;
@@ -434,16 +514,16 @@
 .reasons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 22px 0 18px;
+  gap: 8px;
+  margin: 16px 0 14px;
 }
 .reasons button {
-  min-height: 60px;
-  padding: 10px 18px;
+  min-height: 46px;
+  padding: 8px 16px;
   border: 1px solid var(--line-2);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 500;
   text-align: left;
   color: var(--ink);
@@ -467,7 +547,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48px 28px 44px;
+  padding: 32px 24px 30px;
   text-align: center;
   animation: settle 0.2s ease-out;
 }
@@ -476,9 +556,9 @@
 }
 .moment > p {
   max-width: 46ch;
-  margin: 8px 0 0;
-  font-size: 16px;
-  line-height: 1.55;
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
   color: var(--ink-2);
   text-wrap: pretty;
 }
@@ -494,58 +574,114 @@
 }
 
 .rail {
-  display: grid;
-  gap: 28px;
+  position: relative;
+  align-self: stretch;
   min-width: 0;
+  min-height: 360px;
+}
+/* Out of the flow, so the picks take the card's height and never set it. */
+.railIn {
+  position: absolute;
+  inset: 34px 0 10px;
+  display: flex;
+  flex-direction: column;
 }
 .rail h2 {
-  margin: 0 0 12px;
-  font-family: var(--font-board-title, var(--font-board-serif)), Georgia, serif;
-  font-size-adjust: var(--title-adjust, none);
-  font-size: 21px;
-  line-height: 28px;
-  font-weight: 400;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 600;
   color: var(--ink);
 }
-.rail ul {
-  display: grid;
-  gap: 8px;
+.railHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.picks > ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.pick + .pick {
+  border-top: 1px solid var(--line);
+}
+.picks {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.picks > ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d5d7e0 transparent;
+}
+/* One line of logos: a press brings that job up. */
+.nextBox {
+  position: absolute;
+  inset: -34px 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 24px;
+}
+.nextBox ul {
+  display: flex;
+  gap: 7px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.nextBox .logoS.logoS {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.nextBox .logoS.logoS img {
+  width: 22px;
+  height: 22px;
+}
 .nextBox button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
+  display: block;
+  padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 10px;
   background: #fff;
-  text-align: left;
   cursor: pointer;
   transition: border-color 0.15s;
 }
 .nextBox button:hover {
-  border-color: #b9bcc8;
+  border-color: var(--paint-blue);
 }
 .logoS.logoS {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  font-size: 15px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 14px;
 }
 .logoS.logoS img {
-  width: 29px;
-  height: 29px;
+  width: 26px;
+  height: 26px;
 }
 .two {
   display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13.5px;
+  line-height: 18px;
   color: var(--ink-2);
 }
 .two > * {
@@ -554,116 +690,60 @@
   white-space: nowrap;
 }
 .two b {
-  font-size: 15px;
-  line-height: 21px;
+  font-size: 14px;
+  line-height: 19px;
   font-weight: 600;
   color: var(--ink);
 }
-.two > .nextLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.nextLine > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.nextFit {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--tag-ink);
-}
-.nextFit::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2.5px;
-  background: var(--tag);
-}
 .quiet {
   margin: 0;
-  padding: 16px 18px;
-  border: 1px dashed #c9cbd6;
-  border-radius: 14px;
-  font-size: 14.5px;
-  line-height: 1.55;
+  padding: 0 14px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--ink-2);
   text-wrap: pretty;
 }
 .pick {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
+  gap: 10px;
+  padding: 11px 8px 11px 12px;
 }
-.pick .two {
-  flex: 1 1 0;
+/* Small and tinted: the one thing to do next. */
+.pickDo > * {
+  height: 30px;
+  min-height: 0;
+  padding-inline: 12px;
+  border-color: transparent;
+  background: var(--paint-blue-soft);
+  box-shadow: none;
+  font-size: 13px;
+  color: var(--paint-blue-ink);
 }
-.pick .two b {
-  white-space: normal;
+.pickDo > :hover {
+  background: #dde5fb;
 }
-.remove {
+.pickMore {
   display: grid;
-  place-items: center;
-  align-self: flex-start;
   flex: none;
-  width: 32px;
-  height: 32px;
-  margin: -4px -6px 0 0;
-  border: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -6px;
   border-radius: 999px;
-  background: none;
   color: var(--ink-3);
   cursor: pointer;
 }
-.remove:hover {
+.pickMore:hover {
   background: #f1f1f4;
   color: var(--ink);
 }
-.remove svg {
-  width: 16px;
-  height: 16px;
-}
-.liked {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--paint-pink-ink);
-}
-.liked svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  fill: currentColor;
-}
-.pickFoot {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-.pickFoot.pickFoot > * {
-  padding-inline: 11px;
+.pickMore svg {
+  width: 17px;
+  height: 17px;
 }
 .all {
-  display: inline-block;
-  margin-top: 12px;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--paint-blue-ink);
 }
@@ -672,10 +752,8 @@
   text-underline-offset: 3px;
 }
 .learned {
-  margin: 0;
-  padding-left: 14px;
-  border-left: 3px solid var(--paint-iris);
-  font-size: 14.5px;
+  margin: 8px 0 0;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink-2);
   text-wrap: pretty;
@@ -724,17 +802,27 @@
 @media (max-width: 1099px) {
   .deck {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 20px;
   }
-  .nextBox ul {
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  .rail {
+    min-height: 0;
   }
+  .railIn,
+  .nextBox {
+    position: static;
+  }
+  .nextBox {
+    margin-bottom: 14px;
+  }
+  /* About three picks, then the box scrolls. */
   .picks > ul {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    align-items: start;
+    max-height: 300px;
   }
 }
 @media (max-width: 767px) {
+  .ready {
+    margin: 14px 16px 0;
+  }
   .nextBox,
   .hint {
     display: none;
@@ -743,47 +831,50 @@
     width: 16px;
   }
   .face {
-    gap: 18px;
-    padding: 22px 18px 16px;
+    grid-template: "who who" auto "fit facts" auto "skills skills" 1fr / auto minmax(0, 1fr);
+    gap: 16px 18px;
+    padding: 20px 16px 16px;
   }
   .who {
-    flex-wrap: wrap;
-    gap: 12px 14px;
+    gap: 12px;
   }
   .logoL.logoL {
-    width: 50px;
-    height: 50px;
-    border-radius: 12px;
+    width: 46px;
+    height: 46px;
   }
   .logoL.logoL img {
-    width: 38px;
-    height: 38px;
+    width: 35px;
+    height: 35px;
   }
   .name h3 {
-    font-size: 23px;
+    font-size: 19px;
+    line-height: 24px;
   }
-  /* The tag takes its own line, under the name. */
-  .name {
-    flex: 1 1 calc(100% - 65px);
+  .fit {
+    gap: 9px;
   }
-  .where {
-    gap: 3px 14px;
+  .ring {
+    width: 96px;
+    height: 96px;
   }
-  .where b {
-    flex: 1 0 100%;
+  .ring b {
+    font-size: 25px;
   }
   .facts {
+    flex-direction: column;
+    align-self: center;
+    gap: 7px;
+  }
+  .details dl {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 18px;
   }
-  .facts > div {
+  .details dl > div {
     min-width: 0;
-    padding: 0;
-    border: 0;
+    padding: 0 14px;
   }
   .likes button {
-    min-height: 44px;
+    min-height: 38px;
   }
   /* The two ways to decide stay at the foot of the screen; the rest comes before them, in the card. */
   .foot {
@@ -792,7 +883,7 @@
   .more {
     order: 1;
     flex-wrap: wrap;
-    padding: 0 18px 18px;
+    padding: 0 16px 14px;
   }
   .more > * {
     flex: 1 1 auto;
@@ -802,37 +893,33 @@
     position: sticky;
     bottom: 0;
     order: 2;
-    padding: 12px 18px;
+    padding: 10px 16px;
     border-top: 1px solid var(--line);
     background: #fff;
   }
   .decide > * {
     flex: 1;
-    min-height: 48px;
+    min-height: 46px;
   }
   .why {
-    padding: 24px 18px 16px;
+    padding: 20px 16px 12px;
   }
   .why h3,
   .moment h3 {
-    font-size: 24px;
+    font-size: 20px;
   }
   .reasons {
     grid-template-columns: minmax(0, 1fr);
   }
   .reasons button {
-    min-height: 52px;
+    min-height: 46px;
   }
-  .picks > ul {
-    grid-template-columns: minmax(0, 1fr);
+  .pickDo > * {
+    height: 36px;
   }
-  .remove {
-    width: 44px;
-    height: 44px;
-    margin: -10px -10px 0 0;
-  }
-  .pickFoot > * {
-    min-height: 44px;
+  .pickMore {
+    width: 40px;
+    height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useProTools } from "@/components/account/pro-tools";
 import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useFormat, useMessages } from "@/i18n/client";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
+import { StepHead } from "@/components/studio/step-head";
 import { countText } from "@/components/studio/count";
 import { downloadChecked } from "@/components/studio/otto";
 import { Otto } from "@/components/mascot/otto";
-import { OttoCheer } from "@/components/mascot/otto-cheer";
-import { OttoNote } from "@/components/mascot/otto-note";
-import { ApplicationCard } from "@/components/studio/download/application-card";
+import { ApplyCard, LetterRow } from "@/components/studio/download/apply-card";
+import s from "@/components/studio/download/apply-card.module.css";
 import { DesignCard } from "@/components/studio/download/design-controls";
 import { DownloadActions } from "@/components/studio/download/download-actions";
+import { FindAJobCard } from "@/components/studio/download/find-job-card";
 import { FitCard } from "@/components/studio/download/fit-card";
 import { useNearFit } from "@/components/studio/download/fit-offer";
 import { LetterCard } from "@/components/studio/download/letter-card";
@@ -24,9 +26,10 @@ import { SendCheckCard } from "@/components/studio/download/send-check";
 import { useExportCheck, type ExportCheck } from "@/components/studio/download/use-export-check";
 import { usePageSize } from "@/components/studio/download/use-page-size";
 import { useResumePdf, type ResumePdf } from "@/components/studio/download/use-resume-pdf";
-import { forgetFreshCopy, isFreshCopy } from "@/components/studio/tailor/fresh-copy";
+import { JobBar } from "@/components/studio/tailor/job-bar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { copyJobId } from "@/lib/applications/thread";
 import { buildPdfModel } from "@/lib/pdf/model";
 import type { PdfPageSize } from "@/lib/pdf/page-size";
 import { isProTemplate, templateOf } from "@/lib/pdf/templates";
@@ -77,15 +80,22 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
   const t = useMessages("studioDownload");
   const format = useFormat();
   const otto = ottoLine(t.otto, format, pdf, check, useOtto().errors);
-  const [freshId] = useState(() => (isFreshCopy(resume.id) ? resume.id : null));
-  useEffect(() => forgetFreshCopy(), []);
+  // A resume made for one job ends in applying, so its design and files wait in a row, unless the PDF needs a look.
+  const { tailor } = resume;
+  const [more, setMore] = useState(false);
+  const tools = !tailor || more || pdf.failed || changedCharacters.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-end justify-between gap-6">
-        <OttoNote message={otto} className="flex-1" />
-        {freshId === resume.id ? <OttoCheer /> : null}
-      </div>
+      {tailor ? (
+        <JobBar
+          title={tailor.jobTitle}
+          company={tailor.company}
+          jobId={copyJobId(resume) ?? undefined}
+        />
+      ) : (
+        <StepHead art="resume-checker" paint="sky" message={otto} />
+      )}
       <div className={cn("grid gap-6", inline && "md:grid-cols-2 lg:grid-cols-5")}>
         <div
           className={cn(
@@ -93,21 +103,57 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
             inline && "md:col-start-2 md:row-start-1 lg:col-span-2 lg:col-start-4",
           )}
         >
-          <DesignCard resume={resume} printed={printed} pageSize={pageSize} />
-          <DownloadActions
-            resume={resume}
-            printed={printed}
-            ready={pdfReady}
+          {tailor ? (
+            <div className="flex flex-col gap-3">
+              <ApplyCard
+                key={resume.id}
+                resume={resume}
+                fileUrl={pdfReady ? (pdf.file?.url ?? null) : null}
+                fileName={fileName}
+                failed={pdf.failed}
+                pageSize={pageSize}
+                preview={!inline}
+              />
+              <LetterRow resume={resume} pageSize={pageSize} />
+              <button
+                type="button"
+                aria-expanded={tools}
+                onClick={() => setMore(!more)}
+                className={s.row}
+              >
+                <b>{t.apply.more}</b>
+                <ChevronDown aria-hidden />
+              </button>
+            </div>
+          ) : null}
+          {tools ? (
+            <>
+              <DesignCard resume={resume} printed={printed} pageSize={pageSize} />
+              <DownloadActions
+                resume={resume}
+                printed={printed}
+                ready={pdfReady}
+                pdf={pdf}
+                pageSize={pageSize}
+                fileName={fileName}
+                changedCharacters={changedCharacters}
+                fit={fit}
+              />
+            </>
+          ) : null}
+          <FitCard
+            resume={printed}
             pdf={pdf}
             pageSize={pageSize}
-            fileName={fileName}
-            changedCharacters={changedCharacters}
-            fit={fit}
+            standDown={tools && fit.handling}
           />
-          <FitCard resume={printed} pdf={pdf} pageSize={pageSize} standDown={fit.handling} />
-          <SendCheckCard resume={resume} check={check} pdfReady={pdfReady} />
-          <LetterCard resume={printed} pageSize={pageSize} />
-          <ApplicationCard resume={resume} />
+          {tools ? (
+            <>
+              <SendCheckCard resume={resume} check={check} pdfReady={pdfReady} />
+              <LetterCard resume={printed} pageSize={pageSize} />
+            </>
+          ) : null}
+          {tailor ? null : <FindAJobCard />}
         </div>
         {inline ? (
           <section

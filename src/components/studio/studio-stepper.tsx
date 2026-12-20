@@ -18,16 +18,18 @@ import {
 export type StudioStepperProps = {
   step: StudioStep;
   context: StepContext;
+  // True on a resume made for one job, whose last step is applying with it.
+  applying?: boolean;
   onSelect: (step: StudioStep) => void;
 };
 
-export function StudioStepper({ step, context, onSelect }: StudioStepperProps) {
+export function StudioStepper({ step, context, applying = false, onSelect }: StudioStepperProps) {
   const steps = visibleSteps(context);
   const position = steps.indexOf(step) + 1;
   const previous = adjacentStep(step, -1, context);
   const next = adjacentStep(step, 1, context);
   const t = useMessages("studio");
-  const labels = t.steps;
+  const labels = applying ? { ...t.steps, download: t.steps.apply } : t.steps;
 
   return (
     <nav aria-label={t.stepper.nav}>

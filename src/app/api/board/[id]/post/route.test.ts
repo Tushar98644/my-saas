@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resetDb } from "@/lib/auth/test-helpers";
+import { OPENING_CHARS } from "@/lib/job-feed/paywall";
 import { saveJobs, syncBoards } from "@/lib/job-feed/store";
 import { storedJobIds } from "@/lib/job-feed/test-fixtures";
 import { GREENHOUSE_JOB } from "@/lib/jobs/test-fixtures";
@@ -57,15 +58,16 @@ describe("GET /api/board/[id]/post", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("gives a signed-out visitor the whole description, without the apply link or the source", async () => {
+  it("gives only the first lines of the description, without the apply link or the source", async () => {
     const id = await seedJob();
     fakeNet.json(BOARD_API, GREENHOUSE_JOB);
     const res = await open(id);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("s-maxage=86400");
     const body = (await res.json()) as { text: string; cut: boolean };
-    expect(body.cut).toBe(false);
-    expect(body.text).toContain("Salary range: $120,000–$180,000 & equity.");
+    expect(body.cut).toBe(true);
+    expect(body.text.length).toBeLessThanOrEqual(OPENING_CHARS + 1);
+    expect(JSON.stringify(body)).not.toContain("Salary range");
     expect(Object.keys(body).sort()).toEqual(["cut", "ok", "text"]);
     expect(JSON.stringify(body)).not.toContain("greenhouse");
   });

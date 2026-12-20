@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, type ReactNode } from "react";
 import { useMe } from "@/components/account/use-me";
-import { OttoNote } from "@/components/mascot/otto-note";
 import { OttoWorking } from "@/components/mascot/otto-working";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { useMessages } from "@/i18n/client";
 import { useStudioStore } from "@/lib/store/resume-store";
 import { countText } from "../count";
 import { DemoNote } from "../demo-note";
+import { OttoWords } from "../step-head";
 import {
   answerInputId,
   DraftField,
@@ -76,12 +76,12 @@ function ottoLine(
   }
 }
 
-function ottoMeta({ t, format }: FixWords, state: FixState, left: number): string | undefined {
+function ottoTags({ t, format }: FixWords, state: FixState, left: number): string[] {
   const count = state.status === "ready" ? state.result.questions.length : 0;
   const parts: string[] = [];
   if (count > 0) parts.push(countText(format, t.counts.questions, count));
   if (left > 0) parts.push(countText(format, t.dialog.linesToGo, left));
-  return parts.length > 0 ? parts.join(" · ") : undefined;
+  return parts;
 }
 
 function readyFocusId(baseId: string, state: FixReady): string {
@@ -201,12 +201,13 @@ export function FixDialog({ flow, resumeId }: { flow: FixFlow; resumeId: string 
       }}
       title={t.title}
       size="lg"
+      art="line-checker"
+      // One note for all states: live regions only announce changes to existing text.
+      illustration={<OttoWords tags={ottoTags(words, state, left)} message={otto} />}
       footer={footer}
     >
       {state.status === "closed" ? null : (
         <div aria-busy={state.status === "loading" || undefined} className="flex flex-col gap-5">
-          {/* One note for all states: live regions only announce changes to existing text. */}
-          <OttoNote size="sm" meta={ottoMeta(words, state, left)} message={otto} />
           <OriginalLine
             text={state.target.text}
             marks={lineIssues.flatMap((issue) => (issue.match ? [issue.match] : []))}

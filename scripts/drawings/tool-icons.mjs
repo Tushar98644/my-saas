@@ -215,6 +215,19 @@ const ICONS = {
     ])
       pen.stroke(R(p), { w: 3.6, wander: 0, taper: 1 });
   },
+  // The same notes with no currency's sign, for Brazil, Spain and Mexico.
+  "net-pay": (pen) => {
+    let b;
+    for (const [i, c] of [C.violet, C.coral, C.yellow].entries()) {
+      b = block(pen, { x: -68 + (i % 2) * 5, y: -44, z: i * 25, w: 132, d: 82, h: 18 }, c);
+      b.ink();
+    }
+    const on = b.onTop;
+    pen.shape([on(10, 10), on(122, 10), on(122, 72), on(10, 72)], "#fff6da", { r: 8, w: 2.6 });
+    const [x, y] = on(66, 41);
+    pen.oval(x, y, 30, 19, "#ffffff", { w: 3 });
+    pen.oval(x, y, 17, 10.5, C.yellow.left, { w: 3 });
+  },
   extension: (pen) => {
     const b = block(pen, { x: -72, y: -8, w: 144, d: 14, h: 114 }, PAPER);
     const on = b.onLeft;
@@ -372,6 +385,145 @@ const ICONS = {
     );
     for (const c of [low, high]) pen.outline(c, { r: 10, w: 4.4 });
     block(pen, { x: -36, y: -36, z: 124, w: 72, d: 72, h: 13 }, C.violet).ink();
+  },
+  // Money a job owes on top of the pay: gratuity in India, the thirteenth salary in Brazil, the aguinaldo in Mexico.
+  "bonus-pay": (pen) => {
+    const b = block(pen, { x: -50, y: -40, w: 100, d: 80, h: 58 }, C.coral);
+    b.ink();
+    const lid = block(pen, { x: -56, y: -46, z: 58, w: 112, d: 92, h: 19 }, C.coral);
+    for (const [on, wide, tall] of [
+      [b.onLeft, 100, 58],
+      [b.onRight, 80, 58],
+    ])
+      pen.shape(
+        [
+          on(wide / 2 - 10, 0),
+          on(wide / 2 + 10, 0),
+          on(wide / 2 + 10, tall),
+          on(wide / 2 - 10, tall),
+        ],
+        C.yellow.left,
+        { r: 2, w: 3 },
+      );
+    const top = lid.onTop;
+    pen.fill([top(46, 0), top(66, 0), top(66, 92), top(46, 92)], C.yellow.top);
+    pen.fill([top(0, 36), top(0, 56), top(112, 56), top(112, 36)], C.yellow.top);
+    lid.ink();
+    const [x, y] = top(56, 46);
+    for (const side of [-1, 1])
+      pen.oval(x + side * 19, y - 13, 18, 11, C.yellow.left, { turn: side * 0.5, w: 4 });
+    pen.oval(x, y - 6, 8, 8, C.yellow.right, { w: 3.6 });
+  },
+  "pay-raise": (pen) => {
+    for (const [i, c] of [C.sky, C.violet, C.coral].entries())
+      block(pen, { x: -70 + i * 48, y: -18, w: 38, d: 38, h: 34 + i * 34 }, c).ink();
+    const line = [
+      pen.at(-64, 24, 66),
+      pen.at(-18, 24, 104),
+      pen.at(2, 24, 98),
+      pen.at(46, 24, 148),
+    ];
+    pen.stroke(line, { w: 7, wander: 0, taper: 1, colour: INK });
+    const [x, y] = line[3];
+    pen.shape(
+      [
+        [x + 13, y - 14],
+        [x + 9, y + 14],
+        [x - 15, y - 7],
+      ],
+      C.yellow.left,
+      { r: 3, w: 4 },
+    );
+  },
+  "leave-pay": (pen) => {
+    const b = block(pen, { x: -62, y: -8, w: 112, d: 16, h: 112 }, PAPER);
+    const on = b.onLeft;
+    pen.fill([on(0, 84), on(112, 84), on(112, 112), on(0, 112)], C.violet.left);
+    pen.stroke([on(0, 84), on(112, 84)], { w: 3.6 });
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < 4; i++)
+        pen.fill(
+          [
+            on(12 + i * 24, 60 - j * 23),
+            on(27 + i * 24, 60 - j * 23),
+            on(27 + i * 24, 74 - j * 23),
+            on(12 + i * 24, 74 - j * 23),
+          ],
+          j === 0 && i > 1 ? C.violet.top : GREY,
+          { r: 4 },
+        );
+    b.ink();
+    for (const u of [30, 82])
+      pen.stroke([on(u, 101), on(u, 124)], { w: 7, wander: 0, taper: 0.95 });
+    const [x, y] = pen.at(44, 16, 22);
+    pen.oval(x + 5, y + 4, 29, 30, C.yellow.right, { w: 4.4 });
+    pen.oval(x, y, 29, 30, C.yellow.left, { w: 4.4 });
+    pen.oval(x, y, 18, 19, null, { w: 3, colour: C.yellow.right });
+  },
+  "holiday-pay": (pen) => {
+    const b = block(pen, { x: -66, y: -20, w: 128, d: 40, h: 84, r: 14 }, C.sky);
+    for (const u of [26, 102])
+      pen.shape(
+        [b.onLeft(u - 7, 0), b.onLeft(u + 7, 0), b.onLeft(u + 7, 84), b.onLeft(u - 7, 84)],
+        C.coral.left,
+        {
+          r: 2,
+          w: 3,
+        },
+      );
+    b.ink();
+    const [a, z] = [pen.at(-26, 0, 84), pen.at(24, 0, 84)];
+    pen.stroke([a, [a[0], a[1] - 22], [z[0], z[1] - 22], z], { w: 8, wander: 0, taper: 1 });
+    const [x, y] = b.onLeft(64, 44);
+    pen.oval(x, y, 17, 18, C.yellow.left, { w: 4 });
+  },
+  "overtime-pay": (pen) => {
+    const [x, y] = pen.at(0, 0, 62);
+    pen.oval(x + 9, y + 6, 62, 64, C.violet.right, { w: 5 });
+    pen.oval(x, y, 62, 64, C.violet.left, { w: 5 });
+    pen.oval(x, y, 47, 49, "#ffffff", { w: 4 });
+    pen.fill(
+      [
+        [x, y],
+        [x, y - 42],
+        [x + 24, y - 35],
+        [x + 40, y - 12],
+        [x + 40, y + 4],
+      ],
+      C.yellow.left,
+      { r: 4 },
+    );
+    pen.stroke(
+      [
+        [x, y - 32],
+        [x, y],
+        [x + 25, y + 8],
+      ],
+      { w: 6, wander: 0, taper: 1 },
+    );
+    pen.oval(x, y, 5, 5, INK, { line: false });
+  },
+  "savings-pay": (pen) => {
+    const b = block(pen, { x: -58, y: -34, w: 108, d: 70, h: 104, r: 8 }, C.violet);
+    const on = b.onLeft;
+    pen.shape([on(12, 12), on(96, 12), on(96, 92), on(12, 92)], C.sky.left, { r: 8, w: 3.6 });
+    const [x, y] = on(54, 52);
+    pen.oval(x, y, 21, 22, "#ffffff", { w: 4 });
+    for (const [u, v] of [
+      [0, 1],
+      [0.87, -0.5],
+      [-0.87, -0.5],
+    ])
+      pen.stroke(
+        [
+          [x, y],
+          [x + u * 15, y + v * 15],
+        ],
+        { w: 4.4, wander: 0, taper: 1 },
+      );
+    b.ink();
+    const [cx, cy] = pen.at(56, 30, 6);
+    for (const i of [0, 1, 2]) pen.oval(cx, cy - i * 9, 25, 13, C.yellow.left, { w: 3.8 });
   },
 };
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import s from "./board.module.css";
+import { logoLetter } from "./logo-letter";
 
 // Development only: a few real logos saved locally (public/_dev-logos, never committed) so the preview looks like
 // the real board for companies the local sample has no logo of.
@@ -30,13 +31,6 @@ const DEV_LOGOS: Record<string, string> = {
   revolut: "revolut",
   "sarvam ai": "sarvam",
 };
-
-// The first letter of the name (skipping "The", digits and symbols), or a middle dot when it has no letter.
-export function logoLetter(company: string): string {
-  const words = company.match(/\p{L}+/gu) ?? [];
-  const word = words.length > 1 && words[0]!.toLowerCase() === "the" ? words[1]! : words[0];
-  return word ? Array.from(word)[0]!.toLocaleUpperCase() : "\u00b7";
-}
 
 export function Logo({
   company,

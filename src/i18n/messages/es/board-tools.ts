@@ -186,4 +186,21 @@ export default {
       flags: "3 señales de alerta",
     },
   },
+  ai: {
+    pick: "Tu app",
+    copy: "Copiar",
+    copied: "Copiado",
+    cantCopy: "No se pudo copiar",
+    selectText: "Selecciona el texto del cuadro y cópialo desde ahí.",
+    example: "Un ejemplo",
+    ask: "Busca empleos remotos de enfermería en México",
+    answer: "Aquí tienes 3 empleos abiertos.",
+    place: "Remoto, México",
+    open: "Abrir el empleo",
+    jobs: {
+      one: "Enfermera general",
+      two: "Enfermera de telesalud",
+      three: "Gestora de casos",
+    },
+  },
 } satisfies Translation<Messages["boardTools"]>;

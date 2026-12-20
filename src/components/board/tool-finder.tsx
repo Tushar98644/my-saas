@@ -8,6 +8,7 @@ import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { Drawing } from "./drawing";
 import g from "./pages.module.css";
+import { type Picture, Picks } from "./picks";
 import { ToolPreview } from "./tool-previews";
 import t from "./tools-page.module.css";
 
@@ -80,7 +81,9 @@ function Leads({ tools, t: words }: { tools: readonly Tool[]; t: Words }) {
   );
 }
 
-function Rows({ tools }: { tools: readonly Tool[] }) {
+type RowTool = Pick<Tool, "name" | "text" | "href" | "art" | "note">;
+
+export function Rows({ tools }: { tools: readonly RowTool[] }) {
   return (
     <ul className={t.rows}>
       {tools.map(({ name, text, href, art, note }) => (
@@ -147,13 +150,18 @@ export function ToolFinder({ groups, words }: { groups: readonly ToolGroup[]; wo
               aria-label={words.find}
             />
           </label>
-          <div className={t.kinds} role="group" aria-label={words.kinds}>
-            {[{ id: "", short: words.all, tools: all }, ...groups].map(({ id, short, tools }) => (
-              <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
-                {short} <small>{tools.length}</small>
-              </button>
-            ))}
-          </div>
+          <Picks
+            label={words.kinds}
+            picks={[{ id: "", short: words.all, tools: all }, ...groups].map(
+              ({ id, short, tools }) => ({
+                picture: (id || "all") as Picture,
+                label: short,
+                count: number(tools.length),
+                on: kind === id,
+                onPick: () => setKind(id),
+              }),
+            )}
+          />
         </div>
         <Drawing name="tools" width={920} height={607} />
       </header>

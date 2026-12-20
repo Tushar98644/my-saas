@@ -16,10 +16,15 @@ import { placeOnly } from "./view";
 // The job post itself, read here: free for everyone, so a card can be decided on without leaving My jobs.
 export function JobReader({
   job,
+  details,
+  end,
   footer,
   onClose,
 }: {
   job: MatchedJob | null;
+  // What we know about the job, above its post, and what can be done with it, below.
+  details?: ReactNode;
+  end?: ReactNode;
   footer: ReactNode;
   onClose: () => void;
 }) {
@@ -45,6 +50,7 @@ export function JobReader({
       description={job ? [job.company, placeOnly(job)].filter(Boolean).join(", ") : undefined}
       footer={footer}
     >
+      {details}
       {data ? (
         <div className={s.post}>
           {postBlocks(data).map((block, i) =>
@@ -80,6 +86,7 @@ export function JobReader({
           ))}
         </div>
       )}
+      {end}
     </Dialog>
   );
 }

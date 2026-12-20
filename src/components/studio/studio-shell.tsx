@@ -87,6 +87,9 @@ function StudioSteps() {
     s.activeId ? Object.hasOwn(s.resumes, s.activeId) : false,
   );
   const hasTailored = useStudioStore((s) => hasTailoredCopy(s.resumes, s.activeId));
+  const applying = useStudioStore((s) =>
+    s.activeId ? Boolean(s.resumes[s.activeId]?.tailor) : false,
+  );
   const report = useActiveReport();
   const savedStep = useStudioStore((s) => s.step);
   const setStep = useStudioStore((s) => s.setStep);
@@ -119,9 +122,9 @@ function StudioSteps() {
 
   return (
     <>
-      <StudioStepper step={step} context={context} onSelect={setStep} />
+      <StudioStepper step={step} context={context} applying={applying} onSelect={setStep} />
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {steps[visibleStep]}
+        {applying && visibleStep === "download" ? steps.apply : steps[visibleStep]}
       </h1>
       <div className="mt-6 flex-1 sm:mt-8">
         <ActiveStep step={visibleStep} />

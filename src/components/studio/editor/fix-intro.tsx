@@ -1,8 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import { OttoNote } from "@/components/mascot/otto-note";
-import { OttoMark } from "@/components/site/otto-mark";
 import { Button } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -11,22 +9,23 @@ import type { Messages } from "@/i18n/messages";
 import type { ResumeLint } from "@/lib/lint/types";
 import { countText } from "../count";
 import { fixIssues } from "../otto";
+import { OttoDisc, StepHead } from "../step-head";
 import { useOpenFix, useStartFixAll } from "./fix-launcher";
 import { useLintTotals, useWeakLines } from "./use-editor";
 
 type Totals = ResumeLint["totals"];
 type Editor = Messages["studioEditor"];
 
-function totalsMeta(
+function totalsTags(
   t: Editor,
   format: Format,
   { bullets, withIssues, withNumbers }: Totals,
-): string {
+): string[] {
   return [
     countText(format, t.counts.lines, bullets),
     countText(format, t.counts.needWork, withIssues),
     countText(format, t.intro.withNumbers, withNumbers),
-  ].join(" · ");
+  ];
 }
 
 export const FixIntro = memo(function FixIntro({ resumeId }: { resumeId: string }) {
@@ -41,15 +40,17 @@ export const FixIntro = memo(function FixIntro({ resumeId }: { resumeId: string 
   const format = useFormat();
 
   return (
-    <OttoNote
+    <StepHead
+      art="line-checker"
+      paint="iris"
       live={false}
-      meta={lines ? totalsMeta(t, format, lines) : undefined}
+      tags={lines ? totalsTags(t, format, lines) : undefined}
       message={settled ? fixIssues(t.otto, format, count) : t.otto.intro}
     >
       {firstId && count > 1 ? (
         <>
-          <Button onClick={startFixAll}>
-            <OttoMark tone="line" small className="size-5" />
+          <Button onClick={startFixAll} data-tour="studio-fix-all">
+            <OttoDisc />
             {fmt(t.intro.fixAll, { count })}
           </Button>
           <Button variant="secondary" onClick={() => openFix(firstId)}>
@@ -57,11 +58,11 @@ export const FixIntro = memo(function FixIntro({ resumeId }: { resumeId: string 
           </Button>
         </>
       ) : firstId ? (
-        <Button onClick={() => openFix(firstId)}>
-          <OttoMark tone="line" small className="size-5" />
+        <Button onClick={() => openFix(firstId)} data-tour="studio-fix-all">
+          <OttoDisc />
           {t.intro.fixOne}
         </Button>
       ) : null}
-    </OttoNote>
+    </StepHead>
   );
 });

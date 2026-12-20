@@ -1,9 +1,11 @@
 "use client";
 
 import { ChevronDown, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/components/account/errors";
 import { roomForApplication } from "@/components/account/pro-tools";
+import { ROUTES } from "@/components/site/routes";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { undoToast } from "@/components/ui/undo-toast";
@@ -88,7 +90,7 @@ export function ApplicationsBoard({
   onNeedsDetails,
 }: ApplicationsBoardProps) {
   const t = useMessages("applications");
-  const { board } = t;
+  const { board, page } = t;
   const format = useFormat();
   const actions = useStudioActions();
   const instructionsId = useId();
@@ -370,13 +372,22 @@ export function ApplicationsBoard({
     const limit = shown[name] ?? COLUMN_PAGE;
     if (cards.length === 0)
       return (
-        <p className={s.none}>
-          <span className="sr-only">{fmt(board.nothingIn, { column: board.columns[name] })}. </span>
-          {board.hints[name]}
-        </p>
+        <>
+          <p className={s.none}>
+            <span className="sr-only">
+              {fmt(board.nothingIn, { column: board.columns[name] })}.{" "}
+            </span>
+            {board.hints[name]}
+          </p>
+          {name === "to_apply" ? (
+            <Link href={ROUTES.dashboardJobs} className={cn(s.next, s.go)}>
+              {page.ways.jobsCta}
+            </Link>
+          ) : null}
+        </>
       );
     return (
-      <>
+      <div className={s.lane}>
         <ul className={s.list}>
           {cards.slice(0, limit).map((card) => (
             <BoardCardView
@@ -399,16 +410,13 @@ export function ApplicationsBoard({
           ))}
         </ul>
         {cards.length > limit ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={s.load}
-            onClick={() => setShown({ ...shown, [name]: limit + COLUMN_PAGE })}
-          >
-            {fmt(board.loadMore, { count: format.number(cards.length - limit) })}
-          </Button>
+          <LoadMore
+            key={limit}
+            label={fmt(board.loadMore, { count: format.number(cards.length - limit) })}
+            onMore={() => setShown((now) => ({ ...now, [name]: limit + COLUMN_PAGE }))}
+          />
         ) : null}
-      </>
+      </div>
     );
   }
 
@@ -514,6 +522,28 @@ export function ApplicationsBoard({
       ) : null}
 
       {ask ? <MovePopover ask={ask} onAnswer={answerAsk} onCancel={cancelAsk} /> : null}
+    </div>
+  );
+}
+
+// More cards come by themselves when the end of the lane is reached; the button is there for the keyboard.
+function LoadMore({ label, onMore }: { label: string; onMore: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const more = useEffectEvent(onMore);
+  useEffect(() => {
+    const end = ref.current;
+    if (!end) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) more();
+    });
+    seen.observe(end);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={s.load}>
+      <Button variant="ghost" size="sm" onClick={onMore}>
+        {label}
+      </Button>
     </div>
   );
 }

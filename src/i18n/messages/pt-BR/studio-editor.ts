@@ -107,6 +107,9 @@ export default {
       edit: "Editar",
       accept: "Aceitar",
     },
+    // Otto's line in the Pro pop-up a Free account gets from "Fix N lines".
+    withPro:
+      "Ajustar todas as linhas de uma vez vem com o Pro. O plano grátis tem {count} ajustes de linha por mês, um de cada vez.",
     toasts: {
       allGood: "Todas as linhas estão boas",
       allGoodNote: "Nada para o Otto ajustar agora.",

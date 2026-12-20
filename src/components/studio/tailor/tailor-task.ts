@@ -5,9 +5,10 @@ import { api } from "@/lib/api/client";
 import type { MeteredRun } from "@/lib/api/request-id";
 import { newId, type Resume } from "@/lib/resume/schema";
 import { closeRun, finishRun, interruptedRun, sendRun } from "./pending-run";
-import { saveTailorResult, type SavedResult, type TailorDraft } from "./session";
+import { sameJob, saveTailorResult, type SavedResult, type TailorDraft } from "./session";
 
 export type TailorTask = {
+  job: TailorDraft;
   done: SavedResult | null;
   promise: Promise<SavedResult>;
   startedAt: number;
@@ -27,8 +28,11 @@ export function tailorTaskFor(source: Resume): TailorTask | null {
 
 export function startTailorTask(source: Resume, job: TailorDraft, run?: MeteredRun): TailorTask {
   const running = tasks.get(source.id);
-  if (running) return running;
+  if (running && sameJob(running.job, job)) return running;
+  // One job at a time: a run for another job would land on this one.
+  if (running) cancelTailorTask(source.id, running);
   const task: TailorTask = {
+    job,
     done: null,
     startedAt: Date.now(),
     cancelled: false,
@@ -41,7 +45,8 @@ export function startTailorTask(source: Resume, job: TailorDraft, run?: MeteredR
         run ?? sendRun(source, job),
       )
       .then((response) => {
-        finishRun(source.id);
+        // A dropped run leaves the note of the one that took its place alone.
+        if (!task.cancelled) finishRun(source.id);
         patchMe({ usage: response.usage });
         const saved: SavedResult = {
           id: newId(),
@@ -58,6 +63,7 @@ export function startTailorTask(source: Resume, job: TailorDraft, run?: MeteredR
   };
   tasks.set(source.id, task);
   task.promise.catch(() => {
+    if (task.cancelled) return;
     closeRun(source.id);
     forgetTailorTask(source.id, task);
   });

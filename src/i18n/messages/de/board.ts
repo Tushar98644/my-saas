@@ -296,7 +296,7 @@ export default {
     moreAt: "Mehr bei {company}",
     post: "Stellenbeschreibung",
     about: "Über den Job",
-    readAll: "Kostenlos anmelden und weiterlesen",
+    postLocked: "Melde dich an und lies die ganze Beschreibung",
     postFailed: "Die Beschreibung wurde nicht geladen.",
     noPost: "Das Unternehmen hat diesen Job ohne Beschreibung ausgeschrieben.",
     postLoading: "Beschreibung wird geladen",
@@ -449,7 +449,7 @@ export default {
     apply: "Bewerben",
     track: "Verfolgen",
     say1: "Jeder Job hier ist echt und stammt von den Karriereseiten der Unternehmen. Lass uns einen für dich finden.",
-    say2: "Such nach jedem Job, überall. Nehmen wir product designer, in Europe.",
+    say2: "Such nach jedem Job, überall. Nehmen wir product designer.",
     say3: "Jeder Filter zeigt, wie viele Jobs übrig bleiben, so landest du nie auf einer leeren Seite.",
     say4: "Füg einen Lebenslauf hinzu und jeder Job bekommt einen Wert dafür, wie gut er passt. Sieh zu, wie die besten nach oben rücken.",
     say5: "Öffne einen und sieh, warum er passt und welche Fähigkeiten dir fehlen.",
@@ -459,5 +459,33 @@ export default {
     say9: "Die Otto-Erweiterung für Chrome füllt deren Formular für dich aus. Du prüfst es und klickst auf Absenden.",
     say10: "Danach behält Otto alles für dich im Blick, von der Bewerbung bis zum Angebot.",
     say11: "Du bist dran. Welchen Job suchst du?",
+  },
+  browse: {
+    title: "Alle offenen Jobs durchsuchen",
+    lede: "Wähl etwas aus, und die Liste oben zeigt nur diese Jobs.",
+    kinds: "Nach Art der Arbeit",
+    countries: "Nach Land",
+    ways: "Nach Level und Vertrag",
+    startups: "Startup-Jobs",
+    allStartups: "Alle Startup-Jobs ansehen",
+    questions: "Fragen",
+    faq: {
+      from: {
+        q: "Woher kommen die Jobs?",
+        a: "Von den Karriereseiten der Unternehmen selbst und von öffentlichen Jobbörsen. Otto liest sie jeden Tag neu.",
+      },
+      age: {
+        q: "Wie alt kann ein Job sein?",
+        a: "Höchstens {days} Tage. Ein Job verschwindet aus der Liste, wenn das Unternehmen ihn schließt, oder {days} Tage nach der Veröffentlichung.",
+      },
+      free: {
+        q: "Ist Otto Sensei kostenlos?",
+        a: "Jobs zu suchen ist kostenlos, so lange du willst. Du siehst Titel, Unternehmen, Ort, Gehalt und die ersten Zeilen, und mit einem kostenlosen Konto liest du jede ganze Beschreibung. Pro öffnet den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus.",
+      },
+      fit: {
+        q: "Wie findet Otto die Jobs, die zu mir passen?",
+        a: "Füg deinen Lebenslauf hinzu. Otto vergleicht ihn mit allen offenen Jobs, zeigt die passendsten zuerst und sagt, warum sie passen. Kostenlos siehst du jeden Tag {count}.",
+      },
+    },
   },
 } satisfies Translation<Messages["board"]>;

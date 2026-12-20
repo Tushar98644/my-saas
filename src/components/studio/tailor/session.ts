@@ -1,6 +1,5 @@
 import { TEXT_LIMITS } from "@/config/plans";
 import type { TailorResult } from "@/lib/ai/types";
-import { sameJobUrl } from "@/lib/applications/thread";
 import type { JobPosting, JobSource } from "@/lib/api/types";
 import { readJsonItem, removeItem, writeItem, writeJsonItem } from "@/lib/browser-storage";
 import type { Resume } from "@/lib/resume/schema";
@@ -17,6 +16,8 @@ export type TailorDraft = {
   link?: string;
   posting?: ReadJob | null;
   paste?: boolean;
+  // Our own job: ties the tailored copy to it, also on Free, whose jobs come without their link.
+  jobId?: string;
 };
 
 export type SavedWriting = { text: string; warnings: string[]; demo: boolean; savedId?: string };
@@ -45,14 +46,16 @@ const resultJson = new WeakMap<SavedResult, string>();
 
 export const EMPTY_DRAFT: TailorDraft = { title: "", company: "", text: "" };
 
+export function sameJob(a: TailorDraft, b: TailorDraft): boolean {
+  const same = (one: string, other: string) => one.trim() === other.trim();
+  return same(a.text, b.text) && same(a.title, b.title) && same(a.company, b.company);
+}
+
 export function sameRun(last: SavedResult, source: Resume, job: TailorDraft): boolean {
-  const same = (a: string, b: string) => a.trim() === b.trim();
   return (
     last.sourceId === source.id &&
     last.sourceUpdatedAt === source.updatedAt &&
-    same(last.job.text, job.text) &&
-    same(last.job.title, job.title) &&
-    same(last.job.company, job.company)
+    sameJob(last.job, job)
   );
 }
 
@@ -130,6 +133,7 @@ function toDraft(value: unknown): TailorDraft | null {
   const posting = readJob(draft.posting);
   if (posting) clean.posting = posting;
   if (typeof draft.paste === "boolean") clean.paste = draft.paste;
+  if (isString(draft.jobId)) clean.jobId = draft.jobId;
   return clean;
 }
 
@@ -236,8 +240,6 @@ export type QueuedJob = {
   compare?: boolean;
 };
 
-const JOB_REF_KEY = "otto-tailor-job-ref-v1";
-
 let queuedVersion = 0;
 const queueListeners = new Set<() => void>();
 
@@ -251,24 +253,11 @@ export function queuedJobVersion(): number {
   return queuedVersion;
 }
 
-// Ties the tailored copy to its Jobs entry, so the tracker can link the two.
-export function rememberJobRef(job: Pick<QueuedJob, "jobId" | "link">): void {
-  if (job.jobId) writeJsonItem(JOB_REF_KEY, { id: job.jobId, link: job.link }, "session");
-  else removeItem(JOB_REF_KEY, "session");
-}
-
 export function queueJobForTailor(job: QueuedJob): void {
   const queued = { ...job, text: job.text.slice(0, TEXT_LIMITS.jobPostChars) };
   if (!writeJsonItem(QUEUE_KEY, queued, "session")) return;
-  rememberJobRef(job);
   queuedVersion += 1;
   for (const listener of queueListeners) listener();
-}
-
-export function queuedJobIdFor(link: string | undefined): string | null {
-  const ref = readJsonItem(JOB_REF_KEY, "session") as { id?: unknown; link?: unknown } | null;
-  if (!link || typeof ref?.id !== "string" || typeof ref.link !== "string") return null;
-  return sameJobUrl(ref.link, link) ? ref.id : null;
 }
 
 export function peekQueuedJob(): QueuedJob | null {
@@ -294,6 +283,7 @@ export function peekQueuedJob(): QueuedJob | null {
     postedAt: typeof job.postedAt === "number" ? job.postedAt : null,
     readLink: job.readLink,
     ...(posting ? { posting } : {}),
+    ...(isString(job.jobId) ? { jobId: job.jobId } : {}),
     ...(job.compare === false ? { compare: false } : {}),
   };
 }

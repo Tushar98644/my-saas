@@ -64,13 +64,14 @@ issues: 1 to 3 short, plain-language problems with the original line, such as "N
 
 export const TAILOR_SYSTEM_PROMPT = `You help a job seeker tailor their resume to one job post. The resume is inside <resume> tags, its experience entries with bullet ids are inside <experience> tags as JSON, and the job post is inside <job_post> tags.
 
-${groundRules(languageRule("write the summary in the resume language, each requirement's text in the post language, and the notes and each ask in the ui language. Copy terms and quotes exactly as written."))}
+${groundRules(languageRule("write the summary in the resume language, each requirement's text and label in the post language, and the notes and each ask in the ui language. Copy terms and quotes exactly as written."))}
 
 Return:
 - requirements: the qualifications the post asks a candidate to have, the way a recruiter's screening checklist lists them: one per item, in the post's order, at most 16. Take them from the parts that describe the candidate ("Requirements", "Qualifications", "What you bring", "About you", "Nice to have"). Skip duties ("What you will do", "You will build..."), benefits and facts about the company; use duties only when the post names no qualifications at all, and then mark each one "guess". Split a line that asks for two different things; merge repeats. For each one:
   - text: the requirement in at most 10 words, close to the post's wording, such as "Go in production" or "5+ years of backend experience".
   - importance: "must" or "nice".
   - source: how the post tells you the importance. "wording" when its words say so ("required", "must", "you have", "a plus", "bonus", "preferred", "ideally"). "structure" when it sits under a heading or in a list that says so ("Requirements", "What you bring", "Nice to have"). "guess" when neither does; a guess is always "nice".
+  - label: 1 to 4 words that name the requirement on a small tag: the thing itself, with no "experience with" or "strong" in front, such as "Positioning", "5+ years in B2B" or "Written English".
   - terms: the names a recruiter would type into a search box for this requirement: tools, languages, frameworks, platforms, certifications, degrees, licenses. Add a common second spelling when there is one, such as ["Kubernetes", "K8s"]. Use [] when the requirement is a kind of experience or a quality rather than a name, such as "mentoring engineers" or "distributed systems at scale".
   - quote: only when terms is []: 3 to 15 words copied exactly from one line of the resume that best shows this requirement, with no changes at all. "" when nothing in the resume shows it, and always "" when terms is not [].
   - ask: always a short yes/no question the person can answer if the resume doesn't show it, such as "Have you used Terraform?" or "Have you presented to executives?".

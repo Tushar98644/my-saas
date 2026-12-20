@@ -10,7 +10,7 @@ import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { isApiError, isBudgetReached } from "@/lib/api/client";
 import type { Resume } from "@/lib/resume/schema";
-import { loadResult, sameRun, type SavedResult, type TailorDraft } from "./session";
+import { sameJob, sameRun, type SavedResult, type TailorDraft } from "./session";
 import {
   cancelTailorTask,
   forgetTailorTask,
@@ -34,7 +34,6 @@ export type TailorRun = {
   start: (job: TailorDraft) => Promise<void>;
   cancel: () => void;
   update: (id: string, patch: ResultPatch) => void;
-  clear: () => void;
   signIn: () => Promise<boolean>;
   dialogs: ReactNode;
 };
@@ -57,12 +56,19 @@ function errorMessage(
   return otto.errors.generic;
 }
 
-export function useTailorRun(source: Resume): TailorRun {
+// `opened`: the job the step opens on and the result kept for this resume (opening.ts).
+export function useTailorRun(
+  source: Resume,
+  opened: { draft: TailorDraft; last: SavedResult | null },
+): TailorRun {
   const gate = useAccountGate();
   const { me } = useMe();
-  // A run started before this workspace mounted (the step was left, or the page reloaded) is adopted.
-  const [task, setTask] = useState(() => tailorTaskFor(source));
-  const [last, setLast] = useState<SavedResult | null>(() => task?.done ?? loadResult(source.id));
+  // A run started before this workspace mounted (the step was left, or the page reloaded) is adopted, for its own job.
+  const [task, setTask] = useState(() => {
+    const running = tailorTaskFor(source);
+    return running && sameJob(running.job, opened.draft) ? running : null;
+  });
+  const [last, setLast] = useState<SavedResult | null>(() => task?.done ?? opened.last);
   const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const busy = useRef(false);
@@ -104,7 +110,7 @@ export function useTailorRun(source: Resume): TailorRun {
   }, [task]);
 
   async function start(job: TailorDraft) {
-    if (busy.current || task) return;
+    if (busy.current || (task && sameJob(task.job, job))) return;
     if (last && sameRun(last, source, job)) {
       setError(null);
       return;
@@ -114,6 +120,8 @@ export function useTailorRun(source: Resume): TailorRun {
     setCancelled(false);
     try {
       if (!(await signIn())) return;
+      // The last job's result goes the moment another one starts.
+      setLast(null);
       setTask(startTailorTask(source, job));
     } catch (caught) {
       report(caught);
@@ -142,11 +150,6 @@ export function useTailorRun(source: Resume): TailorRun {
       setCancelled(true);
     },
     update,
-    clear: () => {
-      setLast(null);
-      setError(null);
-      setCancelled(false);
-    },
     signIn,
     dialogs: gate.dialogs,
   };

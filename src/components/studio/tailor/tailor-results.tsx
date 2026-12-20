@@ -1,15 +1,13 @@
 "use client";
 
-import { Lightbulb } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { roomForTailoredCopy } from "@/components/account/pro-tools";
 import { toast } from "@/components/ui/toast";
 import type { Resume } from "@/lib/resume/schema";
 import { resumeTitle } from "@/lib/resume/ops";
 import { useStudioStore } from "@/lib/store/resume-store";
 import { keepEdit, keepWriting } from "@/lib/writings/client";
-import { useFormat, useMessages } from "@/i18n/client";
-import { countText } from "../count";
+import { useMessages } from "@/i18n/client";
 import { DemoNote } from "../demo-note";
 import {
   applyTailorChoices,
@@ -21,20 +19,17 @@ import {
   type TailorChoices,
 } from "./apply";
 import { ApplyKit } from "./apply-kit";
-import { CopyBar, CopyCard } from "./copy-card";
 import { saveLetterOnCopy } from "./copy-letter";
-import { noteFreshCopy } from "./fresh-copy";
+import { CopyBar, CopyPanel } from "./copy-panel";
+import { FitPanel } from "./fit-panel";
 import { jumpToLine } from "./jump";
 import { APPLY_KIT_ID, takeLetterRequest } from "./letter-request";
-import { ReorderPreview } from "./reorder-preview";
-import { ResultSection } from "./result-section";
+import { Questions } from "./questions";
 import { revealSection } from "./reveal";
 import type { Screener } from "./screener";
-import { ScreenerView } from "./screener-view";
-import { queuedJobIdFor, type SavedResult, type SavedWriting } from "./session";
-import { JobLines } from "./job-lines";
-import { ResultsOverview } from "./results-overview";
-import { TitleSummary } from "./title-summary";
+import { saveTailorResult, type SavedResult, type SavedWriting } from "./session";
+import s from "./tailor.module.css";
+import { Tips } from "./tips";
 import { useInView } from "./use-in-view";
 import type { ResultPatch } from "./use-tailor";
 import { useWriting } from "./use-writing";
@@ -46,6 +41,8 @@ export type TailorResultsProps = {
   screener: Screener;
   onPatch: (patch: ResultPatch) => void;
   beforeApply?: ReactNode;
+  // How many tailored versions Free has left; none on a paid plan.
+  left?: string | null;
 };
 
 export function TailorResults({
@@ -55,6 +52,7 @@ export function TailorResults({
   screener,
   onPatch,
   beforeApply,
+  left = null,
 }: TailorResultsProps) {
   const createTailoredCopy = useStudioStore((s) => s.createTailoredCopy);
   const setActive = useStudioStore((s) => s.setActive);
@@ -64,9 +62,9 @@ export function TailorResults({
   const writing = useWriting(source, job);
   const studio = useMessages("studio");
   const t = useMessages("studioTailor");
-  const format = useFormat();
-  const cardRef = useRef<HTMLDivElement>(null);
-  const cardInView = useInView(cardRef);
+  const panelRef = useRef<HTMLElement>(null);
+  const panelInView = useInView(panelRef);
+  const [asked, setAsked] = useState<string | null>(null);
 
   const plans = useMemo(() => reorderPlans(source, result, t.reasons), [source, result, t]);
   const targets = useMemo(() => lineTargets(source, t.reasons), [source, t]);
@@ -75,13 +73,6 @@ export function TailorResults({
     [source, result, choices],
   );
   const changes = summarizeChoices(source, result, choices);
-  const reordered = changes.reorderedJobs;
-  const summary = result.summary.trim();
-  const addedIds = new Set(
-    Object.values(choices.requirements).flatMap((choice) =>
-      choice.kind === "line" ? [choice.line.id] : [],
-    ),
-  );
   const jump = (bulletId: string) => jumpToLine(source.id, bulletId);
 
   const setChoices = (next: TailorChoices) => onPatch({ choices: next });
@@ -122,13 +113,9 @@ export function TailorResults({
     if (saved.copyId && !saved.letter && takeLetterRequest(saved.copyId)) writeRequestedLetter();
   }, [saved.copyId, saved.letter]);
 
-  async function create() {
+  async function makeCopy() {
     if (!(await roomForTailoredCopy())) return;
-    const meta = tailorMeta(
-      result,
-      { ...job, jobId: queuedJobIdFor(job.link) },
-      saved.letter?.text,
-    );
+    const meta = tailorMeta(result, job, saved.letter?.text);
     const id = createTailoredCopy(source.id, meta, (fresh) =>
       applyTailorChoices(fresh, result, choices),
     );
@@ -136,21 +123,15 @@ export function TailorResults({
       toast({ title: t.results.gone, description: t.results.goneNote, variant: "error" });
       return;
     }
+    // The copy is the open resume now, so this step opens anew on it (opening.ts) and reads its result from storage.
+    saveTailorResult({ ...saved, choices, copyId: id });
     onPatch({ copyId: id });
-    noteFreshCopy(id);
-    toast({
-      title: t.otto.done,
-      description: screener.headline ? `${screener.headline}.` : undefined,
-      variant: "success",
-      durationMs: 6000,
-    });
     setStep("download");
   }
 
   const actions = {
-    changes,
-    copy,
-    onCreate: () => void create(),
+    made: copy !== undefined,
+    onUse: () => void makeCopy(),
     onOpen: () => {
       if (!copy) return;
       setActive(copy.id);
@@ -159,69 +140,32 @@ export function TailorResults({
   };
 
   return (
-    <section aria-label={t.results.label} className="flex flex-col gap-6">
-      {saved.demo ? <DemoNote text={studio.demoNote} /> : null}
-      <CopyCard ref={cardRef} {...actions} />
-      <ResultsOverview screener={screener} onJump={jump} />
-      <div className="flex flex-col gap-3">
-        <ScreenerView
-          screener={screener}
+    <section aria-label={t.results.label} className={s.results}>
+      {saved.demo ? (
+        <div className={s.demo}>
+          <DemoNote text={studio.demoNote} />
+        </div>
+      ) : null}
+      <div className={s.main}>
+        <Questions
+          rows={screener.rows}
           choices={choices.requirements}
           targets={targets}
           writing={writing}
+          asked={asked}
+          onAsk={setAsked}
           onChoice={answerRequirement}
+        />
+        <FitPanel
+          rows={screener.rows}
+          counts={screener.counts}
+          reasons={screener.reasons}
+          choices={choices.requirements}
+          onAsk={setAsked}
+          onUndo={(id) => answerRequirement(id, null)}
           onJump={jump}
         />
-
-        <JobLines
-          lines={screener.lines}
-          unrelated={screener.unrelated}
-          addedIds={addedIds}
-          onJump={jump}
-        />
-
-        <TitleSummary
-          title={screener.title}
-          summary={screener.summary}
-          suggestion={summary}
-          current={source.summary}
-          useSummary={choices.useSummary}
-          onUseSummary={(useSummary) => setChoices({ ...choices, useSummary })}
-        />
-
-        {plans.length ? (
-          <ResultSection
-            title={t.results.bestFirst}
-            meta={countText(format, t.results.movedIn, plans.length, { moved: reordered })}
-          >
-            <p className="text-sm text-muted">{t.results.bestFirstNote}</p>
-            <ReorderPreview
-              plans={plans}
-              reorder={choices.reorder}
-              onToggle={(experienceId, on) =>
-                setChoices({ ...choices, reorder: { ...choices.reorder, [experienceId]: on } })
-              }
-            />
-          </ResultSection>
-        ) : null}
-
-        {result.notes.length ? (
-          <ResultSection
-            title={t.results.tips}
-            meta={countText(format, t.results.tipCount, result.notes.length)}
-          >
-            <ul className="flex flex-col gap-3">
-              {result.notes.map((note, index) => (
-                <li key={index} className="flex items-start gap-3 text-sm text-ink">
-                  <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-                  <span>{note}</span>
-                </li>
-              ))}
-            </ul>
-          </ResultSection>
-        ) : null}
-
-        {beforeApply}
+        {beforeApply ? <div className={s.hire}>{beforeApply}</div> : null}
         <ApplyKit
           letter={saved.letter}
           writing={writing}
@@ -234,8 +178,20 @@ export function TailorResults({
             keepEdit(saved.letter?.savedId, saved.letter?.text ?? "");
           }}
         />
+        <Tips tips={screener.tips} notes={result.notes} onJump={jump} />
       </div>
-      {cardInView ? null : <CopyBar {...actions} />}
+      <CopyPanel
+        ref={panelRef}
+        {...actions}
+        changes={changes}
+        choices={choices}
+        plans={plans}
+        summary={result.summary.trim()}
+        onChoices={setChoices}
+        onRemove={(id) => answerRequirement(id, null)}
+        left={left}
+      />
+      {panelInView ? null : <CopyBar {...actions} />}
       {writing.dialogs}
     </section>
   );

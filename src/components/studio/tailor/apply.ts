@@ -14,10 +14,6 @@ import type { ReasonWords } from "@/lib/tailor/reasons";
 import { refPlace } from "@/lib/tailor/place";
 import type { ScreenerOptions } from "@/lib/tailor/requirements";
 import { fmt } from "@/i18n/format";
-import type { Format } from "@/i18n/intl";
-import type { PluralForms } from "@/i18n/types";
-import { joinList } from "@/lib/lint/i18n";
-import { countText } from "../count";
 
 const MAX_KEYWORDS = 60;
 const MAX_TERM_CHARS = 100;
@@ -271,35 +267,4 @@ export function summarizeChoices(
       .length,
     summary: choices.useSummary && result.summary.trim() !== "",
   };
-}
-
-type ChangeWords = {
-  lines: PluralForms;
-  skills: PluralForms;
-  reordered: PluralForms;
-  summary: string;
-};
-type ChangeCopy = ChangeWords & { inline: ChangeWords; sentence: string; none: string };
-
-function changeParts(
-  words: ChangeWords,
-  format: Format,
-  { lines, skills, reorderedJobs, summary }: ChangeSummary,
-): string[] {
-  return [
-    lines ? countText(format, words.lines, lines) : null,
-    skills ? countText(format, words.skills, skills) : null,
-    reorderedJobs ? countText(format, words.reordered, reorderedJobs) : null,
-    summary ? words.summary : null,
-  ].filter((line): line is string => line !== null);
-}
-
-export function changeLines(t: ChangeCopy, format: Format, changes: ChangeSummary): string[] {
-  return changeParts(t, format, changes);
-}
-
-export function describeChanges(t: ChangeCopy, format: Format, changes: ChangeSummary): string {
-  const parts = changeParts(t.inline, format, changes);
-  if (parts.length === 0) return t.none;
-  return fmt(t.sentence, { changes: joinList(parts, format.locale) });
 }

@@ -28,6 +28,8 @@ export default {
     fix: "Ajustar linhas",
     tailor: "Personalizar",
     download: "Baixar",
+    // The last step of a resume made for one job.
+    apply: "Candidatar-se",
   },
   stepper: {
     nav: "Etapas do estúdio",

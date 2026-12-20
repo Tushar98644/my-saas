@@ -17,6 +17,8 @@ export type DialogProps = {
   children?: ReactNode;
   footer?: ReactNode;
   illustration?: ReactNode;
+  // A pen drawing from public/board/tools: the title and the illustration stand on a soft violet beside it.
+  art?: string;
   // A picture shown large: beside the words from lg, between them below, and full screen on phones.
   media?: ReactNode;
   size?: DialogSize;
@@ -42,6 +44,7 @@ export function Dialog({
   children,
   footer,
   illustration,
+  art,
   media,
   size = "md",
   closeLabel,
@@ -129,7 +132,7 @@ export function Dialog({
         if (onBackdrop) onOpenChange(false);
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink backdrop:backdrop-blur-[6px] app:backdrop:bg-[rgb(228_229_238/0.62)]",
+        "m-auto w-[calc(100%-2rem)] bg-transparent p-0 text-ink backdrop:bg-[rgb(228_229_238/0.62)] backdrop:backdrop-blur-[6px]",
         media
           ? "h-[min(calc(100dvh-2rem),60rem)] max-h-none max-w-[66rem] max-sm:m-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none"
           : cn("max-h-[calc(100dvh-2rem)]", SIZES[size]),
@@ -165,10 +168,36 @@ export function Dialog({
             className,
           )}
         >
-          {heading()}
-          {illustration ? <div>{illustration}</div> : null}
+          {art ? (
+            <div className="-mx-6 -mt-6 flex items-end gap-5 bg-(--paint-iris-soft,#e7e3fb) px-6 pt-6 pb-5 sm:-mx-8 sm:-mt-8 sm:px-8 app:-mx-7 app:-mt-7 app:px-7">
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                {heading()}
+                <div>{illustration}</div>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
+              <img
+                src={`/board/tools/${art}.webp`}
+                width={320}
+                height={368}
+                alt=""
+                decoding="async"
+                className="mr-8 h-auto w-22 shrink-0 max-sm:hidden"
+              />
+            </div>
+          ) : (
+            <>
+              {heading()}
+              {illustration ? <div>{illustration}</div> : null}
+            </>
+          )}
           {children ? (
-            <div className="-mx-6 -my-1 min-h-0 flex-1 overflow-y-auto px-6 py-1 sm:-mx-8 sm:px-8 app:-mx-7 app:px-7">
+            <div
+              className={cn(
+                "-mx-6 min-h-0 flex-1 overflow-y-auto px-6 sm:-mx-8 sm:px-8 app:-mx-7 app:px-7",
+                // Under a drawing's band the lines scroll right up to its edge, and to the footer's.
+                art ? "-my-4 py-5 app:-my-5" : "-my-1 py-1",
+              )}
+            >
               {children}
             </div>
           ) : null}

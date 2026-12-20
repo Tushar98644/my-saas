@@ -7,7 +7,6 @@ import { openUpgradePrompt } from "@/components/account/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useNow } from "@/components/studio/use-now";
 import { Button } from "@/components/ui/button";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -23,6 +22,8 @@ import { LazyWorkProfileDialog } from "./lazy-work-profile-dialog";
 export type EligibilityCardProps = {
   location: string;
   text: string;
+  // Shows only when the post says something about who it can hire.
+  quiet?: boolean;
 };
 
 function FindingRow({ item }: { item: EligibilityFinding }) {
@@ -47,7 +48,7 @@ function FindingRow({ item }: { item: EligibilityFinding }) {
   );
 }
 
-export function EligibilityCard({ location, text }: EligibilityCardProps) {
+export function EligibilityCard({ location, text, quiet = false }: EligibilityCardProps) {
   const work = useWorkProfile();
   const hour = Math.floor(useNow() / HOUR_MS) * HOUR_MS;
   const titleId = useId();
@@ -112,13 +113,13 @@ export function EligibilityCard({ location, text }: EligibilityCardProps) {
     );
   }
 
+  if (quiet && findings.length === 0) return null;
   return (
     <section
       aria-labelledby={titleId}
       className="flex flex-col rounded-2xl bg-surface-muted p-4 sm:p-6"
     >
-      <Eyebrow>{t.eyebrow}</Eyebrow>
-      <h3 id={titleId} className="mt-2 text-base/6 font-semibold text-ink">
+      <h3 id={titleId} className="text-base/6 font-semibold text-ink">
         {t.title}
       </h3>
       {settled && locked ? (

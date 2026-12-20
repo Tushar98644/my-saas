@@ -4,6 +4,7 @@ import {
   endsTrialSentence,
   perMonth,
   perMonthUsd,
+  perWeekUsd,
   planPriceLabel,
   priceSentence,
   proFromPrice,
@@ -32,6 +33,9 @@ describe("plan prices", () => {
   it("states the 3-month saving it really gives, and the price per month", () => {
     expect(threeMonthSavingsUsd("pro")).toBe(20);
     expect(perMonthUsd("pro")).toBe(13.33);
+    expect(perWeekUsd("pro", "2week")).toBe(6);
+    expect(perWeekUsd("pro", "month")).toBe(4.62);
+    expect(perWeekUsd("pro", "3month")).toBe(3.08);
     expect(perMonth("pro")).toBe("$13.33");
     expect(priceSentence("pro", "3month")).toBe(
       "$40 every 3 months, about $13.33 a month. $20 less than paying monthly.",

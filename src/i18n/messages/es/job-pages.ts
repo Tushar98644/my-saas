@@ -82,8 +82,7 @@ export default {
   },
   hub: {
     eyebrow: "Empleos en startups",
-    title: "Empleos en startups,",
-    titleEm: "desde sus propias páginas de empleo",
+    all: "Todos",
     intro: {
       one: "{count} oferta abierta en una startup, leída cada día desde su propia página de empleo.",
       other:
@@ -91,11 +90,9 @@ export default {
     },
     introNone:
       "Ofertas abiertas en startups, leídas cada día desde la página de empleo de cada startup.",
-    introTail: "Te postulas en la oferta original; con Pro abres el enlace.",
     newest: "Ofertas más nuevas en startups",
     byRole: "Empleos en startups por puesto",
     byCity: "Empleos en startups por ciudad",
-    more: "Remoto y Y Combinator",
     topCompanies: "Las startups que más contratan",
     allCompanies: "Ver todas las empresas que contratan",
   },
@@ -115,6 +112,7 @@ export default {
     others: "Más empleos en startups",
     few: "Ahora coinciden pocas ofertas. Llegan nuevas cada día.",
     seeAll: "Ver todos los empleos en startups",
+    onBoard: "Ver más en el buscador de empleos",
   },
   familyWords: {
     engineering: "ingeniería",
@@ -267,7 +265,7 @@ export default {
   },
   about: {
     title: "De dónde vienen estas ofertas",
-    text: "Otto lee cada día la página de empleo de cada empresa, en sistemas como Greenhouse, Lever y Ashby, y muestra las ofertas que encuentra. Se dejan fuera las ofertas publicadas hace más de 90 días y las postulaciones generales, y una oferta publicada en varias ciudades aparece una sola vez.",
+    text: "Otto lee cada día la página de empleo de cada empresa y muestra las ofertas que encuentra. Se dejan fuera las ofertas publicadas hace más de 90 días y las postulaciones generales, y una oferta publicada en varias ciudades aparece una sola vez.",
   },
   unavailable: "La lista de ofertas no está disponible ahora. Inténtalo de nuevo en unos minutos.",
 } satisfies Translation<Messages["jobPages"]>;

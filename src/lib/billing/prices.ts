@@ -56,6 +56,12 @@ export function perMonthUsd(plan: PaidPlanId): number {
   return Math.round((PRICES_USD[plan]["3month"] / 3) * 100) / 100;
 }
 
+// The same price by the week, so the three lengths compare: $20 a month is $4.62 a week.
+const WEEKS: Record<BillingInterval, number> = { "2week": 2, month: 52 / 12, "3month": 13 };
+export function perWeekUsd(plan: PaidPlanId, interval: BillingInterval): number {
+  return Math.round((PRICES_USD[plan][interval] / WEEKS[interval]) * 100) / 100;
+}
+
 export function perMonth(plan: PaidPlanId): string {
   return usd.format(perMonthUsd(plan));
 }

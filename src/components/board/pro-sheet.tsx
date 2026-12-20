@@ -106,6 +106,7 @@ export function ProOffer({ reason, start }: { reason: string | null; start: Bill
         </button>
       </div>
       <ProPanel
+        plain
         pro={pro}
         label={out ? t.signIn : fmt(t.get, { period: t.period[pro.chosen] })}
         fine={out ? `${t.comeBack} ${t.renews[pro.chosen]}` : t.renews[pro.chosen]}
@@ -116,7 +117,7 @@ export function ProOffer({ reason, start }: { reason: string | null; start: Bill
           {getsOf(t).map(({ art, line }) => (
             <li key={art}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/board/tools/${art}.webp`} alt="" width={42} height={42} />
+              <img src={`/board/tools/${art}.webp`} alt="" width={34} height={34} />
               <span>{line}</span>
             </li>
           ))}

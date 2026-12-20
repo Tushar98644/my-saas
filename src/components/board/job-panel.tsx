@@ -16,7 +16,7 @@ import { JobMore } from "./job-more";
 import { Logo } from "./logo";
 import { matchedSkills, SAMPLE_RESUME, sampleFit } from "./sample-resume";
 import { tailorHref } from "./job-facts";
-import { BOARD_PATHS, useBoardHref } from "./site-nav";
+import { BOARD_PATHS, useBoardHref } from "./links";
 import type { BoardFit, BoardJob } from "./types";
 import { useBoardWords, USUAL_NEAR, type BoardWords } from "./words";
 
@@ -101,8 +101,8 @@ export function JobPanel({
   onOpenJob?: (job: BoardJob) => void;
   playing: boolean;
 }) {
-  const linkTo = useBoardHref();
   const words = useBoardWords();
+  const linkTo = useBoardHref();
   const { n, rich } = words;
   const t = words.t.panel;
   const frame = useMessages("boardFrame");

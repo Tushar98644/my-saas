@@ -100,6 +100,27 @@ describe("a tailor run", () => {
     expect(mocks.patchMe).toHaveBeenCalledWith({ usage });
   });
 
+  it("drops a run for one job when another is sent, so its result never lands there", async () => {
+    const first = Promise.withResolvers<TailorResponse>();
+    const second = Promise.withResolvers<TailorResponse>();
+    mocks.tailor.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const other = { title: "Engineer", company: "Figma", text: "Another post." };
+    const dropped = startTailorTask(source, job);
+    expect(startTailorTask(source, job)).toBe(dropped);
+    const task = startTailorTask(source, other);
+    expect(task).not.toBe(dropped);
+    expect(tailorTaskFor(source)).toBe(task);
+
+    first.resolve({ ok: true, result, usage, demo: false });
+    await dropped.promise;
+    expect(loadResult(source.id)).toBeNull();
+    expect(tailorTaskFor(source)).toBe(task);
+
+    second.resolve({ ok: true, result, usage, demo: false });
+    await task.promise;
+    expect(loadResult(source.id)?.job).toEqual(other);
+  });
+
   it("forgets a failed run, so trying again sends a new one", async () => {
     mocks.tailor.mockRejectedValueOnce(new Error("offline"));
     const failed = startTailorTask(source, job);

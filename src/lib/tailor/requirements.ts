@@ -2,11 +2,7 @@ import { fmt } from "@/i18n/format";
 import studioTailorEn from "@/i18n/messages/en/studio-tailor";
 import type { Translation } from "@/i18n/types";
 import { clip, clipWords, oneLine } from "@/lib/ai/text";
-import type {
-  RequirementImportance,
-  RequirementSource,
-  TailorRequirement,
-} from "@/lib/ai/types";
+import type { RequirementImportance, RequirementSource, TailorRequirement } from "@/lib/ai/types";
 import type { Resume } from "@/lib/resume/schema";
 import { snippetAround } from "./evidence";
 import type { ResumePlaces } from "./place";
@@ -25,12 +21,15 @@ const LINE_CHARS = 200;
 
 const SOURCES: ReadonlySet<string> = new Set<RequirementSource>(["wording", "structure", "guess"]);
 const MUST_VALUES: ReadonlySet<string> = new Set(["must", "required"]);
+const LABEL_CHARS = 36;
+const MAX_LABEL_WORDS = 5;
 const LEADING_MARKER = /^[\s\-–—•*·]+/u;
 const WORDS = /[\p{L}\p{N}]+/gu;
 const ELLIPSIS = /\s*(?:\.{3}|…)\s*/u;
 
 export type RawRequirement = {
   text: string;
+  label?: string;
   importance: string;
   source: string;
   terms: readonly string[];
@@ -104,6 +103,12 @@ function cleanAsk(ask: string, text: string, terms: readonly string[], words: As
   return fmt(words.experience, { phrase: phrase.replace(/[.?!]+$/u, "") });
 }
 
+// A name longer than a chip isn't one; the chip then shortens the requirement itself.
+function cleanLabel(label: string | undefined): string {
+  const name = oneLine(label ?? "").replace(/[.,;:]+$/u, "");
+  return name.length <= LABEL_CHARS && name.split(" ").length <= MAX_LABEL_WORDS ? name : "";
+}
+
 function readSource(value: string): RequirementSource {
   const source = value.trim().toLowerCase();
   return SOURCES.has(source) ? (source as RequirementSource) : "guess";
@@ -124,6 +129,7 @@ export function normalizeRequirements(
     const isMust = source !== "guess" && MUST_VALUES.has(item.importance.trim().toLowerCase());
     const importance: RequirementImportance = isMust ? "must" : "nice";
     const terms = cleanTerms(item.terms);
+    const label = cleanLabel(item.label);
     const termsKey = terms.length ? terms.map(termKey).sort().join("|") : null;
 
     const repeat = byText.get(textKey) ?? (termsKey ? byTerms.get(termsKey) : undefined);
@@ -138,6 +144,7 @@ export function normalizeRequirements(
     if (termsKey) byTerms.set(termsKey, kept.length);
     kept.push({
       text,
+      ...(label ? { label } : {}),
       importance,
       source,
       terms,
@@ -165,7 +172,11 @@ function joined(parts: readonly string[], separator: string): string {
     .join(separator);
 }
 
-export function entryLabel(title: string, company: string, places: ResumePlaces = ENGLISH_PLACES): string {
+export function entryLabel(
+  title: string,
+  company: string,
+  places: ResumePlaces = ENGLISH_PLACES,
+): string {
   const [first = "", second] = [title, company].map((part) => part.trim()).filter(Boolean);
   return second ? fmt(places.at, { title: first, company: second }) : first;
 }
@@ -242,7 +253,10 @@ function indexOfRun(words: readonly string[], run: readonly string[], from: numb
 }
 
 function quoteIn(line: Line, quote: string): boolean {
-  const pieces = quote.split(ELLIPSIS).map(wordsOf).filter((piece) => piece.length > 0);
+  const pieces = quote
+    .split(ELLIPSIS)
+    .map(wordsOf)
+    .filter((piece) => piece.length > 0);
   if (pieces.reduce((sum, piece) => sum + piece.length, 0) < MIN_QUOTE_WORDS) return false;
   let from = 0;
   for (const piece of pieces) {

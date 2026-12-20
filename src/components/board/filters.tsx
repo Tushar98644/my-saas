@@ -405,6 +405,7 @@ export function FilterSide({
       {perks ? (
         <Group title={t.payVisa} on={(query.pay ? 1 : 0) + (query.visa ? 1 : 0)}>
           <Option
+            id={idOf("pay")}
             on={query.pay}
             label={t.pay}
             count={facets?.pay}

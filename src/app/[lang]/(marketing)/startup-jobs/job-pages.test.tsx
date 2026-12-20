@@ -131,12 +131,11 @@ describe("the startup jobs pages", () => {
     expect(headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(headers.get("x-robots-tag")).toBeNull();
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toMatch(/<span data-j=[^>]+>Senior Software Engineer/);
+    expect(html).toMatch(/<a href="\/\?job=[^"]+" rel=nofollow>Senior Software Engineer/);
     expect(html).not.toContain("https://jobs.ashbyhq.com/rocket/1");
-    expect(html).not.toContain("nofollow");
     expect(html).not.toContain("Data Analyst");
     expect(html).not.toContain(POST_TEXT);
-    expect(html).toContain("via Ashby");
+    expect(html).not.toContain("via Ashby");
     expect(html).toContain("YC W24");
     expect(html).toContain("href=/companies/rocket-labs>");
     expect(html).toContain("href=/startup-jobs/engineering>");
@@ -178,7 +177,8 @@ describe("the startup jobs pages", () => {
     expect(html).toMatch(/hreflang=de href=\S+\/de\/startup-jobs\/engineering>/);
     expect(html).toMatch(/hreflang=x-default href=\S+\/startup-jobs\/engineering>/);
     const hub = (await hubPage("es")).html;
-    expect(hub).toContain("vía Ashby");
+    expect(hub).toMatch(/href="\/es\?job=/);
+    expect(hub).not.toContain("vía Ashby");
     expect(hub).toContain("href=/es/companies/rocket-labs>");
   });
 
