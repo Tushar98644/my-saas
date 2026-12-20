@@ -231,6 +231,13 @@ describe("runJobsIngest", () => {
     expect(again.stats).toMatchObject({ boards: 0, feeds: 0, added: 0 });
   });
 
+  it("reads every board again when a catch-up asks for it", async () => {
+    const first = await runJobsIngest(context(), OPTIONS);
+    const again = await runJobsIngest(context(), { ...OPTIONS, everyBoard: true });
+    expect(again.stats.boards).toBe(first.stats.boards);
+    expect(again.stats.boards).toBeGreaterThan(0);
+  });
+
   it("leaves the index and cached Matches as they are when a call reads nothing new", async () => {
     await runJobsIngest(context(), { ...OPTIONS, feeds: false });
     const db = await getDb();

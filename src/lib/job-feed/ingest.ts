@@ -169,6 +169,8 @@ export type IngestOptions = {
   workdayShardPace?: boolean;
   // Every Workday site's whole list now, read lately or not (the stalest first), instead of a seventh of them a day.
   workdayAll?: boolean;
+  // Every board now, read lately or not (the stalest first): a one-off catch-up, e.g. after a run left jobs out.
+  everyBoard?: boolean;
   // A collector of the daily matrix (collect.ts): reads only its own boards and feeds and hands each read to the sink
   // (a file) instead of the database; the merge job saves them. No visa refresh, tidy, weights or index here.
   collect?: { sink: IngestSink; only: (source: JobSourceId, token: string) => boolean };
@@ -775,6 +777,7 @@ export async function runJobsIngest(
       (board) =>
         (!collect || collect.only(board.source, board.token)) &&
         (board.lastFetchedAt === null ||
+          options.everyBoard ||
           (options.workdayAll && board.source === "workday") ||
           now - board.lastFetchedAt >= refreshAfter(board.source as BoardSource)),
     )

@@ -45,6 +45,10 @@ on:
         description: With JOB_DB_IN_CI, read every Workday site's whole list (give collect_minutes 290), not a seventh
         type: boolean
         default: false
+      every_board:
+        description: With JOB_DB_IN_CI, read every board now, read lately or not (a one-off catch-up)
+        type: boolean
+        default: false
       full:
         description: Read every job and company again (match index and company pages), as the 1st of the month does
         type: boolean
@@ -113,10 +117,11 @@ jobs:
           DATABASE_URL: ""
           MINUTES: ${{ inputs.collect_minutes || '170' }}
           ALL: ${{ inputs.workday_all && '--workday-all' || '' }}
+          EVERY: ${{ inputs.every_board && '--every-board' || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/collect"
           bun scripts/jobs-ingest-ci.ts --collect ${{ matrix.collector }} --workers ${{ matrix.workers }} \
-            --minutes "$MINUTES" $ALL --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
+            --minutes "$MINUTES" $ALL $EVERY --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
           ls -l "$RUNNER_TEMP/collect"
       # Whatever the read wrote, even when it was cut off: the merge keeps every whole line.
       - name: Upload what was read
