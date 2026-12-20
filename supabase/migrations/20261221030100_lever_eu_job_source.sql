@@ -1,4 +1,4 @@
--- Lever's EU instance (docs/job-sources.md): a new board source. Every collector seeds all boards in one insert, so a
+-- Lever's EU instance and NHS Jobs (docs/job-sources.md): new board sources. Every collector seeds all boards in one insert, so a
 -- source missing here stops the daily run. The CHECK only grows, so no stored row changes; the next file validates
 -- it, so adding it here doesn't scan the table under a write lock. RLS is unchanged.
 
@@ -8,4 +8,4 @@ alter table public.job_boards add constraint job_boards_source_check check (sour
   'greenhouse', 'lever', 'ashby', 'workable', 'recruitee', 'personio', 'workday',
   'gem', 'pinpoint', 'jobvite', 'teamtailor', 'homerun', 'jazzhr', 'zoho', 'jobscore', 'levereu',
   'himalayas', 'remoteok', 'jobicy', 'usajobs', 'jobtech', 'mpsv',
-  'teachingvacancies', 'seasonaljobs', 'taiwanjobs')) not valid;
+  'teachingvacancies', 'seasonaljobs', 'taiwanjobs', 'nhsjobs')) not valid;
