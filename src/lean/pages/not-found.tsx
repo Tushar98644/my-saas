@@ -4,11 +4,11 @@
 import { ROUTES } from "@/components/site/routes";
 import type { Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
-import { localizer } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { Document, shellWords } from "../shell";
 
 export async function renderNotFound(
@@ -21,7 +21,7 @@ export async function renderNotFound(
     shellWords(locale),
     publishedPages(locale),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   // No canonical or languages: this address is no page in any language.
   const metadata = await withRootMetadata(locale, {
     title: site.notFound.title,

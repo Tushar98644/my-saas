@@ -25,6 +25,9 @@ import type { CompanyEntry } from "./public-pages";
 import { saveJobs, syncBoards } from "./store";
 import type { RawJob } from "./parsers";
 
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.now();
 

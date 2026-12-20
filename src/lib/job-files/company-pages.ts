@@ -1,5 +1,6 @@
-import { SHARDS } from "@/lib/job-feed/company-page-files";
-import { jobRun, privateFile } from "./read";
+import { decodeJson, SHARDS } from "@/lib/job-feed/company-page-files";
+import { jobFilesOn, LIVE_PAGES } from "./layout";
+import { jobRun, privateFile, privateObject } from "./read";
 
 // The company page shards of the newest run (export.ts writes them private: their lists hold apply links), as
 // company-page-shards.ts exportCompanyPages reads rows from the database. Throws without the R2 read key, so a
@@ -28,3 +29,23 @@ export async function companyPagesFromFiles(): Promise<
   }
   return out;
 }
+
+// The companies whose finished page is up (company-html.ts writes the list after the pages): the only ones the site
+// links to or lists for search engines. Null when there is no list yet, or no R2 read key: then every company counts.
+const LIVE_KEPT_MS = 10 * 60_000;
+let live: { at: number; slugs: Promise<ReadonlySet<string> | null> } | null = null;
+export function liveCompanyPages(): Promise<ReadonlySet<string> | null> {
+  if (!jobFilesOn()) return Promise.resolve(null);
+  if (live && Date.now() - live.at < LIVE_KEPT_MS) return live.slugs;
+  const slugs = privateObject(LIVE_PAGES).then(
+    (bytes) => bytes && new Set(decodeJson<string[]>(bytes)),
+  );
+  // A failed read isn't kept.
+  slugs.catch(() => (live = null));
+  live = { at: Date.now(), slugs };
+  return slugs;
+}
+
+export const forgetLivePages = () => {
+  live = null;
+};

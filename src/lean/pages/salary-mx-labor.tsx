@@ -8,8 +8,8 @@ import { ROUTES } from "@/components/site/routes";
 import { localeSegment } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
-import { localizer } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { payAmountPath } from "@/lib/pay/amounts";
 import {
   AGUINALDO_EXAMPLE,
@@ -311,7 +311,7 @@ async function page({
     route: `/[lang]${path}`,
     words,
     languages: [{ locale, href: `/${localeSegment(locale)}${path}` }],
-    children: main(localizer(locale, published), closing),
+    children: main(keptLinks(locale, published), closing),
   });
 }
 

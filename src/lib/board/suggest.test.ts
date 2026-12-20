@@ -147,7 +147,6 @@ describe("suggestions", () => {
               query: { q: item.value, where: "", region: [], level: [], currency: "" },
               qRows: await qRowsFor(prep.data, item.value),
               where: null,
-              now: NOW,
             });
             expect(item.pay?.median ?? null).toBe(stats.median);
           }
@@ -209,7 +208,7 @@ describe("suggest query", () => {
 
 describe("a role and a place in one box", () => {
   const read = (q: string, where = "") => {
-    const found = understand(prepOf(), { q, where }, NOW);
+    const found = understand(prepOf(), { q, where });
     return found ? [found.what, found.where] : null;
   };
 
@@ -380,6 +379,6 @@ describe("jobs like this one", () => {
       { title: "Nurse", places: "DE", city: BERLIN, company: "G" },
       { title: "Nurse", places: "DE", city: BERLIN },
     ]);
-    expect(moreRows(prep, 0, NOW)).toEqual({ similar: [5, 4, 3, 2], company: [8] });
+    expect(moreRows(prep, 0)).toEqual({ similar: [5, 4, 3, 2], company: [8] });
   });
 });

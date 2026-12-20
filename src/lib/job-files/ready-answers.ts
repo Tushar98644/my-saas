@@ -17,14 +17,15 @@ import {
 } from "@/lib/board/query";
 import {
   COMPANY_SHARDS,
+  companyFile,
   companyShard,
   maybeReady,
+  ofRun,
   READY_PAGES,
-  READY_PREFIX,
   readyFile,
   readyKey,
   SUGGEST_FILE,
-  type ReadyAnswer,
+  type ReadyAnswers,
   type ReadyCompanies,
   type ReadyName,
 } from "@/lib/board/ready";
@@ -32,7 +33,7 @@ import { salariesPage } from "@/lib/board/salaries";
 import { preparedFor } from "@/lib/board/search";
 import { suggestFile } from "@/lib/board/suggest";
 import type { SuggestFile } from "@/lib/board/suggest-match";
-import { keepEveryCard } from "./read";
+import { jobRun, keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
 
 // Writes the ready answers (src/lib/board/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
@@ -40,8 +41,8 @@ import type { FileSink } from "./sink";
 // searched names and places, every company's own page, and the names the search boxes offer. Each is what the API
 // answers to the same question. Read from the job files only (JOBS_FROM_FILES=1), never from a database.
 
-// The CDN asks R2 again hourly, the browser every ten minutes.
-const CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400";
+// A run's answers never change, but a second writing of the same run may follow a fix to them.
+const CACHE = "public, max-age=3600, s-maxage=86400";
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;
@@ -166,6 +167,7 @@ export async function exportReadyAnswers(
   }: { now?: number; held?: number; log?: (line: string) => void } = {},
 ): Promise<ReadyStats> {
   keepEveryCard();
+  const { version } = await jobRun();
   const data = await boardData(noDb);
   const prep = preparedFor(data, now);
   const base = await boardPage(noDb, { ...plainBoard(), page: 1 }, now);
@@ -181,10 +183,12 @@ export async function exportReadyAnswers(
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
   let waiting: Promise<void>[] = [];
-  const put = async (key: string, value: unknown) => {
+  const put = async (file: string, value: unknown) => {
     const bytes = Buffer.from(JSON.stringify(value));
     stats.bytes += bytes.length;
-    waiting.push(sink.put("public", key, bytes, { type: "application/json", cache: CACHE }));
+    waiting.push(
+      sink.put("public", ofRun(version, file), bytes, { type: "application/json", cache: CACHE }),
+    );
     // The sink uploads 16 at once; a longer queue would only hold their bytes in memory.
     if (waiting.length >= 64) {
       const batch = waiting;
@@ -195,14 +199,25 @@ export async function exportReadyAnswers(
 
   // About 25 KB an answer, before any is made.
   const planned = Object.values(questions).reduce((sum, list) => sum + list.length, 0);
-  await sink.begin(planned * 25_000, planned + COMPANY_SHARDS + 1);
+  const asking = Object.keys(questions) as ReadyName[];
+  const files = new Set(asking.flatMap((name) => questions[name].map((of) => readyFile(name, of))));
+  await sink.begin(planned * 25_000, files.size + COMPANY_SHARDS + 1);
   await put(SUGGEST_FILE, names);
-  for (const name of Object.keys(questions) as ReadyName[]) {
-    await eachAtOnce(questions[name], async (asked) => {
-      const body = await ANSWER[name](new URLSearchParams(asked), now);
-      const answer: ReadyAnswer<unknown> = { key: readyKey(name, asked), at: data.updatedAt, body };
-      await put(readyFile(name, asked), answer);
-      stats.answers += 1;
+  for (const name of asking) {
+    const shared = new Map<string, string[]>();
+    for (const asked of questions[name]) {
+      const file = readyFile(name, asked);
+      (shared.get(file) ?? shared.set(file, []).get(file)!).push(asked);
+    }
+    await eachAtOnce([...shared], async ([file, list]) => {
+      const answers: ReadyAnswers<unknown> = { at: data.updatedAt, answers: {} };
+      for (const asked of list)
+        answers.answers[readyKey(name, asked)] = await ANSWER[name](
+          new URLSearchParams(asked),
+          now,
+        );
+      await put(file, answers);
+      stats.answers += list.length;
     });
     done(`${questions[name].length} ${name} answers`);
   }
@@ -216,7 +231,7 @@ export async function exportReadyAnswers(
     const file: ReadyCompanies<CompanyDetail> = { at: data.updatedAt, companies: {} };
     for (const detail of details) if (detail) file.companies[detail.slug] = detail;
     stats.companies += Object.keys(file.companies).length;
-    await put(`${READY_PREFIX}/company/${shard}.json`, file);
+    await put(companyFile(shard), file);
   }
   await Promise.all(waiting);
   done(`${stats.companies} companies`);

@@ -11,7 +11,7 @@ import {
 } from "@/lib/board/suggest-match";
 import { cityKey } from "@/lib/geo/city-key";
 import { searchWords } from "@/lib/job-feed/search-words";
-import { publicFile } from "./ask";
+import { readyJson } from "./ask";
 import { suggestUrl, type SuggestField, type SuggestItem, type SuggestResponse } from "./types";
 
 const WAIT_MS = 150;
@@ -28,7 +28,7 @@ let asked: Promise<void> | null = null;
 function loadNames(): Promise<void> {
   asked ??= (async () => {
     if (process.env.NODE_ENV !== "production") return;
-    const file = await publicFile<SuggestFile>(SUGGEST_FILE, undefined, 5_000);
+    const file = await readyJson<SuggestFile>(SUGGEST_FILE, undefined, 5_000);
     if (file) names = { what: unpackKeys(file.what), where: unpackKeys(file.where) };
   })();
   return asked;

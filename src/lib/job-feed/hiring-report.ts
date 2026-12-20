@@ -43,7 +43,8 @@ export type HiringReport = {
   boards: number;
   startups: ReportSide & { yc: number; ycCompanies: number };
   others: ReportSide;
-  companies: { name: string; slug: string; yc: string | null; n: number }[];
+  // view: it has no page of its own, so it is linked to the board's view (public-pages-load.ts).
+  companies: { name: string; slug: string; yc: string | null; n: number; view?: true }[];
   cities: Tally<number>[];
   // ISO 3166 codes.
   countries: Tally<string>[];

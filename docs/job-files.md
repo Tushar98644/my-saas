@@ -13,18 +13,18 @@ Both buckets delete everything under `v/` after 3 days. Each export writes one r
 (immutable, a year's cache), then `latest.json` (60 s cache) in the public bucket, last, so a reader never sees half
 a run.
 
-| File                            | Bucket  | What                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latest.json`                   | public  | `{version, at, builtAt, jobs}`: which run to read                                                                                                                                                                                                                                                                         |
-| `meta.br`                       | public  | counts, skills (id, weight), boards (no link patterns), companies, visa facts of the companies with jobs, word file list, boards with posts                                                                                                                                                                               |
-| `scan.br`                       | public  | every job's hot fields as typed arrays in id order: id, board, posted, facts, occ, city, group, url hash, company/places/location dictionary indexes, skills, pay range (min, max, currency and period code; `src/lib/job-feed/pay.ts`). The match scan, the map, counts, the post checker and hiring signals run over it |
-| `cards/<0..8191>.br`            | public  | each job's cold fields (packs.ts `coldOf`) by `id % 8192`, with its history (`hp`, `hf`); no link, no board job id, no post                                                                                                                                                                                               |
-| `words/<hex>.br`, `_r`, `_m<k>` | public  | the search postings (`job_words`) by a word's first two characters; remote list; id maps                                                                                                                                                                                                                                  |
-| `links/<0..255>.br`             | private | each job's board id (`ext`) and whole apply link                                                                                                                                                                                                                                                                          |
-| `posts/<0..255>.br`             | private | feed posts (Brotli)                                                                                                                                                                                                                                                                                                       |
-| `templates.br`                  | private | boards' link patterns (a pattern plus a board id is a link)                                                                                                                                                                                                                                                               |
-| `company-pages/<0..255>.br`     | private | the company page shards (their lists hold links); read by the deploy's build                                                                                                                                                                                                                                              |
-| `pages.br`                      | private | the startup hub, every facet, the hiring report and the company list, worked out by the export                                                                                                                                                                                                                            |
+| File                        | Bucket  | What                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latest.json`               | public  | `{version, at, builtAt, jobs}`: which run to read                                                                                                                                                                                                                                                                         |
+| `meta.br`                   | public  | counts, skills (id, weight), boards (no link patterns), companies, visa facts of the companies with jobs, word file list, boards with posts                                                                                                                                                                               |
+| `scan.br`                   | public  | every job's hot fields as typed arrays in id order: id, board, posted, facts, occ, city, group, url hash, company/places/location dictionary indexes, skills, pay range (min, max, currency and period code; `src/lib/job-feed/pay.ts`). The match scan, the map, counts, the post checker and hiring signals run over it |
+| `cards/b<0..255>.bin`       | public  | 32 card shards after each other (lengths in meta's `bundles.cards`), read by byte range: each job's cold fields (packs.ts `coldOf`) by `id % 8192`, with its history (`hp`, `hf`); no link, no board job id, no post                                                                                                      |
+| `words/b<n>.bin`            | public  | word files after each other, about 256 KB a bundle (places in meta's `bundles.words`): the search postings (`job_words`) by a word's first two characters (hex), the remote list `_r`, id maps `_m<k>`                                                                                                                    |
+| `links/<0..255>.br`         | private | each job's board id (`ext`) and whole apply link                                                                                                                                                                                                                                                                          |
+| `posts/<0..255>.br`         | private | feed posts (Brotli)                                                                                                                                                                                                                                                                                                       |
+| `templates.br`              | private | boards' link patterns (a pattern plus a board id is a link)                                                                                                                                                                                                                                                               |
+| `company-pages/<0..255>.br` | private | the company page shards (their lists hold links); read by the deploy's build                                                                                                                                                                                                                                              |
+| `pages.br`                  | private | the startup hub, every facet, the hiring report and the company list, worked out by the export                                                                                                                                                                                                                            |
 
 Links, board ids and posts are never in a public file (a test checks it). The server reads them with the read-only
 key and the paywall (`src/lib/job-feed/paywall.ts`, the links route, `api/jobs/[id]`) strips them for guests and Free
@@ -239,7 +239,7 @@ Locally: `JOB_FILES_DIR=.jobs-data bun scripts/company-facts.ts --dir .jobs-data
 
 ## Finished company pages
 
-Every company page is also a finished HTML file in the public bucket, so a visit runs no function. Code:
+A company page worth having is a finished HTML file in the public bucket, so a visit runs no function. Code:
 `src/lib/job-files/company-html.ts`, `scripts/company-html.ts` (the daily workflow's "Company page files" step, on when
 the repository variable `COMPANY_HTML` is 1), the rewrites in `next.config.ts` (on when `COMPANY_PAGES_URL` is set on
 Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it takes a deploy).
@@ -251,8 +251,16 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - `company-html/manifest.br` (private bucket): each page's hash and the day it was written. Only new and changed pages
   are written, at most 6,000 a run (R2's free plan takes 1M writes a month): new ones first, then the changed ones
   written longest ago.
-- A company that is gone keeps its address with the site's "not found" page (noindex). An address that never was a
-  company gets Cloudflare's plain 404.
+- Which pages exist (`src/lib/seo-pages/kept.ts`): an English page for a company with 5 open jobs or more (one that has
+  a page keeps it down to 3), and for every company in `kept-companies.json` while it has a job; another language only
+  where that list says so. `isPublished`, the sitemaps, hreflang and every lean page's links ask the same file, and the
+  salary amounts follow `src/lib/pay/kept-amounts.ts` in the same way.
+- `company-html/live.br` (private bucket): the slugs whose page is up, written after the pages. The company sitemap, the A
+  to Z directory and the hiring-system lists hold only those, and the startup pages link any other company to the
+  board's own view (`/company/<slug>`, noindex).
+- An address that lost its page sends on at once (canonical and a zero-second refresh): a translation to the English
+  page, a company with too few jobs to the board's view. One with no jobs keeps the site's "not found" page (noindex).
+  An address that never was a company gets Cloudflare's plain 404.
 - A run that reads under half of the companies it had last time writes nothing.
 - Every file loads the shared script from `/_l/a/a.js`, the live deployment's copy under a fixed name: the files are
   written on GitHub, whose build has none of the site's public keys (PostHog), and a file outlives a deploy.
@@ -267,22 +275,24 @@ function runs. Code: `src/lib/board/ready.ts` (names and rules both sides share)
 and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers" step, on when the repository variable
 `READY_ANSWERS` is 1, or Actions > Company pages), `src/components/board/ask.ts` (the reader).
 
-- `answers/<board|companies|places|salaries>/<hash of the question>.json`: the same answer the API gives, with the
-  question itself (two can share a hash) and when its job files were made. Every single filter, the pairs people pick
-  most, the most common job titles and places, and the first pages.
-- `answers/company/<shard>.json`: each company's own summary, 512 files.
-- `answers/suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
+- In the run's own folder, `v/<run>/answers/`, so an old run's answers are never shown with newer jobs: the browser reads
+  `latest.json` first (once, then every five minutes) and asks the API when that run has no answers yet.
+- `<board|salaries>/<n>.json` (256 and 64 files, about ten answers each) and `<companies|places>/<hash>.json`: the same
+  answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
+  titles and places, and the first pages.
+- `company/<shard>.json`: each company's own summary, 512 files.
+- `suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
 - The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
   seconds, so switching the writer off only makes the site slower.
-- The writer keeps every card shard it reads (at most 8,192 reads a run, about 250K a month) and answers 16 questions
-  at once; rereading them made a run take 12 minutes.
+- The writer reads each of the 256 card files once and works on 16 files at once.
 
 ## R2's free plan
 
 1M writes (class A) and 10M reads (class B) a month. `src/lib/r2/budget.ts` counts every write of every workflow over
 the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run that would pass 800,000; the job
-database's own save is never refused. A month is about 320K for the job files, at most 180K for company pages and about
-100K for ready answers. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
+database's own save is never refused. Small files are packed together for this (cards, words, short answers): a run is
+about 900 files and 1,000 ready answers, so a month is about 60K, and at most 180K more for company pages. One file a
+card shard, a word file and an answer was 16,000 writes a run. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
 
 ## Switch-on order (owner)
 

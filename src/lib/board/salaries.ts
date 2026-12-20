@@ -1,8 +1,7 @@
 import type { Db } from "@/db/client";
 import { COUNTRY_CODES } from "@/lib/eligibility/places";
-import { toMinutes, unpackOccupation } from "@/lib/job-feed/codes";
+import { unpackOccupation } from "@/lib/job-feed/codes";
 import { occupationOf } from "@/lib/job-feed/occupations";
-import { FRESH_FOR_MS } from "@/lib/job-feed/packs";
 import {
   convertPay,
   currencyOfCode,
@@ -18,7 +17,7 @@ import { plainRole } from "./display";
 import { boardData } from "./data";
 import { currencyCounts, median, PAY_MIN_N, quantile, sortedYearly } from "./pay";
 import type { SalariesQuery } from "./query";
-import { preparedFor, whereTest, type Prepared, type RowTest } from "./search";
+import { preparedFor, whereTest, type Prepared, type RowTest, oldestShown } from "./search";
 
 // GET /api/board/salaries: what the board's open jobs pay, from the ranges their posts state (job-feed/pay.ts). One
 // currency per answer (the one most matching jobs use, or the one asked for), never converted; every figure a yearly
@@ -94,7 +93,6 @@ export type SalaryFilters = {
   query: SalariesQuery;
   qRows: Uint8Array | null;
   where: RowTest | null;
-  now: number;
 };
 
 const occupationNames = new Map<number, string | null>();
@@ -112,9 +110,9 @@ export function salaryStats(
   prep: Prepared,
   filters: SalaryFilters,
 ): Omit<SalariesResponse, "updatedAt"> {
-  const { query, qRows, where, now } = filters;
+  const { query, qRows, where } = filters;
   const { scan } = prep.data;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   let levelMask = 0;
   for (const value of query.level) levelMask |= 1 << SENIORITIES.indexOf(value);
   let regionMask = 0;
@@ -255,6 +253,6 @@ export async function salariesPage(
   const qRows = await qRowsFor(data, query.q);
   return {
     updatedAt: new Date(data.updatedAt).toISOString(),
-    ...salaryStats(prep, { query, qRows, where: whereTest(prep, query.where), now }),
+    ...salaryStats(prep, { query, qRows, where: whereTest(prep, query.where) }),
   };
 }

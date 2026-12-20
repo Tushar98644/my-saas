@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
-import { localizedPath } from "@/i18n/pages";
+import { localizedPath, pageKey } from "@/i18n/pages";
 import { publishedLocales } from "@/i18n/publish";
 import { isListedSystem, lettersOf } from "@/lib/job-feed/company-directory";
 import type { CompanyEntry, StartupSlice } from "@/lib/job-feed/public-pages";
@@ -11,6 +11,7 @@ import {
   startupFacetPath,
   systemCompaniesPath,
 } from "@/lib/seo-pages/paths";
+import { keptIn } from "@/lib/seo-pages/kept";
 import { absoluteUrl } from "./urls";
 
 // The job and company pages' own sitemaps, beside /sitemap.xml: they change every day, the site's pages don't.
@@ -50,7 +51,9 @@ async function inEveryLanguage(
   pages: readonly { path: string; lastModified: string }[],
   withLanguages: boolean,
 ): Promise<SitemapEntry[]> {
-  const locales = await publishedLocales(pages[0]?.path ?? SEO_PATHS.startupJobs);
+  const locales = await publishedLocales(
+    pageKey(pages[0]?.path ?? SEO_PATHS.startupJobs) ?? SEO_PATHS.startupJobs,
+  );
   const entry = (page: (typeof pages)[number], locale: Locale): SitemapEntry => ({
     url: absoluteUrl(localizedPath(locale, page.path)),
     lastModified: page.lastModified,
@@ -59,7 +62,9 @@ async function inEveryLanguage(
   const english = pages.map((page) => entry(page, DEFAULT_LOCALE));
   const translated = locales
     .filter((locale) => locale !== DEFAULT_LOCALE)
-    .flatMap((locale) => pages.map((page) => entry(page, locale)));
+    .flatMap((locale) =>
+      pages.filter((page) => keptIn(locale, page.path)).map((page) => entry(page, locale)),
+    );
   return [...english, ...translated];
 }
 

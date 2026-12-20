@@ -8,8 +8,8 @@ import { ROUTES } from "@/components/site/routes";
 import { localeSegment } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
-import { localizer } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { money, payNumber } from "@/lib/pay/amount-copy";
 import { payAmountPath } from "@/lib/pay/amounts";
 import {
@@ -148,7 +148,7 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
     shellWords(locale),
     publishedPages(locale),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const w = ES_NET_WORDS;
   const meta = salaryEsNetMeta();
   const metadata = await withRootMetadata(

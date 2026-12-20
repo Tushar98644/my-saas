@@ -21,6 +21,9 @@ import * as systemRoute from "../companies/ats/[system]/route";
 import * as facetRoute from "./[facet]/route";
 import * as hubRoute from "./route";
 
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+
 // unstable_cache needs Next's server; here every call reads the database.
 vi.mock("@/lib/job-feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(

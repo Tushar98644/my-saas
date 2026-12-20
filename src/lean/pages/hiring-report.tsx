@@ -10,8 +10,9 @@ import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import { localizedPath, localizer } from "@/i18n/pages";
+import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import { countryName } from "@/lib/eligibility/places";
 import { indexable, startupFacets } from "@/lib/job-feed/public-pages-load";
@@ -31,6 +32,7 @@ import { breadcrumbJsonLd, datasetJsonLd } from "@/lib/seo-pages/json-ld";
 import {
   blogPath,
   companyPath,
+  companyViewPath,
   HIRING_REPORT_CSV_PATH,
   SEO_PATHS,
   startupFacetPath,
@@ -253,7 +255,7 @@ function ReportBody({
           ranked
           format={format}
           rows={report.companies.map((company) => ({
-            label: link(companyPath(company.slug), company.name),
+            label: link((company.view ? companyViewPath : companyPath)(company.slug), company.name),
             note: company.yc ? fmt(t.yc.batch, { batch: company.yc }) : undefined,
             values: [number(company.n)],
           }))}
@@ -398,7 +400,7 @@ export async function renderHiringReport(
     publishedLocales(PATH),
     publishedPages(locale),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const format = formatFor(locale);
   const builtAt = reportAt(report);
   const month = reportMonth(builtAt);

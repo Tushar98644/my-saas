@@ -1,10 +1,10 @@
-import { toMinutes, unpackOccupation } from "@/lib/job-feed/codes";
+import { unpackOccupation } from "@/lib/job-feed/codes";
 import { occupationOf } from "@/lib/job-feed/occupations";
-import { FACTS_SHIFT, FRESH_FOR_MS } from "@/lib/job-feed/packs";
+import { FACTS_SHIFT } from "@/lib/job-feed/packs";
 import { currencyPart, isOteCode } from "@/lib/job-feed/pay";
 import { plainRole } from "./display";
 import { median, yearlyMid } from "./pay";
-import type { Prepared } from "./search";
+import { oldestShown, type Prepared } from "./search";
 
 // "About 12% above the usual pay for senior software developer jobs": a job's posted pay against the median of open
 // jobs in the same occupation (O*NET, without its detail), level and currency. Never converted between currencies;
@@ -33,11 +33,11 @@ const keyOf = (prep: Prepared, row: number): string | null => {
   return `${Math.floor(occ / 100)}:${level}:${currencyPart(code)}`;
 };
 
-function groupsOf(prep: Prepared, now: number): Groups {
+function groupsOf(prep: Prepared): Groups {
   const cached = built.get(prep);
   if (cached) return cached;
   const { scan } = prep.data;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const seen = new Set<number>();
   const values = new Map<string, number[]>();
   for (const row of prep.order) {
@@ -71,12 +71,12 @@ function roleOf(occ: number): string | null {
   return name;
 }
 
-export function usualPayOf(prep: Prepared, row: number, now: number): UsualPay | null {
+export function usualPayOf(prep: Prepared, row: number): UsualPay | null {
   const { scan } = prep.data;
   const code = scan.payCode[row]!;
   if (code === 0 || isOteCode(code) || prep.payOdd[row] === 1) return null;
   const key = keyOf(prep, row);
-  const group = key ? groupsOf(prep, now).get(key) : undefined;
+  const group = key ? groupsOf(prep).get(key) : undefined;
   if (!group || group.median <= 0) return null;
   const role = roleOf(scan.occ[row]!);
   if (!role) return null;

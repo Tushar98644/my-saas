@@ -5,8 +5,9 @@ import { pageMetadata } from "@/components/site/page-metadata";
 import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath, localizer } from "@/i18n/pages";
+import { localizedPath } from "@/i18n/pages";
 import { publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import {
   amountFigures,
   amountLabel,
@@ -103,7 +104,7 @@ export async function renderSalaryAmount(
   ]);
   // A month's page is in its own language alone (src/lib/pay/amounts.ts payAmountsFor).
   const locales = item.period === "month" ? [locale] : publishedIn;
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const amount = t.amount;
   const meta = amountMeta(amount, item, locale, on);
   const metadata = await withRootMetadata(

@@ -91,6 +91,9 @@ export const startupFacetPath = (slug: string): string => `${SEO_PATHS.startupJo
 
 export const companyPath = (slug: string): string => `${SEO_PATHS.companies}/${slug}`;
 
+// The board's own view of any company, for one with no page of its own (kept.ts). Never in search results.
+export const companyViewPath = (slug: string): string => `/company/${slug}`;
+
 // The A to Z company directory, a page per first letter ("0-9" for digits), and each hiring system's companies:
 // a level below the company pages (/companies/<slug>), so no company's slug can ever take their address.
 export const companyLetterPath = (letter: string): string => `${SEO_PATHS.companies}/a-z/${letter}`;

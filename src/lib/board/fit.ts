@@ -314,7 +314,7 @@ async function searchBest(
 ): Promise<Omit<BoardBestResponse, "hasResume" | "locked">> {
   const { data, lookingFor, person, weight, prep } = await readerOf(db, known, now);
   // The same jobs the board's own search shows ("nurse london" is a role and a place there too).
-  const understood = understand(prep, query, now);
+  const understood = understand(prep, query);
   const q = understood?.what ?? query.q;
   const found = searchBoard(prep, {
     query: { ...query, page: 1, sort: "new" },

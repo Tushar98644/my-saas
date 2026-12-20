@@ -131,7 +131,10 @@ export function placesOf(
       if (country >= 0) {
         let at = perCountry.get(country);
         if (!at)
-          perCountry.set(country, (at = { jobs: 0, last: -1, companies: new Set(), cities: new Set() }));
+          perCountry.set(
+            country,
+            (at = { jobs: 0, last: -1, companies: new Set(), cities: new Set() }),
+          );
         if (at.last !== lead) at.jobs++;
         at.last = lead;
         if (company >= 0) at.companies.add(company);

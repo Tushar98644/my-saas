@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   PAY_AMOUNTS,
   amountAnswer,
@@ -10,6 +10,9 @@ import {
   payAmountPath,
   payAmountsFor,
 } from "./amounts";
+
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/pay/kept-amounts", () => ({ keptAmount: () => true }));
 
 describe("pay amount pages", () => {
   it("covers hourly and yearly amounts with unique slugs", () => {

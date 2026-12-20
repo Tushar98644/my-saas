@@ -1,5 +1,5 @@
 import { BRAND } from "@/config/brand";
-import type { Locale } from "@/i18n/config";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import { emailLink } from "@/lib/analytics/landing";
@@ -9,6 +9,7 @@ import { escapeHtml, INK, MUTED, OTTO_HEAD_EMAIL_PATH } from "@/lib/notification
 import { letterEmail, type EmailBlock } from "@/lib/notifications/layout";
 import { emailMessages, localizedPath } from "@/lib/notifications/locale";
 import { unsubscribePage } from "@/lib/notifications/unsubscribe-page";
+import { keptIn } from "@/lib/seo-pages/kept";
 import { companyPath, JOB_MATCH_PARAM, SEO_PATHS } from "@/lib/seo-pages/paths";
 
 // The two company alert emails: the confirmation a sign-up sends, and the daily digest of a confirmed address's new
@@ -41,7 +42,7 @@ export function tokenUrl(
 }
 
 export const companyPageUrl = (locale: Locale, slug: string): string =>
-  at(localizedPath(locale, companyPath(slug)));
+  at(localizedPath(keptIn(locale, companyPath(slug)) ? locale : DEFAULT_LOCALE, companyPath(slug)));
 
 // The free match check with the post read in from its link (job-match-tool.tsx reads ?job=).
 export function matchUrl(locale: Locale, jobUrl: string): string {

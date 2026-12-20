@@ -111,11 +111,12 @@ describe("ready answers", () => {
     expect(questions.salaries).toContain("q=software+engineer");
   });
 
-  it("share no file name", () => {
-    const files = (Object.keys(questions) as ReadyName[]).flatMap((name) =>
-      questions[name].map((asked) => readyFile(name, asked)),
-    );
-    expect(new Set(files).size).toBe(files.length);
+  it("share files only where the answers are short, each under its own words", () => {
+    const filesOf = (name: ReadyName) => questions[name].map((asked) => readyFile(name, asked));
+    for (const name of ["companies", "places"] as const)
+      expect(new Set(filesOf(name)).size).toBe(questions[name].length);
+    expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(256);
+    expect(readyFile("board", "role=sales")).toMatch(/^board\/\d+\.json$/);
   });
 
   it("are looked for only where one may exist", () => {

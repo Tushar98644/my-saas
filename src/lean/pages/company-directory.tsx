@@ -10,8 +10,9 @@ import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath, localizer, type Localize } from "@/i18n/pages";
+import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import {
   DIGITS,
@@ -124,7 +125,7 @@ async function renderPage(parts: PageParts, assets: LeanAssets): Promise<string>
     publishedLocales(path),
     publishedPages(locale),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const format = formatFor(locale);
   const metadata = await withRootMetadata(
     locale,

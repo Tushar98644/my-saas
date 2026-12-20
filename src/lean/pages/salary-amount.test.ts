@@ -29,6 +29,10 @@ import {
 } from "../testing";
 import { renderSalaryAmount, salaryAmountFile } from "./salary-amount";
 
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+vi.mock("@/lib/pay/kept-amounts", () => ({ keptAmount: () => true }));
+
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
   resetEnvForTests();

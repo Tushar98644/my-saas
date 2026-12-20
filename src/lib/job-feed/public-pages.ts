@@ -81,7 +81,8 @@ export type StartupSlice = {
   ycCompanies?: number;
   families: Tally<RoleFamily>[];
   cities: Tally<number>[];
-  companies: { name: string; slug: string; yc: string | null; n: number }[];
+  // view: it has no page of its own, so it is linked to the board's view (public-pages-load.ts).
+  companies: { name: string; slug: string; yc: string | null; n: number; view?: true }[];
   jobs: ListedJob[];
 };
 

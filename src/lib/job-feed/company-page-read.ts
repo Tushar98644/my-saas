@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { liveCompanyPages } from "@/lib/job-files/company-pages";
 import { log } from "@/lib/log";
 import {
   readLetter,
@@ -7,7 +8,7 @@ import {
   type ListedSystem,
   type SystemCompanies,
 } from "./company-directory";
-import { deployedCompanyPage, deployedDirectory } from "./company-page-files";
+import { deployedCompanyPage, deployedDirectory, type DirectoryRow } from "./company-page-files";
 import type { CompanyPageData } from "./company-pages";
 import { isSlug } from "./public-pages";
 
@@ -28,15 +29,19 @@ export const companyPage = cache(async (slug: string): Promise<CompanyPageData |
   isSlug(slug) ? filesRead("jobs.company_failed", () => deployedCompanyPage(slug)) : null,
 );
 
+// Only the companies whose page is up, so the directory never links to one that isn't.
+async function listed(): Promise<DirectoryRow[]> {
+  const [rows, live] = await Promise.all([deployedDirectory(), liveCompanyPages()]);
+  return live ? rows.filter(({ slug }) => live.has(slug)) : rows;
+}
+
 export const companyLetter = (letter: string): Promise<DirectoryCompany[]> =>
-  filesRead("jobs.company_letter_failed", async () =>
-    readLetter(await deployedDirectory(), letter),
-  );
+  filesRead("jobs.company_letter_failed", async () => readLetter(await listed(), letter));
 
 // The most a system's list shows; every company is in the A to Z directory too.
 const SYSTEM_LIST_LIMIT = 200;
 
 export const systemCompanies = (system: ListedSystem): Promise<SystemCompanies> =>
   filesRead("jobs.system_companies_failed", async () =>
-    readSystemCompanies(await deployedDirectory(), system, SYSTEM_LIST_LIMIT),
+    readSystemCompanies(await listed(), system, SYSTEM_LIST_LIMIT),
   );

@@ -9,7 +9,6 @@ import {
   toMinutes,
 } from "@/lib/job-feed/codes";
 import { occupationOf, readTitle, wordsBesideOccupation } from "@/lib/job-feed/occupations";
-import { FRESH_FOR_MS } from "@/lib/job-feed/packs";
 import { companySlug, plainName } from "@/lib/job-feed/public-pages";
 import { SENIORITIES, type EmploymentType, type Seniority } from "@/lib/job-feed/types";
 import { DAY_MS } from "@/lib/time";
@@ -42,6 +41,7 @@ import {
   type Prepared,
   type RoleRank,
   type RowTest,
+  oldestShown,
 } from "./search";
 
 // The public job board (GET /api/board, /api/board/[id]): anyone may search every open job. Only what a public
@@ -165,7 +165,7 @@ export function boardJobOf(
   const own = fromMinutes(posted);
   const first = card?.first ? Math.min(fromMinutes(card.first), own) : own;
   const history = boardHistory(card?.posts ?? 1, first, now);
-  const usual = usualPayOf(prep, row, now);
+  const usual = usualPayOf(prep, row);
   return {
     id: publicJobId(scan.id[row]!),
     title: card ? displayTitle(card.title) : "",
@@ -204,7 +204,7 @@ export async function boardPageOf(
   now: number,
 ): Promise<BoardResponse> {
   const { data } = prep;
-  const understood = understand(prep, asked, now);
+  const understood = understand(prep, asked);
   const query = understood ? { ...asked, q: understood.what, where: understood.where } : asked;
   const qRows = await qRowsFor(data, query.q);
   const rank = roleRankOf(query.q);
@@ -270,7 +270,7 @@ function shownJobs(
     if (places > 0) job.places = places;
     if (payFrom !== undefined) {
       job.pay = payOfRow(scan, payFrom);
-      const usual = usualPayOf(prep, payFrom, now);
+      const usual = usualPayOf(prep, payFrom);
       if (usual) job.usual = usual;
     }
     return [job];
@@ -447,7 +447,7 @@ export async function boardJobById(
   const prep = preparedFor(data, now);
   const row = data.rowOf(id);
   if (row < 0 || prep.shown[row] !== 1) return null;
-  if (data.scan.posted[row]! < toMinutes(now - FRESH_FOR_MS)) return null;
+  if (data.scan.posted[row]! < oldestShown(data)) return null;
   const card = (await data.cards([id])).get(id);
   return card ? boardJobOf(prep, row, card, now) : null;
 }

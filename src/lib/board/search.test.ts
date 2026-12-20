@@ -15,12 +15,7 @@ import { usualPayOf, USUAL_MIN_N } from "./usual-pay";
 import { buildCompanyIndex, companiesPage, companyDetail } from "./companies";
 import type { BoardData } from "./data";
 import { placesOf } from "./places";
-import {
-  parseBoardQuery,
-  parseCompaniesQuery,
-  parsePlacesQuery,
-  type BoardQuery,
-} from "./query";
+import { parseBoardQuery, parseCompaniesQuery, parsePlacesQuery, type BoardQuery } from "./query";
 import { histogramOf, salaryStats } from "./salaries";
 import { parseSalariesQuery } from "./query";
 import {
@@ -181,6 +176,17 @@ function run(params: string, rows: readonly Row[] = JOBS, qRows: Uint8Array | nu
     result: searchBoard(prep, { query: q, qRows, where: whereTest(prep, q.where), now: NOW }),
   };
 }
+
+describe("the number of jobs", () => {
+  it("is the same however long after the run it is asked, in any order", () => {
+    const rows = [{ daysAgo: 89.9 }, { daysAgo: 2 }, { daysAgo: 90.1 }];
+    const prep = prepareBoard(dataOf(rows), NOW);
+    const total = (params: string, now: number) =>
+      searchBoard(prep, { query: query(params), qRows: null, where: null, now }).total;
+    for (const params of ["", "sort=pay"])
+      for (const hours of [0, 6, 30]) expect(total(params, NOW + hours * 3_600_000)).toBe(2);
+  });
+});
 
 describe("a city by its everyday names", () => {
   const NEW_YORK = 5128581;
@@ -648,7 +654,6 @@ describe("salaries", () => {
       query: parsed.query,
       qRows: null,
       where: whereTest(prep, parsed.query.where),
-      now: NOW,
     });
   };
 
@@ -892,7 +897,7 @@ describe("pay against the usual pay", () => {
       same(0, { pay: usd(150_000, 170_000) }),
     ];
     const prep = prepareBoard(dataOf(rows), NOW);
-    const usual = usualPayOf(prep, rows.length - 1, NOW);
+    const usual = usualPayOf(prep, rows.length - 1);
     expect(usual).not.toBeNull();
     expect(usual!.n).toBe(USUAL_MIN_N + 1);
     expect(usual!.pct).toBeGreaterThan(20);
@@ -901,12 +906,12 @@ describe("pay against the usual pay", () => {
 
   it("says nothing under 10 jobs, for on-target earnings, or in another level", () => {
     const few = Array.from({ length: USUAL_MIN_N - 1 }, (_, k) => same(k));
-    expect(usualPayOf(prepareBoard(dataOf(few), NOW), 0, NOW)).toBeNull();
+    expect(usualPayOf(prepareBoard(dataOf(few), NOW), 0)).toBeNull();
     const rows = [
       ...Array.from({ length: USUAL_MIN_N }, (_, k) => same(k)),
       same(0, { level: "junior" }),
     ];
-    expect(usualPayOf(prepareBoard(dataOf(rows), NOW), rows.length - 1, NOW)).toBeNull();
+    expect(usualPayOf(prepareBoard(dataOf(rows), NOW), rows.length - 1)).toBeNull();
   });
 });
 

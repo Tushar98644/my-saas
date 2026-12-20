@@ -33,6 +33,7 @@ import {
   jsonFile,
   packEntries,
   brotli,
+  type Bundles,
   type CardShard,
   type LinkShard,
   type MetaFile,
@@ -40,6 +41,7 @@ import {
 } from "./format";
 import {
   CARD_SHARDS,
+  CARDS_IN_FILE,
   cardShard,
   IMMUTABLE,
   LATEST,
@@ -51,6 +53,7 @@ import {
   postShard,
   versionOf,
   wordFile,
+  WORDS_IN_FILE,
   type Bucket,
   type Latest,
 } from "./layout";
@@ -275,6 +278,7 @@ export async function exportJobFiles(
 
   // Cards: public, so no link, no board id (a board's link pattern with it is the link) and no post.
   const byCard = groupBy(jobs, (job) => cardShard(job.id));
+  const cardFiles: Buffer[] = [];
   for (let shard = 0; shard < CARD_SHARDS; shard++) {
     const list = byCard.get(shard) ?? [];
     const card: CardShard = {
@@ -289,8 +293,15 @@ export async function exportJobFiles(
       ),
       cold: coldOf(list.map((job) => ({ ...job, url: "", ext: "" }))),
     };
-    add("public", paths.card(version, shard), jsonFile(card, 7), "application/json");
+    cardFiles.push(jsonFile(card, 7));
   }
+  const bundles: Bundles = { cards: cardFiles.map((bytes) => bytes.byteLength), words: {} };
+  for (let file = 0; file * CARDS_IN_FILE < CARD_SHARDS; file++)
+    add(
+      "public",
+      paths.cards(version, file),
+      Buffer.concat(cardFiles.slice(file * CARDS_IN_FILE, (file + 1) * CARDS_IN_FILE)),
+    );
 
   // Private: apply links and board ids, and feed posts.
   const byLink = groupBy(jobs, (job) => linkShard(job.id));
@@ -321,18 +332,19 @@ export async function exportJobFiles(
   let docs = 0;
   let maps = 0;
   const wordFiles = new Map<string, [string, Uint8Array][]>();
+  const wordBytes: [string, Buffer][] = [];
   for (const row of words) {
     if (row.word === "#n") {
       docs = Buffer.from(row.docs).readInt32BE(0);
       continue;
     }
     if (row.word === "#r") {
-      add("public", paths.words(version, "_r"), brotli(row.docs));
+      wordBytes.push(["_r", brotli(row.docs)]);
       continue;
     }
     if (row.word.startsWith("#m")) {
       maps = Math.max(maps, Number(row.word.slice(2)) + 1);
-      add("public", paths.words(version, `_m${row.word.slice(2)}`), brotli(row.docs));
+      wordBytes.push([`_m${row.word.slice(2)}`, brotli(row.docs)]);
       continue;
     }
     const file = wordFile(row.word);
@@ -340,8 +352,25 @@ export async function exportJobFiles(
     if (list) list.push([row.word, row.docs]);
     else wordFiles.set(file, [[row.word, row.docs]]);
   }
-  for (const [file, entries] of wordFiles)
-    add("public", paths.words(version, file), brotli(packEntries(entries)));
+  for (const [file, entries] of wordFiles) wordBytes.push([file, brotli(packEntries(entries))]);
+  // By name, so the words a search starts with lie in one bundle.
+  wordBytes.sort(([a], [b]) => (a < b ? -1 : 1));
+  let held: Buffer[] = [];
+  let heldBytes = 0;
+  let wordBundle = 0;
+  const closeBundle = () => {
+    if (held.length > 0)
+      add("public", paths.wordBundle(version, wordBundle++), Buffer.concat(held));
+    held = [];
+    heldBytes = 0;
+  };
+  for (const [file, bytes] of wordBytes) {
+    if (heldBytes > 0 && heldBytes + bytes.byteLength > WORDS_IN_FILE) closeBundle();
+    bundles.words[file] = [wordBundle, heldBytes, bytes.byteLength];
+    held.push(bytes);
+    heldBytes += bytes.byteLength;
+  }
+  closeBundle();
 
   // Company pages (company-page-shards.ts) hold apply links: private, read by the deploy's build.
   for (const row of await companyShards(db))
@@ -400,6 +429,7 @@ export async function exportJobFiles(
     ]),
     visa: visa.map((row) => [row.companyKey, row.ukName !== null, row.h1bYear]),
     words: [...wordFiles.keys()].sort(),
+    bundles,
     postBoards: [...postBoards].sort((a, b) => a - b),
     regions: regionJobs,
     docs,

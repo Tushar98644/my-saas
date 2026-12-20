@@ -10,11 +10,12 @@ import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import en from "@/i18n/messages/en/salary-calculator";
-import { localizedPath, localizer } from "@/i18n/pages";
+import { localizedPath } from "@/i18n/pages";
 import { publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import { amountLabel, LOCALE_CURRENCY, PAY_CURRENCIES } from "@/lib/pay/amount-copy";
-import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, payAmountPath, payAmountsFor } from "@/lib/pay/amounts";
 import { cltWeekOn } from "@/lib/pay/clt";
 import { DEFAULT_SCHEDULE, PAY_PERIODS } from "@/lib/pay/convert";
 import { CLT_WORDS, PAGAS_WORDS } from "@/lib/pay/local-words";
@@ -74,7 +75,7 @@ export async function renderSalaryHub(
     publishedPages(locale),
     toolFrame(locale, "salaryCalculator"),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const metadata = await withRootMetadata(
     locale,
     pageMetadata({
@@ -272,13 +273,15 @@ export async function renderSalaryHub(
             <Fragment>
               <h3>{period === "hour" ? t.common.hourly : t.common.yearly}</h3>
               <ul>
-                {PAY_AMOUNTS.filter((item) => item.period === period).map((item) => (
-                  <li>
-                    <a href={href(payAmountPath(item.slug))}>
-                      {amountLabel(t.amount, item, locale)}
-                    </a>
-                  </li>
-                ))}
+                {payAmountsFor(locale)
+                  .filter((item) => item.period === period)
+                  .map((item) => (
+                    <li>
+                      <a href={href(payAmountPath(item.slug))}>
+                        {amountLabel(t.amount, item, locale)}
+                      </a>
+                    </li>
+                  ))}
               </ul>
             </Fragment>
           ))}

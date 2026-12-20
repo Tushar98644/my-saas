@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { SEO_PATHS } from "@/lib/seo-pages/paths";
 import { payIn, type PayPeriod } from "./convert";
+import { keptAmount } from "./kept-amounts";
 
 // The amounts people search as "$25 an hour is how much a year" or "60k a year is how much an hour", one page each.
 export type PayAmount = {
@@ -23,10 +24,17 @@ const YEARLY = [
   500_000,
 ];
 
+const kept = (locale: Locale) => (item: PayAmount) =>
+  keptAmount(
+    locale,
+    item.period === "year" ? `${item.amount / 1_000}y` : `${item.amount}${item.period[0]}`,
+  );
+
+// Those with a page in English; another language has its own part of them (payAmountsFor).
 export const PAY_AMOUNTS: readonly PayAmount[] = [
   ...HOURLY.map((amount) => ({ slug: `${amount}-an-hour`, amount, period: "hour" as const })),
   ...YEARLY.map((amount) => ({ slug: `${amount}-a-year`, amount, period: "year" as const })),
-];
+].filter(kept("en"));
 
 // A month's pay, where pay is quoted and searched by the month: Brazil ("salário de 3000 reais quanto é por hora",
 // from the 2026 minimum wage, R$ 1.621, Decreto 12.797/2025), Germany ("3000 brutto Stundenlohn") and France
@@ -57,15 +65,14 @@ const monthly = (amount: number): PayAmount => ({
   period: "month",
 });
 
-// The amounts with a page in a language: every hour and year, and the months it searches for. A month's page is in
+// The amounts with a page in a language: hours and years, and the months it searches for. A month's page is in
 // its own language only (its own amounts, no English page to point to), so it has no hreflang alternates.
 export function payAmountsFor(locale: Locale): readonly PayAmount[] {
-  const months = MONTHLY[locale];
-  return months ? [...PAY_AMOUNTS, ...months.map(monthly)] : PAY_AMOUNTS;
+  return [...PAY_AMOUNTS.filter(kept(locale)), ...monthlyAmountsFor(locale)];
 }
 
 export function monthlyAmountsFor(locale: Locale): readonly PayAmount[] {
-  return (MONTHLY[locale] ?? []).map(monthly);
+  return (MONTHLY[locale] ?? []).map(monthly).filter(kept(locale));
 }
 
 export function payAmountPath(slug: string): string {
@@ -96,8 +103,8 @@ export function commonAmounts(item: PayAmount, skip: readonly PayAmount[] = []):
   if (item.period === "month") return [];
   const left = new Set([item.slug, ...skip.map((other) => other.slug)]);
   return COMMON[item.period]
-    .map((amount) =>
-      PAY_AMOUNTS.find((other) => other.period === item.period && other.amount === amount)!,
+    .flatMap((amount) =>
+      PAY_AMOUNTS.filter((other) => other.period === item.period && other.amount === amount),
     )
     .filter((other) => !left.has(other.slug));
 }

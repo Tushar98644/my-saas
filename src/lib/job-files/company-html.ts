@@ -1,17 +1,20 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { ENABLED_LOCALES, localeSegment, type Locale } from "@/i18n/config";
-import { isPublished } from "@/i18n/publish";
+import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment, type Locale } from "@/i18n/config";
+import { localizedPath } from "@/i18n/pages";
+import { publishedPages } from "@/i18n/publish";
 import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
 import { renderNotFound } from "@/lean/pages/not-found";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
 import { decodeJson, encodeJson } from "@/lib/job-feed/company-page-files";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
-import { companyPath } from "@/lib/seo-pages/paths";
+import { absoluteUrl } from "@/lib/seo/urls";
+import { keptIn, worthAPage } from "@/lib/seo-pages/kept";
+import { companyPath, companyViewPath } from "@/lib/seo-pages/paths";
 import type { FileSink } from "./sink";
-import { IMMUTABLE } from "./layout";
+import { IMMUTABLE, LIVE_PAGES } from "./layout";
 
 // Company pages as finished HTML files in the public bucket (docs/job-files.md "Finished company pages"). With
 // COMPANY_PAGES_URL set, next.config.ts rewrites /companies/<slug> to them on the CDN, so a visit, a person's or a
@@ -28,9 +31,17 @@ export const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-re
 export const PAGES_A_DAY = 6_000;
 
 type Written = [hash: string, day: number];
-export type Manifest = { live: number; assets: string[]; pages: Record<string, Written> };
+export type Manifest = {
+  live: number;
+  assets: string[];
+  pages: Record<string, Written>;
+  // The slugs of LIVE_PAGES; absent before 2026-12-20, when every written page was one.
+  on?: string[];
+};
 export type CompanyHtmlStats = {
   companies: number;
+  // Companies with a page of their own, and the pages in every language.
+  on: number;
   pages: number;
   written: number;
   waiting: number;
@@ -56,6 +67,19 @@ const TYPES: Record<string, string> = {
   webp: "image/webp",
   png: "image/png",
 };
+
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+// The page left at an address that lost its own: it sends a visitor, and a search engine, on to the one that stays.
+function movedPage(locale: Locale, name: string, path: string): string {
+  const to = escape(absoluteUrl(path));
+  return (
+    `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${escape(name)}</title>` +
+    `<link rel="canonical" href="${to}"><meta http-equiv="refresh" content="0; url=${to}"></head>` +
+    `<body><p><a href="${to}">${escape(name)}</a></p></body></html>`
+  );
+}
 
 export async function exportCompanyHtml(
   sink: FileSink,
@@ -90,26 +114,48 @@ export async function exportCompanyHtml(
     );
 
   const locales: Locale[] = [];
-  const sample = companyPath(companies.keys().next().value as string);
-  for (const locale of ENABLED_LOCALES) if (await isPublished(locale, sample)) locales.push(locale);
+  for (const locale of ENABLED_LOCALES)
+    if ((await publishedPages(locale)).has("/companies")) locales.push(locale);
+
+  // Which companies have a page at all (kept.ts): what has one now keeps it a little longer.
+  const english = `${localeSegment(DEFAULT_LOCALE)}/`;
+  const onBefore = new Set(
+    last.on ??
+      Object.keys(last.pages).flatMap((key) =>
+        key.startsWith(english) ? [key.slice(english.length)] : [],
+      ),
+  );
+  const wanted = new Set(
+    [...companies.values()]
+      .filter((company) => worthAPage(company, onBefore.has(company.slug)))
+      .map((company) => company.slug),
+  );
 
   const bySegment = new Map(locales.map((locale) => [localeSegment(locale), locale]));
   const missing = new Map<Locale, string>();
   for (const locale of locales)
     missing.set(locale, keepEmails(await renderNotFound(locale, companyRoute(locale), assets)));
-  // A company that is gone keeps its address: the site's own "not found" page, which search engines are told to drop.
+  // An address that lost its page sends on: a translation to the English page, a company with too few jobs to the
+  // board's own view of it. One with no jobs is the site's "not found" page, which search engines are told to drop.
   const draw = async (key: string): Promise<string | null> => {
     const cut = key.indexOf("/");
     const locale = bySegment.get(key.slice(0, cut));
     if (!locale) return null;
-    const company = companies.get(key.slice(cut + 1));
-    return company
-      ? keepEmails(await renderCompany(locale, company, assets, { alerts }))
-      : (missing.get(locale) ?? null);
+    const slug = key.slice(cut + 1);
+    const company = companies.get(slug);
+    if (!company || company.jobs <= 0) return missing.get(locale) ?? null;
+    if (!wanted.has(slug))
+      return movedPage(locale, company.name, localizedPath(locale, companyViewPath(slug)));
+    if (!keptIn(locale, companyPath(slug)))
+      return movedPage(locale, company.name, companyPath(slug));
+    const related = company.related?.filter((other) => wanted.has(other.slug));
+    return keepEmails(await renderCompany(locale, { ...company, related }, assets, { alerts }));
   };
 
   const keys = locales.flatMap((locale) =>
-    [...companies.keys()].map((slug) => pageKey(locale, slug)),
+    [...wanted]
+      .filter((slug) => keptIn(locale, companyPath(slug)))
+      .map((slug) => pageKey(locale, slug)),
   );
   const current = new Set(keys);
   const dropped = Object.keys(last.pages).filter((key) => !current.has(key));
@@ -124,8 +170,8 @@ export async function exportCompanyHtml(
   }
   // Sorting is stable, so pages written on the same day keep English first.
   changed.sort((a, b) => last.pages[a]![1] - last.pages[b]![1]);
-  const wanted = [...fresh, ...changed];
-  const chosen = wanted.slice(0, limit);
+  const due = [...fresh, ...changed];
+  const chosen = due.slice(0, limit);
 
   // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
@@ -169,7 +215,13 @@ export async function exportCompanyHtml(
         pages[key] = [hashOf(html), day];
       }),
     );
+  const written = new Set(chosen);
+  const on = [...wanted]
+    .filter((slug) => onBefore.has(slug) || written.has(`${english}${slug}`))
+    .sort((a, b) => (a < b ? -1 : 1));
+  await sink.put("private", LIVE_PAGES, encodeJson(on, 5));
   const manifest: Manifest = {
+    on,
     live: companies.size,
     assets: [...new Set([...last.assets, ...names])],
     pages,
@@ -178,9 +230,10 @@ export async function exportCompanyHtml(
   await sink.put("private", MANIFEST, encodeJson(manifest, 5));
   return {
     companies: companies.size,
-    pages: Object.keys(pages).length,
+    on: on.length,
+    pages: keys.length,
     written: chosen.length,
-    waiting: wanted.length - chosen.length,
+    waiting: due.length - chosen.length,
     gone: dropped.length,
     bytes,
   };

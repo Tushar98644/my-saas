@@ -10,8 +10,9 @@ import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath, localizer, type Localize } from "@/i18n/pages";
+import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import { emailConfigured, mailPostalAddress } from "@/lib/notifications/email";
 import { DIGITS, letterOf } from "@/lib/job-feed/company-directory";
@@ -323,7 +324,7 @@ export async function renderCompany(
     publishedLocales(path),
     publishedPages(locale),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const format = formatFor(locale);
   const name = company.name;
   const metadata = await withRootMetadata(

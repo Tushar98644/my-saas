@@ -4,6 +4,10 @@
 // apply links and feed posts, which only Pro may see (src/lib/job-feed/paywall.ts).
 
 export const CARD_SHARDS = 8_192;
+// The card shards are stored 32 to a file (and the word files in files of about 256 KB), read by byte range: R2's free
+// plan counts every file written, and one file a shard was 12,000 writes a run.
+export const CARDS_IN_FILE = 32;
+export const WORDS_IN_FILE = 256 * 1024;
 export const LINK_SHARDS = 256;
 export const POST_SHARDS = 256;
 
@@ -27,6 +31,9 @@ export const paths = {
   region: (version: string, file: string) => `v/${version}/scan/${file}.br`,
   card: (version: string, shard: number) => `v/${version}/cards/${shard}.br`,
   words: (version: string, file: string) => `v/${version}/words/${file}.br`,
+  // Bundles (format.ts Bundles); card and words above are the single files of runs written before them.
+  cards: (version: string, file: number) => `v/${version}/cards/b${file}.bin`,
+  wordBundle: (version: string, file: number) => `v/${version}/words/b${file}.bin`,
   links: (version: string, shard: number) => `v/${version}/links/${shard}.br`,
   posts: (version: string, shard: number) => `v/${version}/posts/${shard}.br`,
 };
@@ -67,3 +74,6 @@ export const bucketName = (bucket: Bucket) =>
 // The app reads jobs from the files (not job_packs) when JOBS_FROM_FILES is 1. JOB_FILES_DIR points it at a local
 // folder (bun scripts/jobs-export.ts --local) in place of R2.
 export const jobFilesOn = () => process.env.JOBS_FROM_FILES?.trim() === "1";
+
+// Private: the slugs whose English page is up, which is what the site may link to and list for search engines.
+export const LIVE_PAGES = "company-html/live.br";

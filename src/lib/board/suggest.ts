@@ -70,13 +70,12 @@ async function countOf(
   // Read as the board reads it, so the number is the one the search shows.
   const value = label.toLowerCase();
   const asked = field === "what" ? { q: value, where: "" } : { q: "", where: value };
-  const split = understand(prep, asked, now);
+  const split = understand(prep, asked);
   const { q, where } = split ? { q: split.what, where: split.where } : asked;
   const { total, paid } = countBoard(prep, {
     qRows: await qRowsFor(data, q),
     where: whereTest(prep, where),
     rank: roleRankOf(q),
-    now,
   });
   const pay = kind === "role" ? typicalPay(prep, paid) : null;
   const counted = { count: total, ...(pay ? { pay } : {}) };
@@ -91,7 +90,7 @@ export async function suggestions(
   { field, q }: SuggestQuery,
   now: number,
 ): Promise<SuggestItem[]> {
-  const index = suggestIndexFor(prep, now);
+  const index = suggestIndexFor(prep);
   const keys = field === "what" ? index.what : index.where;
   const typed = field === "what" ? searchWords(q) : cityKey(q);
   // Typed, but nothing a name could start with ("+++"): not the same as an empty box.
@@ -122,7 +121,7 @@ export async function suggestFile(
   now: number,
   held = HELD,
 ): Promise<SuggestFile> {
-  const index = suggestIndexFor(prep, now);
+  const index = suggestIndexFor(prep);
   const shared = sharingWords(data);
   const counted = async (field: SuggestField, keys: readonly Key[]) => {
     const most = [...new Set(keys.map(({ entry }) => entry))]
@@ -222,7 +221,7 @@ export async function correctedQuery(
   total: number,
 ): Promise<string | null> {
   const { data } = prep;
-  const index = suggestIndexFor(prep, filters.now);
+  const index = suggestIndexFor(prep);
   const words = queryWords(filters.query.q);
   const wrong: { at: number; close: string[] }[] = [];
   for (const [at, word] of words.entries()) {

@@ -33,6 +33,9 @@ import {
 } from "./company";
 import { JobRows } from "./job-rows";
 
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
   resetEnvForTests();

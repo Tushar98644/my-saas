@@ -48,12 +48,17 @@ import {
 // Filtering and facet counts over the scan arrays: one pass over the shown jobs, newest first. Each facet's counts
 // apply every other active filter but not its own; q, where and company narrow everything.
 
+// The oldest job shown, in minutes. Its 90 days count back from when the data was made, not from the visit, so every
+// answer from one run counts the same jobs, whenever it was worked out.
+export const oldestShown = (data: Pick<BoardData, "updatedAt">) =>
+  toMinutes(data.updatedAt - FRESH_FOR_MS);
+
 // ---- Per run: what each scan row says, worked out once.
 
 export type Prepared = {
   data: BoardData;
   // Rows any public page may show (openings, not general applications, never Himalayas'), newest first. Freshness
-  // (90 days) is checked per request.
+  // (oldestShown) is checked per request.
   order: Int32Array;
   shown: Uint8Array;
   // Region bits (REGIONS index), workplace (0 none, then WORKPLACES index + 1), level code, visa sponsor (0/1).
@@ -179,7 +184,7 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
   const companyAt = new Map<string, number>();
   const keyOfName = new Map<string, string>();
   const countries = new Set<number>();
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(data);
   for (let i = 0; i < n; i++) {
     const facts = scan.facts[i]!;
     const board = scan.board[i]!;
@@ -615,12 +620,12 @@ function repeatsOf(prep: Prepared): (row: number) => number {
 // state pay the medians count (salaries.ts).
 export function countBoard(
   prep: Prepared,
-  filters: Pick<BoardFilters, "qRows" | "where" | "now" | "rank">,
+  filters: Pick<BoardFilters, "qRows" | "where" | "rank">,
 ): { total: number; paid: number[] } {
-  const { qRows, where, now } = filters;
+  const { qRows, where } = filters;
   const rank = filters.rank ?? null;
   const { posted, payCode } = prep.data.scan;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const foldInto = repeatsOf(prep);
   const paid: number[] = [];
   let total = 0;
@@ -645,7 +650,7 @@ export function relaxCounts(
   const { query, qRows, where, now } = filters;
   const rank = filters.rank ?? null;
   const { posted } = prep.data.scan;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const slug = query.company ? (prep.slugAt.get(query.company) ?? -1) : null;
   const fails = failsOf(prep, query, now);
   const dims = (Object.keys(DIM) as RelaxFilter[]).map((filter) => ({
@@ -687,7 +692,7 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
   const rank = filters.rank ?? null;
   const { scan } = prep.data;
   const posted = scan.posted;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const cut = {
     day: toMinutes(now - POSTED_MS["24h"]),
     week: toMinutes(now - POSTED_MS["7d"]),

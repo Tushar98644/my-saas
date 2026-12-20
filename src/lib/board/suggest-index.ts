@@ -1,14 +1,13 @@
 import { COUNTRY_CODES, countryName } from "@/lib/eligibility/places";
 import { cityById, cityKey } from "@/lib/geo/cities";
 import { cityNameOf, namesOfCity } from "@/lib/geo/geocode";
-import { packOccupation, toMinutes } from "@/lib/job-feed/codes";
+import { packOccupation } from "@/lib/job-feed/codes";
 import { occupationCodes, occupationOf } from "@/lib/job-feed/occupations";
 import { TECH_NAMES } from "@/lib/job-feed/occupations/tech";
-import { FRESH_FOR_MS } from "@/lib/job-feed/packs";
 import { plainName } from "@/lib/job-feed/public-pages";
 import { searchWords } from "@/lib/job-feed/normalize";
 import { plainRole } from "./display";
-import { COUNTRY_ALIASES, placeLabel, type Prepared } from "./search";
+import { COUNTRY_ALIASES, placeLabel, type Prepared, oldestShown } from "./search";
 import { byText, type Entry, type Key } from "./suggest-match";
 
 // What the search boxes can offer, worked out once per run from the prepared scan: the role names, companies, cities
@@ -174,9 +173,9 @@ function allRoleNames(): RoleName[] {
 
 const MAX_LABEL = 80;
 
-export function buildSuggestIndex(prep: Prepared, now: number): SuggestIndex {
+export function buildSuggestIndex(prep: Prepared): SuggestIndex {
   const { scan, skillNames } = prep.data;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const perOcc = new Map<number, number>();
   const perCompany = new Uint32Array(prep.companyList.length);
   const perCity = new Map<number, number>();
@@ -324,8 +323,8 @@ export function buildSuggestIndex(prep: Prepared, now: number): SuggestIndex {
 const built = new WeakMap<Prepared, SuggestIndex>();
 
 // The run's index, built on its first use.
-export function suggestIndexFor(prep: Prepared, now: number): SuggestIndex {
+export function suggestIndexFor(prep: Prepared): SuggestIndex {
   let index = built.get(prep);
-  if (!index) built.set(prep, (index = buildSuggestIndex(prep, now)));
+  if (!index) built.set(prep, (index = buildSuggestIndex(prep)));
   return index;
 }

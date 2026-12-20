@@ -14,6 +14,7 @@ import {
 } from "./pages";
 import { getLocale, isStrayLanguage } from "./server";
 import { blogSlugOf, hasBlogIn, translatedArticles } from "@/lib/seo-pages/blog/translations";
+import { keptIn } from "@/lib/seo-pages/kept";
 
 // The pages a set of translated namespaces publishes: those whose namespaces are all in it.
 export function pagesTranslatedIn(translated: ReadonlySet<Namespace>): ReadonlySet<PageKey> {
@@ -36,6 +37,7 @@ export async function publishedPages(locale: Locale): Promise<ReadonlySet<PageKe
 export async function isPublished(locale: Locale, path: string): Promise<boolean> {
   const key = pageKey(path);
   if (key === null || !(await publishedPages(locale)).has(key)) return false;
+  if (!keptIn(locale, path)) return false;
   // An article is published in another language only once it is translated into it.
   const slug = key === "/blog" && locale !== "en" ? blogSlugOf(path) : null;
   return (

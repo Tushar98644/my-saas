@@ -19,6 +19,7 @@ import { mergeScans, regionFilesFor } from "./regions";
 import {
   bucketName,
   CARD_SHARDS,
+  CARDS_IN_FILE,
   cardShard,
   DEFAULT_DATA_URL,
   LATEST,
@@ -33,8 +34,10 @@ import {
 // run) and the card, link and post shards it read last; latest.json is asked again after a minute. Public files come
 // from the CDN (JOBS_DATA_URL), private ones from R2 with the read-only key; JOB_FILES_DIR reads a local folder.
 
+export type FilePart = { from: number; length: number };
 export type FileSource = {
-  pub(key: string): Promise<Buffer | null>;
+  // With a part, only those bytes of the file.
+  pub(key: string, part?: FilePart): Promise<Buffer | null>;
   // Null when this server has no read key: links, board ids and posts then stay empty.
   priv: ((key: string) => Promise<Buffer | null>) | null;
 };
@@ -48,12 +51,20 @@ async function readLocal(file: string): Promise<Buffer | null> {
   }
 }
 
+function partOf(bytes: Buffer, { from, length }: FilePart): Buffer {
+  if (bytes.byteLength < from + length) throw new Error("Job file part: past the end of its file");
+  return bytes.subarray(from, from + length);
+}
+
 export function sourceFromEnv(): FileSource {
   const dir = process.env.JOB_FILES_DIR?.trim();
   if (dir) {
     const root = path.resolve(dir);
     return {
-      pub: (key) => readLocal(path.join(root, "public", key)),
+      pub: async (key, part) => {
+        const bytes = await readLocal(path.join(root, "public", key));
+        return bytes && part ? partOf(bytes, part) : bytes;
+      },
       priv: (key) => readLocal(path.join(root, "private", key)),
     };
   }
@@ -61,10 +72,14 @@ export function sourceFromEnv(): FileSource {
   const config = r2ConfigFromEnv("read");
   const client = config ? new R2Client(config) : null;
   return {
-    async pub(key) {
-      const reply = await httpRead(`${base}/${key}`);
+    async pub(key, part) {
+      const range = part ? `bytes=${part.from}-${part.from + part.length - 1}` : "";
+      const reply = await httpRead(`${base}/${key}`, range ? { headers: { range } } : {});
       if (reply.status === 404) return null;
-      if (reply.status !== 200) throw new Error(`Job file ${key}: ${reply.status}`);
+      // A CDN may answer a range with the whole file.
+      if (reply.status === 200) return part ? partOf(reply.body, part) : reply.body;
+      if (reply.status !== 206 || reply.body.byteLength !== part?.length)
+        throw new Error(`Job file ${key}: ${reply.status}`);
       return reply.body;
     },
     priv: client ? (key) => client.get(bucketName("private"), key) : null,
@@ -391,10 +406,25 @@ const links = new Lru<Map<number, [string, string]>>(400);
 const posts = new Lru<Map<number, Uint8Array>>(200);
 const words = new Lru<Map<string, Uint8Array> | Uint8Array>(300);
 
-function cardShardOf(version: string, shard: number) {
-  return cards.get(`${version}:${shard}`, () =>
+// A card shard's bytes, from the file that holds it with its neighbours.
+let everyCard = false;
+const cardFiles = new Lru<Buffer | null>(CARD_SHARDS / CARDS_IN_FILE);
+async function cardBytes({ version, meta }: JobRun, shard: number): Promise<Buffer | null> {
+  const sizes = meta.bundles?.cards;
+  if (!sizes) return src().pub(paths.card(version, shard));
+  const file = Math.floor(shard / CARDS_IN_FILE);
+  const part = { from: 0, length: sizes[shard]! };
+  for (let before = file * CARDS_IN_FILE; before < shard; before++) part.from += sizes[before]!;
+  const key = paths.cards(version, file);
+  if (!everyCard) return src().pub(key, part);
+  const whole = await cardFiles.get(key, () => src().pub(key));
+  return whole && partOf(whole, part);
+}
+
+function cardShardOf(run: JobRun, shard: number) {
+  return cards.get(`${run.version}:${shard}`, () =>
     limited(async () => {
-      const bytes = await src().pub(paths.card(version, shard));
+      const bytes = await cardBytes(run, shard);
       const out = new Map<number, Card>();
       if (!bytes) return out;
       const card = readJsonFile<CardShard>(bytes);
@@ -406,9 +436,10 @@ function cardShardOf(version: string, shard: number) {
   );
 }
 
-// For a script that reads nearly every job (ready-answers.ts): each card shard is read once, not again and again. All
-// of them take about 2 KB of memory a job, too much for a server.
+// For a script that reads nearly every job (ready-answers.ts): each card file is read once and whole. All of them take
+// about 2 KB of memory a job, too much for a server.
 export function keepEveryCard(): void {
+  everyCard = true;
   cards.max = CARD_SHARDS;
 }
 
@@ -461,7 +492,7 @@ export async function fileJobsByIds(
   if (unique.length === 0) return [];
   const run = await jobRun();
   const [cardMaps, linkMaps] = await Promise.all([
-    Promise.all(shardsOf(unique, cardShard).map((shard) => cardShardOf(run.version, shard))),
+    Promise.all(shardsOf(unique, cardShard).map((shard) => cardShardOf(run, shard))),
     withLinks
       ? Promise.all(shardsOf(unique, linkShard).map((shard) => linkShardOf(run.version, shard)))
       : Promise.resolve([]),
@@ -491,11 +522,19 @@ export async function filePosts(ids: readonly number[]): Promise<Map<number, Uin
   return out;
 }
 
+function wordFileBytes({ version, meta }: JobRun, file: string): Promise<Buffer | null> {
+  if (!meta.bundles) return src().pub(paths.words(version, file));
+  const spot = meta.bundles.words[file];
+  if (!spot) return Promise.resolve(null);
+  const [bundle, from, length] = spot;
+  return src().pub(paths.wordBundle(version, bundle), { from, length });
+}
+
 // A word file's postings (word -> docs), or a special file's bytes ("_r", "_m<k>").
 async function wordEntries(run: JobRun, file: string): Promise<Map<string, Uint8Array>> {
   const value = await words.get(`${run.version}:${file}`, () =>
     limited(async () => {
-      const bytes = await src().pub(paths.words(run.version, file));
+      const bytes = await wordFileBytes(run, file);
       return bytes ? unpackEntries(unbrotli(bytes)) : new Map<string, Uint8Array>();
     }),
   );
@@ -505,7 +544,7 @@ async function wordEntries(run: JobRun, file: string): Promise<Map<string, Uint8
 export async function specialDocs(run: JobRun, file: string): Promise<Uint8Array | null> {
   const value = await words.get(`${run.version}:${file}`, () =>
     limited(async () => {
-      const bytes = await src().pub(paths.words(run.version, file));
+      const bytes = await wordFileBytes(run, file);
       return bytes ? new Uint8Array(unbrotli(bytes)) : new Uint8Array(0);
     }),
   );
@@ -527,6 +566,10 @@ export async function postingsFor(run: JobRun, word: string): Promise<Uint8Array
 }
 
 // A private file of the run (company pages, precomputed pages); null without the read key or the file.
+// A private file that belongs to no run.
+export const privateObject = (key: string): Promise<Buffer | null> =>
+  src().priv?.(key) ?? Promise.resolve(null);
+
 export async function privateFile(name: string): Promise<Buffer | null> {
   const read = src().priv;
   if (!read) return null;
@@ -565,6 +608,8 @@ export function resetJobFiles(next: FileSource | null = null): void {
   source = next;
   pointer = null;
   current = null;
+  everyCard = false;
+  cardFiles.clear();
   cards.clear();
   links.clear();
   posts.clear();

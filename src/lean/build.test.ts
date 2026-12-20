@@ -2,11 +2,15 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { monthlyAmountsFor, PAY_AMOUNTS } from "@/lib/pay/amounts";
 import { TEST_ASSETS } from "./assets";
 import { writeSalaryHubs, writeSalaryPages } from "./build";
 import { hintTarget } from "./client/a";
+
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+vi.mock("@/lib/pay/kept-amounts", () => ({ keptAmount: () => true }));
 
 const dirs: string[] = [];
 afterAll(async () => {

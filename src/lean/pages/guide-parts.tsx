@@ -11,10 +11,11 @@ import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import { localizedPath, localizer, type Localize } from "@/i18n/pages";
+import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { RICH_TAGS, type RichTag } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import { breadcrumbJsonLd, type Crumb } from "@/lib/seo-pages/json-ld";
 import { RELATED, type RelatedLink } from "@/lib/seo-pages/pages";
@@ -44,7 +45,7 @@ export async function guideContext(locale: Locale): Promise<GuideContext> {
     loadMessages(locale, "seo"),
     publishedPages(locale),
   ]);
-  return { locale, format: formatFor(locale), href: localizer(locale, published), product, seo };
+  return { locale, format: formatFor(locale), href: keptLinks(locale, published), product, seo };
 }
 
 // The App Router route a page replaced, as routeTemplate() named it for analytics: /[lang] in front off English.

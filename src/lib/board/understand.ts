@@ -50,7 +50,6 @@ function placeOf(words: readonly string[], index: SuggestIndex): string | null {
 export function understand(
   prep: Prepared,
   query: Pick<BoardQuery, "q" | "where">,
-  now: number,
 ): Understood | null {
   if (query.where.trim()) return null;
   const words = query.q
@@ -58,7 +57,7 @@ export function understand(
     .trim()
     .split(" ");
   if (words.length < 2) return null;
-  const index = suggestIndexFor(prep, now);
+  const index = suggestIndexFor(prep);
   if (index.roles.has(searchWords(words.join(" ")))) return null;
   for (let size = Math.min(MAX_PLACE_WORDS, words.length); size >= 1; size--) {
     const tail = words.slice(-size);

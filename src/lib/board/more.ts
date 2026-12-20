@@ -1,10 +1,10 @@
 import type { Db } from "@/db/client";
-import { listingIdOf, toMinutes } from "@/lib/job-feed/codes";
-import { FACTS_SHIFT, FRESH_FOR_MS } from "@/lib/job-feed/packs";
+import { listingIdOf } from "@/lib/job-feed/codes";
+import { FACTS_SHIFT } from "@/lib/job-feed/packs";
 import { boardJobOf, type BoardJob } from "./board";
 import { boardData, type BoardCard } from "./data";
 import { titleKey } from "./display";
-import { preparedFor, type Prepared } from "./search";
+import { preparedFor, type Prepared, oldestShown } from "./search";
 
 // GET /api/board/[id]/more: jobs like this one at other companies, and the same company's other jobs.
 
@@ -16,13 +16,9 @@ export type BoardMore = { similar: BoardJob[]; company: BoardJob[] };
 
 // The rows closest to a job: the same occupation (its exact O*NET detail before the others), then the same kind of role; within each the same level, then the
 // same city, country or both remote; newest first on a tie. And its company's other rows, newest first.
-export function moreRows(
-  prep: Prepared,
-  row: number,
-  now: number,
-): { similar: number[]; company: number[] } {
+export function moreRows(prep: Prepared, row: number): { similar: number[]; company: number[] } {
   const { scan } = prep.data;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const occupation = (i: number) => Math.floor(scan.occ[i]! / 100);
   const family = (i: number) => (scan.facts[i]! >> FACTS_SHIFT.family) & 31;
   const occ = occupation(row);
@@ -91,8 +87,8 @@ export async function boardMore(
   const { scan } = data;
   const row = data.rowOf(id);
   if (row < 0 || prep.shown[row] !== 1) return null;
-  if (scan.posted[row]! < toMinutes(now - FRESH_FOR_MS)) return null;
-  const { similar, company } = moreRows(prep, row, now);
+  if (scan.posted[row]! < oldestShown(data)) return null;
+  const { similar, company } = moreRows(prep, row);
   const cards = await data.cards([row, ...similar, ...company].map((i) => scan.id[i]!));
   // One row a company and title, as the board folds its pages (board.ts groupRepeats).
   const keyOf = (i: number, card: BoardCard) =>

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Db } from "@/db/client";
 import type { City } from "@/lib/geo/cities";
+import { worthAPage } from "@/lib/seo-pages/kept";
 import { SHARDS, shardOf } from "./company-page-files";
 import {
   loadShards,
@@ -218,20 +219,29 @@ export async function buildCompanyPages(
     full = false,
     cacheDir = null,
     deadline = Number.POSITIVE_INFINITY,
-  }: { full?: boolean; cacheDir?: string | null; deadline?: number } = {},
+    worth = worthAPage,
+  }: {
+    full?: boolean;
+    cacheDir?: string | null;
+    deadline?: number;
+    // Which new companies get a page (kept.ts); one that has a page is built while it has a job.
+    worth?: (company: CompanyEntry) => boolean;
+  } = {},
 ): Promise<CompanyPagesBuild> {
   // Loaded here, not at the top, so a page that only reads a row never loads the 1.6 MB city list.
   const { cityById } = await import("@/lib/geo/cities");
-  const entries = await companyEntries(db, now, { fingerprints: true });
   const builtAt = new Date(now);
   const month = monthOf(now);
-  const related = relatedCompanies(entries);
   const stored = await loadShards(db, { cacheDir });
   const before = (slug: string) => {
     const shard = stored.get(shardOf(slug));
     const page = shard?.pages[slug];
     return page ? { page, sigs: shard.sigs[slug] ?? null } : null;
   };
+  const entries = (await companyEntries(db, now, { fingerprints: true })).filter(
+    (entry) => before(entry.slug) !== null || worth(entry),
+  );
+  const related = relatedCompanies(entries);
   const refreshBefore = now - COMPANY_PAGE_REFRESH_DAYS * 24 * 60 * 60 * 1_000;
   const pages = new Map<string, { page: CompanyPageData; sig: string; rsig: string }>();
   const failed: string[] = [];

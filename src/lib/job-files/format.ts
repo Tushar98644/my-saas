@@ -203,4 +203,10 @@ export type MetaFile = {
   maps: number;
   // Jobs in each region scan file (regions.ts); absent in runs written before them, read whole then.
   regions?: Record<string, number>;
+  // Absent in runs written before them, whose shards and word files are files of their own.
+  bundles?: Bundles;
 };
+
+// Where each small file lies in the files that hold many of them: the card shards' lengths in shard order
+// (layout.ts CARDS_IN_FILE to a file), and each word file's [bundle, first byte, length].
+export type Bundles = { cards: number[]; words: Record<string, [number, number, number]> };

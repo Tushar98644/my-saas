@@ -10,7 +10,11 @@ import { LIVE_SCRIPT } from "@/lean/paths";
 import { resetEnvForTests } from "@/lib/env";
 import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { exportCompanyHtml, MANIFEST, pageFile } from "./company-html";
+import { LIVE_PAGES } from "./layout";
 import { localSink, type FileSink } from "./sink";
+
+// Every company and amount has its page here (kept.test.ts checks the real list).
+vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
 
 // The site's own page but for the shared script, which a file loads from the live deployment.
 const FILE_ASSETS = { ...TEST_ASSETS, js: LIVE_SCRIPT };
@@ -91,7 +95,7 @@ describe("finished company pages", () => {
   it("writes nothing twice: the next run sends only what changed", async () => {
     await run(set(company("acme"), company("globex")));
     expect((await run(set(company("acme"), company("globex")))).written).toBe(0);
-    expect(puts).toEqual([MANIFEST]);
+    expect(puts).toEqual([LIVE_PAGES, MANIFEST]);
     await run(set(company("acme", 13), company("globex")));
     expect(written()).toHaveLength(5);
     expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);

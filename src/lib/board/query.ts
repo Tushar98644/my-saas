@@ -336,8 +336,7 @@ export function parsePlacesQuery(params: URLSearchParams): Parsed<PlacesQuery> {
     params,
     Object.keys(PLACES_KEYS),
     Schema.pick(PLACES_KEYS) as unknown as z.ZodType<PlacesQuery>,
-    (query) =>
-      canonicalCompaniesQuery({ ...query, size: [], sort: "jobs", page: 1 }),
+    (query) => canonicalCompaniesQuery({ ...query, size: [], sort: "jobs", page: 1 }),
   );
 }
 

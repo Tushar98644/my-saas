@@ -12,8 +12,9 @@ import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import { localizedPath, localizer } from "@/i18n/pages";
+import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { HIRING_SIGNALS_LIMITS } from "@/lib/job-feed/hiring-signals";
 import { SOURCE_INFO } from "@/lib/job-feed/sources";
 import {
@@ -174,7 +175,7 @@ export async function renderHiringSignals(
     publishedPages(locale),
     toolFrame(locale, "hiringSignals"),
   ]);
-  const href = localizer(locale, published);
+  const href = keptLinks(locale, published);
   const format = formatFor(locale);
   const metadata = await withRootMetadata(
     locale,

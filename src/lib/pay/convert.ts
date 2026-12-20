@@ -4,7 +4,11 @@ export type PayPeriod = (typeof PAY_PERIODS)[number];
 
 export type WorkSchedule = { hoursPerWeek: number; daysPerWeek: number; weeksPerYear: number };
 
-export const DEFAULT_SCHEDULE: WorkSchedule = { hoursPerWeek: 40, daysPerWeek: 5, weeksPerYear: 52 };
+export const DEFAULT_SCHEDULE: WorkSchedule = {
+  hoursPerWeek: 40,
+  daysPerWeek: 5,
+  weeksPerYear: 52,
+};
 
 export const SCHEDULE_LIMITS = {
   hoursPerWeek: { min: 1, max: 100 },
@@ -21,7 +25,10 @@ export function validSchedule(schedule: WorkSchedule): boolean {
 }
 
 // How many of each period fit in a working year.
-function perYear(period: PayPeriod, { hoursPerWeek, daysPerWeek, weeksPerYear }: WorkSchedule): number {
+function perYear(
+  period: PayPeriod,
+  { hoursPerWeek, daysPerWeek, weeksPerYear }: WorkSchedule,
+): number {
   switch (period) {
     case "hour":
       return hoursPerWeek * weeksPerYear;

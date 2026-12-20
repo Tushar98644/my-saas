@@ -8,9 +8,10 @@ import { isEnabledLocale, localeFromSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath, localizer } from "@/i18n/pages";
+import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { pageMetadata } from "@/components/site/page-metadata";
+import { keptLinks } from "@/lib/seo-pages/kept";
 import { appUrl } from "@/lib/env";
 import {
   cityName,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/job-feed/public-pages-load";
 import { FAMILY_SLUGS, isSlug, type StartupSlice } from "@/lib/job-feed/public-pages";
 import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
-import { SEO_PATHS, companyPath, startupFacetPath } from "@/lib/seo-pages/paths";
+import { SEO_PATHS, companyPath, companyViewPath, startupFacetPath } from "@/lib/seo-pages/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
@@ -82,7 +83,7 @@ async function pageWords(locale: Locale, path: string) {
     publishedLocales(path),
     publishedPages(locale),
   ]);
-  return { t, product, words, locales, href: localizer(locale, published) };
+  return { t, product, words, locales, href: keptLinks(locale, published) };
 }
 
 // The hub; with no read (only during `next build`, keptRead) it shows its empty state.
@@ -168,7 +169,7 @@ export async function renderStartupHub(
             <Section id="companies-title" title={t.hub.topCompanies}>
               <LinkCards
                 cards={hub.companies.map((company) => ({
-                  href: href(companyPath(company.slug)),
+                  href: href((company.view ? companyViewPath : companyPath)(company.slug)),
                   title: company.name,
                   text: company.yc ? fmt(t.company.eyebrowYc, { batch: company.yc }) : undefined,
                   meta: countMeta(t, format, company.n),
@@ -291,7 +292,7 @@ export async function renderStartupFacet(
             <Section id="companies-title" title={t.facet.companies}>
               <LinkCards
                 cards={slice.companies.map((company) => ({
-                  href: href(companyPath(company.slug)),
+                  href: href((company.view ? companyViewPath : companyPath)(company.slug)),
                   title: company.name,
                   text: company.yc ? fmt(t.company.eyebrowYc, { batch: company.yc }) : undefined,
                   meta: countMeta(t, format, company.n),

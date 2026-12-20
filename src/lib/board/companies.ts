@@ -5,7 +5,6 @@ import type { CompanyAbout, LockedFounders, OpenFounders } from "@/lib/company-f
 import { COUNTRY_CODES, countryName } from "@/lib/eligibility/places";
 import { cityById } from "@/lib/geo/cities";
 import { fromMinutes, toMinutes } from "@/lib/job-feed/codes";
-import { FRESH_FOR_MS } from "@/lib/job-feed/packs";
 import { currencyOfCode, currencyPart } from "@/lib/job-feed/pay";
 import { plainName } from "@/lib/job-feed/public-pages";
 import { SENIORITIES, type EmploymentType, type Seniority } from "@/lib/job-feed/types";
@@ -32,6 +31,7 @@ import {
   TOP_COUNTRIES,
   typeFacet,
   type Prepared,
+  oldestShown,
 } from "./search";
 
 // The board's companies (GET /api/board/companies, /api/board/companies/[slug]): one entry per company slug, from
@@ -193,7 +193,7 @@ function invert(sig: Int32Array, width: number): Map<number, Int32Array> {
 export function buildCompanyIndex(prep: Prepared, now: number): CompanyIndex {
   const { scan } = prep.data;
   const groups = prep.slugs.length;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = oldestShown(prep.data);
   const weekCut = toMinutes(now - 7 * DAY_MS);
   const jobs = new Uint32Array(groups);
   const week = new Uint32Array(groups);

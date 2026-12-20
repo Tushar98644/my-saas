@@ -289,12 +289,12 @@ jobs:
       - name: Company pages
         id: company_pages
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 45
         env:
           # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
           DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
-          COMPANY_PAGES_MINUTES: "15"
+          COMPANY_PAGES_MINUTES: "35"
         run: |
           if [ "$JOB_DB_IN_CI" = "1" ]; then
             [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database was not restored; skipped."; exit 1; }

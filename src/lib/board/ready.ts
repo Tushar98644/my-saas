@@ -1,16 +1,21 @@
 // Ready answers (docs/job-files.md "Ready answers"): what the board's common questions answer, worked out on GitHub
-// after each run and kept as files in the public bucket, so the browser reads them there and no function runs. This
-// module is shared by the writer (src/lib/job-files/ready-answers.ts) and the browser (src/components/board/ask.ts).
+// after each run and kept in that run's folder in the public bucket, so the browser reads them there and no function
+// runs, and never mixes one run's answers with another's jobs. This module is shared by the writer (src/lib/job-files/ready-answers.ts) and the browser (src/components/board/ask.ts).
 
 export type ReadyName = "board" | "companies" | "places" | "salaries";
 
-// `key` guards against two questions sharing a file name; `at` is when the run's job files were made.
-export type ReadyAnswer<T> = { key: string; at: number; body: T };
+// Several questions share a file, each under its own words (readyKey); `at` is when the run's job files were made.
+export type ReadyAnswers<T> = { at: number; answers: Record<string, T> };
 export type ReadyCompanies<T> = { at: number; companies: Record<string, T> };
 
 // The public bucket's address (job-files/layout.ts DEFAULT_DATA_URL).
 export const READY_URL = "https://data.ottosensei.com";
-export const READY_PREFIX = "answers";
+// The run's pointer (job-files/layout.ts LATEST), and a file of that run's answers.
+export const NEWEST_RUN = "latest.json";
+export const ofRun = (version: string, file: string) => `v/${version}/answers/${file}`;
+// R2's free plan counts every file written, so short answers share files, about ten to one. The map's and the company
+// lists' are long and few: one each.
+const SHARED_FILES: Partial<Record<ReadyName, number>> = { board: 256, salaries: 64 };
 export const COMPANY_SHARDS = 512;
 export const READY_PAGES = 3;
 
@@ -34,11 +39,14 @@ function hash(text: string): number {
 }
 
 export const readyKey = (name: ReadyName, params: string) => `${name}?${params}`;
-export const readyFile = (name: ReadyName, params: string) =>
-  `${READY_PREFIX}/${name}/${hash(readyKey(name, params)).toString(36)}.json`;
+export function readyFile(name: ReadyName, params: string): string {
+  const of = hash(readyKey(name, params));
+  const files = SHARED_FILES[name];
+  return `${name}/${files ? of % files : of.toString(36)}.json`;
+}
 export const companyShard = (slug: string) => hash(slug) % COMPANY_SHARDS;
-export const companyFile = (slug: string) => `${READY_PREFIX}/company/${companyShard(slug)}.json`;
-export const SUGGEST_FILE = `${READY_PREFIX}/suggest.json`;
+export const companyFile = (shard: number) => `company/${shard}.json`;
+export const SUGGEST_FILE = "suggest.json";
 
 // Whether a question is of the kind the writer answers ahead of time: one or two choices, near the first page. Others
 // would only cost a missing file before the API is asked.

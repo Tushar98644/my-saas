@@ -25,11 +25,11 @@ import { storedJobs } from "@/lib/job-feed/test-fixtures";
 import { acceptedPlaces } from "@/lib/job-feed/looking-for";
 import { DEFAULT_FILTERS } from "@/lib/job-feed/types";
 import { exportJobFiles } from "./export";
-import { decodeScan, encodeScan, packEntries, unpackEntries } from "./format";
+import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
 import { scanOf } from "./export";
 import { localSink, r2Sink, BucketFullError } from "./sink";
-import { regionFiles, resetJobFiles } from "./read";
-import { versionOf, wordFile } from "./layout";
+import { regionFiles, resetJobFiles, sourceFromEnv } from "./read";
+import { CARD_SHARDS, CARDS_IN_FILE, versionOf, wordFile } from "./layout";
 
 describe("SigV4", () => {
   it("signs AWS's own GET Object example", () => {
@@ -389,8 +389,27 @@ describe("job files match the database", () => {
       },
       { now: NOW, run: "test" },
     );
-    const { unbrotli } = await import("./format");
-    const publicText = written
+    const { readJsonFile, unbrotli } = await import("./format");
+    const fileAt = (end: string) => written.find(({ key }) => key.endsWith(end))!;
+    const { bundles } = readJsonFile<MetaFile>(fileAt("/meta.br").bytes);
+    // The small files inside the bundles, each on its own again.
+    const parts: typeof written = [];
+    for (let file = 0, shard = 0; file < CARD_SHARDS / CARDS_IN_FILE; file++) {
+      const { bytes } = fileAt(`/cards/b${file}.bin`);
+      for (let at = 0, k = 0; k < CARDS_IN_FILE; k++, shard++) {
+        const length = bundles!.cards[shard]!;
+        parts.push({ bucket: "public", key: "card", bytes: bytes.subarray(at, at + length) });
+        at += length;
+      }
+    }
+    for (const [file, from, length] of Object.values(bundles!.words)) {
+      const { bytes } = fileAt(`/words/b${file}.bin`);
+      parts.push({ bucket: "public", key: "word", bytes: bytes.subarray(from, from + length) });
+    }
+    expect(parts.some(({ bytes }) => unbrotli(bytes).includes("Backend Engineer"))).toBe(true);
+    // R2's free plan counts every file written.
+    expect(written.length).toBeLessThan(1_000);
+    const publicText = [...written, ...parts]
       .filter((file) => file.bucket === "public")
       .map((file) => {
         try {
@@ -409,9 +428,11 @@ describe("job files match the database", () => {
     // Without the read key, rows come without links rather than failing.
     process.env.JOBS_FROM_FILES = "1";
     resetJobFiles({
-      pub: async (key) => {
+      pub: async (key, part) => {
         const file = written.find((item) => item.bucket === "public" && item.key === key);
-        return file ? Buffer.from(file.bytes) : null;
+        if (!file) return null;
+        const bytes = Buffer.from(file.bytes);
+        return part ? bytes.subarray(part.from, part.from + part.length) : bytes;
       },
       priv: null,
     });
@@ -422,6 +443,33 @@ describe("job files match the database", () => {
     expect(rows.map((row) => [row.title, row.url, row.ext])).toEqual([
       ["Backend Engineer", "", ""],
     ]);
+  });
+
+  it("reads part of a file over HTTP, also when the server sends the whole file", async () => {
+    const whole = Buffer.from("0123456789");
+    const asked: (string | undefined)[] = [];
+    const server = http.createServer((req, res) => {
+      asked.push(req.headers.range);
+      if (req.url === "/ranged") res.writeHead(206).end(whole.subarray(2, 6));
+      else if (req.url === "/whole") res.writeHead(200).end(whole);
+      else if (req.url === "/short") res.writeHead(206).end(whole.subarray(0, 1));
+      else res.writeHead(404).end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    process.env.JOBS_DATA_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const { pub } = sourceFromEnv();
+      const part = { from: 2, length: 4 };
+      expect((await pub("ranged", part))?.toString()).toBe("2345");
+      expect((await pub("whole", part))?.toString()).toBe("2345");
+      expect((await pub("whole"))?.toString()).toBe("0123456789");
+      expect(await pub("none", part)).toBeNull();
+      await expect(pub("short", part)).rejects.toThrow("206");
+      expect(asked.slice(0, 3)).toEqual(["bytes=2-5", "bytes=2-5", undefined]);
+    } finally {
+      delete process.env.JOBS_DATA_URL;
+      server.close();
+    }
   });
 
   it("round-trips the scan", async () => {

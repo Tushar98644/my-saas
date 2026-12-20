@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { companyFile, readyFile, readyKey } from "@/lib/board/ready";
+import { companyFile, companyShard, ofRun, readyFile, readyKey } from "@/lib/board/ready";
 
 const DATA = "https://data.ottosensei.com/";
+const RUN = "2026-12-20/1-1";
+const LATEST = `${DATA}latest.json`;
 let files: Record<string, unknown> = {};
 let asked: string[] = [];
 let ask: typeof import("./ask");
@@ -9,7 +11,7 @@ let ask: typeof import("./ask");
 beforeEach(async () => {
   vi.stubEnv("NODE_ENV", "production");
   vi.resetModules();
-  files = {};
+  files = { "latest.json": { version: RUN } };
   asked = [];
   vi.stubGlobal("fetch", async (url: string) => {
     asked.push(url);
@@ -24,8 +26,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const answer = (params: string, at = Date.now(), key = readyKey("board", params)) => {
-  files[readyFile("board", params)] = { key, at, body: { from: "file" } };
+const fileOf = (params: string, run = RUN) => ofRun(run, readyFile("board", params));
+const answer = (params: string, at = Date.now(), key = readyKey("board", params), run = RUN) => {
+  files[fileOf(params, run)] = { at, answers: { [key]: { from: "file" } } };
 };
 
 describe("the board's questions", () => {
@@ -33,7 +36,7 @@ describe("the board's questions", () => {
     answer("role=sales");
     expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "file" });
     expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "file" });
-    expect(asked).toEqual([DATA + readyFile("board", "role=sales")]);
+    expect(asked).toEqual([LATEST, DATA + fileOf("role=sales")]);
   });
 
   it("go to the API when the file is missing, old or about another question", async () => {
@@ -44,20 +47,38 @@ describe("the board's questions", () => {
     expect(asked).toContain("/api/board?role=sales");
   });
 
+  it("never take an older run's answers once newer jobs are there", async () => {
+    answer("role=sales", Date.now(), undefined, "2026-12-19/1-1");
+    expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "api" });
+  });
+
+  it("go to the API when the newest run can't be told, and ask for it again", async () => {
+    answer("role=sales");
+    delete files["latest.json"];
+    expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "api" });
+    files["latest.json"] = { version: RUN };
+    answer("role=data");
+    expect(await ask.askBoard("board", "role=data")).toEqual({ from: "file" });
+  });
+
   it("skip the file when nothing could be written for them", async () => {
     await ask.askBoard("board", "company=acme");
     expect(asked).toEqual(["/api/board?company=acme"]);
   });
 
   it("read a company from its shard, and ask the API for one that isn't there", async () => {
-    files[companyFile("acme")] = { at: Date.now(), companies: { acme: { slug: "acme" } } };
+    files[ofRun(RUN, companyFile(companyShard("acme")))] = {
+      at: Date.now(),
+      companies: { acme: { slug: "acme" } },
+    };
     expect(await ask.askCompany("acme")).toEqual({ slug: "acme" });
     expect(await ask.askCompany("other")).toEqual({ from: "api" });
   });
 
   it("stop when the search is dropped, without asking the API", async () => {
     const stop = new AbortController();
-    vi.stubGlobal("fetch", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url === LATEST) return Response.json({ version: RUN });
       stop.abort();
       throw new DOMException("Stopped", "AbortError");
     });

@@ -6,7 +6,7 @@ import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment } from "@/i18n/config";
-import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath, payAmountsFor } from "@/lib/pay/amounts";
 import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/lib/seo-pages/ats";
 import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/lib/seo-pages/blog";
 import { COMPETITORS } from "@/lib/seo-pages/compare";
@@ -286,19 +286,28 @@ describe("sitemap", () => {
         monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 7 : locale === "es" ? 4 : 0),
       ]),
     );
+    // The English amounts a language has no page for (src/lib/pay/kept-amounts.ts).
+    const without = new Map(
+      (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
+        `/${localeSegment(locale)}`,
+        PAY_AMOUNTS.length - payAmountsFor(locale).length + monthlyAmountsFor(locale).length,
+      ]),
+    );
     for (const prefix of ["/es", "/pt-br", "/fr", "/de"]) {
       const own = paths.filter((path) => path === prefix || path.startsWith(`${prefix}/`));
       const alone = ownLanguage.get(prefix) ?? 0;
       // The blog only where its articles are translated: the index and each translated article.
       const blog = BLOG_IN.get(prefix) ?? [];
-      expect(own, prefix).toHaveLength(entries.length - BLOG.length + blog.length + alone);
+      expect(own, prefix).toHaveLength(
+        entries.length - BLOG.length + blog.length + alone - (without.get(prefix) ?? 0),
+      );
       expect(
         own.filter((path) => path.includes("/blog")),
         prefix,
       ).toEqual(blog.map((path) => `${prefix}${path}`));
       expect(own, prefix).toContain(`${prefix}/salary-to-hourly-calculator`);
       expect(under(own, prefix, "salary-to-hourly-calculator/"), prefix).toHaveLength(
-        AMOUNTS.length + alone,
+        AMOUNTS.length + alone - (without.get(prefix) ?? 0),
       );
       const area = (name: string) => own.filter((path) => path.startsWith(`${prefix}/${name}`));
       expect(area("compare/"), prefix).toHaveLength(COMPARISONS.length);
@@ -312,7 +321,8 @@ describe("sitemap", () => {
       entries.length * 5 -
         BLOG.length * 4 +
         [...BLOG_IN.values()].reduce((sum, paths) => sum + paths.length, 0) +
-        [...ownLanguage.values()].reduce((a, b) => a + b) +
+        [...ownLanguage.values()].reduce((a, b) => a + b) -
+        [...without.values()].reduce((a, b) => a + b) +
         IN_HAND.size,
     );
     const month = SITEMAP.find(
