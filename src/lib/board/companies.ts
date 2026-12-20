@@ -1,5 +1,5 @@
 import type { Db } from "@/db/client";
-import { logoOf } from "@/lib/company-facts/logos";
+import { logoIndex, logoOf } from "@/lib/company-facts/logos";
 import { companyDetails } from "@/lib/company-facts/read";
 import type { CompanyAbout, LockedFounders, OpenFounders } from "@/lib/company-facts/types";
 import { COUNTRY_CODES, countryName } from "@/lib/eligibility/places";
@@ -595,9 +595,14 @@ export function companiesPage(
   let list: number[] = [];
   const sorted = query.sort === "name" ? ix.byName : ix.byJobs;
   for (const g of sorted) if (jobs[g]! > 0) list.push(g);
-  if (query.sort === "jobs") list.sort((a, b) => jobs[b]! - jobs[a]! || a - b);
+  // By jobs and by newest, companies with a logo come first (owner, 2026-12-20).
+  const logos = logoIndex();
+  const logo = (g: number) => (Object.hasOwn(logos, ix.prep.slugs[g]!) ? 1 : 0);
+  if (query.sort === "jobs") list.sort((a, b) => logo(b) - logo(a) || jobs[b]! - jobs[a]! || a - b);
   if (query.sort === "new")
-    list.sort((a, b) => week[b]! - week[a]! || latest[b]! - latest[a]! || a - b);
+    list.sort(
+      (a, b) => logo(b) - logo(a) || week[b]! - week[a]! || latest[b]! - latest[a]! || a - b,
+    );
   if (query.sort === "pay") list = byUsualPay(ix, list, jobs);
   const fails = failsOf(ix.prep, query, now);
   const start = (query.page - 1) * COMPANIES_PAGE_SIZE;

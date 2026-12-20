@@ -6,6 +6,7 @@ import {
   placeContains,
   type PlaceGroup,
 } from "@/lib/eligibility/places";
+import { logoIndex } from "@/lib/company-facts/logos";
 import { citiesNamed, cityById, cityKey, distanceKm, type City } from "@/lib/geo/cities";
 import { areaNamed, cityNameOf, namesOfCity } from "@/lib/geo/geocode";
 import {
@@ -484,7 +485,7 @@ export type BoardResult = {
   total: number;
   newToday: number;
   facets: BoardFacets;
-  // The page's scan rows, newest first.
+  // The page's scan rows, newest day first, companies with a logo first within a day (logosFirst).
   rows: number[];
   // Up to WINDOW_ROWS rows just before the page and just after it, in the same order (board.ts groups repeats).
   before: number[];
@@ -702,6 +703,48 @@ function tierOf(prep: Prepared, rank: RoleRank, row: number): number {
   return 2;
 }
 
+// Whether each company (companyList index) has a logo to show: worked out once per load and logo list.
+const logoFlags = new WeakMap<Prepared, { index: object; has: Uint8Array }>();
+function withLogo(prep: Prepared): Uint8Array {
+  const index = logoIndex();
+  let flags = logoFlags.get(prep);
+  if (flags?.index !== index) {
+    const has = Uint8Array.from(prep.slugOf, (slug) =>
+      slug >= 0 && Object.hasOwn(index, prep.slugs[slug]!) ? 1 : 0,
+    );
+    logoFlags.set(prep, (flags = { index, has }));
+  }
+  return flags.has;
+}
+
+// The first `to` of the rows given newest first: day by day (UTC), and within a day the companies with a logo first
+// (owner, 2026-12-20), so a list opens with names people know and a newer day still comes before an older one.
+function logosFirst(to: number, hasLogo: (row: number) => boolean) {
+  const picked: number[] = [];
+  let day = -1;
+  let logo: number[] = [];
+  let plain: number[] = [];
+  const close = () => {
+    picked.push(...logo.concat(plain).slice(0, to - picked.length));
+    logo = [];
+    plain = [];
+  };
+  return {
+    add(row: number, minutes: number) {
+      const at = Math.floor(minutes / (DAY_MS / 60_000));
+      if (at !== day) close();
+      day = at;
+      if (picked.length >= to) return;
+      const list = hasLogo(row) ? logo : plain;
+      if (list.length < to) list.push(row);
+    },
+    rows(): number[] {
+      close();
+      return picked;
+    },
+  };
+}
+
 export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult {
   const { query, qRows, where, now } = filters;
   const rank = filters.rank ?? null;
@@ -734,15 +777,16 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
   // The page and WINDOW_ROWS on each side of it: positions from + 1 to to (1-based).
   const from = Math.max(0, skip - WINDOW_ROWS);
   const to = skip + BOARD_PAGE_SIZE + WINDOW_ROWS;
-  let rows: number[] = [];
   const { payCode } = scan;
+  const logos = withLogo(prep);
+  const hasLogo = (row: number) => prep.companyOf[row]! >= 0 && logos[prep.companyOf[row]!] === 1;
   let payCount = 0;
   // Matching rows that post pay (newest first), and for sort=pay the newest ones that don't, as far as the page.
   const paidRows: number[] = [];
-  const unpaidRows: number[] = [];
+  const unpaid = logosFirst(to, hasLogo);
   const byPaySort = query.sort === "pay";
-  // With a role query, newest first within each tier (tierOf), as far as the page.
-  const tierRows: number[][] = [[], [], []];
+  // Newest first (logosFirst) as far as the page; with a role query, within each tier (tierOf).
+  const tiers = [0, 1, 2].map(() => logosFirst(to, hasLogo));
   // One row per repeat group: its newest matching posting leads, the others fold into it.
   const foldInto = repeatsOf(prep);
   const folded = new Map<number, number[]>();
@@ -788,10 +832,8 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
       if (city > 0 && prep.cityCountry[i]! >= 0) perCity.set(city, (perCity.get(city) ?? 0) + 1);
       if (payCode[i] !== 0) paidRows.push(i);
       if (byPaySort) {
-        if (payCode[i] === 0 && unpaidRows.length < to) unpaidRows.push(i);
-      } else if (rank) {
-        if (tierRows[tier]!.length < to) tierRows[tier]!.push(i);
-      } else if (total > from && rows.length < to - from) rows.push(i);
+        if (payCode[i] === 0) unpaid.add(i, p);
+      } else tiers[tier]!.add(i, p);
     } else if ((fails & (fails - 1)) !== 0) continue;
     // Here: passes all, or fails exactly one filter (that facet's counts only).
     if (fails === 0 || fails === DIM.posted) {
@@ -810,10 +852,11 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
       countryCounts[prep.country[i]!]!++;
     if (fails === 0 || fails === DIM.role) roleCounts[prep.kind[i]!]!++;
   }
-  if (rank && !byPaySort) rows = tierRows.flat().slice(from, to);
+  let rows = tiers.flatMap((tier) => tier.rows()).slice(from, to);
   // Jobs that post pay first (pay.ts byPay), then the rest newest first.
   if (byPaySort) {
     const ranked = byPay(scan, paidRows, prep.payOdd);
+    const unpaidRows = unpaid.rows();
     rows =
       to <= ranked.length
         ? ranked.slice(from, to)

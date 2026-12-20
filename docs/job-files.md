@@ -319,6 +319,8 @@ and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers"
 - The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
   seconds (4 for a company's page), so switching the writer off only makes the site slower.
 - The writer reads each of the 256 card files once and works on 16 files at once.
+- Companies with a logo lead: within a day in job lists (`logosFirst` in `search.ts`, so a newer day still comes first),
+  and on the companies page by jobs or by newest. A new logo moves its company up with the next run's answers.
 
 ## R2's free plan
 

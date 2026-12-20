@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FLAG, toMinutes } from "@/lib/job-feed/codes";
 import { FACTS_SHIFT, HOT_HYBRID } from "@/lib/job-feed/packs";
 import { payCodeOf, type Pay } from "@/lib/job-feed/pay";
@@ -26,6 +26,13 @@ import {
   whereTest,
   type RoleRank,
 } from "./search";
+
+// The companies with a logo, by slug; none unless a test names some.
+const logos = vi.hoisted(() => ({ index: {} as Record<string, string> }));
+vi.mock("@/lib/company-facts/logos", async (original) => ({
+  ...(await original<typeof import("@/lib/company-facts/logos")>()),
+  logoIndex: () => logos.index,
+}));
 
 const NOW = Date.UTC(2026, 11, 18, 12);
 const BERLIN = 2950159;
@@ -824,6 +831,66 @@ describe("board data quality", () => {
     expect(groupRepeats(prep, { before: [0], rows: [1, 3], after: [] }, cards)).toEqual([
       { row: 3, places: 0 },
     ]);
+  });
+});
+
+describe("companies with a logo", () => {
+  afterEach(() => {
+    logos.index = {};
+  });
+  // Two UTC days, three companies; only Pictured has a logo. Newest first by time of day.
+  const rows: Row[] = [
+    { daysAgo: 0.1, company: "Plain A" },
+    { daysAgo: 0.2, company: "Pictured" },
+    { daysAgo: 0.3, company: "Plain B" },
+    { daysAgo: 1.1, company: "Plain A" },
+    { daysAgo: 1.2, company: "Pictured" },
+  ];
+
+  it("lead within a day, and a newer day still comes first", () => {
+    expect(run("", rows).result.rows).toEqual([0, 1, 2, 3, 4]);
+    logos.index = { pictured: "1" };
+    expect(run("", rows).result.rows).toEqual([1, 0, 2, 4, 3]);
+  });
+
+  it("lead among the jobs without pay in Best pay, never before one that posts pay", () => {
+    logos.index = { pictured: "1" };
+    const paid: Row = {
+      daysAgo: 1.3,
+      company: "Plain B",
+      pay: { min: 90_000, max: 110_000, currency: "USD", period: "year" },
+    };
+    expect(run("sort=pay", [...rows, paid]).result.rows).toEqual([5, 1, 0, 2, 4, 3]);
+  });
+
+  it("leave every job on one page only", () => {
+    logos.index = { pictured: "1" };
+    const many: Row[] = Array.from({ length: 95 }, (_, i) => ({
+      daysAgo: 0.01 + i * 0.02,
+      company: i % 3 === 0 ? "Pictured" : `Plain ${i}`,
+    }));
+    const seen = [1, 2, 3, 4, 5].flatMap((page) => run(`page=${page}`, many).result.rows);
+    expect(seen).toHaveLength(95);
+    expect(new Set(seen).size).toBe(95);
+  });
+
+  const companiesQuery = (params: string) => {
+    const parsed = parseCompaniesQuery(new URLSearchParams(params));
+    if (!parsed.ok) throw new Error(params);
+    return parsed.query;
+  };
+
+  it("lead the companies list by jobs and by newest, not from A to Z", () => {
+    const list = (params: string) => {
+      const index = buildCompanyIndex(prepareBoard(dataOf(rows), NOW), NOW);
+      return companiesPage(index, companiesQuery(params), NOW).companies.map(
+        (company) => company.name,
+      );
+    };
+    logos.index = { "plain-b": "1" };
+    expect(list("")).toEqual(["Plain B", "Plain A", "Pictured"]);
+    expect(list("sort=new")[0]).toBe("Plain B");
+    expect(list("sort=name")).toEqual(["Pictured", "Plain A", "Plain B"]);
   });
 });
 

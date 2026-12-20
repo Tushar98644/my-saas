@@ -21,6 +21,9 @@ export async function loadLogos(): Promise<void> {
   }
 }
 
+// The slugs that have a logo; a new object whenever the list is read again.
+export const logoIndex = (): Readonly<Record<string, string>> => known.index;
+
 // The address of a company's logo, or null. Call loadLogos first (board/data.ts does).
 export function logoOf(slug: string | null): string | null {
   if (!slug || !Object.hasOwn(known.index, slug)) return null;
