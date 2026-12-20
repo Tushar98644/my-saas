@@ -44,6 +44,15 @@ async function r2Sizes() {
       at.bytes += size;
       groups.set(group, at);
     }
+    // Writes a day, from the write notes' names (r2/budget.ts: usage/<day>/<writer>-<n>_<writes>).
+    if (kind === "private") {
+      const writes: Record<string, number> = {};
+      for (const { key } of objects) {
+        const found = /^usage\/(\d{4}-\d\d-\d\d)\/.+_(\d+)$/.exec(key);
+        if (found) writes[found[1]!] = (writes[found[1]!] ?? 0) + Number(found[2]);
+      }
+      out.writes = writes;
+    }
     out[kind] = {
       files: objects.length,
       bytes: objects.reduce((sum, item) => sum + item.size, 0),
