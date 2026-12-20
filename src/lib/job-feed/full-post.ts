@@ -33,6 +33,7 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "homerun":
     case "jazzhr":
     case "zoho":
+    case "jobscore":
     case "jobicy":
     case "usajobs":
       return { kind: "page", url, greenhouseId: null, ashbyId: null };

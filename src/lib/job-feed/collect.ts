@@ -47,6 +47,7 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   homerun: 3,
   jazzhr: 3,
   zoho: 3,
+  jobscore: 3,
   workday: 4,
   himalayas: 6,
   remoteok: 6,

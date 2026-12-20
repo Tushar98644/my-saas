@@ -31,6 +31,7 @@ import {
 } from "./parsers";
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
+import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
@@ -119,6 +120,7 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "zohorecruit.in": 1_000,
   "zohorecruit.eu": 1_000,
   "zohorecruit.com.au": 1_000,
+  "careers.jobscore.com": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
   "teaching-vacancies.service.gov.uk": 1_000,
@@ -218,6 +220,7 @@ const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
   homerun: "feed.homerun.co",
   jazzhr: "applytojob.com",
   zoho: "zohorecruit.com",
+  jobscore: "careers.jobscore.com",
 };
 
 function boardHost(source: BoardSource, token: string): string {
@@ -382,6 +385,8 @@ export function boardUrl(source: BoardSource, token: string): URL {
         throw new FeedShapeError(`bad token ${token}`);
       return new URL(zohoRssUrl(host, portal));
     }
+    case "jobscore":
+      return new URL(jobscoreFeedUrl(hostLabel(token)));
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -501,6 +506,10 @@ async function readList(
     case "zoho": {
       const xml = await getText(url, "xml", pace, deadline);
       return parseZoho(xml, zohoCompanyName(xml) ?? company);
+    }
+    case "jobscore": {
+      const json = await getJson(url, pace, deadline);
+      return parseJobscore(json, jobscoreCompanyName(json) ?? company);
     }
   }
 }

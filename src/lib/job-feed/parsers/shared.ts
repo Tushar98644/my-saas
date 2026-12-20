@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { countryName, findPlaces, isCountryCode, placeContains } from "@/lib/eligibility/places";
 import { toTime } from "@/lib/jobs/posting";
 import type { Pay } from "../pay";
 import type { EmploymentType, Seniority } from "../types";
@@ -85,3 +86,15 @@ export const levelFrom = (value: string | null | undefined): Seniority | null =>
 
 export const epochSeconds = (value: number | null | undefined) =>
   typeof value === "number" && value > 0 ? toTime(value * 1000) : null;
+
+// A place with its country named once, from a feed's ISO code: "Plano, TX" + "US" is "Plano, TX, United States";
+// the country alone when the post names no town.
+export function placeWithCountry(place: string, code: string | null | undefined): string {
+  const iso = code?.trim().toUpperCase() ?? "";
+  if (!isCountryCode(iso)) return place;
+  if (!place) return countryName(iso);
+  const named = findPlaces(place, { cities: true }).some(
+    (spot) => spot.place.kind === "country" && placeContains(spot.place, iso),
+  );
+  return named ? place : `${place}, ${countryName(iso)}`;
+}

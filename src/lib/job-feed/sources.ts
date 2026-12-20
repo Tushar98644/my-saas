@@ -110,6 +110,14 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // JobScore's Job Feed API, which it tells customers to build their careers pages on. Link out only.
+  jobscore: {
+    name: "JobScore",
+    homeUrl: "https://www.jobscore.com",
+    termsUrl: "https://support.jobscore.com/hc/en-us/articles/202001320",
+    republish: false,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",
