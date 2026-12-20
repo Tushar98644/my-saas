@@ -8,6 +8,8 @@ import {
   historyNote,
   historyRows,
   LONG_OPEN_MS,
+  type NewPost,
+  noteNewPosts,
   pruneHistory,
 } from "./history";
 import type { RawJob } from "./parsers";
@@ -71,6 +73,18 @@ describe("a job's history", () => {
     expect(await historyFor(db, [id!], NOW + 40 * DAY)).toEqual(
       new Map([[id, { posts: 3, firstAt: Math.floor(NOW / 60_000) * 60_000 }]]),
     );
+  });
+
+  it("writes a merge's buffered posts in one go, as the saves one by one would", async () => {
+    const db = await getDb();
+    const buffer: NewPost[] = [];
+    await saveJobs(db, ACME, [raw("1")], NOW, { snapshot: true, history: buffer });
+    await close(NOW + DAY);
+    await saveJobs(db, ACME, [raw("2")], NOW + 20 * DAY, { snapshot: true, history: buffer });
+    expect(await historyRows(db)).toHaveLength(0);
+    await db.transaction((tx) => noteNewPosts(tx, buffer));
+    const [row] = await historyRows(db);
+    expect(row).toMatchObject({ posts: 2, first: Math.floor(NOW / 60_000) });
   });
 
   it("never counts the same post coming back, or a new id within a week", async () => {

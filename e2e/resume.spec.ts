@@ -174,10 +174,7 @@ test("a PDF with no text reads as a blank page", async ({ page, user }) => {
   ).toBeVisible();
 });
 
-test("a Free user can start from scratch after a PDF with no text", async ({
-  page,
-  user,
-}) => {
+test("a Free user can start from scratch after a PDF with no text", async ({ page, user }) => {
   expect(user.plan).toBe("free");
   await uploadScan(page);
   await page.getByRole("button", { name: "Start from scratch", exact: true }).click();
@@ -282,4 +279,11 @@ test("the download step hands over a PDF of the edited resume", async ({ page, u
     /Hiring software reads every line\. All \d+ checks passed/,
     { timeout: STEP_TIMEOUT },
   );
+});
+
+test("a sample resume's link opens a copy of it in the studio", async ({ page }) => {
+  await page.goto("/studio?example=data-analyst");
+  await expect(basicsToggle(page)).toBeVisible({ timeout: STEP_TIMEOUT });
+  await expect(basicsToggle(page)).toContainText("Emily Nguyen");
+  expect(new URL(page.url()).search).toBe("");
 });

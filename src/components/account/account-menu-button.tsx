@@ -15,7 +15,6 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import type { SessionUser } from "@/lib/auth/types";
-import { signOutAndRelease } from "@/lib/sync/use-cloud-sync";
 import { AccountHeader } from "./account-header";
 import { errorMessage } from "./errors";
 import { patchMe, refreshMe, type Me } from "./use-me";
@@ -67,10 +66,13 @@ export function AccountMenuButton({
   async function signOut() {
     setSigningOut(true);
     // Also clears the account's backed-up resumes from this browser, for shared computers.
-    const signedOut = await signOutAndRelease(user.id).catch((error: unknown) => {
-      toast({ title: t.signOutFailed, description: errorMessage(error), variant: "error" });
-      return null;
-    });
+    // Loaded on the click: it carries the resume store and its sync, which a visitor never needs.
+    const signedOut = await import("@/lib/sync/use-cloud-sync")
+      .then((m) => m.signOutAndRelease(user.id))
+      .catch((error: unknown) => {
+        toast({ title: t.signOutFailed, description: errorMessage(error), variant: "error" });
+        return null;
+      });
     setSigningOut(false);
     if (!signedOut) return;
     patchMe({ user: null, usage: null, period: null });

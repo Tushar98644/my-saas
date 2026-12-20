@@ -110,6 +110,22 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // JobScore's Job Feed API, which it tells customers to build their careers pages on. Link out only.
+  jobscore: {
+    name: "JobScore",
+    homeUrl: "https://www.jobscore.com",
+    termsUrl: "https://support.jobscore.com/hc/en-us/articles/202001320",
+    republish: false,
+    liveText: true,
+  },
+  // Lever's EU instance: the same documented Postings API for accounts hosted in the EU.
+  levereu: {
+    name: "Lever",
+    homeUrl: "https://www.lever.co",
+    termsUrl: "https://github.com/lever/postings-api",
+    republish: true,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",
@@ -175,6 +191,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     name: "TaiwanJobs",
     homeUrl: "https://job.taiwanjobs.gov.tw",
     termsUrl: "https://data.gov.tw/license",
+    republish: true,
+    liveText: false,
+  },
+  // The feed is offered for use on other sites; Open Government Licence v3.0, credited on the terms page. Only each
+  // advert's opening lines come with it.
+  nhsjobs: {
+    name: "NHS Jobs",
+    homeUrl: "https://www.jobs.nhs.uk",
+    termsUrl: "https://www.nhsbsa.nhs.uk/about-nhs-jobs/nhs-jobs-integration-and-benefits",
     republish: true,
     liveText: false,
   },

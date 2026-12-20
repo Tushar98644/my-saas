@@ -9,11 +9,11 @@ import type { R2Client } from "@/lib/r2/client";
 // The daily workflow's job database between runs (docs/job-files.md, "Job database in the workflow"): one archive a
 // run under state/jobs-db/ in the private bucket, outside v/, so the 3-day rule never deletes it. A save writes the
 // new archive first and the pointer (current.json) after it, so a reader always finds a whole archive; it keeps the
-// current archive and the 2 before it, and deletes older ones only after the pointer moved.
+// current archive and the one before it, and deletes older ones only after the pointer moved.
 
 export const STATE_PREFIX = "state/jobs-db/";
 export const POINTER_KEY = `${STATE_PREFIX}current.json`;
-export const KEEP_STATES = 3;
+export const KEEP_STATES = 2;
 
 const Entry = z.object({ key: z.string(), sha256: z.string(), bytes: z.number() });
 export type StateEntry = z.infer<typeof Entry>;
@@ -26,7 +26,8 @@ const Pointer = Entry.extend({
   runs: z.number().int().min(0),
   bootstrappedAt: z.number(),
   // The archives before this one, newest first, for a restore when this one can't be read.
-  previous: z.array(Entry).max(KEEP_STATES - 1),
+  // Up to 2: pointers saved while 3 archives were kept still read.
+  previous: z.array(Entry).max(2),
 });
 export type JobDbPointer = z.infer<typeof Pointer>;
 
@@ -133,10 +134,19 @@ export async function saveState(
   info: { now: number; run: string; runs: number; bootstrap: boolean },
   maxBytes = R2_MAX_BYTES,
 ): Promise<{ pointer: JobDbPointer; deleted: string[] }> {
-  const held = await store.heldBytes();
-  if (held + archive.byteLength > maxBytes) throw new BucketFullError(held + archive.byteLength);
   // A bootstrap keeps the archives before it too, as a way back.
   const before = await readPointer(store).catch(() => null);
+  // The guard counts what stays: the archives this save drops go once the pointer has moved.
+  const stays = new Set(
+    before
+      ? [before.key, ...before.previous.map((item) => item.key)].slice(0, KEEP_STATES - 1)
+      : [],
+  );
+  const dropped = (await store.list(STATE_PREFIX))
+    .filter((item) => item.key !== POINTER_KEY && !stays.has(item.key))
+    .reduce((sum, item) => sum + item.size, 0);
+  const after = (await store.heldBytes()) - dropped + archive.byteLength;
+  if (after > maxBytes) throw new BucketFullError(after);
   const key = stateKey(info.now, info.run);
   const entry: StateEntry = { key, sha256: sha256(archive), bytes: archive.byteLength };
   await store.put(key, archive, "application/zstd");

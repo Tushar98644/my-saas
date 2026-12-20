@@ -13,7 +13,7 @@ import {
   REBUILD_FLAGS,
   toMinutes,
 } from "./codes";
-import { noteNewPosts, pruneHistory } from "./history";
+import { noteNewPosts, pruneHistory, type NewPost } from "./history";
 import { noteBytes, noteRead } from "./egress";
 import { jobCity } from "./job-city";
 import {
@@ -109,6 +109,8 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   homerun: 0,
   jazzhr: 0,
   zoho: 0,
+  jobscore: 0,
+  levereu: 0,
   himalayas: 1,
   jobicy: 1,
   remoteok: 2,
@@ -119,6 +121,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   teachingvacancies: 1,
   seasonaljobs: 1,
   taiwanjobs: 1,
+  nhsjobs: 1,
 };
 
 export const FEED_TOKEN = "feed";
@@ -541,6 +544,9 @@ export type SaveOptions = {
   incremental?: boolean;
   // The board's shared lines, worked out by a collector that sent only the new and changed posts (collect.ts).
   boilerplate?: ReadonlySet<string>;
+  // A merge's buffer (collect.ts applyCollected): the jobs this save added go here, and the merge writes their history
+  // once a file. Without it the save writes them itself.
+  history?: NewPost[];
 };
 
 const isRegister = (source: JobSourceId) =>
@@ -554,7 +560,7 @@ export async function saveJobs(
   scope: { source: JobSourceId; board: string },
   raws: readonly RawJob[],
   now: number,
-  { snapshot, dedupe, room, incremental = false, boilerplate: shared }: SaveOptions,
+  { snapshot, dedupe, room, incremental = false, boilerplate: shared, history }: SaveOptions,
 ): Promise<SaveStats> {
   const stats: SaveStats = {
     added: 0,
@@ -785,15 +791,14 @@ export async function saveJobs(
             jobs.has(id) && row.postBr.length === 0 ? [id] : [],
           ),
         ]);
-        await noteNewPosts(
-          tx,
-          added.map((job) => ({
-            dedupe: job.dedupe,
-            listing: job.id,
-            posted: job.posted,
-            seen: job.seen,
-          })),
-        );
+        const posts = added.map((job) => ({
+          dedupe: job.dedupe,
+          listing: job.id,
+          posted: job.posted,
+          seen: job.seen,
+        }));
+        if (history) history.push(...posts);
+        else await noteNewPosts(tx, posts);
         open = jobs.size;
       } else stats.seen = seenIds.length;
 

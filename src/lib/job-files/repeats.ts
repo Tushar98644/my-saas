@@ -1,5 +1,6 @@
 import { titleKey } from "@/lib/board/display";
 import { boardOfId } from "@/lib/job-feed/codes";
+import type { ScanData } from "./format";
 
 // The same job posted in more places (one board and company, one title once its place is taken off: "Dental
 // Assistant - Quincy" and "Dental Assistant" in Seekonk) gets one group number, so the board lists it once with
@@ -23,4 +24,43 @@ export function repeatGroups(jobs: readonly RepeatInput[]): Int32Array {
     out[i] = n;
   });
   return out;
+}
+
+type RepeatScan = Pick<ScanData, "id" | "posted" | "payCode" | "payMin" | "payMax">;
+
+// One row per repeat group: whether a matching row is the same listing as its group's newest matching one (same
+// pay, or one without). Give it matching rows newest first; it answers the leader to fold into, or -1 to count it.
+export function foldRepeats(
+  { payCode, payMin, payMax }: Pick<RepeatScan, "payCode" | "payMin" | "payMax">,
+  rep: Int32Array | null,
+): (row: number) => number {
+  const leaders = new Map<number, number>();
+  return (i) => {
+    if (rep === null || rep[i] === 0) return -1;
+    const lead = leaders.get(rep[i]!);
+    if (lead === undefined) {
+      leaders.set(rep[i]!, i);
+      return -1;
+    }
+    const same =
+      payCode[lead] === 0 ||
+      payCode[i] === 0 ||
+      (payCode[lead] === payCode[i] && payMin[lead] === payMin[i] && payMax[lead] === payMax[i]);
+    return same ? lead : -1;
+  };
+}
+
+// The ids the board folds into another row when it lists the rows `keep` lets through: for a count made in SQL,
+// which knows no repeats, to leave out.
+export function foldedIds(
+  scan: RepeatScan & { rep?: Int32Array },
+  keep: (row: number) => boolean,
+): number[] {
+  const { rep, posted } = scan;
+  if (!rep) return [];
+  const rows: number[] = [];
+  for (let i = 0; i < rep.length; i++) if (rep[i] !== 0 && keep(i)) rows.push(i);
+  rows.sort((a, b) => posted[b]! - posted[a]! || a - b);
+  const foldInto = foldRepeats(scan, rep);
+  return rows.filter((row) => foldInto(row) >= 0).map((row) => scan.id[row]!);
 }

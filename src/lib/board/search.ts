@@ -31,6 +31,7 @@ import {
 } from "@/lib/job-feed/types";
 import { companyKey, sponsorRegions } from "@/lib/job-feed/visa";
 import { REGIONS, regionOfCountry, regionsOfToken, type Region } from "@/lib/job-files/regions";
+import { foldRepeats } from "@/lib/job-files/repeats";
 import { DAY_MS } from "@/lib/time";
 import type { BoardData } from "./data";
 import { cityLabel } from "./display";
@@ -618,29 +619,8 @@ export function failsOf(
   };
 }
 
-// One row per repeat group: whether a matching row is the same listing as its group's newest matching one (same
-// pay, or one without). Give it matching rows newest first; it answers the leader to fold into, or -1 to count it.
-function repeatsOf(prep: Prepared): (row: number) => number {
-  const { scan } = prep.data;
-  const { payCode } = scan;
-  const rep = prep.hasRep ? scan.rep! : null;
-  const leaders = new Map<number, number>();
-  return (i) => {
-    if (rep === null || rep[i] === 0) return -1;
-    const lead = leaders.get(rep[i]!);
-    if (lead === undefined) {
-      leaders.set(rep[i]!, i);
-      return -1;
-    }
-    const same =
-      payCode[lead] === 0 ||
-      payCode[i] === 0 ||
-      (payCode[lead] === payCode[i] &&
-        scan.payMin[lead] === scan.payMin[i] &&
-        scan.payMax[lead] === scan.payMax[i]);
-    return same ? lead : -1;
-  };
-}
+const repeatsOf = (prep: Prepared) =>
+  foldRepeats(prep.data.scan, prep.hasRep ? prep.data.scan.rep! : null);
 
 // How many jobs a search with no filter but its words and place lists (searchBoard's total), and its postings that
 // state pay the medians count (salaries.ts).

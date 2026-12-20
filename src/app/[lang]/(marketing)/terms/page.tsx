@@ -38,6 +38,7 @@ const PATH = ROUTES.terms;
 
 const OPEN_DATA_LINKS = [
   SOURCE_INFO.teachingvacancies.homeUrl,
+  SOURCE_INFO.nhsjobs.homeUrl,
   "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
   SOURCE_INFO.taiwanjobs.homeUrl,
   SOURCE_INFO.taiwanjobs.termsUrl,

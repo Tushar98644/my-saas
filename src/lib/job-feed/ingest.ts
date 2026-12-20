@@ -31,6 +31,7 @@ import {
 } from "./parsers";
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
+import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
@@ -119,11 +120,15 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "zohorecruit.in": 1_000,
   "zohorecruit.eu": 1_000,
   "zohorecruit.com.au": 1_000,
+  "careers.jobscore.com": 1_000,
+  // Lever's EU instance, the same Postings API (robots.txt `Crawl-delay: 1`).
+  "api.eu.lever.co": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
   "teaching-vacancies.service.gov.uk": 1_000,
   "api.seasonaljobs.dol.gov": 2_000,
   "free.taiwanjobs.gov.tw": 1_500,
+  "www.jobs.nhs.uk": 1_000,
   "himalayas.app": 1_000,
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
@@ -169,6 +174,8 @@ export type IngestOptions = {
   workdayShardPace?: boolean;
   // Every Workday site's whole list now, read lately or not (the stalest first), instead of a seventh of them a day.
   workdayAll?: boolean;
+  // Every board now, read lately or not (the stalest first): a one-off catch-up, e.g. after a run left jobs out.
+  everyBoard?: boolean;
   // A collector of the daily matrix (collect.ts): reads only its own boards and feeds and hands each read to the sink
   // (a file) instead of the database; the merge job saves them. No visa refresh, tidy, weights or index here.
   collect?: { sink: IngestSink; only: (source: JobSourceId, token: string) => boolean };
@@ -215,6 +222,8 @@ const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
   homerun: "feed.homerun.co",
   jazzhr: "applytojob.com",
   zoho: "zohorecruit.com",
+  levereu: "api.eu.lever.co",
+  jobscore: "careers.jobscore.com",
 };
 
 function boardHost(source: BoardSource, token: string): string {
@@ -379,6 +388,10 @@ export function boardUrl(source: BoardSource, token: string): URL {
         throw new FeedShapeError(`bad token ${token}`);
       return new URL(zohoRssUrl(host, portal));
     }
+    case "jobscore":
+      return new URL(jobscoreFeedUrl(hostLabel(token)));
+    case "levereu":
+      return new URL(`https://api.eu.lever.co/v0/postings/${name}?mode=json`);
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -498,6 +511,12 @@ async function readList(
     case "zoho": {
       const xml = await getText(url, "xml", pace, deadline);
       return parseZoho(xml, zohoCompanyName(xml) ?? company);
+    }
+    case "levereu":
+      return parseLever(await getJson(url, pace, deadline), company);
+    case "jobscore": {
+      const json = await getJson(url, pace, deadline);
+      return parseJobscore(json, jobscoreCompanyName(json) ?? company);
     }
   }
 }
@@ -727,7 +746,9 @@ export async function runJobsIngest(
   const collect = options.collect;
   const sink = collect?.sink ?? databaseSink(db);
   const run = newRunState(worldwide, options.workdayAll);
-  // Workday shards that answered with a challenge or a 429: done for this run.
+  // Workday shards, and other systems' hosts, that answered with a challenge or a 429: done for this run. Workable
+  // takes about 500 reads, then refuses every one for a while (2026-12-20); counted as failures, those refusals closed
+  // the jobs of 1,244 boards.
   const stoppedShards = new Set<string>();
   const totals: Totals = {
     added: 0,
@@ -773,6 +794,7 @@ export async function runJobsIngest(
       (board) =>
         (!collect || collect.only(board.source, board.token)) &&
         (board.lastFetchedAt === null ||
+          options.everyBoard ||
           (options.workdayAll && board.source === "workday") ||
           now - board.lastFetchedAt >= refreshAfter(board.source as BoardSource)),
     )
@@ -817,8 +839,10 @@ export async function runJobsIngest(
       }
       const source = board.source as BoardSource;
       const shard = source === "workday" ? shardOf(board.token) : null;
+      // Workday answers for a shard of its sites, the other systems for their whole host.
+      const answers = source === "workday" ? shard : boardHost(source, board.token);
       // Left due: the next run reads it.
-      if (shard && stoppedShards.has(shard)) {
+      if (answers && stoppedShards.has(answers)) {
         stopped = true;
         continue;
       }
@@ -863,18 +887,24 @@ export async function runJobsIngest(
           stopped = true;
           continue;
         }
-        // A challenge or a 429 is the shard's answer to us, not the site's fault: the site stays due.
-        if (shard && isShardStop(error)) {
-          if (!stoppedShards.has(shard)) {
-            stoppedShards.add(shard);
-            say(`::warning::Workday ${shard} answered with a challenge; stopped for this run`);
-            log.warn("jobs.workday_shard_stopped", { shard, token: board.token });
+        // A challenge or a 429 is the shard's or host's answer to us, not the board's fault: the board stays due.
+        if (answers && isShardStop(error)) {
+          if (!stoppedShards.has(answers)) {
+            stoppedShards.add(answers);
+            say(`::warning::${answers} answered with a challenge or a 429; stopped for this run`);
+            log.warn("jobs.workday_shard_stopped", { shard: answers, token: board.token });
           }
           stopped = true;
           continue;
         }
         totals.boardsFailed += 1;
-        say(`${source}/${board.token}: failed after ${Date.now() - started} ms`);
+        const why =
+          error instanceof JobReadError
+            ? [error.reason, error.detail].filter(Boolean).join(" ")
+            : error instanceof Error
+              ? error.name
+              : "unknown";
+        say(`${source}/${board.token}: failed after ${Date.now() - started} ms (${why})`);
         if (!(error instanceof JobReadError || error instanceof FeedShapeError)) {
           log.error("jobs.board_failed", error, { source, token: board.token });
         }
@@ -889,7 +919,7 @@ export async function runJobsIngest(
     ...Array.from({ length: options.workers ?? INGEST_LIMITS.workers }, worker),
   ]);
   say(`boards read: ${totals.boards}, ${totals.added} added, ${totals.updated} updated`);
-  if (stoppedShards.size > 0) say(`Workday shards stopped: ${[...stoppedShards].join(", ")}`);
+  if (stoppedShards.size > 0) say(`Stopped for this run: ${[...stoppedShards].join(", ")}`);
   if (collect) {
     return {
       stats: { ...totals, boardsLeft: queue.length, shardsStopped: stoppedShards.size },

@@ -28,7 +28,7 @@ const MAX_PIXELS = 4096 * 4096;
 // The icons a home page names, the likeliest to be large and square first, then where phones look without being told.
 export function iconUrls(html: string, home: URL): URL[] {
   const found: { href: string; rank: number; side: number }[] = [];
-  for (const [, attrs] of html.matchAll(/<link\b([^>]*)>/gi)) {
+  for (const [, attrs] of html.matchAll(/<link\b([^<>]*)>/gi)) {
     const rel = attr(attrs!, "rel").toLowerCase().split(/\s+/);
     const href = attr(attrs!, "href");
     if (!href || href.startsWith("data:")) continue;

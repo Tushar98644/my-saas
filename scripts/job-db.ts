@@ -3,7 +3,7 @@
 // (src/lib/job-db/state.ts). Off unless the repository variable JOB_DB_IN_CI is 1.
 //   bun scripts/job-db.ts restore --dir D      the newest whole archive into D (the read-only key will do)
 //   bun scripts/job-db.ts bootstrap --dir D    once: today's job tables from DATABASE_URL (Supabase) into a new D
-//   bun scripts/job-db.ts save --dir D [--full] D back to R2: vacuum, archive, pointer, keep the last 3
+//   bun scripts/job-db.ts save --dir D          D back to R2: vacuum full, archive, pointer, keep the last 2
 // R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (the export's writer key). --store FOLDER uses a folder in
 // place of R2 (a laptop, tests); bootstrap --from-pglite DIR copies from a local PGlite in place of DATABASE_URL.
 // In GitHub Actions restore and bootstrap add JOB_DB_DIR, JOB_DB_RUNS and JOB_DB_BOOTSTRAP to $GITHUB_ENV.
@@ -61,17 +61,47 @@ const runId = () =>
     ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}`
     : `l${Date.now().toString(36)}`;
 
+// 60% of the job database's size limit (store.ts CI_JOB_DB_LIMITS.maxDatabaseBytes, 900 MB).
+const COMPACT_OVER_MB = 540;
+
+async function databaseMb(dir: string): Promise<number> {
+  const client = new PGlite(dir, { extensions: PGLITE_EXTENSIONS });
+  try {
+    const { rows } = await client.query<{ bytes: string }>(
+      "select pg_database_size(current_database())::text as bytes",
+    );
+    return Math.round(Number(rows[0]?.bytes ?? 0) / 1048576);
+  } finally {
+    await client.close();
+  }
+}
+
 async function restore(dir: string) {
   const started = performance.now();
   const { pointer, entry, bytes } = await fetchState(storeFromArgs({ readOnly: true }), say);
   const fetched = secs(started);
   const unpacking = performance.now();
   await unpackTo(bytes, dir);
+  // A database near its size limit is compacted first, so the room check (store.ts jobRoom) reads jobs and not the
+  // space an older run's rewrites left (archives saved before every save vacuumed full).
+  const restored = await databaseMb(dir);
+  let compacted: number | null = null;
+  if (restored > COMPACT_OVER_MB)
+    try {
+      compacted = (await settleDir(dir)).mb;
+    } catch (error) {
+      // The run goes on with the archive as it was saved.
+      say(
+        `::warning::vacuum full after the restore failed (${String(error).slice(0, 200)}); unpacked again.`,
+      );
+      await unpackTo(bytes, dir);
+    }
   const runs = pointer.runs + 1;
   exportEnv({ JOB_DB_DIR: dir, JOB_DB_RUNS: String(runs), JOB_DB_BOOTSTRAP: "0" });
   say(
     `restored ${entry.key} (${mb(entry.bytes)}, saved ${new Date(pointer.at).toISOString()}) in ${secs(started)} ` +
-      `(download ${fetched}, unpack ${secs(unpacking)}); run ${runs} since the bootstrap.`,
+      `(download ${fetched}, unpack ${secs(unpacking)}); run ${runs} since the bootstrap; database ${restored} MB` +
+      `${compacted === null ? "" : `, ${compacted} MB after a vacuum full`}.`,
   );
 }
 
@@ -154,8 +184,7 @@ async function save(dir: string) {
   if (!existsSync(path.join(dir, "PG_VERSION")))
     throw new Error(`${dir} is not a job database folder: nothing saved.`);
   const started = performance.now();
-  const full = process.argv.includes("--full");
-  const { mb: size } = await settleDir(dir, { full });
+  const { mb: size } = await settleDir(dir);
   const settled = secs(started);
   const packing = performance.now();
   const archive = await packDir(dir);
@@ -170,7 +199,7 @@ async function save(dir: string) {
   });
   say(
     `saved ${pointer.key}: database ${size} MB, archive ${mb(archive.byteLength)}; ` +
-      `${full ? "vacuum full" : "vacuum"} ${settled}, pack ${packed}, upload ${secs(uploading)}` +
+      `vacuum full ${settled}, pack ${packed}, upload ${secs(uploading)}` +
       `${deleted.length > 0 ? `, ${deleted.length} older archive(s) deleted` : ""}; total ${secs(started)}.`,
   );
 }
@@ -179,9 +208,7 @@ async function main() {
   const [command] = process.argv.slice(2);
   const dirArg = arg("--dir");
   if (!dirArg || !["restore", "bootstrap", "save"].includes(command ?? "")) {
-    console.error(
-      "Usage: bun scripts/job-db.ts restore|bootstrap|save --dir DIR [--store FOLDER] [--full]",
-    );
+    console.error("Usage: bun scripts/job-db.ts restore|bootstrap|save --dir DIR [--store FOLDER]");
     return 1;
   }
   const dir = path.resolve(dirArg);

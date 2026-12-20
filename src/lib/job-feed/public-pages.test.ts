@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
+import { jobBoards } from "@/db/schema";
 import { resetDb } from "@/lib/auth/test-helpers";
+import { listingId, publicJobId } from "./codes";
 import {
   companyDetail,
   companyDetails,
@@ -120,6 +122,20 @@ describe("public job pages", () => {
     expect(hub.jobs.every((item) => item.url.startsWith("https://jobs.example.com/"))).toBe(true);
     expect(hub.companies[0]).toMatchObject({ slug: "rocket-labs", yc: "W24", n: 3 });
     expect(hub.families.find((tally) => tally.key === "engineering")?.n).toBe(2);
+  });
+
+  it("counts a job posted in more places once, and still in each of its cities", async () => {
+    const db = await seed();
+    const all = await startupSlice(db, { kind: "all" }, NOW);
+    const at = (id: number) => all.jobs.find((item) => item.id === publicJobId(id))?.title;
+    const boards = await db.select({ id: jobBoards.id }).from(jobBoards);
+    const repeat = boards.map(({ id }) => listingId(id, "r2")).find(at)!;
+    expect(at(repeat)).toBe("Backend Engineer");
+    const once = await startupSlice(db, { kind: "all" }, NOW, { repeats: [repeat] });
+    expect([once.total, once.remote]).toEqual([all.total - 1, all.remote - 1]);
+    expect(once.families.find((tally) => tally.key === "engineering")?.n).toBe(1);
+    expect(once.cities).toEqual(all.cities);
+    expect(once.jobs).toHaveLength(all.jobs.length);
   });
 
   it("gives every role family, remote, YC and each top city a facet", async () => {

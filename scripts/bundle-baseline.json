@@ -1,178 +1,203 @@
 [
   {
     "route": "/[lang]",
-    "initial_kb": 230,
-    "total_kb": 547
+    "initial_kb": 328,
+    "total_kb": 519
+  },
+  {
+    "route": "/[lang]/about",
+    "initial_kb": 260,
+    "total_kb": 432
   },
   {
     "route": "/[lang]/acceptable-use",
-    "initial_kb": 223,
-    "total_kb": 394
+    "initial_kb": 250,
+    "total_kb": 422
   },
   {
     "route": "/[lang]/account",
-    "initial_kb": 369,
-    "total_kb": 553
+    "initial_kb": 408,
+    "total_kb": 592
   },
   {
-    "route": "/[lang]/ats",
-    "initial_kb": 222,
-    "total_kb": 393
+    "route": "/[lang]/chrome-extension",
+    "initial_kb": 273,
+    "total_kb": 467
   },
   {
-    "route": "/[lang]/ats/[system]",
-    "initial_kb": 227,
-    "total_kb": 398
+    "route": "/[lang]/companies",
+    "initial_kb": 284,
+    "total_kb": 476
   },
   {
-    "route": "/[lang]/compare",
-    "initial_kb": 222,
-    "total_kb": 393
-  },
-  {
-    "route": "/[lang]/compare/[competitor]",
-    "initial_kb": 222,
-    "total_kb": 393
+    "route": "/[lang]/company",
+    "initial_kb": 296,
+    "total_kb": 488
   },
   {
     "route": "/[lang]/dashboard",
-    "initial_kb": 375,
-    "total_kb": 1850
+    "initial_kb": 395,
+    "total_kb": 991
   },
   {
     "route": "/[lang]/dashboard/account",
-    "initial_kb": 405,
-    "total_kb": 1848
+    "initial_kb": 434,
+    "total_kb": 901
   },
   {
     "route": "/[lang]/dashboard/applications",
-    "initial_kb": 367,
-    "total_kb": 1836
+    "initial_kb": 360,
+    "total_kb": 972
   },
   {
     "route": "/[lang]/dashboard/applications/[id]",
-    "initial_kb": 325,
-    "total_kb": 1909
+    "initial_kb": 344,
+    "total_kb": 1027
   },
   {
     "route": "/[lang]/dashboard/jobs",
-    "initial_kb": 380,
-    "total_kb": 2130
+    "initial_kb": 426,
+    "total_kb": 1294
   },
   {
     "route": "/[lang]/dashboard/resumes",
-    "initial_kb": 342,
-    "total_kb": 1783
+    "initial_kb": 355,
+    "total_kb": 960
   },
   {
     "route": "/[lang]/dashboard/trash",
-    "initial_kb": 309,
-    "total_kb": 1768
+    "initial_kb": 320,
+    "total_kb": 827
+  },
+  {
+    "route": "/[lang]/does-my-resume-sound-like-ai",
+    "initial_kb": 259,
+    "total_kb": 431
   },
   {
     "route": "/[lang]/extension/connect",
-    "initial_kb": 235,
-    "total_kb": 406
+    "initial_kb": 276,
+    "total_kb": 448
   },
   {
     "route": "/[lang]/free-tools",
-    "initial_kb": 222,
-    "total_kb": 393
+    "initial_kb": 276,
+    "total_kb": 469
   },
   {
-    "route": "/[lang]/hiring-signals",
-    "initial_kb": 226,
-    "total_kb": 397
+    "route": "/[lang]/interview-thank-you-email",
+    "initial_kb": 258,
+    "total_kb": 430
+  },
+  {
+    "route": "/[lang]/is-this-job-a-scam",
+    "initial_kb": 260,
+    "total_kb": 432
   },
   {
     "route": "/[lang]/job-application-tracker",
-    "initial_kb": 222,
-    "total_kb": 393
+    "initial_kb": 253,
+    "total_kb": 425
   },
   {
     "route": "/[lang]/job-match",
-    "initial_kb": 247,
-    "total_kb": 599
+    "initial_kb": 278,
+    "total_kb": 563
   },
   {
     "route": "/[lang]/job-post-checker",
-    "initial_kb": 232,
-    "total_kb": 403
+    "initial_kb": 263,
+    "total_kb": 435
   },
   {
     "route": "/[lang]/login",
-    "initial_kb": 234,
-    "total_kb": 405
+    "initial_kb": 277,
+    "total_kb": 470
   },
   {
     "route": "/[lang]/login/[variant]",
-    "initial_kb": 234,
-    "total_kb": 405
+    "initial_kb": 277,
+    "total_kb": 470
+  },
+  {
+    "route": "/[lang]/map",
+    "initial_kb": 288,
+    "total_kb": 753
+  },
+  {
+    "route": "/[lang]/map/[city]",
+    "initial_kb": 296,
+    "total_kb": 488
+  },
+  {
+    "route": "/[lang]/notice-period-calculator",
+    "initial_kb": 257,
+    "total_kb": 429
   },
   {
     "route": "/[lang]/pricing",
-    "initial_kb": 242,
-    "total_kb": 413
+    "initial_kb": 274,
+    "total_kb": 466
   },
   {
     "route": "/[lang]/privacy",
-    "initial_kb": 223,
-    "total_kb": 394
+    "initial_kb": 250,
+    "total_kb": 422
   },
   {
     "route": "/[lang]/refunds",
-    "initial_kb": 223,
-    "total_kb": 394
+    "initial_kb": 250,
+    "total_kb": 422
   },
   {
-    "route": "/[lang]/reminder",
-    "initial_kb": 226,
-    "total_kb": 397
+    "route": "/[lang]/resignation-letter-generator",
+    "initial_kb": 258,
+    "total_kb": 430
   },
   {
     "route": "/[lang]/resume-builder",
-    "initial_kb": 222,
-    "total_kb": 393
+    "initial_kb": 253,
+    "total_kb": 425
   },
   {
     "route": "/[lang]/resume-bullet-checker",
-    "initial_kb": 236,
-    "total_kb": 560
+    "initial_kb": 267,
+    "total_kb": 584
   },
   {
     "route": "/[lang]/resume-checker",
-    "initial_kb": 241,
-    "total_kb": 554
-  },
-  {
-    "route": "/[lang]/resume-examples",
-    "initial_kb": 222,
-    "total_kb": 393
-  },
-  {
-    "route": "/[lang]/resume-examples/[role]",
-    "initial_kb": 226,
-    "total_kb": 774
+    "initial_kb": 273,
+    "total_kb": 582
   },
   {
     "route": "/[lang]/resume-templates",
-    "initial_kb": 228,
-    "total_kb": 412
+    "initial_kb": 264,
+    "total_kb": 478
   },
   {
-    "route": "/[lang]/s/[slug]",
-    "initial_kb": 229,
-    "total_kb": 795
+    "route": "/[lang]/salaries",
+    "initial_kb": 282,
+    "total_kb": 474
+  },
+  {
+    "route": "/[lang]/students",
+    "initial_kb": 253,
+    "total_kb": 425
   },
   {
     "route": "/[lang]/studio",
-    "initial_kb": 329,
-    "total_kb": 1400
+    "initial_kb": 356,
+    "total_kb": 1977
   },
   {
     "route": "/[lang]/terms",
-    "initial_kb": 223,
-    "total_kb": 394
+    "initial_kb": 250,
+    "total_kb": 422
+  },
+  {
+    "route": "/[lang]/two-weeks-notice-letter",
+    "initial_kb": 258,
+    "total_kb": 430
   },
   {
     "route": "/_global-error",
@@ -181,7 +206,7 @@
   },
   {
     "route": "/_not-found",
-    "initial_kb": 204,
-    "total_kb": 365
+    "initial_kb": 211,
+    "total_kb": 372
   }
 ]

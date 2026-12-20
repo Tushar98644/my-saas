@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listingId } from "@/lib/job-feed/codes";
 import { decodeScan, encodeScan, type ScanData } from "./format";
-import { repeatGroups } from "./repeats";
+import { foldedIds, repeatGroups } from "./repeats";
 
 const job = (board: number, ext: string, title: string, location: string, company = "") => ({
   id: listingId(board, ext),
@@ -54,9 +54,9 @@ describe("repeat groups", () => {
       payCode: new Uint16Array(n),
     } satisfies ScanData;
     expect([...decodeScan(encodeScan(scan)).rep!]).toEqual([0, 0, 0, 0]);
-    expect([...decodeScan(encodeScan({ ...scan, rep: Int32Array.from([1, 0, 1, 0]) })).rep!]).toEqual([
-      1, 0, 1, 0,
-    ]);
+    expect([
+      ...decodeScan(encodeScan({ ...scan, rep: Int32Array.from([1, 0, 1, 0]) })).rep!,
+    ]).toEqual([1, 0, 1, 0]);
   });
 
   // The cost in the scan file: 100,000 jobs, a fifth of them in groups of 2 to 5 (the board's share of repeats).
@@ -64,7 +64,7 @@ describe("repeat groups", () => {
     const n = 100_000;
     const rep = new Int32Array(n);
     let group = 0;
-    for (let i = 0; i < n; ) {
+    for (let i = 0; i < n;) {
       if (i % 10 < 2) {
         const size = 2 + (i % 4);
         group++;
@@ -94,5 +94,20 @@ describe("repeat groups", () => {
     const extra = encodeScan({ ...scan, rep }, 5).byteLength - encodeScan(scan, 5).byteLength;
     console.info(`repeat column: ${extra} bytes for ${n} jobs`);
     expect(extra / n).toBeLessThan(1);
+  });
+
+  it("leaves out what the board folds: older posts with the same pay or none, among the rows it lists", () => {
+    const scan = {
+      id: Float64Array.from([11, 12, 13, 14, 15, 16]),
+      rep: Int32Array.from([1, 1, 1, 0, 2, 2]),
+      posted: Int32Array.from([5, 9, 7, 8, 3, 4]),
+      payCode: Uint16Array.from([0, 1, 1, 0, 0, 0]),
+      payMin: Float32Array.from([0, 50, 60, 0, 0, 0]),
+      payMax: Float32Array.from([0, 70, 80, 0, 0, 0]),
+    };
+    // 12 leads its group, 13 pays something else, 11 says no pay; 16 leads the other group.
+    expect(foldedIds(scan, () => true)).toEqual([11, 15]);
+    expect(foldedIds(scan, (row) => row !== 5)).toEqual([11]);
+    expect(foldedIds({ ...scan, rep: undefined }, () => true)).toEqual([]);
   });
 });

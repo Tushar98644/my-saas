@@ -44,6 +44,10 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
       return `https://${slug}.homerun.co/`;
     case "jazzhr":
       return `https://${slug}.applytojob.com/apply`;
+    case "jobscore":
+      return `https://careers.jobscore.com/careers/${slug}`;
+    case "levereu":
+      return `https://jobs.eu.lever.co/${slug}`;
     default:
       return null;
   }

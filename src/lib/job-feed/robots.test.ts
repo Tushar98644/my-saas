@@ -35,6 +35,20 @@ describe("robotsAllows", () => {
     );
   });
 
+  it("reads stars in a row, an anchored end and a pattern of many stars at once", () => {
+    const says = (rule: string, path: string) =>
+      !robotsAllows(`User-agent: *\nDisallow: ${rule}\n`, "OttoResumeBot", path);
+    expect(says("/a$", "/a")).toBe(true);
+    expect(says("/a$", "/ab")).toBe(false);
+    expect(says("/a**b", "/a-b-c")).toBe(true);
+    expect(says("/a*$", "/a/b")).toBe(true);
+    expect(says("/ab*b$", "/ab")).toBe(false);
+    expect(says("*/jobs", "/en/jobs/1")).toBe(true);
+    const started = performance.now();
+    expect(says(`/${"*a".repeat(60)}*b`, `/${"a".repeat(2_000)}`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("ends a group at the next user-agent line after its rules", () => {
     const file = "User-agent: *\nDisallow: /wday/\nUser-agent: Bingbot\nAllow: /\n";
     expect(robotsAllows(file, "OttoResumeBot", API)).toBe(false);

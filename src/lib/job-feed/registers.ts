@@ -4,6 +4,7 @@ import { JobReadError } from "@/lib/jobs/errors";
 import { USER_AGENT } from "@/lib/jobs/fetch";
 import { parseJobtech } from "./parsers/jobtech";
 import { MPSV_DUMP_URL, parseMpsv } from "./parsers/mpsv";
+import { nhsJobsUrl, parseNhsJobs } from "./parsers/nhs-jobs";
 import { FeedShapeError, type RawJob } from "./parsers/shared";
 import { parseSeasonalJobs, SEASONAL_KINDS, seasonalUrl } from "./parsers/seasonal-jobs";
 import {
@@ -38,6 +39,8 @@ export const REGISTER_LIMITS = {
   // A day's file appears the next morning, US time.
   seasonalDaysBack: 4,
   teachingPages: 400,
+  // About 130 pages of 100.
+  nhsPages: 400,
   // Taiwan's list keeps ads for years; one not updated for this long is hidden here anyway, so it isn't stored.
   taiwanDays: 90,
   // One failed answer of hundreds must not lose the whole register.
@@ -156,6 +159,22 @@ export async function readTeachingVacancies(
   return [...out.values()];
 }
 
+// Oldest first, so an advert published during the read lands on a later page.
+export async function readNhsJobs(
+  get: RegisterFetch,
+  deadline: number,
+  waitMs: number = REGISTER_LIMITS.retryMs,
+): Promise<RawJob[]> {
+  const out = new Map<string, RawJob>();
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const read = parseNhsJobs(await again(() => get.text(nhsJobsUrl(page)), deadline, waitMs));
+    pages = Math.min(read.pages, REGISTER_LIMITS.nhsPages);
+    for (const raw of read.jobs) out.set(raw.externalId, raw);
+  }
+  if (out.size === 0) throw new FeedShapeError("nhsjobs");
+  return [...out.values()];
+}
+
 // The newest day's file of each kind: each holds every open job, so one request a kind.
 export async function readSeasonalJobs(
   get: RegisterFetch,
@@ -230,5 +249,7 @@ export function readRegister(
       return readSeasonalJobs(get, now, deadline);
     case "taiwanjobs":
       return readTaiwanJobs(get, now, deadline);
+    case "nhsjobs":
+      return readNhsJobs(get, deadline);
   }
 }

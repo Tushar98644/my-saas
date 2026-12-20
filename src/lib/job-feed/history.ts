@@ -97,20 +97,21 @@ export async function historyRows(db: Db | Tx): Promise<HistoryRow[]> {
 
 export type NewPost = { dedupe: number; listing: number; posted: number; seen: number };
 
-// Called with the jobs a save just added (store.ts saveJobs), inside its transaction: their buckets are made if
-// missing and locked in bucket order (boards saving at once wait for each other, never deadlock), then written whole.
+// Called with the jobs a save just added (store.ts saveJobs), inside its transaction, or with every save's of one
+// collector file (collect.ts applyCollected): their buckets are made if missing and locked in bucket order (boards
+// saving at once wait for each other, never deadlock), then written whole. Posts apply in order, so one call ends as
+// the saves one by one would. Each write leaves the bucket's old copy as dead space until a vacuum, so a merge writes
+// once a file, not once a board (about 50 copies of the whole table a run, 1.1 GB of 19 MB, 2026-12-21).
 export async function noteNewPosts(tx: Db | Tx, posts: readonly NewPost[]): Promise<void> {
-  const byKey = new Map<number, NewPost>();
-  for (const post of posts) byKey.set(post.dedupe, post);
-  if (byKey.size === 0) return;
-  const wanted = [...new Set([...byKey.keys()].map(bucketOf))].sort((a, b) => a - b);
+  if (posts.length === 0) return;
+  const wanted = [...new Set(posts.map((post) => bucketOf(post.dedupe)))].sort((a, b) => a - b);
   await tx.execute(sql`insert into ${jobHistoryPacks} (bucket)
     select unnest(${`{${wanted.join(",")}}`}::smallint[]) on conflict do nothing`);
   const buckets = new Map(
     (await readBuckets(tx, wanted, true)).map((bucket) => [bucket.bucket, bucket]),
   );
   const gap = toMinutes(REPOST_GAP_MS);
-  for (const post of byKey.values()) {
+  for (const post of posts) {
     const rows = buckets.get(bucketOf(post.dedupe))!.rows;
     const first = post.posted > 0 ? Math.min(post.posted, post.seen) : post.seen;
     const old = rows.get(post.dedupe);

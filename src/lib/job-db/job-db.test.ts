@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => rm(scratch, { recursive: true, force: true }));
 
 describe("job database state in R2", () => {
-  it("writes the archive before the pointer, keeps the last 3 and counts runs", async () => {
+  it("writes the archive before the pointer, keeps the last 2 and counts runs", async () => {
     const store = folderStateStore(path.join(scratch, "store-a"));
     const save = (n: number, runs: number, bootstrap = false) =>
       saveState(store, Buffer.from(`archive ${n}`), {
@@ -48,7 +48,7 @@ describe("job database state in R2", () => {
     const pointer = (await readPointer(store))!;
     expect(pointer.runs).toBe(4);
     expect(pointer.bootstrappedAt).toBe(NOW);
-    expect(pointer.previous.map((item) => item.key)).toHaveLength(2);
+    expect(pointer.previous.map((item) => item.key)).toHaveLength(1);
     const held = (await store.list(STATE_PREFIX)).map((item) => item.key).sort();
     expect(held).toEqual(
       [POINTER_KEY, pointer.key, ...pointer.previous.map((item) => item.key)].sort(),
@@ -102,6 +102,25 @@ describe("job database folder", () => {
     const { rows } = await again.query<{ n: number }>("select count(*)::int as n from t");
     await again.close();
     expect(rows[0]?.n).toBe(1000);
+  });
+
+  it("gives back the space each day's rewritten rows leave behind", async () => {
+    const dir = path.join(scratch, "rewritten");
+    const client = new PGlite(dir);
+    await client.exec("create table t (id int primary key, v text)");
+    await client.exec("alter table t alter column v set storage external");
+    for (let day = 0; day < 20; day++)
+      await client.exec(
+        `insert into t select n, repeat(md5((n + ${day})::text), 200) from generate_series(1, 200) n
+         on conflict (id) do update set v = excluded.v`,
+      );
+    const { rows } = await client.query<{ mb: number }>(
+      "select pg_database_size(current_database()) / 1048576.0 as mb",
+    );
+    await client.close();
+    const before = Number(rows[0]?.mb);
+    const after = (await settleDir(dir)).mb;
+    expect(before - after).toBeGreaterThan(15);
   });
 });
 

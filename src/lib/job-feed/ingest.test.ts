@@ -231,6 +231,13 @@ describe("runJobsIngest", () => {
     expect(again.stats).toMatchObject({ boards: 0, feeds: 0, added: 0 });
   });
 
+  it("reads every board again when a catch-up asks for it", async () => {
+    const first = await runJobsIngest(context(), OPTIONS);
+    const again = await runJobsIngest(context(), { ...OPTIONS, everyBoard: true });
+    expect(again.stats.boards).toBe(first.stats.boards);
+    expect(again.stats.boards).toBeGreaterThan(0);
+  });
+
   it("leaves the index and cached Matches as they are when a call reads nothing new", async () => {
     await runJobsIngest(context(), { ...OPTIONS, feeds: false });
     const db = await getDb();
@@ -265,6 +272,29 @@ describe("runJobsIngest", () => {
     expect(remote!.location).toBe("Remote · United States");
     expect(placed!.location).toBe("Austin, TX");
     expect(withPlace([{ ...rawJob(), location: "Remote" }], undefined)[0]!.location).toBe("Remote");
+  });
+
+  it("stops reading a system that answers 429, and leaves its boards due with their jobs", async () => {
+    const seeds = [...SEEDS, { ats: "workable" as const, token: "acme", company: "Acme" }];
+    fakeNet.json(boardUrl("workable", "acme").toString(), WORKABLE_ACCOUNT);
+    await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+    const db = await getDb();
+    const workable = () =>
+      db.select().from(jobBoards).where(eq(jobBoards.source, "workable")).orderBy(jobBoards.token);
+    const before = await workable();
+    const kept = (await storedJobs()).filter((job) => job.source === "workable").length;
+
+    vi.setSystemTime(NOW + 2 * 24 * 60 * 60 * 1_000);
+    for (const token of ["acme", "blueground"])
+      fakeNet.json(boardUrl("workable", token).toString(), { error: "Too many requests" }, 429);
+    const refused = await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+    expect(refused.complete).toBe(false);
+    expect(refused.stats).toMatchObject({ boards: 5, boardsFailed: 1 });
+    const after = await workable();
+    expect(after.map((board) => [board.failures, board.lastFetchedAt])).toEqual(
+      before.map((board) => [board.failures, board.lastFetchedAt]),
+    );
+    expect((await storedJobs()).filter((job) => job.source === "workable")).toHaveLength(kept);
   });
 
   it("stops at the deadline and leaves the rest for the next run", async () => {
@@ -594,6 +624,18 @@ describe("runJobsIngest on a Workday career site", () => {
     const outcome = await runJobsIngest(long(), options);
     expect(outcome.stats).toMatchObject({ boards: 0, boardsFailed: 1 });
     expect(fakeNet.urls()).toEqual([`https://${WORKDAY_HOST}/robots.txt`]);
+  });
+});
+
+describe("boardUrl on Lever's EU instance and JobScore", () => {
+  it("asks the EU Postings API and the JobScore feed", () => {
+    expect(boardUrl("levereu", "frontier").toString()).toBe(
+      "https://api.eu.lever.co/v0/postings/frontier?mode=json",
+    );
+    expect(boardUrl("jobscore", "maqsoftware").toString()).toBe(
+      "https://careers.jobscore.com/jobs/maqsoftware/feed.json",
+    );
+    expect(() => boardUrl("jobscore", "a.b")).toThrow();
   });
 });
 

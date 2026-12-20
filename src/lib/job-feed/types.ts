@@ -27,6 +27,8 @@ export const JOB_SOURCES = [
   "homerun",
   "jazzhr",
   "zoho",
+  "jobscore",
+  "levereu",
   "himalayas",
   "remoteok",
   "jobicy",
@@ -36,6 +38,7 @@ export const JOB_SOURCES = [
   "teachingvacancies",
   "seasonaljobs",
   "taiwanjobs",
+  "nhsjobs",
 ] as const;
 export type JobSourceId = (typeof JOB_SOURCES)[number];
 
@@ -54,13 +57,15 @@ export const BOARD_SOURCES = [
   "homerun",
   "jazzhr",
   "zoho",
+  "jobscore",
+  "levereu",
 ] as const;
 export type BoardSource = (typeof BOARD_SOURCES)[number];
 
 export const FEED_SOURCES = ["himalayas", "remoteok", "jobicy", "usajobs"] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
 
-// Public job registers (Sweden's JobTech, the Czech MPSV list, England's school jobs, US seasonal jobs, TaiwanJobs): one "feed" board each, but read whole every time, so
+// Public job registers (Sweden's JobTech, the Czech MPSV list, England's school jobs, US seasonal jobs, TaiwanJobs, NHS Jobs): one "feed" board each, but read whole every time, so
 // a job the register drops closes as a board's does, and none is aged out by its post date (docs/job-sources.md).
 export const REGISTER_SOURCES = [
   "jobtech",
@@ -68,6 +73,7 @@ export const REGISTER_SOURCES = [
   "teachingvacancies",
   "seasonaljobs",
   "taiwanjobs",
+  "nhsjobs",
 ] as const;
 export type RegisterSource = (typeof REGISTER_SOURCES)[number];
 

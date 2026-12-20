@@ -1255,11 +1255,9 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
   [
     "47-1011.00",
     [
-      "superintendent",
       "assistant superintendent",
       "traveling superintendent",
       "general superintendent",
-      "foreman",
       "general foreman",
       "crew chief",
       "works supervisor",
@@ -1312,7 +1310,6 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
       "lecturer",
     ],
   ],
-  ["25-3099.00", ["instructor"]],
   [
     "21-1014.00",
     [
@@ -1324,8 +1321,6 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
       "clinical therapist",
     ],
   ],
-  ["21-1019.00", ["counselor"]],
-  ["19-3033.00", []],
   ["31-1122.00", ["direct support staff", "health care associate", "resident aide"]],
   ["39-9041.00", ["resident assistant", "residence director"]],
   ["35-2021.00", ["dietary aide", "kitchen domestic", "kitchen team member"]],
@@ -1338,7 +1333,7 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
       "little caesar crew member",
     ],
   ],
-  ["35-9031.00", ["host", "hostess"]],
+  ["35-9031.00", ["hostess"]],
   ["35-1012.00", ["concession supervisor", "food and beverage supervisor"]],
   [
     "41-2031.00",
@@ -1369,7 +1364,7 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
   ["37-2011.00", ["cleaning operative", "hygiene operative", "cleaning colleague"]],
   ["51-9199.00", ["general operative", "factory operative"]],
   ["49-9071.00", ["maintenance assistant", "maintenance tech"]],
-  ["49-9041.00", ["pump mechanic", "mechanic"]],
+  ["49-9041.00", ["pump mechanic"]],
   ["49-3023.00", ["master technician", "vehicle technician", "mot tester"]],
   ["49-9051.00", ["lineworker", "journeyman lineworker"]],
   ["53-3032.00", ["tow truck driver", "rollback driver"]],
@@ -1379,12 +1374,37 @@ const FRONTLINE: readonly (readonly [string, readonly string[]])[] = [
   ["11-9021.00", ["preconstruction manager"]],
   ["17-3031.00", ["survey crew chief"]],
   ["19-3091.00", ["archaeological crew chief", "archaeological technician"]],
-  ["19-1099.00", ["associate scientist", "scientist"]],
+  ["19-1099.00", ["associate scientist"]],
   ["19-4099.00", ["lab technician", "lab tech"]],
   ["27-3031.00", ["press officer"]],
   ["21-2021.00", ["campus ministry associate"]],
   ["13-1071.00", ["people service advisor"]],
   ["29-2099.08", ["patient access specialist", "patient access associate"]],
+  [
+    "37-2011.00",
+    [
+      "office cleaning",
+      "store cleaning",
+      "commercial cleaning",
+      "external cleaning team operative",
+    ],
+  ],
+  ["31-1131.00", ["patient care associate", "patient observation attendant"]],
+  ["43-9041.00", ["file handler", "litigated file handler"]],
+  ["27-2012.00", ["event producer", "senior producer", "vfx producer", "social producer"]],
+  ["53-7065.00", ["store operative", "packing operative", "despatch operative"]],
+  [
+    "49-9071.00",
+    [
+      "maintenance lead",
+      "maintenance apprentice",
+      "facility maintenance",
+      "general maintenance",
+      "multi skilled operative",
+    ],
+  ],
+  ["49-9041.00", ["maint mechanic", "plant mechanic", "packing mechanic", "irrigation mechanic"]],
+  ["25-1199.00", ["affiliate instructor"]],
 ];
 
 export const TECH_NAMES: readonly (readonly [string, string])[] = [...NAMES, ...FRONTLINE].flatMap(

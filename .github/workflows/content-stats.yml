@@ -8,7 +8,7 @@ on:
       stat:
         description: Which count to run
         type: choice
-        options: [entry-years]
+        options: [entry-years, db-sizes, r2-sizes]
         default: entry-years
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       # With JOB_DB_IN_CI the jobs live in the Daily workflow's own job database (docs/job-files.md): a read-only copy
       # of its newest archive from R2, never saved back.
       - name: Job database
-        if: ${{ vars.JOB_DB_IN_CI == '1' }}
+        if: ${{ vars.JOB_DB_IN_CI == '1' && inputs.stat != 'r2-sizes' }}
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -37,4 +37,8 @@ jobs:
           # Empty with JOB_DB_IN_CI: the count then reads JOB_DB_DIR, set by the step above.
           DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           STAT: ${{ inputs.stat }}
+          # r2-sizes lists both buckets (sizes and counts only).
+          R2_ACCOUNT_ID: ${{ inputs.stat == 'r2-sizes' && secrets.R2_ACCOUNT_ID || '' }}
+          R2_ACCESS_KEY_ID: ${{ inputs.stat == 'r2-sizes' && secrets.R2_ACCESS_KEY_ID || '' }}
+          R2_SECRET_ACCESS_KEY: ${{ inputs.stat == 'r2-sizes' && secrets.R2_SECRET_ACCESS_KEY || '' }}
         run: bun scripts/content-stats.ts

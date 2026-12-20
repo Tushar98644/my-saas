@@ -230,8 +230,9 @@ Read only by the daily workflow's own job database (`JOB_DB_IN_CI`; docs/job-sou
 | Teaching Vacancies job listings (England)                                               | Live, read daily         | Department for Education                                      | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | [teaching-vacancies.service.gov.uk](https://teaching-vacancies.service.gov.uk/pages/terms-and-conditions) |
 | SeasonalJobs H-2A and H-2B job feeds (US)                                               | Daily files              | US Department of Labor, Office of Foreign Labor Certification | Feeds published for job search websites; a work of the US government                                       | [seasonaljobs.dol.gov/feeds](https://seasonaljobs.dol.gov/feeds)                                          |
 | TaiwanJobs open jobs (dataset 44062)                                                    | Live, read daily         | Workforce Development Agency, Ministry of Labor (Taiwan)      | [Open Government Data License 1.0](https://data.gov.tw/license)                                            | [data.gov.tw](https://data.gov.tw/en/datasets/44062)                                                      |
+| NHS Jobs adverts (England and Wales)                                                    | Live, read daily         | NHS Business Services Authority                               | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | [nhsbsa.nhs.uk](https://www.nhsbsa.nhs.uk/about-nhs-jobs/nhs-jobs-integration-and-benefits)               |
 
-Teaching Vacancies and TaiwanJobs ask to be named: the terms page ("The service") does, with their licences. What Otto
+Teaching Vacancies, NHS Jobs and TaiwanJobs ask to be named: the terms page ("The service") does, with their licences. What Otto
 changed: people's names kept in separate fields, e-mail addresses and phone numbers are never read or are cut out of
 the text, and Taiwan's city names are written in English.
 

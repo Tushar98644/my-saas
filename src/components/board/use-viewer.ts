@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { patchMe, refreshMe, useMe } from "@/components/account/use-me";
 import { api } from "@/lib/api/client";
-import { signOutAndRelease } from "@/lib/sync/use-cloud-sync";
 
 // One shared copy of the saved job ids, loaded once per signed-in person, for every row and panel.
 let savedFor: string | null = null;
@@ -62,7 +61,10 @@ export function useViewer() {
 
   const signOut = useCallback(async () => {
     if (!id) return;
-    await signOutAndRelease(id).catch(() => null);
+    // Loaded on the click: it carries the resume store and its sync, which a visitor never needs.
+    await import("@/lib/sync/use-cloud-sync")
+      .then((m) => m.signOutAndRelease(id))
+      .catch(() => null);
     patchMe({ user: null, usage: null, period: null });
     void refreshMe();
   }, [id]);

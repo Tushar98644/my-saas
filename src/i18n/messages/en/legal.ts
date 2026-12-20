@@ -263,7 +263,7 @@ export default {
       guidance:
         "Otto's checks and suggestions are guidance, not a guarantee. Hiring software differs between employers, and no tool can promise you an interview or a job. You decide what goes on your resume, so read every suggestion before you keep it.",
       openData:
-        "Some of the jobs come from official open data: <link>Teaching Vacancies</link> (contains public sector information licensed under the <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> of Taiwan's Ministry of Labor (<link>Open Government Data License, version 1.0</link>) and <link>SeasonalJobs.dol.gov</link> of the US Department of Labor. These offices don't endorse {brand}.",
+        "Some of the jobs come from official open data: <link>Teaching Vacancies</link> and <link>NHS Jobs</link> (contain public sector information licensed under the <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> of Taiwan's Ministry of Labor (<link>Open Government Data License, version 1.0</link>) and <link>SeasonalJobs.dol.gov</link> of the US Department of Labor. These offices don't endorse {brand}.",
     },
     account: {
       title: "Your account",

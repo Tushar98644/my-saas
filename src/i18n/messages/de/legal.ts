@@ -267,7 +267,7 @@ export default {
       guidance:
         "Ottos Prüfungen und Vorschläge sind eine Orientierungshilfe, keine Garantie. Bewerbermanagementsysteme unterscheiden sich von Arbeitgeber zu Arbeitgeber, und kein Tool kann dir ein Interview oder einen Job versprechen. Du entscheidest, was in deinem Lebenslauf steht, also lies jeden Vorschlag, bevor du ihn übernimmst.",
       openData:
-        "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> (enthält Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>) und <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums. Diese Stellen unterstützen {brand} nicht.",
+        "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> und <link>NHS Jobs</link> (enthalten Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>) und <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums. Diese Stellen unterstützen {brand} nicht.",
     },
     account: {
       title: "Dein Konto",

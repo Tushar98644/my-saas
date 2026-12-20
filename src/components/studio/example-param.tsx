@@ -4,7 +4,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { isEnabledLocale } from "@/i18n/config";
 import { useStudioHydrated } from "@/lib/store/resume-store";
-import { openExampleInStudio } from "./open-example";
 
 // The resume examples' "Start from this example" button (src/lean/client/example.ts) comes here.
 const EXAMPLE_PARAM = "example";
@@ -30,7 +29,9 @@ export function ExampleParam() {
         `${url.pathname}${url.search}${url.hash}`,
       );
       const locale = lang && isEnabledLocale(lang) ? lang : "en";
-      const open = () => void openExampleInStudio(slug, open, locale);
+      // Loaded only here: it carries every sample resume (117 KB), which most people never open.
+      const open = () =>
+        void import("./open-example").then((m) => m.openExampleInStudio(slug, open, locale));
       open();
     }, 0);
     return () => window.clearTimeout(timer);
