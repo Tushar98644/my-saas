@@ -29,6 +29,7 @@ export const JOB_SOURCES = [
   "zoho",
   "jobscore",
   "levereu",
+  "successfactors",
   "himalayas",
   "remoteok",
   "jobicy",
@@ -59,6 +60,7 @@ export const BOARD_SOURCES = [
   "zoho",
   "jobscore",
   "levereu",
+  "successfactors",
 ] as const;
 export type BoardSource = (typeof BOARD_SOURCES)[number];
 

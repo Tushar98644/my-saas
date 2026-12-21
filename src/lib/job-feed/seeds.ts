@@ -1,5 +1,6 @@
 import { FOUND_BOARDS } from "./seeds-found";
 import { JAZZHR_FOUND } from "./seeds-jazzhr";
+import { SUCCESSFACTORS_FOUND } from "./seeds-successfactors";
 import { WORKDAY_FOUND } from "./seeds-workday";
 import { ZOHO_FOUND } from "./seeds-zoho";
 import { JOBSCORE_FOUND, LEVEREU_FOUND } from "./seeds-ats";
@@ -1358,4 +1359,5 @@ export const WORLDWIDE_SEEDS: readonly BoardSeed[] = [
   ...ZOHO_FOUND,
   ...JOBSCORE_FOUND,
   ...LEVEREU_FOUND,
+  ...SUCCESSFACTORS_FOUND,
 ];

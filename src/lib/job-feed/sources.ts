@@ -126,6 +126,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: true,
   },
+  // The employer's own career site on SAP SuccessFactors: robots.txt allows the search pages and job pages, and the
+  // site's job feed is published for search engines. Link out only (docs/job-sources.md, 2026-12-21).
+  successfactors: {
+    name: "SAP SuccessFactors",
+    homeUrl: "https://www.sap.com/products/hcm/recruiting-software.html",
+    termsUrl: "https://www.sap.com/about/legal/terms-of-use.html",
+    republish: false,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",

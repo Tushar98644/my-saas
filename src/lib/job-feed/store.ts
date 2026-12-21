@@ -111,6 +111,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   zoho: 0,
   jobscore: 0,
   levereu: 0,
+  successfactors: 0,
   himalayas: 1,
   jobicy: 1,
   remoteok: 2,

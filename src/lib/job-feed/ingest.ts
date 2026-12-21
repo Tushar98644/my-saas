@@ -32,11 +32,13 @@ import {
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
+import { SF_HOST, sfSearchUrl } from "./parsers/successfactors";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "./job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "./match-index";
+import { readSuccessFactors } from "./successfactors";
 import { fullReadDay, isShardStop, readWorkday, WORKDAY_LIMITS } from "./workday";
 import { refreshVisaRegisters, VISA_REFRESH_AFTER_MS, visaCheckedAt } from "./visa-registers";
 import { BOARD_SEEDS, WORLDWIDE_SEEDS } from "./seeds";
@@ -133,6 +135,8 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
   "data.usajobs.gov": 1_000,
+  // A SAP SuccessFactors career site is the employer's own host (jobs.example.com): each is paced alone at the 1 s
+  // fallback, one request at a time, and collector 6 reads a few sites side by side (docs/job-files.md, "Collectors").
   // Every Workday tenant is its own host, read one request at a time (owner decision 2026-11-22).
   "*.myworkdayjobs.com": 1_500,
 };
@@ -208,7 +212,7 @@ export const databaseSink = (db: Db): IngestSink => ({
 // address the portal builds in the browser; three were opened on 18 Dec 2026 and each showed its vacancy.
 const MPSV_LINK_CHECKED: boolean = true;
 
-const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
+const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday" | "successfactors">, string> = {
   greenhouse: "boards-api.greenhouse.io",
   lever: "api.lever.co",
   ashby: "api.ashbyhq.com",
@@ -229,6 +233,7 @@ const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday">, string> = {
 function boardHost(source: BoardSource, token: string): string {
   if (source === "jazzhr") return `${token}.applytojob.com`;
   if (source === "zoho") return token.split("/")[0] ?? token;
+  if (source === "successfactors") return token;
   if (source !== "workday") return SOURCE_HOSTS[source];
   try {
     return workdayBoard(token).host;
@@ -392,6 +397,10 @@ export function boardUrl(source: BoardSource, token: string): URL {
       return new URL(jobscoreFeedUrl(hostLabel(token)));
     case "levereu":
       return new URL(`https://api.eu.lever.co/v0/postings/${name}?mode=json`);
+    case "successfactors":
+      // The career site's host: "jobs.example.com"
+      if (!SF_HOST.test(token)) throw new FeedShapeError(`bad token ${token}`);
+      return new URL(sfSearchUrl(token));
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -464,6 +473,21 @@ async function readBoard(
       },
     );
   }
+  if (source === "successfactors") {
+    const url = boardUrl(source, token);
+    if (!(await hostAllows(url, pace, deadline, run)))
+      throw new JobReadError("blocked", { detail: "robots" });
+    const now = Date.now();
+    const { raws, partial, incremental } = await readSuccessFactors(
+      url.hostname,
+      company,
+      { text: (page) => getText(page, "html", pace, deadline) },
+      (ids) => storedHashes(db, { source, board: token }, ids),
+      // CI: the newest jobs daily, the whole list on the site's own weekday.
+      { deadline, full: !run.worldwide || run.workdayAll || fullReadDay(token, now) },
+    );
+    return { raws, partial, incremental };
+  }
   return {
     raws: await readList(source, token, company, pace, deadline, run),
     partial: false,
@@ -471,7 +495,7 @@ async function readBoard(
 }
 
 async function readList(
-  source: Exclude<BoardSource, "workday">,
+  source: Exclude<BoardSource, "workday" | "successfactors">,
   token: string,
   company: string,
   pace: Pace,

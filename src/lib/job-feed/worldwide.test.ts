@@ -297,7 +297,7 @@ describe("Workday in the CI job database", () => {
             (_, i) => ({
               ...listing(offset + i),
               title: `Job ${name} ${offset + i}`,
-            externalPath: `/job/Here/${name}-${offset + i}_R1`,
+              externalPath: `/job/Here/${name}-${offset + i}_R1`,
             }),
           ),
           facets: [facet("area", areas), facet("place", sites)],
@@ -469,6 +469,7 @@ describe("collectors", () => {
     expect(collectorOf("workday", "acme.wd1/Ext")).toBe(4);
     expect(collectorOf("workday", "acme.wd5/Ext")).toBe(5);
     expect(collectorOf("jobtech", "feed")).toBe(6);
+    expect(collectorOf("successfactors", "jobs.example.com")).toBe(6);
     expect(collects(1, NOW)("workable", today[0]!)).toBe(true);
     expect(collects(1, NOW)("workable", tomorrow[0]!)).toBe(false);
   });
