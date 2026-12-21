@@ -23,5 +23,7 @@ Every public page a person can use (the job board, companies, map, salaries, pri
 - A value that differs between the server and the browser (the address, saved settings) goes through `useSyncExternalStore` with a server value, as in Next.js: the first draw must match the printed HTML.
 - A value read from the browser while drawing (`?checkout=`, a saved setting) needs `<InBrowser>` (`components/site/in-browser.tsx`) around the part, or the first draw differs from the printed HTML.
 - **Under 200 KB**: what only a click shows is a `lazyComponent`, whose code comes once the page is used (`components/ui/lazy.tsx`). A picture below the first screen is a `<LateImage>`. The page's own data holds what the first screen shows; the rest is asked for on use.
+- **Weigh pages on the live site** too: it packs files less tightly than a test server may, and has the error reports and analytics a test build leaves out.
+- Sentry (205 KB) is never loaded ahead: the first error brings it (`src/instrumentation-client.ts`).
 - Tests and `next dev` need the `--dev` build: the other asks the live site's public files for jobs.
 - Fonts: `src/lean/app/fonts.css` names the same files as `components/site/text-font.ts` and `title-font.ts`. Change both.

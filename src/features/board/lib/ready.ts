@@ -23,12 +23,12 @@ export const ofRun = (version: string, file: string) => `v/${version}/answers/${
 // R2's free plan counts every file written, so short answers share files, but a page waits for the whole file: the
 // counts weigh one against the other. A company's summary and its own first page of jobs (what /company/<slug> opens
 // with) lie together, about 40 companies and 27 KB a file, and so do a city's first page of jobs and the cities around it,
-// two cities a file. The map's and the company lists' answers are long and few: a file each.
+// about one city a file. The map's and the company lists' answers are long and few: a file each.
 export const READY_SIZES = {
   companies: 1024,
   jobs: 0,
   board: 512,
-  cities: 150,
+  cities: 300,
 } satisfies ReadySizes;
 export const OLD_SIZES: ReadySizes = { companies: 512, jobs: 1024 };
 const SALARY_FILES = 64;

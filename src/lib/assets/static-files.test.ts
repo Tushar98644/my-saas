@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { brotliDecompressSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   builtFiles,
@@ -81,13 +82,17 @@ describe("uploading a build's static files", () => {
       "media/f.woff2": "f",
     });
     const stats = await uploadStaticFiles(await builtFiles(dir, STATIC_PREFIX), store, NOW);
-    expect(stats).toMatchObject({ uploaded: 3, bytes: 3 });
+    expect(stats).toMatchObject({ uploaded: 3 });
     expect(kept(STATIC_PREFIX)).toEqual(stats.files);
     expect(held.get("_next/static/chunks/a.js")).toMatchObject({
       type: "text/javascript; charset=utf-8",
+      cache: "public, max-age=31536000, immutable, no-transform",
+      encoding: "br",
+    });
+    expect(held.get("_next/static/media/f.woff2")).toMatchObject({
+      type: "font/woff2",
       cache: "public, max-age=31536000, immutable",
     });
-    expect(held.get("_next/static/media/f.woff2")?.type).toBe("font/woff2");
   });
 
   it("writes only what the bucket lacks, after its own list of files", async () => {
@@ -109,7 +114,7 @@ describe("uploading a build's static files", () => {
     await expect(
       uploadStaticFiles(await builtFiles(dir, STATIC_PREFIX), store, NOW + DAY),
     ).rejects.toThrow("other contents");
-    expect(held.get("_next/static/a.js")?.bytes.toString()).toBe("one");
+    expect(brotliDecompressSync(held.get("_next/static/a.js")!.bytes).toString()).toBe("one");
   });
 
   it("takes pictures and the search pages' files too, and cleans them up alike", async () => {

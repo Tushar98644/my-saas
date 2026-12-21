@@ -54,8 +54,10 @@ for (const id of only.length ? only : await onMap()) {
   refused = 0;
   const photo = sharp(Buffer.from(await res.arrayBuffer()));
   const wide = await photo.clone().resize(800, 450).avif({ quality: 38, effort: 9 }).toBuffer();
+  const soft = await photo.clone().resize(400, 225).avif({ quality: 40, effort: 9 }).toBuffer();
   const small = await photo.clone().resize(144, 144).avif({ quality: 42, effort: 9 }).toBuffer();
   writeFileSync(`${OUT}/${id}.avif`, wide);
+  writeFileSync(`${OUT}/${id}-soft.avif`, soft);
   writeFileSync(`${OUT}/${id}-small.avif`, small);
   console.log(id, file.slice(0, 40), wide.length, small.length);
   save();

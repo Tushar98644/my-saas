@@ -28,7 +28,8 @@ export const globeWidth = (width: number, height: number) =>
 // Our own copy (scripts/assets/city-pictures.ts), or Commons', which makes its thumbnails at a few set widths.
 // The soft ones are for a page's first load, half as wide.
 const WIDTHS = { listSoft: 60, list: 120, wideSoft: 250, wide: 500 };
+const OWN = { listSoft: "-small", list: "-small", wideSoft: "-soft", wide: "" };
 export const photoAt = ({ small }: { small: string }, size: keyof typeof WIDTHS) =>
   small.startsWith("/board/")
-    ? picture(`/board/${small.slice(7)}${size.startsWith("list") ? "-small" : ""}.avif`)
+    ? picture(`/board/${small.slice(7)}${OWN[size]}.avif`)
     : small.replace("/250px-", `/${WIDTHS[size]}px-`);

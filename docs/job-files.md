@@ -336,7 +336,7 @@ and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's `ready_ans
   answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
   titles and places, and the first pages.
 - `company/<n>.json`: what `/company/<slug>` opens with, each company's summary and its first page of jobs, 1,024 files.
-- `city/<n>.json`: what `/map/<city>` opens with, the city's first page of jobs and the cities around it, 150 files.
+- `city/<n>.json`: what `/map/<city>` opens with, the city's first page of jobs and the cities around it, up to 300 files, about one a city.
 - `answers.json` says how many files of each kind a run has (`sizes`), so a reader finds the right file in a run written
   before or after a change (`OLD_SIZES`: a company's jobs had files of their own).
 - The files are Brotli'd (`content-encoding: br`): about a sixth of the space.
@@ -358,12 +358,12 @@ page shards, short answers). A normal day, against a limit of 5,000:
 | What                                                                   | Writes          |
 | ---------------------------------------------------------------------- | --------------- |
 | Job files                                                              | about 100       |
-| Ready answers                                                          | about 1,940     |
+| Ready answers                                                          | about 2,000     |
 | Company pages (`PAGES_A_DAY`), the files they link to and the manifest | up to 1,510     |
 | Job list pages (1,000 jobs or more daily, the others every fourth day) | about 850       |
 | Job database, usage notes, lists of what the buckets hold              | about 120       |
 | Company details (its own workflow): its 192 files, and each new logo   | about 200       |
-| **In all**                                                             | **about 4,720** |
+| **In all**                                                             | **about 4,780** |
 
 One file a card shard, a word file and an answer was 16,000 writes a run.
 Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).

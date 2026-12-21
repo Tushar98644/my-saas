@@ -48,7 +48,8 @@ import type { FileSink } from "./sink";
 // answers to the same question. Read from the job files only (JOBS_FROM_FILES=1), never from a database.
 
 // A run's answers never change, but a second writing of the same run may follow a fix to them.
-const CACHE = "public, max-age=3600, s-maxage=86400";
+// no-transform: the CDN else packs them again its own way, a fifth larger.
+const CACHE = "public, max-age=3600, s-maxage=86400, no-transform";
 const ROLES = 250;
 const PLACES = 200;
 const TOP_COUNTRIES = 12;

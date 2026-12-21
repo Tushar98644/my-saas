@@ -66,7 +66,15 @@ export function sentryOptions(runtime: SentryRuntime) {
     // Left out when off: any number, 0 included, turns tracing on.
     ...(traces ? { tracesSampleRate: traces } : {}),
     ignoreErrors: IGNORE_ERRORS,
-    ...(runtime === "browser" ? { denyUrls: DENY_URLS, tunnel: SENTRY_TUNNEL } : {}),
+    ...(runtime === "browser"
+      ? {
+          denyUrls: DENY_URLS,
+          tunnel: SENTRY_TUNNEL,
+          // Only errors: it else tells Sentry of every page view, each a function call of ours.
+          integrations: (standard: { name: string }[]) =>
+            standard.filter(({ name }) => name !== "BrowserSession"),
+        }
+      : {}),
     maxBreadcrumbs: 50,
     beforeSend: (event: ErrorEvent) => scrubEvent(event),
     beforeBreadcrumb: (crumb: Breadcrumb) => scrubBreadcrumb(crumb),

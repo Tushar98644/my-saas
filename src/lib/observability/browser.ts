@@ -6,7 +6,6 @@ type Held = { error: Error; type: string };
 const MAX_HELD = 10;
 
 let loading: Promise<Sdk | null> | null = null;
-let scheduled = false;
 let userId: string | null = null;
 const held: Held[] = [];
 
@@ -36,21 +35,6 @@ function release(Sentry: Sdk): void {
   }
 }
 
-function whenIdle(run: () => void): void {
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(run, { timeout: 4_000 });
-  } else {
-    window.setTimeout(run, 1_500);
-  }
-}
-
-// Idle, so the SDK never competes with hydration or a navigation's own chunks.
-export function loadSentrySoon(): void {
-  if (scheduled || !sentryEnabled("browser")) return;
-  scheduled = true;
-  whenIdle(() => void loadSentry());
-}
-
 // Only ever a dynamic import: a static one would put the SDK in every page's chunk.
 function loadSentry(): Promise<Sdk | null> {
   if (!sentryEnabled("browser")) return Promise.resolve(null);
@@ -63,7 +47,6 @@ function loadSentry(): Promise<Sdk | null> {
     },
     () => {
       loading = null;
-      scheduled = false;
       return null;
     },
   );

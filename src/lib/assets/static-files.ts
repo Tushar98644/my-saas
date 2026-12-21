@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { brotliCompressSync, brotliDecompressSync } from "node:zlib";
 import { IMMUTABLE } from "@/features/jobs/lib/files/layout";
 import type { PutMeta } from "@/features/jobs/lib/files/sink";
 import type { R2Object } from "@/lib/r2/client";
@@ -56,6 +57,9 @@ export async function builtFiles(dir: string, prefix: string): Promise<BuiltFile
     });
 }
 
+// What the CDN would pack itself is packed here once, as tightly as it goes: a tenth to a sixth off every page.
+const PACKED = /\.(js|css|svg|json)$/;
+
 export type StaticUpload = { files: string[]; uploaded: number; bytes: number };
 
 export async function uploadStaticFiles(
@@ -75,19 +79,25 @@ export async function uploadStaticFiles(
   const there = new Map((await listStatic(store)).map((item) => [item.key, item]));
   const stats: StaticUpload = { files, uploaded: 0, bytes: 0 };
   await eachAtOnce(built, async ({ key, file }) => {
-    const bytes = await readFile(file);
+    const raw = await readFile(file);
+    const packed = PACKED.test(key);
+    const bytes = packed ? brotliCompressSync(raw) : raw;
     const had = there.get(key);
     if (had) {
-      const same = had.etag
+      const asBefore = had.etag
         ? had.etag === createHash("md5").update(bytes).digest("hex")
         : had.size === bytes.length;
+      // Another version of the packer packs the same file another way.
+      const same =
+        asBefore || (packed && raw.equals(brotliDecompressSync((await store.get(key))!)));
       // Names carry a hash of what they hold. Writing over one would break the pages already using it.
       if (!same) throw new Error(`${key} is in the bucket with other contents.`);
       return;
     }
     await store.put(key, bytes, {
       type: contentType(key) ?? "application/octet-stream",
-      cache: IMMUTABLE,
+      cache: packed ? `${IMMUTABLE}, no-transform` : IMMUTABLE,
+      ...(packed && { encoding: "br" }),
     });
     stats.uploaded += 1;
     stats.bytes += bytes.length;
