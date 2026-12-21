@@ -1,5 +1,5 @@
-import { JobsPage } from "@/components/dashboard/jobs/jobs-page";
-import { MyJobsHeader } from "@/components/dashboard/my-jobs-tabs";
+import { JobsPage } from "@/features/jobs/components/jobs-page";
+import { MyJobsHeader } from "@/features/dashboard/components/my-jobs-tabs";
 import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("jobs");

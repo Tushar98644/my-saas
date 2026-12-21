@@ -1,23 +1,27 @@
+import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import { getDb } from "@/db/client";
+import { billingLog, usage as usageRows, users } from "@/db/schema";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import type { ApiSeeds } from "@/lib/api/seeds";
+import { resetEnvForTests } from "@/lib/env";
 import { REQUEST_PATH_HEADER } from "@/lib/request-path";
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", async () => ({
-  ...(await import("@/lib/auth/test-helpers")).nextHeadersMock,
+  ...(await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
   headers: async () => request.headers,
 }));
-vi.mock("@/components/dashboard/app-shell", () => ({ AppShell: () => null }));
-vi.mock("@/lib/billing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/billing")>()),
+vi.mock("@/features/dashboard/components/app-shell", () => ({ AppShell: () => null }));
+vi.mock("@/features/billing/lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/billing/lib")>()),
   billingMode: () => "mock",
 }));
 const usage = vi.hoisted(() => ({ fails: false }));
-vi.mock("@/lib/usage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/usage")>();
+vi.mock("@/features/billing/lib/usage/usage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/billing/lib/usage/usage")>();
   return {
     ...actual,
     getUsageState: async (...args: Parameters<typeof actual.getUsageState>) => {
@@ -27,6 +31,7 @@ vi.mock("@/lib/usage", async (importOriginal) => {
   };
 });
 
+const { consumeUsage } = await import("@/features/billing/lib/usage/usage");
 const { default: DashboardLayout } = await import("./layout");
 const { GET } = await import("@/app/api/me/route");
 
@@ -67,6 +72,36 @@ describe("the dashboard layout", () => {
     expect(ok).toBe(true);
     expect(initialMe).toEqual(answer);
     expect(initialUser).toEqual(answer.user);
+  });
+
+  it("counts this period's allowance and top-ups as GET /api/me does, and nothing older", async () => {
+    vi.stubEnv("DODO_TOPUP_PRODUCT_ID", "pdt_TopupCredit00000001");
+    resetEnvForTests();
+    const user = await setPlan(await signInAs("ada@example.com"), "pro");
+    const db = await getDb();
+    await db.update(users).set({ creditCents: 700 }).where(eq(users.id, user.id));
+    const { period } = await consumeUsage(user, "tailor");
+    expect(period.resetsAt).toBeGreaterThan(Date.now());
+    await db
+      .insert(usageRows)
+      .values({ subject: user.id, feature: "tailor", period: "2020-01", count: 9 });
+    const topup = { kind: "topup" as const, userId: user.id, ref: "1088 USD", cents: 1000 };
+    await db.insert(billingLog).values([
+      { ...topup, key: "now-1", at: Date.now() },
+      { ...topup, key: "now-2", at: Date.now() },
+      { ...topup, key: "old", at: 1 },
+      { ...topup, key: "spent", kind: "credit_spend", at: Date.now() },
+    ]);
+    const { initialMe } = await shellProps();
+    const { ok, ...answer } = await (await GET()).json();
+    expect(ok).toBe(true);
+    expect(initialMe).toEqual(answer);
+    expect(initialMe).toMatchObject({
+      usage: { tailor: { used: 1 } },
+      billing: { credit: { balanceCents: 700, monthCents: 2000 } },
+    });
+    vi.unstubAllEnvs();
+    resetEnvForTests();
   });
 
   it("hands the shell the page's reads on a full page load only, not on a client navigation", async () => {

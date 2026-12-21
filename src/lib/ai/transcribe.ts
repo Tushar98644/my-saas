@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
-import type { ContentLang } from "@/lib/i18n/languages";
+import type { ContentLang } from "@/i18n/languages";
 import { log } from "@/lib/log";
 import { ErrorBodySchema, statusFailure, thrownFailure, type AICallFields } from "./errors";
 import { AIError } from "./types";

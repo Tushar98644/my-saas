@@ -34,7 +34,3 @@ export function CardDescription({ className, ...props }: ComponentProps<"p">) {
 export function CardContent({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cn("min-w-0", className)} />;
 }
-
-export function CardFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={cn("flex flex-wrap items-center gap-3", className)} />;
-}

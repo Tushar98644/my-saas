@@ -1,6 +1,6 @@
 import { runTrialReminders } from "@/lib/cron/trial-reminders";
 import { runCronRoute } from "@/lib/cron/run";
-import { emailSender } from "@/lib/notifications/email";
+import { emailSender } from "@/features/notifications/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

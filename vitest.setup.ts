@@ -2,12 +2,12 @@ import { vi } from "vitest";
 
 vi.mock("@/db/client", () => import("@/db/testing"));
 vi.mock(
-  "@/lib/supabase/server",
-  async () => (await import("@/lib/auth/test-helpers")).supabaseServerMock,
+  "@/features/auth/lib/supabase/server",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseServerMock,
 );
 vi.mock(
-  "@/lib/supabase/admin",
-  async () => (await import("@/lib/auth/test-helpers")).supabaseAdminMock,
+  "@/features/auth/lib/supabase/admin",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseAdminMock,
 );
 
 // next/font only works under Next's compiler.

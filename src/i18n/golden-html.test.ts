@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { differences, normalize, pagePath } from "../../scripts/golden-html";
+import { differences, normalize, pagePath } from "../../scripts/checks/golden-html";
 
 describe("golden English HTML", () => {
   it("names each prerendered file by the English address it serves, before and after [lang]", () => {

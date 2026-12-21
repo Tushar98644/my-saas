@@ -7,16 +7,16 @@ import {
   type Feature,
   type UsagePeriod,
 } from "@/config/plans";
-import { checkAiBudget, spendAiTokens } from "@/lib/ai-budget";
-import { budgetReachedText } from "@/lib/ai-budget-copy";
+import { checkAiBudget, spendAiTokens } from "@/features/billing/lib/usage/ai-budget";
+import { budgetReachedText } from "@/features/billing/lib/usage/ai-budget-copy";
 import { fail } from "@/lib/api/respond";
 import type { CreditNote } from "@/lib/api/types";
-import type { SessionUser } from "@/lib/auth/types";
-import { upgradeHeadline } from "@/lib/billing/upgrade-headline";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
 import { log } from "@/lib/log";
-import { retryAfterHeader } from "@/lib/rate-limit";
-import { takeUnitOrCredit } from "@/lib/usage-credit";
-import { perPeriod, resetSentence, thisPeriod } from "@/lib/usage-copy";
+import { retryAfterHeader } from "@/lib/limits/rate-limit";
+import { takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
+import { perPeriod, resetSentence, thisPeriod } from "@/features/billing/lib/usage/usage-copy";
 
 export type AccountUnit = {
   giveBack: () => Promise<void>;

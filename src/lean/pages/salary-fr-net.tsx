@@ -1,11 +1,16 @@
 /** @jsxImportSource @/lean */
 // France's monthly pay pages: the month's gross pay in net, for a non-cadre and a cadre, before and after income
-// tax at the taux neutre (src/lib/pay/fr-net.ts).
+// tax at the taux neutre (src/features/salaries/lib/fr-net.ts).
 import { fmt } from "@/i18n/format";
-import { money } from "@/lib/pay/amount-copy";
-import type { PayAmount } from "@/lib/pay/amounts";
-import { frNet } from "@/lib/pay/fr-net";
-import { FR_NET_WORDS, FR_STATUSES, frNetNoteValues, frPercent } from "@/lib/pay/fr-net-copy";
+import { money } from "@/features/salaries/lib/amount-copy";
+import type { PayAmount } from "@/features/salaries/lib/amounts";
+import { frNet } from "@/features/salaries/lib/fr-net";
+import {
+  FR_NET_WORDS,
+  FR_STATUSES,
+  frNetNoteValues,
+  frPercent,
+} from "@/features/salaries/lib/fr-net-copy";
 
 const euros = (value: number) => money(value, "fr", false);
 

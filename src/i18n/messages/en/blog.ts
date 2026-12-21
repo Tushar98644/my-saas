@@ -1,5 +1,5 @@
 // The blog's words around the articles. A language publishes its blog once it also has translated articles
-// (docs/blog-translation.md); the articles themselves are in src/lib/seo-pages/blog/articles/<locale>/.
+// (docs/blog-translation.md); the articles themselves are in src/content/blog/articles/<locale>/.
 export default {
   crumb: "Blog",
   // The index's search title and description, as BLOG_INDEX_PAGE has them in English.
@@ -29,7 +29,6 @@ export default {
     checklist: "Checklist",
     copy: "Copy template",
     copied: "Copied",
-    copyWhat: "template",
     copyFailed: "Couldn't copy",
     copyFailedHint: "Select the text in the box and copy it from there.",
     example: "Example",
@@ -38,7 +37,7 @@ export default {
     faqTitle: "Questions people ask",
     relatedTitle: "Keep reading",
   },
-  // Otto's tools as an article's cards show them (src/lib/seo-pages/blog/tools.ts), each as its own page describes it.
+  // Otto's tools as an article's cards show them (src/content/blog/tools.ts), each as its own page describes it.
   tools: {
     resumeChecker: {
       title: "Resume checker",

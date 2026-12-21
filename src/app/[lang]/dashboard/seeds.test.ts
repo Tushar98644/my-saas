@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { applications } from "@/db/schema";
+import { applications, savedPosts, writings } from "@/db/schema";
 import { GET as listApplications } from "@/app/api/applications/route";
 import { GET as readWorkProfile } from "@/app/api/profile/route";
 import { saveBackup } from "@/app/api/resumes/backups";
@@ -18,13 +19,17 @@ import {
   type SeedKey,
 } from "@/lib/api/seeds";
 import type { ApplicationsResponse } from "@/lib/api/types";
-import { APPLICATION_LIMITS } from "@/lib/applications/schema";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import { createSampleResume } from "@/lib/resume/sample";
+import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import { frameRows, listRows } from "./account-rows";
 import { dashboardSeeds } from "./seeds";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 beforeEach(async () => {
   await resetDb();
@@ -36,6 +41,8 @@ async function signIn(plan: "free" | "pro" = "pro"): Promise<SessionUser> {
   return plan === "free" ? user : setPlan(user, plan);
 }
 
+const seedsOf = (user: SessionUser, path: string) => dashboardSeeds(user, path, frameRows(user));
+
 const keysOf = (seeds: ApiSeeds) => Object.keys(seeds).sort();
 
 const routeJson = async (res: Response | Promise<Response>) =>
@@ -44,7 +51,7 @@ const routeJson = async (res: Response | Promise<Response>) =>
 describe("dashboardSeeds", () => {
   it("answers each read exactly as its route would", async () => {
     const user = await signIn();
-    const seeds = dashboardSeeds(user, "/dashboard/applications?view=board");
+    const seeds = seedsOf(user, "/dashboard/applications?view=board");
 
     expect(await seeds.workProfile).toEqual(await routeJson(readWorkProfile()));
     expect(await seeds.accountSetup).toEqual(await routeJson(readAccountSetup()));
@@ -55,16 +62,56 @@ describe("dashboardSeeds", () => {
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
   });
 
-  it("asks for the shell's and the shared reads everywhere, and only the page's own besides", async () => {
+  it("carries the frame's reads everywhere, and a page's lists only where it draws them", async () => {
     const user = await signIn();
-    const everywhere: SeedKey[] = ["accountSetup", "resumeVersions", "savedJobs", "workProfile"];
-    expect(keysOf(dashboardSeeds(user, "/dashboard/account"))).toEqual(everywhere);
-    expect(keysOf(dashboardSeeds(user, "/dashboard/jobs"))).toEqual(
-      [...everywhere, "applications", "applicationsNext"].sort(),
+    const frame: SeedKey[] = ["accountSetup", "resumeVersions", "workProfile"];
+    const lists: SeedKey[] = [...frame, "applications", "applicationsNext", "savedJobs"];
+    expect(keysOf(seedsOf(user, "/dashboard/account"))).toEqual(frame);
+    expect(keysOf(seedsOf(user, "/dashboard/jobs"))).toEqual(lists.sort());
+    expect(keysOf(seedsOf(user, "/dashboard/applications"))).toEqual(
+      [...lists, "savedPosts", "writings"].sort(),
     );
-    expect(keysOf(dashboardSeeds(user, "/dashboard/applications"))).toEqual(
-      [...everywhere, "applications", "applicationsNext", "savedPosts", "writings"].sort(),
-    );
+  });
+
+  // The owner's limit (2026-12-21): 3 a page, the account's own row (getCurrentAccount) included.
+  it("reads the database twice for a page with lists, and once for one without", async () => {
+    const user = await signIn();
+    const asked = vi.spyOn(PGlite.prototype, "query");
+    const count = async (path: string) => {
+      asked.mockClear();
+      await Promise.all(Object.values(seedsOf(user, path)));
+      return asked.mock.calls.length;
+    };
+    expect(await count("/dashboard/applications")).toBe(2);
+    expect(await count("/dashboard")).toBe(2);
+    expect(await count("/dashboard/account")).toBe(1);
+    asked.mockRestore();
+  });
+
+  it("reads the letters and saved posts for the applications page alone", async () => {
+    const user = await signIn();
+    const db = await getDb();
+    const at = Date.now();
+    const letter = { userId: user.id, kind: "letter" as const, body: "Dear Acme" };
+    await db
+      .insert(writings)
+      .values(
+        [1, 2].map((n) => ({ ...letter, id: randomUUID(), createdAt: at + n, updatedAt: at + n })),
+      );
+    await db.insert(savedPosts).values({
+      id: randomUUID(),
+      userId: user.id,
+      url: "https://acme.example/1",
+      urlKey: "a".repeat(43),
+      savedAt: at,
+      updatedAt: at,
+    });
+    const seeds = seedsOf(user, "/dashboard/applications");
+    expect(await seeds.writings).toEqual(await routeJson(readWritings()));
+    expect(await seeds.writings).toMatchObject({ total: 2 });
+    expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
+    const home = await listRows(user, { saved: false, tracker: false });
+    expect(home).toMatchObject({ writings: [], savedPosts: [], savedJobs: [] });
   });
 
   it("carries the applications and the letters only on the pages that draw them as they open", async () => {
@@ -76,14 +123,14 @@ describe("dashboardSeeds", () => {
       "/dashboard/applications",
       "/dashboard/applications/a1",
     ]) {
-      expect(keysOf(dashboardSeeds(user, path))).toContain("applications");
+      expect(keysOf(seedsOf(user, path))).toContain("applications");
     }
     for (const path of ["/dashboard/account", "/dashboard/trash", "/dashboard/applicationsx"]) {
-      expect(keysOf(dashboardSeeds(user, path))).not.toContain("applications");
+      expect(keysOf(seedsOf(user, path))).not.toContain("applications");
     }
-    expect(keysOf(dashboardSeeds(user, "/dashboard/applications"))).toContain("writings");
+    expect(keysOf(seedsOf(user, "/dashboard/applications"))).toContain("writings");
     for (const path of ["/dashboard", "/dashboard/resumes", "/dashboard/jobs"]) {
-      expect(keysOf(dashboardSeeds(user, path))).not.toContain("writings");
+      expect(keysOf(seedsOf(user, path))).not.toContain("writings");
     }
   });
 
@@ -100,11 +147,11 @@ describe("dashboardSeeds", () => {
       updatedAt: at,
     });
     await db.insert(applications).values([row(1)]);
-    expect(await dashboardSeeds(user, "/dashboard/applications").applicationsNext).toBeNull();
+    expect(await seedsOf(user, "/dashboard/applications").applicationsNext).toBeNull();
 
     const more = APPLICATION_LIMITS.pageSize + 2;
     await db.insert(applications).values(Array.from({ length: more }, (_, at) => row(at + 2)));
-    const seeds = dashboardSeeds(user, "/dashboard/applications");
+    const seeds = seedsOf(user, "/dashboard/applications");
     const first = (await seeds.applications) as ApplicationsResponse;
     const cursor = first.nextCursor ?? "";
     expect(cursor).not.toBe("");
@@ -116,24 +163,29 @@ describe("dashboardSeeds", () => {
         ),
       ),
     });
-    expect(dashboardSeeds(user, "/dashboard/account").applicationsNext).toBeUndefined();
+    expect(seedsOf(user, "/dashboard/account").applicationsNext).toBeUndefined();
   });
 
   it("leaves out the reads a Free account's pages never make", async () => {
     const user = await signIn("free");
-    const home = keysOf(dashboardSeeds(user, "/dashboard"));
+    const home = keysOf(seedsOf(user, "/dashboard"));
     for (const key of ["savedJobs", "writings"]) {
       expect(home).not.toContain(key);
     }
-    expect(keysOf(dashboardSeeds(user, "/dashboard/applications"))).toContain("writings");
+    expect(keysOf(seedsOf(user, "/dashboard/applications"))).toContain("writings");
   });
 
-  it("answers null when the route would refuse, so the browser asks for itself", async () => {
+  it("answers null when a read fails or the account is gone, so the browser asks for itself", async () => {
     const user = await signIn();
-    const seeds = dashboardSeeds(user, "/dashboard");
-    cookieJar.clear();
-    expect(await dashboardSeeds(user, "/dashboard").workProfile).toBeNull();
-    expect(await seeds.resumeVersions).toEqual({ resumes: [], deletedIds: [] });
+    const failed = dashboardSeeds(user, "/dashboard/account", Promise.reject(new Error("down")));
+    expect(await failed.workProfile).toBeNull();
+    const gone = seedsOf({ ...user, id: randomUUID() }, "/dashboard");
+    expect(await gone.accountSetup).toBeNull();
+    expect(await gone.applications).toBeNull();
+    expect(await seedsOf(user, "/dashboard").resumeVersions).toEqual({
+      resumes: [],
+      deletedIds: [],
+    });
   });
 
   it("lists resume versions that rebuild POST /api/resumes' answer when the browser is current", async () => {
@@ -151,7 +203,7 @@ describe("dashboardSeeds", () => {
       },
     );
 
-    const versions = (await dashboardSeeds(user, "/dashboard").resumeVersions) as ResumeVersions;
+    const versions = (await seedsOf(user, "/dashboard").resumeVersions) as ResumeVersions;
     const known = { [kept.id]: 2_000, [newer.id]: 3_000, "local-only": 9 };
     const answer = await routeJson(
       listResumes(

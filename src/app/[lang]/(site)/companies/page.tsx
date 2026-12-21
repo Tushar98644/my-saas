@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { CompaniesPage } from "@/components/board/companies-page";
-import { PageCrumbs } from "../_components/page-crumbs";
+import { CompaniesPage } from "@/features/board/components/companies-page";
+import { PageCrumbs } from "@/components/marketing/page-crumbs";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getMessages, MessagesFor } from "@/i18n/server";
-import { firstCompanies } from "@/lib/board/first-jobs";
-import { DIGITS, LETTERS } from "@/lib/job-feed/company-directory";
-import { BOARD_PATHS, companyLetterPath } from "@/lib/seo-pages/paths";
+import { firstCompanies } from "@/features/board/lib/first-jobs";
+import { DIGITS, LETTERS } from "@/features/jobs/lib/feed/company-directory";
+import { BOARD_PATHS, companyLetterPath } from "@/content/paths";
 
 const PATH = BOARD_PATHS.companies;
 

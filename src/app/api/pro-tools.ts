@@ -1,7 +1,7 @@
 import { applicationLimit, hasProTools, resumeLimit, type ProTool } from "@/config/plans";
 import { fail } from "@/lib/api/respond";
-import type { SessionUser } from "@/lib/auth/types";
-import { upgradeHeadline } from "@/lib/billing/upgrade-headline";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
 import { log } from "@/lib/log";
 import { pluralize } from "@/lib/utils";
 

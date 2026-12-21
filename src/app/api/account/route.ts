@@ -1,15 +1,15 @@
+import { userRoute } from "@/features/auth/lib/user-route";
 import { fail, ok } from "@/lib/api/respond";
 import type { EmptyOk } from "@/lib/api/types";
-import { canDeleteAuthUsers, deleteAuthUser } from "@/lib/auth/admin";
-import { clearSession, getCurrentUser } from "@/lib/auth/session";
+import { canDeleteAuthUsers, deleteAuthUser } from "@/features/auth/lib/admin";
+import { clearSession } from "@/features/auth/lib/session";
 import {
   BillingError,
   cancelSubscriptionForDeletion,
   type DeletionCancelResult,
-} from "@/lib/billing";
+} from "@/features/billing/lib";
 import { log } from "@/lib/log";
-import { deleteUserData } from "@/lib/users";
-import { withApiLocale } from "@/lib/api/localize";
+import { deleteUserData } from "@/features/auth/lib/users";
 
 export const runtime = "nodejs";
 
@@ -21,10 +21,13 @@ const AUTH_DELETE_FAILED_MESSAGE =
   "Your resumes and data are deleted, but we couldn't finish closing your sign-in. Try again in a minute.";
 
 // Cancel billing first (no one could manage it once rows are gone); delete the auth user last.
-export const DELETE = withApiLocale(async function DELETE(): Promise<Response> {
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", "Sign in to delete your account.", 401);
+export const DELETE = userRoute(
+  {
+    signIn: "Sign in to delete your account.",
+    name: "account.delete",
+    failed: "Couldn't delete your account. Please try again.",
+  },
+  async (user) => {
     // Checked before anything is deleted, so a missing key never leaves an account half gone.
     if (!canDeleteAuthUsers()) {
       log.error("account.delete_unavailable", "Supabase secret key is not configured");
@@ -61,8 +64,5 @@ export const DELETE = withApiLocale(async function DELETE(): Promise<Response> {
     log.info("account.deleted", { userId: user.id, plan: user.plan, billing });
     const response: Omit<EmptyOk, "ok"> = {};
     return ok(response);
-  } catch (error) {
-    log.error("account.delete_failed", error);
-    return fail("server_error", "Couldn't delete your account. Please try again.", 500);
-  }
-});
+  },
+);

@@ -1,5 +1,5 @@
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { burstAllowed } from "@/lib/burst-limit";
+import { rejectCrossSite } from "@/features/auth/lib/route-guards";
+import { burstAllowed } from "@/lib/limits/burst-limit";
 import { clientIp, readBody } from "@/lib/http";
 import { sentryDsn, sentryEnabled } from "@/lib/observability/config";
 import { envelopeTarget } from "@/lib/observability/tunnel";

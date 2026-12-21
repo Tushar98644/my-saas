@@ -1,6 +1,6 @@
 "use client";
 
-import { picture } from "@/lib/pictures";
+import { picture } from "@/lib/assets/pictures";
 import { X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
 import { cn } from "@/lib/utils";

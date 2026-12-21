@@ -1,7 +1,13 @@
-import { fail } from "@/lib/api/respond";
+import { fail, NO_STORE } from "@/lib/api/respond";
 import { clientIp, getDeviceId, ipBucket } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText, type RateLimitResult } from "@/lib/rate-limit";
+import { burstLimit } from "@/lib/limits/burst-limit";
+import {
+  rateLimit,
+  retryAfterHeader,
+  waitText,
+  type RateLimitResult,
+} from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 export type LimitScope = "ip" | "device";
@@ -61,6 +67,20 @@ export async function limitHourlyWrites(
     429,
     retryAfterHeader(limit.retryAfterMs),
   );
+}
+
+// A quick count in this server's memory, for reads the app makes many of.
+export function limitPerMinute(
+  key: string,
+  perMinute: number,
+  message = "That's a lot of searches at once. Try again in a minute.",
+): Response | null {
+  const limit = burstLimit(key, perMinute, 60_000);
+  if (limit.allowed) return null;
+  return fail("rate_limited", message, 429, {
+    ...NO_STORE,
+    ...retryAfterHeader(limit.retryAfterMs),
+  });
 }
 
 // Kept in @/lib/http so light routes (MCP) can bucket an address without loading the database.

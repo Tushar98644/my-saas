@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { ExtensionPage } from "@/components/board/extension-page";
+import { ExtensionPage } from "@/features/board/components/extension-page";
 import { JsonLd } from "@/components/site/json-ld";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getLocale, getMessages, MessagesFor } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
-import { CHROME_STORE_URL } from "@/lib/extension/store";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { browserExtensionJsonLd } from "@/lib/seo/json-ld";
-import { BOARD_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS } from "@/content/paths";
 
 const PATH = BOARD_PATHS.extension;
 

@@ -1,21 +1,20 @@
+import { userRoute } from "@/features/auth/lib/user-route";
 import { limitReads } from "@/app/api/billing/read-limit";
 import { BRAND } from "@/config/brand";
-import { buildDataExport, zipStream } from "@/lib/account/data-export";
-import { fail, NO_STORE } from "@/lib/api/respond";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
+import { buildDataExport, zipStream } from "@/features/account/lib/data-export";
 import { log } from "@/lib/log";
-import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {
-  const blocked = rejectCrossSite(req);
-  if (blocked) return blocked;
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", "Sign in to download your data.", 401, NO_STORE);
+export const GET = userRoute<[Request]>(
+  {
+    signIn: "Sign in to download your data.",
+    name: "account.export",
+    failed: "Couldn't put your data together. Please try again.",
+    download: true,
+  },
+  async (user) => {
     const limited = await limitReads("export", user.id);
     if (limited) return limited;
     const now = Date.now();
@@ -33,13 +32,5 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch (error) {
-    log.error("account.export_failed", error);
-    return fail(
-      "server_error",
-      "Couldn't put your data together. Please try again.",
-      500,
-      NO_STORE,
-    );
-  }
-});
+  },
+);

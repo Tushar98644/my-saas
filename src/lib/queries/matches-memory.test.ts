@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { JobMatchesResponse } from "@/lib/job-feed/types";
+import type { JobMatchesResponse } from "@/features/jobs/lib/feed/types";
 import { forgetMatches, recallMatches, rememberShownMatches } from "./matches-memory";
 import { JOB_MATCHES_STALE_MS } from "./options";
 

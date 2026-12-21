@@ -1,6 +1,6 @@
 import localFont from "next/font/local";
 
-// Newsreader, the pages' title face, cut to the one weight and the sizes titles use (scripts/title-font.py): 40 KB
+// Newsreader, the pages' title face, cut to the one weight and the sizes titles use (scripts/assets/title-font.py): 40 KB
 // instead of 128, and every page waits for it. The three files are one family: a page fetches the last two only for
 // letters they hold, as in a company's or a city's name.
 export const newsreader = localFont({

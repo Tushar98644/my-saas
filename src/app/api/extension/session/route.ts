@@ -1,6 +1,6 @@
 import { ok } from "@/lib/api/respond";
-import { extensionPreflight, extensionRoute } from "@/lib/extension/route";
-import { revokeExtensionToken } from "@/lib/extension/tokens";
+import { extensionPreflight, extensionRoute } from "@/features/extension/lib/route";
+import { revokeExtensionToken } from "@/features/extension/lib/tokens";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

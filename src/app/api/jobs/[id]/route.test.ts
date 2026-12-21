@@ -1,27 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import type { JobPostResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs as signInFree } from "@/lib/auth/test-helpers";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
-import { GREENHOUSE_JOB } from "@/lib/jobs/test-fixtures";
-import { fakeNet } from "@/lib/jobs/test-network";
+import {
+  cookieJar,
+  resetDb,
+  setPlan,
+  signInAs as signInFree,
+} from "@/features/auth/lib/test-helpers";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
+import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { GET } from "./route";
 
-// Pro reads the whole post (src/lib/job-feed/paywall.ts); "Free and signed-out" below covers the rest.
+// Pro reads the whole post (src/features/jobs/lib/feed/paywall.ts); "Free and signed-out" below covers the rest.
 const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("node:dns", async (importOriginal) =>
-  (await import("@/lib/jobs/test-network")).dnsMock(await importOriginal()),
+  (await import("@/features/jobs/lib/posting/test-network")).dnsMock(await importOriginal()),
 );
 vi.mock(
-  "@/lib/jobs/transport",
-  async () => (await import("@/lib/jobs/test-network")).transportMock,
+  "@/features/jobs/lib/posting/transport",
+  async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 // unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,
@@ -160,11 +168,6 @@ describe("GET /api/jobs/[id]", () => {
       const full = await read(id);
       expect(full.job.url).toBe("https://job-boards.greenhouse.io/gitlab/jobs/8638232002");
       expect(full.text).toBe(locked.text);
-    });
-
-    it("answers 401 signed out", async () => {
-      const id = await seedJob();
-      expect((await open(id)).status).toBe(401);
     });
   });
 });

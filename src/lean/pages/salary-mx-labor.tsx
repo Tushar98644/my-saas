@@ -1,16 +1,10 @@
 /** @jsxImportSource @/lean */
 // Mexico's finiquito and aguinaldo calculators (/es/salary-to-hourly-calculator/calculadora-finiquito-mexico and
 // /es/…/calculadora-aguinaldo-mexico) as plain HTML: the Ley Federal del Trabajo's amounts and the ISR withheld in
-// 2026 (src/lib/pay/mx-labor.ts), a worked example, the rules and sources. Spanish only, in pesos, written to
-// public/_l/p by scripts/lean-build.ts; src/lean/client/mx-labor.ts runs both forms.
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
-import { localeSegment } from "@/i18n/config";
+// 2026 (src/features/salaries/lib/mx-labor.ts), a worked example, the rules and sources. Spanish only, in pesos, written to
+// public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-labor.ts runs both forms.
 import { fmt } from "@/i18n/fmt";
-import { loadMessages } from "@/i18n/messages";
-import { publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
-import { payAmountPath } from "@/lib/pay/amounts";
+import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
   AGUINALDO_EXAMPLE,
   AGUINALDO_EXEMPT_2026,
@@ -24,7 +18,7 @@ import {
   vacationDays,
   type FiniquitoInput,
   type MxFiniquito,
-} from "@/lib/pay/mx-labor";
+} from "@/features/salaries/lib/mx-labor";
 import {
   MX_AGUINALDO_SLUG,
   MX_AGUINALDO_WORDS,
@@ -32,22 +26,20 @@ import {
   MX_FINIQUITO_WORDS,
   MX_LABOR_LINKS,
   MX_LABOR_SOURCES,
-} from "@/lib/pay/mx-labor-words";
+} from "@/features/salaries/lib/mx-labor-words";
 import {
   MINIMUM_WAGE_DAY_2026,
   MINIMUM_WAGE_MONTH_2026,
   MONTH_DAYS,
   UMA_DAY_2026,
-} from "@/lib/pay/mx-net";
-import { MX_NET_SLUG } from "@/lib/pay/mx-net-words";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/salaries/lib/mx-net";
+import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
+import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
-import { Fragment, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
-import { guideScripts } from "./guide-parts";
+import { Links, mxn, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
+import { Fragment } from "../jsx-runtime";
 
-export const SALARY_MX_LABOR_LOCALE = "es" as const;
+const LOCALE = "es";
 export const SALARY_MX_FINIQUITO_PATH = payAmountPath(MX_FINIQUITO_SLUG);
 export const SALARY_MX_AGUINALDO_PATH = payAmountPath(MX_AGUINALDO_SLUG);
 
@@ -79,20 +71,6 @@ const FINIQUITO_ROWS = [
 ] as const;
 const AGUINALDO_ROWS = ["daily", "gross", "exempt", "taxed", "isr", "net"] as const;
 
-const MXN = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: "always",
-});
-const MXN_ROUND = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-  maximumFractionDigits: 0,
-  useGrouping: "always",
-});
-const mxn = (value: number, cents = true) => (cents ? MXN : MXN_ROUND).format(value);
 const decimal = (value: number, digits: number) =>
   new Intl.NumberFormat("es-MX", { maximumFractionDigits: digits }).format(value);
 const isoDay = (iso: string) => iso.split("-").reverse().join("/");
@@ -220,103 +198,13 @@ export function aguinaldoNote(pay: ReturnType<typeof mxAguinaldo2026>): string {
   return `${line} ${w.deadline}`;
 }
 
-type Source = { text: string; href: string };
-
-function Links({
-  href,
-  links,
-  sources,
-  linksTitle,
-  sourcesTitle,
-}: {
-  href: (path: string) => string;
-  links: readonly { path: string; text: string }[];
-  sources: readonly Source[];
-  linksTitle: string;
-  sourcesTitle: string;
-}): Html {
-  return (
-    <section class="f n">
-      <h2>{linksTitle}</h2>
-      <ul>
-        {links.map((link) => (
-          <li>
-            <a href={href(link.path)}>{link.text}</a>
-          </li>
-        ))}
-      </ul>
-      <h3>{sourcesTitle}</h3>
-      <ul>
-        {sources.map((source) => (
-          <li>
-            <a href={source.href} rel="noopener">
-              {source.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-async function page({
-  path,
-  meta,
-  assets,
-  main,
-}: {
-  path: string;
-  meta: { title: string; description: string };
-  assets: LeanAssets;
-  main: (href: (path: string) => string, closing: Html) => Html;
-}): Promise<string> {
-  const locale = SALARY_MX_LABOR_LOCALE;
-  const [t, words, published] = await Promise.all([
-    loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
-    publishedPages(locale),
-  ]);
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: true,
-      description: meta.description,
-      path,
-      locale,
-      locales: [locale],
-    }),
-  );
-  const closing = (
-    <section class="cs">
-      <div>
-        <img
-          src={assets.otto.read ?? ""}
-          alt={t.closing.otto}
-          width="144"
-          height="144"
-          loading="lazy"
-        />
-        <h2>{t.closing.title}</h2>
-        <a class="b g" href={ROUTES.dashboardJobs}>
-          {t.closing.cta}
-        </a>
-        <p>{t.closing.note}</p>
-      </div>
-    </section>
-  );
-  return Document({
-    locale,
-    head: headTags({ meta: metadata, assets, scripts: [guideScripts(assets).mxLabor] }),
-    route: `/[lang]${path}`,
-    words,
-    languages: [{ locale, href: `/${localeSegment(locale)}${path}` }],
-    children: main(keptLinks(locale, published), closing),
-  });
-}
-
-const NET_LINK = { path: payAmountPath(MX_NET_SLUG), text: MX_LABOR_LINKS.net };
-const HUB_LINK = { path: SEO_PATHS.salaryCalculator, text: MX_LABOR_LINKS.hub };
+// The other calculator of the two, then the sueldo neto calculator and the hub.
+const linksTo = (href: PayHref, other: { path: string; text: string }) =>
+  [
+    other,
+    { path: payAmountPath(MX_NET_SLUG), text: MX_LABOR_LINKS.net },
+    { path: SEO_PATHS.salaryCalculator, text: MX_LABOR_LINKS.hub },
+  ].map((link) => ({ href: href(link.path), text: link.text }));
 
 export async function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
   const w = MX_FINIQUITO_WORDS;
@@ -327,11 +215,13 @@ export async function renderSalaryMxFiniquito(assets: LeanAssets): Promise<strin
   if (!pay) throw new Error("finiquito example: invalid dates");
   const amounts = finiquitoAmounts(pay);
   const example = FINIQUITO_EXAMPLE;
-  return page({
+  return renderPayPage({
+    locale: LOCALE,
     path: SALARY_MX_FINIQUITO_PATH,
-    meta: salaryMxFiniquitoMeta(),
+    meta: { ...salaryMxFiniquitoMeta(), absoluteTitle: true },
     assets,
-    main: (href, closing) => (
+    scripts: [assets.scripts.mxLabor],
+    main: (href) => (
       <Fragment>
         <header class="h">
           <p>{w.eyebrow}</p>
@@ -446,15 +336,12 @@ export async function renderSalaryMxFiniquito(assets: LeanAssets): Promise<strin
             </div>
           </div>
           <hr />
-          <section class="f gd">
-            <h2>{fmt(w.exampleTitle, values)}</h2>
-            <p>{fmt(w.exampleIntro, values)}</p>
-            <ol>
-              {w.exampleSteps.map((line) => (
-                <li>{fmt(line, values)}</li>
-              ))}
-            </ol>
-          </section>
+          <Steps
+            title={fmt(w.exampleTitle, values)}
+            intro={fmt(w.exampleIntro, values)}
+            items={w.exampleSteps}
+            values={values}
+          />
           <hr />
           <section class="f g1 gw">
             <div>
@@ -526,32 +413,19 @@ export async function renderSalaryMxFiniquito(assets: LeanAssets): Promise<strin
             </div>
           </section>
           <hr />
-          <section class="f q">
-            <h2>{w.faqTitle}</h2>
-            <div>
-              {w.faq.map((item) => (
-                <details>
-                  <summary>{item.question}</summary>
-                  <p>{fmt(item.answer, values)}</p>
-                </details>
-              ))}
-            </div>
-          </section>
+          <Questions title={w.faqTitle} items={w.faq} values={values} />
           <hr />
           <Links
-            href={href}
-            links={[
-              { path: SALARY_MX_AGUINALDO_PATH, text: MX_LABOR_LINKS.aguinaldo },
-              NET_LINK,
-              HUB_LINK,
-            ]}
-            sources={Object.values(MX_LABOR_SOURCES)}
-            linksTitle={w.linksTitle}
+            title={w.linksTitle}
+            links={linksTo(href, {
+              path: SALARY_MX_AGUINALDO_PATH,
+              text: MX_LABOR_LINKS.aguinaldo,
+            })}
             sourcesTitle={w.sourcesTitle}
+            sources={Object.values(MX_LABOR_SOURCES)}
           />
           <hr />
         </div>
-        {closing}
       </Fragment>
     ),
   });
@@ -570,11 +444,13 @@ export async function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<strin
     net: pay.net,
   };
   const s = MX_LABOR_SOURCES;
-  return page({
+  return renderPayPage({
+    locale: LOCALE,
     path: SALARY_MX_AGUINALDO_PATH,
-    meta: salaryMxAguinaldoMeta(),
+    meta: { ...salaryMxAguinaldoMeta(), absoluteTitle: true },
     assets,
-    main: (href, closing) => (
+    scripts: [assets.scripts.mxLabor],
+    main: (href) => (
       <Fragment>
         <header class="h">
           <p>{w.eyebrow}</p>
@@ -644,14 +520,7 @@ export async function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<strin
             </div>
           </div>
           <hr />
-          <section class="f gd">
-            <h2>{fmt(w.exampleTitle, values)}</h2>
-            <ol>
-              {w.exampleSteps.map((line) => (
-                <li>{fmt(line, values)}</li>
-              ))}
-            </ol>
-          </section>
+          <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
           <hr />
           <section class="f g1 gw">
             <div>
@@ -704,41 +573,20 @@ export async function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<strin
             </table>
           </section>
           <hr />
-          <section class="f q">
-            <h2>{w.faqTitle}</h2>
-            <div>
-              {w.faq.map((item) => (
-                <details>
-                  <summary>{item.question}</summary>
-                  <p>{fmt(item.answer, values)}</p>
-                </details>
-              ))}
-            </div>
-          </section>
+          <Questions title={w.faqTitle} items={w.faq} values={values} />
           <hr />
           <Links
-            href={href}
-            links={[
-              { path: SALARY_MX_FINIQUITO_PATH, text: MX_LABOR_LINKS.finiquito },
-              NET_LINK,
-              HUB_LINK,
-            ]}
-            sources={[s.lft, s.lisr, s.rlisr, s.uma, s.minimum, s.profedet]}
-            linksTitle={w.linksTitle}
+            title={w.linksTitle}
+            links={linksTo(href, {
+              path: SALARY_MX_FINIQUITO_PATH,
+              text: MX_LABOR_LINKS.finiquito,
+            })}
             sourcesTitle={w.sourcesTitle}
+            sources={[s.lft, s.lisr, s.rlisr, s.uma, s.minimum, s.profedet]}
           />
           <hr />
         </div>
-        {closing}
       </Fragment>
     ),
   });
-}
-
-// Where scripts/lean-build.ts writes the pages, under public/: beside the amount pages, at their rewritten addresses.
-export function salaryMxFiniquitoFile(): string {
-  return `_l/p/${localeSegment(SALARY_MX_LABOR_LOCALE)}/salary/${MX_FINIQUITO_SLUG}.html`;
-}
-export function salaryMxAguinaldoFile(): string {
-  return `_l/p/${localeSegment(SALARY_MX_LABOR_LOCALE)}/salary/${MX_AGUINALDO_SLUG}.html`;
 }

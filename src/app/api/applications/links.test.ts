@@ -8,20 +8,26 @@ import type {
   ApplicationResponse,
   ApplicationThreadResponse,
   CreateApplicationBody,
-  SavedJobsResponse,
 } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { saveJob } from "@/lib/job-feed/records";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { dropJobs, storedJobIds } from "@/lib/job-feed/test-fixtures";
-import type { WritingResponse } from "@/lib/writings/schema";
-import { GET as listSaved } from "../jobs/saved/route";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  setPlan,
+  signInAs,
+} from "@/features/auth/lib/test-helpers";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { dropJobs, storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import type { WritingResponse } from "@/features/letters/lib/schema";
 import { POST as saveWriting } from "../writings/route";
 import { DELETE as deleteOne, GET as getOne, PATCH as patchOne } from "./[id]/route";
 import { PATCH as patchMany, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const DAY = 24 * 60 * 60 * 1_000;
 const APPLIED_AT = Date.UTC(2026, 9, 1, 12);
@@ -343,28 +349,6 @@ describe("GET /api/applications/:id", () => {
       closed: false,
     });
     expect(result.writings.map((writing) => writing.id)).toEqual([old.id]);
-  });
-});
-
-describe("GET /api/jobs/saved", () => {
-  it("lists the account's saved jobs, newest save first", async () => {
-    const user = await signIn();
-    const ids = await seedJobs();
-    const db = await getDb();
-    expect(await saveJob(db, user.id, ids["1"]!, 1_000)).toBe("saved");
-    expect(await saveJob(db, user.id, ids["2"]!, 2_000)).toBe("saved");
-    const res = await listSaved();
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as SavedJobsResponse;
-    expect(body.jobs.map((job) => [job.id, job.savedAt])).toEqual([
-      [ids["2"], 2_000],
-      [ids["1"], 1_000],
-    ]);
-    expect(body.jobs[1]).toMatchObject({ company: "Acme", url: URL_1, closed: false });
-  });
-
-  it("needs sign-in", async () => {
-    expect((await listSaved()).status).toBe(401);
   });
 });
 

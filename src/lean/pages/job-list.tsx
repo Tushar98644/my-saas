@@ -1,18 +1,18 @@
 /** @jsxImportSource @/lean */
-// The job list pages (/jobs, /jobs/<subject>, /jobs/<subject>/<place>; src/lib/job-lists) as plain HTML, in the startup
+// The job list pages (/jobs, /jobs/<subject>, /jobs/<subject>/<place>; src/features/jobs/lib/lists) as plain HTML, in the startup
 // jobs pages' look: the newest jobs, who is hiring, what it pays, and the lists next to this one. In English only.
-// Written to R2 by src/lib/job-files/job-lists.ts; the output depends only on the arguments.
-import { picture } from "@/lib/pictures";
-import { LEVEL_LABEL, moneyText, payText, titleText } from "@/components/board/format";
-import { logoLetter } from "@/components/board/logo-letter";
+// Written to R2 by src/features/jobs/lib/files/job-lists.ts; the output depends only on the arguments.
+import { picture } from "@/lib/assets/pictures";
+import { LEVEL_LABEL, moneyText, payText, titleText } from "@/features/board/components/format";
+import { logoLetter } from "@/features/board/components/logo-letter";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { fmt } from "@/i18n/fmt";
 import { formatFor } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import type { BoardJob, BoardResponse } from "@/lib/board/board";
+import type { BoardJob, BoardResponse } from "@/features/board/lib/board";
 import { appUrl } from "@/lib/env";
-import { SENIORITIES } from "@/lib/job-feed/types";
+import { SENIORITIES } from "@/features/jobs/lib/feed/types";
 import {
   byPlaceWorth,
   jobListPath,
@@ -22,10 +22,10 @@ import {
   listTitle,
   whatTitle,
   type JobList,
-} from "@/lib/job-lists/lists";
-import { FIELDS } from "@/lib/job-lists/subjects";
-import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
-import { companyPath, SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/jobs/lib/lists/lists";
+import { FIELDS } from "@/features/jobs/lib/lists/subjects";
+import { breadcrumbJsonLd } from "@/content/json-ld";
+import { companyPath, SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import type { Html } from "../jsx-runtime";

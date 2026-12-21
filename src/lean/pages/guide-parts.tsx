@@ -1,9 +1,9 @@
 /** @jsxImportSource @/lean */
 // The guide pages' shared parts (resume examples, blog, compare and ATS guides: waves 4-6 of
 // docs/page-weight/REPORT.md), as the App Router's ats/_components/guide-parts.tsx drew them, in plain HTML with the
-// short classes of src/lean/site.css. Every page here is a file written by scripts/lean-build.ts.
+// short classes of src/lean/site.css. Every page here is a file written by scripts/site-build/lean-build.ts.
 import type { Metadata } from "next";
-import type { ToolFrame } from "@/components/site-v2/tool-art";
+import type { ToolFrame } from "@/components/site/tool-art";
 import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS } from "@/config/plans";
@@ -15,16 +15,13 @@ import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { RICH_TAGS, type RichTag } from "@/i18n/rich";
 import type { MessageValue } from "@/i18n/types";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
-import { breadcrumbJsonLd, type Crumb } from "@/lib/seo-pages/json-ld";
-import { RELATED, type RelatedLink } from "@/lib/seo-pages/pages";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
-import {
-  relatedLinks,
-  type ProductMessages,
-} from "../../app/[lang]/(marketing)/_components/product-copy";
-import type { GuideAssets, LeanAssets } from "../assets";
+import { breadcrumbJsonLd, type Crumb } from "@/content/json-ld";
+import { RELATED, type RelatedLink } from "@/content/pages";
+import { SEO_PATHS } from "@/content/paths";
+import { relatedLinks, type ProductMessages } from "@/components/marketing/product-copy";
+import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
@@ -53,15 +50,9 @@ function routeIn(locale: Locale, route: string): string {
   return locale === "en" ? route : `/[lang]${route}`;
 }
 
-// Where scripts/lean-build.ts writes a page, under public/: next.config.ts rewrites the address onto it.
+// Where scripts/site-build/lean-build.ts writes a page, under public/: next.config.ts rewrites the address onto it.
 export function leanFile(locale: Locale, name: string): string {
   return `_l/p/${localeSegment(locale)}/${name}.html`;
-}
-
-// The guide pages' own scripts, built by scripts/lean-build.ts beside the shared one.
-export function guideScripts(assets: LeanAssets): GuideAssets {
-  if (!assets.guides) throw new Error("lean guide scripts missing: build the assets first");
-  return assets.guides;
 }
 
 // <b> and <link> in a message as markup, as src/i18n/rich.tsx reads them: tags first, then {values} in each piece,

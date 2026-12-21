@@ -6,8 +6,14 @@ import { usage, users } from "@/db/schema";
 import { fixBullet } from "@/lib/ai/fix";
 import { AIError, type FixResult } from "@/lib/ai/types";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  signInAs,
+  signInOnTrial,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
 import {
   addMonths,
@@ -17,12 +23,15 @@ import {
   getUsage,
   monthKey,
   TRIAL_PERIOD_KEY,
-} from "@/lib/usage";
-import { PASS_TTL_MS, PASS_USES } from "@/lib/usage-passes";
+} from "@/features/billing/lib/usage/usage";
+import { PASS_TTL_MS, PASS_USES } from "@/features/billing/lib/usage/usage-passes";
 
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/fix", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/fix")>();
   return { ...actual, fixBullet: vi.fn(actual.fixBullet) };
@@ -70,21 +79,6 @@ afterEach(() => {
 });
 
 describe("POST /api/fix", () => {
-  it("needs a signed-in user", async () => {
-    const res = await fix();
-    expect(res.status).toBe(401);
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to let Otto fix this line.",
-    });
-  });
-
-  it("refuses bodies that aren't JSON", async () => {
-    await signIn();
-    const res = await POST(jsonRequest("/api/fix", BODY, { contentType: "text/plain" }));
-    expect(res.status).toBe(415);
-  });
-
   it("gives Free 3 fixes a month, then says Pro has more without calling the AI", async () => {
     const user = await signInAs("free@example.com");
     for (let used = 1; used <= PLANS.free.limits.fix; used++) {

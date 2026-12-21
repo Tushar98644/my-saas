@@ -37,7 +37,7 @@ export default {
     alreadyOn: "You're already on {plan}.",
     backOn: "You're on {plan}. Let's pick up where you left off.",
   },
-  // src/components/account/trial-upgrade.ts
+  // src/features/account/components/trial-upgrade.ts
   trial: {
     notice: "{plan} starts now and your {trialPlan} trial ends. {charge}",
     charge:

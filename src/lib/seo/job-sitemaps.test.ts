@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CompanyEntry } from "@/lib/job-feed/public-pages";
+import type { CompanyEntry } from "@/features/jobs/lib/feed/public-pages";
 import { companiesSitemap, urlsetXml, weekOf } from "./job-sitemaps";
 import { absoluteUrl } from "./urls";
 

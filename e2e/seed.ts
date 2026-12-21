@@ -1,10 +1,10 @@
 import { openLocalDb } from "@/db/local";
-import { exportJobFiles } from "@/lib/job-files/export";
-import { buildPages } from "@/lib/job-files/pages";
-import { localSink } from "@/lib/job-files/sink";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { exportJobFiles } from "@/features/jobs/lib/files/export";
+import { buildPages } from "@/features/jobs/lib/files/pages";
+import { localSink } from "@/features/jobs/lib/files/sink";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { BOARD_COMPANIES, BOARD_JOBS } from "./fixtures/board-jobs";
 
 // Puts the job board's sample jobs in the e2e database, through the app's own save, and writes the job files the
@@ -16,7 +16,7 @@ if (!process.env.OTTO_PGLITE_DIR?.trim()) {
 
 const filesDir = process.env.JOB_FILES_DIR?.trim();
 if (!filesDir) throw new Error("Set JOB_FILES_DIR: the job files go there.");
-// The export reads the database, never the files it writes (scripts/jobs-export.ts).
+// The export reads the database, never the files it writes (scripts/jobs/jobs-export.ts).
 delete process.env.JOBS_FROM_FILES;
 
 const HOUR_MS = 60 * 60 * 1000;

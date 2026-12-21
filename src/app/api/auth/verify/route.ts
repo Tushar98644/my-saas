@@ -1,10 +1,10 @@
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { VerifyCodeSchema, type VerifyCodeResponse } from "@/lib/api/types";
-import { AuthError, normalizeEmail, verifyLoginCode } from "@/lib/auth/codes";
-import { rejectNonJson } from "@/lib/auth/route-guards";
+import { AuthError, normalizeEmail, verifyLoginCode } from "@/features/auth/lib/codes";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 

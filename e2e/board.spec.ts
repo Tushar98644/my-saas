@@ -316,6 +316,89 @@ test.describe("companies, places and pay", () => {
   });
 });
 
+test.describe("windows over the board", () => {
+  test("Escape closes the apply window first, then the job", async ({ page }) => {
+    await open(page, "/?q=nurse");
+    await results(page).getByRole("button", { name: NURSE_BERLIN.title }).click();
+    const panel = jobPanel(page, NURSE_BERLIN.title);
+    await panel.getByRole("tab", { name: "Apply" }).click();
+    await panel.getByRole("button", { name: "See how the extension works" }).click();
+    const apply = page.getByRole("dialog", { name: /^Otto for Chrome filling Harbour Clinic/ });
+    await expect(apply).toContainText("Maya Chen");
+    await page.keyboard.press("Escape");
+    await expect(apply).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("Otto's tour starts from its button, pauses, plays on and closes", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("region", { name: "Otto's tip" }).getByRole("button").click();
+    const tour = page.getByRole("region", { name: "Otto's tour" });
+    await expect(page.getByText("Every job here is real")).toBeVisible();
+    await tour.getByRole("button", { name: "Pause" }).click();
+    await expect(tour).toContainText("Paused");
+    await tour.getByRole("button", { name: "Play" }).click();
+    // He types his search into the real box.
+    await expect(page.getByRole("search").getByLabel("What", { exact: true })).toHaveValue(
+      "product designer",
+    );
+    await page.keyboard.press("Escape");
+    await expect(tour).toHaveCount(0);
+  });
+
+  test("a job alert opens on the search's words, and one made before signing in is saved", async ({
+    page,
+  }) => {
+    await signIn(page);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/dashboard/);
+    await page.goto("/?q=nurse");
+    await page.getByRole("button", { name: "Job alert", exact: true }).click();
+    const alert = page.getByRole("dialog", { name: "What job are you looking for?" });
+    await expect(alert.getByRole("combobox", { name: "Role" })).toHaveValue("nurse");
+    await alert.getByRole("combobox", { name: "Role" }).fill("");
+    await alert.getByRole("button", { name: "Start job alert" }).click();
+    await expect(alert.getByRole("alert")).toHaveText("Type a job title first.");
+    await page.keyboard.press("Escape");
+    await expect(alert).toHaveCount(0);
+
+    await page.evaluate(() => {
+      const role = { title: "data analyst", family: null, occupation: null };
+      const choice = { role, level: "mid", place: "anywhere", remote: false };
+      localStorage.setItem("board-alert", JSON.stringify({ at: Date.now(), choice }));
+    });
+    await page.goto("/?q=nurse&alert=1");
+    const saved = page.getByRole("dialog", { name: "Your job alert is saved" });
+    await expect(saved).toContainText("Data analyst.");
+    expect(params(page)).toEqual({ q: "nurse" });
+    await saved.getByRole("button", { name: "Done" }).click();
+    await expect(saved).toHaveCount(0);
+
+    // What was saved is there the next time it opens.
+    await page.goto("/");
+    await page.getByRole("button", { name: "Job alert", exact: true }).click();
+    await expect(alert.getByRole("combobox", { name: "Role" })).toHaveValue("data analyst");
+    await expect(alert.getByLabel("Level")).toHaveValue("mid");
+  });
+
+  test("picking an order leaves the saved jobs for the board's own list", async ({ page }) => {
+    await signIn(page);
+    await subscribe(page, "pro", "month");
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/dashboard/);
+    await page.goto("/");
+    const saved = page.waitForResponse((res) => res.request().method() === "PUT");
+    await results(page).getByRole("button", { name: /^Save/ }).first().click();
+    expect((await saved).ok()).toBe(true);
+    await page.getByRole("button", { name: /^Saved/ }).click();
+    await expect(results(page)).toHaveCount(1);
+    await page.getByRole("group", { name: "Sort" }).getByRole("button", { name: "Newest" }).click();
+    await expect(results(page)).toHaveCount(PER_PAGE);
+  });
+});
+
 test.describe("signing in from the board", () => {
   test("Sign in comes back to the board, signed in", async ({ page }) => {
     const email = uniqueEmail("board");

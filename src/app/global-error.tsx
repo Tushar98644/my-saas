@@ -3,8 +3,8 @@
 import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { OTTO_ERRORS } from "@/components/mascot/error-lines";
 import { loadOtto, useLoadedOtto } from "@/components/mascot/lazy-otto";
-import { siteButton } from "@/components/site-v2/button";
-import k from "@/components/site-v2/kit.module.css";
+import { siteButton } from "@/components/site/button";
+import { k } from "@/components/site/kit";
 import { BRAND } from "@/config/brand";
 import type { Locale } from "@/i18n/config";
 import { reportClientError } from "@/lib/observability/browser";
@@ -12,7 +12,7 @@ import { reloadForStaleBuild } from "@/lib/observability/stale-build";
 import { cn } from "@/lib/utils";
 import type { ErrorWords } from "./global-error-words";
 import "./globals.css";
-import "@/components/site-v2/site-v2.css";
+import "@/components/site/site.css";
 
 // No next/font here (site-fonts.test): the public pages' faces come from the ones globals.css declares.
 const FACES = {
@@ -90,7 +90,7 @@ export default function GlobalError({
     <html lang={t === ENGLISH ? "en" : locale}>
       <body className="site-v2" style={FACES}>
         {t ? <title>{`${t.heading} · ${BRAND.name}`}</title> : null}
-        <main id="main" className={cn("flex min-h-dvh items-center", k.rail)}>
+        <main id="main" className="relative flex min-h-dvh items-center">
           {t ? (
             <div className="container-page flex flex-col items-center py-24 text-center sm:py-32">
               {otto ? (
@@ -103,7 +103,7 @@ export default function GlobalError({
               ) : (
                 <div className="size-32 shrink-0 sm:size-40" />
               )}
-              <h1 className={cn(k.h1, "mt-8")}>{t.heading}</h1>
+              <h1 className="mt-8">{t.heading}</h1>
               <p className={cn(k.lead, "mt-5 max-w-md")}>{t.body}</p>
               <div className="mt-10 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                 <button type="button" onClick={retry} className={siteButton({ size: "lg" })}>

@@ -3,7 +3,6 @@ import {
   clicheWarning,
   fillInWarning,
   liveWarnings,
-  needsFirstName,
   unbackedWarning,
   verbWarning,
 } from "./warning-text";
@@ -70,13 +69,5 @@ describe("liveWarnings", () => {
 
   it("keeps a warning it can't read", () => {
     expect(liveWarnings(["Something else to check."], "")).toEqual(["Something else to check."]);
-  });
-});
-
-describe("needsFirstName", () => {
-  it("looks in every part of the message", () => {
-    expect(needsFirstName("Subject", "Hi [first name],", "")).toBe(true);
-    expect(needsFirstName("Subject", "Hi Priya,", "Hi Priya, glad to connect.")).toBe(false);
-    expect(needsFirstName("", "", "Hi [First Name], hello")).toBe(true);
   });
 });

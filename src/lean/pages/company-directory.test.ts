@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES } from "@/i18n/config";
 import { resetEnvForTests } from "@/lib/env";
-import type { DirectoryCompany, SystemCompanies } from "@/lib/job-feed/company-directory";
+import type { DirectoryCompany, SystemCompanies } from "@/features/jobs/lib/feed/company-directory";
 import { TEST_ASSETS } from "../assets";
 import { ORIGIN } from "../testing";
 import {

@@ -1,11 +1,11 @@
-import { upgradeReturnPath } from "@/components/account/upgrade-return";
+import { upgradeReturnPath } from "@/features/account/components/upgrade-return";
 import type { BillingInterval, PaidPlanId } from "@/config/plans";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { fail, ok } from "@/lib/api/respond";
 import { CheckoutRequestSchema, type UrlResponse } from "@/lib/api/types";
-import { getCurrentUser } from "@/lib/auth/session";
-import { createCheckoutUrl } from "@/lib/billing";
-import { promoCodeFromCookies } from "@/lib/billing/promo-code";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import { createCheckoutUrl } from "@/features/billing/lib";
+import { promoCodeFromCookies } from "@/features/billing/lib/promo-code";
 import { readJson } from "@/lib/http";
 import { billingFailure, limitBillingLinks } from "../shared";
 import { withApiLocale } from "@/lib/api/localize";

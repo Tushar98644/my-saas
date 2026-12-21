@@ -19,11 +19,8 @@ export default {
     account: "Account",
   },
   shell: {
-    brandHome: "{brand} home",
     nav: "Dashboard",
     morePages: "More pages",
-    moreSections: "More sections",
-    moreSectionsOn: "More sections, now on {page}",
     more: "More",
     loadingResumes: "Loading your resumes",
   },
@@ -41,14 +38,11 @@ export default {
     },
   },
   plan: {
-    fixPayment: "Fix payment",
     daysLeft: { one: "{count} day left", other: "{count} days left" },
     endsToday: "Trial ends today",
     tryFor: "Try {plan} for {price}",
     upgradeTo: "Upgrade to {plan}",
     manage: "Manage",
-    manageTrial: " your trial",
-    paymentFailed: "Your last payment didn't go through",
   },
   errors: {
     generic: "Something went wrong on my end. Mind trying that again?",
@@ -100,7 +94,7 @@ export default {
     account: "Account",
   },
   home: {
-    // The one-tap opt-in card for optional emails (components/notifications/email-updates.tsx).
+    // The one-tap opt-in card for optional emails (features/notifications/components/email-updates.tsx).
     emailUpdates: {
       title: "Email me new matches each week",
       body: "New matches every Monday, and a rare tip, like when hiring picks up in January. Stop any time.",

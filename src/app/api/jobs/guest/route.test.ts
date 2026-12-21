@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { matchCache, matchEvents } from "@/db/schema";
 import type { ApiErrorBody, GuestJobsResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb } from "@/lib/auth/test-helpers";
-import { GUEST_JOBS_LIMITS } from "@/lib/job-feed/guest";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { cookieJar, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
+import { GUEST_JOBS_LIMITS } from "@/features/jobs/lib/feed/guest";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const DAY = 24 * 60 * 60 * 1_000;
 
@@ -76,7 +79,7 @@ describe("POST /api/jobs/guest", () => {
     expect(first).toMatchObject({
       company: "Acme",
       location: "Remote - Germany",
-      // Signed out: no apply link (src/lib/job-feed/paywall.ts), not even in the JSON.
+      // Signed out: no apply link (src/features/jobs/lib/feed/paywall.ts), not even in the JSON.
       url: "",
       label: "strong",
     });

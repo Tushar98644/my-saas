@@ -45,8 +45,8 @@ and the "Upgrade" button (mock billing) all work.
 
   ```bash
   # stop bun dev first: only one process may open .pglite/
-  bun scripts/jobs-ingest.ts              # 10 company boards + Himalayas + Remote OK, about 30 s
-  bun scripts/jobs-ingest.ts --limit 40   # more boards
+  bun scripts/jobs/jobs-ingest.ts              # 10 company boards + Himalayas + Remote OK, about 30 s
+  bun scripts/jobs/jobs-ingest.ts --limit 40   # more boards
   bun dev                                 # then open /dashboard/jobs and /jobs
   ```
 
@@ -143,7 +143,7 @@ add `NEXT_PUBLIC_APP_URL` yourself.
 ## 5. Pull the values to your laptop and create the tables
 
 > **Usually nothing to do here (owner's choice, 2026-11-08):** every production deploy creates and
-> updates the tables itself. vercel.json's build command runs `bun scripts/migrate.ts --deploy`
+> updates the tables itself. vercel.json's build command runs `bun scripts/db/migrate.ts --deploy`
 > after `next build` succeeds, using the database URL the Supabase integration put in Vercel. Preview
 > builds and builds without a database skip it. The steps below are only for running it by hand.
 
@@ -160,8 +160,8 @@ into `.env.local`. (`bun dev` keeps using the local `.pglite/` database; see ste
 Now create the tables (Bun reads `.env.local` on its own):
 
 ```bash
-bun scripts/migrate.ts --status   # shows what it would do, changes nothing
-bun scripts/migrate.ts
+bun scripts/db/migrate.ts --status   # shows what it would do, changes nothing
+bun scripts/db/migrate.ts
 ```
 
 On a new database you should see one `done ...` line per file in `supabase/migrations/` (twelve
@@ -247,11 +247,11 @@ the app has no page for email links. `{{ .SiteURL }}` is the Site URL from step 
 Already pasted the older template? Paste this one again to add his head.
 
 **Other languages.** Instead of pasting, `SUPABASE_ACCESS_TOKEN=<a personal access token> bun
-scripts/email-templates.ts --apply` writes both templates with a block per language (Spanish,
+scripts/assets/email-templates.ts --apply` writes both templates with a block per language (Spanish,
 Portuguese, French, German; English for everyone else), picked by the account's `otto_locale` (see
 `docs/i18n.md`). Without `--apply` it only shows what is saved.
 Both templates were set this way on 2026-11-25 (pasted in the dashboard, no token): keep the subject
-within Supabase's 255-character limit (`compactSubject()` in `src/lib/auth/code-email.ts`).
+within Supabase's 255-character limit (`compactSubject()` in `src/features/auth/lib/code-email.ts`).
 
 ---
 
@@ -344,7 +344,7 @@ same account: Supabase links them because Google has verified the address.
    ```
 
 `AI_MODEL` and `AI_STRUCTURE_MODEL` are optional; both default to `z-ai/glm-5.3-flash`. After
-changing one, check quality and cost with `bun scripts/ai-smoke.ts` (a few cents).
+changing one, check quality and cost with `bun scripts/checks/ai-smoke.ts` (a few cents).
 
 ---
 
@@ -362,7 +362,7 @@ report.
 Prices and limits are in `src/config/plans.ts`. Free has job search, the recruiter view, editing, PDF
 downloads, the application tracker, a few job matches a day, and a small monthly allowance of tailored
 versions and line fixes. Apply links, saving jobs, founder details and every other AI feature are Pro.
-The $1 trial is switched off (`trialSwitch` in `src/lib/billing/intervals.ts`), and Max and yearly plans
+The $1 trial is switched off (`trialSwitch` in `src/features/billing/lib/intervals.ts`), and Max and yearly plans
 are no longer sold. Steps below that test the trial or Max apply only if one is sold again.
 
 **Test mode first.** One Dodo account has two modes, **test** and **live**, switched with the
@@ -381,7 +381,7 @@ descriptor, for example `DODOPAY_OTTOSENSEI` (Dodo's default is `DODOPAY_` plus 
 the business name; the pricing page tells buyers their statement starts with `DODOPAY`).
 
 **2. Dashboard settings.** Dodo keeps these in the dashboard only, so no test or script can check
-them. Walk this list in test mode now and again in live mode (step 12); `scripts/dodo-setup.ts`
+them. Walk this list in test mode now and again in live mode (step 12); `scripts/billing/dodo-setup.ts`
 prints the same list.
 
 | Where                                                              | Setting                                                                                                                                                                                      | Why                                                                                                                                                                                                                                                                                  |
@@ -401,7 +401,7 @@ buyers to fix their card during the grace days; that is the owner's call.
 gets None, Read or Write per resource. Copy it at once: Dodo shows it only once. Leave the IP
 allowlist empty: Vercel's outgoing addresses change.
 
-- `otto-sensei-setup`: **Write** on Products and Webhooks. Only for `scripts/dodo-setup.ts` on your
+- `otto-sensei-setup`: **Write** on Products and Webhooks. Only for `scripts/billing/dodo-setup.ts` on your
   laptop (step 4); never put it in Vercel.
 - `otto-sensei`, the app's key (`DODO_API_KEY`), with only these:
 
@@ -429,7 +429,7 @@ DODO_SETUP_API_KEY=dodo_test_...
 # DODO_SETUP_APP_URL=https://www.ottosensei.com   (the default; it must be https)
 ```
 
-Then run `bun --env-file=.env.dodo.local scripts/dodo-setup.ts`. It:
+Then run `bun --env-file=.env.dodo.local scripts/billing/dodo-setup.ts`. It:
 
 - refuses a key that isn't `dodo_test_...` or `dodo_live_...`, a key from the other mode than
   `DODO_ENVIRONMENT`, and an app address that isn't https;
@@ -480,7 +480,7 @@ the trial). The app hard-codes none of it. The app's key needs **Discounts** rea
 without it no code shows and every checkout opens without one.
 
 - Any page opened with `?code=` keeps the code (letters and digits, 3 to 32) in the `otto_promo`
-  cookie for 14 days; the address stays as it is (`src/proxy.ts`, `src/lib/billing/promo-code.ts`).
+  cookie for 14 days; the address stays as it is (`src/proxy.ts`, `src/features/billing/lib/promo-code.ts`).
 - The pricing page shows one line about it, built only from Dodo's answer
   (`GET /api/billing/promo?code=`, cached 5 minutes): the saving, the plans it covers, how many
   billing periods, any cap, who may use it, and the expiry. A code Dodo doesn't know, or one
@@ -592,7 +592,7 @@ DODO_API_KEY=dodo_test_...
 BILLING_SIGNING_SECRET=...
 ```
 
-Run `bun --env-file=.env.dodo.local scripts/check-dodo-catalog.ts`. It sends only GETs and checks:
+Run `bun --env-file=.env.dodo.local scripts/billing/check-dodo-catalog.ts`. It sends only GETs and checks:
 
 - the key is from the mode `DODO_ENVIRONMENT` names, the webhook secret is `whsec_` plus base64,
   and the signing secret has at least 32 characters;
@@ -637,7 +637,7 @@ How:
 - Cards: `4242 4242 4242 4242`, any future date (for example 06/32), CVC `123`. Renewals fail with
   `4000 0000 0000 0341`.
 - Save sanitized payloads (no emails, names, addresses or keys) in a new file,
-  `src/lib/billing/dodo-fixtures.ts`, and load them in the billing tests. Write each answer under its item below and in the PR.
+  `src/features/billing/lib/dodo-fixtures.ts`, and load them in the billing tests. Write each answer under its item below and in the PR.
 
 Each item says what the code assumes today and where to change it if Dodo does something else.
 
@@ -722,7 +722,7 @@ Each item says what the code assumes today and where to change it if Dodo does s
       answers `link`. Change: `dodo.ts`, `dodo-catalog.ts`.
 - [ ] **Products.** Did `POST /products` take `trial_amount` 100 and the 20-year period? Does
       `PATCH /products` take `addons: []` and `pricing_mode: null`? Change: `productSpec` in
-      `dodo-catalog.ts`, `scripts/dodo-setup.ts`.
+      `dodo-catalog.ts`, `scripts/billing/dodo-setup.ts`.
 - [ ] **Emails.** What a trialist receives from Dodo with Trial Ending off, and whether Payment
       Succeeded carries the invoice link the refund page mentions. Change: step 2, or the refund page.
 - [ ] **What Dodo sends about the buyer.** The privacy page says Dodo's notices carry name, email,
@@ -749,7 +749,7 @@ Each item says what the code assumes today and where to change it if Dodo does s
    testers' emails from the Dodo trial). Every account's trial usage counts go back to zero, invite
    extras kept, so a new trial doesn't start used up. Mock plans and plans set by hand stay.
 5. Signed in, `/api/me` answers `billing.mode: "dodo"`. Against the production database (the
-   `.env.local` from step 5), `bun scripts/reset-billing.ts --paddle` counts accounts still holding
+   `.env.local` from step 5), `bun scripts/billing/reset-billing.ts --paddle` counts accounts still holding
    a Paddle id: it should say 0. `--paddle --apply` clears any that remain; it never touches Dodo
    ids.
 
@@ -787,7 +787,7 @@ short: until going live, anyone with a public test card can get Pro (the go-live
      a time, and that the app never promises jobs or interviews.
    - The merchant-of-record sentence and the refund wording, for approval: Dodo's terms want the
      reseller notice "in a form agreed with Dodo Payments". The sentence lives in one place,
-     `MERCHANT.disclosure` in `src/app/[lang]/(marketing)/_components/merchant.ts`, and the terms, refund,
+     `MERCHANT.disclosure` in `src/components/marketing/merchant.ts`, and the terms, refund,
      privacy and pricing pages all read it. The refund page defers to Dodo's buyer terms and promises
      nothing of its own. After any change, bump `LEGAL_LAST_UPDATED` in
      `src/components/site/routes.ts`.
@@ -814,8 +814,8 @@ short: until going live, anyone with a public test card can get Pro (the go-live
    https site):
 
    ```bash
-   bun scripts/send-processor-notice.ts --date 2026-12-01            # dry run: counts only
-   bun scripts/send-processor-notice.ts --date 2026-12-01 --apply    # sends
+   bun scripts/billing/send-processor-notice.ts --date 2026-12-01            # dry run: counts only
+   bun scripts/billing/send-processor-notice.ts --date 2026-12-01 --apply    # sends
    ```
 
    - Every account with an email gets it once, whatever its email settings. Each is logged before it
@@ -824,22 +824,22 @@ short: until going live, anyone with a public test card can get Pro (the go-live
      (`OPTIONAL_EMAILS_PER_DAY`, 25 by default), so run
      it once a day until it says `Still to notify: 0`, or pass `--limit N` on a paid Resend plan.
      Start early enough that the last one goes out before the date.
-   - First read the copy (`processorNoticeEmail` in `src/lib/notifications/processor-notice.ts`)
+   - First read the copy (`processorNoticeEmail` in `src/features/notifications/lib/processor-notice.ts`)
      against the wording Dodo approved. Only the owner runs `--apply`.
 
 7. **Switch to live**, back to back:
    1. Turn on **Live Mode** and walk step 2's settings again (Dodo says settings are shared between
       the modes; check each anyway).
    2. Make the live keys (step 3). Put `DODO_ENVIRONMENT=live` and the live setup key in
-      `.env.dodo.live.local`, then run `bun --env-file=.env.dodo.live.local scripts/dodo-setup.ts`.
+      `.env.dodo.live.local`, then run `bun --env-file=.env.dodo.live.local scripts/billing/dodo-setup.ts`.
    3. Add the live app key and `BILLING_SIGNING_SECRET` to that file, run
-      `bun --env-file=.env.dodo.live.local scripts/check-dodo-catalog.ts`, and fix every problem.
+      `bun --env-file=.env.dodo.live.local scripts/billing/check-dodo-catalog.ts`, and fix every problem.
    4. In test mode, cancel every test subscription (they keep renewing until cancelled); each cancel
       reaches the app and moves that account to Free. Then disable the test-mode endpoint that
       points at production, and the CLI's relay endpoint.
-   5. Against the production database, `bun scripts/reset-billing.ts --go-live` prints how many
+   5. Against the production database, `bun scripts/billing/reset-billing.ts --go-live` prints how many
       accounts hold any billing state (it changes nothing). Then
-      `bun scripts/reset-billing.ts --go-live --apply` moves every one of them to Free, clears their
+      `bun scripts/billing/reset-billing.ts --go-live --apply` moves every one of them to Free, clears their
       billing fields, and deletes their trial reminders, every trial replacement and all trial
       history; every account's trial usage counts go back to zero (invite extras
       stay). Test and live ids look alike, so this goes by billing state, not by id.
@@ -975,21 +975,21 @@ All schedules run once a day from GitHub Actions (`.github/workflows/daily.yml`,
 
 ```
 GitHub Actions, 05:40 UTC daily (daily.yml)
-  1. Jobs            bun scripts/jobs-ingest-ci.ts on the runner, straight to the database: every board and feed
+  1. Jobs            bun scripts/jobs/jobs-ingest-ci.ts on the runner, straight to the database: every board and feed
                      that is due, the tidy and skill weights
-  2. Title vectors   bun scripts/title-vectors-ci.ts on the runner, straight to the database: JobBERT-v2
-                     vectors for the day's new titles (scripts/title-vectors.py), up to 15 rounds of 2,000
-  2b. Match index    bun scripts/title-vectors-ci.ts rebuild on the runner: the match index and counts, once
-  2c. Company pages  bun scripts/company-pages.ts on the runner: every public company page in 256 shards
+  2. Title vectors   bun scripts/matching/title-vectors-ci.ts on the runner, straight to the database: JobBERT-v2
+                     vectors for the day's new titles (scripts/matching/title-vectors.py), up to 15 rounds of 2,000
+  2b. Match index    bun scripts/matching/title-vectors-ci.ts rebuild on the runner: the match index and counts, once
+  2c. Company pages  bun scripts/jobs/company-pages.ts on the runner: every public company page in 256 shards
                      (company_page_shards); company-pages.yml runs this step alone, e.g. to fill them the first time.
-                     Each deploy copies them into its files (scripts/company-pages-files.ts in "build")
+                     Each deploy copies them into its files (scripts/site-build/company-pages-files.ts in "build")
   2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job pages, after 2b; company pages
                      show the new shards after the next deploy
   3. Daily routes    one call each: /api/cron/cleanup, company-alerts, trial-reminders and
                      optional-emails
   4. IndexNow        the URLs that changed in every sitemap /sitemaps/index.xml names (new, new lastmod,
                      removed), 100 a post a second apart, to Bing and the other IndexNow engines; a
-                     sitemap seen for the first time is only remembered (scripts/indexnow.ts)
+                     sitemap seen for the first time is only remembered (scripts/jobs/indexnow.ts)
 ```
 
 **Optional emails** (`/api/cron/optional-emails`, `src/lib/cron/optional-emails.ts`): only for accounts that
@@ -1009,7 +1009,7 @@ after about 45 s.
 
 The job read takes about 15 to 20 minutes on a normal day (16 boards at a time, each host at its own
 pace), and the whole run about 25, so about 750 of the 2,000 Actions minutes a month a private repo
-gets free. CI, E2E and Evals run only by hand from the Actions tab.
+gets free. CI and E2E run only by hand from the Actions tab.
 
 **The one step for the job read:** give GitHub the database's address. It goes in GitHub only, never
 in the code, and lets the runner write jobs straight to the database.
@@ -1066,7 +1066,7 @@ To set up the secret and the trial-ending email:
 - Cleanup stops after about 45 seconds and picks up the rest the next day. Running it
   twice does no harm. Run one by hand with
   `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/cleanup`.
-- **Jobs** run on GitHub's runner (`scripts/jobs-ingest-ci.ts`, `DATABASE_URL` above); every source
+- **Jobs** run on GitHub's runner (`scripts/jobs/jobs-ingest-ci.ts`, `DATABASE_URL` above); every source
   is a public API (job-sources.md) except USAJOBS (10f). It saves board by board, and the next run
   starts with the boards it didn't reach.
   The first run fills the table (about 15,000-20,000 jobs over a day or two; the table is capped at
@@ -1135,7 +1135,7 @@ the values that existed when it was built.
 **Custom domain** (optional): `vercel domains add ottosensei.com`, follow the DNS instructions, then
 update the same address everywhere it was typed: `NEXT_PUBLIC_APP_URL` in Vercel, **Site URL** and
 **Redirect URLs** in Supabase (step 7), **Authorized JavaScript origins** in Google (step 8a), and
-in Dodo (step 10) the webhook endpoint: run `scripts/dodo-setup.ts` again with `DODO_SETUP_APP_URL`
+in Dodo (step 10) the webhook endpoint: run `scripts/billing/dodo-setup.ts` again with `DODO_SETUP_APP_URL`
 set to the new address, then delete the old endpoint and put the new endpoint's secret in Vercel. A
 new domain is a new site for Dodo's review, so tell Dodo before checkouts return there. Redeploy.
 
@@ -1144,13 +1144,13 @@ new domain is a new site for Dodo's review, so tell Dodo before checkouts return
 ## 12. Final checklist
 
 - [ ] `https://<your-domain>/api/health` shows `{"ok":true,"db":"up"}`.
-- [ ] `bun scripts/migrate.ts --status` says every file is `applied`.
+- [ ] `bun scripts/db/migrate.ts --status` says every file is `applied`.
 - [ ] Sign in with an email code: the email arrives from your domain, within a minute, with a
       6-digit code, and the code signs you in.
 - [ ] Sign out, then **Continue with Google**: you come back signed in, to the same account.
 - [ ] Fix one line with Otto (proves OpenRouter and the usage counter).
 - [ ] `/api/me` (signed in) answers `billing.mode: "dodo"`, and `bun --env-file=.env.dodo.local
-scripts/check-dodo-catalog.ts` prints no `problem` line (step 10.8).
+scripts/billing/check-dodo-catalog.ts` prints no `problem` line (step 10.8).
 - [ ] Run a test-mode checkout (card `4242 4242 4242 4242`, any future date, CVC `123`); the account
       shows Pro within a few seconds (proves the webhook).
 - [ ] Delete that test account from the account page; it disappears from Supabase
@@ -1190,7 +1190,7 @@ the variables itself (`POSTGRES_URL`, `POSTGRES_URL_NON_POOLING`, `NEXT_PUBLIC_S
 `SUPABASE_SERVICE_ROLE_KEY`, and a few the app doesn't use). The app reads those names as they are.
 
 So skip steps 2 to 4 (still add `NEXT_PUBLIC_APP_URL`), run step 5 (`vercel env pull`, then
-`bun scripts/migrate.ts`, which uses `POSTGRES_URL_NON_POOLING`), and continue from step 6. To open
+`bun scripts/db/migrate.ts`, which uses `POSTGRES_URL_NON_POOLING`), and continue from step 6. To open
 the Supabase dashboard: Vercel project → **Storage** → your database → **Open in Supabase**.
 
 ---

@@ -204,7 +204,7 @@ export default {
     copy: "Copy",
     words: "{count} words",
   },
-  // The screener's own words (src/lib/tailor): where a requirement shows, why, and what to fix first.
+  // The screener's own words (src/features/tailor/lib): where a requirement shows, why, and what to fix first.
   reasons: {
     places: {
       at: "{title} at {company}",

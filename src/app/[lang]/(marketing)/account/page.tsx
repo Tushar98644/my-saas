@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import k from "@/components/site-v2/kit.module.css";
-import { UpgradePromptHost } from "@/components/account/upgrade-prompt";
+import { k } from "@/components/site/kit";
+import { UpgradePromptHost } from "@/features/account/components/upgrade-prompt";
 import { getMessages, MessagesFor } from "@/i18n/server";
 import { cn } from "@/lib/utils";
-import { SECTION_TITLE_CLASSES } from "../_components/section";
-import { AccountSkeleton } from "./_components/account-skeleton";
-import { AccountView } from "./_components/account-view";
+import { SECTION_TITLE_CLASSES } from "@/components/marketing/section";
+import { AccountSkeleton } from "@/features/account/components/page/account-skeleton";
+import { AccountView } from "@/features/account/components/page/account-view";
 import { ACCOUNT_PAGE_NAMESPACES } from "./namespaces";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,7 +28,7 @@ export default async function AccountPage() {
         {/* An error narrows only the panel, so the heading stays where the loading page put it; sign-in swaps both for its own, like /login. */}
         <div
           className={cn(
-            k.pnl,
+            k.panel,
             CARDS,
             "p-3 has-data-narrow:max-w-2xl has-data-sign-in:bg-none has-data-sign-in:p-0 has-data-sign-in:shadow-none has-data-sign-in:before:hidden sm:p-6",
           )}

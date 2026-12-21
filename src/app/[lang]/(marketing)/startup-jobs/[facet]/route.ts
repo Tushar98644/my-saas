@@ -5,7 +5,7 @@ import {
   loadStartupHub,
   loadStartupSlice,
   loaded,
-} from "@/lib/job-feed/public-pages-load";
+} from "@/features/jobs/lib/feed/public-pages-load";
 
 // One startup jobs facet (a role family, a city, remote, YC) as lean HTML (src/lean/pages/startup-jobs.tsx), one
 // ISR entry per address. Kept a day. The ingest drops it with the jobs cache (public-cache.ts), and a failed read

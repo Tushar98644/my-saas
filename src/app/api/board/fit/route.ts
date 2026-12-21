@@ -1,15 +1,13 @@
+import { userRoute } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
-import { withApiLocale } from "@/lib/api/localize";
 import { afterResponse, type Write } from "@/lib/api/after-response";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { getCurrentUser } from "@/lib/auth/session";
-import { boardBest, boardFit, FIT_MAX_IDS } from "@/lib/board/fit";
-import { parseBoardQuery } from "@/lib/board/query";
-import { uiLocaleOf } from "@/lib/i18n/request";
-import { listingIdOf } from "@/lib/job-feed/codes";
-import { MAX_JOB_PAGE } from "@/lib/job-feed/types";
-import { log } from "@/lib/log";
-import { burstAllowed } from "@/lib/burst-limit";
+import { boardBest, boardFit, FIT_MAX_IDS } from "@/features/board/lib/fit";
+import { parseBoardQuery } from "@/features/board/lib/query";
+import { uiLocaleOf } from "@/i18n/request";
+import { listingIdOf } from "@/features/jobs/lib/feed/codes";
+import { MAX_JOB_PAGE } from "@/features/jobs/lib/feed/types";
+import { burstAllowed } from "@/lib/limits/burst-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,11 +18,13 @@ const PER_MINUTE = 60;
 // most 20 jobs, or ?best=1 (&page=2) for their best matches; on Pro, best=1 with the board's own search params
 // (query.ts) ranks that whole search. &tz= is the device's time zone, which starts Free's day.
 // Free gets scores for its matches of the day only (locked: true); hasResume false when there is no resume yet.
-export const GET = withApiLocale(async function GET(req: Request): Promise<Response> {
-  try {
-    const user = await getCurrentUser();
-    if (!user)
-      return fail("unauthorized", "Sign in to see how jobs fit your resume.", 401, NO_STORE);
+export const GET = userRoute(
+  {
+    signIn: "Sign in to see how jobs fit your resume.",
+    name: "board.fit",
+    failed: "Couldn't read the fit right now. Please try again.",
+  },
+  async (user, req: Request) => {
     const params = new URL(req.url).searchParams;
     const best = params.get("best") === "1";
     const page = Number(params.get("page") ?? 1);
@@ -62,13 +62,5 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
       : await boardFit(db, user, ids, ask);
     await afterResponse(writes);
     return ok(answer, { headers: NO_STORE });
-  } catch (error) {
-    log.error("board.fit_failed", error);
-    return fail(
-      "server_error",
-      "Couldn't read the fit right now. Please try again.",
-      500,
-      NO_STORE,
-    );
-  }
-});
+  },
+);

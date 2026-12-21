@@ -3,16 +3,20 @@ import { AIError } from "@/lib/ai/types";
 import { trackStructureCall } from "@/lib/analytics/ai";
 import { fail, ok } from "@/lib/api/respond";
 import type { ImportResponse } from "@/lib/api/types";
-import { getCurrentUser, hasSessionCookie } from "@/lib/auth/session";
-import type { SessionUser } from "@/lib/auth/types";
-import { linkedInProfileText } from "@/lib/linkedin/profile-pdf";
+import { getCurrentUser, hasSessionCookie } from "@/features/auth/lib/session";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { linkedInProfileText } from "@/features/resume/lib/linkedin/profile-pdf";
 import { log } from "@/lib/log";
-import { creditField } from "@/lib/usage-credit";
-import type { Extraction } from "@/lib/parse";
-import { withDetectedLang } from "@/lib/resume/lang";
-import { withLinkTargets } from "@/lib/resume/link-targets";
-import { emptyResume } from "@/lib/resume/schema";
-import { weakReadSigns, type ReadLayout, type WeakReadSign } from "@/lib/resume/read-quality";
+import { creditField } from "@/features/billing/lib/usage/usage-credit";
+import type { Extraction } from "@/features/resume/lib/parse";
+import { withDetectedLang } from "@/features/resume/lib/lang";
+import { withLinkTargets } from "@/features/resume/lib/link-targets";
+import { emptyResume } from "@/features/resume/lib/schema";
+import {
+  weakReadSigns,
+  type ReadLayout,
+  type WeakReadSign,
+} from "@/features/resume/lib/read-quality";
 import { claimAiRead, NO_AI_READ, type AiRead } from "./ai-reads";
 import { checkUpload } from "./upload";
 import { withApiLocale } from "@/lib/api/localize";

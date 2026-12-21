@@ -1,5 +1,5 @@
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { getCurrentAccount } from "@/lib/auth/session";
+import { getCurrentAccount } from "@/features/auth/lib/session";
 import { log } from "@/lib/log";
 import { mePayload } from "./payload";
 import { withApiLocale } from "@/lib/api/localize";

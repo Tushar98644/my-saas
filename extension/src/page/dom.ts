@@ -1,4 +1,4 @@
-import { htmlToText } from "@/lib/jobs/html";
+import { htmlToText } from "@/features/jobs/lib/posting/html";
 
 // A text or element node, as childNodes and a slot's assignedNodes give them (nodeType 3 or 1).
 type PageText = { readonly nodeType: number; readonly textContent: string | null };

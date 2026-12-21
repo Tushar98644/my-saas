@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
-import { tintStyle } from "@/components/dashboard/jobs/map-tint";
-import type { MapPin } from "@/lib/job-feed/types";
+import { tintStyle } from "@/features/jobs/components/map-tint";
+import type { MapPin } from "@/features/jobs/lib/feed/types";
 
 // OpenFreeMap: free vector tiles with no key (docs/third-party-notices.md, "Map").
 export const GLOBE_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
@@ -85,13 +85,6 @@ export const BUBBLE_COUNT: ExpressionSpecification = [
   ["concat", ["to-string", ["/", ["round", ["/", ["get", "roles"], 100]], 10]], "k"],
   ["to-string", ["get", "roles"]],
 ];
-
-// The same short count as the bubble, for tests and the list beside it.
-export function shortCount(roles: number): string {
-  if (roles >= 10000) return `${Math.round(roles / 1000)}k`;
-  if (roles >= 1000) return `${Math.round(roles / 100) / 10}k`;
-  return String(roles);
-}
 
 const quiet = (minzoom: number | undefined) => Math.max(minzoom ?? 0, GLOBE_ZOOM.labels);
 

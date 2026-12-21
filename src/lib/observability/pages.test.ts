@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROUTES } from "@/components/site/routes";
-import { BOARD_PATHS, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, SEO_PATHS } from "@/content/paths";
 import { isAppPage } from "./pages";
 
 describe("isAppPage", () => {

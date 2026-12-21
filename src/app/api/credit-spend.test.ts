@@ -5,15 +5,24 @@ import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
 import type { ApiErrorBody, FixRequestBody } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  setPlan,
+  signInAs,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { AI_TOKENS, getUsage, monthKey } from "@/lib/usage";
+import { AI_TOKENS, getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 import { claimAiRead } from "./import/ai-reads";
 import { takeAccountUnit } from "./metered-free";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/moderation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/moderation")>()),
   checkContent: async () => ({ allowed: true, categories: [] }),

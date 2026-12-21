@@ -9,7 +9,7 @@ const restrictedImports = builtinRules.get("no-restricted-imports");
 
 // Browser code: these paths, plus any file that starts with "use client".
 const CLIENT_PATHS =
-  /\/src\/(components|lib\/(store|sync|queries))\/|\/src\/(lib\/api\/client|instrumentation-client)\.ts$/;
+  /\/src\/(components|features\/[^/]+\/components|features\/resume\/lib\/(store|sync)|lib\/queries)\/|\/src\/(lib\/api\/client|instrumentation-client)\.ts$/;
 
 const COPY_PROPS = new Set(["aria-label", "title", "placeholder", "alt"]);
 // CSS and scripts inside JSX are code, not words.
@@ -172,42 +172,37 @@ const COPY_ALLOW = [
 // Files whose words aren't read from the messages here, each group with its reason.
 const COPY_ELSEWHERE = [
   // The guides stay English until P5 (docs/i18n.md), and another phase owns them.
-  "src/app/[[]lang]/(marketing)/ats/**",
-  "src/app/[[]lang]/(marketing)/compare/**",
-  "src/app/[[]lang]/(marketing)/resume-examples/**",
+  "src/components/marketing/guide-parts.tsx",
+  "src/components/marketing/example-cards.tsx",
   "src/app/[[]lang]/(marketing)/resume-templates/**",
   // Job feed pieces, translated with P6 (jobs).
-  "src/components/dashboard/jobs/looking-for-card.tsx",
-  "src/components/dashboard/jobs/occupation-search.tsx",
-  "src/components/dashboard/applications/mark-applied.tsx",
+  "src/features/jobs/components/looking-for-card.tsx",
+  "src/features/jobs/components/occupation-search.tsx",
+  "src/features/applications/components/mark-applied.tsx",
   // Rendered to an image (Open Graph); no reader's language at that point.
   "src/app/opengraph-image.tsx",
-  // Not rendered anywhere today; translate before using them again.
-  "src/components/account/pro-perks.tsx",
 ];
 
 // Where English formats are meant: English sources and defaults, machine text (time zones, analytics, AI input), and areas other phases own.
 const EN_US_ALLOWED = [
   "src/i18n/config.ts",
-  "src/lib/billing/prices.ts",
+  "src/features/billing/lib/prices.ts",
   "src/config/topup.ts",
-  "src/lib/usage-copy.ts",
-  "src/lib/ai-budget-copy.ts",
-  "src/lib/applications/stats.ts",
+  "src/features/billing/lib/usage/usage-copy.ts",
+  "src/features/billing/lib/usage/ai-budget-copy.ts",
+  "src/features/applications/lib/stats.ts",
   "src/components/mascot/lines.ts",
-  "src/components/dashboard/applications/view.ts",
+  "src/features/applications/components/view.ts",
   "src/lib/analytics/**",
   // Time-zone math: the date parts of a moment in the person's zone.
   "src/lib/day-start.ts",
-  "src/lib/eligibility/profile.ts",
-  "src/lib/eligibility/time.ts",
-  "src/lib/setup/guess.ts",
+  "src/features/eligibility/lib/profile.ts",
+  "src/features/eligibility/lib/time.ts",
+  "src/features/onboarding/lib/guess.ts",
   "src/app/api/**",
-  "src/lib/notifications/**",
-  "src/lib/job-feed/**",
-  "src/lib/seo-pages/**",
-  // Not rendered anywhere today; translate before using it again.
-  "src/components/account/pro-perks.tsx",
+  "src/features/notifications/lib/**",
+  "src/features/jobs/lib/feed/**",
+  "src/content/**",
 ];
 
 const UNFILTERED = ":not(MemberExpression[property.name=/^(where|from)$/]) >";

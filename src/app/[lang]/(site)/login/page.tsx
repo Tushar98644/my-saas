@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ROUTES } from "@/components/site/routes";
 import { requirePublished } from "@/i18n/publish";
-import { LoginScreen, loginMetadata } from "./_components/login-screen";
+import { LoginScreen, loginMetadata } from "@/features/auth/components/login-screen";
 
 export async function generateMetadata(): Promise<Metadata> {
   return loginMetadata();

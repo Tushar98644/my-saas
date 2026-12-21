@@ -1,23 +1,23 @@
 import { applicationLimit, isPaidPlan } from "@/config/plans";
-import { CreateApplicationSchema } from "@/lib/applications/validation";
+import { CreateApplicationSchema } from "@/features/applications/lib/validation";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { fail, ok } from "@/lib/api/respond";
-import { rejectNonJson } from "@/lib/auth/route-guards";
-import { applicationPath, companyFromLink } from "@/lib/extension/applied";
-import { readResume } from "@/lib/extension/fill";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { applicationPath, companyFromLink } from "@/features/extension/lib/applied";
+import { readResume } from "@/features/extension/lib/fill";
 import {
   extensionPreflight,
   extensionRoute,
   fillRequired,
   SIGNED_OUT,
-} from "@/lib/extension/route";
-import type { ExtensionApplicationResponse } from "@/lib/extension/types";
-import { canonicalJobUrl } from "@/lib/extension/urls";
-import { ExtensionApplicationSchema } from "@/lib/extension/validation";
+} from "@/features/extension/lib/route";
+import type { ExtensionApplicationResponse } from "@/features/extension/lib/types";
+import { canonicalJobUrl } from "@/features/extension/lib/urls";
+import { ExtensionApplicationSchema } from "@/features/extension/lib/validation";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { planFullText } from "@/lib/plan-limits-text";
-import { resumeTitle } from "@/lib/resume/ops";
+import { planFullText } from "@/features/billing/lib/usage/plan-limits-text";
+import { resumeTitle } from "@/features/resume/lib/ops";
 import { HOUR_MS } from "@/lib/time";
 import { createApplication } from "../../applications/records";
 import { PRO_TOOL_MESSAGES } from "../../pro-tools";

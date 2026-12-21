@@ -1,4 +1,4 @@
-import { decodeEntities } from "@/lib/jobs/html";
+import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import type { Page, PageNode } from "../page/dom";
 
 // Tests only: enough of an HTML parser and of CSS selectors to run the readers on saved pages.

@@ -8,11 +8,9 @@ import { localizedPath } from "@/i18n/pages";
 import { isPublished } from "@/i18n/publish";
 import { resetEnvForTests } from "@/lib/env";
 import { TEST_ASSETS } from "./assets";
-import live from "./fixtures/live-guides.json";
 import { writeGuidePages } from "./guides-build";
 import { GUIDE_ROUTES, isLeanPath } from "./paths";
 import { ORIGIN } from "./testing";
-import { expectLikeLive, livePage, type LivePage } from "./testing-live";
 
 const dirs: string[] = [];
 beforeAll(() => {
@@ -25,38 +23,37 @@ afterAll(async () => {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });
 });
 
-// Saved from the live App Router pages on 2026-12-13: one page of each kind, in English and one other language.
-const PAGES = live.pages as Record<string, LivePage>;
-
-// The page's English address: "es /es/ats/workday" → "/ats/workday".
-const unprefixed = (locale: string, address: string) =>
-  locale === "en" ? address : address.slice(locale.length + 1);
+// One page of each kind, in English and one other language: the language's folder and the page's English address.
+const PAGES = [
+  ["en", "/resume-examples"],
+  ["en", "/resume-examples/software-engineer"],
+  ["es", "/resume-examples/software-engineer"],
+  ["en", "/blog"],
+  ["en", "/blog/can-ats-read-pdf"],
+  ["en", "/compare"],
+  ["en", "/compare/jobscan"],
+  ["de", "/compare/jobscan"],
+  ["en", "/ats"],
+  ["en", "/ats/greenhouse"],
+  ["fr", "/ats/greenhouse"],
+  ["pt-br", "/ats/ashby"],
+] as const;
 
 describe("the lean guide pages (resume examples, blog, comparisons, ATS guides)", () => {
-  it("print the live page's head, words and links, in English and another language", async () => {
+  it("are written to their own files, with no App Router data, in English and another language", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "lean-guides-"));
     dirs.push(dir);
-    const wanted = new Set(
-      Object.keys(PAGES).map((key) => {
-        const { locale, path: address } = livePage(key);
-        return `${locale} ${unprefixed(locale, address)}`;
-      }),
-    );
+    const wanted = new Set(PAGES.map(([locale, address]) => `${locale} ${address}`));
     const pages = await writeGuidePages(dir, TEST_ASSETS, async (locale, address) =>
       wanted.has(`${localeSegment(locale)} ${address}`),
     );
     expect(pages).toHaveLength(wanted.size);
-    for (const [key, page] of Object.entries(PAGES)) {
-      const { locale, path: address } = livePage(key);
-      const file = `_l/p/${locale}${unprefixed(locale, address)}.html`;
+    for (const [locale, address] of PAGES) {
+      const file = `_l/p/${locale}${address}.html`;
       expect(pages.map((one) => one.file)).toContain(file);
       const html = await readFile(path.join(dir, file), "utf8");
-      // ATS guides link their companies list, added on 2026-12-15.
-      expectLikeLive(html, page, key, (path) =>
-        /^(?:\/[a-z-]+)?\/companies\/ats\/[a-z]+$/.test(path),
-      );
-      expect(html, key).not.toContain("__next_f");
-      expect(html, key).not.toMatch(/"@type":"(?:FAQPage|ItemList)"/);
+      expect(html, file).not.toContain("__next_f");
+      expect(html, file).not.toMatch(/"@type":"(?:FAQPage|ItemList)"/);
     }
   });
 

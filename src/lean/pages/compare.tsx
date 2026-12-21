@@ -1,6 +1,6 @@
 /** @jsxImportSource @/lean */
 // The comparisons (/compare and one page per product) as plain HTML, as the App Router pages printed them, written to
-// public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5, wave 6).
+// public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 6).
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import type { Locale } from "@/i18n/config";
@@ -12,21 +12,12 @@ import {
   ottoReasons,
   type CompareCell,
   type Competitor,
-} from "@/lib/seo-pages/compare";
-import { compareJsonLd } from "@/lib/seo-pages/json-ld";
-import { competitorsIn } from "@/lib/seo-pages/locales";
-import {
-  calendarDateIn,
-  calendarMonthIn,
-  COMPARE_INDEX_PAGE,
-  RELATED,
-} from "@/lib/seo-pages/pages";
-import { comparePath, SEO_PATHS } from "@/lib/seo-pages/paths";
-import {
-  compareIndexMeta,
-  compareMeta,
-  compareTitleIn,
-} from "../../app/[lang]/(marketing)/_components/seo-copy";
+} from "@/content/compare";
+import { compareJsonLd } from "@/content/json-ld";
+import { competitorsIn } from "@/content/locales";
+import { calendarDateIn, calendarMonthIn, COMPARE_INDEX_PAGE, RELATED } from "@/content/pages";
+import { comparePath, SEO_PATHS } from "@/content/paths";
+import { compareIndexMeta, compareMeta, compareTitleIn } from "@/components/marketing/seo-copy";
 import type { LeanAssets } from "../assets";
 import type { Html } from "../jsx-runtime";
 import { LOGO_SRC } from "../shell";

@@ -7,7 +7,7 @@ export default {
     englishGoverns:
       "This page is a translation. If it differs from the <link>English version</link>, the English version applies.",
   },
-  // MERCHANT.disclosure in src/app/[lang]/(marketing)/_components/merchant.ts.
+  // MERCHANT.disclosure in src/components/marketing/merchant.ts.
   disclosure:
     "Our order process is conducted by our online reseller {merchant}, the merchant of record for all our orders. {merchant} handles payment, receipts, sales tax or VAT, refunds and billing support.",
   privacy: {

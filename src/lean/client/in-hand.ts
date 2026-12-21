@@ -1,8 +1,8 @@
-// The in-hand salary calculator on India's pages (src/lean/pages/salary-lpa.tsx), bundled by src/lean/in-hand-build.ts
-// into public/_l/a/in-hand.<hash>.js. The sums are src/lib/pay/in-tax.ts; the words come from the form's data-
+// The in-hand salary calculator on India's pages (src/lean/pages/salary-lpa.tsx), bundled by src/lean/build.ts
+// into public/_l/a/in-hand.<hash>.js. The sums are src/features/salaries/lib/in-tax.ts; the words come from the form's data-
 // attributes: the row labels (data-l, joined by |), the empty and invalid sentences (data-e, data-x) and the note
 // (data-n). A CTC up to 100 is read as lakhs (12 → ₹12,00,000), so "12", "12 lpa" and "12,00,000" all work.
-import { IN_MAX_CTC, inHand, parseCtc, rupees, type PfBasis } from "@/lib/pay/in-tax";
+import { IN_MAX_CTC, inHand, parseCtc, rupees, type PfBasis } from "@/features/salaries/lib/in-tax";
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,

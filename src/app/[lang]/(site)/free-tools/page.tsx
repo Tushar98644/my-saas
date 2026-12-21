@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ToolsPage } from "@/components/board/tools-page";
-import { PageCrumbs } from "../_components/page-crumbs";
+import { ToolsPage } from "@/features/board/components/tools-page";
+import { PageCrumbs } from "@/components/marketing/page-crumbs";
 import { localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getMessages } from "@/i18n/server";
-import { freeToolsCopy } from "@/lib/seo-pages/pages";
-import { BOARD_PATHS } from "@/lib/seo-pages/paths";
+import { freeToolsCopy } from "@/content/pages";
+import { BOARD_PATHS } from "@/content/paths";
 
 const PATH = BOARD_PATHS.tools;
 

@@ -1,8 +1,8 @@
 import { fail, ok } from "@/lib/api/respond";
 import { withApiLocale } from "@/lib/api/localize";
-import { searchAreas } from "@/lib/geo/areas";
-import { searchCities } from "@/lib/geo/cities";
-import type { CitySearchResponse } from "@/lib/job-feed/types";
+import { searchAreas } from "@/features/jobs/lib/geo/areas";
+import { searchCities } from "@/features/jobs/lib/geo/cities";
+import type { CitySearchResponse } from "@/features/jobs/lib/feed/types";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

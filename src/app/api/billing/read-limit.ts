@@ -1,5 +1,5 @@
 import { fail } from "@/lib/api/respond";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 // Reads get their own buckets, so looking at the account page never uses up the billing links.

@@ -1,10 +1,10 @@
-// The lean pages' one shared script (docs/page-weight/REPORT.md 5 B5), bundled by scripts/lean-build.ts into
+// The lean pages' one shared script (docs/page-weight/REPORT.md 5 B5), bundled by scripts/site-build/lean-build.ts into
 // public/_l/a/a.<hash>.js: the menu, the sign-in swap, the language hint, analytics, ?code=,
 // where the visitor first came from (signup-source.ts), a company page's job row actions and its alert form's script.
 // It does what the App Router frame's islands do (site-nav-menu.tsx, language-hint.tsx, analytics.tsx,
 // signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
-import { loginHref } from "@/components/account/next-path";
-import { SESSION_HINT_COOKIE } from "@/components/account/session-hint";
+import { loginHref } from "@/features/account/components/next-path";
+import { SESSION_HINT_COOKIE } from "@/features/account/components/session-hint";
 import { ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, matchLocale } from "@/i18n/config";
 import { analyticsEnabled, setPageRoute, track, trackPageView } from "@/lib/analytics/client";
@@ -16,8 +16,8 @@ import {
   PROMO_COOKIE_MAX_AGE_S,
   PROMO_PARAM,
   parsePromoCode,
-} from "@/lib/billing/promo-code";
-import { JOB_MATCH_PARAM } from "@/lib/seo-pages/paths";
+} from "@/features/billing/lib/promo-code";
+import { JOB_MATCH_PARAM } from "@/content/paths";
 
 type HintCopy = { text: string; link: string; dismiss: string };
 
@@ -72,7 +72,7 @@ function menu(): void {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
-// Signed in (the otto_si hint, src/components/account/session-hint.ts): Dashboard instead of Sign in and the CTA.
+// Signed in (the otto_si hint, src/features/account/components/session-hint.ts): Dashboard instead of Sign in and the CTA.
 function signedInSwap(): void {
   if (readCookie(SESSION_HINT_COOKIE) === null) return;
   for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > div > a")) {

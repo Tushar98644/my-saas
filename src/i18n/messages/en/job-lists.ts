@@ -1,5 +1,5 @@
 // The job list pages (/jobs, src/lean/pages/job-list.tsx). English only: each title is put together from a role and a
-// place (src/lib/job-lists/lists.ts), which other languages would order their own way.
+// place (src/features/jobs/lib/lists/lists.ts), which other languages would order their own way.
 const jobLists = {
   crumb: "Jobs by role and place",
   // In the trail above a page's title, which has to fit a phone.

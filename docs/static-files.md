@@ -4,14 +4,14 @@ Vercel counts every file a page loads. The app's own files (`.next/static`) were
 production can load them from the public R2 bucket's CDN (`data.ottosensei.com`), which counts none of them.
 
 - **How:** `assetPrefix` in `next.config.ts` points at `STATIC_FILES_URL`. After `next build`,
-  `scripts/static-files.ts` uploads three groups to the public bucket:
+  `scripts/site-build/static-files.ts` uploads three groups to the public bucket:
   - `.next/static` to `_next/static/`.
   - The search pages' files (`public/_l/a`) to `_next/lean/`. `servedAsset()` in `src/lean/served.ts` gives their
     address. The company and job list pages are printed on GitHub, so they still use the site's own.
   - `public/board`, `/brand` and `/formats` to `_next/pictures/<version>/`. Always write a picture's address with
-    `picture()` (`src/lib/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
+    `picture()` (`src/lib/assets/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
 - **Small drawings:** a page that lists many loads one picture of them all (`<ToolDrawing>`). After adding or redrawing
-  one, run `node scripts/drawings/tool-sets.mjs`.
+  one, run `node scripts/assets/drawings/tool-sets.mjs`.
 - **Stays on the site:** `flags.svg` (a browser draws an SVG symbol from no other site), the tab icon, the home screen icon and the PDF fonts.
 - **Safe to deploy:** the upload runs before Vercel puts the deployment live. If a file can't be uploaded, or the CDN
   doesn't serve it the way a page needs, the build fails and the old deployment stays.

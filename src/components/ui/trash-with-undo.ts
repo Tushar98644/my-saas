@@ -1,8 +1,8 @@
 "use client";
 
-import { roomForCopyOf } from "@/components/account/pro-tools";
-import { resumeTitle } from "@/lib/resume/ops";
-import { useStudioStore } from "@/lib/store/resume-store";
+import { roomForCopyOf } from "@/features/account/components/pro-tools";
+import { resumeTitle } from "@/features/resume/lib/ops";
+import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { undoToast } from "./undo-toast";
 
 // `words` puts the toast in the reader's language; English without it.

@@ -1,4 +1,4 @@
-import { buildDocx, noTextPdf, paragraph } from "@/lib/parse/test-fixtures";
+import { buildDocx, noTextPdf, paragraph } from "@/features/resume/lib/parse/test-fixtures";
 
 export type ResumeFile = { name: string; mimeType: string; buffer: Buffer };
 

@@ -1,4 +1,4 @@
-import type { ApplyAnswers, Pay } from "@/lib/extension/answers";
+import type { ApplyAnswers, Pay } from "@/features/extension/lib/answers";
 import type { Ask, FillState, Toast } from "../forms/session";
 import { pluralKey, t, wordsLang, type MessageKey } from "../i18n";
 import { icon } from "./icons";

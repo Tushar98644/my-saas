@@ -8,13 +8,13 @@ import {
 import { AIError, type AIErrorCode } from "@/lib/ai/types";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode, TranscribeResponse } from "@/lib/api/types";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
+import { rejectCrossSite } from "@/features/auth/lib/route-guards";
+import { getCurrentUser } from "@/features/auth/lib/session";
 import { aiEnabled } from "@/lib/env";
-import { isContentLang, type ContentLang } from "@/lib/i18n/languages";
+import { isContentLang, type ContentLang } from "@/i18n/languages";
 import { readBody } from "@/lib/http";
 import { log } from "@/lib/log";
-import { giveBackRateLimit, rateLimit, retryAfterHeader, waitLong } from "@/lib/rate-limit";
+import { giveBackRateLimit, rateLimit, retryAfterHeader, waitLong } from "@/lib/limits/rate-limit";
 import { DAY_MS } from "@/lib/time";
 import { TRANSCRIBE_LIMITS } from "./limits";
 import { withApiLocale } from "@/lib/api/localize";

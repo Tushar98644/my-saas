@@ -1,4 +1,4 @@
-import type { ContentLang } from "@/lib/i18n/languages";
+import type { ContentLang } from "@/i18n/languages";
 
 export type FixInput = {
   bullet: string;

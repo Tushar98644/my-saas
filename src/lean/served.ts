@@ -1,4 +1,4 @@
-import { staticFilesUrl } from "@/lib/static-files-url";
+import { staticFilesUrl } from "@/lib/assets/static-files-url";
 import { LEAN_ASSET_DIR, LEAN_ASSET_PREFIX } from "./paths";
 
 // The address a page gives a built asset: the CDN's in a production build (docs/static-files.md), the site's own

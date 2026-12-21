@@ -2,27 +2,27 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { confirmEmail } from "@/lib/company-alerts/emails";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
+import { confirmEmail } from "@/features/companies/lib/alerts/emails";
 import {
   alertLocale,
   COMPANY_ALERTS,
   isAlertEmail,
   normalEmail,
   requestAlert,
-} from "@/lib/company-alerts/records";
+} from "@/features/companies/lib/alerts/records";
 import { clientIp, getDeviceId, readJson } from "@/lib/http";
-import { companyPage } from "@/lib/job-feed/company-page-read";
+import { companyPage } from "@/features/jobs/lib/feed/company-page-read";
 import { log } from "@/lib/log";
-import { emailSender, mailPostalAddress } from "@/lib/notifications/email";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { emailSender, mailPostalAddress } from "@/features/notifications/lib/email";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // "Email me new <company> jobs" from a company page (src/lean/client/company-alert.ts), signed out: stores the
-// address unconfirmed and sends one confirmation email (src/lib/company-alerts). The same answer whether the address
+// address unconfirmed and sends one confirmation email (src/features/companies/lib/alerts). The same answer whether the address
 // is new, waiting or already confirmed, so the form never tells whether someone else signed up.
 
 const Body = z.object({

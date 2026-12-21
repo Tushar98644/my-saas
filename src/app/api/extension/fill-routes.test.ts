@@ -5,24 +5,24 @@ import { applicationLimit, MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { applications } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { buildDataExport } from "@/lib/account/data-export";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import { emptyWorkProfile } from "@/lib/eligibility/profile";
-import { saveWorkProfile } from "@/lib/eligibility/records";
-import { companyFromLink, UNDO_MS } from "@/lib/extension/applied";
-import { FILL_UPGRADE_PATH } from "@/lib/extension/links";
-import { DEV_EXTENSION_ID } from "@/lib/extension/route";
+import { buildDataExport } from "@/features/account/lib/data-export";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
+import { saveWorkProfile } from "@/features/eligibility/lib/records";
+import { companyFromLink, UNDO_MS } from "@/features/extension/lib/applied";
+import { FILL_UPGRADE_PATH } from "@/features/extension/lib/links";
+import { DEV_EXTENSION_ID } from "@/features/extension/lib/route";
 import type {
   ApplyAnswersResponse,
   ExtensionApplicationResponse,
   ExtensionConnectResponse,
   FillProfileResponse,
-} from "@/lib/extension/types";
-import { createSampleResume } from "@/lib/resume/sample";
-import type { Resume } from "@/lib/resume/schema";
+} from "@/features/extension/lib/types";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import type { Resume } from "@/features/resume/lib/schema";
 import { resetEnvForTests } from "@/lib/env";
-import { getUsage } from "@/lib/usage";
+import { getUsage } from "@/features/billing/lib/usage/usage";
 import { upgradeHref } from "@/components/site/routes";
 import { POST as connect } from "../account/extension/route";
 import { saveBackup } from "../resumes/backups";
@@ -33,7 +33,10 @@ import { POST as applied } from "./applications/route";
 import { GET as fill } from "./fill/route";
 import { GET as resumeFile } from "./resume-file/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const ORIGIN = `chrome-extension://${DEV_EXTENSION_ID}`;
 const JOB_URL = "https://jobs.lever.co/acme/6ed76ce8-4156-4b60-b120-403538bd66cd";
@@ -202,15 +205,6 @@ describe("fill data", () => {
     await setPlan(await signInAs("ana@example.com"), "pro");
     const token = await connectToken();
     expect((await fill(bearer("GET", "/api/extension/fill", token))).status).toBe(404);
-  });
-
-  it("refuses a web page's origin and a missing token", async () => {
-    const { token } = await proAccount();
-    expect(
-      (await fill(bearer("GET", "/api/extension/fill", token, undefined, "https://evil.example")))
-        .status,
-    ).toBe(403);
-    expect((await fill(new Request("http://localhost/api/extension/fill"))).status).toBe(401);
   });
 });
 

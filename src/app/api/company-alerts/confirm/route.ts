@@ -2,9 +2,9 @@ import { getDb } from "@/db/client";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { ANONYMOUS_ID, captureServerEvent } from "@/lib/analytics/server";
-import { alertPage, CONFIRM_PATH, pageWords } from "@/lib/company-alerts/emails";
-import { alertByToken, confirmAlert } from "@/lib/company-alerts/records";
-import { companyPage } from "@/lib/job-feed/company-page-read";
+import { alertPage, CONFIRM_PATH, pageWords } from "@/features/companies/lib/alerts/emails";
+import { alertByToken, confirmAlert } from "@/features/companies/lib/alerts/records";
+import { companyPage } from "@/features/jobs/lib/feed/company-page-read";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

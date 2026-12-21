@@ -1,0 +1,206 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
+import { ROUTES } from "@/components/site/routes";
+import { unprefixedPath } from "@/i18n/pages";
+import { BOARD_PATHS, SEO_PATHS } from "@/content/paths";
+import { accountApi } from "@/lib/api/account";
+import type { PlanId } from "@/config/plans";
+import type { MeResponse } from "@/lib/api/types";
+import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
+
+export type Me = Pick<MeResponse, "user" | "usage" | "period" | "aiBudget" | "billing" | "auth">;
+
+// `guessed`: a sales page found no session hint and took the visitor as signed out, unasked.
+export type MeState = {
+  status: "idle" | "loading" | "ready" | "error";
+  me: Me | null;
+  guessed?: boolean;
+};
+
+const SERVER_STATE: MeState = { status: "idle", me: null };
+const GUESSED_SIGNED_OUT: MeState = { status: "ready", me: null, guessed: true };
+const LOADING: MeState = { status: "loading", me: null };
+
+// Pages whose every account read copes with "signed out".
+const SALES_PATHS: ReadonlySet<string> = new Set([
+  // The job board's pages: most of their visitors have no account, and none of them costs a request here.
+  ...Object.values(BOARD_PATHS),
+  ROUTES.privacy,
+  ROUTES.terms,
+  ROUTES.refunds,
+  ROUTES.acceptableUse,
+  SEO_PATHS.jobMatch,
+]);
+// In any language, and the board's page of one company or one city too.
+function isSalesPath(pathname: string): boolean {
+  const path = unprefixedPath(pathname);
+  return (
+    SALES_PATHS.has(path) ||
+    path.startsWith(`${BOARD_PATHS.company}/`) ||
+    path.startsWith(`${BOARD_PATHS.map}/`)
+  );
+}
+
+let state: MeState = SERVER_STATE;
+// Every patch bumps it: an answer asked for before a sign-in or sign-out is stale and is asked again.
+let version = 0;
+// The version the store's newest answer was asked at; once current, a stale answer needn't ask again.
+let answered = -1;
+let answeredAt = 0;
+const RETRY_MS = 1_000;
+// How old a Free account's answer may be when its tab comes back: the upgrade may have been paid for in another.
+const PLAN_MS = 5 * 60_000;
+let inflight: { version: number; promise: Promise<void> } | null = null;
+const listeners = new Set<() => void>();
+
+function setState(next: MeState) {
+  const was = state.me?.user?.id ?? null;
+  state = next;
+  if (next.me) {
+    const id = next.me.user?.id ?? null;
+    if (id === null) clearSessionHint();
+    else if (id !== was) setSessionHint();
+  }
+  for (const listener of listeners) listener();
+}
+
+// Another tab may have signed in, signed out or upgraded, or the connection may be back. The hint cookie is every tab's,
+// so looking costs no request; asking happens only when it says something else than this tab does.
+function lookAgain() {
+  if (document.visibilityState === "hidden" || state.status === "loading") return;
+  const user = state.me?.user ?? null;
+  const changed = state.status !== "idle" && (user !== null) !== hasSessionHint();
+  const paid = user?.plan === "free" && Date.now() - answeredAt > PLAN_MS;
+  if (changed || paid || (state.status === "error" && !state.me)) void refreshMe();
+}
+
+function subscribe(listener: () => void) {
+  if (listeners.size === 0 && typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", lookAgain);
+    window.addEventListener("online", lookAgain);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0 || typeof document === "undefined") return;
+    document.removeEventListener("visibilitychange", lookAgain);
+    window.removeEventListener("online", lookAgain);
+  };
+}
+
+export function refreshMe(): Promise<void> {
+  if (inflight?.version === version) return inflight.promise;
+  const asked = version;
+  // A guess stays up meanwhile, so the sign-in form never falls back to its skeleton.
+  if (!state.me && !state.guessed) setState(LOADING);
+  const promise: Promise<void> = accountApi
+    .me()
+    // Once more after a moment: one lost answer would show a member as signed out until a reload.
+    .catch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      return accountApi.me();
+    })
+    .then((res) => {
+      if (asked !== version) return askAgain();
+      answered = asked;
+      answeredAt = Date.now();
+      setState({
+        status: "ready",
+        me: {
+          user: res.user,
+          usage: res.usage,
+          period: res.period ?? null,
+          aiBudget: res.aiBudget ?? null,
+          billing: res.billing,
+          auth: res.auth,
+        },
+      });
+    })
+    .catch(() => {
+      if (asked !== version) return askAgain();
+      setState({ status: "error", me: state.me });
+    })
+    .finally(() => {
+      if (inflight?.promise === promise) inflight = null;
+    });
+  inflight = { version: asked, promise };
+  return promise;
+}
+
+function askAgain(): Promise<void> | undefined {
+  return answered === version ? undefined : refreshMe();
+}
+
+// The dashboard layout already has what /api/me would answer. Browser only: the store is shared on the server.
+export function seedMe(me: Me): void {
+  if (state.me) return;
+  answeredAt = Date.now();
+  setState({ status: "ready", me });
+}
+
+export function loadMeFor(pathname: string): void {
+  const sales = isSalesPath(pathname);
+  if (state.status === "idle") {
+    if (!sales || hasSessionHint()) {
+      void refreshMe();
+      return;
+    }
+    setState(GUESSED_SIGNED_OUT);
+  } else if (state.status === "error" && !state.me) {
+    void refreshMe();
+    return;
+  }
+  if (!state.guessed) return;
+  if (!sales) {
+    setState(LOADING);
+    void refreshMe();
+  } else if (unprefixedPath(pathname) === ROUTES.login) {
+    // The form shows at once; the answer brings the auth mode and an account for sign-in to patch.
+    void refreshMe();
+  }
+}
+
+export function signedInUserId(): string | null {
+  return state.me?.user?.id ?? null;
+}
+
+export function subscribeToMe(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
+export async function currentPlan(): Promise<PlanId | null> {
+  if (!state.me) await refreshMe();
+  if (!state.me) return null;
+  return state.me.user?.plan ?? "free";
+}
+
+export function patchMe(patch: Partial<Me>) {
+  version += 1;
+  if (state.me) setState({ status: state.status, me: { ...state.me, ...patch } });
+}
+
+export function meSnapshot(): MeState {
+  return state;
+}
+
+export function viewOf(snapshot: MeState, pathname: string) {
+  return {
+    me: snapshot.me,
+    user: snapshot.me?.user ?? null,
+    // A guess carried onto an app page holds only until the answer, which loadMeFor asks for.
+    loading:
+      snapshot.status === "idle" ||
+      snapshot.status === "loading" ||
+      (snapshot.guessed === true && !isSalesPath(pathname)),
+    refresh: refreshMe,
+  };
+}
+
+export function useMe() {
+  const snapshot = useSyncExternalStore(subscribe, meSnapshot, () => SERVER_STATE);
+  const pathname = usePathname();
+  useEffect(() => loadMeFor(pathname), [pathname]);
+  return viewOf(snapshot, pathname);
+}

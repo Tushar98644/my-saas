@@ -1,4 +1,4 @@
-import type { FillProfile } from "@/lib/extension/types";
+import type { FillProfile } from "@/features/extension/lib/types";
 import { all, oneLine, type PageNode } from "../page/dom";
 import { waitFor } from "./apply";
 import { websiteLinks } from "./plan";

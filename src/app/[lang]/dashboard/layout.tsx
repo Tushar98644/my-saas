@@ -1,23 +1,23 @@
-import "@/components/site-v2/site-v2.css";
-import "@/components/dashboard/app-v3.css";
+import "@/components/site/site.css";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { mePayload } from "@/app/api/me/payload";
-import { AppShell } from "@/components/dashboard/app-shell";
+import { AppShell } from "@/features/dashboard/components/app-shell";
 import { ROUTES } from "@/components/site/routes";
-import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "@/components/site-v2/fonts";
+import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "@/components/site/fonts";
 import { getMessages, MessagesFor } from "@/i18n/server";
-import { getCurrentAccount } from "@/lib/auth/session";
+import { getCurrentAccount } from "@/features/auth/lib/session";
 import { log } from "@/lib/log";
 import { REQUEST_PATH_HEADER, requestedPathWithin } from "@/lib/request-path";
 import { cn } from "@/lib/utils";
+import { frameRows } from "./account-rows";
 import { DASHBOARD_NAMESPACES } from "./namespaces";
 import { dashboardSeeds } from "./seeds";
 
-// The board's text face (components/dashboard/app-v3.css); its title face comes with the frame's.
+// The board's text face (app/globals.css); its title face comes with the frame's.
 const boardSans = Geist({ subsets: ["latin"], display: "swap", variable: "--font-board-sans" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,14 +40,17 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     redirect(`/api/auth/expired?next=${encodeURIComponent(next)}`);
   }
   const { user } = account;
+  const frame = frameRows(user);
   // Full page loads only: a client navigation keeps the browser's own copies.
   const seeds =
-    request.get("sec-fetch-dest") === "document" ? dashboardSeeds(user, asked) : undefined;
+    request.get("sec-fetch-dest") === "document" ? dashboardSeeds(user, asked, frame) : undefined;
   // Spares the browser a GET /api/me before its first request; without it the browser asks itself.
-  const me = await mePayload(user, account.billing).catch((error: unknown) => {
-    log.warn("dashboard.me_failed", {}, error);
-    return null;
-  });
+  const me = await frame
+    .then((rows) => mePayload(user, account.billing, rows))
+    .catch((error: unknown) => {
+      log.warn("dashboard.me_failed", {}, error);
+      return null;
+    });
   // The public pages' frame class, so the app draws in the same tokens and faces.
   return (
     <MessagesFor namespaces={DASHBOARD_NAMESPACES}>
@@ -55,12 +58,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         initialUser={user}
         initialMe={me}
         seeds={seeds}
-        className={cn(
-          SITE_V2_FONT_CLASSES,
-          boardSans.variable,
-          "site-v2",
-          "app-v3",
-        )}
+        className={cn(SITE_V2_FONT_CLASSES, boardSans.variable, "site-v2", "app-v3")}
       >
         <SiteV2Fonts />
         {children}

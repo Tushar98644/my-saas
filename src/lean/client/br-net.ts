@@ -1,11 +1,11 @@
 // Brazil's salário líquido calculator on its lean page (src/lean/pages/salary-net.tsx), bundled by
-// scripts/lean-build.ts. The sums are src/lib/pay/br-net.ts; the page prints the R$ 3.000 example before the script
+// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/br-net.ts; the page prints the R$ 3.000 example before the script
 // runs, and the script rewrites each amount (dd[data-k]) and the note on every change. The note's sentences come
 // from the form's data- attributes: data-e (no salary), data-s and data-l (which deduction the tax used), data-z
 // and data-r (the 2026 reduction, when it zeroed or cut the tax).
 import { fmt } from "@/i18n/fmt";
-import { brNet2026 } from "@/lib/pay/br-net";
-import { parseAmount } from "@/lib/pay/parse-amount";
+import { brNet2026 } from "@/features/salaries/lib/br-net";
+import { parseAmount } from "@/features/salaries/lib/parse-amount";
 
 const BRL = new Intl.NumberFormat("pt-BR", {
   style: "currency",

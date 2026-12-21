@@ -1,4 +1,4 @@
-import type { Resume } from "@/lib/resume/schema";
+import type { Resume } from "@/features/resume/lib/schema";
 
 export type PlaceholderKind = "NAME" | "EMAIL" | "PHONE" | "LINK";
 

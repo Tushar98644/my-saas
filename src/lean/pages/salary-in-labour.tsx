@@ -1,12 +1,9 @@
 /** @jsxImportSource @/lean */
 // India's gratuity, salary hike and leave encashment calculators as plain HTML, in English only
 // (/salary-to-hourly-calculator/gratuity-calculator, -/salary-hike-calculator, -/leave-encashment-calculator), written
-// to public/_l/p/en/salary by src/lean/in-hand-build.ts beside the in-hand salary pages. The page prints its example
-// with the same code the browser runs (src/lib/pay/in-labour.ts inLabourResult, src/lean/client/in-labour.ts).
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
+// to public/_l/p/en/salary by src/lean/build.ts beside the in-hand salary pages. The page prints its example
+// with the same code the browser runs (src/features/salaries/lib/in-labour.ts inLabourResult, src/lean/client/in-labour.ts).
 import { BRAND } from "@/config/brand";
-import { loadMessages } from "@/i18n/messages";
 import { appUrl } from "@/lib/env";
 import {
   IN_HAND_HUB_PATH,
@@ -17,7 +14,7 @@ import {
   IN_SOURCES,
   inLabourPath,
   lpaPath,
-} from "@/lib/pay/in-copy";
+} from "@/features/salaries/lib/in-copy";
 import {
   GRATUITY_RULES,
   IN_LABOUR_FORM_ID,
@@ -27,14 +24,13 @@ import {
   LEAVE_RULES,
   salaryHike,
   type InLabourKind,
-} from "@/lib/pay/in-labour";
-import { inHand, LAKH, rupees } from "@/lib/pay/in-tax";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/salaries/lib/in-labour";
+import { inHand, LAKH, rupees } from "@/features/salaries/lib/in-tax";
+import { SEO_PATHS } from "@/content/paths";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
+import { AMOUNT_ROUTE, Links, Questions, renderPayPage, Steps } from "./salary-parts";
 import { Fragment, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
 
 const LOCALE = "en" as const;
 const CHECKED = new Date(`${IN_LABOUR_CHECKED}T00:00:00Z`).toLocaleDateString("en-IN", {
@@ -401,14 +397,6 @@ function words(kind: InLabourKind): Words {
   };
 }
 
-// Where the build writes each page, under public/: beside the pay amount pages, at their rewritten address.
-export function inLabourFile(kind: InLabourKind): string {
-  return `_l/p/en/salary/${IN_LABOUR_SLUG[kind]}.html`;
-}
-
-// The route each page reports to analytics, as the in-hand pages name theirs (salary-lpa.tsx).
-const ROUTE = "/salary-to-hourly-calculator/[amount]";
-
 function Input({ field }: { field: Field }): Html {
   if (field.type === "select")
     return (
@@ -449,29 +437,10 @@ function Input({ field }: { field: Field }): Html {
   );
 }
 
-export async function renderInLabour(
-  kind: InLabourKind,
-  assets: LeanAssets,
-  script: string,
-): Promise<string> {
+export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Promise<string> {
   const path = inLabourPath(kind);
   const meta = IN_LABOUR_META[kind];
   const w = words(kind);
-  const [t, shell] = await Promise.all([
-    loadMessages(LOCALE, "salaryCalculator"),
-    shellWords(LOCALE),
-  ]);
-  const metadata = await withRootMetadata(
-    LOCALE,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: true,
-      description: meta.description,
-      path,
-      locale: LOCALE,
-      locales: [LOCALE],
-    }),
-  );
   const app = freeToolJsonLd(
     { name: `${meta.link} by ${BRAND.name}`, path, description: meta.description },
     appUrl(),
@@ -490,7 +459,7 @@ export async function renderInLabour(
   }
   const others = IN_LABOUR_KINDS.filter((other) => other !== kind);
 
-  const main = (
+  const main = () => (
     <Fragment>
       <header class="h">
         <p>{w.eyebrow}</p>
@@ -527,14 +496,7 @@ export async function renderInLabour(
           </div>
         </div>
         <hr />
-        <section class="f gd">
-          <h2>{w.exampleTitle}</h2>
-          <ol>
-            {w.example.map((line) => (
-              <li>{line}</li>
-            ))}
-          </ol>
-        </section>
+        <Steps title={w.exampleTitle} items={w.example} />
         <hr />
         <section class="f g1 gw">
           <h2>{w.rulesTitle}</h2>
@@ -554,76 +516,35 @@ export async function renderInLabour(
           </table>
         </section>
         <hr />
-        <section class="f q">
-          <h2>{C.questions}</h2>
-          <div>
-            {w.faq.map((item) => (
-              <details>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={C.questions} items={w.faq} />
         <hr />
-        <section class="f n">
-          <h2>{C.more}</h2>
-          <ul>
-            {others.map((other) => (
-              <li>
-                <a href={IN_LABOUR_SLUG[other]}>{IN_LABOUR_META[other].link}</a>
-              </li>
-            ))}
-            <li>
-              <a href={IN_HAND_HUB_PATH}>{IN_HAND_LINK}</a>
-            </li>
-            {kind === "hike" ? (
-              <li>
-                <a href={lpaPath(12)}>{C.lpa}</a>
-              </li>
-            ) : null}
-            <li>
-              <a href={SEO_PATHS.salaryCalculator}>{C.hub}</a>
-            </li>
-          </ul>
-          <h3>{C.sources}</h3>
-          <ul>
-            {w.sources.map((source) => (
-              <li>
-                <a href={source.href} rel="noopener">
-                  {source.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Links
+          title={C.more}
+          links={[
+            ...others.map((other) => ({
+              href: IN_LABOUR_SLUG[other],
+              text: IN_LABOUR_META[other].link,
+            })),
+            { href: IN_HAND_HUB_PATH, text: IN_HAND_LINK },
+            ...(kind === "hike" ? [{ href: lpaPath(12), text: C.lpa }] : []),
+            { href: SEO_PATHS.salaryCalculator, text: C.hub },
+          ]}
+          sourcesTitle={C.sources}
+          sources={w.sources}
+        />
         <hr />
       </div>
-      <section class="cs">
-        <div>
-          <img
-            src={assets.otto.read ?? ""}
-            alt={t.closing.otto}
-            width="144"
-            height="144"
-            loading="lazy"
-          />
-          <h2>{t.closing.title}</h2>
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {t.closing.cta}
-          </a>
-          <p>{t.closing.note}</p>
-        </div>
-      </section>
     </Fragment>
   );
 
-  return Document({
+  return renderPayPage({
     locale: LOCALE,
-    head: headTags({ meta: metadata, assets, scripts: [script], jsonLd: [app] }),
-    route: ROUTE,
-    words: shell,
-    languages: [{ locale: LOCALE, href: path }],
-    children: main,
+    path,
+    route: AMOUNT_ROUTE,
+    meta: { title: meta.title, description: meta.description, absoluteTitle: true },
+    assets,
+    scripts: [assets.scripts.inLabour],
+    jsonLd: [app],
+    main,
   });
 }

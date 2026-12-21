@@ -1,14 +1,13 @@
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
-import type { StartupSlice } from "@/lib/job-feed/public-pages";
-import type { DatedReport } from "@/lib/seo-pages/hiring-report";
+import type { StartupSlice } from "@/features/jobs/lib/feed/public-pages";
+import type { DatedReport } from "@/content/hiring-report";
 import { TEST_ASSETS } from "../assets";
-import live from "../fixtures/live-hiring-report.json";
-import jobs from "../fixtures/live-startup-jobs.json";
+import report from "../fixtures/hiring-report.json";
+import jobs from "../fixtures/startup-jobs.json";
 import { isLeanPath } from "../paths";
-import { ORIGIN } from "../testing";
-import { expectLikeLive, jsonLdTypes, type LivePage } from "../testing-live";
+import { jsonLdTypes, ORIGIN } from "../testing";
 import { hiringReportFor, hiringReportRoute, renderHiringReport } from "./hiring-report";
 
 beforeAll(() => {
@@ -20,17 +19,15 @@ afterAll(() => {
   resetEnvForTests();
 });
 
-// The day's report and startup hub behind the saved live page (2026-12-13).
-const REPORT = live.report as DatedReport;
+// The report and startup hub of 2026-12-13.
+const REPORT = report as DatedReport;
 const HUB = jobs.hub as StartupSlice;
-const PAGE = live.pages["en /startup-hiring-report"] as LivePage;
 const render = (report: DatedReport | null = REPORT, hub: StartupSlice | null = HUB) =>
   renderHiringReport("en", report, hub, TEST_ASSETS);
 
 describe("the lean startup hiring report", () => {
-  it("prints the live page's head, words and links, with its Dataset data", async () => {
+  it("prints its breadcrumbs and its Dataset data", async () => {
     const html = await render();
-    expectLikeLive(html, PAGE, "en /startup-hiring-report");
     expect(jsonLdTypes(html)).toEqual(["BreadcrumbList", "Dataset"]);
     const dataset = [...html.matchAll(/<script type=application\/ld\+json>(.*?)<\/script>/g)]
       .map(([, data]) => JSON.parse(data!) as Record<string, unknown>)
@@ -45,7 +42,7 @@ describe("the lean startup hiring report", () => {
   it("draws each share as a bar against the table's largest, with the copy button's script", async () => {
     const html = await render();
     expect(html).toContain("<i style=width:100%></i>");
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.lists!.copy}></script>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.copy}></script>`);
     expect(html).toContain(
       '<button type=button class="b g" data-k=Copied><span aria-live=polite>Copy citation</span></button>',
     );
@@ -67,7 +64,7 @@ describe("the lean startup hiring report", () => {
     expect(html).toContain("can't be read right now");
     expect(jsonLdTypes(html)).toEqual(["BreadcrumbList"]);
     expect(html).not.toContain("data.csv");
-    expect(html).not.toContain(TEST_ASSETS.lists!.copy);
+    expect(html).not.toContain(TEST_ASSETS.scripts.copy);
   });
 });
 

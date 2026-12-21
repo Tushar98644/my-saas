@@ -1,6 +1,6 @@
-import { ApplicationsPage } from "@/components/dashboard/applications/applications-page";
-import { stageFrom } from "@/components/dashboard/my-jobs-stage";
-import { MyJobsHeader } from "@/components/dashboard/my-jobs-tabs";
+import { ApplicationsPage } from "@/features/applications/components/applications-page";
+import { stageFrom } from "@/features/dashboard/components/my-jobs-stage";
+import { MyJobsHeader } from "@/features/dashboard/components/my-jobs-tabs";
 import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("applications");

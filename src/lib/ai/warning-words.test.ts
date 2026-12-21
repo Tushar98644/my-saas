@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import de from "@/i18n/messages/de/otto";
+import dePages from "@/i18n/messages/de/pages.json";
 import en from "@/i18n/messages/en/otto";
-import es from "@/i18n/messages/es/otto";
+import esPages from "@/i18n/messages/es/pages.json";
 import {
   clicheWarning,
   fillInWarning,
@@ -9,6 +9,9 @@ import {
   verbWarning,
   warningIn,
 } from "./warning-text";
+
+const de = dePages.otto;
+const es = esPages.otto;
 
 const WARNINGS = [
   fillInWarning(["[number]", "[team]"], "before you send it. Otto never guesses numbers."),

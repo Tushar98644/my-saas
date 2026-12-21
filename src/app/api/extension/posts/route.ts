@@ -1,11 +1,11 @@
 import { trackJobSaved } from "@/lib/analytics/retention";
 import { fail, ok } from "@/lib/api/respond";
-import { rejectNonJson } from "@/lib/auth/route-guards";
-import { savedPostBoardPath } from "@/lib/extension/links";
-import { savePost } from "@/lib/extension/posts";
-import { extensionPreflight, extensionRoute, SIGNED_OUT } from "@/lib/extension/route";
-import { EXTENSION_LIMITS, type SavePostResponse } from "@/lib/extension/types";
-import { SavePostSchema } from "@/lib/extension/validation";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { savedPostBoardPath } from "@/features/extension/lib/links";
+import { savePost } from "@/features/extension/lib/posts";
+import { extensionPreflight, extensionRoute, SIGNED_OUT } from "@/features/extension/lib/route";
+import { EXTENSION_LIMITS, type SavePostResponse } from "@/features/extension/lib/types";
+import { SavePostSchema } from "@/features/extension/lib/validation";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";

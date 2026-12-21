@@ -11,7 +11,7 @@ import {
   usage,
   userSettings,
 } from "@/db/schema";
-import { createUser, resetDb } from "@/lib/auth/test-helpers";
+import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
 import { CLEANUP_BATCH, RETENTION, runCleanup } from "./cleanup";
 
 const DAY = 24 * 60 * 60 * 1_000;

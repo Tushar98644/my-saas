@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-// No app imports: scripts/migrate.ts runs this under plain bun.
+// No app imports: scripts/db/migrate.ts runs this under plain bun.
 
 export type MigrationFile = {
   version: string;

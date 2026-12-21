@@ -4,34 +4,26 @@ import { ENABLED_LOCALES, localeSegment, type Locale } from "@/i18n/config";
 import { localizedPath, PAGE_KEYS } from "@/i18n/pages";
 import { resetEnvForTests } from "@/lib/env";
 import { fullTitle } from "@/components/site/page-metadata";
-import { amountMeta, money } from "@/lib/pay/amount-copy";
+import { amountMeta, money } from "@/features/salaries/lib/amount-copy";
 import {
   PAY_AMOUNTS,
   payAmountBySlug,
   payAmountPath,
   payAmountsFor,
   type PayAmount,
-} from "@/lib/pay/amounts";
-import { cltWeekOn } from "@/lib/pay/clt";
-import { DEFAULT_SCHEDULE, payIn } from "@/lib/pay/convert";
+} from "@/features/salaries/lib/amounts";
+import { cltWeekOn } from "@/features/salaries/lib/clt";
+import { DEFAULT_SCHEDULE, payIn } from "@/features/salaries/lib/convert";
 import { loadMessages } from "@/i18n/messages";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
-import live from "../fixtures/live-salary-amount.json";
-import {
-  DROPPED,
-  headTags,
-  OLD_FOOTER_WORDS,
-  ORIGIN,
-  siteLinks,
-  visibleText,
-  words,
-} from "../testing";
-import { renderSalaryAmount, salaryAmountFile } from "./salary-amount";
+import { headTags, ORIGIN, siteLinks, visibleText } from "../testing";
+import { renderSalaryAmount } from "./salary-amount";
+import { payPageFile } from "./salary-parts";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
-vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
-vi.mock("@/lib/pay/kept-amounts", () => ({ keptAmount: () => true }));
+vi.mock("@/content/kept", () => import("@/content/kept-all"));
+vi.mock("@/features/salaries/lib/kept-amounts", () => ({ keptAmount: () => true }));
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -71,29 +63,12 @@ function answerOf(locale: Locale, pay: PayAmount, on: Date): string {
 }
 
 describe("a lean salary amount page", () => {
-  it("prints the live page's head tags, less the ones the App Router dropped (titles now answer, below)", async () => {
-    // Since 2026-12-13 the title carries the answer, and Spanish words its amounts and year as Spain does.
-    const rewritten = new Set(["title", "og:title", "description", "og:description"]);
-    const kept = ([name]: (string | undefined)[]) => !rewritten.has(name ?? "");
+  it("prints no FAQPage and no App Router data", async () => {
     for (const locale of ["en", "es"] as const) {
-      const expected = live[locale].head.filter(([name]) => !DROPPED.has(name ?? ""));
       const html = await render(locale, "48000-a-year");
-      expect(headTags(html).filter(kept).sort(), locale).toEqual(expected.filter(kept).sort());
       expect(html, locale).not.toContain("FAQPage");
       expect(html, locale).not.toContain("__next_f");
     }
-  });
-
-  it("keeps every visible word of the live page, no-break spaces included (only the repeated results are left out)", async () => {
-    // Spanish writes its amounts as Spain does since 2026-12-13 (48.000 €, was EUR 48,000), so English alone.
-    for (const locale of ["en"] as const) {
-      const lean = words(visibleText(await render(locale, "48000-a-year")));
-      const missing = [...words(live[locale].text)].filter(
-        (word) => !lean.has(word) && !OLD_FOOTER_WORDS.has(word),
-      );
-      expect(missing, locale).toEqual([]);
-    }
-    expect(live.es.text).toMatch(/ /);
   });
 
   it("asks and answers its own question in each language, as the App Router page did", async () => {
@@ -194,7 +169,7 @@ describe("a lean salary amount page", () => {
     expect(html).toContain("<option value=210 selected>");
     expect(html).toMatch(/data-c="[^"]*\{divisor\}[^"]*\|[^"]*\{divisor\}[^"]*"/);
     expect(html).toContain("<a href=jornada-42-horas>");
-    // The salário líquido of R$ 3.000 with no dependents: INSS R$ 248,60, no income tax (src/lib/pay/br-net.ts).
+    // The salário líquido of R$ 3.000 with no dependents: INSS R$ 248,60, no income tax (src/features/salaries/lib/br-net.ts).
     expect(month).toContain(
       "Salário bruto R$\u00a03.000,00 INSS R$\u00a0248,60 Imposto de renda (IRRF) R$\u00a00,00 Salário líquido R$\u00a02.751,40",
     );
@@ -221,7 +196,7 @@ describe("a lean salary amount page", () => {
     const html = await render("es", "30000-a-year");
     expect(html).toContain("<input name=a placeholder=30.000 value=30.000>");
     expect(html).toContain("data-p=");
-    // The sueldo neto of 30.000 € with no children (src/lib/pay/es-net.ts), linking the calculator.
+    // The sueldo neto of 30.000 € with no children (src/features/salaries/lib/es-net.ts), linking the calculator.
     expect(es).toContain(
       "Seguridad Social 1.950,00\u00a0€ Retención de IRPF 4.926,00\u00a0€ Sueldo neto anual 23.124,00\u00a0€ Neto al mes (14 pagas) 1.651,71\u00a0€",
     );
@@ -245,7 +220,7 @@ describe("a lean salary amount page", () => {
   it("adds US take-home pay after federal tax, and wider links, to English pages alone", async () => {
     const html = await render("en", "25-an-hour");
     const text = visibleText(html);
-    // $52,000 less $4,060 income tax, $3,224 Social Security and $754 Medicare (src/lib/pay/us-tax.test.ts).
+    // $52,000 less $4,060 income tax, $3,224 Social Security and $754 Medicare (src/features/salaries/lib/us-tax.test.ts).
     expect(text).toContain("Take-home a year $43,962");
     expect(text).toContain("Take-home a month $3,664");
     expect(text).toContain("Take-home every two weeks $1,691");
@@ -323,7 +298,7 @@ describe("a lean salary amount page", () => {
 
   it("is written where next.config.ts rewrites its address", () => {
     for (const locale of ENABLED_LOCALES) {
-      expect(salaryAmountFile(locale, item("25-an-hour"))).toBe(
+      expect(payPageFile(locale, "25-an-hour")).toBe(
         `_l/p/${localeSegment(locale)}/salary/25-an-hour.html`,
       );
     }

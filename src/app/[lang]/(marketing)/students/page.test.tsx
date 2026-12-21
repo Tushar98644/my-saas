@@ -9,7 +9,7 @@ import { isPublished } from "@/i18n/publish";
 import { setRootLang } from "@/i18n/testing";
 import { appUrl } from "@/lib/env";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { STUDENTS_PAGE } from "@/lib/seo-pages/pages";
+import { STUDENTS_PAGE } from "@/content/pages";
 import StudentsPage, { generateMetadata } from "./page";
 
 vi.mock("next/font/google", () => {

@@ -1,6 +1,11 @@
-import { findPlaces, rightsRegionOf } from "@/lib/eligibility/places";
-import { customAnswer, payText, type ApplyAnswers, type Pay } from "@/lib/extension/answers";
-import type { FillContact, FillDate, FillJob, FillProfile } from "@/lib/extension/types";
+import { findPlaces, rightsRegionOf } from "@/features/eligibility/lib/places";
+import {
+  customAnswer,
+  payText,
+  type ApplyAnswers,
+  type Pay,
+} from "@/features/extension/lib/answers";
+import type { FillContact, FillDate, FillJob, FillProfile } from "@/features/extension/lib/types";
 import {
   classify,
   isYesNoQuestion,
@@ -173,8 +178,11 @@ function dialCodeWant(question: Question, contact: FillContact): Want | null {
   const own = new RegExp(`(?:^|[^\\d])\\+\\s?${code}(?!\\d)|\\(\\s*${code}\\s*\\)`);
   const listed = question.options.filter((option) => own.test(option));
   if (listed.length === 0) return null;
-  const home = country ? listed.find((option) => norm(option).startsWith(norm(country))) : undefined;
-  const usual = code === "1" ? listed.find((option) => /united states|\busa?\b/i.test(option)) : undefined;
+  const home = country
+    ? listed.find((option) => norm(option).startsWith(norm(country)))
+    : undefined;
+  const usual =
+    code === "1" ? listed.find((option) => /united states|\busa?\b/i.test(option)) : undefined;
   return { kind: "choice", values: [home ?? usual ?? listed[0]!] };
 }
 
@@ -445,7 +453,9 @@ export function planField(
       if (saved) {
         const country = countryName(fill.contact.country);
         const place =
-          target.field === "location" && country && !saved.toLowerCase().includes(country.toLowerCase())
+          target.field === "location" &&
+          country &&
+          !saved.toLowerCase().includes(country.toLowerCase())
             ? `${saved}, ${country}`
             : saved;
         return fillWith(asText(question, place, [saved])) ?? missing;

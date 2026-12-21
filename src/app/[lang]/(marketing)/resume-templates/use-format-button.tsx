@@ -2,13 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { preloadFormatPreview } from "@/components/formats/format-image";
-import { FormatPreviewDialog, type GalleryWords } from "@/components/formats/format-preview-dialog";
+import { preloadFormatPreview } from "@/features/resume/components/formats/format-image";
+import {
+  FormatPreviewDialog,
+  type GalleryWords,
+} from "@/features/resume/components/formats/format-preview-dialog";
 import { ROUTES } from "@/components/site/routes";
-import { SiteButton } from "@/components/site-v2/button";
-import { Icon } from "@/components/site-v2/icons";
-import type { TemplateInfo } from "@/lib/pdf/templates";
-import type { TemplateId } from "@/lib/resume/schema";
+import { SiteButton } from "@/components/site/button";
+import { Icon } from "@/components/site/icons";
+import type { TemplateInfo } from "@/features/resume/lib/pdf/templates";
+import type { TemplateId } from "@/features/resume/lib/schema";
 import { fmt } from "@/i18n/format";
 
 const loadOpener = () => import("./open-format");

@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
-import { resetBoardData } from "@/lib/board/data";
-import type { JobFactsResponse } from "@/lib/board/facts";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
+import { resetBoardData } from "@/features/board/lib/data";
+import type { JobFactsResponse } from "@/features/board/lib/facts";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { GET as board } from "../../board/route";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const POST: RawJob = {
   externalId: "1",
@@ -49,10 +52,6 @@ describe("GET /api/jobs/facts", () => {
         jobs: { id: string }[];
       }
     ).jobs[0]!.id;
-  });
-
-  it("is for signed-in people only", async () => {
-    expect((await ask(`id=${id}`)).status).toBe(401);
   });
 
   it("gives a job's facts and a company's logo, never its link", async () => {

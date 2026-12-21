@@ -1,10 +1,10 @@
-import type { ApplyAnswers, ApplyAnswersPatch } from "@/lib/extension/answers";
+import type { ApplyAnswers, ApplyAnswersPatch } from "@/features/extension/lib/answers";
 import type {
   ExtensionProfile,
   FillProfile,
   SavePostBody,
   SavePostResponse,
-} from "@/lib/extension/types";
+} from "@/features/extension/lib/types";
 import type { FormPlatform } from "./forms/platforms";
 import type { JobPost } from "./page/post";
 

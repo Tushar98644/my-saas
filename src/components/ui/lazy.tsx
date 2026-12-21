@@ -5,7 +5,7 @@ import {
   createStepLoader,
   type StepLoader,
   type StepLoadState,
-} from "@/components/studio/step-loader";
+} from "@/features/studio/components/step-loader";
 
 // Starts a download early, for parts that show without a click.
 export function preload<T>(loader: StepLoader<T>): void {

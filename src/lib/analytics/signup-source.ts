@@ -1,5 +1,5 @@
 // Pure and safe in the browser: where a visitor first came from, kept in one first-party cookie for 30 days
-// and saved to the account when it signs up (src/lib/users.ts). Only the first page's path, the other site's
+// and saved to the account when it signs up (src/features/auth/lib/users.ts). Only the first page's path, the other site's
 // host and the campaign tags: never the full address, a query string or anything about the person.
 import { cleanUrl } from "./privacy";
 

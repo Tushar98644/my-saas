@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ROUTES } from "@/components/site/routes";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
-import { HIRING_SYSTEMS } from "@/lib/ats/systems";
-import type { HiringSystemId } from "@/lib/ats/types";
+import { HIRING_SYSTEMS } from "@/features/jobs/lib/ats/systems";
+import type { HiringSystemId } from "@/features/jobs/lib/ats/types";
 import { resetEnvForTests } from "@/lib/env";
-import { ATS_IDS, atsGuide, guideHeadline, topTip } from "@/lib/seo-pages/ats";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { ATS_IDS, atsGuide, guideHeadline, topTip } from "@/content/ats";
+import { SEO_PATHS } from "@/content/paths";
 import { TEST_ASSETS } from "../assets";
 import { headTags, ORIGIN } from "../testing";
 import { anchors, checkPage, nodesOf, text } from "./guide-checks";
@@ -38,7 +38,7 @@ describe("the lean ATS guides", () => {
       expect(hrefs).toContain(note.source.url);
     }
     expect(hrefs).toEqual(expect.arrayContaining([SEO_PATHS.jobMatch, ROUTES.studio]));
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.jobLink}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.jobLink}>`);
   });
 
   it("names each button by where it goes", async () => {

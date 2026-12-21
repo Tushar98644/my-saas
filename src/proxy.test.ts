@@ -9,7 +9,7 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
-import { PROMO_PARAM } from "@/lib/billing/promo-code";
+import { PROMO_PARAM } from "@/features/billing/lib/promo-code";
 import { resetEnvForTests } from "@/lib/env";
 import { REQUEST_PATH_HEADER } from "@/lib/request-path";
 import nextConfig from "../next.config";
@@ -197,7 +197,8 @@ describe("proxy", () => {
       "/auth/callback",
       "/s/abc123def456",
       "/apiary",
-      "/privacy",
+      "/terms/old",
+      "/resume-checker?code=REDDIT",
       "/guides/jobs-board.mp4",
     ]) {
       expect(runsOn(url), url).toBe(true);
@@ -224,6 +225,9 @@ describe("proxy", () => {
       "/companies/stripe",
       "/blog",
       "/pt-br/blog",
+      "/privacy",
+      "/en/resume-checker",
+      "/fr/job-match",
     ]) {
       expect(runsOn(url), url).toBe(false);
     }

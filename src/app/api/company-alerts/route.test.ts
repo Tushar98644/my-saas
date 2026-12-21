@@ -1,20 +1,23 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { companyAlerts } from "@/db/schema";
-import { jsonRequest, resetDb } from "@/lib/auth/test-helpers";
+import { jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import type { CompanyPageData } from "@/lib/job-feed/company-pages";
-import type { EmailMessage } from "@/lib/notifications/email";
+import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
+import type { EmailMessage } from "@/features/notifications/lib/email";
 import { GET as confirmPage, POST as confirm } from "./confirm/route";
 import { POST } from "./route";
 import { GET as stopPage, POST as stop } from "./unsubscribe/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const sent: EmailMessage[] = [];
 let emailOn = true;
-vi.mock("@/lib/notifications/email", async (original) => ({
-  ...(await original<typeof import("@/lib/notifications/email")>()),
+vi.mock("@/features/notifications/lib/email", async (original) => ({
+  ...(await original<typeof import("@/features/notifications/lib/email")>()),
   emailSender: () =>
     emailOn
       ? {
@@ -27,7 +30,7 @@ vi.mock("@/lib/notifications/email", async (original) => ({
   mailPostalAddress: () => "1 Test Street",
 }));
 
-vi.mock("@/lib/job-feed/company-page-read", () => ({
+vi.mock("@/features/jobs/lib/feed/company-page-read", () => ({
   companyPage: async (slug: string): Promise<Partial<CompanyPageData> | null> =>
     slug === "stripe" ? { slug: "stripe", name: "Stripe" } : null,
 }));

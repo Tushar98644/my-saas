@@ -1,4 +1,4 @@
-// The ATS guide pages around each system's sourced notes (P5); the notes are in src/lib/ats/systems.ts and its translations.
+// The ATS guide pages around each system's sourced notes (P5); the notes are in src/features/jobs/lib/ats/systems.ts and its translations.
 export default {
   topics: {
     titles: {

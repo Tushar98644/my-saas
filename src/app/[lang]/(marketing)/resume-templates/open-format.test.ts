@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { chosenFormat, clearChosenFormat } from "@/components/formats/apply-format";
-import { emptyResume } from "@/lib/resume/schema";
-import { useStudioStore } from "@/lib/store/resume-store";
+import { chosenFormat, clearChosenFormat } from "@/features/resume/components/formats/apply-format";
+import { emptyResume } from "@/features/resume/lib/schema";
+import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { openFormatInStudio } from "./open-format";
 
 const store = () => useStudioStore.getState();

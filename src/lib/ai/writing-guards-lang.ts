@@ -1,4 +1,4 @@
-import type { ContentLang } from "@/lib/i18n/languages";
+import type { ContentLang } from "@/i18n/languages";
 
 // Spanish, Portuguese, French and German phrases for the writing guards; English lives in writing-guards.ts.
 

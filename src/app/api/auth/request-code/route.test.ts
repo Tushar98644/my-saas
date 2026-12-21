@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cookieJar, fakeAuth, jsonRequest, resetDb } from "@/lib/auth/test-helpers";
+import { cookieJar, fakeAuth, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
 import { POST as requestCode } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 // config.ts lists only English as live today; Spanish stands in for a language once it goes live.
 vi.mock("@/i18n/config", async (importOriginal) => {

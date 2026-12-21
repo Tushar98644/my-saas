@@ -2,58 +2,23 @@
 
 The blog publishes in a language article by article. A language serves `/<lang>/blog` and `/<lang>/blog/<slug>` only
 for the articles translated into it; every other article stays English-only, with no hreflang to a page that doesn't
-exist. Spanish (`es`) has all 20 articles; pt-BR, fr and de have the blog's page words but no articles yet, so they
-publish nothing.
+exist. Spanish, Portuguese, French and German each have all 21 articles.
 
 ## Files
 
-| What                                             | Where                                                                   |
-| ------------------------------------------------ | ----------------------------------------------------------------------- |
-| English article (the source)                     | `src/lib/seo-pages/blog/articles/<file>.ts`                             |
-| Translated article, one file each                | `src/lib/seo-pages/blog/articles/<locale>/<slug>.ts` (`es`, `pt-BR`, …) |
-| The language's article list                      | `src/lib/seo-pages/blog/articles/<locale>/index.ts`                     |
-| Registry: one line per language                  | `BLOG_TRANSLATIONS` in `src/lib/seo-pages/blog/translations.ts`         |
-| Page words (byline, "Copy template", tool cards) | `src/i18n/messages/<locale>/blog.ts` (all four languages have it)       |
+| What                                             | Where                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| English articles (the source)                    | `src/content/blog/en.json`                                 |
+| A language's translated articles                 | `src/content/blog/<locale>.json` (`es`, `pt-BR`, …)        |
+| Registry: one line per language                  | `BLOG_TRANSLATIONS` in `src/content/blog/translations.ts`  |
+| Page words (byline, "Copy template", tool cards) | the `blog` part of `src/i18n/messages/<locale>/pages.json` |
 
-The file is named by the article's **slug**, not the English file name (`application-status-meanings.ts` holds the slug
-`greenhouse-icims-taleo-application-status`, so its Spanish file is `es/greenhouse-icims-taleo-application-status.ts`).
-
-A translated file is the same `BlogArticle` as the English one, as its default export:
-
-```ts
-import { BLOG_AUTHOR } from "../../author";
-import type { BlogArticle } from "../../types";
-import { SEO_PATHS, blogPath } from "../../../paths";
-
-const article: BlogArticle = {
-  slug: "tell-me-about-yourself", // the English slug, unchanged
-  // ...every other field in the language
-};
-
-export default article;
-```
-
-The language's `index.ts` lists its files:
-
-```ts
-import type { BlogArticle } from "../../types";
-import tellMeAboutYourself from "./tell-me-about-yourself";
-
-export default [tellMeAboutYourself] satisfies readonly BlogArticle[];
-```
-
-and the registry gets one line, the first time a language has an article:
-
-```ts
-export const BLOG_TRANSLATIONS = {
-  es: () => import("./articles/es"),
-  fr: () => import("./articles/fr"), // ← the new line
-} as const satisfies Partial<Record<Translated, Load>>;
-```
+A translated article is the English entry with the same `slug` and every other field in the language. Facts in braces
+(`{pro}`, `{freeMatches}`) stay as they are: `read.ts` fills them in.
 
 That's all. The index, related articles, sitemap (with hreflang between existing versions), `llms.txt`, the free tools
-page's "From the blog" list and the lean build (`scripts/lean-build.ts`) all read the registry. Several translators can
-work at once: each touches only its own folder and its one registry line.
+page's "From the blog" list and the lean build (`scripts/site-build/lean-build.ts`) all read the registry. Several translators can
+work at once: each touches only its own language's file.
 
 ## What stays, what changes
 
@@ -61,9 +26,8 @@ Keep exactly as in English:
 
 - `slug`, every section `id` (anchors), the section order, the number of FAQ questions, the `top` block's kind, `tools`
   and `related`. The tests compare them with the English article.
-- `author: BLOG_AUTHOR`.
 - External links (English sources are fine) and the constants that hold them; copy the constants into your file.
-- Plan names and limits from `@/config/plans` (`PLANS.pro.name`, `TRACKER_LIMITS`…): interpolate them, never type them.
+- Plan facts in braces (`{pro}`, `{freeTracker}`…): keep the braces, never type the name or number.
 
 Change:
 
@@ -85,7 +49,7 @@ Change:
   settling on a title.
 - Same rules as English (the tests check most): no promises ("garantizado", "superar el ATS", "100 % ATS"), no
   statistics without a source on the page (no percentages, "estudios demuestran", "1 de cada 5"), made-up examples say
-  they're made up, a `tool` block about a Pro tool says `PLANS.pro.name`.
+  they're made up, a `tool` block about a Pro tool says `{pro}`.
 - Localize where the advice really differs, in a sentence or two, without new statistics: CV photo and personal data,
   length (one page vs two), notice periods, how people apply (portals, LinkedIn, email). Keep US-specific facts (a state
   law, a US agency) but say they are US examples.
@@ -105,33 +69,31 @@ Change:
 
 ## Checklist
 
-1. The file is `articles/<locale>/<slug>.ts`, default export, slug unchanged; listed in `articles/<locale>/index.ts`.
+1. The article is an entry in `<locale>.json`, slug unchanged.
 2. Title < 60, crumb ≤ 32, description 140-155 characters, all in the language.
 3. Section ids, section order, FAQ count, top kind, tools and related match English.
 4. Every internal link is published in the language; external links are `https://`.
-5. No promises, no unsourced statistics, plan names interpolated.
+5. No promises, no unsourced statistics, plan facts kept in braces.
 6. `published`/`updated` are the translation's own day.
 
 ## Tests
 
 ```sh
-bunx vitest run src/lib/seo-pages/blog src/lean/pages/blog.test.ts src/lean/guides-build.test.ts \
-  src/i18n/messages.test.ts "src/app/[lang]/(marketing)/blog" src/app/seo.test.ts --maxWorkers=2
-bunx eslint src/lib/seo-pages/blog
+bunx vitest run src/content/blog src/lean/pages/blog.test.ts src/lean/guides-build.test.ts \
+  src/i18n/messages.test.ts "src/content/blog" src/app/seo.test.ts --maxWorkers=2
+bunx eslint src/content/blog
 bun run typecheck
 ```
 
 The first article in a new language also needs, in the same change:
 
-- its promise and statistics patterns in `TRANSLATED_RULES` in `src/lib/seo-pages/blog/blog.test.ts` (the test fails
+- its promise and statistics patterns in `TRANSLATED_RULES` in `src/content/blog/blog.test.ts` (the test fails
   until they're there);
-- the expected counts in `blog-pages.test.tsx` (`publishedLocales("/blog")`);
-- `/<lang>/blog` in the links of that language's pages in `src/lean/fixtures/live-*.json`, since its header and footer
-  now link the blog (the `src/lean/pages/*.test.ts` "links added" checks say which).
+- the expected counts in `blog-pages.test.tsx` (`publishedLocales("/blog")`).
 
 `blog.test.ts` holds every translated article to the English bar and checks its structure and links;
-`guides-build.test.ts` checks the built pages match the sitemap, in every language. Run `scripts/lean-build.ts` only for
-a local look (`bun scripts/lean-build.ts`, then the page under `public/_l/p/<locale>/blog/`).
+`guides-build.test.ts` checks the built pages match the sitemap, in every language. Run `scripts/site-build/lean-build.ts` only for
+a local look (`bun scripts/site-build/lean-build.ts`, then the page under `public/_l/p/<locale>/blog/`).
 
 ## Choices
 

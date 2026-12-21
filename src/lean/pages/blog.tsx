@@ -1,6 +1,6 @@
 /** @jsxImportSource @/lean */
 // The blog (/blog and one page per article) as plain HTML, as the App Router pages printed them, written to
-// public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5, wave 5). In English and every language with
+// public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 5). In English and every language with
 // translated articles (docs/blog-translation.md), each listing only its own; the RSS feed (src/app/blog/rss.xml) is
 // English only, so only English pages link it.
 import { ROUTES } from "@/components/site/routes";
@@ -19,23 +19,18 @@ import {
   type BlogBlock,
   type BlogTop,
   type Inline,
-} from "@/lib/seo-pages/blog";
-import { inlineParts } from "@/lib/seo-pages/blog/inline";
-import {
-  blogToolIn,
-  toolPlan,
-  type BlogToolId,
-  type BlogToolWords,
-} from "@/lib/seo-pages/blog/tools";
-import { blogArticleJsonLd } from "@/lib/seo-pages/json-ld";
+} from "@/content/blog";
+import { inlineParts } from "@/content/blog/inline";
+import { blogToolIn, toolPlan, type BlogToolId, type BlogToolWords } from "@/content/blog/tools";
+import { blogArticleJsonLd } from "@/content/json-ld";
 import {
   BLOG_INDEX_PAGE,
   blogArticlePage,
   blogIndexPage,
   calendarDateIn,
   type SeoPage,
-} from "@/lib/seo-pages/pages";
-import { BLOG_FEED_PATH, blogPath } from "@/lib/seo-pages/paths";
+} from "@/content/pages";
+import { BLOG_FEED_PATH, blogPath } from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { LOGO_SRC } from "../shell";
@@ -45,7 +40,6 @@ import {
   Em,
   FaqList,
   guideContext,
-  guideScripts,
   Intro,
   leanFile,
   LinkCards,
@@ -492,7 +486,7 @@ export async function renderBlogArticle(
       blogArticleJsonLd(article, href(page.path), appUrl(), locale),
       crumbsJsonLd(crumbs, locale),
     ],
-    scripts: [guideScripts(assets).blog],
+    scripts: [assets.scripts.blog],
     main,
   });
 }

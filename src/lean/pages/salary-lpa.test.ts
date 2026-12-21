@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
-import { IN_HAND_HUB_PATH, lpaPath } from "@/lib/pay/in-copy";
-import { IN_LPAS } from "@/lib/pay/in-tax";
+import { IN_HAND_HUB_PATH, IN_HAND_HUB_SLUG, lpaPath } from "@/features/salaries/lib/in-copy";
+import { IN_LPAS, lpaSlug } from "@/features/salaries/lib/in-tax";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import { isLeanPath } from "../paths";
 import { headTags, ORIGIN, visibleText } from "../testing";
-import { inHandHubFile, lpaFile, renderInHandHub, renderLpaPage } from "./salary-lpa";
+import { renderInHandHub, renderLpaPage } from "./salary-lpa";
+import { payPageFile } from "./salary-parts";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -16,8 +17,6 @@ afterAll(() => {
   vi.unstubAllEnvs();
   resetEnvForTests();
 });
-
-const SCRIPT = "/_l/a/in-hand.00000000.js";
 
 describe("India's in-hand salary pages", () => {
   it("answers 12 LPA in its title, description and first lines", async () => {
@@ -45,18 +44,22 @@ describe("India's in-hand salary pages", () => {
       expect(text.length, text).toBeLessThanOrEqual(max);
       expect(Buffer.byteLength(html)).toBeLessThan(20_000);
       expect(isLeanPath(lpaPath(lpa))).toBe(true);
-      expect(lpaFile(lpa)).toMatch(/^_l\/p\/en\/salary\/[\d-]+-lpa-in-hand-salary\.html$/);
+      expect(payPageFile("en", lpaSlug(lpa))).toMatch(
+        /^_l\/p\/en\/salary\/[\d-]+-lpa-in-hand-salary\.html$/,
+      );
     }
   });
 
   it("prints the hub's calculator, its script and a row per amount", async () => {
-    const html = await renderInHandHub(TEST_ASSETS, SCRIPT);
-    expect(html).toContain(`<script type=module src=${SCRIPT}></script>`);
+    const html = await renderInHandHub(TEST_ASSETS);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.inHand}></script>`);
     expect(html).toMatch(/<form class=z data-l="In hand a month\|/);
     for (const lpa of IN_LPAS)
       expect(html).toContain(`href=${lpa.toString().replace(".", "-")}-lpa`);
     expect(isLeanPath(IN_HAND_HUB_PATH)).toBe(true);
-    expect(inHandHubFile()).toBe("_l/p/en/salary/in-hand-salary-calculator.html");
+    expect(payPageFile("en", IN_HAND_HUB_SLUG)).toBe(
+      "_l/p/en/salary/in-hand-salary-calculator.html",
+    );
     expect(Buffer.byteLength(html)).toBeLessThan(30_000);
   });
 });

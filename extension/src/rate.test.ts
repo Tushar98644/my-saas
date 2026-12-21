@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CHROME_STORE_URL } from "@/lib/extension/store";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { asksForRating, RATE_AFTER_SAVES, reviewsUrl } from "./rate";
 import { countSave, readStored } from "./storage";
 import { render, type MatchView } from "./ui/view";

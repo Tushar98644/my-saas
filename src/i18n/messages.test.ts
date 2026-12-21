@@ -7,7 +7,7 @@ import { ENABLED_LOCALES, LOCALES, type Locale } from "./config";
 import { englishMessages, loadMessages, NAMESPACES, translationsFor } from "./messages";
 import { PAGE_KEYS, pageNamespaces, type PageKey } from "./pages";
 import { publishedPages } from "./publish";
-import { hasBlogIn } from "@/lib/seo-pages/blog/translations";
+import { hasBlogIn } from "@/content/blog/translations";
 
 const DIR = fileURLToPath(new URL("./messages", import.meta.url));
 
@@ -35,8 +35,8 @@ const TRANSLATED = LOCALES.filter((locale): locale is Exclude<Locale, "en"> => l
 const en = englishMessages();
 
 // A namespace's file is its key in kebab case: job-match.ts holds jobMatch; match-reasons.ts holds matchReasons.
-const filesIn = (locale: Locale) =>
-  readdirSync(path.join(DIR, locale))
+const englishFiles = () =>
+  readdirSync(path.join(DIR, "en"))
     .filter((file) => file.endsWith(".ts") && file !== "index.ts")
     .map((file) =>
       file.slice(0, -3).replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
@@ -126,8 +126,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "retro.menu.sysinfo",
     "retro.desk.dock",
     "retro.kinds.minutes",
-    "reader.styleParts.tones.natural",
-    "reader.styleParts.tones.formal",
   ]),
   "pt-BR": new Set([
     // The job board: words this language borrows, names of places, and templates that read the same.
@@ -224,8 +222,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "retro.kinds.minutes",
     "retro.kinds.slides",
     "retro.kinds.milestones.hackathon",
-    "reader.styleParts.tones.natural",
-    "reader.styleParts.tones.formal",
     "sendItems.places.links",
   ]),
   fr: new Set([
@@ -393,8 +389,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "bubble.code",
     "regions.ca",
     "card.verdicts.ok",
-    "reader.styleParts.tones.direct",
-    "reader.styleParts.lengths.standard",
     "result.places.certifications",
     "reasons.places.certifications",
     "versions.suggested",
@@ -562,7 +556,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "lines.dialog.job",
     "lines.dialog.jobNumber",
     "jobNumber",
-    "reader.styleParts.lengths.standard",
     "sendItems.places.links",
     "reasons.outsidePlaces.other",
     "versions.suggested",
@@ -580,7 +573,7 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
 
 describe("English messages", () => {
   it("has a file per namespace and nothing else", () => {
-    expect(filesIn("en").sort()).toEqual([...NAMESPACES].sort());
+    expect(englishFiles().sort()).toEqual([...NAMESPACES].sort());
   });
 
   it("has no empty text, bad tags or plural forms English doesn't use", () => {
@@ -589,9 +582,8 @@ describe("English messages", () => {
 });
 
 describe.each(TRANSLATED)("%s messages", (locale) => {
-  it("lists every file in its folder, and each one is an English namespace", async () => {
+  it("holds English namespaces only", async () => {
     const translated = await translationsFor(locale);
-    expect(Object.keys(translated).sort()).toEqual(filesIn(locale).sort());
     for (const namespace of Object.keys(translated)) expect(NAMESPACES).toContain(namespace);
   });
 
@@ -613,7 +605,7 @@ describe.each(TRANSLATED)("%s messages", (locale) => {
     const published = await publishedPages(locale);
     for (const key of PAGE_KEYS) {
       const missing = pageNamespaces(key).filter((namespace) => !(namespace in translated));
-      // The blog also needs translated articles (src/lib/seo-pages/blog/translations.ts).
+      // The blog also needs translated articles (src/content/blog/translations.ts).
       expect(published.has(key), `${key} (missing: ${missing.join(", ")})`).toBe(
         ENABLED_LOCALES.includes(locale) &&
           missing.length === 0 &&

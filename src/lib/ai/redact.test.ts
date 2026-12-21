@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyResume, type Resume } from "@/lib/resume/schema";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { createRedactor, looksLikePersonName, redactorFor, redactResume } from "./redact";
 
 const CONTACT = "Priya Natarajan\npriya.n@example.com | +44 20 7946 0958 | linkedin.com/in/priyan";

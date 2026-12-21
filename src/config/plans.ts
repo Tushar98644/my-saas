@@ -1,4 +1,4 @@
-import type { TemplateId } from "@/lib/resume/schema";
+import type { TemplateId } from "@/features/resume/lib/schema";
 
 export type PlanId = "free" | "pro";
 export type PaidPlanId = Exclude<PlanId, "free">;
@@ -14,8 +14,6 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   import: "AI reads of an uploaded resume",
   draft: "Build with Otto drafts",
 };
-
-export const BLOCKING_FEATURES: readonly Feature[] = ["tailor", "letter", "fix", "draft"];
 
 type Plan = {
   id: PlanId;
@@ -162,12 +160,6 @@ export function tailoredHasOwnSlot(plan: PlanId): boolean {
 }
 
 export type ResumeSlot = "own" | "sample" | "tailored";
-
-// Samples have a count of their own on every plan, tailored copies on Free; the rest count against resumeLimit.
-export function resumeSlot(plan: PlanId, source: string | null | undefined): ResumeSlot {
-  if (source === "sample") return "sample";
-  return source === "tailored" && tailoredHasOwnSlot(plan) ? "tailored" : "own";
-}
 
 export function applicationLimit(plan: PlanId): number {
   return TRACKER_LIMITS[plan];

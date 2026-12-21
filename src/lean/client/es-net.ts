@@ -1,10 +1,10 @@
 // Spain's sueldo neto calculator on its lean page (src/lean/pages/salary-es-net.tsx), bundled by
-// scripts/lean-build.ts. The sums are src/lib/pay/es-net.ts; the page prints the 30.000 € example before the script
+// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/es-net.ts; the page prints the 30.000 € example before the script
 // runs, and the script rewrites each amount (dd[data-k]) and the note on every change. The note's sentences come
 // from the form's data- attributes: data-e (no salary), data-r (the tipo and its base) and data-x (no withholding).
 import { fmt } from "@/i18n/fmt";
-import { esNet2026, exempt2026 } from "@/lib/pay/es-net";
-import { parseAmount } from "@/lib/pay/parse-amount";
+import { esNet2026, exempt2026 } from "@/features/salaries/lib/es-net";
+import { parseAmount } from "@/features/salaries/lib/parse-amount";
 
 const EUR = new Intl.NumberFormat("es-ES", {
   style: "currency",

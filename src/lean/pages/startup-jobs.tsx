@@ -11,9 +11,9 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { pageMetadata } from "@/components/site/page-metadata";
-import { loadLogos, logoOf } from "@/lib/company-facts/logos";
+import { loadLogos, logoOf } from "@/features/companies/lib/facts/logos";
 import { DAY_MS } from "@/lib/time";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
 import {
   cityName,
@@ -21,14 +21,19 @@ import {
   indexable,
   startupFacets,
   type Facet,
-} from "@/lib/job-feed/public-pages-load";
-import { WORKPLACES } from "@/lib/board/query";
-import { linkRequired } from "@/lib/job-feed/paywall";
-import { ROLE_FAMILIES, SENIORITIES } from "@/lib/job-feed/types";
-import { LIST_COUNTRIES } from "@/lib/job-lists/countries";
-import { companySlug, FAMILY_SLUGS, isSlug, type StartupSlice } from "@/lib/job-feed/public-pages";
-import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
-import { SEO_PATHS, startupFacetPath } from "@/lib/seo-pages/paths";
+} from "@/features/jobs/lib/feed/public-pages-load";
+import { WORKPLACES } from "@/features/board/lib/query";
+import { linkRequired } from "@/features/jobs/lib/feed/paywall";
+import { ROLE_FAMILIES, SENIORITIES } from "@/features/jobs/lib/feed/types";
+import { LIST_COUNTRIES } from "@/features/jobs/lib/lists/countries";
+import {
+  companySlug,
+  FAMILY_SLUGS,
+  isSlug,
+  type StartupSlice,
+} from "@/features/jobs/lib/feed/public-pages";
+import { breadcrumbJsonLd } from "@/content/json-ld";
+import { SEO_PATHS, startupFacetPath } from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";
@@ -248,7 +253,7 @@ function FacetPills({
 }
 
 // The newest jobs, a few of each startup's first; more of the same ones only fill what is left. Within a day the
-// startups with a logo lead, as on the board (logosFirst in src/lib/board/search.ts).
+// startups with a logo lead, as on the board (logosFirst in src/features/board/lib/search.ts).
 export function newestRows(newest: StartupSlice["jobs"]): StartupSlice["jobs"] {
   const dayOf = (job: StartupSlice["jobs"][number]) =>
     Math.floor(Number(new Date(job.postedAt)) / DAY_MS);

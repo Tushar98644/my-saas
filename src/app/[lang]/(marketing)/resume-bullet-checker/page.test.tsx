@@ -6,9 +6,9 @@ import { ENABLED_LOCALES } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { isPublished } from "@/i18n/publish";
 import { setRootLang } from "@/i18n/testing";
-import { PASTED_LINES_MAX } from "@/lib/lint/pasted";
+import { PASTED_LINES_MAX } from "@/features/resume/lib/lint/pasted";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { BULLET_CHECKER_PAGE } from "@/lib/seo-pages/tools/bullet-checker";
+import { BULLET_CHECKER_PAGE } from "@/content/tools/bullet-checker";
 import BulletCheckerPage, { generateMetadata } from "./page";
 
 afterEach(() => setRootLang("en"));
@@ -92,7 +92,7 @@ describe("the resume bullet checker page", () => {
 
   it("keeps the check the only primary action and sends the jobs link through the page", async () => {
     const html = renderToStaticMarkup(await BulletCheckerPage());
-    expect(html.match(/btnPri/g)).toHaveLength(1);
+    expect(html.match(/bg-\(--brand\)/g)).toHaveLength(1);
     expect(html).toMatch(/<a[^>]*href="\/dashboard\/jobs"[^>]*>See jobs that fit your resume/);
   });
 

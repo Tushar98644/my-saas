@@ -2,12 +2,12 @@ import { and, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { TOMBSTONE_MAX_AGE_MS, trimOldTombstones } from "@/app/api/resumes/backups";
 import { getDb } from "@/db/client";
 import { billingLog, matchCache, matchEvents, meteredCalls, rateLimits, usage } from "@/db/schema";
-import { retryPendingReplacements } from "@/lib/billing/replacements";
-import { deleteExpiredExtensionTokens } from "@/lib/extension/tokens";
-import { MATCH_CACHE_MAX_AGE_MS } from "@/lib/job-feed/match-cache";
+import { retryPendingReplacements } from "@/features/billing/lib/replacements";
+import { deleteExpiredExtensionTokens } from "@/features/extension/lib/tokens";
+import { MATCH_CACHE_MAX_AGE_MS } from "@/features/jobs/lib/feed/match-cache";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
-import { cycleKey, monthKey } from "@/lib/usage";
+import { cycleKey, monthKey } from "@/features/billing/lib/usage/usage";
 import { drain, type CronContext, type CronOutcome } from "./run";
 
 export const RETENTION = {

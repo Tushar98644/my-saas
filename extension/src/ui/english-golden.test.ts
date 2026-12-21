@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ApplyAnswers } from "@/lib/extension/answers";
+import type { ApplyAnswers } from "@/features/extension/lib/answers";
 import type { FillState } from "../forms/session";
 import { blockedText, eligibilityLine, missingLine, skillsLine, type BadgeMatch } from "../match";
 import type { JobPost } from "../page/post";

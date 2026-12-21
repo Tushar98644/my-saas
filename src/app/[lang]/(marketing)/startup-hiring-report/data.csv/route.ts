@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, localeFromSegment } from "@/i18n/config";
-import { keptRead, loadHiringReport } from "@/lib/job-feed/public-pages-load";
-import { isoDay, reportCsv } from "@/lib/seo-pages/hiring-report";
+import { keptRead, loadHiringReport } from "@/features/jobs/lib/feed/public-pages-load";
+import { isoDay, reportCsv } from "@/content/hiring-report";
 
 // Kept a day, like the page it sits under: a failed read throws, so Next keeps the last good file and reads again on the next visit.
 export const revalidate = 86400;

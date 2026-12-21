@@ -1,7 +1,7 @@
 import { getDb } from "@/db/client";
 import { DEFAULT_LOCALE } from "@/i18n/config";
-import { alertPage, pageWords, UNSUBSCRIBE_PATH } from "@/lib/company-alerts/emails";
-import { alertByToken, stopAlerts } from "@/lib/company-alerts/records";
+import { alertPage, pageWords, UNSUBSCRIBE_PATH } from "@/features/companies/lib/alerts/emails";
+import { alertByToken, stopAlerts } from "@/features/companies/lib/alerts/records";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

@@ -1,16 +1,15 @@
+import { userRoute } from "@/features/auth/lib/user-route";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { getCurrentUser } from "@/lib/auth/session";
-import { readFullPost, readsLive } from "@/lib/job-feed/full-post";
-import { cachedForDay } from "@/lib/job-feed/public-cache";
-import { lockJob, seesFullJobs } from "@/lib/job-feed/paywall";
-import { jobById, keptJob, noteYearsAsked } from "@/lib/job-feed/records";
-import type { JobPostResponse } from "@/lib/job-feed/types";
+import { readFullPost, readsLive } from "@/features/jobs/lib/feed/full-post";
+import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
+import { lockJob, seesFullJobs } from "@/features/jobs/lib/feed/paywall";
+import { jobById, keptJob, noteYearsAsked } from "@/features/jobs/lib/feed/records";
+import type { JobPostResponse } from "@/features/jobs/lib/feed/types";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
-import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,19 +89,18 @@ async function readPost(id: string, userId: string): Promise<Post | null> {
   return { job, text: description, posting: null };
 }
 
-// Free: the job and its whole description, without its link or the read post (src/lib/job-feed/paywall.ts).
+// Free: the job and its whole description, without its link or the read post (src/features/jobs/lib/feed/paywall.ts).
 function forPlan(post: Post, full: boolean): Post {
   return full ? post : { job: lockJob(post.job), text: post.text, posting: null };
 }
 
-export const GET = withApiLocale(async function GET(
-  _req: Request,
-  context: { params: Promise<{ id: string }> },
-): Promise<Response> {
-  try {
-    const user = await getCurrentUser();
-    if (!user)
-      return fail("unauthorized", "Sign in to tailor your resume to this job.", 401, NO_STORE);
+export const GET = userRoute(
+  {
+    signIn: "Sign in to tailor your resume to this job.",
+    name: "jobs.read",
+    failed: "Couldn't open that job. Please try again.",
+  },
+  async (user, _req: Request, context: { params: Promise<{ id: string }> }) => {
     const id = JobIdSchema.safeParse((await context.params).id);
     // Together: the post is the slow part, and almost nobody is over the limit.
     const [limit, post] = await Promise.all([
@@ -119,8 +117,5 @@ export const GET = withApiLocale(async function GET(
     }
     if (!post) return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
     return ok(forPlan(post, seesFullJobs(user)), { headers: NO_STORE });
-  } catch (error) {
-    log.error("jobs.read_failed", error);
-    return fail("server_error", "Couldn't open that job. Please try again.", 500, NO_STORE);
-  }
-});
+  },
+);

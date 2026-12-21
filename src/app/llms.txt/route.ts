@@ -1,5 +1,5 @@
 import { appUrl } from "@/lib/env";
-import { llmsTxt, translatedBlogs } from "@/lib/seo-pages/llms";
+import { llmsTxt, translatedBlogs } from "@/content/llms";
 
 export const dynamic = "force-static";
 

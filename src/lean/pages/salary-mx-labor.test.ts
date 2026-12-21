@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG } from "@/features/salaries/lib/mx-labor-words";
 import { resetEnvForTests } from "@/lib/env";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
@@ -9,12 +10,11 @@ import {
   renderSalaryMxFiniquito,
   SALARY_MX_AGUINALDO_PATH,
   SALARY_MX_FINIQUITO_PATH,
-  salaryMxAguinaldoFile,
   salaryMxAguinaldoMeta,
-  salaryMxFiniquitoFile,
   salaryMxFiniquitoMeta,
 } from "./salary-mx-labor";
 import { SALARY_MX_NET_PATH } from "./salary-mx-net";
+import { payPageFile } from "./salary-parts";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -60,7 +60,7 @@ describe("Mexico's finiquito calculator", () => {
     expect(text).toContain(
       "Indemnizaciones y prima de antigüedad (fr. XIII) 90 UMA por año de servicio $10,557.90 por año",
     );
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.mxLabor}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.mxLabor}>`);
     expect(html).toContain("<form id=fq");
     expect(html).toContain("<input name=s type=date value=2023-01-16>");
   });
@@ -78,7 +78,9 @@ describe("Mexico's finiquito calculator", () => {
     expect(html).toContain("https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf");
     expect(html).toContain("https://www.gob.mx/profedet");
     expect(isLeanPath(`/es${SALARY_MX_FINIQUITO_PATH}`)).toBe(true);
-    expect(salaryMxFiniquitoFile()).toBe("_l/p/es/salary/calculadora-finiquito-mexico.html");
+    expect(payPageFile("es", MX_FINIQUITO_SLUG)).toBe(
+      "_l/p/es/salary/calculadora-finiquito-mexico.html",
+    );
   });
 });
 
@@ -122,6 +124,8 @@ describe("Mexico's aguinaldo calculator", () => {
     expect(paths).toContain(`/es${SALARY_MX_NET_PATH}`);
     expect(paths).toContain("/es/salary-to-hourly-calculator");
     expect(isLeanPath(`/es${SALARY_MX_AGUINALDO_PATH}`)).toBe(true);
-    expect(salaryMxAguinaldoFile()).toBe("_l/p/es/salary/calculadora-aguinaldo-mexico.html");
+    expect(payPageFile("es", MX_AGUINALDO_SLUG)).toBe(
+      "_l/p/es/salary/calculadora-aguinaldo-mexico.html",
+    );
   });
 });

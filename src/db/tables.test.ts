@@ -124,7 +124,10 @@ describe("every table", () => {
   });
 
   it("is in the data export, or says why not", () => {
-    const source = readFileSync(path.join(process.cwd(), "src/lib/account/data-export.ts"), "utf8");
+    const source = readFileSync(
+      path.join(process.cwd(), "src/features/account/lib/data-export.ts"),
+      "utf8",
+    );
     for (const [name, table] of Object.entries(TABLES)) {
       if ("file" in table.export)
         expect({ name, found: source.includes(table.export.file) }).toEqual({ name, found: true });

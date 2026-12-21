@@ -1,13 +1,13 @@
-import { resumeToText } from "@/lib/resume/ops";
-import type { Resume } from "@/lib/resume/schema";
-import { findTerm, keywordCoverage, termKey } from "@/lib/tailor/keywords";
+import { resumeToText } from "@/features/resume/lib/ops";
+import type { Resume } from "@/features/resume/lib/schema";
+import { findTerm, keywordCoverage, termKey } from "@/features/tailor/lib/keywords";
 import {
   mustProofBulletIds,
   normalizeRequirements,
   withVerifiedQuotes,
   type AskWords,
   type RawRequirement,
-} from "@/lib/tailor/requirements";
+} from "@/features/tailor/lib/requirements";
 import { hasInventedNumbers, type NumberLangs } from "./guards";
 import { cleanList, clip, clipWords, hasPlaceholder, oneLine } from "./text";
 import type {

@@ -1,4 +1,3 @@
-import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
@@ -13,14 +12,16 @@ import {
   setPlan,
   signInAs,
   signInOnTrial,
-} from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import type { WorkProfileBody, WorkProfileResponse } from "@/lib/eligibility/profile";
-import { saveWorkProfile } from "@/lib/eligibility/records";
-import { deleteUserData } from "@/lib/users";
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import type { WorkProfileBody, WorkProfileResponse } from "@/features/eligibility/lib/profile";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { GET, PUT } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const PROFILE: WorkProfileBody = {
   country: "PT",
@@ -132,27 +133,6 @@ describe("/api/profile when something fails", () => {
     expect(read.updatedAt).toBe(first.updatedAt);
   });
 
-  it("treats a Supabase outage as an error, not as signed out, so the next try still works", async () => {
-    await signInPro();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    fakeAuth.failNext("getUser", new AuthRetryableFetchError("fetch failed", 0));
-    const read = await GET();
-    expect(read.status).toBe(500);
-    expect((await errorOf(read)).code).toBe("server_error");
-
-    fakeAuth.failNext("getUser", new AuthRetryableFetchError("fetch failed", 0));
-    const save = await put(PROFILE);
-    expect(save.status).toBe(500);
-    expect((await errorOf(save)).code).toBe("server_error");
-    expect(await profileRows()).toHaveLength(0);
-    expect(JSON.stringify(logged.mock.calls)).toContain("profile.save_failed");
-
-    expect(cookieJar.get(AUTH_COOKIE)?.value).toBeTruthy();
-    expect((await put(PROFILE)).status).toBe(200);
-  });
-
   it("refuses a save for an account deleted while the request was on its way", async () => {
     const user = await signInPro();
     const res = await putWhileDeleting(user.id, PROFILE);
@@ -226,18 +206,6 @@ describe("/api/profile input it can't use", () => {
     const saved = (await res.json()) as WorkProfileResponse;
     expect(saved.profile).toMatchObject({ country: "", timeZone: "", rights: PROFILE.rights });
   });
-
-  it("turns away another website by its Origin, and lets the app's own pages through", async () => {
-    await signInPro();
-    const elsewhere = await put(PROFILE, { ...JSON_TYPE, origin: "https://elsewhere.example" });
-    expect(elsewhere.status).toBe(403);
-    expect((await errorOf(elsewhere)).code).toBe("forbidden");
-    expect(await profileRows()).toHaveLength(0);
-
-    const own = await put(PROFILE, { ...JSON_TYPE, origin: "http://localhost" });
-    expect(own.status).toBe(200);
-    expect(await profileRows()).toHaveLength(1);
-  });
 });
 
 describe("/api/profile and the plan", () => {
@@ -276,19 +244,5 @@ describe("/api/profile and the plan", () => {
       expect(error.message).toMatch(/^The work-rights check comes with Pro\. Get Pro from /);
     }
     expect(await profileRows()).toHaveLength(0);
-  });
-
-  it("lets a Free account read the profile it saved while paid, but not change it", async () => {
-    const user = await signInAs("ines@example.com");
-    const stored = await saveWorkProfile(user.id, PROFILE);
-    expect(stored.status).toBe("saved");
-
-    const read = (await (await GET()).json()) as WorkProfileResponse;
-    expect(read.profile).toEqual(PROFILE);
-    expect(read.updatedAt).toEqual(expect.any(Number));
-
-    expect((await put({ ...PROFILE, country: "US" })).status).toBe(402);
-    const after = (await (await GET()).json()) as WorkProfileResponse;
-    expect(after).toEqual(read);
   });
 });

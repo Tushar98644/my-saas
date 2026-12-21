@@ -2,10 +2,10 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
 import { getDb } from "@/db/client";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { reportMonth } from "@/lib/seo-pages/hiring-report";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { reportMonth } from "@/content/hiring-report";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as startupSitemap } from "../../../sitemaps/startup-jobs.xml/route";
@@ -15,7 +15,7 @@ import { GET as reportCsv } from "./data.csv/route";
 import * as reportRoute from "./route";
 
 // unstable_cache needs Next's server; here every call reads the database.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

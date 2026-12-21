@@ -6,7 +6,7 @@ import { ANON_LIMITS, UPLOAD_LIMITS } from "@/config/plans";
 import { pageNamespaces } from "@/i18n/pages";
 import { setRootLang } from "@/i18n/testing";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { CHECK_IDS, RESUME_CHECKER_PAGE } from "@/lib/seo-pages/tools/resume-checker";
+import { CHECK_IDS, RESUME_CHECKER_PAGE } from "@/content/tools/resume-checker";
 import { RESUME_CHECKER_TOOL_NAMESPACES } from "./namespaces";
 import ResumeCheckerPage, { generateMetadata } from "./page";
 
@@ -86,7 +86,7 @@ describe("the resume checker page", () => {
     expect(html).toMatch(/<a[^>]*href="\/job-match"[^>]*>job match check<\/a>/);
     expect(html).toMatch(/<a[^>]*href="\/pricing"[^>]*>what Pro includes<\/a>/);
     expect(html).toMatch(/<a[^>]*href="\/dashboard\/jobs"[^>]*>See jobs that fit your resume/);
-    expect(html).not.toMatch(/btnPri/);
+    expect(html).not.toMatch(/bg-\(--brand\)/);
   });
 
   it("describes itself to search engines as a free web app, and shows its questions unmarked", async () => {

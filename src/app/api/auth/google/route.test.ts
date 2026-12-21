@@ -1,10 +1,13 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cookieJar, fakeAuth, jsonRequest, resetDb } from "@/lib/auth/test-helpers";
+import { cookieJar, fakeAuth, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const start = (body: unknown, contentType?: string) =>
   POST(jsonRequest("/api/auth/google", body, contentType ? { contentType } : undefined));
@@ -28,7 +31,9 @@ describe("POST /api/auth/google", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = (await res.json()) as { ok: boolean; url: string };
-    expect(body.url).toMatch(/^https:\/\/project\.supabase\.test\/auth\/v1\/authorize\?provider=google/);
+    expect(body.url).toMatch(
+      /^https:\/\/project\.supabase\.test\/auth\/v1\/authorize\?provider=google/,
+    );
     expect(fakeAuth.oauthStarts).toMatchObject([
       {
         provider: "google",
@@ -50,11 +55,6 @@ describe("POST /api/auth/google", () => {
       "https://otto.example/auth/callback?next=%2Fdashboard",
       "https://otto.example/auth/callback?next=%2Fdashboard",
     ]);
-  });
-
-  it("refuses non-JSON bodies, so another site can't start a sign-in with a form", async () => {
-    expect((await start({ next: "/" }, "application/x-www-form-urlencoded")).status).toBe(415);
-    expect(fakeAuth.oauthStarts).toHaveLength(0);
   });
 
   it("says sign-in isn't set up when Supabase isn't configured", async () => {

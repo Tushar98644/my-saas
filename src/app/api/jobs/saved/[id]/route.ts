@@ -1,14 +1,11 @@
+import { userRoute } from "@/features/auth/lib/user-route";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { trackJobSaved } from "@/lib/analytics/retention";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
-import { saveJob, savedCount, unsaveJob } from "@/lib/job-feed/records";
-import { SAVED_JOBS_LIMIT, type SavedJobResponse } from "@/lib/job-feed/types";
-import { log } from "@/lib/log";
+import { saveJob, savedCount, unsaveJob } from "@/features/jobs/lib/feed/records";
+import { SAVED_JOBS_LIMIT, type SavedJobResponse } from "@/features/jobs/lib/feed/types";
 import { requireProTool } from "../../../pro-tools";
-import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,15 +20,14 @@ async function jobId(context: Context): Promise<string | null> {
   return parsed.success ? parsed.data : null;
 }
 
-export const PUT = withApiLocale(async function PUT(
-  req: Request,
-  context: Context,
-): Promise<Response> {
-  const blocked = rejectCrossSite(req);
-  if (blocked) return blocked;
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
+export const PUT = userRoute(
+  {
+    signIn: SIGN_IN,
+    name: "jobs.save",
+    failed: "Couldn't save that job. Please try again.",
+    bodyless: true,
+  },
+  async (user, _req: Request, context: Context) => {
     const locked = requireProTool(user, "jobs");
     if (locked) return locked;
     const id = await jobId(context);
@@ -55,21 +51,12 @@ export const PUT = withApiLocale(async function PUT(
       savedCount: await savedCount(db, user.id),
     };
     return ok(response, { headers: NO_STORE });
-  } catch (error) {
-    log.error("jobs.save_failed", error);
-    return fail("server_error", "Couldn't save that job. Please try again.", 500, NO_STORE);
-  }
-});
+  },
+);
 
-export const DELETE = withApiLocale(async function DELETE(
-  req: Request,
-  context: Context,
-): Promise<Response> {
-  const blocked = rejectCrossSite(req);
-  if (blocked) return blocked;
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
+export const DELETE = userRoute(
+  { signIn: SIGN_IN, name: "jobs.unsave", failed: "Couldn't remove that job. Please try again." },
+  async (user, _req: Request, context: Context) => {
     const id = await jobId(context);
     const db = await getDb();
     if (id) await unsaveJob(db, user.id, id);
@@ -78,8 +65,5 @@ export const DELETE = withApiLocale(async function DELETE(
       savedCount: await savedCount(db, user.id),
     };
     return ok(response, { headers: NO_STORE });
-  } catch (error) {
-    log.error("jobs.unsave_failed", error);
-    return fail("server_error", "Couldn't remove that job. Please try again.", 500, NO_STORE);
-  }
-});
+  },
+);

@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import type { RouteHas } from "next/dist/lib/load-custom-routes";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import {
@@ -7,7 +8,7 @@ import {
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
-import { PAY_AMOUNTS } from "@/lib/pay/amounts";
+import { PAY_AMOUNTS } from "@/features/salaries/lib/amounts";
 import nextConfig from "../../next.config";
 import { config } from "../proxy";
 import { isLeanPath } from "./paths";
@@ -46,6 +47,28 @@ async function route(url: string): Promise<{ status: number; to: string | null; 
   }
   return { status: 200, to: null, proxy: false };
 }
+
+describe("the tool, about and legal pages", () => {
+  // Every page of the folder but /account, which is for the person signed in.
+  const pages = readdirSync("src/app/[lang]/(marketing)", { withFileTypes: true })
+    .filter(({ name }) => existsSync(`src/app/[lang]/(marketing)/${name}/page.tsx`))
+    .map(({ name }) => name)
+    .filter((name) => name !== "account");
+
+  it("are served prebuilt in each language with no proxy run, and /en moves for good", async () => {
+    expect(pages.length).toBeGreaterThan(15);
+    for (const page of pages) {
+      const served = { status: 200, proxy: false };
+      expect(await route(`/${page}?ref=x`)).toEqual({ ...served, to: `/en/${page}?ref=x` });
+      expect(await route(`/fr/${page}`)).toEqual({ ...served, to: null });
+      expect(await route(`/en/${page}`)).toEqual({ status: 308, to: `/${page}`, proxy: false });
+      expect(runsProxy(`/${page}?code=REDDIT`), page).toBe(true);
+      expect(runsProxy(`/fr/${page}?code=REDDIT`), page).toBe(true);
+    }
+    expect(runsProxy("/account")).toBe(true);
+    expect(runsProxy("/terms/unknown")).toBe(true);
+  });
+});
 
 describe("the lean salary hub", () => {
   it("is served from its prebuilt file in each language, with no proxy run, a promo code or not", async () => {

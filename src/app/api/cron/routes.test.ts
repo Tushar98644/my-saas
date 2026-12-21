@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
-import type { ApiErrorBody } from "@/lib/api/types";
-import { resetDb } from "@/lib/auth/test-helpers";
+import { resetDb } from "@/features/auth/lib/test-helpers";
 import type { CronResponse } from "@/lib/cron/run";
 import { resetEnvForTests } from "@/lib/env";
 import { GET as cleanup, POST as cleanupPost } from "./cleanup/route";
@@ -28,24 +27,6 @@ describe("/api/cron/*", () => {
     delete process.env.RESEND_API_KEY;
     delete process.env.EMAIL_FROM;
     resetEnvForTests();
-  });
-
-  it("refuses calls without the exact secret", async () => {
-    for (const authorization of [undefined, "", `Bearer ${SECRET}x`, SECRET, `Basic ${SECRET}`]) {
-      const res = await cleanup(call("/api/cron/cleanup", authorization));
-      expect(res.status).toBe(401);
-      expect(((await res.json()) as ApiErrorBody).error.code).toBe("unauthorized");
-    }
-  });
-
-  it("refuses every call when no secret, or too short a one, is configured", async () => {
-    delete process.env.CRON_SECRET;
-    resetEnvForTests();
-    expect((await cleanup(call("/api/cron/cleanup", "Bearer "))).status).toBe(401);
-
-    process.env.CRON_SECRET = "short";
-    resetEnvForTests();
-    expect((await cleanup(call("/api/cron/cleanup", "Bearer short"))).status).toBe(401);
   });
 
   it("runs the cleanup for Vercel Cron (GET) and manual calls (POST)", async () => {

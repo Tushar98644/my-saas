@@ -5,11 +5,15 @@ import {
   AFTER_INTERVIEW_BUSINESS_DAYS,
   FOLLOW_UP_DAYS,
   SNOOZE_DAYS,
-} from "@/lib/applications/follow-up";
-import { MIN_FOR_RATE } from "@/lib/applications/stats";
-import type { FeatureContent } from "../_components/feature-page";
-import type { PriceCopy } from "../_components/price-copy";
-import { faqItems, noteList, PLAN_NAMES, type ProductMessages } from "../_components/product-copy";
+} from "@/features/applications/lib/follow-up";
+import type { FeatureContent } from "@/components/marketing/feature-page";
+import type { PriceCopy } from "@/components/marketing/price-copy";
+import {
+  faqItems,
+  noteList,
+  PLAN_NAMES,
+  type ProductMessages,
+} from "@/components/marketing/product-copy";
 
 // The plan limits the page and its plan note quote.
 export function trackerLimits(t: ProductMessages["tracker"], format: Format) {
@@ -31,7 +35,6 @@ export function trackerContent(
     followUp: format.number(FOLLOW_UP_DAYS.default),
     snooze: format.number(SNOOZE_DAYS),
     afterInterview: format.number(AFTER_INTERVIEW_BUSINESS_DAYS),
-    minForRate: format.number(MIN_FOR_RATE),
   };
   return {
     intro: t.intro,

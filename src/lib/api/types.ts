@@ -13,18 +13,18 @@ import {
 } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
 import { oneLine } from "@/lib/ai/text";
-import { CONTENT_LANGS } from "@/lib/i18n/languages";
+import { CONTENT_LANGS } from "@/i18n/languages";
 import type { CoverLetterResult, FixResult, TailorResult } from "@/lib/ai/types";
-import type { Application } from "@/lib/applications/schema";
-import type { ApplicationThread } from "@/lib/applications/thread";
-import type { ScreeningQuestion } from "@/lib/ats/types";
-import type { AuthMode, SessionUser } from "@/lib/auth/types";
-import type { CreditEntry } from "@/lib/billing/credit-types";
-import type { PromoOffer } from "@/lib/billing/promo-code";
-import type { BillingMode } from "@/lib/billing/types";
-import type { RecruiterReport } from "@/lib/checks/types";
-import { type Resume } from "@/lib/resume/schema";
-import { ResumeSchema } from "@/lib/resume/validation";
+import type { Application } from "@/features/applications/lib/schema";
+import type { ApplicationThread } from "@/features/applications/lib/thread";
+import type { ScreeningQuestion } from "@/features/jobs/lib/ats/types";
+import type { AuthMode, SessionUser } from "@/features/auth/lib/types";
+import type { CreditEntry } from "@/features/billing/lib/credit-types";
+import type { PromoOffer } from "@/features/billing/lib/promo-code";
+import type { BillingMode } from "@/features/billing/lib/types";
+import type { RecruiterReport } from "@/features/resume/lib/checks/types";
+import { type Resume } from "@/features/resume/lib/schema";
+import { ResumeSchema } from "@/features/resume/lib/validation";
 
 export type ApiErrorCode =
   | "bad_request"
@@ -95,7 +95,7 @@ export type TailorResponse = {
   demo: boolean;
 };
 
-// What the person liked about the job on its card (job-deck.tsx): the letter's "why this job" starts there.
+// What the person liked about the job on its card (match-deck.tsx): the letter's "why this job" starts there.
 export const JOB_LIKE_KINDS = ["role", "company", "place", "skills"] as const;
 export type JobLikeKind = (typeof JOB_LIKE_KINDS)[number];
 export const JobLikeSchema = z.object({
@@ -206,20 +206,20 @@ export {
   BulkApplicationStatusSchema,
   CreateApplicationSchema,
   UpdateApplicationSchema,
-} from "@/lib/applications/validation";
+} from "@/features/applications/lib/validation";
 export type {
   Application,
   BulkApplicationStatusBody,
   CreateApplicationBody,
   UpdateApplicationBody,
-} from "@/lib/applications/schema";
+} from "@/features/applications/lib/schema";
 export type ApplicationsResponse = {
   ok: true;
   applications: Application[];
   nextCursor: string | null;
 };
 export type ApplicationResponse = { ok: true; application: Application };
-export type { ApplicationThread } from "@/lib/applications/thread";
+export type { ApplicationThread } from "@/features/applications/lib/thread";
 export type ApplicationThreadResponse = { ok: true; thread: ApplicationThread };
 export type BulkApplicationsResponse = { ok: true; applications: Application[] };
 
@@ -266,28 +266,20 @@ export type CreditActivityResponse = {
   activity: CreditEntry[];
 };
 
-export { FeedbackRequestSchema } from "@/lib/feedback/validation";
-export type { FeedbackKind, FeedbackRequestBody } from "@/lib/feedback/types";
+export { FeedbackRequestSchema } from "@/features/feedback/lib/validation";
+export type { FeedbackRequestBody } from "@/features/feedback/lib/types";
 
-export { WorkProfileSchema } from "@/lib/eligibility/validation";
-export type { WorkProfile, WorkProfileBody, WorkProfileResponse } from "@/lib/eligibility/profile";
+export type { WorkProfileBody, WorkProfileResponse } from "@/features/eligibility/lib/profile";
 
-export {
-  JobMatchesRequestSchema,
-  LookingForChoiceSchema,
-  MatchActionSchema,
-} from "@/lib/job-feed/validation";
 export type {
   CitySearchResponse,
   CompanyJobsResponse,
-  CompanySnapshot,
   GuestJob,
   GuestJobsRequestBody,
   GuestJobsResponse,
   JobMapResponse,
   JobMatchesRequestBody,
   JobMatchesResponse,
-  LookingFor,
   LookingForChoice,
   LookingForResponse,
   OccupationOption,
@@ -295,7 +287,6 @@ export type {
   JobPostResponse,
   MatchActionInput,
   MatchedJob,
-  SavedJob,
   SavedJobResponse,
   SavedJobsResponse,
-} from "@/lib/job-feed/types";
+} from "@/features/jobs/lib/feed/types";

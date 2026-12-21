@@ -1,62 +1,48 @@
+import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
-import { type WorkProfileResponse } from "@/lib/eligibility/profile";
-import { WorkProfileSchema } from "@/lib/eligibility/validation";
-import { readWorkProfile, saveWorkProfile } from "@/lib/eligibility/records";
-import { readJson } from "@/lib/http";
+import { type WorkProfileResponse } from "@/features/eligibility/lib/profile";
+import { WorkProfileSchema } from "@/features/eligibility/lib/validation";
+import { readWorkProfile, saveWorkProfile } from "@/features/eligibility/lib/records";
 import { log } from "@/lib/log";
 import { requireProTool } from "../pro-tools";
-import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SIGN_IN = "Sign in to save your work profile.";
 
-export const GET = withApiLocale(async function GET(): Promise<Response> {
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
+export const GET = userRoute(
+  {
+    signIn: SIGN_IN,
+    name: "profile.read",
+    failed: "Couldn't load your work profile. Please try again.",
+  },
+  async (user) => {
     const stored: Omit<WorkProfileResponse, "ok"> = await readWorkProfile(user.id);
     return ok(stored, { headers: NO_STORE });
-  } catch (error) {
-    log.error("profile.read_failed", error);
-    return fail(
-      "server_error",
-      "Couldn't load your work profile. Please try again.",
-      500,
-      NO_STORE,
-    );
-  }
-});
+  },
+);
 
-export const PUT = withApiLocale(async function PUT(req: Request): Promise<Response> {
-  const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
-  if (blocked) return blocked;
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", SIGN_IN, 401);
+export const PUT = userRoute(
+  {
+    signIn: SIGN_IN,
+    name: "profile.save",
+    failed: "Couldn't save your work profile. Please try again.",
+  },
+  async (user, req: Request) => {
     const locked = requireProTool(user, "eligibility");
     if (locked) return locked;
-    const body = await readJson(req, WorkProfileSchema);
-    if (!body.ok) {
-      log.info("profile.bad_request", { reason: body.message });
-      return fail(
-        "bad_request",
-        "Some of those details aren't valid. Check them and try again.",
-        400,
-      );
-    }
-    const result = await saveWorkProfile(user.id, body.data);
+    const data = await bodyOf(
+      req,
+      WorkProfileSchema,
+      "Some of those details aren't valid. Check them and try again.",
+    );
+    const result = await saveWorkProfile(user.id, data);
     if (result.status === "no_user") {
       log.info("profile.write_after_account_deleted");
       return fail("unauthorized", SIGN_IN, 401);
     }
     const response: Omit<WorkProfileResponse, "ok"> = result.stored;
     return ok(response, { headers: NO_STORE });
-  } catch (error) {
-    log.error("profile.save_failed", error);
-    return fail("server_error", "Couldn't save your work profile. Please try again.", 500);
-  }
-});
+  },
+);

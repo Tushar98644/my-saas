@@ -13,8 +13,8 @@ import {
   type PageKey,
 } from "./pages";
 import { getLocale, isStrayLanguage } from "./server";
-import { blogSlugOf, hasBlogIn, translatedArticles } from "@/lib/seo-pages/blog/translations";
-import { keptIn } from "@/lib/seo-pages/kept";
+import { blogSlugOf, hasBlogIn, translatedArticles } from "@/content/blog/translations";
+import { keptIn } from "@/content/kept";
 
 // The pages a set of translated namespaces publishes: those whose namespaces are all in it.
 export function pagesTranslatedIn(translated: ReadonlySet<Namespace>): ReadonlySet<PageKey> {

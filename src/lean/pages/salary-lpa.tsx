@@ -1,25 +1,21 @@
 /** @jsxImportSource @/lean */
 // India's in-hand salary pages as plain HTML, in English only: one per CTC (/salary-to-hourly-calculator/
 // 12-lpa-in-hand-salary) and the hub with its calculator (/salary-to-hourly-calculator/in-hand-salary-calculator),
-// written to public/_l/p/en/salary by src/lean/in-hand-build.ts beside the pay amount pages. The sums and their
-// sources are src/lib/pay/in-tax.ts; the words and addresses src/lib/pay/in-copy.ts.
-import { toolFrame } from "@/components/site-v2/tool-frame";
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
+// written to public/_l/p/en/salary by src/lean/build.ts beside the pay amount pages. The sums and their
+// sources are src/features/salaries/lib/in-tax.ts; the words and addresses src/features/salaries/lib/in-copy.ts.
+import { toolFrame } from "@/components/site/tool-frame";
 import { BRAND } from "@/config/brand";
-import { loadMessages } from "@/i18n/messages";
 import { appUrl } from "@/lib/env";
 import {
   IN_BASIS,
   IN_CHECKED,
   IN_HAND_HUB_PATH,
-  IN_HAND_HUB_SLUG,
   IN_HUB_META,
   IN_SOURCES,
   lpaMeta,
   lpaName,
   lpaPath,
-} from "@/lib/pay/in-copy";
+} from "@/features/salaries/lib/in-copy";
 import {
   IN_LPAS,
   IN_RULES,
@@ -30,12 +26,11 @@ import {
   nearbyLpas,
   rupees,
   type InHand,
-} from "@/lib/pay/in-tax";
+} from "@/features/salaries/lib/in-tax";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
-import { Fragment, type Child, type Html } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
+import { AMOUNT_ROUTE, Questions, renderPayPage, SourceList, Steps } from "./salary-parts";
+import { Fragment, type Html } from "../jsx-runtime";
 import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 
 const LOCALE = "en" as const;
@@ -84,53 +79,11 @@ const W = {
   basicCol: "EPF on full basic",
 };
 
-// Where the build writes each page, under public/: beside the pay amount pages, at their rewritten address.
-export function lpaFile(lpa: number): string {
-  return `_l/p/en/salary/${lpaSlug(lpa)}.html`;
-}
-
-export function inHandHubFile(): string {
-  return `_l/p/en/salary/${IN_HAND_HUB_SLUG}.html`;
-}
-
-// The route each page reports to analytics, as the pay amount pages name theirs (salary-amount.tsx).
-const ROUTE = "/salary-to-hourly-calculator/[amount]";
-
-async function closing(assets: LeanAssets): Promise<Child> {
-  const t = await loadMessages(LOCALE, "salaryCalculator");
-  return (
-    <section class="cs">
-      <div>
-        <img
-          src={assets.otto.read ?? ""}
-          alt={t.closing.otto}
-          width="144"
-          height="144"
-          loading="lazy"
-        />
-        <h2>{t.closing.title}</h2>
-        <a class="b g" href={ROUTES.dashboardJobs}>
-          {t.closing.cta}
-        </a>
-        <p>{t.closing.note}</p>
-      </div>
-    </section>
-  );
-}
-
 function Sources(): Html {
   return (
     <section class="f n">
       <h2>{W.sources}</h2>
-      <ul>
-        {IN_SOURCES.map((source) => (
-          <li>
-            <a href={source.href} rel="noopener">
-              {source.text}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <SourceList sources={IN_SOURCES} />
       <p>{UPDATED}</p>
     </section>
   );
@@ -172,22 +125,10 @@ function Breakdown({ pay }: { pay: InHand }): Html {
 }
 
 export async function renderLpaPage(lpa: number, assets: LeanAssets): Promise<string> {
-  const path = lpaPath(lpa);
   const name = lpaName(lpa);
   const meta = lpaMeta(lpa);
   const pay = meta.pay;
   const basicPf = inHand(lpa * LAKH, { pf: "basic" });
-  const words = await shellWords(LOCALE);
-  const metadata = await withRootMetadata(
-    LOCALE,
-    pageMetadata({
-      title: meta.title,
-      description: meta.description,
-      path,
-      locale: LOCALE,
-      locales: [LOCALE],
-    }),
-  );
   const tax = pay.newRegime;
   const month = rupees(pay.month);
   const gap = pay.month - pay.oldMonth;
@@ -221,7 +162,7 @@ export async function renderLpaPage(lpa: number, assets: LeanAssets): Promise<st
     `In hand: gross salary less your EPF, ${rupees(pay.professionalTax)} professional tax and income tax is ${rupees(pay.year)} a year, ${month} a month.`,
   ];
 
-  const main = (
+  const main = () => (
     <Fragment>
       <header class="h">
         <p>{W.eyebrow}</p>
@@ -263,29 +204,13 @@ export async function renderLpaPage(lpa: number, assets: LeanAssets): Promise<st
           </div>
         </section>
         <hr />
-        <section class="f gd">
-          <h2>{W.how}</h2>
-          <ol>
-            {steps.map((step) => (
-              <li>{step}</li>
-            ))}
-          </ol>
+        <Steps title={W.how} items={steps}>
           <p>
             <a href={IN_HAND_HUB_PATH}>{W.ownCtc}</a>
           </p>
-        </section>
+        </Steps>
         <hr />
-        <section class="f q">
-          <h2>{W.questions}</h2>
-          <div>
-            {faq.map((item) => (
-              <details>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={W.questions} items={faq} />
         <hr />
         <section class="f n">
           <h2>{W.nearby}</h2>
@@ -304,17 +229,16 @@ export async function renderLpaPage(lpa: number, assets: LeanAssets): Promise<st
         <Sources />
         <hr />
       </div>
-      {await closing(assets)}
     </Fragment>
   );
 
-  return Document({
+  return renderPayPage({
     locale: LOCALE,
-    head: headTags({ meta: metadata, assets }),
-    route: ROUTE,
-    words,
-    languages: [{ locale: LOCALE, href: path }],
-    children: main,
+    path: lpaPath(lpa),
+    route: AMOUNT_ROUTE,
+    meta: { title: meta.title, description: meta.description },
+    assets,
+    main,
   });
 }
 
@@ -328,23 +252,12 @@ export const IN_HAND_ROWS = [
   "Gross salary",
 ] as const;
 
-export async function renderInHandHub(assets: LeanAssets, script: string): Promise<string> {
-  const path = IN_HAND_HUB_PATH;
-  const [words, frame] = await Promise.all([shellWords(LOCALE), toolFrame(LOCALE, "inHand")]);
-  const metadata = await withRootMetadata(
-    LOCALE,
-    pageMetadata({
-      title: IN_HUB_META.title,
-      description: IN_HUB_META.description,
-      path,
-      locale: LOCALE,
-      locales: [LOCALE],
-    }),
-  );
+export async function renderInHandHub(assets: LeanAssets): Promise<string> {
+  const frame = await toolFrame(LOCALE, "inHand");
   const app = freeToolJsonLd(
     {
       name: `In hand salary calculator by ${BRAND.name}`,
-      path,
+      path: IN_HAND_HUB_PATH,
       description: IN_HUB_META.description,
     },
     appUrl(),
@@ -375,7 +288,7 @@ export async function renderInHandHub(assets: LeanAssets, script: string): Promi
     },
   ];
 
-  const main = (
+  const main = () => (
     <Fragment>
       <header class="h">
         <ToolBack back={frame.back} />
@@ -449,41 +362,25 @@ export async function renderInHandHub(assets: LeanAssets, script: string): Promi
           </table>
         </section>
         <hr />
-        <section class="f gd">
-          <h2>{W.how}</h2>
-          <ul>
-            {assumptions.map((line) => (
-              <li>{line}</li>
-            ))}
-          </ul>
-        </section>
+        <Steps title={W.how} items={assumptions} plain />
         <hr />
-        <section class="f q">
-          <h2>{W.questions}</h2>
-          <div>
-            {faq.map((item) => (
-              <details>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={W.questions} items={faq} />
         <hr />
         <Sources />
         <hr />
       </div>
-      {await closing(assets)}
-      <MoreTools frame={frame} />
     </Fragment>
   );
 
-  return Document({
+  return renderPayPage({
     locale: LOCALE,
-    head: headTags({ meta: metadata, assets, scripts: [script], jsonLd: [app] }),
-    route: ROUTE,
-    words,
-    languages: [{ locale: LOCALE, href: path }],
-    children: main,
+    path: IN_HAND_HUB_PATH,
+    route: AMOUNT_ROUTE,
+    meta: IN_HUB_META,
+    assets,
+    scripts: [assets.scripts.inHand],
+    jsonLd: [app],
+    main,
+    after: <MoreTools frame={frame} />,
   });
 }

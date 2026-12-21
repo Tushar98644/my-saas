@@ -1,10 +1,10 @@
 import { expect, type APIResponse, type Page } from "@playwright/test";
 import type { BillingInterval, PaidPlanId } from "@/config/plans";
 import type { RequestCodeResponse, UrlResponse, VerifyCodeResponse } from "@/lib/api/types";
-import type { SessionUser } from "@/lib/auth/types";
-import { cleanResumePdf } from "@/lib/parse/test-fixtures";
-import { createSampleResume } from "@/lib/resume/sample";
-import type { Resume } from "@/lib/resume/schema";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { cleanResumePdf } from "@/features/resume/lib/parse/test-fixtures";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import type { Resume } from "@/features/resume/lib/schema";
 
 let emails = 0;
 

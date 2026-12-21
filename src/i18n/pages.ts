@@ -26,7 +26,7 @@ export const PAGE_NAMESPACES = {
   "/notice-period-calculator": ["noticePeriod"],
   "/students": ["product", "students"],
   "/about": ["about"],
-  // The sign-in form itself is the app's (src/components/account), translated with it.
+  // The sign-in form itself is the app's (src/features/account/components), translated with it.
   "/login": ["boardFrame", "board", "boardSignIn", "login", "account", "signIn"],
   "/privacy": ["legal"],
   "/terms": ["legal"],
@@ -38,7 +38,7 @@ export const PAGE_NAMESPACES = {
   "/ats": ["product", "seo", "ats"],
   "/compare": ["product", "seo", "compare"],
   // Also needs translated articles: src/i18n/publish.ts publishes a language's blog, and each article in it, only once
-  // src/lib/seo-pages/blog/translations.ts lists the language (docs/blog-translation.md).
+  // src/content/blog/translations.ts lists the language (docs/blog-translation.md).
   "/blog": ["product", "blog"],
   // Public job pages: startup jobs by facet, and every company with open jobs.
   "/startup-jobs": ["product", "seo", "jobPages"],
@@ -56,7 +56,7 @@ export const PAGE_NAMESPACES = {
   "/chrome-extension": ["boardMeta", "boardFrame", "board", "boardExtension", "freeTools"],
   // English only, like the blog: its own words are an English namespace until the report is translated.
   "/startup-hiring-report": ["product", "jobPages", "hiringReport"],
-  // Finished files in R2 (src/lib/job-files/job-lists.ts), English only.
+  // Finished files in R2 (src/features/jobs/lib/files/job-lists.ts), English only.
   "/jobs": ["product", "seo", "jobPages", "jobLists"],
 } as const satisfies Record<string, readonly Namespace[]>;
 

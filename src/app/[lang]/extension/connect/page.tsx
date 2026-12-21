@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ConnectPage } from "@/components/extension/connect-page";
+import { ConnectPage } from "@/features/extension/components/connect-page";
 import { getMessages } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {

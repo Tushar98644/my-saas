@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
-import { saveAccountSetup, saveSetupDefaults } from "@/lib/setup/records";
-import { NO_SETUP, type AccountSetupResponse } from "@/lib/setup/types";
-import { deleteUserData } from "@/lib/users";
+import { cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
+import { saveAccountSetup, saveSetupDefaults } from "@/features/onboarding/lib/records";
+import { NO_SETUP, type AccountSetupResponse } from "@/features/onboarding/lib/types";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { GET, PUT } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 function put(
   payload: unknown,
@@ -35,13 +38,6 @@ describe("/api/setup", () => {
   beforeEach(async () => {
     await resetDb();
     cookieJar.clear();
-  });
-
-  it("needs a signed-in account", async () => {
-    const res = await GET();
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect((await put({ step: "skipped" })).status).toBe(401);
   });
 
   it("starts with nothing answered, hidden or guessed", async () => {

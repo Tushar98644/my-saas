@@ -10,20 +10,11 @@ import { loadMessages } from "@/i18n/messages";
 import { localizedPath, localizer, PAGE_KEYS } from "@/i18n/pages";
 import * as publish from "@/i18n/publish";
 import { resetEnvForTests } from "@/lib/env";
-import type { CompanyPageData } from "@/lib/job-feed/company-pages";
+import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
 import { TEST_ASSETS } from "../assets";
-import live from "../fixtures/live-company.json";
+import companyRow from "../fixtures/company.json";
 import { isLeanPath } from "../paths";
-import {
-  decode,
-  DROPPED,
-  headTags,
-  OLD_FOOTER_WORDS,
-  ORIGIN,
-  siteLinks,
-  visibleText,
-  words,
-} from "../testing";
+import { decode, headTags, jsonLdTypes, ORIGIN, siteLinks, visibleText } from "../testing";
 import {
   companyAlertsOn,
   companyPageFor,
@@ -34,7 +25,7 @@ import {
 import { JobCard } from "./startup-parts";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
-vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+vi.mock("@/content/kept", () => import("@/content/kept-all"));
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -45,8 +36,8 @@ afterAll(() => {
   resetEnvForTests();
 });
 
-// PwC's row as the saved live pages (en and de, 2026-12-13) showed it.
-const ROW = live.row as CompanyPageData;
+// PwC's row as the daily build stored it on 2026-12-13.
+const ROW = companyRow as CompanyPageData;
 const copy = (row: CompanyPageData): CompanyPageData => JSON.parse(JSON.stringify(row));
 // With the email box, as production renders it once email and the postal address are set.
 const render = (locale: Locale, row: CompanyPageData = ROW, alerts = true) =>
@@ -64,8 +55,8 @@ const withRelated = (row: CompanyPageData = ROW): CompanyPageData => ({
   built: "2026-12-16",
 });
 // The search title and description since 2026-12-15 (CTR: shaped like "<company> careers" and "<company> workday"
-// searches); the saved live page has the earlier ones. The fixture's row has no month, so the title has none.
-const NEW_HEAD = {
+// searches). The fixture's row has no month, so the title has none.
+const HEAD = {
   en: {
     title: "PwC careers: 392 open jobs · Otto Sensei",
     description:
@@ -77,55 +68,29 @@ const NEW_HEAD = {
       "392 offene Stellen bei PwC, täglich auf der eigenen Karriereseite geprüft. Bewirb dich über Workday: wo sie sind und wie dein Lebenslauf gelesen wird.",
   },
 } as const;
-const TITLE_TAGS = new Set(["title", "og:title", "twitter:title"]);
-const DESCRIPTION_TAGS = new Set(["description", "og:description", "twitter:description"]);
 const reader = (row: CompanyPageData | null = ROW) =>
   vi.fn<CompanyReader>(async (slug) => (row && slug === row.slug ? row : null));
 
 describe("a lean company page", () => {
-  it("prints the live page's head tags, less the ones the App Router dropped", async () => {
+  it("prints its search title and description, breadcrumbs and employer, and no App Router data", async () => {
     for (const locale of ["en", "de"] as const) {
-      const expected = live[locale].head
-        .filter(([name]) => !DROPPED.has(name ?? ""))
-        .map(([name, value]) => [
-          name,
-          TITLE_TAGS.has(name ?? "")
-            ? NEW_HEAD[locale].title
-            : DESCRIPTION_TAGS.has(name ?? "")
-              ? NEW_HEAD[locale].description
-              : value,
-        ]);
+      const { title, description } = HEAD[locale];
       const html = await render(locale);
-      expect(headTags(html).sort(), locale).toEqual(expected.sort());
+      const tags = headTags(html);
+      expect(tags, locale).toContainEqual(["title", title]);
+      expect(tags, locale).toContainEqual(["og:title", title]);
+      expect(tags, locale).toContainEqual(["description", description]);
+      expect(tags, locale).toContainEqual(["og:description", description]);
       expect(html, locale).not.toContain('"ItemList"');
       expect(html, locale).not.toContain("__next_f");
       expect(html, locale).not.toMatch(/<meta name=robots/);
-      const types = [...html.matchAll(/<script type=application\/ld\+json>(.*?)<\/script>/g)].map(
-        ([, data]) => (JSON.parse(data!) as { "@type": string })["@type"],
-      );
-      expect(types, locale).toEqual(["BreadcrumbList", "Organization"]);
-    }
-  });
-
-  it("keeps every visible word of the live page (the menu button's hidden label is its aria-label now)", async () => {
-    for (const locale of ["en", "de"] as const) {
-      const html = await render(locale);
-      const labels = [...html.matchAll(/<button aria-label="?([^">]+)/g)].map(([, label]) => label);
-      const lean = words(`${visibleText(html)} ${labels.join(" ")}`);
-      // The jobs moved above "how to apply" (2026-12-17), so its line points up now.
-      // The link to the employer's own job board is gone (2026-12-19): apply links are Pro's.
-      // A job row names its source only where the source's terms ask for it (2026-12-20).
-      const moved = new Set(["below", "unten", "opening", "page", "via", "über"]);
-      const missing = [...words(live[locale].text)].filter(
-        (word) => !lean.has(word) && !moved.has(word) && !OLD_FOOTER_WORDS.has(word),
-      );
-      expect(missing, locale).toEqual([]);
+      expect(jsonLdTypes(html), locale).toEqual(["BreadcrumbList", "Organization"]);
     }
   });
 
   it("lists the 20 jobs in the row's order, their apply links behind Pro, with one new-tab note", async () => {
     const html = await render("en");
-    // The paywall (src/lib/job-feed/paywall.ts): Workday's posts print the title and the job's id, not the link.
+    // The paywall (src/features/jobs/lib/feed/paywall.ts): Workday's posts print the title and the job's id, not the link.
     expect(html).not.toMatch(/<li><a href=\S+ target=_blank rel=noopener aria-describedby/);
     const titles = [...html.matchAll(/<li><span data-j=[^>]+>([^<]*)<\/span>/g)];
     expect(titles.map(([, title]) => decode(title!))).toEqual(

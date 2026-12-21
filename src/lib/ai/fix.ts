@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
 import { aiEnabled } from "@/lib/env";
-import { languageOf } from "@/lib/i18n/detect";
+import { languageOf } from "@/i18n/detect";
 import { runStructured } from "./client";
 import { demoFix, SUGGESTION_CHARS, type PreparedFix } from "./fix-demo";
 import { maskInventedNumbers } from "./guards";

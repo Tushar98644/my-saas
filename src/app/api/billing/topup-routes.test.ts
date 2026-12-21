@@ -2,15 +2,15 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { billingLog, users } from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/session";
-import type { SessionUser } from "@/lib/auth/types";
-import { insertUserRow, resetDb } from "@/lib/auth/test-helpers";
-import { verifyBillingId } from "@/lib/billing/billing-sign";
-import { createCheckout, createTopupCheckout, isTopupPayment } from "@/lib/billing/dodo";
-import { dodoId, installFakeDodo } from "@/lib/billing/dodo-testing";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
+import { verifyBillingId } from "@/features/billing/lib/billing-sign";
+import { createCheckout, createTopupCheckout, isTopupPayment } from "@/features/billing/lib/dodo";
+import { dodoId, installFakeDodo } from "@/features/billing/lib/dodo-testing";
 import { resetEnvForTests } from "@/lib/env";
-import { rateLimit } from "@/lib/rate-limit";
-import { toSessionUser } from "@/lib/users";
+import { rateLimit } from "@/lib/limits/rate-limit";
+import { toSessionUser } from "@/features/auth/lib/users";
 import { GET as creditGet } from "./credit/route";
 import { GET as returnGet } from "./return/route";
 import { POST as topup } from "./topup/route";
@@ -24,7 +24,7 @@ const session = vi.hoisted(() => ({
 }));
 
 // The top-up route reads the whole account; the credit route only the user.
-vi.mock("@/lib/auth/session", () => {
+vi.mock("@/features/auth/lib/session", () => {
   const getCurrentUser = vi.fn();
   const getCurrentAccount = vi.fn(async () => {
     const user = await getCurrentUser();
@@ -32,8 +32,8 @@ vi.mock("@/lib/auth/session", () => {
   });
   return { getCurrentUser, getCurrentAccount };
 });
-vi.mock("@/lib/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/limits/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/limits/rate-limit")>()),
   rateLimit: vi.fn(),
 }));
 

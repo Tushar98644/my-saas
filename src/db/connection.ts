@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 
-// No app imports: scripts/migrate.ts runs this under plain bun.
+// No app imports: scripts/db/migrate.ts runs this under plain bun.
 
 type EnvLike = Record<string, string | undefined>;
 

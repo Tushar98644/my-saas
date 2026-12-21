@@ -4,7 +4,7 @@ import toolsList from "./tools-list.json";
 // Most MCP traffic is handshakes: initialize, the initialized notification, tools/list and ping, and for 2026 clients
 // server/discover and tools/list. Their answers never change between deploys, so the route sends them from here, byte for byte what the SDK sends, without loading the SDK,
 // zod, the tool schemas or the database. Anything else, or anything unusual, goes to the SDK. static-replies.test.ts
-// checks every answer here against the SDK's own; after changing a tool, run bun scripts/mcp-tools-list.ts.
+// checks every answer here against the SDK's own; after changing a tool, run bun scripts/checks/mcp-tools-list.ts.
 
 // The SDK's SUPPORTED_PROTOCOL_VERSIONS (2025-era revisions, negotiated by initialize), newest first.
 export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = [

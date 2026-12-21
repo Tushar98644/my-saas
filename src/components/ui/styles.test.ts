@@ -50,11 +50,8 @@ const CLASSES = [
   "animate-otto-blink",
   "motion-safe:animate-otto-blink",
   "animate-otto-wave",
-  "motion-safe:animate-otto-peek",
   "animate-fade-in",
   "animate-pop",
-  "animate-draw",
-  "animate-highlight-in",
   "animate-spin",
   "container-page",
   "prose-otto",
@@ -122,7 +119,6 @@ const CLASSES = [
   "motion-safe:animate-otto-page",
   "motion-safe:group-hover/otto:animate-otto-page-lively",
   "motion-safe:group-focus-within/otto:animate-otto-chin-lively",
-  "motion-safe:animate-scene-scan",
   "motion-safe:animate-fade-out",
   "motion-reduce:hidden",
 ];
@@ -160,8 +156,8 @@ describe("globals.css", () => {
     expect(output).toMatch(/body\s*\{[^}]*font-family: var\(--font-sans\)/);
     expect(output).toMatch(/--font-display: var\(--font-garamond\)/);
     expect(output).toMatch(/:focus-visible\s*\{\s*outline: 2px solid var\(--color-ink\)/);
-    expect(
-      compiler.build(["page-miniature"]),
-    ).toMatch(/\.page-miniature\s*\{[^}]*scale: tan\(atan2\(100cqw, 612px\)\)/);
+    expect(compiler.build(["page-miniature"])).toMatch(
+      /\.page-miniature\s*\{[^}]*scale: tan\(atan2\(100cqw, 612px\)\)/,
+    );
   });
 });

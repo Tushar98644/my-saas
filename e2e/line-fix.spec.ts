@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { PLANS } from "@/config/plans";
-import { newBullet, newId, type Resume } from "@/lib/resume/schema";
+import { newBullet, newId, type Resume } from "@/features/resume/lib/schema";
 import { expect, test } from "./fixtures";
 import { sampleResume, seedResume, uniqueEmail } from "./helpers";
 

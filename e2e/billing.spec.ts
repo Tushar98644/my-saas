@@ -8,7 +8,7 @@ import {
   type PlanId,
 } from "@/config/plans";
 import type { PromoResponse } from "@/lib/api/types";
-import { planPrice, threeMonthSavingsUsd } from "@/lib/billing/prices";
+import { planPrice, threeMonthSavingsUsd } from "@/features/billing/lib/prices";
 import { expect, test } from "./fixtures";
 import { NURSE_BERLIN } from "./fixtures/board-jobs";
 import { signIn, subscribe, uniqueEmail } from "./helpers";

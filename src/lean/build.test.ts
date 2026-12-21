@@ -3,14 +3,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { monthlyAmountsFor, PAY_AMOUNTS } from "@/lib/pay/amounts";
+import { monthlyAmountsFor, PAY_AMOUNTS } from "@/features/salaries/lib/amounts";
 import { TEST_ASSETS } from "./assets";
-import { writeSalaryHubs, writeSalaryPages } from "./build";
+import { ONE_LANGUAGE_PAGES, writeSalaryHubs, writeSalaryPages } from "./build";
 import { hintTarget } from "./client/a";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
-vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
-vi.mock("@/lib/pay/kept-amounts", () => ({ keptAmount: () => true }));
+vi.mock("@/content/kept", () => import("@/content/kept-all"));
+vi.mock("@/features/salaries/lib/kept-amounts", () => ({ keptAmount: () => true }));
 
 const dirs: string[] = [];
 afterAll(async () => {
@@ -24,10 +24,9 @@ describe("the lean build", () => {
     // As if German hadn't translated the calculator yet.
     const pages = await writeSalaryPages(dir, TEST_ASSETS, async (locale) => locale !== "de");
     // Every hour and year in four languages, Brazil's and France's months, Brazil's 42-hour week guide and net pay
-    // calculator and its five labour calculators, and Spain's and Mexico's net pay calculators and Mexico's finiquito and
-    // aguinaldo in Spanish.
+    // calculator and its five labour calculators, and the other one-language pages.
     const months = monthlyAmountsFor("pt-BR").length + monthlyAmountsFor("fr").length;
-    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + 11);
+    expect(pages).toHaveLength(PAY_AMOUNTS.length * 4 + months + ONE_LANGUAGE_PAGES.length);
     expect(existsSync(path.join(dir, "_l/p/en/salary/48000-a-year.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/25-an-hour.html"))).toBe(true);
     expect(existsSync(path.join(dir, "_l/p/pt-br/salary/1621-a-month.html"))).toBe(true);

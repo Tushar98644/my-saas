@@ -1,4 +1,4 @@
-import { safeNextPath } from "@/components/account/next-path";
+import { safeNextPath } from "@/features/account/components/next-path";
 
 // Layouts can't read the URL, so src/proxy.ts copies the asked-for path and query onto the request.
 export const REQUEST_PATH_HEADER = "x-otto-path";

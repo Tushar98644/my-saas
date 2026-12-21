@@ -4,12 +4,12 @@ import path from "node:path";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as dbClient from "@/db/client";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { setCompanyPageFiles } from "@/lib/job-feed/company-page-files";
-import { exportCompanyPages } from "@/lib/job-feed/company-page-shards";
-import { buildCompanyPages } from "@/lib/job-feed/company-pages";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import type { RawJob } from "@/lib/job-feed/parsers";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { setCompanyPageFiles } from "@/features/jobs/lib/feed/company-page-files";
+import { exportCompanyPages } from "@/features/jobs/lib/feed/company-page-shards";
+import { buildCompanyPages } from "@/features/jobs/lib/feed/company-pages";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { GET as companiesSitemap } from "../../../sitemaps/companies.xml/route";
 import { GET as sitemapIndex } from "../../../sitemaps/index.xml/route";
@@ -22,10 +22,10 @@ import * as facetRoute from "./[facet]/route";
 import * as hubRoute from "./route";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
-vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+vi.mock("@/content/kept", () => import("@/content/kept-all"));
 
 // unstable_cache needs Next's server; here every call reads the database.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,
@@ -124,7 +124,7 @@ const leanJsonLd = (html: string) =>
 describe("the startup jobs pages", () => {
   beforeEach(resetDb);
 
-  it("lists startup jobs only, each title without its apply link (Pro's, src/lib/job-feed/paywall.ts), never its text", async () => {
+  it("lists startup jobs only, each title without its apply link (Pro's, src/features/jobs/lib/feed/paywall.ts), never its text", async () => {
     await seed();
     const { status, headers, html } = await hubPage();
     expect(status).toBe(200);

@@ -14,12 +14,11 @@ export default {
   // OTTO.formats.tip in src/components/mascot/lines-en.ts.
   tip: "Not sure? Classic suits any job. Compact fits a long career on one page.",
   formatsTitle: "Formats",
-  listName: "Resume formats",
   preview: "See the full {name} page",
   use: "Use this format",
   close: "Close",
   imageAlt: "Page 1 of a sample resume in the {name} format",
-  // TEMPLATE_INFO in src/lib/pdf/templates.ts.
+  // TEMPLATE_INFO in src/features/resume/lib/pdf/templates.ts.
   formats: {
     classic: {
       description:

@@ -1,5 +1,5 @@
-import { lintBullet } from "@/lib/lint/bullets";
-import { bulletText } from "@/lib/resume/sections";
+import { lintBullet } from "@/features/resume/lib/lint/bullets";
+import { bulletText } from "@/features/resume/lib/sections";
 import { capitalize, clipWords, hasPlaceholder } from "./text";
 import type { FixResult } from "./types";
 

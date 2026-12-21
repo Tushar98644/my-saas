@@ -1,6 +1,6 @@
-import type { ApplyAnswers, ApplyAnswersPatch, Pay } from "@/lib/extension/answers";
-import type { FillProfile } from "@/lib/extension/types";
-import { defaultPageSize } from "@/lib/pdf/page-size";
+import type { ApplyAnswers, ApplyAnswersPatch, Pay } from "@/features/extension/lib/answers";
+import type { FillProfile } from "@/features/extension/lib/types";
+import { defaultPageSize } from "@/features/resume/lib/pdf/page-size";
 import type {
   AnswersReply,
   AppliedReply,

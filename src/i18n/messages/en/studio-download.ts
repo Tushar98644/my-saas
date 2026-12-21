@@ -157,7 +157,7 @@ export default {
     showMore: "Show {count} more",
     showOk: { one: "Show {count} item marked correct", other: "Show {count} items marked correct" },
   },
-  // What the send check flags (src/lib/sendcheck), and where.
+  // What the send check flags (src/features/resume/lib/sendcheck), and where.
   sendItems: {
     places: {
       name: "Your name",

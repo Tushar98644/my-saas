@@ -1,13 +1,13 @@
 import { fail } from "@/lib/api/respond";
-import { rejectNonJson } from "@/lib/auth/route-guards";
-import { readResume } from "@/lib/extension/fill";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { readResume } from "@/features/extension/lib/fill";
 import {
   extensionPreflight,
   extensionRoute,
   fillRequired,
   withExtensionHeaders,
-} from "@/lib/extension/route";
-import { ExtensionAnswerSchema } from "@/lib/extension/validation";
+} from "@/features/extension/lib/route";
+import { ExtensionAnswerSchema } from "@/features/extension/lib/validation";
 import { REQUEST_ID_HEADER } from "@/lib/api/request-id";
 import { aiEnabled, isProduction } from "@/lib/env";
 import { readJson } from "@/lib/http";

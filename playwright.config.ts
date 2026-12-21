@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_BASE_URL } from "./e2e/env";
-import { TOUR_SEEN_KEY } from "./src/components/board/tour-seen";
+import { TOUR_SEEN_KEY } from "./src/features/board/components/tour/tour-seen";
 
 const CI = Boolean(process.env.CI);
 

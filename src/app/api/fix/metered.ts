@@ -1,17 +1,17 @@
 import type { z } from "zod";
 import type { Feature, UsageSnapshot } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
-import { checkAiBudget, spendAiTokens } from "@/lib/ai-budget";
+import { checkAiBudget, spendAiTokens } from "@/features/billing/lib/usage/ai-budget";
 import { AIError, type AIErrorCode } from "@/lib/ai/types";
 import { trackMeteredCall } from "@/lib/analytics/ai";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
-import { rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
-import type { SessionUser } from "@/lib/auth/types";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { aiEnabled } from "@/lib/env";
 import { readJson } from "@/lib/http";
-import { uiLocaleOf } from "@/lib/i18n/request";
+import { uiLocaleOf } from "@/i18n/request";
 import { log } from "@/lib/log";
 import {
   claimRun,
@@ -20,13 +20,13 @@ import {
   readRequestId,
   requestKey,
   saveResult,
-} from "@/lib/metered-results";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+} from "@/features/billing/lib/usage/metered-results";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import type { CreditNote } from "@/lib/api/types";
-import { getUsage } from "@/lib/usage";
-import { creditField, takeUnitOrCredit } from "@/lib/usage-credit";
-import { openPass, returnPass, takePass } from "@/lib/usage-passes";
+import { getUsage } from "@/features/billing/lib/usage/usage";
+import { creditField, takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
+import { openPass, returnPass, takePass } from "@/features/billing/lib/usage/usage-passes";
 import { budgetReached, limitReached, requirePlanFeature } from "../metered-free";
 
 // Order matters: sign-in, plan, burst limit, validation, nothing to do, stored result, AI budget, allowance or credit, then the call.

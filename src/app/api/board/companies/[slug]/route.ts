@@ -1,14 +1,20 @@
 import { getDb } from "@/db/client";
+import { boardCompany } from "@/features/board/lib/companies";
+import {
+  BAD_CACHE,
+  BOARD_CACHE,
+  boardAnswer,
+  cachedFor,
+  redirectTo,
+} from "@/features/board/lib/http";
+import { isSlug } from "@/features/jobs/lib/feed/public-pages";
 import { withApiLocale } from "@/lib/api/localize";
-import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { boardCompany } from "@/lib/board/companies";
-import { BAD_CACHE, BOARD_CACHE, limitBoard, REDIRECT_CACHE } from "@/lib/board/http";
-import { isSlug } from "@/lib/job-feed/public-pages";
-import { log } from "@/lib/log";
-import { retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { fail, ok } from "@/lib/api/respond";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const missing = "That company has no open jobs here.";
 
 // One company on the board: its open jobs counted by place, level, workplace and day, and similar companies. Its
 // jobs are /api/board?company=<slug>. Cached like /api/board; never a link, a job source or a post.
@@ -16,34 +22,13 @@ export const GET = withApiLocale(async function GET(
   req: Request,
   context: { params: Promise<{ slug: string }> },
 ): Promise<Response> {
-  const slug = (await context.params).slug;
+  const { slug } = await context.params;
   const lower = slug.toLowerCase();
-  if (!isSlug(lower))
-    return fail("not_found", "That company has no open jobs here.", 404, {
-      "Cache-Control": BAD_CACHE,
-    });
-  if (lower !== slug)
-    return new Response(null, {
-      status: 308,
-      headers: { Location: `/api/board/companies/${lower}`, "Cache-Control": REDIRECT_CACHE },
-    });
-  try {
-    const hit = limitBoard(req);
-    if (hit)
-      return fail(
-        "rate_limited",
-        `That's a lot at once. Try again in ${waitText(hit.retryAfterMs)}.`,
-        429,
-        { ...NO_STORE, ...retryAfterHeader(hit.retryAfterMs) },
-      );
+  if (!isSlug(lower)) return fail("not_found", missing, 404, { "Cache-Control": BAD_CACHE });
+  if (lower !== slug) return redirectTo(`/api/board/companies/${lower}`);
+  const failed = "Couldn't open that company. Please try again.";
+  return boardAnswer(req, { name: "board.company", missing, failed }, async () => {
     const company = await boardCompany(await getDb(), slug);
-    if (!company)
-      return fail("not_found", "That company has no open jobs here.", 404, {
-        "Cache-Control": BAD_CACHE,
-      });
-    return ok(company, { headers: { "Cache-Control": BOARD_CACHE } });
-  } catch (error) {
-    log.error("board.company_failed", error);
-    return fail("server_error", "Couldn't open that company. Please try again.", 500, NO_STORE);
-  }
+    return company && ok(company, cachedFor(BOARD_CACHE));
+  });
 });

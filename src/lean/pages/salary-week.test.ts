@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
 import { TEST_ASSETS } from "../assets";
 import { headTags, ORIGIN, siteLinks, visibleText } from "../testing";
-import { renderSalaryWeek, SALARY_WEEK_PATH, salaryWeekFile } from "./salary-week";
+import { payPageFile } from "./salary-parts";
+import { renderSalaryWeek, SALARY_WEEK_PATH, SALARY_WEEK_SLUG } from "./salary-week";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -43,6 +44,6 @@ describe("Brazil's 42-hour week guide", () => {
     expect(html).toContain(
       "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc141.htm",
     );
-    expect(salaryWeekFile()).toBe("_l/p/pt-br/salary/jornada-42-horas.html");
+    expect(payPageFile("pt-BR", SALARY_WEEK_SLUG)).toBe("_l/p/pt-br/salary/jornada-42-horas.html");
   });
 });

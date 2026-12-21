@@ -1,7 +1,7 @@
-import { bulletText } from "@/lib/resume/sections";
-import type { Resume } from "@/lib/resume/schema";
-import { findTerm, termKey } from "@/lib/tailor/keywords";
-import type { RawRequirement } from "@/lib/tailor/requirements";
+import { bulletText } from "@/features/resume/lib/sections";
+import type { Resume } from "@/features/resume/lib/schema";
+import { findTerm, termKey } from "@/features/tailor/lib/keywords";
+import type { RawRequirement } from "@/features/tailor/lib/requirements";
 import type { RawTailor } from "./tailor-finalize";
 import { COMMON_SKILLS, EXACT_CASE_SKILLS, STOPWORDS } from "./tailor-vocabulary";
 

@@ -1,9 +1,9 @@
-import type { ExampleLinks } from "@/components/dashboard/library/start-more";
-import { ResumesPage } from "@/components/dashboard/resumes-page";
+import type { ExampleLinks } from "@/features/dashboard/components/library/start-more";
+import { ResumesPage } from "@/features/dashboard/components/resumes-page";
 import { getLocalize } from "@/i18n/publish";
 import { getLocale } from "@/i18n/server";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { examplePath, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { examplesIn } from "@/content/locales/examples";
+import { examplePath, SEO_PATHS } from "@/content/paths";
 import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("resumes");

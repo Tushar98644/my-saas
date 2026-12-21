@@ -5,7 +5,7 @@ import ts from "typescript";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALES, type Locale } from "@/i18n/config";
 import { PUT } from "@/app/api/profile/route";
-import { cookieJar, resetDb } from "@/lib/auth/test-helpers";
+import { cookieJar, resetDb } from "@/features/auth/lib/test-helpers";
 import { fail } from "./respond";
 import { localizeError, translatorOf, withApiLocale } from "./localize";
 
@@ -14,7 +14,10 @@ vi.mock("@/i18n/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/i18n/config")>();
   return { ...actual, isEnabledLocale: (value: unknown) => value === "en" || value === "es" };
 });
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const request = (lang?: string) =>
   new Request("http://localhost/api/test", {

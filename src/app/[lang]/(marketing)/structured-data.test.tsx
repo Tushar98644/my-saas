@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageMetadata, TITLE_SUFFIX } from "@/components/site/page-metadata";
 import { BRAND } from "@/config/brand";
-import { CHROME_STORE_URL } from "@/lib/extension/store";
-import { noAccountTools } from "@/lib/seo-pages/free-tools";
-import { TEMPLATE_LIST } from "@/lib/pdf/templates";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
+import { noAccountTools } from "@/content/free-tools";
+import { TEMPLATE_LIST } from "@/features/resume/lib/pdf/templates";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
@@ -14,11 +14,11 @@ import { loadMessages } from "@/i18n/messages";
 import { boardPageHtml } from "@/i18n/messages-testing";
 import { localizedPath } from "@/i18n/pages";
 import { setRootLang } from "@/i18n/testing";
-import { billingOffer } from "@/lib/billing/intervals";
-import { ATS_GUIDES } from "@/lib/seo-pages/ats";
-import { COMPETITORS } from "@/lib/seo-pages/compare";
+import { billingOffer } from "@/features/billing/lib/intervals";
+import { ATS_GUIDES } from "@/content/ats";
+import { COMPETITORS } from "@/content/compare";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
+import { ROLE_EXAMPLES } from "@/content/examples";
 import {
   atsGuideMeta,
   atsIndexMeta,
@@ -26,7 +26,7 @@ import {
   compareMeta,
   exampleMeta,
   examplesIndexMeta,
-} from "./_components/seo-copy";
+} from "@/components/marketing/seo-copy";
 import { generateMetadata as acceptableUseMetadata } from "./acceptable-use/page";
 import TrackerPage, { generateMetadata as trackerMetadata } from "./job-application-tracker/page";
 import { generateMetadata as studentsMetadata } from "./students/page";
@@ -63,11 +63,13 @@ vi.mock("next/font/google", () => {
 });
 
 // No database here: the board's pages show their loading state.
-vi.mock("@/lib/board/first-jobs", () => ({
+vi.mock("@/features/board/lib/first-jobs", () => ({
   firstJobs: async () => null,
   firstCompanies: async () => null,
+  firstSalaries: async () => null,
+  firstPlaces: async () => null,
 }));
-vi.mock("@/lib/board/startup-links", () => ({ startupLinks: async () => null }));
+vi.mock("@/features/board/lib/startup-links", () => ({ startupLinks: async () => null }));
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),

@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
-import { BLOG_FEED_PATH as BLOG_FEED } from "@/lib/seo-pages/paths";
+import { BLOG_FEED_PATH as BLOG_FEED } from "@/content/paths";
 import { config } from "@/proxy";
 import { cookieLocale, internalPath, isAppPath, routeLocale } from "./routing";
 
@@ -158,7 +158,15 @@ describe("routeLocale", () => {
         (entry) => entry.isDirectory() && !entry.name.startsWith("[") && entry.name !== "fonts",
       )
       .map((entry) => entry.name);
-    expect(outside.sort()).toEqual(["api", "auth", "blog", "llms-full.txt", "llms.txt", "md", "sitemaps"]);
+    expect(outside.sort()).toEqual([
+      "api",
+      "auth",
+      "blog",
+      "llms-full.txt",
+      "llms.txt",
+      "md",
+      "sitemaps",
+    ]);
     // The blog's pages are under [lang]; only its feed lives outside.
     expect(readdirSync(path.join(ROOT, "src/app/blog"))).toEqual(["rss.xml"]);
     for (const name of outside) {

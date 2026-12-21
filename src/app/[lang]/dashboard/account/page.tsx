@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { AccountSkeleton } from "@/app/[lang]/(marketing)/account/_components/account-skeleton";
-import { AccountView } from "@/app/[lang]/(marketing)/account/_components/account-view";
+import { AccountSkeleton } from "@/features/account/components/page/account-skeleton";
+import { AccountView } from "@/features/account/components/page/account-view";
 import { ACCOUNT_NAMESPACES } from "@/app/[lang]/(marketing)/account/namespaces";
-import { PageHeader } from "@/components/dashboard/page-header";
+import { PageHeader } from "@/features/dashboard/components/page-header";
 import { getMessages, MessagesFor } from "@/i18n/server";
 import { pageTitle } from "../page-title";
 

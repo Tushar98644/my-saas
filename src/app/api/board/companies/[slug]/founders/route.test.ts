@@ -3,19 +3,19 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { resetBoardData } from "@/lib/board/data";
-import { localStore, publishFacts, REMOVALS_KEY } from "@/lib/company-facts/store";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { exportJobFiles } from "@/lib/job-files/export";
-import { resetJobFiles } from "@/lib/job-files/read";
-import { localSink } from "@/lib/job-files/sink";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { resetBoardData } from "@/features/board/lib/data";
+import { localStore, publishFacts, REMOVALS_KEY } from "@/features/companies/lib/facts/store";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { exportJobFiles } from "@/features/jobs/lib/files/export";
+import { resetJobFiles } from "@/features/jobs/lib/files/read";
+import { localSink } from "@/features/jobs/lib/files/sink";
 import { GET as getCompany } from "../route";
 import { GET } from "./route";
 
 vi.mock("next/headers", async () => ({
-  ...(await import("@/lib/auth/test-helpers")).nextHeadersMock,
+  ...(await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
   headers: async () => new Headers({ "user-agent": "vitest" }),
 }));
 

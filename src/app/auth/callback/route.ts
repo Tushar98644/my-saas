@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginHref, safeNextPath } from "@/components/account/next-path";
-import { finishOAuthSignIn } from "@/lib/auth/oauth";
+import { loginHref, safeNextPath } from "@/features/account/components/next-path";
+import { finishOAuthSignIn } from "@/features/auth/lib/oauth";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

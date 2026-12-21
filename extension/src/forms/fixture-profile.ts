@@ -1,5 +1,5 @@
-import { emptyAnswers } from "@/lib/extension/answers";
-import type { FillProfile } from "@/lib/extension/types";
+import { emptyAnswers } from "@/features/extension/lib/answers";
+import type { FillProfile } from "@/features/extension/lib/types";
 import { readFileSync } from "node:fs";
 import { pageFromHtml } from "../testing/mini-dom";
 import { formPlatformOf, formRoot } from "./platforms";

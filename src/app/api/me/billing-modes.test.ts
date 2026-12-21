@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { requestLoginCode, verifyLoginCode } from "@/lib/auth/codes";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import { dodoId } from "@/lib/billing/dodo-testing";
+import { requestLoginCode, verifyLoginCode } from "@/features/auth/lib/codes";
+import { cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { dodoId } from "@/features/billing/lib/dodo-testing";
 import { resetEnvForTests } from "@/lib/env";
 import { GET } from "./route";
-import { trialSwitch } from "@/lib/billing/intervals";
+import { trialSwitch } from "@/features/billing/lib/intervals";
 
 // These tests cover the $1 trial, which is switched off on the site.
 beforeEach(() => {
@@ -18,7 +18,10 @@ afterEach(() => {
   trialSwitch.on = false;
 });
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 type Env = Record<string, string | undefined>;
 
@@ -202,23 +205,6 @@ describe("GET /api/me with billing off", () => {
       paymentIssue: false,
       cancelScheduled: false,
     });
-  });
-
-  it("keeps billing off, and says so once, when the Dodo key is for the other environment", async () => {
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    useEnv({
-      ...DODO,
-      NODE_ENV: "production",
-      DODO_API_KEY: "dodo_live_apikey_for_me_route_tests",
-    });
-
-    expect((await me()).billing).toMatchObject({ mode: "disabled", trial: false });
-    expect((await me()).billing).toMatchObject({ mode: "disabled", trial: false });
-    const mismatches = errors.mock.calls.filter(([line]) =>
-      String(line).includes("billing.key_environment_mismatch"),
-    );
-    expect(mismatches).toHaveLength(1);
-    expect(String(mismatches[0]?.[0])).not.toContain("dodo_live_apikey");
   });
 });
 

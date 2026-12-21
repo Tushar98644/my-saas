@@ -1,5 +1,5 @@
 import type { ApplicationsResponse } from "@/lib/api/types";
-import type { KnownResumes, ResumeList } from "@/lib/sync/api-types";
+import type { KnownResumes, ResumeList } from "@/features/resume/lib/sync/api-types";
 
 // Reads the dashboard layout answers in the page itself, so a full page load doesn't wait to ask again.
 

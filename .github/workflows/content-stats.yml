@@ -31,7 +31,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+        run: bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
       - name: Count
         env:
           # Empty with JOB_DB_IN_CI: the count then reads JOB_DB_DIR, set by the step above.
@@ -41,4 +41,4 @@ jobs:
           R2_ACCOUNT_ID: ${{ inputs.stat == 'r2-sizes' && secrets.R2_ACCOUNT_ID || '' }}
           R2_ACCESS_KEY_ID: ${{ inputs.stat == 'r2-sizes' && secrets.R2_ACCESS_KEY_ID || '' }}
           R2_SECRET_ACCESS_KEY: ${{ inputs.stat == 'r2-sizes' && secrets.R2_SECRET_ACCESS_KEY || '' }}
-        run: bun scripts/content-stats.ts
+        run: bun scripts/jobs/content-stats.ts

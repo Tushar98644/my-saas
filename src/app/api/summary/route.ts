@@ -1,6 +1,6 @@
 import { nothingToSummarize, writeSummary } from "@/lib/ai/summary";
 import { SummaryRequestSchema } from "@/lib/api/types";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
+import { rejectCrossSite } from "@/features/auth/lib/route-guards";
 import { log } from "@/lib/log";
 import { runMetered, type MeteredCopy } from "../fix/metered";
 import { withApiLocale } from "@/lib/api/localize";

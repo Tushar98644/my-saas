@@ -133,9 +133,3 @@ export function warningIn(warning: string, t: WarningWords): string {
   }
   return warning;
 }
-
-const FIRST_NAME = /\[first name\]/i;
-
-export function needsFirstName(...texts: string[]): boolean {
-  return texts.some((text) => FIRST_NAME.test(text));
-}

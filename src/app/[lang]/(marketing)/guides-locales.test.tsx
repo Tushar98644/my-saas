@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { loadMessages } from "@/i18n/messages";
-import { lintBullet, lintResume, lintSummary } from "@/lib/lint/bullets";
-import { issueText } from "@/lib/lint/i18n";
-import { exampleResume } from "@/lib/seo-pages/examples";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { lineCheckNote } from "./resume-examples/_components/line-check";
+import { lintBullet, lintResume, lintSummary } from "@/features/resume/lib/lint/bullets";
+import { issueText } from "@/features/resume/lib/lint/i18n";
+import { exampleResume } from "@/content/examples";
+import { examplesIn } from "@/content/locales/examples";
+import { lineCheckNote } from "@/components/marketing/line-check";
 
 // The translated guide pages themselves are lean files now: src/lean/pages/{resume-examples,compare,ats}.test.ts
 // check their addresses, words and structured data in every language. What stays here is the examples' own copy.

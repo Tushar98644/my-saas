@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND, BRAND_PROFILES } from "@/config/brand";
 import { PRICES_USD } from "@/config/plans";
-import { CHROME_STORE_URL } from "@/lib/extension/store";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { createElement, Fragment } from "react";
 import {
   browserExtensionJsonLd,

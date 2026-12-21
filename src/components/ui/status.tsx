@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, TriangleExclamationPoint, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { CheckStatus } from "@/lib/checks/types";
+import type { CheckStatus } from "@/features/resume/lib/checks/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "./badge";
 

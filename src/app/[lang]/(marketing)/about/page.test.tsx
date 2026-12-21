@@ -7,7 +7,7 @@ import { ENABLED_LOCALES } from "@/i18n/config";
 import { isPublished } from "@/i18n/publish";
 import { setRootLang } from "@/i18n/testing";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { ABOUT_PAGE } from "@/lib/seo-pages/pages";
+import { ABOUT_PAGE } from "@/content/pages";
 import AboutPage, { generateMetadata } from "./page";
 
 vi.mock("next/font/google", () => {

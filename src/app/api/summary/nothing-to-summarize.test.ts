@@ -2,14 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRO_TRIAL } from "@/config/plans";
 import { writeSummary } from "@/lib/ai/summary";
 import type { SummaryResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, signInOnTrial } from "@/lib/auth/test-helpers";
+import { cookieJar, jsonRequest, resetDb, signInOnTrial } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { emptyResume } from "@/lib/resume/schema";
-import { getUsage } from "@/lib/usage";
+import { emptyResume } from "@/features/resume/lib/schema";
+import { getUsage } from "@/features/billing/lib/usage/usage";
 
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/summary", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/summary")>();
   return { ...actual, writeSummary: vi.fn(actual.writeSummary) };

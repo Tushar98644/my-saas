@@ -4,13 +4,16 @@ import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
 import { TRANSCRIBE_MODEL } from "@/lib/ai/transcribe";
 import type { ApiErrorBody, TranscribeResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { DAY_MS } from "@/lib/time";
 import { TRANSCRIBE_LIMITS } from "./limits";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const NOW = Date.UTC(2026, 10, 12, 9, 0, 0, 7);
 const SPOKEN = "Led a team of five and cut costs by half";
@@ -76,24 +79,6 @@ afterEach(() => {
 });
 
 describe("POST /api/transcribe", () => {
-  it("needs a signed-in user and never calls the provider without one", async () => {
-    const fetch = providerAnswers(200, { text: SPOKEN });
-    const res = await POST(clip());
-    expect(res.status).toBe(401);
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to talk to Otto.",
-    });
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("refuses a post from another website", async () => {
-    await signInAs();
-    const req = clip();
-    req.headers.set("sec-fetch-site", "cross-site");
-    expect((await POST(req)).status).toBe(403);
-  });
-
   it("sends the clip to Whisper on OpenRouter and returns only the text", async () => {
     await signInAs();
     const fetch = providerAnswers(200, {

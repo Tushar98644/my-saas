@@ -1,17 +1,17 @@
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { localizedPath, pageKey } from "@/i18n/pages";
 import { publishedLocales } from "@/i18n/publish";
-import { isListedSystem, lettersOf } from "@/lib/job-feed/company-directory";
-import type { CompanyEntry, StartupSlice } from "@/lib/job-feed/public-pages";
-import { indexable, startupFacets } from "@/lib/job-feed/public-pages-load";
+import { isListedSystem, lettersOf } from "@/features/jobs/lib/feed/company-directory";
+import type { CompanyEntry, StartupSlice } from "@/features/jobs/lib/feed/public-pages";
+import { indexable, startupFacets } from "@/features/jobs/lib/feed/public-pages-load";
 import {
   SEO_PATHS,
   companyLetterPath,
   companyPath,
   startupFacetPath,
   systemCompaniesPath,
-} from "@/lib/seo-pages/paths";
-import { keptIn } from "@/lib/seo-pages/kept";
+} from "@/content/paths";
+import { keptIn } from "@/content/kept";
 import { absoluteUrl } from "./urls";
 
 // The job and company pages' own sitemaps, beside /sitemap.xml: they change every day, the site's pages don't.
@@ -19,7 +19,7 @@ export const JOB_SITEMAPS = {
   index: "/sitemaps/index.xml",
   startupJobs: "/sitemaps/startup-jobs.xml",
   companies: "/sitemaps/companies.xml",
-  // A finished file in R2 (src/lib/job-files/job-lists.ts), like the pages it lists.
+  // A finished file in R2 (src/features/jobs/lib/files/job-lists.ts), like the pages it lists.
   jobLists: "/sitemaps/jobs.xml",
 } as const;
 

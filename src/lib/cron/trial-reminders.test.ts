@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { users, userSettings } from "@/db/schema";
 import { execSql } from "@/db/testing";
-import { createUser, resetDb, setPlan } from "@/lib/auth/test-helpers";
+import { createUser, resetDb, setPlan } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import type { EmailMessage, EmailSender } from "@/lib/notifications/email";
-import { deleteUserData } from "@/lib/users";
+import type { EmailMessage, EmailSender } from "@/features/notifications/lib/email";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { runTrialReminders } from "./trial-reminders";
 
 const MINUTE = 60 * 1_000;

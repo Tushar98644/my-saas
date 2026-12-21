@@ -9,13 +9,16 @@ import {
   resetDb,
   signInAs,
   supabaseAdminMock,
-} from "@/lib/auth/test-helpers";
-import { consumeUsage } from "@/lib/usage";
+} from "@/features/auth/lib/test-helpers";
+import { consumeUsage } from "@/features/billing/lib/usage/usage";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
-vi.mock("@/lib/billing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/billing")>()),
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock("@/features/billing/lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/billing/lib")>()),
   billingMode: () => "mock",
 }));
 

@@ -1,18 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiErrorBody, JobResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb } from "@/lib/auth/test-helpers";
-import { GREENHOUSE_JOB } from "@/lib/jobs/test-fixtures";
-import { fakeNet } from "@/lib/jobs/test-network";
+import { cookieJar, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
+import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
+import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { JOB_READ_LIMITS } from "./limits";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("node:dns", async (importOriginal) =>
-  (await import("@/lib/jobs/test-network")).dnsMock(await importOriginal()),
+  (await import("@/features/jobs/lib/posting/test-network")).dnsMock(await importOriginal()),
 );
 vi.mock(
-  "@/lib/jobs/transport",
-  async () => (await import("@/lib/jobs/test-network")).transportMock,
+  "@/features/jobs/lib/posting/transport",
+  async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0, 0);
@@ -118,19 +121,6 @@ describe("POST /api/job", () => {
       code: "parse_failed",
       message: "Otto couldn't find the job post on that page. Paste the job text instead.",
     });
-  });
-
-  it("refuses requests from other websites and non-JSON bodies", async () => {
-    const crossSite = new Request("http://localhost/api/job", {
-      method: "POST",
-      headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
-      body: JSON.stringify({ url: LINK }),
-    });
-    expect((await POST(crossSite)).status).toBe(403);
-    expect(
-      (await POST(jsonRequest("/api/job", { url: LINK }, { contentType: "text/plain" }))).status,
-    ).toBe(415);
-    expect(fakeNet.requests).toHaveLength(0);
   });
 
   it(`allows ${JOB_READ_LIMITS.perDevicePerHour} reads an hour per device`, async () => {

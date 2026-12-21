@@ -85,7 +85,7 @@ export default {
       },
     },
   },
-  // The optional emails, only for accounts that opted in (lib/notifications/updates-emails.ts).
+  // The optional emails, only for accounts that opted in (features/notifications/lib/updates-emails.ts).
   updates: {
     reason: "You get this because you asked {brand} to email you new matches.",
     trial: "Try Pro for {price} for {days} days",
@@ -122,7 +122,7 @@ export default {
     free: "On Free, Jobs shows your closest few.",
     alert: { one: "{count} new job for “{name}”", other: "{count} new jobs for “{name}”" },
   },
-  // New jobs at one company for a visitor with no account (src/lib/company-alerts): the confirmation, the digest and
+  // New jobs at one company for a visitor with no account (src/features/companies/lib/alerts): the confirmation, the digest and
   // the confirm and unsubscribe pages.
   companyAlerts: {
     confirm: {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
-import { uiLocaleOf } from "@/lib/i18n/request";
-import { emptyResume, newBullet, newExperience, type Resume } from "@/lib/resume/schema";
+import { uiLocaleOf } from "@/i18n/request";
+import { emptyResume, newBullet, newExperience, type Resume } from "@/features/resume/lib/schema";
 import type { RunOptions, StructuredRequest } from "./client";
 import { fixBullet } from "./fix";
 import { canonicalNumber, hasInventedNumbers, maskInventedNumbers } from "./guards";

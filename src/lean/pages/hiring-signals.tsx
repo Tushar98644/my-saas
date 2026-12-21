@@ -4,7 +4,7 @@
 // src/app/[lang]/(marketing)/hiring-signals/route.ts (docs/page-weight/architecture.md, "D" pages). The waitlist
 // form is the page's own script (src/lean/client/waitlist.ts). The output depends only on the examples and the
 // language, so unchanged examples print the same bytes.
-import { toolFrame } from "@/components/site-v2/tool-frame";
+import { toolFrame } from "@/components/site/tool-frame";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
@@ -14,9 +14,9 @@ import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
-import { HIRING_SIGNALS_LIMITS } from "@/lib/job-feed/hiring-signals";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
+import { keptLinks } from "@/content/kept";
+import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/feed/hiring-signals";
+import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
 import {
   claudeCodeCommand,
   COMPANIES_HIRING_TOOL,
@@ -283,7 +283,7 @@ export async function renderHiringSignals(
     head: headTags({
       meta: metadata,
       assets,
-      scripts: assets.lists ? [assets.lists.waitlist] : [],
+      scripts: [assets.scripts.waitlist],
     }),
     route: hiringSignalsRoute(locale),
     words,

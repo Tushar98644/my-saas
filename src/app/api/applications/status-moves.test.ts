@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_APPLICATIONS_PER_USER } from "@/config/plans";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { createApplication, setStatusMany, updateApplication } from "./records";
 
 const moves = vi.hoisted(() => ({ sent: [] as unknown[][] }));
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/analytics/retention", () => ({
   trackStatusChanges: (...args: unknown[]) => moves.sent.push(args),
 }));

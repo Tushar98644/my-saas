@@ -1,12 +1,12 @@
-/* The lean pages' one stylesheet (docs/page-weight/architecture.md 4.3), built by scripts/lean-build.ts with
+/* The lean pages' one stylesheet (docs/page-weight/architecture.md 4.3), built by scripts/site-build/lean-build.ts with
    Tailwind and lightningcss into public/_l/a/s.<hash>.css. It ports the public frame (site-v2 site-nav and site-footer,
    kit.module.css) and each lean page's utilities to short classes and element selectors, with the same tokens
    (site-v2.css) and values, so a lean page looks like the App Router page it replaced. Rules here sit outside
    Tailwind's layers, as the board does, and carry the final value where a utility overrode the kit. */
 @import "../app/globals.css";
-@import "../components/site-v2/site-v2.css";
+@import "../components/site/site.css";
 
-/* The job board's faces: Geist for text, Newsreader for titles (one weight and size: scripts/title-font.mjs) and Geist
+/* The job board's faces: Geist for text, Newsreader for titles (one weight and size: scripts/assets/title-font.mjs) and Geist
    Mono for code, each with next/font's size-adjusted fallback. */
 @font-face {
   font-family: Geist;
@@ -467,7 +467,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
   @apply font-semibold text-ink tabular-nums;
 }
 
-/* Salary pages' own notes (src/lib/pay/local-words.ts): a sentence under a title, today's CLT week marked, a table
+/* Salary pages' own notes (src/features/salaries/lib/local-words.ts): a sentence under a title, today's CLT week marked, a table
    across the frame, and the 42-hour week guide's lists (src/lean/pages/salary-week.tsx). */
 .g1 h2 ~ p,
 .gd li {
@@ -3216,7 +3216,6 @@ a.tk:hover::after {
 }
 .co > .u a,
 .co > .fe a,
-.ctb a,
 .rt th a {
   @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
 }
@@ -3632,11 +3631,6 @@ ol.fd li::before {
 }
 .jb p.jm > b {
   margin-left: 4px;
-}
-.jb p.jw {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
 }
 .jb p > [aria-hidden] {
   color: var(--color-subtle);

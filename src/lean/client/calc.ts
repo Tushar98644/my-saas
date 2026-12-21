@@ -1,9 +1,9 @@
 // The salary calculator on lean pages (src/lean/pages/salary-amount.tsx, salary-hub.tsx), bundled by
-// scripts/lean-build.ts into public/_l/a/calc.<hash>.js. The sums are src/lib/pay/convert.ts; its words come from
+// scripts/site-build/lean-build.ts into public/_l/a/calc.<hash>.js. The sums are src/features/salaries/lib/convert.ts; its words come from
 // the page: the row labels from data-l (the hub) or the pay list (an amount page), the invalid and note sentences
 // from data- attributes, and the empty one from data-e or the result the page prints before the script runs.
 // Brazil's pages add the CLT's hourly and monthly pay on the chosen week's divisor (select j, row labels in data-c,
-// src/lib/pay/clt.ts); Spain's add a year paid in 14 (data-p).
+// src/features/salaries/lib/clt.ts); Spain's add a year paid in 14 (data-p).
 import { fmt } from "@/i18n/fmt";
 import { isLocale } from "@/i18n/config";
 import {
@@ -14,9 +14,9 @@ import {
   validSchedule,
   type PayPeriod,
   type WorkSchedule,
-} from "@/lib/pay/convert";
-import { payLocaleTag } from "@/lib/pay/locale-tag";
-import { decimalMarkOf, parseAmount } from "@/lib/pay/parse-amount";
+} from "@/features/salaries/lib/convert";
+import { payLocaleTag } from "@/features/salaries/lib/locale-tag";
+import { decimalMarkOf, parseAmount } from "@/features/salaries/lib/parse-amount";
 
 const SCHEDULE_FIELDS = { h: "hoursPerWeek", d: "daysPerWeek", w: "weeksPerYear" } as const;
 

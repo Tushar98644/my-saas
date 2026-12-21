@@ -1,7 +1,7 @@
 import { ok } from "@/lib/api/respond";
-import { readExtensionProfile } from "@/lib/extension/profile";
-import { extensionPreflight, extensionRoute } from "@/lib/extension/route";
-import type { ExtensionProfileBody } from "@/lib/extension/types";
+import { readExtensionProfile } from "@/features/extension/lib/profile";
+import { extensionPreflight, extensionRoute } from "@/features/extension/lib/route";
+import type { ExtensionProfileBody } from "@/features/extension/lib/types";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

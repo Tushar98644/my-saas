@@ -1,4 +1,4 @@
-import { canonicalJobUrl, jobSiteOf } from "@/lib/extension/urls";
+import { canonicalJobUrl, jobSiteOf } from "@/features/extension/lib/urls";
 
 // What stays the same across a job's post, its apply steps and its sign-in page, so the badge keeps the job it found.
 

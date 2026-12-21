@@ -1,3 +1,5 @@
-# Written by scripts/occupations-build.ts as one line, to stay small.
-src/lib/job-feed/occupations/data.json
-src/lib/geo/cities.json
+# Written by scripts/matching/occupations-build.ts as one line, to stay small.
+src/features/jobs/lib/feed/occupations/data.json
+src/features/jobs/lib/geo/cities.json
+# Real answers the tests render pages from, kept on one line each.
+src/lean/fixtures/*.json

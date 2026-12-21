@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/plans";
 import { aiEnabled } from "@/lib/env";
 import { log } from "@/lib/log";
-import { heuristicParse } from "@/lib/resume/heuristic-parse";
+import { heuristicParse } from "@/features/resume/lib/heuristic-parse";
 import {
   DEFAULT_SECTION_ORDER,
   EXTRA_KINDS,
@@ -15,9 +15,9 @@ import {
   type ExtraKind,
   type ExtraSection,
   type Resume,
-} from "@/lib/resume/schema";
-import { ResumeSchema } from "@/lib/resume/validation";
-import { bulletText, findLinks, headingTitle } from "@/lib/resume/sections";
+} from "@/features/resume/lib/schema";
+import { ResumeSchema } from "@/features/resume/lib/validation";
+import { bulletText, findLinks, headingTitle } from "@/features/resume/lib/sections";
 import { MIN_ATTEMPT_MS, runStructured } from "./client";
 import { novelWordShare } from "./guards";
 import { STRUCTURE_SYSTEM_PROMPT } from "./prompts";

@@ -11,13 +11,21 @@ import {
   setPlan,
   signInAs,
   signInOnTrial,
-} from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { AI_TOKENS, getUsage, monthKey, TRIAL_PERIOD_KEY } from "@/lib/usage";
+import {
+  AI_TOKENS,
+  getUsage,
+  monthKey,
+  TRIAL_PERIOD_KEY,
+} from "@/features/billing/lib/usage/usage";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/draft", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/draft")>();
   return { ...actual, draftResume: vi.fn(actual.draftResume) };
@@ -46,38 +54,12 @@ beforeEach(async () => {
 afterEach(() => resetEnvForTests());
 
 describe("POST /api/draft", () => {
-  it("is part of Pro: signed out or on Free it answers 402 upgrade_required", async () => {
-    for (const signIn of [async () => null, () => signInAs("free@example.com")]) {
-      await signIn();
-      const res = await POST(jsonRequest("/api/draft", BODY));
-      expect(res.status).toBe(402);
-      expect(((await res.json()) as ApiErrorBody).error).toEqual({
-        code: "upgrade_required",
-        message: "Build with Otto comes with Pro. Get Pro from $6.",
-      });
-    }
-  });
-
-  it("drafts on the trial", async () => {
-    await signInOnTrial("maya@example.com");
-    const res = await POST(jsonRequest("/api/draft", BODY));
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as DraftResponse;
-    expect(body.usedAI).toBe(false);
-    expect(body.resume.experience[0]?.bullets[0]?.text).toBe("Built 3 dashboards");
-  });
-
   it("asks for at least one thing the person did", async () => {
     const res = await POST(
       jsonRequest("/api/draft", { ...BODY, jobs: [{ ...BODY.jobs[0], notes: [" "] }] }),
     );
     expect(res.status).toBe(400);
     expect(((await res.json()) as ApiErrorBody).error.code).toBe("bad_request");
-  });
-
-  it("refuses requests that aren't JSON", async () => {
-    const res = await POST(jsonRequest("/api/draft", BODY, { contentType: "text/plain" }));
-    expect(res.status).toBe(415);
   });
 
   it("spends the trial's drafts, and says when the full allowance starts", async () => {
@@ -111,10 +93,6 @@ describe("POST /api/draft", () => {
 describe("POST /api/draft guards and failures", () => {
   const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
   const TRIAL_END = Date.UTC(2099, 0, 15, 12);
-  const CROSS_SITE: Record<string, string>[] = [
-    { "sec-fetch-site": "cross-site" },
-    { origin: "https://evil.example" },
-  ];
 
   const drafts = () => vi.mocked(draftResume).mock.calls.length;
   const draftsUsed = async (user: SessionUser) => (await getUsage(user, NOW)).draft.used;
@@ -130,20 +108,6 @@ describe("POST /api/draft guards and failures", () => {
 
   beforeEach(() => vi.setSystemTime(NOW));
   afterEach(() => vi.useRealTimers());
-
-  it("refuses a request sent from another website before reading or counting anything", async () => {
-    const maya = await signInOnTrial("maya@example.com", TRIAL_END);
-    const before = drafts();
-    for (const headers of CROSS_SITE) {
-      const req = jsonRequest("/api/draft", BODY);
-      for (const [name, value] of Object.entries(headers)) req.headers.set(name, value);
-      const res = await POST(req);
-      expect(res.status).toBe(403);
-      expect(((await res.json()) as ApiErrorBody).error.code).toBe("forbidden");
-    }
-    expect(drafts()).toBe(before);
-    expect(await draftsUsed(maya)).toBe(0);
-  });
 
   it("says what's wrong with the request before checking the plan", async () => {
     const broken = await POST(

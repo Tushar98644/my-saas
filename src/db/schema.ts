@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -18,15 +18,15 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { LOCALES } from "@/i18n/config";
-import { CONTENT_LANGS } from "@/lib/i18n/languages";
+import { CONTENT_LANGS } from "@/i18n/languages";
 import {
   APPLICATION_STAGES,
   APPLICATION_STATUSES,
   type StatusEvent,
-} from "@/lib/applications/status";
-import { WORK_REGIONS, WORK_RIGHTS } from "@/lib/eligibility/profile";
-import type { JobSite } from "@/lib/extension/urls";
-import { FEEDBACK_KINDS } from "@/lib/feedback/types";
+} from "@/features/applications/lib/status";
+import { WORK_REGIONS, WORK_RIGHTS } from "@/features/eligibility/lib/profile";
+import type { JobSite } from "@/features/extension/lib/urls";
+import { FEEDBACK_KINDS } from "@/features/feedback/lib/types";
 import {
   ASKED_APPLIED_ANSWERS,
   JOB_SOURCES,
@@ -35,10 +35,10 @@ import {
   ROLE_FAMILIES,
   SENIORITIES,
   type JobSnapshot,
-} from "@/lib/job-feed/types";
-import type { Resume } from "@/lib/resume/schema";
-import { COUNTRY_SOURCES, SETUP_STEP_OUTCOMES } from "@/lib/setup/types";
-import { WRITING_KINDS } from "@/lib/writings/schema";
+} from "@/features/jobs/lib/feed/types";
+import type { Resume } from "@/features/resume/lib/schema";
+import { COUNTRY_SOURCES, SETUP_STEP_OUTCOMES } from "@/features/onboarding/lib/types";
+import { WRITING_KINDS } from "@/features/letters/lib/schema";
 
 // Mirrors supabase/migrations (which own FKs and RLS): change both together.
 
@@ -128,7 +128,7 @@ export const userSettings = pgTable(
     locale: text("locale", { enum: LOCALES }),
     // The job post languages Looking for keeps (job-feed/job-langs.ts); null until the account picks them.
     jobLangs: text("job_langs", { enum: CONTENT_LANGS }).array(),
-    // Optional emails, opt-in only (src/lib/notifications/updates.ts): null until the account says yes.
+    // Optional emails, opt-in only (src/features/notifications/lib/updates.ts): null until the account says yes.
     marketingOptInAt: epochMs("marketing_opt_in_at"),
     marketingOptInSource: text("marketing_opt_in_source", { enum: ["card", "account"] }),
     marketingPromptClosedAt: epochMs("marketing_prompt_closed_at"),
@@ -353,7 +353,7 @@ export const titles = pgTable(
   ],
 );
 
-// The job store (src/lib/job-feed/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
+// The job store (src/features/jobs/lib/feed/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
 // by id; it replaced listings on 2026-12-18. Written only through packs.ts writeBoards.
 export const jobPacks = pgTable(
   "job_packs",
@@ -471,7 +471,7 @@ export const skills = pgTable("skills", {
   updatedAt: epochMs("updated_at").notNull(),
 });
 
-// The job files' run in R2 (src/lib/job-files): written by the export, stamped when the app first serves it.
+// The job files' run in R2 (src/features/jobs/lib/files): written by the export, stamped when the app first serves it.
 export const jobFilesState = pgTable("job_files_state", {
   id: smallint("id").primaryKey().default(1),
   version: text("version").notNull(),
@@ -608,7 +608,7 @@ export const savedPosts = pgTable(
   ],
 );
 
-// Email alerts for new jobs at one company, for visitors with no account (src/lib/company-alerts): double opt-in,
+// Email alerts for new jobs at one company, for visitors with no account (src/features/companies/lib/alerts): double opt-in,
 // so nothing but the confirmation goes out until confirmed_at is set; token is the confirm and unsubscribe secret.
 export const companyAlerts = pgTable(
   "company_alerts",
@@ -632,3 +632,36 @@ export const companyAlerts = pgTable(
 );
 
 export type UserRow = typeof users.$inferSelect;
+
+// What an account owns, so a dashboard page reads it in one statement (src/app/[lang]/dashboard/account-rows.ts).
+export const usersRelations = relations(users, ({ one, many }) => ({
+  settings: one(userSettings, { fields: [users.id], references: [userSettings.userId] }),
+  usage: many(usage),
+  billing: many(billingLog),
+  resumes: many(resumes),
+  applications: many(applications),
+  writings: many(writings),
+  savedJobs: many(savedJobs),
+  savedPosts: many(savedPosts),
+}));
+export const usageRelations = relations(usage, ({ one }) => ({
+  user: one(users, { fields: [usage.subject], references: [users.id] }),
+}));
+export const billingLogRelations = relations(billingLog, ({ one }) => ({
+  user: one(users, { fields: [billingLog.userId], references: [users.id] }),
+}));
+export const resumesRelations = relations(resumes, ({ one }) => ({
+  user: one(users, { fields: [resumes.userId], references: [users.id] }),
+}));
+export const applicationsRelations = relations(applications, ({ one }) => ({
+  user: one(users, { fields: [applications.userId], references: [users.id] }),
+}));
+export const writingsRelations = relations(writings, ({ one }) => ({
+  user: one(users, { fields: [writings.userId], references: [users.id] }),
+}));
+export const savedJobsRelations = relations(savedJobs, ({ one }) => ({
+  user: one(users, { fields: [savedJobs.userId], references: [users.id] }),
+}));
+export const savedPostsRelations = relations(savedPosts, ({ one }) => ({
+  user: one(users, { fields: [savedPosts.userId], references: [users.id] }),
+}));

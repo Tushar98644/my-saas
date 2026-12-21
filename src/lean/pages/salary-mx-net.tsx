@@ -1,17 +1,11 @@
 /** @jsxImportSource @/lean */
 // Mexico's sueldo neto calculator (/es/salary-to-hourly-calculator/calculadora-sueldo-neto-mexico) as plain HTML:
 // monthly gross to net pay with the 2026 ISR tariff, the subsidio para el empleo and the worker's IMSS quotas
-// (src/lib/pay/mx-net.ts), a worked example, a table of common salaries and the tables themselves. Spanish only,
-// in pesos, written to public/_l/p by scripts/lean-build.ts; src/lean/client/mx-net.ts runs the form.
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
-import { localeSegment } from "@/i18n/config";
+// (src/features/salaries/lib/mx-net.ts), a worked example, a table of common salaries and the tables themselves. Spanish only,
+// in pesos, written to public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-net.ts runs the form.
 import { fmt } from "@/i18n/fmt";
-import { loadMessages } from "@/i18n/messages";
-import { publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
-import { payAmountPath } from "@/lib/pay/amounts";
-import { ES_NET_SLUG } from "@/lib/pay/es-net-words";
+import { payAmountPath } from "@/features/salaries/lib/amounts";
+import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
 import {
   IMSS_2026,
   IMSS_RATE_2026,
@@ -26,19 +20,20 @@ import {
   UMA_DAY_2026,
   UMA_MONTH_2026,
   type MxNet,
-} from "@/lib/pay/mx-net";
-import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG, MX_LABOR_LINKS } from "@/lib/pay/mx-labor-words";
-import { MX_NET_SLUG, MX_NET_WORDS } from "@/lib/pay/mx-net-words";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/salaries/lib/mx-net";
+import {
+  MX_AGUINALDO_SLUG,
+  MX_FINIQUITO_SLUG,
+  MX_LABOR_LINKS,
+} from "@/features/salaries/lib/mx-labor-words";
+import { MX_NET_SLUG, MX_NET_WORDS } from "@/features/salaries/lib/mx-net-words";
+import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
+import { Links, mxn, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
 import { Fragment } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
-import { guideScripts } from "./guide-parts";
 
-export const SALARY_MX_NET_SLUG = MX_NET_SLUG;
-export const SALARY_MX_NET_PATH = payAmountPath(SALARY_MX_NET_SLUG);
-export const SALARY_MX_NET_LOCALE = "es" as const;
+export const SALARY_MX_NET_PATH = payAmountPath(MX_NET_SLUG);
+const LOCALE = "es";
 
 // The example salary, and the monthly salaries the table lists, the 2026 minimum wage over a month first.
 export const MX_NET_EXAMPLE = 10_000;
@@ -61,20 +56,6 @@ const SALARIES = [
 const ROWS = ["gross", "isr", "subsidy", "tax", "imss", "net"] as const;
 const IMSS_ITEMS = ["cash", "pensioners", "disability", "retirement"] as const;
 
-const MXN = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: "always",
-});
-const MXN_ROUND = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN",
-  maximumFractionDigits: 0,
-  useGrouping: "always",
-});
-const mxn = (value: number, cents = true) => (cents ? MXN : MXN_ROUND).format(value);
 const percent = (rate: number) =>
   `${new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(rate * 100)}%`;
 
@@ -124,26 +105,8 @@ export function salaryMxNetMeta(): { title: string; description: string } {
 }
 
 export async function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
-  const locale = SALARY_MX_NET_LOCALE;
-  const [t, words, published] = await Promise.all([
-    loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
-    publishedPages(locale),
-  ]);
-  const href = keptLinks(locale, published);
   const w = MX_NET_WORDS;
   const meta = salaryMxNetMeta();
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: true,
-      description: meta.description,
-      path: SALARY_MX_NET_PATH,
-      locale,
-      locales: [locale],
-    }),
-  );
   const example = mxNet2026({ gross: MX_NET_EXAMPLE });
   const values = mxValues();
   const amounts: Record<(typeof ROWS)[number], number> = {
@@ -155,7 +118,7 @@ export async function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
     net: example.net,
   };
 
-  const main = (
+  const main = (href: PayHref) => (
     <Fragment>
       <header class="h">
         <p>{w.eyebrow}</p>
@@ -201,14 +164,7 @@ export async function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
           </div>
         </div>
         <hr />
-        <section class="f gd">
-          <h2>{fmt(w.exampleTitle, values)}</h2>
-          <ol>
-            {w.exampleSteps.map((line) => (
-              <li>{fmt(line, values)}</li>
-            ))}
-          </ol>
-        </section>
+        <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
         <hr />
         <section class="f g1 gw">
           <div>
@@ -293,77 +249,30 @@ export async function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
           </div>
         </section>
         <hr />
-        <section class="f q">
-          <h2>{w.faqTitle}</h2>
-          <div>
-            {w.faq.map((item) => (
-              <details>
-                <summary>{fmt(item.question, values)}</summary>
-                <p>{fmt(item.answer, values)}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={w.faqTitle} items={w.faq} values={values} />
         <hr />
-        <section class="f n">
-          <h2>{w.linksTitle}</h2>
-          <ul>
-            <li>
-              <a href={href(SEO_PATHS.salaryCalculator)}>{w.hubLink}</a>
-            </li>
-            <li>
-              <a href={href(payAmountPath(ES_NET_SLUG))}>{w.spainLink}</a>
-            </li>
-            <li>
-              <a href={href(payAmountPath(MX_FINIQUITO_SLUG))}>{MX_LABOR_LINKS.finiquito}</a>
-            </li>
-            <li>
-              <a href={href(payAmountPath(MX_AGUINALDO_SLUG))}>{MX_LABOR_LINKS.aguinaldo}</a>
-            </li>
-          </ul>
-          <h3>{w.sourcesTitle}</h3>
-          <ul>
-            {w.sources.map((source) => (
-              <li>
-                <a href={source.href} rel="noopener">
-                  {source.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Links
+          title={w.linksTitle}
+          links={[
+            { href: href(SEO_PATHS.salaryCalculator), text: w.hubLink },
+            { href: href(payAmountPath(ES_NET_SLUG)), text: w.spainLink },
+            { href: href(payAmountPath(MX_FINIQUITO_SLUG)), text: MX_LABOR_LINKS.finiquito },
+            { href: href(payAmountPath(MX_AGUINALDO_SLUG)), text: MX_LABOR_LINKS.aguinaldo },
+          ]}
+          sourcesTitle={w.sourcesTitle}
+          sources={w.sources}
+        />
         <hr />
       </div>
-      <section class="cs">
-        <div>
-          <img
-            src={assets.otto.read ?? ""}
-            alt={t.closing.otto}
-            width="144"
-            height="144"
-            loading="lazy"
-          />
-          <h2>{t.closing.title}</h2>
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {t.closing.cta}
-          </a>
-          <p>{t.closing.note}</p>
-        </div>
-      </section>
     </Fragment>
   );
 
-  return Document({
-    locale,
-    head: headTags({ meta: metadata, assets, scripts: [guideScripts(assets).mxNet] }),
-    route: `/[lang]${SALARY_MX_NET_PATH}`,
-    words,
-    languages: [{ locale, href: `/${localeSegment(locale)}${SALARY_MX_NET_PATH}` }],
-    children: main,
+  return renderPayPage({
+    locale: LOCALE,
+    path: SALARY_MX_NET_PATH,
+    meta: { ...meta, absoluteTitle: true },
+    assets,
+    scripts: [assets.scripts.mxNet],
+    main,
   });
-}
-
-// Where scripts/lean-build.ts writes the page, under public/: beside the amount pages, at its rewritten address.
-export function salaryMxNetFile(): string {
-  return `_l/p/${localeSegment(SALARY_MX_NET_LOCALE)}/salary/${SALARY_MX_NET_SLUG}.html`;
 }

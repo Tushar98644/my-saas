@@ -2,20 +2,20 @@ import { describe, expect, it } from "vitest";
 import { PRICES_USD } from "@/config/plans";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
-import { TEMPLATE_LIST } from "@/lib/pdf/templates";
+import { TEMPLATE_LIST } from "@/features/resume/lib/pdf/templates";
 import { nodeText } from "@/lib/seo/node-text";
-import { ATS_GUIDES, GENERAL_ADVICE, guideHeadline, isIndexed } from "@/lib/seo-pages/ats";
-import { COMPETITORS, compareTitle, ottoReasons } from "@/lib/seo-pages/compare";
-import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
-import { calendarDate, calendarMonth, exampleHeadline } from "@/lib/seo-pages/pages";
-import { noAccountTools } from "@/lib/seo-pages/free-tools";
-import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/lib/seo-pages/paths";
-import { homeFaq } from "../[lang]/(marketing)/_components/faq";
-import { freeToolsFaq } from "../[lang]/(marketing)/free-tools/faq";
-import { priceCopy } from "../[lang]/(marketing)/_components/price-copy";
+import { ATS_GUIDES, GENERAL_ADVICE, guideHeadline, isIndexed } from "@/content/ats";
+import { COMPETITORS, compareTitle, ottoReasons } from "@/content/compare";
+import { ROLE_EXAMPLES } from "@/content/examples";
+import { calendarDate, calendarMonth, exampleHeadline } from "@/content/pages";
+import { noAccountTools } from "@/content/free-tools";
+import { OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/content/paths";
+import { homeFaq } from "@/components/marketing/faq";
+import { priceCopy } from "@/components/marketing/price-copy";
+import { faqItems, PLAN_NAMES } from "@/components/marketing/product-copy";
 import { trackerContent } from "../[lang]/(marketing)/job-application-tracker/content";
 import { jobMatchFaq } from "../[lang]/(marketing)/job-match/faq";
-import { billingFaq } from "../[lang]/(marketing)/pricing/billing-faq";
+import { billingFaq } from "@/components/marketing/billing-faq";
 import { builderContent } from "../[lang]/(marketing)/resume-builder/content";
 import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/content";
 import { llmsFullTxt } from "./full-text";
@@ -50,7 +50,12 @@ describe("llms-full.txt", () => {
     const examples = ROLE_EXAMPLES.flatMap((example) => example.faq);
     const faqs = [...HOME_FAQ, ...BILLING_FAQ, ...JOB_MATCH_FAQ, ...TEMPLATES_FAQ, ...BUILDER_FAQ];
     const tools = TOOLS.flatMap((tool) => tool.faq);
-    for (const item of [...faqs, ...examples, ...tools, ...freeToolsFaq(EN.freeTools.faq)]) {
+    for (const item of [
+      ...faqs,
+      ...examples,
+      ...tools,
+      ...faqItems(EN.freeTools.faq, EN.freeTools.faq, PLAN_NAMES),
+    ]) {
       expect(text).toContain(item.question);
       expect(text).toContain(nodeText(item.answer));
     }

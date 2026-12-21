@@ -31,7 +31,7 @@ export default {
   },
   freeUsed: "You've used this month's {limit} {label}. {pro} has {proLimit} a month.",
   near: "Uh-oh, {used} of {limit} {label} used. {reset}",
-  // planFullText in src/lib/plan-limits-text.ts: a paid plan at its number of resumes or applications.
+  // planFullText in src/features/billing/lib/usage/plan-limits-text.ts: a paid plan at its number of resumes or applications.
   full: {
     resumes: "{plan} keeps {limit} resumes. Delete one to save another{upsell}.",
     resumesOver:
@@ -42,7 +42,7 @@ export default {
     upsell: ", or move to {plan} for {limit}",
   },
   signedOut: "You've been signed out. Sign in again to keep going.",
-  // writingAllowance in src/components/studio/tailor/writing-allowance.ts; {period} is "this month" or "this trial".
+  // writingAllowance in src/features/tailor/components/writing-allowance.ts; {period} is "this month" or "this trial".
   writing: {
     none: "No cover letters or answers left {period}. {reset}",
     left: "{left} of {limit} cover letters and answers left {period}.",
@@ -61,7 +61,7 @@ export default {
       "Try all my AI help: {plan} for {days} days, {price}. Cancel before it ends to pay nothing more.",
     trialStarted: "Your Pro trial runs until {day}. Let's get to work.",
   },
-  // budgetReachedText in src/lib/ai-budget-copy.ts.
+  // budgetReachedText in src/features/billing/lib/usage/ai-budget-copy.ts.
   budget: {
     month: "You've used this month's AI budget.",
     trial: "You've used this trial's AI budget.",

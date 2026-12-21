@@ -1,5 +1,5 @@
 /** @jsxImportSource @/lean */
-import { picture } from "@/lib/pictures";
+import { picture } from "@/lib/assets/pictures";
 import { BRAND } from "@/config/brand";
 import { LANGUAGE_NAMES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
@@ -8,7 +8,7 @@ import {
   siteNavData,
   type SiteFooterData,
   type SiteNavData,
-} from "@/components/site-v2/site-links";
+} from "@/components/site/site-links";
 import { Fragment, type Child, type Html } from "./jsx-runtime";
 
 // The logo as a plain image: 1.4 KB of SVG, no image optimizer URLs (REPORT.md section 2).

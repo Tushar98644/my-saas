@@ -1,6 +1,6 @@
 // Brazil's five labour calculators (rescisão, férias, hora extra, FGTS and 13º) on their lean pages
-// (src/lean/pages/salary-br-labor.tsx), bundled by scripts/lean-build.ts. Each page has one form whose id names its
-// calculator (src/lib/pay/br-labor-form.ts LABOR_FORM_ID); the page prints its example before the script runs, and
+// (src/lean/pages/salary-br-labor.tsx), bundled by scripts/site-build/lean-build.ts. Each page has one form whose id names its
+// calculator (src/features/salaries/lib/br-labor-form.ts LABOR_FORM_ID); the page prints its example before the script runs, and
 // the script rewrites each amount (dd[data-k]) and the note on every change, or the form's data-e while the salary
 // or a date is missing.
 import {
@@ -9,7 +9,7 @@ import {
   LABOR_KINDS,
   laborResult,
   type LaborKind,
-} from "@/lib/pay/br-labor-form";
+} from "@/features/salaries/lib/br-labor-form";
 
 export function startLaborCalculator(form: HTMLFormElement, kind: LaborKind): void {
   const note = form.querySelector<HTMLElement>("output p");

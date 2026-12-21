@@ -1,36 +1,30 @@
 import type { Metadata } from "next";
-import { loginHref } from "@/components/account/next-path";
+import { faqItems } from "@/components/marketing/product-copy";
+import { toolPage } from "@/components/marketing/tool-page";
+import { TextLink } from "@/components/site/text-link";
+import { PLANS } from "@/config/plans";
+import en from "@/i18n/messages/en/bullet-checker";
+import { loginHref } from "@/features/account/components/next-path";
 import {
   BulletCheckerTool,
   type LinkedPair,
-} from "@/components/bullet-checker/bullet-checker-tool";
-import { examplePairs, type ExamplePairs } from "@/components/bullet-checker/example-pairs";
-import { JsonLd } from "@/components/site/json-ld";
+} from "@/features/tools/components/bullet-checker/bullet-checker-tool";
+import {
+  examplePairs,
+  type ExamplePairs,
+} from "@/features/tools/components/bullet-checker/example-pairs";
 import { ROUTES } from "@/components/site/routes";
-import { toolFrame } from "@/components/site-v2/tool-frame";
-import { BRAND } from "@/config/brand";
 import { fmt } from "@/i18n/format";
 import type { Localize } from "@/i18n/pages";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { appUrl } from "@/lib/env";
-import { contentLangOf } from "@/lib/i18n/languages";
-import { PASTED_LINES_MAX } from "@/lib/lint/pasted";
-import type { LintIssueId } from "@/lib/lint/types";
-import { freeToolJsonLd } from "@/lib/seo/json-ld";
-import type { RoleExample } from "@/lib/seo-pages/examples";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { examplePath } from "@/lib/seo-pages/paths";
-import { BULLET_CHECKER_PAGE } from "@/lib/seo-pages/tools/bullet-checker";
-import {
-  ClosingCta,
-  FaqSection,
-  FrameGap,
-  Frames,
-  ToolHero,
-  ToolStage,
-} from "../_components/section";
-import { bulletCheckerFaq } from "./faq";
+import { contentLangOf } from "@/i18n/languages";
+import { PASTED_LINES_MAX } from "@/features/resume/lib/lint/pasted";
+import type { LintIssueId } from "@/features/resume/lib/lint/types";
+import type { RoleExample } from "@/content/examples";
+import { examplesIn } from "@/content/locales/examples";
+import { examplePath } from "@/content/paths";
+import { BULLET_CHECKER_PAGE } from "@/content/tools/bullet-checker";
 
 const PATH = BULLET_CHECKER_PAGE.path;
 
@@ -69,51 +63,36 @@ export default async function BulletCheckerPage() {
   const format = await getFormat();
   const href = await getLocalize();
   const examples = await examplesIn(locale);
-  const faq = bulletCheckerFaq(t.faq, format, href);
   const why = Object.fromEntries(
     Object.entries(lint.help).map(([id, help]) => [id, help.why]),
   ) as Record<LintIssueId, string>;
-  const app = {
-    name: fmt(t.toolName, { brand: BRAND.name }),
-    path: href(PATH),
-    description: t.intro,
-  };
-  const frame = await toolFrame(locale, "bulletChecker");
-  return (
-    <>
-      <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
-        {t.intro}
-      </ToolHero>
-      <Frames>
-        <ToolStage>
-          <BulletCheckerTool
-            t={t.tool}
-            lint={{ quote: lint.quote, issues: lint.issues }}
-            why={why}
-            labels={chips}
-            locale={locale}
-            pairs={linkedPairs(examplePairs(examples, contentLangOf(locale) ?? "en"), href)}
-            sample={sampleLines(examples)}
-            fixHref={href(loginHref(ROUTES.studio))}
-          />
-        </ToolStage>
-        <FrameGap />
-        <FaqSection id="bullet-checker-faq-title" title={t.faqTitle} items={faq} />
-        <FrameGap />
-      </Frames>
-      {/* The check above is this page's main action, so the jobs link here is a second one. */}
-      <ClosingCta
-        frame={frame}
-        titleId="bullet-checker-end-title"
-        title={t.closing.title}
-        pose="read"
-        art={t.closing.otto}
-        href={ROUTES.dashboardJobs}
-        action={t.closing.cta}
-        note={t.closing.note}
-        variant="ghost"
+  const link = (chunk: string) => <TextLink href={href(ROUTES.pricing)}>{chunk}</TextLink>;
+  return toolPage({
+    id: "bullet-checker",
+    tool: "bulletChecker",
+    path: PATH,
+    t,
+    stage: (
+      <BulletCheckerTool
+        t={t.tool}
+        lint={{ quote: lint.quote, issues: lint.issues }}
+        why={why}
+        labels={chips}
+        locale={locale}
+        pairs={linkedPairs(examplePairs(examples, contentLangOf(locale) ?? "en"), href)}
+        sample={sampleLines(examples)}
+        fixHref={href(loginHref(ROUTES.studio))}
       />
-    </>
-  );
+    ),
+    faq: faqItems(
+      en.faq,
+      t.faq,
+      {
+        fixes: format.number(PLANS.free.limits.fix),
+        pro: PLANS.pro.name,
+        proFixes: format.number(PLANS.pro.limits.fix),
+      },
+      { fix: { link } },
+    ),
+  });
 }

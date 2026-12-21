@@ -36,7 +36,3 @@ export function startVitals(route: string, sample = Math.random()): void {
     window.setTimeout(load, 1_500);
   }
 }
-
-export function resetVitalsForTests(): void {
-  started = false;
-}

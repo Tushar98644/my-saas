@@ -1,5 +1,5 @@
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
-import type { SessionUser } from "@/lib/auth/types";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { signIn } from "./helpers";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

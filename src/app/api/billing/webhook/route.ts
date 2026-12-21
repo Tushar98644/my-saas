@@ -1,6 +1,6 @@
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
-import { handleWebhook } from "@/lib/billing";
+import { handleWebhook } from "@/features/billing/lib";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

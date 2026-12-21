@@ -1,11 +1,11 @@
-import "@/components/site-v2/site-v2.css";
+import "@/components/site/site.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OttoClient } from "@/components/mascot/otto-client";
-import { siteButton } from "@/components/site-v2/button";
-import k from "@/components/site-v2/kit.module.css";
-import { SiteFooter } from "@/components/site-v2/site-footer";
-import { SiteNav } from "@/components/site-v2/site-nav";
+import { siteButton } from "@/components/site/button";
+import { k } from "@/components/site/kit";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteNav } from "@/components/site/site-nav";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { localizer } from "@/i18n/pages";
@@ -30,17 +30,21 @@ export async function NotFoundPage({
     <div className="site-v2 flex min-h-dvh flex-col">
       {fonts}
       {await SiteNav({ locale })}
-      <main id="main" className={cn("flex flex-1 items-center", "[&_*]:scroll-mt-22", k.rail)}>
-        <div className={cn("container-page", k.hero, k.heroCenter, "py-24 sm:py-32")}>
+      <main id="main" className="relative flex flex-1 items-center [&_*]:scroll-mt-22">
+        <div className="container-page flex flex-col items-center gap-5 py-24 text-center sm:py-32">
           <OttoClient
             pose="worried"
             size={160}
             title={site.notFound.otto}
             className="size-32 sm:size-40"
           />
-          <h1 className={cn(k.h1, "mt-4")}>{site.notFound.title}</h1>
+          <h1 className="mt-4">{site.notFound.title}</h1>
           <p className={cn(k.lead, "max-w-md")}>{site.notFound.text}</p>
-          <div className={cn(k.ctas, "mt-4 justify-center")}>
+          <div
+            className={
+              "mt-4 flex flex-wrap items-center justify-center gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
+            }
+          >
             <Link href={ROUTES.studio} prefetch={false} className={siteButton({ size: "lg" })}>
               {site.checkMyResume}
             </Link>

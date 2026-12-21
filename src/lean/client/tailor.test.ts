@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { safeNextPath } from "@/components/account/next-path";
-import { arrivedFromApp, JOB_PARAM, jobLinkParam } from "@/components/studio/tailor/job-links";
-import { jobLinkParam as matchJobParam } from "@/components/match-check/inputs";
-import { JOB_MATCH_PARAM } from "@/lib/seo-pages/paths";
+import { safeNextPath } from "@/features/account/components/next-path";
+import { arrivedFromApp, JOB_PARAM, jobLinkParam } from "@/features/tailor/components/job-links";
+import { jobLinkParam as matchJobParam } from "@/features/match-check/components/inputs";
+import { JOB_MATCH_PARAM } from "@/content/paths";
 import { matchHref, tailorHref } from "./a";
 
 const ORIGIN = "https://ottosensei.com";

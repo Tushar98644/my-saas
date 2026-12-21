@@ -1,15 +1,11 @@
+import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
-import { readJson } from "@/lib/http";
-import { logAction, logImpressions } from "@/lib/job-feed/events";
-import { ImpressionBatchSchema, MatchActionSchema } from "@/lib/job-feed/validation";
-import { burstLimit } from "@/lib/burst-limit";
-import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
-import { withApiLocale } from "@/lib/api/localize";
+import { logAction, logImpressions } from "@/features/jobs/lib/feed/events";
+import { ImpressionBatchSchema, MatchActionSchema } from "@/features/jobs/lib/feed/validation";
+import { burstLimit } from "@/lib/limits/burst-limit";
+import { rateLimit, retryAfterHeader } from "@/lib/limits/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,38 +21,30 @@ const tooMany = (retryAfterMs: number) =>
     ...retryAfterHeader(retryAfterMs),
   });
 
-export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
-  const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
-  if (blocked) return blocked;
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", "Sign in first.", 401, NO_STORE);
+export const POST = userRoute(
+  {
+    signIn: "Sign in first.",
+    name: "jobs.event",
+    failed: "Couldn't note that. It doesn't change anything else.",
+  },
+  async (user, req: Request) => {
     const limit = burstLimit(`jobs-events:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) return tooMany(limit.retryAfterMs);
-    const body = await readJson(req, EventSchema);
-    if (!body.ok) return fail("bad_request", "That didn't look right.", 400, NO_STORE);
+    const data = await bodyOf(req, EventSchema, "That didn't look right.");
     const db = await getDb();
     const now = Date.now();
-    if (body.data.kind === "impressions") {
+    if (data.kind === "impressions") {
       const batches = await rateLimit(
         `jobs-impressions:user:${user.id}`,
         IMPRESSION_BATCHES_PER_MINUTE,
         60_000,
       );
       if (!batches.allowed) return tooMany(batches.retryAfterMs);
-      const { requestId, variant, resumeHash, jobs } = body.data;
+      const { requestId, variant, resumeHash, jobs } = data;
       await logImpressions(db, { userId: user.id, requestId, variant, resumeHash, now }, jobs);
     } else {
-      await logAction(db, user.id, body.data, now);
+      await logAction(db, user.id, data, now);
     }
     return ok({}, { headers: NO_STORE });
-  } catch (error) {
-    log.error("jobs.event_failed", error);
-    return fail(
-      "server_error",
-      "Couldn't note that. It doesn't change anything else.",
-      500,
-      NO_STORE,
-    );
-  }
-});
+  },
+);

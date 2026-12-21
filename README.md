@@ -30,7 +30,7 @@ bun run test       # in-memory Postgres (PGlite) per test file, fake Supabase Au
 bun run build
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), started by hand from the Actions tab, runs the first three as parallel jobs, plus knip and a per-page JS budget from `next analyze`; `scripts/migrations-check.sh` runs squawk on new migrations ([docs/handoff.md](docs/handoff.md) section 3). Vercel's own build on every push stands in for `bun run build`.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)), started by hand from the Actions tab, runs the first three as parallel jobs, plus knip and a per-page JS budget from `next analyze`; `scripts/db/migrations-check.sh` runs squawk on new migrations ([docs/handoff.md](docs/handoff.md) section 3). Vercel's own build on every push stands in for `bun run build`.
 
 ## Deploy
 
@@ -40,11 +40,11 @@ Vercel (app, functions in `iad1`) + Supabase (Postgres and Auth, US East) + Rese
 vercel link
 vercel env add ...                 # Supabase URL/keys/database URLs, see docs/setup.md step 4
 vercel env pull .env.local
-bun scripts/migrate.ts             # creates the tables (supabase/migrations)
+bun scripts/db/migrate.ts             # creates the tables (supabase/migrations)
 vercel --prod
 ```
 
-Database changes: add a new `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql` (never edit one that has run), update `src/db/schema.ts` to match, run `bun scripts/migrate.ts` before deploying. `bun dev` and the tests apply new files on their own.
+Database changes: add a new `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql` (never edit one that has run), update `src/db/schema.ts` to match, run `bun scripts/db/migrate.ts` before deploying. `bun dev` and the tests apply new files on their own.
 
 ## Limits that matter in production
 

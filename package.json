@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "bun scripts/lean-build.ts && next dev",
-    "build": "bun scripts/lean-build.ts && bun scripts/company-pages-files.ts && next build && bun scripts/static-files.ts",
-    "lean:build": "bun scripts/lean-build.ts",
+    "dev": "bun scripts/site-build/lean-build.ts && next dev",
+    "build": "bun scripts/site-build/lean-build.ts && bun scripts/site-build/company-pages-files.ts && next build && bun scripts/site-build/static-files.ts",
+    "lean:build": "bun scripts/site-build/lean-build.ts",
     "start": "next start",
     "lint": "eslint . --max-warnings=0 --cache --cache-strategy content --cache-location .eslintcache",
     "typecheck": "tsc --noEmit && tsc --noEmit -p extension",

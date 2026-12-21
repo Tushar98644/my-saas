@@ -3,7 +3,7 @@ import type { ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT, PgTransaction } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { devAuthActive } from "@/lib/auth/dev-mode";
+import { devAuthActive } from "@/features/auth/lib/dev-mode";
 import { appPoolOptions, connectionTarget, pooledDatabaseUrl } from "./connection";
 import * as schema from "./schema";
 

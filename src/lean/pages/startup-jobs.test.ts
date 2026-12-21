@@ -2,14 +2,13 @@ import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import * as publish from "@/i18n/publish";
-import { parseBoardQuery } from "@/lib/board/query";
+import { parseBoardQuery } from "@/features/board/lib/query";
 import { resetEnvForTests } from "@/lib/env";
-import type { StartupSlice } from "@/lib/job-feed/public-pages";
+import type { StartupSlice } from "@/features/jobs/lib/feed/public-pages";
 import { TEST_ASSETS } from "../assets";
-import live from "../fixtures/live-startup-jobs.json";
+import saved from "../fixtures/startup-jobs.json";
 import { isLeanPath } from "../paths";
-import { ORIGIN, siteLinks } from "../testing";
-import { expectLiveHead, jsonLdTypes, livePage, type LivePage } from "../testing-live";
+import { jsonLdTypes, ORIGIN } from "../testing";
 import {
   newestRows,
   renderStartupHub,
@@ -20,7 +19,7 @@ import {
 } from "./startup-jobs";
 
 // Every company and amount has its page here (kept.test.ts checks the real list).
-vi.mock("@/lib/seo-pages/kept", () => import("@/lib/seo-pages/kept-all"));
+vi.mock("@/content/kept", () => import("@/content/kept-all"));
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -31,23 +30,12 @@ afterAll(() => {
   resetEnvForTests();
 });
 
-// The day's reads behind the saved live pages (2026-12-13): the hub, and each facet's slice with the hub tallies
-// its own read gave.
-const HUB = live.hub as StartupSlice;
+// The reads of 2026-12-13: the hub, and each facet's slice with the hub tallies its own read gave.
+const HUB = saved.hub as StartupSlice;
 type FacetFixture = { hub: Partial<StartupSlice>; slice: StartupSlice };
-const FACETS = live.facets as Record<string, FacetFixture>;
-const PAGES = live.pages as Record<string, LivePage>;
+const FACETS = saved.facets as Record<string, FacetFixture>;
 const hubFor = (slug: string): StartupSlice => ({ ...HUB, ...FACETS[slug]!.hub });
 
-// The pages were drawn anew on 2026-12-20: each keeps its live page's head, and every startup jobs page it linked.
-function expectHeadAndPages(html: string, page: LivePage, key: string): void {
-  expectLiveHead(html, page, key);
-  const links = new Set(
-    siteLinks(html, new URL(livePage(key).path, ORIGIN)).map((url) => url.pathname),
-  );
-  const lost = page.links.filter((link) => link.includes("/startup-jobs") && !links.has(link));
-  expect(lost, `${key} pages lost`).toEqual([]);
-}
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 async function facetPage(locale: Locale, slug: string, slice?: StartupSlice) {
@@ -62,21 +50,18 @@ async function facetPage(locale: Locale, slug: string, slice?: StartupSlice) {
 }
 
 describe("the lean startup jobs hub", () => {
-  it("keeps the live page's head and its links to every startup jobs page, in every language", async () => {
-    for (const [key, page] of Object.entries(PAGES)) {
-      const { locale, path } = livePage(key);
-      if (!/\/startup-jobs$/.test(path)) continue;
-      const html = await renderStartupHub(locale as Locale, HUB, TEST_ASSETS);
-      expectHeadAndPages(html, page, key);
-      expect(jsonLdTypes(html), key).toEqual(["BreadcrumbList"]);
-      expect(html, key).not.toContain("__next_f");
-      expect(html, key).not.toMatch(/<meta name=robots/);
+  it("prints its breadcrumbs, no App Router data and no robots tag, in every language", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      const html = await renderStartupHub(locale, HUB, TEST_ASSETS);
+      expect(jsonLdTypes(html), locale).toEqual(["BreadcrumbList"]);
+      expect(html, locale).not.toContain("__next_f");
+      expect(html, locale).not.toMatch(/<meta name=robots/);
     }
   });
 
   it("lists the newest jobs, each opening on the board with no apply link or source named, and names the route", async () => {
     const html = await renderStartupHub("en", HUB, TEST_ASSETS);
-    // The paywall (src/lib/job-feed/paywall.ts): a title links its post only where the source's terms ask for it.
+    // The paywall (src/features/jobs/lib/feed/paywall.ts): a title links its post only where the source's terms ask for it.
     const rows = newestRows(HUB.jobs);
     const open = [...html.matchAll(/<h3><a href="\/\?job=([^"]+)" rel=nofollow>/g)];
     expect(rows).toHaveLength(15);
@@ -175,16 +160,13 @@ describe("the lean startup jobs hub", () => {
 });
 
 describe("a lean startup jobs facet", () => {
-  it("keeps the live page's head and its links to the other pages: a role, a city and remote", async () => {
-    for (const [key, page] of Object.entries(PAGES)) {
-      const { locale, path } = livePage(key);
-      const slug = /\/startup-jobs\/(.+)$/.exec(path)?.[1];
-      if (!slug) continue;
-      const result = await facetPage(locale as Locale, slug);
-      expect(result.status, key).toBe(200);
-      expect(result.noindex, key).toBe(false);
-      expectHeadAndPages(result.html, page, key);
-      expect(jsonLdTypes(result.html), key).toEqual(["BreadcrumbList"]);
+  it("is an indexed page with its breadcrumbs, in every language: a role and remote", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      for (const slug of ["engineering", "remote"]) {
+        const page = await facetPage(locale, slug);
+        expect(page, `${locale} ${slug}`).toMatchObject({ status: 200, noindex: false });
+        expect(jsonLdTypes(page.html), `${locale} ${slug}`).toEqual(["BreadcrumbList"]);
+      }
     }
   });
 

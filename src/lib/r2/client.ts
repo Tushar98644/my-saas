@@ -89,17 +89,25 @@ export class R2Client {
       },
       this.config,
     );
-    // A large body (the job database's state, scripts/job-db.ts) may take R2 longer than the default to take in.
+    // A large body (the job database's state, scripts/db/job-db.ts) may take R2 longer than the default to take in.
     const timeoutMs = body && body.byteLength > 8 * 1024 ** 2 ? 300_000 : undefined;
     const ask = method === "GET" ? httpRead : httpRequest;
     return ask(url, { method, headers: signed, body, timeoutMs });
   }
 
-  // The object's bytes, or null when there is none.
-  async get(bucket: string, key: string): Promise<Buffer | null> {
-    const reply = await this.send("GET", this.url(bucket, key));
+  // The object's bytes, or null when there is none. Asked for a part, the answer may still be the whole.
+  async get(
+    bucket: string,
+    key: string,
+    part?: { from: number; length: number },
+  ): Promise<Buffer | null> {
+    const headers: Record<string, string> = part
+      ? { range: `bytes=${part.from}-${part.from + part.length - 1}` }
+      : {};
+    const reply = await this.send("GET", this.url(bucket, key), undefined, headers);
     if (reply.status === 404) return null;
-    if (reply.status !== 200) throw new R2Error(`R2 GET ${key}: ${reply.status}`, reply.status);
+    if (reply.status !== 200 && !(part && reply.status === 206))
+      throw new R2Error(`R2 GET ${key}: ${reply.status}`, reply.status);
     return reply.body;
   }
 

@@ -1,4 +1,4 @@
-import type { BillingHistoryResponse } from "@/lib/billing/history-types";
+import type { BillingHistoryResponse } from "@/features/billing/lib/history-types";
 import { accountApi, postJson, request } from "@/lib/api/account";
 import { REQUEST_ID_HEADER, RESUME_HEADER, type MeteredRun } from "@/lib/api/request-id";
 import {
@@ -13,29 +13,29 @@ import type {
   ExtensionConnectResponse,
   SavedPostResponse,
   SavedPostsResponse,
-} from "@/lib/extension/types";
-import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
-import type { ImpressionBatchInput } from "@/lib/job-feed/types";
-import type { EmailUpdatesBody, EmailUpdatesResponse } from "@/lib/notifications/types";
-import type { Resume } from "@/lib/resume/schema";
+} from "@/features/extension/lib/types";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
+import type { ImpressionBatchInput } from "@/features/jobs/lib/feed/types";
+import type { EmailUpdatesBody, EmailUpdatesResponse } from "@/features/notifications/lib/types";
+import type { Resume } from "@/features/resume/lib/schema";
 import type {
   KnownResumes,
   PutResumeOptions,
   PutResumeResult,
   ResumeList,
-} from "@/lib/sync/api-types";
+} from "@/features/resume/lib/sync/api-types";
 import type {
   AccountSetupChange,
   AccountSetupResponse,
   SetupDefaults,
   SetupDefaultsResponse,
-} from "@/lib/setup/types";
+} from "@/features/onboarding/lib/types";
 import type {
   CreateWritingBody,
   UpdateWritingBody,
   WritingResponse,
   WritingsResponse,
-} from "@/lib/writings/schema";
+} from "@/features/letters/lib/schema";
 import type {
   ApplicationResponse,
   ApplicationsResponse,
@@ -70,7 +70,6 @@ import type {
   JobResponse,
   LetterRequestBody,
   LetterResponse,
-  PromoResponse,
   RequestCodeResponse,
   SavedJobResponse,
   SavedJobsResponse,
@@ -164,8 +163,8 @@ export const api = {
     }),
   searchCities: (query: string, signal?: AbortSignal) =>
     request<CitySearchResponse>(`/api/jobs/cities?q=${encodeURIComponent(query)}`, { signal }),
-  jobPost: (id: string) =>
-    request<JobPostResponse>(`/api/jobs/${encodeURIComponent(id)}`, { cache: "no-store" }),
+  jobPost: (id: string, signal?: AbortSignal) =>
+    request<JobPostResponse>(`/api/jobs/${encodeURIComponent(id)}`, { cache: "no-store", signal }),
   savedJobs: () =>
     seeded("savedJobs", () => request<SavedJobsResponse>("/api/jobs/saved", { cache: "no-store" })),
   savedPosts: () =>
@@ -179,8 +178,8 @@ export const api = {
       method: "DELETE",
       keepalive,
     }),
-  extensionConnection: () =>
-    request<ExtensionConnectionResponse>("/api/account/extension", { cache: "no-store" }),
+  extensionConnection: (signal?: AbortSignal) =>
+    request<ExtensionConnectionResponse>("/api/account/extension", { cache: "no-store", signal }),
   connectExtension: () => request<ExtensionConnectResponse>("/api/account/extension", postJson({})),
   disconnectExtension: () =>
     request<{ ok: true; revoked: number }>("/api/account/extension", { method: "DELETE" }),
@@ -238,9 +237,10 @@ export const api = {
             return next.cursor === cursor ? next.page : null;
           },
         ),
-  applicationThread: (id: string) =>
+  applicationThread: (id: string, signal?: AbortSignal) =>
     request<ApplicationThreadResponse>(`/api/applications/${encodeURIComponent(id)}`, {
       cache: "no-store",
+      signal,
     }),
   createApplication: (body: CreateApplicationBody) =>
     request<ApplicationResponse>("/api/applications", postJson(body)),
@@ -266,8 +266,6 @@ export const api = {
       postJson({ plan, interval, ...(next ? { next } : {}) } satisfies CheckoutRequestBody),
     ),
   feedback: (body: FeedbackRequestBody) => request<EmptyOk>("/api/feedback", postJson(body)),
-  promo: (code: string) =>
-    request<PromoResponse>(`/api/billing/promo?code=${encodeURIComponent(code)}`),
   portal: () => request<UrlResponse>("/api/billing/portal", { method: "POST" }),
   topup: (body: TopupRequestBody) => request<UrlResponse>("/api/billing/topup", postJson(body)),
   credit: () => request<CreditActivityResponse>("/api/billing/credit", { cache: "no-store" }),

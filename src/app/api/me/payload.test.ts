@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlan } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { createUser, resetDb } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import type { BillingMode } from "@/lib/billing";
+import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import type { BillingMode } from "@/features/billing/lib";
 import { mePayload } from "./payload";
-import { trialSwitch } from "@/lib/billing/intervals";
+import { trialSwitch } from "@/features/billing/lib/intervals";
 
 // These tests cover the $1 trial, which is switched off on the site.
 beforeEach(() => {
@@ -19,9 +19,12 @@ afterEach(() => {
 
 const mocks = vi.hoisted(() => ({ mode: "dodo" as BillingMode }));
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
-vi.mock("@/lib/billing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/billing")>()),
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock("@/features/billing/lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/billing/lib")>()),
   billingMode: () => mocks.mode,
 }));
 

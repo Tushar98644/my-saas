@@ -10,7 +10,7 @@ export default {
     trialFor: "{headline} for {price}.",
     checkButtons: { match: "Match my resume to a job", check: "Check my resume" },
   },
-  // RELATED in src/lib/seo-pages/pages.ts, for the links these pages show.
+  // RELATED in src/content/pages.ts, for the links these pages show.
   related: {
     examples: {
       title: "Resume examples",
@@ -250,7 +250,7 @@ export default {
       versions: {
         question: "Can I see which resume gets interviews?",
         answer:
-          "Yes. Each application keeps the resume you sent, so the board counts the interviews and offers each version got. Once two versions have {minForRate} or more applications each, Otto compares their interview rates.",
+          "Yes. Each application shows the resume you sent and the stage it reached, so you can see which version got you the interview.",
       },
     },
   },

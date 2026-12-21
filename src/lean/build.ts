@@ -1,60 +1,36 @@
 // Builds the lean pages (docs/page-weight/architecture.md): hashed assets into public/_l/a, then every published
-// salary hub and salary amount page into public/_l/p. Run by scripts/lean-build.ts before `next build`; the output is git-ignored.
+// salary hub and salary amount page into public/_l/p. Run by scripts/site-build/lean-build.ts before `next build`; the output is git-ignored.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { isPublished } from "@/i18n/publish";
-import { payAmountPath, payAmountsFor } from "@/lib/pay/amounts";
-import { LEAN_ASSET_MANIFEST, type GuideAssets, type LeanAssets } from "./assets";
-import { renderSalaryAmount, salaryAmountFile } from "./pages/salary-amount";
+import { payAmountPath, payAmountsFor } from "@/features/salaries/lib/amounts";
+import { LABOR_KINDS } from "@/features/salaries/lib/br-labor-form";
+import { BR_LABOR_SLUG } from "@/features/salaries/lib/br-labor-words";
+import { BR_NET_SLUG } from "@/features/salaries/lib/br-net-words";
+import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
+import { IN_HAND_HUB_SLUG, IN_LABOUR_SLUG } from "@/features/salaries/lib/in-copy";
+import { IN_LABOUR_KINDS } from "@/features/salaries/lib/in-labour";
+import { IN_LPAS, lpaSlug } from "@/features/salaries/lib/in-tax";
+import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG } from "@/features/salaries/lib/mx-labor-words";
+import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
+import { LEAN_ASSET_MANIFEST, PAGE_SCRIPTS, pageScripts, type LeanAssets } from "./assets";
+import { payPageFile } from "./pages/salary-parts";
+import { renderSalaryAmount } from "./pages/salary-amount";
+import { renderSalaryLabor } from "./pages/salary-br-labor";
+import { renderSalaryEsNet } from "./pages/salary-es-net";
 import { renderSalaryHub, SALARY_HUB_PATH, salaryHubFile } from "./pages/salary-hub";
-import {
-  renderSalaryWeek,
-  SALARY_WEEK_LOCALE,
-  SALARY_WEEK_PATH,
-  salaryWeekFile,
-} from "./pages/salary-week";
-import {
-  renderSalaryNet,
-  SALARY_NET_LOCALE,
-  SALARY_NET_PATH,
-  salaryNetFile,
-} from "./pages/salary-net";
-import {
-  renderSalaryLabor,
-  SALARY_LABOR_LOCALE,
-  salaryLaborFile,
-  salaryLaborPath,
-} from "./pages/salary-br-labor";
-import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
-import {
-  renderSalaryEsNet,
-  SALARY_ES_NET_LOCALE,
-  SALARY_ES_NET_PATH,
-  salaryEsNetFile,
-} from "./pages/salary-es-net";
-import {
-  renderSalaryMxNet,
-  SALARY_MX_NET_LOCALE,
-  SALARY_MX_NET_PATH,
-  salaryMxNetFile,
-} from "./pages/salary-mx-net";
-import {
-  renderSalaryMxAguinaldo,
-  renderSalaryMxFiniquito,
-  SALARY_MX_AGUINALDO_PATH,
-  SALARY_MX_FINIQUITO_PATH,
-  SALARY_MX_LABOR_LOCALE,
-  salaryMxAguinaldoFile,
-  salaryMxFiniquitoFile,
-} from "./pages/salary-mx-labor";
+import { renderInLabour } from "./pages/salary-in-labour";
+import { renderInHandHub, renderLpaPage } from "./pages/salary-lpa";
+import { renderSalaryMxAguinaldo, renderSalaryMxFiniquito } from "./pages/salary-mx-labor";
+import { renderSalaryMxNet } from "./pages/salary-mx-net";
+import { renderSalaryNet } from "./pages/salary-net";
+import { renderSalaryWeek, SALARY_WEEK_SLUG } from "./pages/salary-week";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR, LIVE_SCRIPT } from "./paths";
 import { servedAsset } from "./served";
 import { writeGuidePages } from "./guides-build";
-import { writeInHandPages } from "./in-hand-build";
-import { buildListScripts } from "./lists-build";
 
 const LEAN = path.join(process.cwd(), "src/lean");
 
@@ -119,10 +95,39 @@ type BunBuild = (options: Record<string, unknown>) => Promise<{
   outputs: BunBuildOutput[];
 }>;
 
-function bunBuild(): BunBuild {
+const PRODUCTION = { "process.env.NODE_ENV": JSON.stringify("production") };
+
+// Bundles src/lean/client/<name>.ts for each name into public/_l/a, and returns where each one is served.
+async function bundle(
+  publicDir: string,
+  names: readonly string[],
+  options: Record<string, unknown> = {},
+): Promise<(name: string) => string> {
   const bun = (globalThis as { Bun?: { build: BunBuild } }).Bun;
-  if (!bun) throw new Error("scripts/lean-build.ts runs under Bun (bun scripts/lean-build.ts)");
-  return bun.build;
+  if (!bun) throw new Error("run this under Bun: bun scripts/site-build/lean-build.ts");
+  const result = await bun.build({
+    entrypoints: names.map((name) => path.join(LEAN, `client/${name}.ts`)),
+    target: "browser",
+    format: "esm",
+    minify: true,
+    naming: { entry: "[name].[hash].[ext]" },
+    define: PRODUCTION,
+    tsconfig: path.join(process.cwd(), "tsconfig.json"),
+    ...options,
+  });
+  if (!result.success)
+    throw new AggregateError(result.logs, `lean scripts failed: ${names.join()}`);
+  const served = new Map<string, string>();
+  for (const output of result.outputs) {
+    const file = path.basename(output.path);
+    await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
+    if (output.kind === "entry-point") served.set(file.split(".")[0]!, servedAsset(file));
+  }
+  return (name) => {
+    const address = served.get(name);
+    if (!address) throw new Error(`lean scripts: ${name} has no output`);
+    return address;
+  };
 }
 
 async function buildScripts(publicDir: string): Promise<{ js: string; calc: string }> {
@@ -134,77 +139,18 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
       ]),
     ),
   );
-  const result = await bunBuild()({
-    entrypoints: [path.join(LEAN, "client/a.ts"), path.join(LEAN, "client/calc.ts")],
-    target: "browser",
-    format: "esm",
+  const served = await bundle(publicDir, ["a", "calc"], {
     splitting: true,
-    minify: true,
     naming: { entry: "[name].[hash].[ext]", chunk: "c.[hash].[ext]" },
     env: "NEXT_PUBLIC_*",
-    define: {
-      "process.env.NODE_ENV": JSON.stringify("production"),
-      __LEAN_HINTS__: JSON.stringify(hints),
-    },
-    tsconfig: path.join(process.cwd(), "tsconfig.json"),
+    define: { ...PRODUCTION, __LEAN_HINTS__: JSON.stringify(hints) },
   });
-  if (!result.success) throw new AggregateError(result.logs, "lean scripts failed to build");
-  const served: Record<string, string> = {};
-  for (const output of result.outputs) {
-    const file = path.basename(output.path);
-    await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    if (output.kind === "entry-point") served[file.split(".")[0] ?? file] = servedAsset(file);
-  }
-  if (!served.a || !served.calc) throw new Error("lean scripts: missing entry output");
+  const js = served("a");
   await copyFile(
-    path.join(publicDir, LEAN_ASSET_DIR, path.basename(served.a)),
+    path.join(publicDir, LEAN_ASSET_DIR, path.basename(js)),
     path.join(publicDir, LIVE_SCRIPT),
   );
-  return { js: served.a, calc: served.calc };
-}
-
-// The guide pages' own scripts (src/lean/client/example.ts, blog.ts, job-link.ts, and the net pay calculators'
-// br-net.ts, es-net.ts and mx-net.ts, and mx-labor.ts for Mexico's finiquito and aguinaldo), built apart from the
-// shared script so no chunk of theirs ever lands in a.js's imports.
-async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
-  const result = await bunBuild()({
-    entrypoints: [
-      "example",
-      "blog",
-      "job-link",
-      "br-net",
-      "br-labor",
-      "es-net",
-      "mx-net",
-      "mx-labor",
-    ].map((name) => path.join(LEAN, `client/${name}.ts`)),
-    target: "browser",
-    format: "esm",
-    minify: true,
-    naming: { entry: "[name].[hash].[ext]" },
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
-    tsconfig: path.join(process.cwd(), "tsconfig.json"),
-  });
-  if (!result.success) throw new AggregateError(result.logs, "lean guide scripts failed to build");
-  const served: Record<string, string> = {};
-  for (const output of result.outputs) {
-    const file = path.basename(output.path);
-    await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    served[file.split(".")[0] ?? file] = servedAsset(file);
-  }
-  const {
-    example,
-    blog,
-    "job-link": jobLink,
-    "br-net": brNet,
-    "br-labor": brLabor,
-    "es-net": esNet,
-    "mx-net": mxNet,
-    "mx-labor": mxLabor,
-  } = served;
-  if (!example || !blog || !jobLink || !brNet || !brLabor || !esNet || !mxNet || !mxLabor)
-    throw new Error("lean guide scripts: missing entry output");
-  return { example, blog, jobLink, brNet, brLabor, esNet, mxNet, mxLabor };
+  return { js, calc: served("calc") };
 }
 
 export async function buildAssets(publicDir: string): Promise<LeanAssets> {
@@ -233,9 +179,8 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
   // A resume example's closing panel (src/lean/pages/resume-examples.tsx).
   const point = await writeHashed(publicDir, "o-point", "svg", await ottoSvg("point"));
   const { js, calc } = await buildScripts(publicDir);
-  const guides = await buildGuideScripts(publicDir);
-  // The hiring report's copy button and the hiring signals waitlist (src/lean/lists-build.ts).
-  const lists = await buildListScripts(publicDir);
+  // Built apart from the shared script, so no chunk of theirs ever lands in a.js's imports.
+  const scripts = pageScripts(await bundle(publicDir, Object.values(PAGE_SCRIPTS)));
   const assets = {
     css,
     js,
@@ -243,8 +188,7 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
     font: text,
     title,
     otto: { read, worried, point },
-    guides,
-    lists,
+    scripts,
   };
   // The names for pages printed at request time (company pages): next.config.ts inlines this file.
   await writeFile(path.join(publicDir, LEAN_ASSET_MANIFEST), JSON.stringify(assets));
@@ -253,73 +197,60 @@ export async function buildAssets(publicDir: string): Promise<LeanAssets> {
 
 export type LeanPage = { locale: Locale; path: string; file: string };
 
+// The guides and calculators that exist in one language only, beside its amount pages.
+export const ONE_LANGUAGE_PAGES: readonly {
+  locale: Locale;
+  slug: string;
+  render: (assets: LeanAssets) => Promise<string>;
+}[] = [
+  { locale: "pt-BR", slug: SALARY_WEEK_SLUG, render: (assets) => renderSalaryWeek(assets) },
+  { locale: "pt-BR", slug: BR_NET_SLUG, render: renderSalaryNet },
+  ...LABOR_KINDS.map((kind) => ({
+    locale: "pt-BR" as const,
+    slug: BR_LABOR_SLUG[kind],
+    render: (assets: LeanAssets) => renderSalaryLabor(kind, assets),
+  })),
+  { locale: "es", slug: ES_NET_SLUG, render: renderSalaryEsNet },
+  { locale: "es", slug: MX_NET_SLUG, render: renderSalaryMxNet },
+  { locale: "es", slug: MX_FINIQUITO_SLUG, render: renderSalaryMxFiniquito },
+  { locale: "es", slug: MX_AGUINALDO_SLUG, render: renderSalaryMxAguinaldo },
+  { locale: "en", slug: IN_HAND_HUB_SLUG, render: renderInHandHub },
+  ...IN_LPAS.map((lpa) => ({
+    locale: "en" as const,
+    slug: lpaSlug(lpa),
+    render: (assets: LeanAssets) => renderLpaPage(lpa, assets),
+  })),
+  ...IN_LABOUR_KINDS.map((kind) => ({
+    locale: "en" as const,
+    slug: IN_LABOUR_SLUG[kind],
+    render: (assets: LeanAssets) => renderInLabour(kind, assets),
+  })),
+];
+
 // Every salary amount page in every language that publishes the salary calculator, and nothing for the rest:
 // a language that doesn't publish it has no file, so its address is a 404. A language's monthly amounts
-// (src/lib/pay/amounts.ts payAmountsFor), Brazil's 42-hour week guide and its salário líquido calculator are in
-// their own language only.
+// (src/features/salaries/lib/amounts.ts payAmountsFor) are in that language only.
 export async function writeSalaryPages(
   publicDir: string,
   assets: LeanAssets,
   published: (locale: Locale, path: string) => Promise<boolean> = isPublished,
 ): Promise<LeanPage[]> {
   const pages: LeanPage[] = [];
-  const write = async (
-    locale: Locale,
-    path_: string,
-    file: string,
-    html: () => Promise<string>,
-  ) => {
-    const target = path.join(publicDir, file);
+  const write = async (locale: Locale, slug: string, render: () => Promise<string>) => {
+    const page = { locale, path: payAmountPath(slug), file: payPageFile(locale, slug) };
+    if (!(await published(locale, page.path))) return;
+    const target = path.join(publicDir, page.file);
     await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, await html());
-    pages.push({ locale, path: path_, file });
+    await writeFile(target, await render());
+    pages.push(page);
   };
   for (const locale of ENABLED_LOCALES) {
     for (const item of payAmountsFor(locale)) {
-      const path_ = payAmountPath(item.slug);
-      if (!(await published(locale, path_))) continue;
-      await write(locale, path_, salaryAmountFile(locale, item), () =>
-        renderSalaryAmount(locale, item, assets),
-      );
+      await write(locale, item.slug, () => renderSalaryAmount(locale, item, assets));
     }
   }
-  if (await published(SALARY_WEEK_LOCALE, SALARY_WEEK_PATH)) {
-    await write(SALARY_WEEK_LOCALE, SALARY_WEEK_PATH, salaryWeekFile(), () =>
-      renderSalaryWeek(assets),
-    );
-  }
-  if (await published(SALARY_NET_LOCALE, SALARY_NET_PATH)) {
-    await write(SALARY_NET_LOCALE, SALARY_NET_PATH, salaryNetFile(), () => renderSalaryNet(assets));
-  }
-  // Brazil's five labour calculators (rescisão, férias, hora extra, FGTS, 13º), in Portuguese alone.
-  for (const kind of LABOR_KINDS) {
-    const path_ = salaryLaborPath(kind);
-    if (!(await published(SALARY_LABOR_LOCALE, path_))) continue;
-    await write(SALARY_LABOR_LOCALE, path_, salaryLaborFile(kind), () =>
-      renderSalaryLabor(kind, assets),
-    );
-  }
-  // Spain's and Mexico's sueldo neto calculators, in Spanish alone.
-  if (await published(SALARY_ES_NET_LOCALE, SALARY_ES_NET_PATH)) {
-    await write(SALARY_ES_NET_LOCALE, SALARY_ES_NET_PATH, salaryEsNetFile(), () =>
-      renderSalaryEsNet(assets),
-    );
-  }
-  if (await published(SALARY_MX_NET_LOCALE, SALARY_MX_NET_PATH)) {
-    await write(SALARY_MX_NET_LOCALE, SALARY_MX_NET_PATH, salaryMxNetFile(), () =>
-      renderSalaryMxNet(assets),
-    );
-  }
-  // Mexico's finiquito and aguinaldo calculators, in Spanish alone.
-  if (await published(SALARY_MX_LABOR_LOCALE, SALARY_MX_FINIQUITO_PATH)) {
-    await write(SALARY_MX_LABOR_LOCALE, SALARY_MX_FINIQUITO_PATH, salaryMxFiniquitoFile(), () =>
-      renderSalaryMxFiniquito(assets),
-    );
-  }
-  if (await published(SALARY_MX_LABOR_LOCALE, SALARY_MX_AGUINALDO_PATH)) {
-    await write(SALARY_MX_LABOR_LOCALE, SALARY_MX_AGUINALDO_PATH, salaryMxAguinaldoFile(), () =>
-      renderSalaryMxAguinaldo(assets),
-    );
+  for (const { locale, slug, render } of ONE_LANGUAGE_PAGES) {
+    await write(locale, slug, () => render(assets));
   }
   return pages;
 }
@@ -349,8 +280,6 @@ export async function buildLean(publicDir = path.join(process.cwd(), "public")) 
     ...(await writeSalaryHubs(publicDir, assets)),
     ...(await writeSalaryPages(publicDir, assets)),
     ...(await writeGuidePages(publicDir, assets)),
-    // India's in-hand salary pages, English only (src/lean/in-hand-build.ts).
-    ...(await writeInHandPages(publicDir, assets)),
   ];
   return { assets, pages, pageDir: path.join(publicDir, LEAN_PAGE_DIR) };
 }

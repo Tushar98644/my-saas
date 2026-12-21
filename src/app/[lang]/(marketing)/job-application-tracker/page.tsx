@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { ROUTES } from "@/components/site/routes";
-import { toolFrame } from "@/components/site-v2/tool-frame";
+import { toolFrame } from "@/components/site/tool-frame";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { TRACKER_PAGE } from "@/lib/seo-pages/pages";
-import { displayItalic } from "../_components/display-italic";
-import { FeaturePage } from "../_components/feature-page";
-import { priceCopy } from "../_components/price-copy";
+import { TRACKER_PAGE } from "@/content/pages";
+import { displayItalic } from "@/components/marketing/display-italic";
+import { FeaturePage } from "@/components/marketing/feature-page";
+import { priceCopy } from "@/components/marketing/price-copy";
 import {
   productMeta,
   publishedRelated,
   relatedLinks,
   withTrial,
-} from "../_components/product-copy";
+} from "@/components/marketing/product-copy";
 import { trackerContent, trackerLimits } from "./content";
 
 const PATH = TRACKER_PAGE.path;

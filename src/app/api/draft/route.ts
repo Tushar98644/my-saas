@@ -1,11 +1,11 @@
 import { draftResume } from "@/lib/ai/draft";
 import { fail, ok } from "@/lib/api/respond";
 import { DraftRequestSchema, type DraftResponse } from "@/lib/api/types";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
+import { getCurrentUser } from "@/features/auth/lib/session";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { creditField } from "@/lib/usage-credit";
+import { creditField } from "@/features/billing/lib/usage/usage-credit";
 import { takeAccountUnit, upgradeRequired } from "../metered-free";
 import { withApiLocale } from "@/lib/api/localize";
 

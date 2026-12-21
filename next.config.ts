@@ -3,7 +3,11 @@ import path from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { LEAN_ASSET_MANIFEST } from "./src/lean/assets";
-import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "./src/lib/job-lists/subjects";
+import {
+  KIND_SUBJECTS,
+  REMOTE_PREFIX,
+  ROLE_SUBJECTS,
+} from "./src/features/jobs/lib/lists/subjects";
 import {
   GUIDE_ROUTES,
   GUIDE_SLUG,
@@ -15,8 +19,8 @@ import {
   SALARY_AMOUNT_ROUTE,
   SALARY_AMOUNT_SLUG,
 } from "./src/lean/paths";
-import { picturesUrl } from "./src/lib/pictures-version";
-import { staticFilesUrl } from "./src/lib/static-files-url";
+import { picturesUrl } from "./src/lib/assets/pictures-version";
+import { staticFilesUrl } from "./src/lib/assets/static-files-url";
 
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -77,7 +81,30 @@ const PROXY_FREE_PATHS = [
   "/chrome-extension",
   "/free-tools",
   "/pricing",
-].flatMap((page) => [page, `${page}/:path+`]);
+]
+  .flatMap((page) => [page, `${page}/:path+`])
+  // The tool, about and legal pages: one prebuilt page each, with nothing below them.
+  .concat([
+    "/about",
+    "/acceptable-use",
+    "/does-my-resume-sound-like-ai",
+    "/interview-thank-you-email",
+    "/is-this-job-a-scam",
+    "/job-application-tracker",
+    "/job-match",
+    "/job-post-checker",
+    "/notice-period-calculator",
+    "/privacy",
+    "/refunds",
+    "/resignation-letter-generator",
+    "/resume-builder",
+    "/resume-bullet-checker",
+    "/resume-checker",
+    "/resume-templates",
+    "/students",
+    "/terms",
+    "/two-weeks-notice-letter",
+  ]);
 // The home page has no name to move, so it has rules of its own. /company/<slug> is one static page for every company
 // (src/app/[lang]/(site)/company): the browser reads which one from the address.
 const COMPANY_VIEW = "/company/:slug([a-z0-9-]+)";
@@ -124,7 +151,7 @@ const COMPANY_ASSET_REWRITES = COMPANY_PAGES_URL
   ? [{ source: `/${LEAN_ASSET_DIR}/:file`, destination: `${COMPANY_PAGES_URL}/assets/:file` }]
   : [];
 
-// Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/lean-build.ts
+// Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/site-build/lean-build.ts
 // before the build. The rewrites keep their addresses; src/proxy.ts never runs for them (a ?code= is kept by
 // their own script), so /en/… moves to the unprefixed address here. The salary hub is salary.html beside its
 // amounts' folder; an amount, or a language, with no file is the 404.
@@ -195,7 +222,7 @@ const MARKDOWN_REWRITES = [
 // E2E's own output folder (e2e/server.ts); its tsconfig only extends ours, so next dev leaves tsconfig.json alone.
 const distDir = process.env.OTTO_NEXT_DIST_DIR?.trim() || undefined;
 
-// The lean assets' hashed names, written by scripts/lean-build.ts before the build, for the lean pages printed at
+// The lean assets' hashed names, written by scripts/site-build/lean-build.ts before the build, for the lean pages printed at
 // request time (company pages: src/lean/assets.ts builtAssets). Empty when the lean build hasn't run.
 function leanAssetNames(): string {
   try {
@@ -219,18 +246,22 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: { "*": ["node_modules/@electric-sql/pglite/**"] },
   // The resume PDF route draws with the same font files the browser loads from /fonts/pdf. The company pages, the
   // A to Z and hiring-system lists and the company alerts read the company page files the build copies from the
-  // database (scripts/company-pages-files.ts); keys match anywhere in the route ("/[lang]/companies/[slug]").
+  // database (scripts/site-build/company-pages-files.ts); keys match anywhere in the route ("/[lang]/companies/[slug]").
   outputFileTracingIncludes: {
     "/api/extension/resume-file": ["./public/fonts/pdf/**/*"],
     "/companies/": ["./generated/company-pages/**/*"],
     "/company-alerts": ["./generated/company-pages/**/*"],
   },
-  // react-pdf code that never runs in the browser (about 116 KB gzip); see src/lib/pdf/shims.
+  // react-pdf code that never runs in the browser (about 116 KB gzip); see src/features/resume/lib/pdf/shims.
   turbopack: {
     resolveAlias: {
-      "@react-pdf/reconciler": { browser: "./src/lib/pdf/shims/reconciler.ts" },
-      "@react-pdf/hyphenate/en-us": { browser: "./src/lib/pdf/shims/hyphenate-en-us.ts" },
-      "brotli/decompress.js": { browser: "./src/lib/pdf/shims/brotli-decompress.ts" },
+      "@react-pdf/reconciler": { browser: "./src/features/resume/lib/pdf/shims/reconciler.ts" },
+      "@react-pdf/hyphenate/en-us": {
+        browser: "./src/features/resume/lib/pdf/shims/hyphenate-en-us.ts",
+      },
+      "brotli/decompress.js": {
+        browser: "./src/features/resume/lib/pdf/shims/brotli-decompress.ts",
+      },
     },
   },
   poweredByHeader: false,

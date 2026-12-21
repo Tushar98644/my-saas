@@ -2,8 +2,12 @@ import { localeSegment } from "@/i18n/config";
 import { publishedLocales } from "@/i18n/publish";
 import { builtAssets } from "@/lean/assets";
 import { hiringReportFor } from "@/lean/pages/hiring-report";
-import { keptRead, loadHiringReport, loadStartupHub } from "@/lib/job-feed/public-pages-load";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import {
+  keptRead,
+  loadHiringReport,
+  loadStartupHub,
+} from "@/features/jobs/lib/feed/public-pages-load";
+import { SEO_PATHS } from "@/content/paths";
 
 // The startup hiring report as lean HTML (src/lean/pages/hiring-report.tsx), one ISR entry per address. Kept a day:
 // its data changes once a day, and hourly rebuilds only cost CPU and invocations on the free plan. The ingest drops

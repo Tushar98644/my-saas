@@ -1,15 +1,15 @@
-import { amountMeta, money } from "@/lib/pay/amount-copy";
-import { PAY_AMOUNTS } from "@/lib/pay/amounts";
-import { PAY_PERIODS, payIn } from "@/lib/pay/convert";
+import { amountMeta, money } from "@/features/salaries/lib/amount-copy";
+import { PAY_AMOUNTS } from "@/features/salaries/lib/amounts";
+import { PAY_PERIODS, payIn } from "@/features/salaries/lib/convert";
 import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import { PLAN_ORDER, PLANS, isPaidPlan } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
-import type { BillingOffer } from "@/lib/billing/intervals";
-import { planPrice, priceSentence } from "@/lib/billing/prices";
-import { TEMPLATE_LIST, isProTemplate } from "@/lib/pdf/templates";
+import type { BillingOffer } from "@/features/billing/lib/intervals";
+import { planPrice, priceSentence } from "@/features/billing/lib/prices";
+import { TEMPLATE_LIST, isProTemplate } from "@/features/resume/lib/pdf/templates";
 import { nodeText } from "@/lib/seo/node-text";
 import { absoluteUrl } from "@/lib/seo/urls";
 import {
@@ -18,15 +18,15 @@ import {
   type AtsGuide,
   guideHeadline,
   guideSources,
-} from "@/lib/seo-pages/ats";
+} from "@/content/ats";
 import {
   COMPETITORS,
   COMPETITORS_CHECKED,
   type Competitor,
   compareTitle,
   ottoReasons,
-} from "@/lib/seo-pages/compare";
-import { ROLE_EXAMPLES, type RoleExample } from "@/lib/seo-pages/examples";
+} from "@/content/compare";
+import { ROLE_EXAMPLES, type RoleExample } from "@/content/examples";
 import {
   LEGAL_LINKS,
   extensionNote,
@@ -34,9 +34,9 @@ import {
   linkLine,
   mcpNote,
   productOverview,
-} from "@/lib/seo-pages/llms";
-import { BLOG_ARTICLES, type BlogArticle, blockLines, topText } from "@/lib/seo-pages/blog";
-import { inlineText } from "@/lib/seo-pages/blog/inline";
+} from "@/content/llms";
+import { BLOG_ARTICLES, type BlogArticle, blockLines, topText } from "@/content/blog";
+import { inlineText } from "@/content/blog/inline";
 import {
   ATS_INDEX_PAGE,
   BLOG_INDEX_PAGE,
@@ -64,19 +64,18 @@ import {
   payAmountPage,
   SALARY_CALCULATOR_PAGE,
   studentValues,
-} from "@/lib/seo-pages/pages";
-import { BOARD_PATHS, hubAnchor, SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
-import { homeFaq } from "../[lang]/(marketing)/_components/faq";
-import type { FaqItem } from "../[lang]/(marketing)/_components/faq-list";
-import type { FeatureContent } from "../[lang]/(marketing)/_components/feature-page";
+} from "@/content/pages";
+import { BOARD_PATHS, hubAnchor, SEO_PAGES_UPDATED, SEO_PATHS } from "@/content/paths";
+import { homeFaq } from "@/components/marketing/faq";
+import type { FaqItem } from "@/components/marketing/faq-list";
+import type { FeatureContent } from "@/components/marketing/feature-page";
 import { trackerContent } from "../[lang]/(marketing)/job-application-tracker/content";
-import type { Note } from "../[lang]/(marketing)/_components/note-rows";
-import { priceCopy } from "../[lang]/(marketing)/_components/price-copy";
-import { planCopy } from "../[lang]/(marketing)/_components/plan-features";
+import type { Note } from "@/components/marketing/note-rows";
+import { priceCopy } from "@/components/marketing/price-copy";
+import { planCopy } from "@/components/marketing/plan-features";
 import { jobMatchFaq } from "../[lang]/(marketing)/job-match/faq";
-import { billingFaq } from "../[lang]/(marketing)/pricing/billing-faq";
-import { freeToolsFaq } from "../[lang]/(marketing)/free-tools/faq";
-import { freeFormats } from "../[lang]/(marketing)/_components/product-copy";
+import { billingFaq } from "@/components/marketing/billing-faq";
+import { faqItems, freeFormats, PLAN_NAMES } from "@/components/marketing/product-copy";
 import { studentsFaq } from "../[lang]/(marketing)/students/faq";
 import { builderContent } from "../[lang]/(marketing)/resume-builder/content";
 import { COMMON, TEMPLATES_FAQ } from "../[lang]/(marketing)/resume-templates/content";
@@ -271,7 +270,7 @@ function freeToolsLines(base: string): string[] {
       tool.note,
       "",
     ]),
-    ...faqLines(freeToolsFaq(t.faq)).map((line) => line.replace(/^### /, "#### ")),
+    ...faqLines(faqItems(t.faq, t.faq, PLAN_NAMES)).map((line) => line.replace(/^### /, "#### ")),
     ...pageHeader("Otto for Chrome", BOARD_PATHS.extension, base),
     extensionNote(),
     "",

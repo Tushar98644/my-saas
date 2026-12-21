@@ -1,4 +1,4 @@
-import type { ExtensionProfile } from "@/lib/extension/types";
+import type { ExtensionProfile } from "@/features/extension/lib/types";
 import { chrome } from "./chrome";
 
 // Everything Otto keeps in chrome.storage.local, under these keys only.

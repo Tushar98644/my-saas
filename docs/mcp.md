@@ -27,7 +27,7 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 
 - **Job descriptions.** The feeds' terms allow their text inside the app only. See `src/app/api/jobs/[id]/route.ts`.
 - **Himalayas jobs.** Their terms forbid passing jobs to other job search engines. See [job-sources.md](job-sources.md).
-- **Feed jobs in `companies_hiring`.** It counts employers' own boards only: Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Workday, Gem and Pinpoint (`HIRING_SIGNAL_SOURCES` in `src/lib/job-feed/hiring-signals.ts`). Himalayas, Remote OK, Jobicy and USAJOBS are feeds, not company boards, so they never count; Jobvite is left out because its board id names no careers page to link.
+- **Feed jobs in `companies_hiring`.** It counts employers' own boards only: Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Workday, Gem and Pinpoint (`HIRING_SIGNAL_SOURCES` in `src/features/jobs/lib/feed/hiring-signals.ts`). Himalayas, Remote OK, Jobicy and USAJOBS are feeds, not company boards, so they never count; Jobvite is left out because its board id names no careers page to link.
 - **Copies, general applications and stale jobs.** A copy is the same opening in another city; it is shown once, and any copy's place still matches. Stale means first posted over 90 days ago.
 - **Internal fields:** board tokens, external ids, work-rights facts and place codes.
 
@@ -82,7 +82,7 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 
 - `/free-tools#mcp` shows the URL and these steps for Claude, Claude Code and ChatGPT, in every language.
 - `llms.txt` and `llms-full.txt` have an "Otto Jobs MCP" section with the same URL and steps.
-- The words live in `src/i18n/messages/*/free-tools.ts`; the URL comes from `OTTO_JOBS_MCP_PATH` in `src/lib/seo-pages/paths.ts`. Change them with this page.
+- The words live in `src/i18n/messages/*/free-tools.ts`; the URL comes from `OTTO_JOBS_MCP_PATH` in `src/content/paths.ts`. Change them with this page.
 - **Server Card:** `/api/mcp/server-card` serves the [SEP-2127](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) card (`application/mcp-server-card+json`, the place the extension reserves beside a streamable HTTP endpoint).
   - Built from [mcp/server.json](mcp/server.json) by `src/lib/mcp/server-card.ts`: name, title, description, version, website, icon, and the `/api/mcp` remote with the protocol versions the SDK accepts. Change `server.json` and the card follows.
   - No tools: the extension leaves them to `tools/list` on a live connection.
@@ -157,12 +157,12 @@ Checked 2026-12-16 against the registry docs (mcp-publisher v1.8.33, schema 2025
 
 ## Code
 
-| File                                                                      | What                                                                                               |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/app/api/mcp/route.ts`                                                | The route: CORS, origin logging, rate limits and the SDK handler                                   |
-| `src/lib/mcp/otto-jobs.ts`                                                | The server: instructions, the three tools, query parsing and result text                           |
-| `src/lib/job-feed/public-search.ts`                                       | `searchPublicJobs` and `publicJobById`: the bounded query and the public field whitelist           |
-| `src/app/api/mcp/route.test.ts`, `src/lib/job-feed/public-search.test.ts` | Both eras end to end, errors, limits, CORS, and what is left out                                   |
-| `src/lib/mcp/server-info.ts`                                              | The server name, version, path and the `companies_hiring` name, for pages that link to it          |
-| `src/lib/job-feed/hiring-signals.ts`, `hiring-signals.test.ts`            | `companiesHiring`: the bounded per-company count, the source allow-list and its tests              |
-| `src/app/[lang]/(marketing)/hiring-signals/`                              | The public `/hiring-signals` page: live examples cached a day, how to use the tool, and a waitlist |
+| File                                                                                | What                                                                                               |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/app/api/mcp/route.ts`                                                          | The route: CORS, origin logging, rate limits and the SDK handler                                   |
+| `src/lib/mcp/otto-jobs.ts`                                                          | The server: instructions, the three tools, query parsing and result text                           |
+| `src/features/jobs/lib/feed/public-search.ts`                                       | `searchPublicJobs` and `publicJobById`: the bounded query and the public field whitelist           |
+| `src/app/api/mcp/route.test.ts`, `src/features/jobs/lib/feed/public-search.test.ts` | Both eras end to end, errors, limits, CORS, and what is left out                                   |
+| `src/lib/mcp/server-info.ts`                                                        | The server name, version, path and the `companies_hiring` name, for pages that link to it          |
+| `src/features/jobs/lib/feed/hiring-signals.ts`, `hiring-signals.test.ts`            | `companiesHiring`: the bounded per-company count, the source allow-list and its tests              |
+| `src/app/[lang]/(marketing)/hiring-signals/`                                        | The public `/hiring-signals` page: live examples cached a day, how to use the tool, and a waitlist |

@@ -3,9 +3,9 @@ import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/s
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales } from "@/i18n/publish";
-import { translatedBlogDays } from "@/lib/seo-pages/blog";
-import { ownLanguagePayPages, seoPages } from "@/lib/seo-pages/pages";
-import { BOARD_PATHS, PRODUCT_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { translatedBlogDays } from "@/content/blog";
+import { ownLanguagePayPages, seoPages } from "@/content/pages";
+import { BOARD_PATHS, PRODUCT_PAGES_UPDATED, SEO_PATHS } from "@/content/paths";
 import { absoluteUrl } from "@/lib/seo/urls";
 
 type Page = { path: string; lastModified: string };

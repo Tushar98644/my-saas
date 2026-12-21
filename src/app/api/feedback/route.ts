@@ -1,12 +1,12 @@
 import { fail, ok } from "@/lib/api/respond";
 import { FeedbackRequestSchema, type EmptyOk } from "@/lib/api/types";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentUser } from "@/lib/auth/session";
-import type { SessionUser } from "@/lib/auth/types";
-import { saveFeedback } from "@/lib/feedback/records";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { saveFeedback } from "@/features/feedback/lib/records";
 import { clientIp, getDeviceId, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 

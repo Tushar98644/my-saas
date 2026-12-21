@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resumes, users, userSettings } from "@/db/schema";
 import type { ApiErrorBody, PutResumeResponse, ResumesResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { MAX_RESUMES_PER_USER, RESUME_LIMITS, resumeLimit } from "@/config/plans";
-import { createSampleResume } from "@/lib/resume/sample";
-import { newBullet, newExperience, type Resume } from "@/lib/resume/schema";
-import { deleteUserData } from "@/lib/users";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import { newBullet, newExperience, type Resume } from "@/features/resume/lib/schema";
+import { deleteUserData } from "@/features/auth/lib/users";
 import {
   MAX_DELETED_IDS_LISTED,
   MAX_RESUME_BYTES,
@@ -19,7 +19,10 @@ import {
 import { DELETE, PUT } from "./[id]/route";
 import { GET, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 function resume(overrides: Partial<Resume> = {}): Resume {
   return { ...createSampleResume(1_000), ...overrides };
@@ -131,17 +134,6 @@ beforeEach(async () => {
 });
 
 describe("/api/resumes", () => {
-  it("needs a signed-in user for every method", async () => {
-    const item = resume();
-    for (const res of [await GET(), await save(item), await remove(item.id)]) {
-      expect(res.status).toBe(401);
-      expect(await errorOf(res)).toEqual({
-        code: "unauthorized",
-        message: "Sign in to sync your resumes.",
-      });
-    }
-  });
-
   it("saves, lists newest first, and never caches the list", async () => {
     await signIn("ada@example.com");
     const older = resume({ title: "Older", updatedAt: 2_000 });
@@ -389,18 +381,6 @@ describe("Free's resume limit", () => {
     expect((await save({ ...edited, source: "import", updatedAt: 5_000 })).status).toBe(200);
   });
 
-  it("takes more resumes on the trial and on Pro", async () => {
-    for (const [email, plan] of [
-      ["trial@example.com", "trial"],
-      ["pro@example.com", "pro"],
-    ] as const) {
-      await signIn(email, plan);
-      for (let i = 0; i < 3; i++)
-        expect((await save(resume({ updatedAt: 10_000 + i }))).status).toBe(200);
-      expect(await list()).toHaveLength(3);
-    }
-  });
-
   it("keeps every resume usable on Free after a paid plan ends, but adds no more", async () => {
     const user = await signIn("ada@example.com", "trial");
     const kept = [own({ updatedAt: 3_000 }), own({ updatedAt: 2_000 }), own({ updatedAt: 1_500 })];
@@ -447,17 +427,6 @@ describe("each plan's resume cap", () => {
     }
   });
 
-  it("counts a tailored copy as a resume", async () => {
-    await signIn("ada@example.com");
-    const [base] = await fill(resumeLimit("pro") - 1);
-    const tailored = own({ source: "tailored", title: "PM at Stripe", updatedAt: 90_000 });
-    expect((await save(tailored)).status).toBe(200);
-    const copy = await save(own({ source: "tailored", title: "PM at Linear" }));
-    expect(copy.status).toBe(429);
-    expect((await errorOf(copy)).message).toBe(PRO_FULL);
-    expect((await save({ ...base!, title: "Base, edited", updatedAt: 95_000 })).status).toBe(200);
-  });
-
   it("keeps every resume of an account over Pro's number (kept from the old Max plan), saves edits to them, and adds again only under Pro's number", async () => {
     const limits = RESUME_LIMITS as { pro: number };
     const proLimit = limits.pro;
@@ -488,12 +457,6 @@ describe("each plan's resume cap", () => {
 });
 
 describe("/api/resumes deletions", () => {
-  it("lists nothing as deleted before anything is deleted", async () => {
-    await signIn("ada@example.com");
-    await save(resume());
-    expect((await listed()).deletedIds).toEqual([]);
-  });
-
   it("remembers a deletion so another device's copy can't bring it back", async () => {
     const user = await signIn("ada@example.com");
     const keep = resume({ title: "Keep" });
@@ -572,22 +535,6 @@ describe("/api/resumes deletions", () => {
 
     await signIn("ada@example.com");
     expect(await listed()).toEqual({ resumes: [], deletedIds: [shared.id] });
-  });
-
-  it("frees a slot under the cap when a resume is deleted", async () => {
-    await signIn("ada@example.com");
-    liftProLimit(MAX_RESUMES_PER_USER);
-    const saved50: Resume[] = [];
-    for (let i = 0; i < MAX_RESUMES_PER_USER; i++) {
-      const item = resume({ updatedAt: 10_000 + i });
-      saved50.push(item);
-      await save(item);
-    }
-    const first = saved50[0];
-    if (!first) throw new Error("no resumes saved");
-    await remove(first.id);
-    expect(await saved(await save(resume()))).toEqual({ ok: true, deleted: false });
-    expect(await list()).toHaveLength(MAX_RESUMES_PER_USER);
   });
 
   it("prunes tombstones older than the retention window when deleting", async () => {

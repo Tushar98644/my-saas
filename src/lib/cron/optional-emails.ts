@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { asPlan } from "@/config/plans";
 import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
-import { accountSectionHref } from "@/components/setup/links";
+import { accountSectionHref } from "@/features/onboarding/components/setup/links";
 import { ROUTES, upgradeHref } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import type { PlanId } from "@/config/plans";
@@ -11,20 +11,24 @@ import { users, userSettings } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { emailLink, type EmailCampaign } from "@/lib/analytics/landing";
 import { appUrl } from "@/lib/env";
-import { readStoredCounts, type StoredCounts } from "@/lib/job-feed/match-index";
+import { readStoredCounts, type StoredCounts } from "@/features/jobs/lib/feed/match-index";
 import { log } from "@/lib/log";
-import { optionalEmailRoom } from "@/lib/notifications/budget";
-import { mailPostalAddress, type EmailMessage, type EmailSender } from "@/lib/notifications/email";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
-import { emailLocale, localizedPath } from "@/lib/notifications/locale";
-import { unsubscribeUrl } from "@/lib/notifications/unsubscribe";
+import { optionalEmailRoom } from "@/features/notifications/lib/budget";
+import {
+  mailPostalAddress,
+  type EmailMessage,
+  type EmailSender,
+} from "@/features/notifications/lib/email";
+import { OTTO_HEAD_EMAIL_PATH } from "@/features/notifications/lib/email-style";
+import { emailLocale, localizedPath } from "@/features/notifications/lib/locale";
+import { unsubscribeUrl } from "@/features/notifications/lib/unsubscribe";
 import {
   januaryEmail,
   weeklyMatchesEmail,
   type DigestJob,
   type UpdatesEmailBase,
-} from "@/lib/notifications/updates-emails";
-import { rankNewMatches, type NewMatches } from "@/lib/notifications/weekly-jobs";
+} from "@/features/notifications/lib/updates-emails";
+import { rankNewMatches, type NewMatches } from "@/features/notifications/lib/weekly-jobs";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import type { CronContext, CronOutcome } from "./run";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyResume } from "@/lib/resume/schema";
+import { emptyResume } from "@/features/resume/lib/schema";
 import {
   AnswerRequestSchema,
   CheckoutRequestSchema,

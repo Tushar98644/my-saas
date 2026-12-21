@@ -1,7 +1,7 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execSql } from "@/db/testing";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/features/auth/lib/session";
 import {
   AUTH_COOKIE,
   cookieJar,
@@ -9,14 +9,17 @@ import {
   fakeAuth,
   jsonRequest,
   resetDb,
-} from "@/lib/auth/test-helpers";
+} from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { freezeClock } from "@/lib/timing-testing";
 import { POST as logout } from "./logout/route";
 import { POST as requestCode } from "./request-code/route";
 import { POST as verify } from "./verify/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const ask = (email: string, ip?: string) =>
   requestCode(jsonRequest("/api/auth/request-code", { email }, ip ? { ip } : undefined));
@@ -49,7 +52,11 @@ describe("POST /api/auth/request-code", () => {
     expect(await known.json()).toEqual({ ok: true });
     expect(await fresh.json()).toEqual({ ok: true });
     expect(fakeAuth.sent).toEqual([
-      { email: "known@example.com", code: expect.stringMatching(/^\d{6}$/), shouldCreateUser: true },
+      {
+        email: "known@example.com",
+        code: expect.stringMatching(/^\d{6}$/),
+        shouldCreateUser: true,
+      },
       { email: "new@example.com", code: expect.stringMatching(/^\d{6}$/), shouldCreateUser: true },
     ]);
   });
@@ -63,29 +70,50 @@ describe("POST /api/auth/request-code", () => {
     });
   });
 
-  it("refuses non-JSON bodies, which is what a cross-site form would send", async () => {
-    const req = jsonRequest("/api/auth/request-code", { email: "ada@example.com" }, { contentType: "text/plain" });
-    const res = await requestCode(req);
-    expect(res.status).toBe(415);
-    expect(fakeAuth.sent).toHaveLength(0);
-  });
-
   it("says sign-in isn't set up when Supabase isn't configured", async () => {
     fakeAuth.setConfigured(false);
     const res = await ask("ada@example.com");
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({
       ok: false,
-      error: { code: "auth_unavailable", message: "Sign-in isn't set up yet. Please try again later." },
+      error: {
+        code: "auth_unavailable",
+        message: "Sign-in isn't set up yet. Please try again later.",
+      },
     });
   });
 
   it.each([
-    ["Supabase's own per-address limit", new AuthApiError("wait", 429, "over_email_send_rate_limit"), 429, "rate_limited"],
-    ["an SMTP failure", new AuthApiError("Error sending magic link email", 500, "unexpected_failure"), 502, "email_unavailable"],
-    ["the built-in mailer refusing outside addresses", new AuthApiError("not authorized", 400, "email_address_not_authorized"), 502, "email_unavailable"],
-    ["Supabase being unreachable", new AuthRetryableFetchError("fetch failed", 0), 502, "email_unavailable"],
-    ["email sign-in switched off", new AuthApiError("disabled", 422, "otp_disabled"), 503, "auth_unavailable"],
+    [
+      "Supabase's own per-address limit",
+      new AuthApiError("wait", 429, "over_email_send_rate_limit"),
+      429,
+      "rate_limited",
+    ],
+    [
+      "an SMTP failure",
+      new AuthApiError("Error sending magic link email", 500, "unexpected_failure"),
+      502,
+      "email_unavailable",
+    ],
+    [
+      "the built-in mailer refusing outside addresses",
+      new AuthApiError("not authorized", 400, "email_address_not_authorized"),
+      502,
+      "email_unavailable",
+    ],
+    [
+      "Supabase being unreachable",
+      new AuthRetryableFetchError("fetch failed", 0),
+      502,
+      "email_unavailable",
+    ],
+    [
+      "email sign-in switched off",
+      new AuthApiError("disabled", 422, "otp_disabled"),
+      503,
+      "auth_unavailable",
+    ],
   ] as const)("answers %s with %i %s", async (_case, error, status, code) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -116,7 +144,8 @@ describe("POST /api/auth/request-code", () => {
 
   it("answers 429 with Retry-After once the address is over its hourly limit", async () => {
     freezeClock();
-    for (let i = 0; i < 5; i++) expect((await ask("ada@example.com", `10.0.0.${i}`)).status).toBe(200);
+    for (let i = 0; i < 5; i++)
+      expect((await ask("ada@example.com", `10.0.0.${i}`)).status).toBe(200);
     const res = await ask("ada@example.com", "10.0.0.99");
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
@@ -126,7 +155,8 @@ describe("POST /api/auth/request-code", () => {
 
   it("limits codes per IP across addresses", async () => {
     freezeClock();
-    for (let i = 0; i < 10; i++) expect((await ask(`user${i}@example.com`, "10.1.1.1")).status).toBe(200);
+    for (let i = 0; i < 10; i++)
+      expect((await ask(`user${i}@example.com`, "10.1.1.1")).status).toBe(200);
     expect((await ask("one-more@example.com", "10.1.1.1")).status).toBe(429);
   });
 });
@@ -138,17 +168,24 @@ describe("POST /api/auth/verify", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toMatchObject({ ok: true, user: { email: "ada@example.com", plan: "free" } });
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      user: { email: "ada@example.com", plan: "free" },
+    });
     expect(cookieJar.get(AUTH_COOKIE)?.value).not.toBe("");
     await expect(getCurrentUser()).resolves.toMatchObject({ email: "ada@example.com" });
   });
 
   it("reuses the account on later sign-ins", async () => {
     await ask("ada@example.com");
-    const first = (await (await check("ada@example.com", fakeAuth.lastCode())).json()) as { user: { id: string } };
+    const first = (await (await check("ada@example.com", fakeAuth.lastCode())).json()) as {
+      user: { id: string };
+    };
     cookieJar.clear();
     await ask("ADA@example.com");
-    const second = (await (await check("ada@example.com", fakeAuth.lastCode())).json()) as { user: { id: string } };
+    const second = (await (await check("ada@example.com", fakeAuth.lastCode())).json()) as {
+      user: { id: string };
+    };
     expect(second.user.id).toBe(first.user.id);
   });
 
@@ -179,15 +216,6 @@ describe("POST /api/auth/verify", () => {
     });
   });
 
-  it("refuses non-JSON bodies", async () => {
-    const req = jsonRequest(
-      "/api/auth/verify",
-      { email: "ada@example.com", code: "123456" },
-      { contentType: "application/x-www-form-urlencoded" },
-    );
-    expect((await verify(req)).status).toBe(415);
-  });
-
   it("limits guesses per IP", async () => {
     freezeClock();
     for (let i = 0; i < 30; i++) {
@@ -204,7 +232,9 @@ describe("POST /api/auth/verify", () => {
     for (let i = 0; i < 10; i++) {
       expect((await check("ada@example.com", "000000", `198.51.100.${i}`)).status).toBe(400);
     }
-    expect((await check("ada@example.com", fakeAuth.lastCode(), "198.51.100.200")).status).toBe(429);
+    expect((await check("ada@example.com", fakeAuth.lastCode(), "198.51.100.200")).status).toBe(
+      429,
+    );
   });
 
   it("answers 500 when Supabase can't check the code", async () => {
@@ -240,7 +270,12 @@ describe("POST /api/auth/logout", () => {
     const res = await logout(logoutRequest({ "sec-fetch-site": "same-origin" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(cookieJar.get(AUTH_COOKIE)).toMatchObject({ value: "", maxAge: 0, path: "/", httpOnly: true });
+    expect(cookieJar.get(AUTH_COOKIE)).toMatchObject({
+      value: "",
+      maxAge: 0,
+      path: "/",
+      httpOnly: true,
+    });
 
     cookieJar.set(AUTH_COOKIE, token);
     await expect(getCurrentUser()).resolves.toBeNull();

@@ -1,4 +1,4 @@
-import { upgradeReturnPath } from "@/components/account/upgrade-return";
+import { upgradeReturnPath } from "@/features/account/components/upgrade-return";
 import { ROUTES } from "@/components/site/routes";
 import { PAID_PLANS } from "@/config/plans";
 import { NO_STORE } from "@/lib/api/respond";

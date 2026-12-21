@@ -4,14 +4,14 @@ import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { companyVisa } from "@/db/schema";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { resetBoardData } from "@/lib/board/data";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { exportJobFiles } from "@/lib/job-files/export";
-import { resetJobFiles } from "@/lib/job-files/read";
-import { localSink } from "@/lib/job-files/sink";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { resetBoardData } from "@/features/board/lib/data";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { exportJobFiles } from "@/features/jobs/lib/files/export";
+import { resetJobFiles } from "@/features/jobs/lib/files/read";
+import { localSink } from "@/features/jobs/lib/files/sink";
 import { GET as getMore } from "./[id]/more/route";
 import { GET as getJob } from "./[id]/route";
 import { GET as getCompany } from "./companies/[slug]/route";
@@ -182,22 +182,9 @@ describe("GET /api/board", () => {
       { name: "Beta", slug: "beta", logo: null, count: 1 },
     ]);
     expect((body as unknown as { payByLevel: unknown }).payByLevel).toEqual({});
-    const extra = body as unknown as {
-      postedByDay: number[];
-      cities: { name: string; country: string; lat: number; lon: number; count: number }[];
-    };
-    expect(extra.postedByDay).toHaveLength(30);
-    expect(extra.postedByDay.reduce((a, b) => a + b)).toBe(6);
-    expect(extra.cities.map((city) => city.name).sort()).toEqual([
-      "Berlin",
-      "London",
-      "New York City",
-    ]);
-    for (const city of extra.cities) {
-      expect(city.count).toBe(1);
-      expect(typeof city.lat).toBe("number");
-      expect(typeof city.lon).toBe("number");
-    }
+    // The page's own needs only: nothing it never shows is sent.
+    expect(body).not.toHaveProperty("cities");
+    expect(body).not.toHaveProperty("postedByDay");
     expect(body.jobs.find((job) => job.company === "Beta")?.visa).toBe(true);
     expectNoLinks(text);
   });
@@ -337,7 +324,9 @@ describe("GET /api/board", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("s-maxage=900");
     const text = await res.text();
-    const { items } = JSON.parse(text) as { items: { kind: string; value: string; count: number }[] };
+    const { items } = JSON.parse(text) as {
+      items: { kind: string; value: string; count: number }[];
+    };
     expect(items.length).toBeGreaterThan(1);
     for (const item of items)
       expect((await read(`q=${item.value.toLowerCase().replaceAll(" ", "+")}`)).body.total).toBe(
@@ -348,7 +337,12 @@ describe("GET /api/board", () => {
     const moved = await ask("q=%20BERLIN&field=where&x=1");
     expect(moved.status).toBe(308);
     expect(moved.headers.get("location")).toBe("/api/board/suggest?field=where&q=berlin");
-    for (const bad of ["", "field=who", `field=what&q=${"x".repeat(5_000)}`, "field=what&q=a&q=b"]) {
+    for (const bad of [
+      "",
+      "field=who",
+      `field=what&q=${"x".repeat(5_000)}`,
+      "field=what&q=a&q=b",
+    ]) {
       const refused = await ask(bad);
       expect(refused.status).toBe(400);
       expect(refused.headers.get("cache-control")).toContain("s-maxage=3600");

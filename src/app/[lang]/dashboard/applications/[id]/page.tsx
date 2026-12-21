@@ -1,4 +1,4 @@
-import { ApplicationHub } from "@/components/dashboard/applications/hub/application-hub";
+import { ApplicationHub } from "@/features/applications/components/hub/application-hub";
 import { pageTitle } from "../../page-title";
 
 export const generateMetadata = () => pageTitle("application");

@@ -1,12 +1,12 @@
 import { fail } from "@/lib/api/respond";
-import { readResume } from "@/lib/extension/fill";
-import { extensionPreflight, extensionRoute, fillRequired } from "@/lib/extension/route";
-import { ResumeIdSchema } from "@/lib/extension/validation";
+import { readResume } from "@/features/extension/lib/fill";
+import { extensionPreflight, extensionRoute, fillRequired } from "@/features/extension/lib/route";
+import { ResumeIdSchema } from "@/features/extension/lib/validation";
 import { log } from "@/lib/log";
-import { isPdfPageSize } from "@/lib/pdf/page-size";
-import { renderResumePdf } from "@/lib/pdf/render";
-import { templateOf } from "@/lib/pdf/templates";
-import { suggestedFileName } from "@/lib/resume/ops";
+import { isPdfPageSize } from "@/features/resume/lib/pdf/page-size";
+import { renderResumePdf } from "@/features/resume/lib/pdf/render";
+import { templateOf } from "@/features/resume/lib/pdf/templates";
+import { suggestedFileName } from "@/features/resume/lib/ops";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

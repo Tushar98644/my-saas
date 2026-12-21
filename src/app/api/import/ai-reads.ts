@@ -1,11 +1,11 @@
 import { planIncludes } from "@/config/plans";
-import { checkAiBudget, spendAiTokens } from "@/lib/ai-budget";
+import { checkAiBudget, spendAiTokens } from "@/features/billing/lib/usage/ai-budget";
 import type { CreditNote } from "@/lib/api/types";
-import type { SessionUser } from "@/lib/auth/types";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { aiEnabled } from "@/lib/env";
 import { log } from "@/lib/log";
-import { consumeUsage, refundUsage } from "@/lib/usage";
-import { takeUnitOrCredit } from "@/lib/usage-credit";
+import { consumeUsage, refundUsage } from "@/features/billing/lib/usage/usage";
+import { takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
 
 export type AiRead = {
   useAI: boolean;

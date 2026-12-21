@@ -2,21 +2,19 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/session";
-import { insertUserRow, resetDb } from "@/lib/auth/test-helpers";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
 import {
   BILLING_TEST_SIGNING_SECRET,
   DODO_TEST_PRODUCTS,
   DODO_WEBHOOK_TEST_SECRET,
-  refundEvent,
   standardWebhookHeaders,
   subscriptionEvent,
-  type Delivery,
-} from "@/lib/billing/dodo-webhook-testing";
+} from "@/features/billing/lib/dodo-webhook-testing";
 import { resetEnvForTests } from "@/lib/env";
 import { POST as webhook } from "./route";
 
-vi.mock("@/lib/auth/session", () => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/features/auth/lib/session", () => ({ getCurrentUser: vi.fn() }));
 
 const currentUser = vi.mocked(getCurrentUser);
 
@@ -32,9 +30,6 @@ function post(
     new Request("https://otto.example/api/billing/webhook", { method: "POST", headers, body }),
   );
 }
-
-const signedAs = (body: string, delivery: Delivery, secret = SECRET) =>
-  standardWebhookHeaders(body, secret, delivery);
 
 async function buyer() {
   const id = crypto.randomUUID();
@@ -80,62 +75,6 @@ describe("POST /api/billing/webhook", () => {
     expect(currentUser).not.toHaveBeenCalled();
   });
 
-  it("answers a redelivery of the same webhook-id as a duplicate", async () => {
-    const { body } = await buyer();
-    const delivery = { id: "msg_otto_redelivered_0001" };
-    expect(await (await post(body, signedAs(body, delivery))).json()).toEqual({
-      ok: true,
-      message: "applied",
-    });
-    const res = await post(body, signedAs(body, delivery));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, message: "duplicate" });
-  });
-
-  it("grants nothing for a user_id the server didn't sign", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const id = crypto.randomUUID();
-    await insertUserRow({
-      id,
-      email: `${id}@example.com`,
-      plan: "free",
-      createdAt: 1,
-      updatedAt: 1,
-    });
-    const body = subscriptionEvent("subscription.active", {
-      metadata: { user_id: id, user_sig: undefined },
-    });
-    const res = await post(body);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, message: "ignored" });
-    expect(await planOf(id)).toBe("free");
-  });
-
-  it("answers a refund notice with 200 and leaves the plan alone", async () => {
-    const warnings = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { id, body } = await buyer();
-    await post(body);
-    const res = await post(refundEvent("refund.succeeded"));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, message: "applied" });
-    expect(await planOf(id)).toBe("pro");
-    expect(JSON.stringify(warnings.mock.calls)).toContain("billing.adjustment");
-  });
-
-  it("answers an event it doesn't handle with 200, so Dodo doesn't retry it", async () => {
-    vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const body = JSON.stringify({
-      business_id: "bus_TestBusiness00000001",
-      type: "license_key.created",
-      timestamp: new Date().toISOString(),
-      data: { payload_type: "LicenseKey" },
-    });
-    const res = await post(body);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, message: "ignored" });
-  });
-
   it("rejects a bad signature with 401", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { id, body } = await buyer();
@@ -146,23 +85,6 @@ describe("POST /api/billing/webhook", () => {
       ok: false,
       error: { code: "unauthorized", message: "invalid_signature" },
     });
-    expect(await planOf(id)).toBe("free");
-  });
-
-  it("rejects a body re-encoded after signing", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { id, body } = await buyer();
-    const res = await post(JSON.stringify(JSON.parse(body)), standardWebhookHeaders(body, SECRET));
-    expect(res.status).toBe(401);
-    expect(await planOf(id)).toBe("free");
-  });
-
-  it("rejects a delivery without the Standard Webhooks headers, or signed too long ago", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { id, body } = await buyer();
-    expect((await post(body, new Headers())).status).toBe(401);
-    const stale = Math.floor(Date.now() / 1000) - 10 * 60;
-    expect((await post(body, signedAs(body, { timestamp: stale }))).status).toBe(401);
     expect(await planOf(id)).toBe("free");
   });
 

@@ -70,7 +70,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 // Any metered answer credit paid for says so, wherever it was asked from.
 function noteCreditSpent(credit: CreditNote): void {
-  void import("@/components/account/credit-spent")
+  void import("@/features/account/components/credit-spent")
     .then(({ showCreditSpent }) => showCreditSpent(credit))
     .catch(() => {});
 }

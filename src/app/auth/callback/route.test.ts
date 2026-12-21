@@ -1,11 +1,14 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCurrentUser } from "@/lib/auth/session";
-import { AUTH_COOKIE, cookieJar, fakeAuth, resetDb } from "@/lib/auth/test-helpers";
-import { findUserById } from "@/lib/users";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import { AUTH_COOKIE, cookieJar, fakeAuth, resetDb } from "@/features/auth/lib/test-helpers";
+import { findUserById } from "@/features/auth/lib/users";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const callback = (query: string) =>
   GET(new NextRequest(`https://otto.test/auth/callback?${query}`));

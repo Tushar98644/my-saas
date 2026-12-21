@@ -6,13 +6,18 @@ import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment } from "@/i18n/config";
-import { monthlyAmountsFor, PAY_AMOUNTS, payAmountPath, payAmountsFor } from "@/lib/pay/amounts";
-import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/lib/seo-pages/ats";
-import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/lib/seo-pages/blog";
-import { COMPETITORS } from "@/lib/seo-pages/compare";
-import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
-import { IN_CHECKED, IN_LABOUR_CHECKED } from "@/lib/pay/in-copy";
-import { FREE_TOOL_PAGES, inHandPages, isServed } from "@/lib/seo-pages/pages";
+import {
+  monthlyAmountsFor,
+  PAY_AMOUNTS,
+  payAmountPath,
+  payAmountsFor,
+} from "@/features/salaries/lib/amounts";
+import { ATS_GUIDES, INDEXED_ATS_GUIDES, isIndexed } from "@/content/ats";
+import { BLOG_ARTICLES, blogArticlesIn, latestBlogUpdate } from "@/content/blog";
+import { COMPETITORS } from "@/content/compare";
+import { ROLE_EXAMPLES } from "@/content/examples";
+import { IN_CHECKED, IN_LABOUR_CHECKED } from "@/features/salaries/lib/in-copy";
+import { FREE_TOOL_PAGES, inHandPages, isServed } from "@/content/pages";
 import {
   FREE_TOOLS_UPDATED,
   PRODUCT_PAGES_UPDATED,
@@ -20,7 +25,7 @@ import {
   SEO_PATHS,
   STUDENTS_PAGE_UPDATED,
   ABOUT_PAGE_UPDATED,
-} from "@/lib/seo-pages/paths";
+} from "@/content/paths";
 import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
 import nextConfig from "../../next.config";
@@ -286,7 +291,7 @@ describe("sitemap", () => {
         monthlyAmountsFor(locale).length + (locale === "pt-BR" ? 7 : locale === "es" ? 4 : 0),
       ]),
     );
-    // The English amounts a language has no page for (src/lib/pay/kept-amounts.ts).
+    // The English amounts a language has no page for (src/features/salaries/lib/kept-amounts.ts).
     const without = new Map(
       (["es", "pt-BR", "fr", "de"] as const).map((locale) => [
         `/${localeSegment(locale)}`,

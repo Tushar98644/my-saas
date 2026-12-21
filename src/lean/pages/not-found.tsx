@@ -8,7 +8,7 @@ import { publishedPages } from "@/i18n/publish";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment } from "../jsx-runtime";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { keptLinks } from "@/content/kept";
 import { Document, shellWords } from "../shell";
 
 export async function renderNotFound(

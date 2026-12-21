@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cookieJar, jsonRequest, resetDb } from "@/lib/auth/test-helpers";
+import { cookieJar, jsonRequest, resetDb } from "@/features/auth/lib/test-helpers";
 import { HOUR_MS } from "@/lib/time";
 import {
   ipBucket,
@@ -8,11 +8,14 @@ import {
   type NetworkDeviceLimit,
 } from "./limits";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const outage = vi.hoisted(() => ({ on: false }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/limits/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/limits/rate-limit")>();
   return {
     ...actual,
     rateLimit: (...args: Parameters<typeof actual.rateLimit>) =>

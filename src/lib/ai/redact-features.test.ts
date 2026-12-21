@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
-import { resumeToText } from "@/lib/resume/ops";
-import { emptyResume, type Resume } from "@/lib/resume/schema";
+import { resumeToText } from "@/features/resume/lib/ops";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import type { StructuredRequest } from "./client";
 import { fixBullet } from "./fix";
 import { structureResume } from "./structure";

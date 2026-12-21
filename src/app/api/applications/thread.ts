@@ -1,12 +1,12 @@
 import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { applications, writings } from "@/db/schema";
-import { listingIdOf } from "@/lib/job-feed/codes";
-import { lockJob } from "@/lib/job-feed/paywall";
-import { listingRows, snapshotRow } from "@/lib/job-feed/records";
-import { readHistory } from "@/lib/applications/status";
-import type { ApplicationThread, ThreadJob } from "@/lib/applications/thread";
-import { toWriting } from "@/lib/writings/records";
+import { listingIdOf } from "@/features/jobs/lib/feed/codes";
+import { lockJob } from "@/features/jobs/lib/feed/paywall";
+import { listingRows, snapshotRow } from "@/features/jobs/lib/feed/records";
+import { readHistory } from "@/features/applications/lib/status";
+import type { ApplicationThread, ThreadJob } from "@/features/applications/lib/thread";
+import { toWriting } from "@/features/letters/lib/records";
 import { APPLICATION_COLUMNS, toApplication } from "./records";
 
 const THREAD_WRITINGS = 50;

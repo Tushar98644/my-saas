@@ -1,20 +1,20 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { listingIdOf } from "@/lib/job-feed/codes";
-import { countClaim } from "@/lib/job-feed/counts";
-import { companiesHiring, HIRING_SIGNALS_LIMITS } from "@/lib/job-feed/hiring-signals";
-import { loadJobCounts } from "@/lib/job-feed/live-counts";
-import { cachedForDay } from "@/lib/job-feed/public-cache";
-import { searchWords } from "@/lib/job-feed/normalize";
+import { listingIdOf } from "@/features/jobs/lib/feed/codes";
+import { countClaim } from "@/features/jobs/lib/feed/counts";
+import { companiesHiring, HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/feed/hiring-signals";
+import { loadJobCounts } from "@/features/jobs/lib/feed/live-counts";
+import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
+import { searchWords } from "@/features/jobs/lib/feed/search-words";
 import {
   PUBLIC_SEARCH_LIMITS,
   publicJobById,
   searchPublicJobs,
   type PublicJob,
-} from "@/lib/job-feed/public-search";
-import { sourceCredit } from "@/lib/job-feed/sources";
-import { EMPLOYMENT_LABELS, type Seniority } from "@/lib/job-feed/types";
+} from "@/features/jobs/lib/feed/public-search";
+import { sourceCredit } from "@/features/jobs/lib/feed/sources";
+import { EMPLOYMENT_LABELS, type Seniority } from "@/features/jobs/lib/feed/types";
 import { log } from "@/lib/log";
 import { OTTO_JOBS_CAPABILITIES, OTTO_JOBS_INSTRUCTIONS, ottoJobsIdentity } from "./identity";
 import { COMPANIES_HIRING_TOOL, OTTO_JOBS_SERVER } from "./server-info";

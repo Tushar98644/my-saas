@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginVariant } from "@/components/account/login-heading";
-import { loginHref } from "@/components/account/next-path";
+import { loginVariant } from "@/features/account/components/login-heading";
+import { loginHref } from "@/features/account/components/next-path";
 import { ROUTES } from "@/components/site/routes";
 import {
   internalPath,
@@ -9,11 +9,15 @@ import {
   routeLocale,
   type LocaleRoute,
 } from "@/i18n/routing";
-import { DEV_SESSION_COOKIE, devAuthActive } from "@/lib/auth/dev-mode";
-import { keepPromoCode } from "@/lib/billing/promo-code";
+import { DEV_SESSION_COOKIE, devAuthActive } from "@/features/auth/lib/dev-mode";
+import { keepPromoCode } from "@/features/billing/lib/promo-code";
 import { isWithin, requestedPathWithin, setRequestPath } from "@/lib/request-path";
-import { isAuthCookie } from "@/lib/supabase/cookies";
-import { rewriteKeepingSession, updateSession, type SessionUpdate } from "@/lib/supabase/proxy";
+import { isAuthCookie } from "@/features/auth/lib/supabase/cookies";
+import {
+  rewriteKeepingSession,
+  updateSession,
+  type SessionUpdate,
+} from "@/features/auth/lib/supabase/proxy";
 
 export const DASHBOARD_PATH = "/dashboard";
 
@@ -83,13 +87,14 @@ function devSession(request: NextRequest): SessionUpdate {
 // Lean pages (src/lean/paths.ts: the salary hub and amounts) and their files under /_l/ never come here: they are static
 // files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts).
 // So do the startup hiring report (and its CSV) and hiring signals (ISR route handlers, src/lean/paths.ts LIST_ROUTES).
+// And the tool, about and legal pages (next.config.ts PROXY_FREE_PATHS).
 // And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
 export const config = {
   matcher: [
-    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|board/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
+    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|board/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)$|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
     {
       source:
-        "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing)/:path*",
+        "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing|about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)/:path*",
       has: [{ type: "query", key: "code" }],
     },
     { source: "/:lang(en|es|pt-br|fr|de)?", has: [{ type: "query", key: "code" }] },

@@ -1,8 +1,8 @@
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { GoogleSignInSchema, type GoogleSignInResponse } from "@/lib/api/types";
-import { AuthError } from "@/lib/auth/codes";
-import { googleSignInUrl } from "@/lib/auth/oauth";
-import { rejectNonJson } from "@/lib/auth/route-guards";
+import { AuthError } from "@/features/auth/lib/codes";
+import { googleSignInUrl } from "@/features/auth/lib/oauth";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { withApiLocale } from "@/lib/api/localize";

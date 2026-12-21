@@ -1,6 +1,6 @@
 // The pricing page, plan cards and the price words other pages share (P2). Plan names stay as they are.
 export default {
-  // src/lib/billing/prices.ts and src/lib/usage-copy.ts in this language.
+  // src/features/billing/lib/prices.ts and src/features/billing/lib/usage/usage-copy.ts in this language.
   prices: {
     cancelAnytime: "Cancel anytime.",
     perInterval: { week: "a week", month: "a month", "3month": "every 3 months" },

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { issueExtensionToken } from "@/lib/extension/tokens";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
+import { issueExtensionToken } from "@/features/extension/lib/tokens";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 
 vi.mock("next/headers", async () => ({
-  ...(await import("@/lib/auth/test-helpers")).nextHeadersMock,
+  ...(await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
   headers: async () => new Headers({ "user-agent": "vitest" }),
 }));
 

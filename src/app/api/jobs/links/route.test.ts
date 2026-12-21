@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
 import { GET } from "./route";
 
 const MAX_LINK_IDS = 100;
 type JobLinksResponse = { ok: true; links: Record<string, string> };
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const URL_OF = (id: string) => `https://job-boards.greenhouse.io/gitlab/jobs/${id}`;
 

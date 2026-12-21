@@ -3,11 +3,11 @@ import { DEFAULT_LOCALE, isEnabledLocale, type Locale } from "@/i18n/config";
 import { cookieLocale, LOCALE_COOKIE } from "@/i18n/routing";
 import { fail, ok } from "@/lib/api/respond";
 import { RequestCodeSchema, type RequestCodeResponse } from "@/lib/api/types";
-import { AuthError, requestLoginCode } from "@/lib/auth/codes";
-import { rejectNonJson } from "@/lib/auth/route-guards";
+import { AuthError, requestLoginCode } from "@/features/auth/lib/codes";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/limits/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";

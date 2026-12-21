@@ -1,10 +1,13 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSession } from "@/lib/auth/session";
-import { AUTH_COOKIE, cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import { clearSession } from "@/features/auth/lib/session";
+import { AUTH_COOKIE, cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 function request(next?: string) {
   const url = new URL("https://otto.test/api/auth/expired");

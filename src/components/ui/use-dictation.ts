@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useMe } from "@/components/account/use-me";
+import { useMe } from "@/features/account/components/use-me";
 import { api } from "@/lib/api/client";
 import {
   canDictate,

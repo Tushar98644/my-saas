@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ROUTES } from "@/components/site/routes";
-import k from "@/components/site-v2/kit.module.css";
+import { k } from "@/components/site/kit";
 import { BRAND } from "@/config/brand";
 import { PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getLocale, getMessages } from "@/i18n/server";
-import { ABOUT_PAGE, fitTitle } from "@/lib/seo-pages/pages";
+import { ABOUT_PAGE, fitTitle } from "@/content/pages";
 import { cn } from "@/lib/utils";
-import { displayItalic } from "../_components/display-italic";
-import { ClosingCta, FrameGap, FramedSection, Frames } from "../_components/section";
-import { Breadcrumbs, H2_CLASSES, LINK_CLASSES, PageIntro } from "../ats/_components/guide-parts";
+import { displayItalic } from "@/components/marketing/display-italic";
+import { ClosingCta, FrameGap, FramedSection, Frames } from "@/components/marketing/section";
+import {
+  Breadcrumbs,
+  H2_CLASSES,
+  LINK_CLASSES,
+  PageIntro,
+} from "@/components/marketing/guide-parts";
 
 const PATH = ABOUT_PAGE.path;
 

@@ -1,7 +1,7 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 import { PLANS } from "@/config/plans";
 import type { ResumesResponse } from "@/lib/api/types";
-import type { Resume } from "@/lib/resume/schema";
+import type { Resume } from "@/features/resume/lib/schema";
 import { E2E_BASE_URL } from "./env";
 import { blockOutsideHosts, clientIpHeader, expect, holdDevUpdates, test } from "./fixtures";
 import { sampleResume, seedResume, signIn, subscribe } from "./helpers";

@@ -2,10 +2,14 @@ import {
   DEFAULT_HEARD_FROM,
   type ApplyAnswers,
   type ApplyAnswersPatch,
-} from "@/lib/extension/answers";
-import { CONNECT_PATH, FILL_UPGRADE_PATH, savedPostBoardPath } from "@/lib/extension/links";
-import type { ExtensionProfile, ExtensionResume } from "@/lib/extension/types";
-import { jobSiteOf, SITE_NAMES } from "@/lib/extension/urls";
+} from "@/features/extension/lib/answers";
+import {
+  CONNECT_PATH,
+  FILL_UPGRADE_PATH,
+  savedPostBoardPath,
+} from "@/features/extension/lib/links";
+import type { ExtensionProfile, ExtensionResume } from "@/features/extension/lib/types";
+import { jobSiteOf, SITE_NAMES } from "@/features/extension/lib/urls";
 import { chrome } from "./chrome";
 import { formPlatformOf, type FormPlatform } from "./forms/platforms";
 import { createFormSession, payFrom, type FormSession } from "./forms/session";

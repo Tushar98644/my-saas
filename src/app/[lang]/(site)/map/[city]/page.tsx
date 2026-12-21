@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CityFromAddress } from "@/components/board/from-address";
+import { CityFromAddress } from "@/features/board/components/from-address";
 import { fmt } from "@/i18n/format";
 import { localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getMessages, MessagesFor } from "@/i18n/server";
-import { cityLabel } from "@/lib/board/display";
-import { cityOfSlug } from "@/lib/board/places";
-import { citiesNamed, cityKey } from "@/lib/geo/cities";
-import { cityPhoto } from "@/lib/geo/city-photos";
-import { BOARD_PATHS } from "@/lib/seo-pages/paths";
+import { cityLabel } from "@/features/board/lib/display";
+import { cityOfSlug } from "@/features/board/lib/places";
+import { citiesNamed, cityKey } from "@/features/jobs/lib/geo/cities";
+import { cityPhoto } from "@/features/jobs/lib/geo/city-photos";
+import { BOARD_PATHS } from "@/content/paths";
 
 // Printed on a city's first visit and kept: it holds only the city's name and photo, never its jobs.
 export const dynamic = "force-static";

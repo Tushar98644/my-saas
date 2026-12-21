@@ -1,4 +1,4 @@
-import type { FillProfile } from "@/lib/extension/types";
+import type { FillProfile } from "@/features/extension/lib/types";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { PageNode } from "../page/dom";

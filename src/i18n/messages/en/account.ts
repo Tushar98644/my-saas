@@ -224,7 +224,7 @@ export default {
     change: "Tap a part to change it. Saves as you go.",
     pick: "Tap a part to pick a role and level. Saves as you go.",
   },
-  // The switch for optional emails, in the Reminders group (components/notifications/email-updates.tsx).
+  // The switch for optional emails, in the Reminders group (features/notifications/components/email-updates.tsx).
   emailUpdates: {
     label: "Email me new matches each week",
     hint: "New matches on Mondays and rare tips, like the January push. Stop any time, here or from any email.",

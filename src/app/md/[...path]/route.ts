@@ -1,8 +1,8 @@
 import { llmsFullTxt } from "@/app/llms-full.txt/full-text";
-import { billingOffer } from "@/lib/billing/intervals";
+import { billingOffer } from "@/features/billing/lib/intervals";
 import { appUrl } from "@/lib/env";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { pageMarkdown } from "@/lib/seo-pages/page-markdown";
+import { pageMarkdown } from "@/content/page-markdown";
 
 // Each page's plain markdown copy, at its address plus .md (next.config.ts rewrites /x.md here; /index.md is
 // the home page). Printed at build time; an address with no page is the 404.
@@ -15,10 +15,13 @@ function pages(): Map<string, string> {
   return cached;
 }
 
-const pathFrom = (parts: readonly string[]) => (parts.join("/") === "index" ? "/" : `/${parts.join("/")}`);
+const pathFrom = (parts: readonly string[]) =>
+  parts.join("/") === "index" ? "/" : `/${parts.join("/")}`;
 
 export function generateStaticParams(): { path: string[] }[] {
-  return [...pages().keys()].map((path) => ({ path: path === "/" ? ["index"] : path.slice(1).split("/") }));
+  return [...pages().keys()].map((path) => ({
+    path: path === "/" ? ["index"] : path.slice(1).split("/"),
+  }));
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {

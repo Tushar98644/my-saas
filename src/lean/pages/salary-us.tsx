@@ -1,9 +1,19 @@
 /** @jsxImportSource @/lean */
-// Parts of the English (US) salary amount pages: take-home pay after federal tax (src/lib/pay/us-tax.ts), and the
+// Parts of the English (US) salary amount pages: take-home pay after federal tax (src/features/salaries/lib/us-tax.ts), and the
 // links to the page asked the other way round, the neighbours and the common round amounts.
 import { fmt } from "@/i18n/fmt";
-import { amountLabel, amountMeta, money, type AmountWords } from "@/lib/pay/amount-copy";
-import { commonAmounts, nearbyAmounts, otherWayAmount, type PayAmount } from "@/lib/pay/amounts";
+import {
+  amountLabel,
+  amountMeta,
+  money,
+  type AmountWords,
+} from "@/features/salaries/lib/amount-copy";
+import {
+  commonAmounts,
+  nearbyAmounts,
+  otherWayAmount,
+  type PayAmount,
+} from "@/features/salaries/lib/amounts";
 import {
   MEDICARE,
   NO_WAGE_TAX_STATES,
@@ -11,7 +21,7 @@ import {
   US_STANDARD_DEDUCTION,
   US_TAX_YEAR,
   usTakeHome,
-} from "@/lib/pay/us-tax";
+} from "@/features/salaries/lib/us-tax";
 import { Fragment } from "../jsx-runtime";
 
 const usd = (value: number) => money(value, "en", false);

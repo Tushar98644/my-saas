@@ -1,12 +1,12 @@
 // Mexico's finiquito and aguinaldo calculators on their lean pages (src/lean/pages/salary-mx-labor.tsx), bundled by
-// scripts/lean-build.ts. The sums are src/lib/pay/mx-labor.ts; each page prints its example before the script runs,
+// scripts/site-build/lean-build.ts. The sums are src/features/salaries/lib/mx-labor.ts; each page prints its example before the script runs,
 // and the script rewrites each amount (dd[data-k]) and the note on every change. The notes come from the forms'
 // data- attributes: data-e (nothing to show) on both; the finiquito's data-y (seniority) and data-n (no prima de
 // antigüedad on a resignation); the aguinaldo's data-i (the art. 96 comparison), data-f (no ISR) and data-d (the
 // deadline).
 import { fmt } from "@/i18n/fmt";
-import { mxAguinaldo2026, mxFiniquito2026, type MxReason } from "@/lib/pay/mx-labor";
-import { parseAmount } from "@/lib/pay/parse-amount";
+import { mxAguinaldo2026, mxFiniquito2026, type MxReason } from "@/features/salaries/lib/mx-labor";
+import { parseAmount } from "@/features/salaries/lib/parse-amount";
 
 const MXN = new Intl.NumberFormat("es-MX", {
   style: "currency",

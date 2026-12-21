@@ -1,5 +1,5 @@
 import { appUrl } from "@/lib/env";
-import { blogRss } from "@/lib/seo-pages/blog/rss";
+import { blogRss } from "@/content/blog/rss";
 
 export const dynamic = "force-static";
 

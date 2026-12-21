@@ -3,15 +3,15 @@ import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { applications } from "@/db/schema";
-import { firstFollowUpAt } from "@/lib/applications/follow-up";
-import { linkedJob, linkWritings } from "@/lib/applications/links";
+import { firstFollowUpAt } from "@/features/applications/lib/follow-up";
+import { linkedJob, linkWritings } from "@/features/applications/lib/links";
 import {
   APPLICATION_LIMITS,
   type Application,
   type CreateApplicationInput,
   type UpdateApplicationInput,
-} from "@/lib/applications/schema";
-import { ApplicationIdSchema } from "@/lib/applications/validation";
+} from "@/features/applications/lib/schema";
+import { ApplicationIdSchema } from "@/features/applications/lib/validation";
 import {
   isStage,
   readStage,
@@ -19,8 +19,8 @@ import {
   STATUS_HISTORY_LIMIT,
   type ApplicationStatus,
   type StatusEvent,
-} from "@/lib/applications/status";
-import { followUpDaysOf, followUpDaysSql } from "@/lib/notifications/records";
+} from "@/features/applications/lib/status";
+import { followUpDaysOf, followUpDaysSql } from "@/features/notifications/lib/records";
 
 // Every query filters by user_id, so a guessed id never reaches another account's rows.
 
@@ -133,8 +133,15 @@ export async function listApplications(
     .select(APPLICATION_COLUMNS)
     .from(applications)
     .where(after ? and(own, after) : own)
-    .orderBy(desc(applications.appliedAt), desc(applications.id))
+    .orderBy(...APPLICATIONS_ORDER)
     .limit(limit + 1);
+  return pageOf(rows, limit);
+}
+
+export const APPLICATIONS_ORDER = [desc(applications.appliedAt), desc(applications.id)];
+
+// The first `limit` of the rows; one more than that says there is a next page.
+export function pageOf(rows: readonly Row[], limit: number): ApplicationPage {
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {

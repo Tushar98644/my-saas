@@ -1,15 +1,15 @@
 /** @jsxImportSource @/lean */
 // The ATS guides (/ats and one page per hiring system) as plain HTML, as the App Router pages printed them, written to
-// public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5, wave 6). A guide's job link check answers as
+// public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 6). A guide's job link check answers as
 // a link is typed with src/lean/client/job-link.ts; without it the form still goes to the match check.
 import { ROUTES } from "@/components/site/routes";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
 import { isPublished } from "@/i18n/publish";
-import type { HiringNote } from "@/lib/ats/types";
+import type { HiringNote } from "@/features/jobs/lib/ats/types";
 import { appUrl } from "@/lib/env";
-import { isListedSystem } from "@/lib/job-feed/company-directory";
+import { isListedSystem } from "@/features/jobs/lib/feed/company-directory";
 import {
   ATS_GUIDES,
   atsGuide,
@@ -21,19 +21,19 @@ import {
   topTip,
   type AtsGuide,
   type GuideWords,
-} from "@/lib/seo-pages/ats";
-import { jobLinkLine, readJobLink, type SystemNames } from "@/lib/seo-pages/job-link";
-import { atsGuideJsonLd } from "@/lib/seo-pages/json-ld";
-import { atsTranslation } from "@/lib/seo-pages/locales";
-import { ATS_INDEX_PAGE } from "@/lib/seo-pages/pages";
+} from "@/content/ats";
+import { jobLinkLine, readJobLink, type SystemNames } from "@/content/job-link";
+import { atsGuideJsonLd } from "@/content/json-ld";
+import { atsTranslation } from "@/content/locales";
+import { ATS_INDEX_PAGE } from "@/content/pages";
 import {
   atsPath,
   JOB_MATCH_PARAM,
   SEO_PAGES_UPDATED,
   SEO_PATHS,
   systemCompaniesPath,
-} from "@/lib/seo-pages/paths";
-import { atsGuideMeta, atsIndexMeta } from "../../app/[lang]/(marketing)/_components/seo-copy";
+} from "@/content/paths";
+import { atsGuideMeta, atsIndexMeta } from "@/components/marketing/seo-copy";
 import type { LeanAssets } from "../assets";
 import { Fragment, type Html } from "../jsx-runtime";
 import { LOGO_SRC } from "../shell";
@@ -45,7 +45,6 @@ import {
   Em,
   External,
   guideContext,
-  guideScripts,
   Intro,
   leanFile,
   LinkCards,
@@ -403,7 +402,7 @@ export async function renderAtsGuide(
       ),
       crumbsJsonLd(crumbs, locale),
     ],
-    scripts: [guideScripts(assets).jobLink],
+    scripts: [assets.scripts.jobLink],
     main,
   });
 }

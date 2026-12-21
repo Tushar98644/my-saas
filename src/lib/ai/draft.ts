@@ -4,8 +4,14 @@ import { trackAICall } from "@/lib/analytics/ai";
 import type { DraftRequest } from "@/lib/api/types";
 import { aiEnabled } from "@/lib/env";
 import { log } from "@/lib/log";
-import { withDetectedLang } from "@/lib/resume/lang";
-import { emptyResume, newBullet, newId, newSkillGroup, type Resume } from "@/lib/resume/schema";
+import { withDetectedLang } from "@/features/resume/lib/lang";
+import {
+  emptyResume,
+  newBullet,
+  newId,
+  newSkillGroup,
+  type Resume,
+} from "@/features/resume/lib/schema";
 import { runStructured, type AITask } from "./client";
 import { createRedactor, type Redactor } from "./redact";
 import { maskInventedNumbers, novelWordShare, NUMBER_PLACEHOLDER } from "./guards";

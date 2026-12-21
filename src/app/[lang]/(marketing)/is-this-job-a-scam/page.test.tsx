@@ -5,7 +5,7 @@ import { ENABLED_LOCALES } from "@/i18n/config";
 import { isPublished } from "@/i18n/publish";
 import { setRootLang } from "@/i18n/testing";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { SCAM_CHECK_PAGE } from "@/lib/seo-pages/pages";
+import { SCAM_CHECK_PAGE } from "@/content/pages";
 import ScamCheckPage, { generateMetadata } from "./page";
 
 afterEach(() => setRootLang("en"));
@@ -45,7 +45,7 @@ describe("the is this job a scam page", () => {
     expect(html).toContain("Check for red flags");
     expect(html).toContain("Try an example");
     expect(html).toContain("About the check");
-    expect(html.match(/btnPri/g)).toHaveLength(1);
+    expect(html.match(/bg-\(--brand\)/g)).toHaveLength(1);
     const nodes = jsonLd(html);
     const app = nodes.find((node) => node["@type"] === "WebApplication");
     expect(app).toMatchObject({ isAccessibleForFree: true, inLanguage: "en" });

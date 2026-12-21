@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cookieJar, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
 import type { BatchEvent } from "./server";
 
 const config = vi.hoisted(() => ({ key: "phc_test" as string | undefined }));
@@ -9,7 +9,10 @@ const events = vi.hoisted(() => ({
   clicks: [] as unknown[][],
 }));
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("./config", () => ({ posthogKey: () => config.key }));
 vi.mock("./server", () => ({
   ANONYMOUS_ID: "anonymous",
@@ -25,7 +28,7 @@ vi.mock("./retention", () => ({
 let batches: BatchEvent[][] = [];
 
 const { calendarDay, daysBetween, markActiveDay, recordActivity } = await import("./activity");
-const { resetBurstLimitsForTests } = await import("@/lib/burst-limit");
+const { resetBurstLimitsForTests } = await import("@/lib/limits/burst-limit");
 const { POST } = await import("@/app/api/activity/route");
 
 const NOON_UTC = Date.UTC(2026, 10, 22, 12);

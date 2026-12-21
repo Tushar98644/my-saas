@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { mapParams } from "@/features/board/components/use-places";
+import { EMPTY_QUERY, queryParams } from "@/features/board/components/types";
+import { companiesFrom, companiesParams } from "@/features/board/components/use-companies";
+import { commonQuestions } from "@/features/jobs/lib/files/ready-answers";
+import type { BoardFacets } from "./search";
+import {
+  parseBoardQuery,
+  parseCompaniesQuery,
+  parsePlacesQuery,
+  parseSalariesQuery,
+} from "./query";
+import { maybeReady, readyFile, stillFresh, type ReadyName } from "./ready";
+import {
+  countedSuggestions,
+  packKeys,
+  unpackKeys,
+  type CountedEntry,
+  type Key,
+  type SuggestFile,
+} from "./suggest-match";
+
+const FACETS: BoardFacets = {
+  posted: { any: 9, "24h": 1, "7d": 3, "30d": 9 },
+  level: { senior: 4, mid: 5 },
+  workplace: { remote: 3, hybrid: 2, onsite: 4 },
+  region: { europe: 4 },
+  pay: 4,
+  visa: 1,
+  type: { full_time: 8 } as BoardFacets["type"],
+  startup: 2,
+  country: [
+    { code: "US", n: 5 },
+    { code: "DE", n: 4 },
+  ],
+  role: { sales: 5, data: 0 } as BoardFacets["role"],
+};
+
+const entry = (kind: CountedEntry["kind"], label: string, count: number): CountedEntry => ({
+  kind,
+  label,
+  weight: count,
+  popular: true,
+  count,
+});
+function keysOf(...entries: CountedEntry[]): Key<CountedEntry>[] {
+  return entries.flatMap((each) =>
+    each.label
+      .toLowerCase()
+      .split(" ")
+      .map((_, at, words) => ({
+        text: words.slice(at).join(" "),
+        entry: each,
+        first: at === 0,
+        exact: false,
+      })),
+  );
+}
+const NAMES: SuggestFile = {
+  at: 0,
+  what: packKeys(
+    keysOf(
+      entry("role", "Software engineer", 50),
+      entry("role", "C++ developer", 9),
+      entry("company", "Acme", 4),
+    ),
+  ),
+  where: packKeys(keysOf(entry("city", "Berlin, Germany", 7), entry("country", "Germany", 8))),
+};
+const questions = commonQuestions(FACETS, NAMES);
+
+describe("ready answers", () => {
+  it("are written under the very words the API and the browser use", () => {
+    const parse = {
+      board: parseBoardQuery,
+      companies: parseCompaniesQuery,
+      places: parsePlacesQuery,
+      salaries: parseSalariesQuery,
+    };
+    for (const name of Object.keys(questions) as ReadyName[]) {
+      expect(questions[name]).toContain("");
+      for (const asked of questions[name]) {
+        const parsed = parse[name](new URLSearchParams(asked));
+        expect(parsed).toMatchObject({ ok: true, canonical: asked });
+        if (!parsed.ok) continue;
+        if (name === "board") expect(queryParams({ ...EMPTY_QUERY, ...parsed.query })).toBe(asked);
+        if (name === "places") expect(mapParams({ ...EMPTY_QUERY, ...parsed.query })).toBe(asked);
+        if (name === "companies") {
+          const page = Number(new URLSearchParams(asked).get("page") ?? "1");
+          expect(companiesParams(companiesFrom(`?${asked}`), page)).toBe(asked);
+        }
+      }
+    }
+  });
+
+  it("cover each filter, the usual pairs, titles and places", () => {
+    for (const asked of [
+      "role=sales",
+      "country=DE",
+      "posted=24h",
+      "role=sales&workplace=remote",
+      "page=2&role=sales",
+      "q=software+engineer",
+      "q=c%2B%2B+developer",
+      "where=berlin%2C+germany",
+      "companies=1&where=berlin%2C+germany",
+    ])
+      expect(questions.board).toContain(asked);
+    expect(questions.board).not.toContain("role=data");
+    expect(questions.board).not.toContain("q=acme");
+    expect(questions.salaries).toContain("q=software+engineer");
+  });
+
+  it("share files only where the answers are short, each under its own words", () => {
+    const filesOf = (name: ReadyName) => questions[name].map((asked) => readyFile(name, asked));
+    for (const name of ["companies", "places"] as const)
+      expect(new Set(filesOf(name)).size).toBe(questions[name].length);
+    expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(256);
+    expect(readyFile("board", "role=sales")).toMatch(/^board\/\d+\.json$/);
+  });
+
+  it("are looked for only where one may exist", () => {
+    // A company's jobs as its page opens, and nothing narrower.
+    expect(maybeReady("board", "company=acme")).toBe(true);
+    expect(maybeReady("board", "company=acme&role=sales")).toBe(false);
+    expect(maybeReady("board", "company=acme&page=2")).toBe(false);
+    expect(maybeReady("board", "level=mid%2Csenior")).toBe(false);
+    expect(maybeReady("board", "level=mid&role=sales&workplace=remote")).toBe(false);
+    expect(maybeReady("board", "page=9")).toBe(false);
+    expect(maybeReady("companies", "q=acme&sort=new")).toBe(false);
+  });
+
+  it("stop counting after a day and a half, and 'last 24 hours' after half a day", () => {
+    const hours = (n: number) => n * 60 * 60 * 1_000;
+    expect(stillFresh(0, "role=sales", hours(35))).toBe(true);
+    expect(stillFresh(0, "role=sales", hours(37))).toBe(false);
+    expect(stillFresh(0, "posted=24h", hours(13))).toBe(false);
+  });
+
+  it("keep the search boxes' names whole on the way to the browser", () => {
+    const keys = unpackKeys(NAMES.what);
+    const labels = (typed: string) =>
+      countedSuggestions(keys, typed, true).map(({ label }) => label);
+    expect(labels("soft")).toEqual(["Software engineer"]);
+    expect(labels("engineer")).toEqual(["Software engineer"]);
+    expect(labels("engineers")).toEqual(["Software engineer"]);
+    expect(labels("")).toEqual(["Software engineer", "C++ developer", "Acme"]);
+    expect(labels("zzz")).toEqual([]);
+  });
+});

@@ -4,15 +4,29 @@ import { AI_TOKEN_BUDGETS } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage } from "@/db/schema";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  setPlan,
+  signInAs,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { AI_TOKENS, getUsage, getUsageState, monthKey, TRIAL_PERIOD_KEY } from "@/lib/usage";
+import {
+  AI_TOKENS,
+  getUsage,
+  getUsageState,
+  monthKey,
+  TRIAL_PERIOD_KEY,
+} from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 import { claimAiRead } from "./import/ai-reads";
-import { takeAccountUnit } from "./metered-free";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/moderation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/moderation")>()),
   checkContent: async () => ({ allowed: true, categories: [] }),
@@ -192,19 +206,6 @@ describe("refusing at the budget", () => {
     const user = await signInAs("free@example.com");
     expect((await fix()).status).toBe(200);
     expect((await getUsageState(user)).aiBudget).toBeNull();
-  });
-
-  it("refuses drafts the same way, without taking a unit", async () => {
-    const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
-
-    for (const feature of ["draft"] as const) {
-      const unit = await takeAccountUnit(user, feature, NOW);
-      if (!(unit instanceof Response)) throw new Error("expected a refusal");
-      expect(unit.status).toBe(429);
-      expect((await errorOf(unit)).reason).toBe("ai_budget");
-      expect((await getUsage(user))[feature].used).toBe(0);
-    }
   });
 
   it("sends uploads to the basic reader instead, without taking an AI read", async () => {

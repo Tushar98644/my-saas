@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api/respond";
 import type { EmptyOk } from "@/lib/api/types";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { clearSession } from "@/lib/auth/session";
+import { rejectCrossSite } from "@/features/auth/lib/route-guards";
+import { clearSession } from "@/features/auth/lib/session";
 import { log } from "@/lib/log";
 import { withApiLocale } from "@/lib/api/localize";
 

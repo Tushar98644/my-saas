@@ -1,22 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
 import type { ApiErrorBody, EmptyOk, ResumesResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { emptyResume, type Resume } from "@/lib/resume/schema";
-import type { useStudioStore } from "@/lib/store/resume-store";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import type { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import type {
   KnownResumes,
   PutResumeOptions,
   PutResumeResult,
   ResumeList,
-} from "@/lib/sync/api-types";
-import { startCloudSync, type CloudSync, type SyncApi } from "@/lib/sync/cloud-sync";
-import { createLedger, type LedgerStorage } from "@/lib/sync/ledger";
+} from "@/features/resume/lib/sync/api-types";
+import { startCloudSync, type CloudSync, type SyncApi } from "@/features/resume/lib/sync/cloud-sync";
+import { createLedger, type LedgerStorage } from "@/features/resume/lib/sync/ledger";
 
 import { DELETE, PUT } from "./[id]/route";
 import { GET, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock("next/headers", async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock);
 
 type StudioStore = typeof useStudioStore;
 
@@ -70,7 +70,7 @@ function memoryStorage(): LedgerStorage {
 
 async function freshStore(): Promise<StudioStore> {
   vi.resetModules();
-  return (await import("@/lib/store/resume-store")).useStudioStore;
+  return (await import("@/features/resume/lib/store/resume-store")).useStudioStore;
 }
 
 const running: CloudSync[] = [];

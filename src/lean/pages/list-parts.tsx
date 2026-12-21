@@ -6,9 +6,9 @@
 import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { SEO_PATHS } from "@/content/paths";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
-import type { RelatedLink } from "@/lib/seo-pages/pages";
+import type { RelatedLink } from "@/content/pages";
 import type { JobWords } from "./job-rows";
 
 // The centred title (PageIntro): eyebrow, the title (its stressed phrase in the hero's green line), then lines.
@@ -112,9 +112,6 @@ export function jobRelated(
     text: t.related[key].text,
   }));
 }
-
-// "N open jobs", and a share of a whole as "N%".
-export const countMeta = (t: JobWords, format: Format, n: number) => format.plural(t.card.count, n);
 
 export const shareText = (t: JobWords, format: Format, part: number, whole: number) =>
   fmt(t.stats.share, {

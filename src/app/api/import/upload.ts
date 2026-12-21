@@ -1,13 +1,13 @@
 import { UPLOAD_LIMITS } from "@/config/plans";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
-import { rejectCrossSite } from "@/lib/auth/route-guards";
-import { runRecruiterChecks } from "@/lib/checks/recruiter";
-import type { RecruiterReport } from "@/lib/checks/types";
+import { rejectCrossSite } from "@/features/auth/lib/route-guards";
+import { runRecruiterChecks } from "@/features/resume/lib/checks/recruiter";
+import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import { readBody } from "@/lib/http";
 import { log } from "@/lib/log";
-import { extractDocument, ParseError, type Extraction } from "@/lib/parse";
-import type { ParseErrorCode } from "@/lib/parse/types";
+import { extractDocument, ParseError, type Extraction } from "@/features/resume/lib/parse";
+import type { ParseErrorCode } from "@/features/resume/lib/parse/types";
 import { limitUploads, type UploadKind } from "./upload-limits";
 
 const MAX_MB = Math.round(UPLOAD_LIMITS.maxBytes / (1024 * 1024));

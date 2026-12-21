@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api/respond";
 import type { UrlResponse } from "@/lib/api/types";
-import { getCurrentUser } from "@/lib/auth/session";
-import { createPortalUrl } from "@/lib/billing";
+import { getCurrentUser } from "@/features/auth/lib/session";
+import { createPortalUrl } from "@/features/billing/lib";
 import { billingFailure, limitBillingLinks } from "../shared";
 import { withApiLocale } from "@/lib/api/localize";
 

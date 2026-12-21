@@ -1,8 +1,14 @@
 import { fail, ok } from "@/lib/api/respond";
 import { JobRequestSchema, type JobResponse } from "@/lib/api/types";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { readJson } from "@/lib/http";
-import { JobReadError, jobReadMessage, parseJobLink, readJob, type JobTarget } from "@/lib/jobs";
+import {
+  JobReadError,
+  jobReadMessage,
+  parseJobLink,
+  readJob,
+  type JobTarget,
+} from "@/features/jobs/lib/posting";
 import { log } from "@/lib/log";
 import { limitJobReads } from "./limits";
 import { withApiLocale } from "@/lib/api/localize";

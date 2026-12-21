@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CompanyFromAddress } from "@/components/board/from-address";
+import { CompanyFromAddress } from "@/features/board/components/from-address";
 import { getMessages, MessagesFor } from "@/i18n/server";
 
 // /company/<slug>: one static page for every company (next.config.ts sends them all here); the browser reads which one

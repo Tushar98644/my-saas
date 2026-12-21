@@ -2,20 +2,23 @@ import { getDb } from "@/db/client";
 import { ipBucket } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import {
   comparePost,
   PostCheckRequestSchema,
   readingOf,
   readPost,
   similarPool,
-} from "@/lib/job-feed/post-check";
-import { POST_CHECK_LIMITS, type JobPostCheckResponse } from "@/lib/job-feed/post-check-types";
-import { cachedForDay } from "@/lib/job-feed/public-cache";
-import type { Level, RoleFamily } from "@/lib/job-feed/types";
+} from "@/features/jobs/lib/feed/post-check";
+import {
+  POST_CHECK_LIMITS,
+  type JobPostCheckResponse,
+} from "@/features/jobs/lib/feed/post-check-types";
+import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
+import type { Level, RoleFamily } from "@/features/jobs/lib/feed/types";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

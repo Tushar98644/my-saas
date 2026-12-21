@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { lintBullet } from "@/lib/lint/bullets";
+import { lintBullet } from "@/features/resume/lib/lint/bullets";
 import { ENABLED_LOCALES } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { resetEnvForTests } from "@/lib/env";
-import { ROLE_EXAMPLES } from "@/lib/seo-pages/examples";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { lineCheckNote } from "@/app/[lang]/(marketing)/resume-examples/_components/line-check";
+import { ROLE_EXAMPLES } from "@/content/examples";
+import { examplesIn } from "@/content/locales/examples";
+import { lineCheckNote } from "@/components/marketing/line-check";
 import { TEST_ASSETS } from "../assets";
-import { headTags, ORIGIN, visibleText } from "../testing";
-import { jsonLdTypes } from "../testing-live";
+import { headTags, jsonLdTypes, ORIGIN, visibleText } from "../testing";
 import { renderExample, renderExamplesIndex, studioExampleHref } from "./resume-examples";
 
 beforeAll(() => {
@@ -53,7 +52,7 @@ describe("the lean resume examples", () => {
     expect(studioExampleHref("en", SLUG)).toBe(`/studio?example=${SLUG}`);
     expect(studioExampleHref("pt-BR", SLUG)).toBe(`/studio?example=${SLUG}&lang=pt-BR`);
     expect(html).toContain(`data-h="/studio?example=${SLUG}"`);
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.example}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.example}>`);
   });
 
   it("draws the resume in Spanish, with Spanish links around it and its own address", async () => {

@@ -1,8 +1,8 @@
 // Props are names, counts and flags only: never resume text, emails, names or file names.
 
 import type { BillingInterval, PaidPlanId, PlanId } from "@/config/plans";
-import type { ApplicationStatus } from "@/lib/applications/status";
-import type { ResumeSource } from "@/lib/resume/schema";
+import type { ApplicationStatus } from "@/features/applications/lib/status";
+import type { ResumeSource } from "@/features/resume/lib/schema";
 import type { DashboardSection, EmailCampaign } from "./landing";
 
 export type ImportSource =

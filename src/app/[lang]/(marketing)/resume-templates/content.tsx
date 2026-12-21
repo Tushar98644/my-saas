@@ -3,13 +3,13 @@ import { FREE_TEMPLATES, PLANS } from "@/config/plans";
 import { formatFor, type Format } from "@/i18n/intl";
 import en from "@/i18n/messages/en/resume-templates";
 import type { Localize } from "@/i18n/pages";
-import { TEMPLATE_INFO, type TemplateInfo } from "@/lib/pdf/templates";
-import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/lib/resume/schema";
-import { RELATED } from "@/lib/seo-pages/pages";
-import type { FaqItem } from "../_components/faq-list";
-import type { Note } from "../_components/note-rows";
-import { faqItems, freeFormats, noteList } from "../_components/product-copy";
-import type { TemplatesMessages } from "../_components/seo-copy";
+import { TEMPLATE_INFO, type TemplateInfo } from "@/features/resume/lib/pdf/templates";
+import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/features/resume/lib/schema";
+import { RELATED } from "@/content/pages";
+import type { FaqItem } from "@/components/marketing/faq-list";
+import type { Note } from "@/components/marketing/note-rows";
+import { faqItems, freeFormats, noteList } from "@/components/marketing/product-copy";
+import type { TemplatesMessages } from "@/components/marketing/seo-copy";
 
 export const proCount = TEMPLATE_IDS.length - FREE_TEMPLATES.length;
 

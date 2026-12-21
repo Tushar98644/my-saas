@@ -1,4 +1,4 @@
-import { usdIn } from "@/components/account/local-prices";
+import { usdIn } from "@/features/account/components/local-prices";
 import {
   applicationLimit,
   type Feature,
@@ -14,8 +14,8 @@ import {
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import { planFullCopy, type KeptTool } from "@/lib/plan-limits-copy";
-import { periodNoun, usageCopy } from "@/lib/usage-copy";
+import { planFullCopy, type KeptTool } from "@/features/billing/lib/usage/plan-limits-copy";
+import { periodNoun, usageCopy } from "@/features/billing/lib/usage/usage-copy";
 
 export function whole(n: number) {
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
@@ -83,7 +83,7 @@ export function ottoLines({ otto, signIn, usage }: OttoWords, format: Format) {
           reset: periods.resetSentence(period),
         }),
     },
-    // budgetReachedText (src/lib/ai-budget-copy.ts) in this language.
+    // budgetReachedText (src/features/billing/lib/usage/ai-budget-copy.ts) in this language.
     budget: (period: UsagePeriod | null | undefined, timeZone?: string) => {
       const used = otto.budget[periodNoun(period)];
       if (period?.kind === "trial") return `${used} ${periods.resetSentence(period, timeZone)}`;

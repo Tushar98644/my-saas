@@ -1,4 +1,4 @@
-import type { ContentLang } from "@/lib/i18n/languages";
+import type { ContentLang } from "@/i18n/languages";
 
 const NUMBER =
   /(?<![\p{L}\p{N}.,])[$€£¥]?(\d+(?:[.,]\d+)*)(?:%|\+|[kKmMbBx](?![\p{L}\p{N}]))?(?![\p{L}\p{N}])/gu;

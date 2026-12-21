@@ -1,6 +1,6 @@
 import { builtAssets } from "@/lean/assets";
 import { companyPageFor } from "@/lean/pages/company";
-import { companyPage } from "@/lib/job-feed/company-page-read";
+import { companyPage } from "@/features/jobs/lib/feed/company-page-read";
 
 // A company page as lean HTML (src/lean/pages/company.tsx): no React flight and no hydration. Rendered on request
 // and kept by the CDN, not by ISR: ~24K addresses (5 languages) each wrote an ISR entry on its first visit after

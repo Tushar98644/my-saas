@@ -8,12 +8,11 @@ import {
   blogArticlesIn,
   relatedArticles,
   topText,
-} from "@/lib/seo-pages/blog";
-import { inlineText } from "@/lib/seo-pages/blog/inline";
-import { BLOG_TOOLS } from "@/lib/seo-pages/blog/tools";
+} from "@/content/blog";
+import { inlineText } from "@/content/blog/inline";
+import { BLOG_TOOLS } from "@/content/blog/tools";
 import { TEST_ASSETS } from "../assets";
-import { headTags, ORIGIN } from "../testing";
-import { jsonLdTypes } from "../testing-live";
+import { headTags, jsonLdTypes, ORIGIN } from "../testing";
 import { renderBlogArticle, renderBlogIndex } from "./blog";
 import { nodesOf, text } from "./guide-checks";
 
@@ -52,7 +51,7 @@ describe("a lean blog article", () => {
       expect(words).toContain(section.title);
     }
     expect(topText(article.top!)).toContain("Present: I'm a [your role or field]");
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.blog}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.blog}>`);
   });
 
   it("links Otto's job match check and resume checker as free", async () => {

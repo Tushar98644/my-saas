@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { BR_NET_SLUG } from "@/features/salaries/lib/br-net-words";
 import { resetEnvForTests } from "@/lib/env";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import { isLeanPath } from "../paths";
 import { headTags, ORIGIN, siteLinks, visibleText } from "../testing";
-import { renderSalaryNet, SALARY_NET_PATH, salaryNetFile, salaryNetMeta } from "./salary-net";
+import { payPageFile } from "./salary-parts";
+import { renderSalaryNet, SALARY_NET_PATH, salaryNetMeta } from "./salary-net";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -47,7 +49,7 @@ describe("Brazil's salário líquido calculator", () => {
     expect(text).toContain("acima de R$ 4.664,68 27,5% R$ 908,73");
     expect(text).toContain("O teto é R$ 8.475,55, e o desconto máximo, R$ 988,09.");
     expect(text).toContain("redução de R$ 978,62 − 0,133145 × salário");
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.brNet}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.brNet}>`);
     expect(html).toContain("<form id=sl");
   });
 
@@ -67,6 +69,8 @@ describe("Brazil's salário líquido calculator", () => {
       "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",
     );
     expect(isLeanPath(`/pt-br${SALARY_NET_PATH}`)).toBe(true);
-    expect(salaryNetFile()).toBe("_l/p/pt-br/salary/calculadora-salario-liquido.html");
+    expect(payPageFile("pt-BR", BR_NET_SLUG)).toBe(
+      "_l/p/pt-br/salary/calculadora-salario-liquido.html",
+    );
   });
 });

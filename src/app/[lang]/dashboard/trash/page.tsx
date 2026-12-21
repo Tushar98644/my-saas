@@ -1,4 +1,4 @@
-import { TrashPage } from "@/components/dashboard/trash/trash-page";
+import { TrashPage } from "@/features/dashboard/components/trash/trash-page";
 import { pageTitle } from "../page-title";
 
 export const generateMetadata = () => pageTitle("trash");

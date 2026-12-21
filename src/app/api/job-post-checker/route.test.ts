@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
-import { resetDb } from "@/lib/auth/test-helpers";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { POST_CHECK_LIMITS, type JobPostCheckResponse } from "@/lib/job-feed/post-check-types";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import {
+  POST_CHECK_LIMITS,
+  type JobPostCheckResponse,
+} from "@/features/jobs/lib/feed/post-check-types";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { HOUR_MS } from "@/lib/time";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 // unstable_cache needs Next's server, and each test seeds its own jobs, so every check reads them.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

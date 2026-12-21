@@ -159,14 +159,14 @@ Each wave ships inside the normal one-push-a-day release.
 
 1. Drop FAQPage JSON-LD in `src/app/[lang]/(marketing)/salary-to-hourly-calculator/[amount]/page.tsx`. The FAQ text stays visible.
 2. In `src/components/site/page-metadata.ts`, drop `twitter:title/description/image/alt`, `og:locale:alternate` and the og:image size and alt fields. Keep `twitter:card`.
-3. In `src/components/site-v2/brand.tsx`, render the logo as `<img src="/brand/otto-sensei-mark.svg" width height alt>` instead of `getImageProps`.
+3. In `src/components/site/brand.tsx`, render the logo as `<img src="/brand/otto-sensei-mark.svg" width height alt>` instead of `getImageProps`.
 
 **B. Lean kit**
 
 1. **Pragma check first (one file).** Create `src/lean/jsx-runtime.ts` and `jsx-dev-runtime.ts`, plus one template with `/** @jsxImportSource @/lean */`. Run that one test under Vitest and the template under Bun. If either fails, use a typed `html`...` tagged-template helper instead.
 2. **Head.** `src/lean/head.tsx` exports `headTags(merge(rootMetadata(locale), pageMetadata(...)), ROOT_VIEWPORT, jsonLd)`. It prints: title, description, canonical, every hreflang + x-default, og title/description/url/site_name/locale/image/type, twitter:card, robots, icon, **apple-touch-icon**, theme-color, **format-detection**, **one Inter preload**, the CSS link and the deferred scripts.
 3. **Shell.** `src/lean/shell.tsx` holds the header, footer and a `<details>` picker with only this page's hreflang links. It reads the same nav, footer and message modules as the React shell. Body carries `data-r="/salary-to-hourly-calculator/[amount]"`. Do not copy any half-done state from the in-progress files.
-4. **CSS.** `src/lean/site.css` uses `@reference` to the theme and `@apply` with short classes. `scripts/lean-build.ts` compiles it with `@tailwindcss/node` + lightningcss into `public/_l/a/s.<hash>.css`. Fonts are hashed copies of `src/app/fonts/inter-latin.woff2` (check the opsz axis), and the size-adjust fallback face is copied from next/font.
+4. **CSS.** `src/lean/site.css` uses `@reference` to the theme and `@apply` with short classes. `scripts/site-build/lean-build.ts` compiles it with `@tailwindcss/node` + lightningcss into `public/_l/a/s.<hash>.css`. Fonts are hashed copies of `src/app/fonts/inter-latin.woff2` (check the opsz axis), and the size-adjust fallback face is copied from next/font.
 5. **Shared script `src/lean/client/a.ts`**, bundled with Bun.build into `public/_l/a/a.<hash>.js`:
    - menu: one nav, class toggle, Escape, outside click, focus return, aria-controls, scrolled state;
    - sign-in swap from the `otto_si` cookie, which also hides the main nav;
@@ -174,9 +174,9 @@ Each wave ships inside the normal one-push-a-day release.
    - `src/lib/analytics/client.ts` as-is;
    - `?ref=` capture always, with the claim and toast loaded lazily;
    - `?code=`: `parsePromoCode` sets `otto_promo` (path=/, SameSite=Lax, Secure, 14 days), skipped on `/auth/`.
-6. **Calculator `src/lean/client/calc.ts`** from `src/lib/pay/convert.ts`. Labels come from the page's pay list. The empty, invalid and note strings go in `data-` attributes in the HTML. Result goes into an `<output>` with reserved height (CLS 0).
+6. **Calculator `src/lean/client/calc.ts`** from `src/features/salaries/lib/convert.ts`. Labels come from the page's pay list. The empty, invalid and note strings go in `data-` attributes in the HTML. Result goes into an `<output>` with reserved height (CLS 0).
 7. **Template `src/lean/pages/salary-amount.tsx`.** Keep every word, all 44 links, the FAQ as `<details>`, Otto as a lazy `<img>` with the same alt, and the NBSP characters.
-8. **Build.** `scripts/lean-build.ts` loops over 270 slugs (`\d+-an-hour` and `\d+-a-year`) and the 5 locales, and writes `public/_l/p/<locale>/salary/<slug>.html` **only where `isPublished(locale, path)`** is true. Then it runs a minify pass. In `package.json`: `"build": "bun scripts/lean-build.ts && next build"`. Add `public/_l/` to `.gitignore`.
+8. **Build.** `scripts/site-build/lean-build.ts` loops over 270 slugs (`\d+-an-hour` and `\d+-a-year`) and the 5 locales, and writes `public/_l/p/<locale>/salary/<slug>.html` **only where `isPublished(locale, path)`** is true. Then it runs a minify pass. In `package.json`: `"build": "bun scripts/site-build/lean-build.ts && next build"`. Add `public/_l/` to `.gitignore`.
 9. **`next.config.ts`:**
    - `beforeFiles` rewrites:
      - `/salary-to-hourly-calculator/:amount(\d+-an-hour|\d+-a-year)` → `/_l/p/en/salary/:amount.html`

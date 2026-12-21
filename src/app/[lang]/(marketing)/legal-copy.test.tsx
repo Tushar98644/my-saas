@@ -4,14 +4,14 @@ import { PLANS, PRO_TRIAL, RESUME_LIMITS, type Feature } from "@/config/plans";
 import { formatFor } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
 import { boardPageHtml } from "@/i18n/messages-testing";
-import { MERCHANT } from "./_components/merchant";
+import { MERCHANT } from "@/components/marketing/merchant";
 import PricingPage from "../(site)/pricing/page";
 import AcceptableUsePage from "./acceptable-use/page";
-import { billingFaq } from "./pricing/billing-faq";
+import { billingFaq } from "@/components/marketing/billing-faq";
 import PrivacyPage from "./privacy/page";
 import RefundsPage, { generateMetadata as refundsMetadataOf } from "./refunds/page";
 import TermsPage from "./terms/page";
-import { trialSwitch } from "@/lib/billing/intervals";
+import { trialSwitch } from "@/features/billing/lib/intervals";
 
 // Pinned to the pages as they were with the $1 trial on sale.
 beforeEach(() => {

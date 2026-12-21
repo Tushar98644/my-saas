@@ -23,15 +23,13 @@ function draws(file: string, component: string): boolean {
   return readFileSync(path.join(APP, file), "utf8").includes(`<${component} />`);
 }
 
-// SiteFrame (src/components/site-v2) draws SiteV2Fonts around the public pages; the app's layout draws it itself, and
+// SiteFrame (src/components/site) draws SiteV2Fonts around the public pages; the app's layout draws it itself, and
 // the board's layout loads its own faces with next/font.
 function bringsFonts(file: string): boolean {
   return (
-    draws(file, "SiteFonts") ||
     draws(file, "SiteV2Fonts") ||
-    draws(file, "HomeFonts") ||
     readFileSync(path.join(APP, file), "utf8").includes("<SiteFrame>") ||
-    readFileSync(path.join(APP, file), "utf8").includes("--font-board-title")
+    readFileSync(path.join(APP, file), "utf8").includes("newsreader.variable")
   );
 }
 

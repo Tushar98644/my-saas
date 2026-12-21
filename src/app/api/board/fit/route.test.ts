@@ -2,21 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FREE_JOB_MATCHES } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { matchEvents, resumes } from "@/db/schema";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { resetBoardData } from "@/lib/board/data";
-import type { BoardBestResponse, BoardFitResponse } from "@/lib/board/fit";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
-import type { JobMatchesResponse } from "@/lib/job-feed/types";
-import { matchProfileOf } from "@/lib/job-feed/profile";
-import { lookingForOf } from "@/lib/job-feed/looking-for";
-import { emptyResume } from "@/lib/resume/schema";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { resetBoardData } from "@/features/board/lib/data";
+import type { BoardBestResponse, BoardFitResponse } from "@/features/board/lib/fit";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import type { JobMatchesResponse } from "@/features/jobs/lib/feed/types";
+import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
+import { lookingForOf } from "@/features/jobs/lib/feed/looking-for";
+import { emptyResume } from "@/features/resume/lib/schema";
 import { POST as matches } from "../../jobs/matches/route";
 import { GET as board } from "../route";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const DAY = 24 * 60 * 60 * 1_000;
 const JOBS = 9;
@@ -44,7 +47,9 @@ const RESUME = {
 
 async function addResume(userId: string) {
   const now = Date.now();
-  await (await getDb())
+  await (
+    await getDb()
+  )
     .insert(resumes)
     .values({ userId, id: RESUME.id, data: RESUME, createdAt: now, updatedAt: now });
 }

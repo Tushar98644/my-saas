@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TEXT_LIMITS } from "@/config/plans";
 import { resetEnvForTests } from "@/lib/env";
-import { resumeToText } from "@/lib/resume/ops";
-import { emptyResume, type Resume } from "@/lib/resume/schema";
-import { findTerm, normalizeTerm } from "@/lib/tailor/keywords";
+import { resumeToText } from "@/features/resume/lib/ops";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import { findTerm, normalizeTerm } from "@/features/tailor/lib/keywords";
 import type { StructuredRequest } from "./client";
 import { tailorResume, withoutAliases } from "./tailor";
 import { AIError, type TailorInput, type TailorResult } from "./types";

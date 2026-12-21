@@ -1,16 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { LABOR_KINDS } from "@/lib/pay/br-labor-form";
+import { LABOR_KINDS } from "@/features/salaries/lib/br-labor-form";
+import { BR_LABOR_SLUG } from "@/features/salaries/lib/br-labor-words";
 import { resetEnvForTests } from "@/lib/env";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import { isLeanPath } from "../paths";
 import { headTags, ORIGIN, siteLinks, visibleText } from "../testing";
-import {
-  renderSalaryLabor,
-  salaryLaborFile,
-  salaryLaborMeta,
-  salaryLaborPath,
-} from "./salary-br-labor";
+import { renderSalaryLabor, salaryLaborMeta, salaryLaborPath } from "./salary-br-labor";
+import { payPageFile } from "./salary-parts";
 
 // A day on the 42-hour week (EC 141/2026), so the overtime page divides by 210.
 const ON = new Date("2026-12-16T12:00:00Z");
@@ -40,7 +37,7 @@ describe("Brazil's labour calculators", () => {
       expect(description.length, description).toBeGreaterThanOrEqual(SEO_LIMITS.description.min);
       expect(description.length, description).toBeLessThanOrEqual(SEO_LIMITS.description.max);
       expect(description).not.toMatch(/\{\w+\}/);
-      expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.brLabor}>`);
+      expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.brLabor}>`);
       expect(visibleText(html)).not.toMatch(/\{\w+\}/);
     }
   });
@@ -84,7 +81,9 @@ describe("Brazil's labour calculators", () => {
       expect(paths).toContain("/pt-br/salary-to-hourly-calculator");
       expect(html).toContain("https://www.planalto.gov.br/");
       expect(isLeanPath(`/pt-br${salaryLaborPath(kind)}`)).toBe(true);
-      expect(salaryLaborFile(kind)).toBe(`_l/p/pt-br/salary/calculadora-${kind}.html`);
+      expect(payPageFile("pt-BR", BR_LABOR_SLUG[kind])).toBe(
+        `_l/p/pt-br/salary/calculadora-${kind}.html`,
+      );
       expect(Buffer.byteLength(html), kind).toBeLessThanOrEqual(15_000);
     }
     const horaExtra = await render("hora-extra");

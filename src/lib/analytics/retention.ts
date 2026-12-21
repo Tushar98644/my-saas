@@ -1,6 +1,6 @@
-import type { ApplicationStatus } from "@/lib/applications/status";
+import type { ApplicationStatus } from "@/features/applications/lib/status";
 import { log } from "@/lib/log";
-import type { ResumeSource } from "@/lib/resume/schema";
+import type { ResumeSource } from "@/features/resume/lib/schema";
 import type { JobSaveSource } from "./events";
 import type { DashboardSection, EmailLanding } from "./landing";
 import { captureServerEvent } from "./server";

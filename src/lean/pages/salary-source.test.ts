@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ENABLED_LOCALES } from "@/i18n/config";
-import { payAmountsFor } from "@/lib/pay/amounts";
-import { BR_NET_WORDS } from "@/lib/pay/br-net-words";
-import { ES_NET_WORDS } from "@/lib/pay/es-net-words";
-import { WEEK_42_WORDS } from "@/lib/pay/local-words";
+import { payAmountsFor } from "@/features/salaries/lib/amounts";
+import { BR_NET_WORDS } from "@/features/salaries/lib/br-net-words";
+import { ES_NET_WORDS } from "@/features/salaries/lib/es-net-words";
+import { WEEK_42_WORDS } from "@/features/salaries/lib/local-words";
 import { TEST_ASSETS } from "../assets";
 import { renderSalaryAmount } from "./salary-amount";
 import { paySourceFor } from "./salary-source";

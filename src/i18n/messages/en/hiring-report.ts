@@ -153,7 +153,6 @@ export default {
     label: "Suggested citation",
     copy: "Copy citation",
     copied: "Copied",
-    copyWhat: "citation",
     csv: "Download the tables (CSV)",
     csvNote: "Every table on this page, rebuilt daily.",
   },

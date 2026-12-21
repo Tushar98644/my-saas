@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emptyWorkProfile, type WorkProfile } from "@/lib/eligibility/profile";
-import type { ExtensionProfile } from "@/lib/extension/types";
+import { emptyWorkProfile, type WorkProfile } from "@/features/eligibility/lib/profile";
+import type { ExtensionProfile } from "@/features/extension/lib/types";
 import { badgeMatch, blockedText, eligibilityLine, missingLine, skillsLine } from "./match";
 import type { JobPost } from "./page/post";
 

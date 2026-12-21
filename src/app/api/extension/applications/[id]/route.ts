@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api/respond";
-import { ApplicationIdSchema } from "@/lib/applications/validation";
-import { undoApplication } from "@/lib/extension/applied";
-import { extensionPreflight, extensionRoute, fillRequired } from "@/lib/extension/route";
+import { ApplicationIdSchema } from "@/features/applications/lib/validation";
+import { undoApplication } from "@/features/extension/lib/applied";
+import { extensionPreflight, extensionRoute, fillRequired } from "@/features/extension/lib/route";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

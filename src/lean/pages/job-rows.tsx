@@ -10,9 +10,9 @@ import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
-import { linkRequired } from "@/lib/job-feed/paywall";
-import type { ListedJob } from "@/lib/job-feed/public-pages";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
+import { linkRequired } from "@/features/jobs/lib/feed/paywall";
+import type { ListedJob } from "@/features/jobs/lib/feed/public-pages";
+import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
 import { Fragment, type Html } from "../jsx-runtime";
 
 export type JobWords = Messages["jobPages"];
@@ -28,7 +28,7 @@ const DATE: Intl.DateTimeFormatOptions = {
   timeZone: "UTC",
 };
 
-// The paywall (src/lib/job-feed/paywall.ts): these pages are one cached copy for everyone, so a title links its post
+// The paywall (src/features/jobs/lib/feed/paywall.ts): these pages are one cached copy for everyone, so a title links its post
 // only where the source's terms ask for that link; the rest print the title with the job's id (data-j), and a.ts
 // asks /api/jobs/links for a signed-in Pro member's links.
 function Title({ job }: { job: ListedJob }): Html {

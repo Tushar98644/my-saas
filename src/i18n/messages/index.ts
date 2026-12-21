@@ -9,11 +9,34 @@ export type Translations = { readonly [N in Namespace]?: Translation<Messages[N]
 
 export const NAMESPACES = Object.keys(en) as Namespace[];
 
-const TRANSLATIONS: Record<Exclude<Locale, "en">, () => Promise<{ default: Translations }>> = {
-  es: () => import("./es"),
-  "pt-BR": () => import("./pt-BR"),
-  fr: () => import("./fr"),
-  de: () => import("./de"),
+type Words = Promise<{ default: unknown }>;
+
+// A language is three files: the pages' namespaces, and the two that also load on their own, the applications dialog's
+// (application-dialog-anywhere.tsx) and the emails' (features/notifications/lib/locale.ts).
+const TRANSLATIONS: Record<
+  Exclude<Locale, "en">,
+  () => [pages: Words, dialog: Words, emails: Words]
+> = {
+  es: () => [
+    import("./es/pages.json"),
+    import("./es/applications.json"),
+    import("./es/emails.json"),
+  ],
+  "pt-BR": () => [
+    import("./pt-BR/pages.json"),
+    import("./pt-BR/applications.json"),
+    import("./pt-BR/emails.json"),
+  ],
+  fr: () => [
+    import("./fr/pages.json"),
+    import("./fr/applications.json"),
+    import("./fr/emails.json"),
+  ],
+  de: () => [
+    import("./de/pages.json"),
+    import("./de/applications.json"),
+    import("./de/emails.json"),
+  ],
 };
 
 export function englishMessages(): Messages {
@@ -21,7 +44,12 @@ export function englishMessages(): Messages {
 }
 
 export async function translationsFor(locale: Exclude<Locale, "en">): Promise<Translations> {
-  return (await TRANSLATIONS[locale]()).default;
+  const [pages, applications, emails] = await Promise.all(TRANSLATIONS[locale]());
+  return {
+    ...(pages.default as Translations),
+    applications: applications.default as Translations["applications"],
+    emails: emails.default as Translations["emails"],
+  };
 }
 
 // A namespace a locale hasn't translated yet reads in English; messages.test.ts keeps enabled locales complete.

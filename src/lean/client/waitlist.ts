@@ -1,6 +1,6 @@
 // The hiring signals waitlist (hiring-signals/waitlist-form.tsx) with no React: checks the email, posts the
 // tagged idea to /api/feedback, then thanks the visitor in place of the form or says the send failed. Its words
-// ride on the form (data-e, data-d, data-f). Bundled by scripts/lean-build.ts into public/_l/a/waitlist.<hash>.js,
+// ride on the form (data-e, data-d, data-f). Bundled by scripts/site-build/lean-build.ts into public/_l/a/waitlist.<hash>.js,
 // loaded only by that page.
 import {
   isWaitlistEmail,

@@ -12,12 +12,12 @@ import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
-import { countryName } from "@/lib/eligibility/places";
-import { indexable, startupFacets } from "@/lib/job-feed/public-pages-load";
-import { FAMILY_SLUGS, type StartupSlice } from "@/lib/job-feed/public-pages";
-import type { ROLE_FAMILIES } from "@/lib/job-feed/types";
+import { countryName } from "@/features/eligibility/lib/places";
+import { indexable, startupFacets } from "@/features/jobs/lib/feed/public-pages-load";
+import { FAMILY_SLUGS, type StartupSlice } from "@/features/jobs/lib/feed/public-pages";
+import type { ROLE_FAMILIES } from "@/features/jobs/lib/feed/types";
 import {
   cityLabel,
   type DatedReport,
@@ -27,8 +27,8 @@ import {
   reportDate,
   reportMonth,
   sharePercent,
-} from "@/lib/seo-pages/hiring-report";
-import { breadcrumbJsonLd, datasetJsonLd } from "@/lib/seo-pages/json-ld";
+} from "@/content/hiring-report";
+import { breadcrumbJsonLd, datasetJsonLd } from "@/content/json-ld";
 import {
   blogPath,
   companyPath,
@@ -36,7 +36,7 @@ import {
   HIRING_REPORT_CSV_PATH,
   SEO_PATHS,
   startupFacetPath,
-} from "@/lib/seo-pages/paths";
+} from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
@@ -512,7 +512,7 @@ export async function renderHiringReport(
     head: headTags({
       meta: metadata,
       assets,
-      scripts: has && assets.lists ? [assets.lists.copy] : [],
+      scripts: has ? [assets.scripts.copy] : [],
       jsonLd,
     }),
     route: hiringReportRoute(locale),

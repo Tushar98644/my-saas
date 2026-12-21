@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import { FormatImage } from "@/components/formats/format-image";
+import { FormatImage } from "@/features/resume/components/formats/format-image";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { ROUTES } from "@/components/site/routes";
-import k from "@/components/site-v2/kit.module.css";
-import { toolFrame } from "@/components/site-v2/tool-frame";
+import { k } from "@/components/site/kit";
+import { toolFrame } from "@/components/site/tool-frame";
 import { PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { isProTemplate, TEMPLATE_LIST } from "@/lib/pdf/templates";
-import { TEMPLATE_IDS } from "@/lib/resume/schema";
-import { RESUME_TEMPLATES_PAGE } from "@/lib/seo-pages/pages";
+import { isProTemplate, TEMPLATE_LIST } from "@/features/resume/lib/pdf/templates";
+import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
+import { RESUME_TEMPLATES_PAGE } from "@/content/pages";
 import { cn } from "@/lib/utils";
-import { displayItalic } from "../_components/display-italic";
-import { FaqList } from "../_components/faq-list";
-import { freeFormats } from "../_components/product-copy";
-import { MoreTools, ToolArt } from "../_components/section";
-import { seoRelated, templatesMeta } from "../_components/seo-copy";
+import { displayItalic } from "@/components/marketing/display-italic";
+import { FaqList } from "@/components/marketing/faq-list";
+import { freeFormats } from "@/components/marketing/product-copy";
+import { MoreTools, ToolArt } from "@/components/marketing/section";
+import { seoRelated, templatesMeta } from "@/components/marketing/seo-copy";
 import {
   Band,
   Breadcrumbs,
@@ -27,7 +27,7 @@ import {
   PageIntro,
   RelatedLinks,
   TEXT_CLASSES,
-} from "../ats/_components/guide-parts";
+} from "@/components/marketing/guide-parts";
 import { formatInfo, proCount, templatesContent } from "./content";
 import {
   FormatPreviewHost,
@@ -108,13 +108,13 @@ export default async function ResumeTemplatesPage() {
             const titleId = `format-${info.id}`;
             return (
               <li key={info.id} id={info.id} className="scroll-mt-24">
-                <article aria-labelledby={titleId} className={cn(k.cp, "group")}>
-                  <h3 id={titleId} className={k.ct}>
+                <article aria-labelledby={titleId} className={cn(k.cell, "group")}>
+                  <h3 id={titleId} className={k.cellTitle}>
                     {info.name}
                   </h3>
                   <span
                     className={cn(
-                      k.pnl,
+                      k.panel,
                       "mt-3 block h-56 overflow-hidden px-6 pt-6 has-[[data-format-failed]]:z-10",
                     )}
                   >
@@ -131,7 +131,7 @@ export default async function ResumeTemplatesPage() {
                   <p className="mt-3 text-[15px]/6 font-medium text-pretty text-ink">
                     {info.bestFor}
                   </p>
-                  <p className={k.cbd}>{info.description}</p>
+                  <p className={k.cellText}>{info.description}</p>
                   <div className="mt-auto flex pt-4">
                     <UseFormatButton id={info.id} name={info.name} label={t.use} />
                   </div>

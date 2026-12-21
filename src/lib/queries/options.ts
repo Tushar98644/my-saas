@@ -2,9 +2,9 @@ import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Application } from "@/lib/api/types";
 import { MAX_APPLICATIONS_PER_USER } from "@/config/plans";
-import { APPLICATION_LIMITS } from "@/lib/applications/schema";
-import type { WorkProfile } from "@/lib/eligibility/profile";
-import { NO_CHOICE, type LookingForChoice } from "@/lib/job-feed/types";
+import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
+import type { WorkProfile } from "@/features/eligibility/lib/profile";
+import { NO_CHOICE, type LookingForChoice } from "@/features/jobs/lib/feed/types";
 import { queryKeys } from "./keys";
 
 const MINUTE = 60_000;
@@ -31,6 +31,21 @@ export async function fetchAllApplications(): Promise<Application[]> {
   }
   return items;
 }
+
+// Asked again on every visit: a letter or a move made elsewhere belongs in it.
+export const applicationThreadQuery = (userId: string, id: string) =>
+  queryOptions({
+    queryKey: queryKeys.applicationThread(userId, id),
+    queryFn: async ({ signal }) => (await api.applicationThread(id, signal)).thread,
+    staleTime: 0,
+  });
+
+export const extensionConnectionQuery = (userId: string) =>
+  queryOptions({
+    queryKey: queryKeys.extensionConnection(userId),
+    queryFn: async ({ signal }) => (await api.extensionConnection(signal)).connection,
+    staleTime: MINUTE,
+  });
 
 export const savedJobsQuery = (userId: string) =>
   queryOptions({

@@ -8,7 +8,7 @@ import type { Localize } from "@/i18n/pages";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getMessages } from "@/i18n/server";
-import { PROMO_COOKIE_DAYS } from "@/lib/billing/promo-code";
+import { PROMO_COOKIE_DAYS } from "@/features/billing/lib/promo-code";
 import {
   Bullets,
   LegalPage,
@@ -16,8 +16,8 @@ import {
   richList,
   type LegalMessages,
   type LegalSection,
-} from "../_components/legal-page";
-import { MERCHANT } from "../_components/merchant";
+} from "@/components/marketing/legal-page";
+import { MERCHANT } from "@/components/marketing/merchant";
 
 const PATH = ROUTES.privacy;
 

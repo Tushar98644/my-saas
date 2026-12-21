@@ -1,28 +1,24 @@
 /** @jsxImportSource @/lean */
 // The resume examples (/resume-examples and one page per role) as plain HTML, as the App Router pages printed them,
-// written to public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5, wave 4). The resume itself is drawn
+// written to public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 4). The resume itself is drawn
 // at build time by the share page's own component (ResumeWeb), so it reads exactly as the studio's web view.
 import { createElement } from "react";
-import { ResumeWeb } from "@/components/resume-web/resume-web";
-import { toolFrame } from "@/components/site-v2/tool-frame";
+import { ResumeWeb } from "@/features/resume/components/web/resume-web";
+import { toolFrame } from "@/components/site/tool-frame";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS, resumeLimit } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import en from "@/i18n/messages/en/resume-examples";
-import { isProTemplate, TEMPLATE_INFO } from "@/lib/pdf/templates";
-import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/lib/resume/schema";
-import { exampleResume, relatedExamples, type RoleExample } from "@/lib/seo-pages/examples";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { RELATED, RESUME_EXAMPLES_PAGE } from "@/lib/seo-pages/pages";
-import { examplePath, SEO_PATHS } from "@/lib/seo-pages/paths";
-import {
-  exampleHeadlineIn,
-  exampleMeta,
-  examplesIndexMeta,
-} from "../../app/[lang]/(marketing)/_components/seo-copy";
-import { lineCheckNote } from "../../app/[lang]/(marketing)/resume-examples/_components/line-check";
+import { isProTemplate, TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
+import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/features/resume/lib/schema";
+import { exampleResume, relatedExamples, type RoleExample } from "@/content/examples";
+import { examplesIn } from "@/content/locales/examples";
+import { RELATED, RESUME_EXAMPLES_PAGE } from "@/content/pages";
+import { examplePath, SEO_PATHS } from "@/content/paths";
+import { exampleHeadlineIn, exampleMeta, examplesIndexMeta } from "@/components/marketing/seo-copy";
+import { lineCheckNote } from "@/components/marketing/line-check";
 import type { LeanAssets } from "../assets";
 import { Fragment, raw, type Html } from "../jsx-runtime";
 import { LOGO_SRC } from "../shell";
@@ -35,7 +31,6 @@ import {
   Em,
   FaqList,
   guideContext,
-  guideScripts,
   Intro,
   leanFile,
   LinkCards,
@@ -63,7 +58,7 @@ export function exampleFile(locale: Locale, slug: string): string {
 }
 
 // The studio opens a copy of the example on its own: the page's button goes there with the slug and the language
-// (src/components/studio/example-param.tsx), and src/lean/client/example.ts follows it.
+// (src/features/studio/components/example-param.tsx), and src/lean/client/example.ts follows it.
 export function studioExampleHref(locale: Locale, slug: string): string {
   const query = new URLSearchParams({
     example: slug,
@@ -353,7 +348,7 @@ export async function renderExample(
     route: EXAMPLE_ROUTE,
     assets,
     jsonLd: [crumbsJsonLd(crumbs, locale)],
-    scripts: [guideScripts(assets).example],
+    scripts: [assets.scripts.example],
     main,
   });
 }

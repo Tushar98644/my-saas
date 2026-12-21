@@ -1,11 +1,11 @@
-import { upgradeReturnPath } from "@/components/account/upgrade-return";
+import { upgradeReturnPath } from "@/features/account/components/upgrade-return";
 import { TOPUP_LIMITS } from "@/config/topup";
 import { captureServerEvent } from "@/lib/analytics/server";
 import { fail, ok } from "@/lib/api/respond";
 import { TopupRequestSchema, type UrlResponse } from "@/lib/api/types";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
-import { getCurrentAccount } from "@/lib/auth/session";
-import { createTopupUrl } from "@/lib/billing";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
+import { getCurrentAccount } from "@/features/auth/lib/session";
+import { createTopupUrl } from "@/features/billing/lib";
 import { readJson } from "@/lib/http";
 import { billingFailure, limitBillingLinks } from "../shared";
 import { withApiLocale } from "@/lib/api/localize";

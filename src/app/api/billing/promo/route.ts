@@ -1,10 +1,10 @@
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, ok } from "@/lib/api/respond";
 import type { PromoResponse } from "@/lib/api/types";
-import { lookupPromo, parsePromoCode, promoOffer } from "@/lib/billing/promo";
+import { lookupPromo, parsePromoCode, promoOffer } from "@/features/billing/lib/promo";
 import { clientIp } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

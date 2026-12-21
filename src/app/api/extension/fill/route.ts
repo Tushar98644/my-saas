@@ -1,8 +1,8 @@
 import { fail, ok } from "@/lib/api/respond";
-import { readFillProfile } from "@/lib/extension/fill";
-import { extensionPreflight, extensionRoute, fillRequired } from "@/lib/extension/route";
-import { EXTENSION_LIMITS, type FillProfileResponse } from "@/lib/extension/types";
-import { ResumeIdSchema } from "@/lib/extension/validation";
+import { readFillProfile } from "@/features/extension/lib/fill";
+import { extensionPreflight, extensionRoute, fillRequired } from "@/features/extension/lib/route";
+import { EXTENSION_LIMITS, type FillProfileResponse } from "@/features/extension/lib/types";
+import { ResumeIdSchema } from "@/features/extension/lib/validation";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";

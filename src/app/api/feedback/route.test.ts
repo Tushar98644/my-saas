@@ -3,12 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { feedback } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, fakeAuth, jsonRequest, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import {
+  cookieJar,
+  fakeAuth,
+  jsonRequest,
+  resetDb,
+  signInAs,
+} from "@/features/auth/lib/test-helpers";
 import { freezeClock } from "@/lib/timing-testing";
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const NOTE = {
   kind: "bug",

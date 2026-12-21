@@ -1,4 +1,4 @@
-import { burstAllowed } from "@/lib/burst-limit";
+import { burstAllowed } from "@/lib/limits/burst-limit";
 import { clientIp, ipBucket } from "@/lib/http";
 import { log } from "@/lib/log";
 import { staticReply } from "@/lib/mcp/static-replies";
@@ -81,7 +81,7 @@ async function callAllowed(
   platform: boolean,
 ): Promise<{ allowed: boolean; retryAfterMs: number }> {
   try {
-    const { rateLimit } = await import("@/lib/rate-limit");
+    const { rateLimit } = await import("@/lib/limits/rate-limit");
     return platform
       ? await rateLimit(`mcp:ai:${bucket}`, MCP_LIMITS.platformCallsPerMinute, MINUTE_MS)
       : await rateLimit(`mcp:ip:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);

@@ -59,7 +59,7 @@ export const EMAIL_CAMPAIGNS = [
   "views",
   "career_checkin",
   "january",
-  // New jobs at a followed company, for a visitor with no account (src/lib/company-alerts).
+  // New jobs at a followed company, for a visitor with no account (src/features/companies/lib/alerts).
   "company_alerts",
 ] as const;
 export type EmailCampaign = (typeof EMAIL_CAMPAIGNS)[number];

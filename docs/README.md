@@ -8,7 +8,7 @@ Every document about the project lives in this folder. The repo root keeps only 
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [handoff.md](handoff.md)           | New laptop, the gate to run before every push, deploys, house rules and open to-dos            |
 | [setup.md](setup.md)               | Every outside service, step by step: Supabase, Google, Resend, Dodo, OpenRouter, Vercel, crons |
-| [architecture.md](architecture.md) | How the code fits: stack, contracts, folders, ownership, security, scale                       |
+| [architecture.md](architecture.md) | How the code fits: stack, contracts, folder structure, security, scale                         |
 | [design.md](design.md)             | How every screen looks: colours, type, cards, buttons and drawings                             |
 | [database.md](database.md)         | Every table, one line each, and how long rows are kept                                         |
 
@@ -19,7 +19,7 @@ Every document about the project lives in this folder. The repo root keeps only 
 | [job-sources.md](job-sources.md)                                     | Where jobs come from, per source and country, and the ingest limits                                                                      |
 | [job-files.md](job-files.md)                                         | Serving jobs and company pages from files in Cloudflare R2                                                                               |
 | [static-files.md](static-files.md)                                   | The app's scripts, styles, fonts and pictures from the same R2 bucket                                                                    |
-| [matching.md](matching.md)                                           | How Otto picks and orders openings for a resume: role gate, title vectors, weights, eval                                                 |
+| [matching.md](matching.md)                                           | How Otto picks and orders openings for a resume: role gate, title vectors, weights, scores                                               |
 | [page-weight/architecture.md](page-weight/architecture.md)           | The lean pages: prebuilt HTML without React, and how they are served                                                                     |
 | [mcp.md](mcp.md)                                                     | Otto Jobs, the public MCP server that lets Claude and ChatGPT search open jobs; [mcp/server.json](mcp/server.json) is its registry entry |
 | [i18n.md](i18n.md)                                                   | Serving Otto in Spanish, Portuguese, French and German: decisions, phases, guardrails                                                    |
@@ -32,7 +32,6 @@ Every document about the project lives in this folder. The repo root keeps only 
 | [extension-store-listing.de.md](extension-store-listing.de.md)       | The store listing in German (draft)                                                                                                      |
 | [extension-store-privacy.md](extension-store-privacy.md)             | Chrome Web Store privacy tab (draft)                                                                                                     |
 | [google-calendar.md](google-calendar.md)                             | Shelved plan for writing interviews into Google Calendar                                                                                 |
-| [evals.md](evals.md)                                                 | AI feature evals: running them, the report, adding a suite                                                                               |
 
 ## Marketing
 

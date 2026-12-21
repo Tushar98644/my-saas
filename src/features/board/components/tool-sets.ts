@@ -1,0 +1,43 @@
+// Written by scripts/assets/drawings/tool-sets.mjs: the drawings in each public/board/tool-set-<name>.webp, left to right.
+export const TOOL_SETS = {
+  pro: [
+    "who-is-hiring",
+    "job-match",
+    "resume-builder",
+    "interview-emails",
+    "extension",
+    "application-tracker",
+    "resume-templates",
+  ],
+  all: [
+    "ai-apps",
+    "ai-check",
+    "application-tracker",
+    "bonus-pay",
+    "extension",
+    "holiday-pay",
+    "in-hand-salary",
+    "interview-emails",
+    "job-match",
+    "job-post-checker",
+    "leave-pay",
+    "line-checker",
+    "net-pay",
+    "notice-period",
+    "overtime-pay",
+    "pay-raise",
+    "resignation-letter",
+    "resume-builder",
+    "resume-checker",
+    "resume-examples",
+    "resume-templates",
+    "salaries",
+    "salary-calculator",
+    "savings-pay",
+    "scam-check",
+    "two-weeks-notice",
+    "who-is-hiring",
+  ],
+} as const;
+
+export type ToolArt = (typeof TOOL_SETS)["all"][number];

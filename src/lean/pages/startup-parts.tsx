@@ -2,16 +2,20 @@
 // The startup jobs pages' own parts (startup-jobs.tsx), in the job board's look: the title beside its drawing, the round
 // links under it, the white list of jobs with each company's logo, and the cards beside and under the list. Plain HTML:
 // the output depends only on the arguments, so the same data prints the same bytes.
-import { picture } from "@/lib/pictures";
-import { logoLetter } from "@/components/board/logo-letter";
+import { picture } from "@/lib/assets/pictures";
+import { logoLetter } from "@/features/board/components/logo-letter";
 import type { Format } from "@/i18n/intl";
 import { fmt } from "@/i18n/fmt";
 import type { Localize } from "@/i18n/pages";
-import { logoOf } from "@/lib/company-facts/logos";
-import { linkRequired } from "@/lib/job-feed/paywall";
-import { companySlug, type ListedJob, type StartupSlice } from "@/lib/job-feed/public-pages";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
-import { companyPath, companyViewPath } from "@/lib/seo-pages/paths";
+import { logoOf } from "@/features/companies/lib/facts/logos";
+import { linkRequired } from "@/features/jobs/lib/feed/paywall";
+import {
+  companySlug,
+  type ListedJob,
+  type StartupSlice,
+} from "@/features/jobs/lib/feed/public-pages";
+import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+import { companyPath, companyViewPath } from "@/content/paths";
 import type { Child, Html } from "../jsx-runtime";
 import { NEW_TAB_NOTE, type JobWords } from "./job-rows";
 
@@ -130,7 +134,7 @@ export function wherePlain(job: Pick<ListedJob, "location" | "remote">): {
   return { place, more: Math.max(0, places.length - 1), way };
 }
 
-// One job: its title opens it on the board, where its description and its apply link are (src/lib/job-feed/paywall.ts).
+// One job: its title opens it on the board, where its description and its apply link are (src/features/jobs/lib/feed/paywall.ts).
 // A source whose terms ask for it (Remote OK) keeps a link to its own post, and its name.
 function Row({
   job,

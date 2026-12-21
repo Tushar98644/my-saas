@@ -1,19 +1,13 @@
 /** @jsxImportSource @/lean */
 // Brazil's five labour calculators as plain HTML, one template for all: rescisão, férias, hora extra, FGTS and 13º
-// salário (/pt-br/salary-to-hourly-calculator/calculadora-rescisao and the rest, src/lib/pay/br-labor-words.ts).
-// Each page has a working form (src/lean/client/br-labor.ts runs it with src/lib/pay/br-labor-form.ts, the same
+// salário (/pt-br/salary-to-hourly-calculator/calculadora-rescisao and the rest, src/features/salaries/lib/br-labor-words.ts).
+// Each page has a working form (src/lean/client/br-labor.ts runs it with src/features/salaries/lib/br-labor-form.ts, the same
 // code that prints its example here), a worked example, a short rules table, questions and the laws they rest on,
 // and links to the other four and to the salário líquido calculator. Portuguese only, written to public/_l/p by
-// scripts/lean-build.ts beside the salary amount pages.
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
-import { localeSegment } from "@/i18n/config";
+// scripts/site-build/lean-build.ts beside the salary amount pages.
 import { fmt } from "@/i18n/fmt";
-import { loadMessages } from "@/i18n/messages";
-import { publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
-import { money } from "@/lib/pay/amount-copy";
-import { payAmountPath } from "@/lib/pay/amounts";
+import { money } from "@/features/salaries/lib/amount-copy";
+import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
   decimo2026,
   ferias2026,
@@ -23,35 +17,32 @@ import {
   rescisao2026,
   SAQUE_ANIVERSARIO,
   taxes,
-} from "@/lib/pay/br-labor";
+} from "@/features/salaries/lib/br-labor";
 import {
   LABOR_FORM_ID,
   LABOR_KINDS,
   LABOR_ROWS,
   laborResult,
   type LaborKind,
-} from "@/lib/pay/br-labor-form";
-import { BR_LABOR_COMMON, BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/lib/pay/br-labor-words";
-import { IRRF_REDUCTION_2026, IRRF_SIMPLIFIED_2026 } from "@/lib/pay/br-net";
-import { BR_NET_SLUG } from "@/lib/pay/br-net-words";
-import { cltWeekOn } from "@/lib/pay/clt";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/salaries/lib/br-labor-form";
+import {
+  BR_LABOR_COMMON,
+  BR_LABOR_SLUG,
+  BR_LABOR_WORDS,
+} from "@/features/salaries/lib/br-labor-words";
+import { IRRF_REDUCTION_2026, IRRF_SIMPLIFIED_2026 } from "@/features/salaries/lib/br-net";
+import { BR_NET_SLUG } from "@/features/salaries/lib/br-net-words";
+import { cltWeekOn } from "@/features/salaries/lib/clt";
+import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
+import { Links, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
 import { Fragment } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
-import { guideScripts } from "./guide-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
 
-export const SALARY_LABOR_LOCALE = "pt-BR" as const;
+const LOCALE = "pt-BR";
 
 export function salaryLaborPath(kind: LaborKind): string {
   return payAmountPath(BR_LABOR_SLUG[kind]);
-}
-
-// Where scripts/lean-build.ts writes a page, under public/: beside the amount pages, at its rewritten address.
-export function salaryLaborFile(kind: LaborKind): string {
-  return `_l/p/${localeSegment(SALARY_LABOR_LOCALE)}/salary/${BR_LABOR_SLUG[kind]}.html`;
 }
 
 type Field = {
@@ -122,7 +113,7 @@ function fieldsOf(kind: LaborKind, on: Date): Field[] {
   }
 }
 
-const brl = (value: number, cents = true) => money(value, SALARY_LABOR_LOCALE, cents);
+const brl = (value: number, cents = true) => money(value, LOCALE, cents);
 const percent = (rate: number) =>
   `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(rate * 100)}%`;
 const day = (date: Date) => date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -336,28 +327,8 @@ export async function renderSalaryLabor(
   assets: LeanAssets,
   on: Date = new Date(),
 ): Promise<string> {
-  const locale = SALARY_LABOR_LOCALE;
-  const [t, words, published] = await Promise.all([
-    loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
-    publishedPages(locale),
-  ]);
-  const href = keptLinks(locale, published);
   const w = BR_LABOR_WORDS[kind];
   const c = BR_LABOR_COMMON;
-  const path = salaryLaborPath(kind);
-  const meta = salaryLaborMeta(kind, on);
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: true,
-      description: meta.description,
-      path,
-      locale,
-      locales: [locale],
-    }),
-  );
   const fields = fieldsOf(kind, on);
   const example = laborResult(kind, Object.fromEntries(fields.map((f) => [f.name, f.value])));
   if (!example) throw new Error(`labour calculator ${kind}: the example has no result`);
@@ -371,7 +342,7 @@ export async function renderSalaryLabor(
   const rules = rulesOf(kind);
   const others = LABOR_KINDS.filter((other) => other !== kind);
 
-  const main = (
+  const main = (href: PayHref) => (
     <Fragment>
       <header class="h">
         <p>{w.eyebrow}</p>
@@ -414,14 +385,7 @@ export async function renderSalaryLabor(
           </div>
         </div>
         <hr />
-        <section class="f gd">
-          <h2>{fmt(w.exampleTitle, values)}</h2>
-          <ol>
-            {w.exampleSteps.map((line) => (
-              <li>{fmt(line, values)}</li>
-            ))}
-          </ol>
-        </section>
+        <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
         <hr />
         <section class="f g1 gw">
           <div>
@@ -444,76 +408,35 @@ export async function renderSalaryLabor(
           </table>
         </section>
         <hr />
-        <section class="f q">
-          <h2>{c.faqTitle}</h2>
-          <div>
-            {w.faq.map((item) => (
-              <details>
-                <summary>{item.question}</summary>
-                <p>{fmt(item.answer, values)}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={c.faqTitle} items={w.faq} values={values} />
         <hr />
-        <section class="f n">
-          <h2>{c.linksTitle}</h2>
-          <ul>
-            {others.map((other) => (
-              <li>
-                <a href={href(salaryLaborPath(other))}>{BR_LABOR_WORDS[other].link}</a>
-              </li>
-            ))}
-            <li>
-              <a href={href(payAmountPath(BR_NET_SLUG))}>{c.netLink}</a>
-            </li>
-            {kind === "hora-extra" ? (
-              <li>
-                <a href={href(payAmountPath(SALARY_WEEK_SLUG))}>{c.weekLink}</a>
-              </li>
-            ) : null}
-            <li>
-              <a href={href(SEO_PATHS.salaryCalculator)}>{c.hubLink}</a>
-            </li>
-          </ul>
-          <h3>{c.sourcesTitle}</h3>
-          <ul>
-            {w.sources.map((source) => (
-              <li>
-                <a href={source.href} rel="noopener">
-                  {source.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Links
+          title={c.linksTitle}
+          links={[
+            ...others.map((other) => ({
+              href: href(salaryLaborPath(other)),
+              text: BR_LABOR_WORDS[other].link,
+            })),
+            { href: href(payAmountPath(BR_NET_SLUG)), text: c.netLink },
+            ...(kind === "hora-extra"
+              ? [{ href: href(payAmountPath(SALARY_WEEK_SLUG)), text: c.weekLink }]
+              : []),
+            { href: href(SEO_PATHS.salaryCalculator), text: c.hubLink },
+          ]}
+          sourcesTitle={c.sourcesTitle}
+          sources={w.sources}
+        />
         <hr />
       </div>
-      <section class="cs">
-        <div>
-          <img
-            src={assets.otto.read ?? ""}
-            alt={t.closing.otto}
-            width="144"
-            height="144"
-            loading="lazy"
-          />
-          <h2>{t.closing.title}</h2>
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {t.closing.cta}
-          </a>
-          <p>{t.closing.note}</p>
-        </div>
-      </section>
     </Fragment>
   );
 
-  return Document({
-    locale,
-    head: headTags({ meta: metadata, assets, scripts: [guideScripts(assets).brLabor] }),
-    route: `/[lang]${path}`,
-    words,
-    languages: [{ locale, href: `/${localeSegment(locale)}${path}` }],
-    children: main,
+  return renderPayPage({
+    locale: LOCALE,
+    path: salaryLaborPath(kind),
+    meta: { ...salaryLaborMeta(kind, on), absoluteTitle: true },
+    assets,
+    scripts: [assets.scripts.brLabor],
+    main,
   });
 }

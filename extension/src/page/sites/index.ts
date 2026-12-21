@@ -1,4 +1,4 @@
-import type { JobSite } from "@/lib/extension/urls";
+import type { JobSite } from "@/features/extension/lib/urls";
 import type { SiteReader } from "../post";
 import { ashby } from "./ashby";
 import { greenhouse } from "./greenhouse";

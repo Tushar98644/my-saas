@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { homeJsonLdLocale } from "@/app/[lang]/(marketing)/_components/website-json-ld";
-import { JobBoard } from "@/components/board/board";
+import { homeJsonLdLocale } from "@/components/marketing/website-json-ld";
+import { JobBoard } from "@/features/board/components/home/board";
 import { JsonLd } from "@/components/site/json-ld";
 import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { getLocale, getMessages } from "@/i18n/server";
 import { TrackView } from "@/lib/analytics/track-view";
-import { billingOffer } from "@/lib/billing/intervals";
-import { firstJobs } from "@/lib/board/first-jobs";
-import { startupLinks } from "@/lib/board/startup-links";
+import { billingOffer } from "@/features/billing/lib/intervals";
+import { firstJobs } from "@/features/board/lib/first-jobs";
+import { startupLinks } from "@/features/board/lib/startup-links";
 import { appUrl } from "@/lib/env";
-import { emailConfigured, mailPostalAddress } from "@/lib/notifications/email";
+import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
 import { softwareJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
-import { BOARD_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS } from "@/content/paths";
 
 const PATH = BOARD_PATHS.jobs;
 

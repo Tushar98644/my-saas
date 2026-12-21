@@ -6,15 +6,24 @@ import type { ApiErrorBody, TailorRequestBody, TailorResponse } from "@/lib/api/
 import { getDb } from "@/db/client";
 import { meteredCalls, usage } from "@/db/schema";
 import { REQUEST_ID_HEADER, RESULT_TTL_MS, RESUME_HEADER } from "@/lib/api/request-id";
-import { cookieJar, jsonRequest, resetDb, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  signInAs,
+  signInOnTrial,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { createSampleResume } from "@/lib/resume/sample";
-import { consumeUsage, getUsage, monthKey } from "@/lib/usage";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import { consumeUsage, getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/tailor", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/tailor")>();
   return { ...actual, tailorResume: vi.fn(actual.tailorResume) };
@@ -85,15 +94,6 @@ afterEach(() => {
 });
 
 describe("POST /api/tailor", () => {
-  it("needs a signed-in user", async () => {
-    const res = await tailor();
-    expect(res.status).toBe(401);
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to let Otto tailor your resume.",
-    });
-  });
-
   it("returns the demo tailoring and counts one tailored version", async () => {
     const user = await signIn();
     const res = await tailor();

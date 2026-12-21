@@ -1,4 +1,4 @@
-import { FEEDBACK_LIMITS, type FeedbackRequestBody } from "@/lib/feedback/types";
+import { FEEDBACK_LIMITS, type FeedbackRequestBody } from "@/features/feedback/lib/types";
 
 // No waitlist table yet: sign-ups go to /api/feedback as ideas whose first line is this tag.
 export const WAITLIST_TAG = "[hiring-signals-waitlist]";

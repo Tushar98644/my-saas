@@ -4,8 +4,8 @@ import { LanguageHintLoader } from "@/components/site/language-hint-loader";
 import { languageHints } from "@/components/site/language-hints";
 import { languageLinks } from "@/components/site/language-links";
 import { newsreader } from "@/components/site/title-font";
-import { SiteFooter } from "@/components/site-v2/site-footer";
-import "@/components/site-v2/site-v2.css";
+import { SiteFooter } from "@/components/site/site-footer";
+import "@/components/site/site.css";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getLocale, MessagesFor } from "@/i18n/server";
 

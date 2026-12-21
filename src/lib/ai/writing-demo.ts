@@ -1,4 +1,4 @@
-import type { Resume } from "@/lib/resume/schema";
+import type { Resume } from "@/features/resume/lib/schema";
 import { asResumeLine } from "./text";
 import type { WritingInput } from "./types";
 

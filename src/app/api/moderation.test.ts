@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODERATION_MODEL } from "@/lib/ai/moderation";
 import type { ApiErrorBody, FixRequestBody, FixResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, signInAs } from "@/lib/auth/test-helpers";
+import { cookieJar, jsonRequest, resetDb, signInAs } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { getUsage } from "@/lib/usage";
+import { getUsage } from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("next/cache", () => ({
   revalidateTag: () => {},
   revalidatePath: () => {},

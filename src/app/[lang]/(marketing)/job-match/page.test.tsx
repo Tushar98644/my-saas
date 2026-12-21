@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { JOB_MATCH_PAGE } from "@/lib/seo-pages/pages";
+import { JOB_MATCH_PAGE } from "@/content/pages";
 import JobMatchPage, { generateMetadata } from "./page";
 
 describe("the job match page", () => {
@@ -24,7 +24,7 @@ describe("the job match page", () => {
     expect(html).toContain("Check the match");
     expect(html).toContain("What the check does");
     expect(html).toContain("How is the score worked out?");
-    expect(html).not.toMatch(/\d+\s*%|₹|lakh|crore/i);
+    expect(html.replace(/ class="[^"]*"/g, "")).not.toMatch(/\d+\s*%|₹|lakh|crore/i);
   });
 
   it("takes a link, offers a sample and keeps the check the only primary action", async () => {

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { BRAND } from "@/config/brand";
-import { BillingError, type BillingErrorDetails, type BillingRefusalReason } from "@/lib/billing";
+import {
+  BillingError,
+  type BillingErrorDetails,
+  type BillingRefusalReason,
+} from "@/features/billing/lib";
 import { billingFailure, CHANGE_NOT_OFFERED_MESSAGE } from "./shared";
 
 type Action = "checkout" | "portal";

@@ -1,4 +1,4 @@
-import type { ContentLang } from "@/lib/i18n/languages";
+import type { ContentLang } from "@/i18n/languages";
 
 // The words Otto adds around a cover letter, in the language it's written in.
 export type LetterWords = {

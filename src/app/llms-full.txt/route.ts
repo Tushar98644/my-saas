@@ -1,4 +1,4 @@
-import { billingOffer } from "@/lib/billing/intervals";
+import { billingOffer } from "@/features/billing/lib/intervals";
 import { appUrl } from "@/lib/env";
 import { llmsFullTxt } from "./full-text";
 

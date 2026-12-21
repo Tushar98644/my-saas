@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { Otto } from "@/components/mascot/otto";
 import { OttoClient } from "@/components/mascot/otto-client";
 import { ROUTES } from "@/components/site/routes";
-import { siteButton } from "@/components/site-v2/button";
-import { SiteFooterView } from "@/components/site-v2/site-footer-view";
+import { siteButton } from "@/components/site/button";
+import { SiteFooterView } from "@/components/site/site-footer-view";
 import { setRootLang } from "@/i18n/testing";
 import NotFound, { generateMetadata } from "./not-found";
 
@@ -72,7 +72,7 @@ describe("the 404 page", () => {
     expect(tree).not.toContain(Otto);
     for (const file of [
       "src/components/mascot/otto-client.tsx",
-      "src/components/site-v2/site-footer-view.tsx",
+      "src/components/site/site-footer-view.tsx",
     ]) {
       expect(readFileSync(path.join(process.cwd(), file), "utf8").startsWith('"use client";')).toBe(
         true,

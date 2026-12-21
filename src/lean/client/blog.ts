@@ -1,4 +1,4 @@
-// A lean blog article's two interactive bits (src/lean/pages/blog.tsx), bundled by scripts/lean-build.ts:
+// A lean blog article's two interactive bits (src/lean/pages/blog.tsx), bundled by scripts/site-build/lean-build.ts:
 // the contents list marks the section being read (legal-contents.tsx), and the copy button copies the template
 // or checklist at the top (copy-button.tsx), saying so for two seconds.
 
@@ -60,7 +60,7 @@ export function startContents(root: Document = document): void {
   window.addEventListener("resize", schedule);
 }
 
-// The top block as plain text (src/lib/seo-pages/blog topText): a template's parts as "Label: text" a blank line
+// The top block as plain text (src/content/blog topText): a template's parts as "Label: text" a blank line
 // apart, a checklist's items as "- item" lines.
 export function topTextOf(list: Element): string {
   const items = [...list.children];

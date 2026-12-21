@@ -1,4 +1,4 @@
-import type { FillContact } from "@/lib/extension/types";
+import type { FillContact } from "@/features/extension/lib/types";
 import type { Question } from "./scan";
 
 export type ContactField = keyof FillContact;

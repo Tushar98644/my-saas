@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetBurstLimitsForTests } from "@/lib/burst-limit";
+import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { envelopeTarget } from "./tunnel";
 
 const DSN = "https://abc123@o42.ingest.us.sentry.io/4242";

@@ -2,9 +2,13 @@ import { BRAND } from "@/config/brand";
 import { centsText, TOPUP_LIMITS } from "@/config/topup";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
-import { BillingError, type BillingErrorDetails, type BillingRefusalReason } from "@/lib/billing";
+import {
+  BillingError,
+  type BillingErrorDetails,
+  type BillingRefusalReason,
+} from "@/features/billing/lib";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 type Failure = { code: ApiErrorCode; status: number; message: string };

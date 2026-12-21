@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { setRootLang } from "@/i18n/testing";
-import { POST_CHECK_LIMITS } from "@/lib/job-feed/post-check-types";
+import { POST_CHECK_LIMITS } from "@/features/jobs/lib/feed/post-check-types";
 import JobPostCheckerPage, { generateMetadata } from "./page";
 
 describe("the job post checker page", () => {
@@ -22,7 +22,7 @@ describe("the job post checker page", () => {
     expect(html).toContain("Open posts from the last 90 days");
     expect(html).toContain('"@type":"WebApplication"');
     expect(html).not.toContain('"@type":"FAQPage"');
-    expect(html.match(/btnPri/g)).toHaveLength(1);
+    expect(html.match(/bg-\(--brand\)/g)).toHaveLength(1);
   });
 
   it("makes no promises about hiring and no score", async () => {

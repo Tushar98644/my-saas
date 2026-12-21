@@ -1,4 +1,4 @@
-import { CHROME_STORE_URL } from "@/lib/extension/store";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 
 // The save that brings the count to this asks for a rating, once, with nothing offered for it.
 export const RATE_AFTER_SAVES = 3;

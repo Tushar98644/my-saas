@@ -1,6 +1,6 @@
-import { EXTENSION_LIMITS } from "@/lib/extension/types";
-import { canonicalJobUrl, jobSiteOf, type JobSite } from "@/lib/extension/urls";
-import { findJsonLdJob } from "@/lib/jobs/jsonld";
+import { EXTENSION_LIMITS } from "@/features/extension/lib/types";
+import { canonicalJobUrl, jobSiteOf, type JobSite } from "@/features/extension/lib/urls";
+import { findJsonLdJob } from "@/features/jobs/lib/posting/jsonld";
 import { readBoardPost } from "./boards";
 import {
   all,

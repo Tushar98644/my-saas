@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { MIGRATION_HISTORY_DDL, type MigrationFile } from "./migration-files";
 
-// No app imports: scripts/migrate.ts runs this under plain bun.
+// No app imports: scripts/db/migrate.ts runs this under plain bun.
 
 const LOCK_ID = 727_001;
 const LOCK_NOT_AVAILABLE = "55P03";

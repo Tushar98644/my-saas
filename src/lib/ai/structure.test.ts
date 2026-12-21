@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TEXT_LIMITS } from "@/config/plans";
 import { resetEnvForTests } from "@/lib/env";
-import { heuristicParse } from "@/lib/resume/heuristic-parse";
-import { DEFAULT_SECTION_ORDER, type Resume } from "@/lib/resume/schema";
-import { ResumeSchema } from "@/lib/resume/validation";
+import { heuristicParse } from "@/features/resume/lib/heuristic-parse";
+import { DEFAULT_SECTION_ORDER, type Resume } from "@/features/resume/lib/schema";
+import { ResumeSchema } from "@/features/resume/lib/validation";
 import { jsonSchemaFor, type RunOptions, type StructuredRequest } from "./client";
 import { structureResume } from "./structure";
 import { AIError } from "./types";
@@ -15,8 +15,8 @@ vi.mock("./client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./client")>()),
   runStructured,
 }));
-vi.mock("@/lib/resume/heuristic-parse", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/resume/heuristic-parse")>();
+vi.mock("@/features/resume/lib/heuristic-parse", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/resume/lib/heuristic-parse")>();
   return { heuristicParse: vi.fn(actual.heuristicParse) };
 });
 

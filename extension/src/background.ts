@@ -1,5 +1,5 @@
-import { CONNECT_PATH } from "@/lib/extension/links";
-import type { ApplyAnswersPatch } from "@/lib/extension/answers";
+import { CONNECT_PATH } from "@/features/extension/lib/links";
+import type { ApplyAnswersPatch } from "@/features/extension/lib/answers";
 import type {
   ApplyAnswersResponse,
   ExtensionApplicationResponse,
@@ -7,7 +7,7 @@ import type {
   FillProfileResponse,
   SavePostBody,
   SavePostResponse,
-} from "@/lib/extension/types";
+} from "@/features/extension/lib/types";
 import type { AnswerResult } from "@/lib/ai/types";
 import { ALL_SITES, syncScout } from "./all-sites";
 import { chrome, type MessageSender } from "./chrome";

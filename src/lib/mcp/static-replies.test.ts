@@ -156,7 +156,7 @@ const LEFT: { name: string; body: unknown; headers?: Record<string, string> }[] 
 describe("MCP static replies", () => {
   it("keeps the SDK's protocol versions and tools/list", async () => {
     expect(LEGACY_PROTOCOL_VERSIONS).toEqual(SUPPORTED_PROTOCOL_VERSIONS);
-    // Fails after a tool changes: run bun scripts/mcp-tools-list.ts.
+    // Fails after a tool changes: run bun scripts/checks/mcp-tools-list.ts.
     expect(toolsList).toEqual(await sdkToolsList());
   });
 

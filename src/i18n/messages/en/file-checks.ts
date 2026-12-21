@@ -1,4 +1,4 @@
-// What the file checks say about an uploaded resume (src/lib/checks), by RecruiterCheck.copy.
+// What the file checks say about an uploaded resume (src/features/resume/lib/checks), by RecruiterCheck.copy.
 export default {
   results: {
     textReadable: {

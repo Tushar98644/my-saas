@@ -3,36 +3,36 @@ import { Otto } from "@/components/mascot/otto";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
-import { siteButton } from "@/components/site-v2/button";
-import { Icon } from "@/components/site-v2/icons";
-import k from "@/components/site-v2/kit.module.css";
-import { toolFrame } from "@/components/site-v2/tool-frame";
+import { siteButton } from "@/components/site/button";
+import { Icon } from "@/components/site/icons";
+import { k } from "@/components/site/kit";
+import { toolFrame } from "@/components/site/tool-frame";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Localize } from "@/i18n/pages";
 import { getLocalize, isPublished, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
-import { trialOffered } from "@/lib/billing/intervals";
-import type { RoleExample } from "@/lib/seo-pages/examples";
-import { examplesIn } from "@/lib/seo-pages/locales/examples";
-import { RESUME_BUILDER_PAGE, RESUME_EXAMPLES_PAGE } from "@/lib/seo-pages/pages";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+import { trialOffered } from "@/features/billing/lib/intervals";
+import type { RoleExample } from "@/content/examples";
+import { examplesIn } from "@/content/locales/examples";
+import { RESUME_BUILDER_PAGE, RESUME_EXAMPLES_PAGE } from "@/content/pages";
+import { SEO_PATHS } from "@/content/paths";
 import { cn } from "@/lib/utils";
-import { displayItalic } from "../_components/display-italic";
-import { FaqList } from "../_components/faq-list";
-import { NoteRows } from "../_components/note-rows";
-import { PLANS_PANEL, PlanCard } from "../_components/plan-card";
-import { planCopy } from "../_components/plan-features";
-import { priceCopy, type PriceCopy, type PricingMessages } from "../_components/price-copy";
+import { displayItalic } from "@/components/marketing/display-italic";
+import { FaqList } from "@/components/marketing/faq-list";
+import { NoteRows } from "@/components/marketing/note-rows";
+import { PLANS_PANEL, PlanCard } from "@/components/marketing/plan-card";
+import { planCopy } from "@/components/marketing/plan-features";
+import { priceCopy, type PriceCopy, type PricingMessages } from "@/components/marketing/price-copy";
 import {
   PLAN_NAMES,
   productMeta,
   publishedRelated,
   relatedLinks,
   type ProductMessages,
-} from "../_components/product-copy";
-import { MoreTools, ToolArt } from "../_components/section";
+} from "@/components/marketing/product-copy";
+import { MoreTools, ToolArt } from "@/components/marketing/section";
 import {
   Band,
   Breadcrumbs,
@@ -43,8 +43,8 @@ import {
   PAGE_CLASSES,
   PageIntro,
   RelatedLinks,
-} from "../ats/_components/guide-parts";
-import { ExampleCards } from "../resume-examples/_components/example-cards";
+} from "@/components/marketing/guide-parts";
+import { ExampleCards } from "@/components/marketing/example-cards";
 import { builderContent } from "./content";
 
 const PATH = RESUME_BUILDER_PAGE.path;
@@ -115,17 +115,17 @@ function ClosingPanel({ t, href }: { t: BuilderMessages["closing"]; href: Locali
   return (
     <section aria-labelledby="builder-end-title" className={k.cta}>
       <Otto pose="read" size={144} title={t.otto} className={k.ctaOtto} />
-      <h2 id="builder-end-title" className={k.ctaTitle}>
+      <h2 id="builder-end-title" className={cn(k.h2, k.ctaTitle)}>
         {t.title}
       </h2>
       <IntentLink
         href={href(ROUTES.studio)}
-        className={siteButton({ size: "lg", className: "max-sm:mt-3 max-sm:w-full" })}
+        className={siteButton({ size: "lg", className: k.ctaAction })}
       >
         {t.cta}
         <Icon name="arrow" />
       </IntentLink>
-      <p className="max-w-prose text-sm/6 text-pretty text-subtle">{t.note}</p>
+      <p className={cn(k.ctaNote, "text-subtle")}>{t.note}</p>
     </section>
   );
 }

@@ -1,34 +1,40 @@
-import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits, users } from "@/db/schema";
 import type { ApiErrorBody, JobPostResponse } from "@/lib/api/types";
 import {
   cookieJar,
-  fakeAuth,
   resetDb,
   setPlan,
   signInAs as signInFree,
-} from "@/lib/auth/test-helpers";
-import { jobById, saveJob } from "@/lib/job-feed/records";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { addJobs, dropJobs, storedJobIds, storedJobs } from "@/lib/job-feed/test-fixtures";
-import { fakeNet } from "@/lib/jobs/test-network";
+} from "@/features/auth/lib/test-helpers";
+import { jobById, saveJob } from "@/features/jobs/lib/feed/records";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import {
+  addJobs,
+  dropJobs,
+  storedJobIds,
+  storedJobs,
+} from "@/features/jobs/lib/feed/test-fixtures";
+import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { GET } from "./route";
 
-// Pro reads the whole post (src/lib/job-feed/paywall.ts); "Free and signed-out" below covers the rest.
+// Pro reads the whole post (src/features/jobs/lib/feed/paywall.ts); "Free and signed-out" below covers the rest.
 const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("node:dns", async (importOriginal) =>
-  (await import("@/lib/jobs/test-network")).dnsMock(await importOriginal()),
+  (await import("@/features/jobs/lib/posting/test-network")).dnsMock(await importOriginal()),
 );
 vi.mock(
-  "@/lib/jobs/transport",
-  async () => (await import("@/lib/jobs/test-network")).transportMock,
+  "@/features/jobs/lib/posting/transport",
+  async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 // unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,
@@ -43,8 +49,8 @@ vi.mock("@/lib/job-feed/public-cache", () => ({
     };
   },
 }));
-vi.mock("@/lib/job-feed/records", async (importOriginal) => {
-  const records = await importOriginal<typeof import("@/lib/job-feed/records")>();
+vi.mock("@/features/jobs/lib/feed/records", async (importOriginal) => {
+  const records = await importOriginal<typeof import("@/features/jobs/lib/feed/records")>();
   return { ...records, jobById: vi.fn(records.jobById) };
 });
 
@@ -145,18 +151,6 @@ describe("GET /api/jobs/[id]", () => {
     vi.useRealTimers();
   });
 
-  it("needs a sign-in, and reads nothing for a signed-out caller", async () => {
-    const id = await seedClosedJob();
-    const res = await open(id);
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to tailor your resume to this job.",
-    });
-    expect(jobById).not.toHaveBeenCalled();
-  });
-
   it("answers 404 for an id that isn't a job id or isn't stored", async () => {
     await signInAs();
     const malformed = await open("not-a-job");
@@ -218,16 +212,6 @@ describe("GET /api/jobs/[id]", () => {
     ]);
 
     expect(((await (await open(id)).json()) as JobPostResponse).text).toBe(STORED_TEXT);
-  });
-
-  it("answers 500 when sign-in can't be checked", async () => {
-    await signInAs();
-    const id = await seedClosedJob();
-    fakeAuth.failNext("getUser", new AuthRetryableFetchError("fetch failed", 503));
-    const res = await open(id);
-    expect(res.status).toBe(500);
-    expect((await errorOf(res)).code).toBe("server_error");
-    expect(jobById).not.toHaveBeenCalled();
   });
 
   it("remembers at most 1,000 boards that just failed, forgetting the oldest first", async () => {

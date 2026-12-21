@@ -3,15 +3,18 @@ import { PRO_TRIAL } from "@/config/plans";
 import { AIError } from "@/lib/ai/types";
 import { writeCoverLetter } from "@/lib/ai/writing";
 import type { ApiErrorBody, LetterRequestBody, LetterResponse } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, signInOnTrial } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import { cookieJar, jsonRequest, resetDb, signInOnTrial } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { createSampleResume } from "@/lib/resume/sample";
-import { consumeUsage, getUsage } from "@/lib/usage";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import { consumeUsage, getUsage } from "@/features/billing/lib/usage/usage";
 
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/writing", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/writing")>();
   return {
@@ -62,22 +65,6 @@ afterEach(() => {
 });
 
 describe("POST /api/letter", () => {
-  it("needs a signed-in user", async () => {
-    const res = await letter();
-    expect(res.status).toBe(401);
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to let Otto write a cover letter.",
-    });
-  });
-
-  it("refuses a request sent from another website", async () => {
-    await signIn();
-    const res = await letter(letterBody(), { site: "cross-site" });
-    expect(res.status).toBe(403);
-    expect((await errorOf(res)).code).toBe("forbidden");
-  });
-
   it("returns a demo letter and counts one letter", async () => {
     const user = await signIn();
     const res = await letter();

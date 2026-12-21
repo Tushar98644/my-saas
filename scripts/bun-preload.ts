@@ -4,7 +4,7 @@ type Builder = {
 type BunRuntime = { plugin: (plugin: { name: string; setup: (build: Builder) => void }) => void };
 
 // Next swaps "server-only" for an empty module on the server; plain bun scripts get the same, and a stand-in
-// for next/root-params so modules that import src/i18n/server.tsx load (scripts/lean-build.ts).
+// for next/root-params so modules that import src/i18n/server.tsx load (scripts/site-build/lean-build.ts).
 try {
   (globalThis as { Bun?: BunRuntime }).Bun?.plugin({
     name: "server-only",

@@ -24,7 +24,7 @@ export default {
     proOnly: "{name} is a {pro} format, so on {free} your download comes out in {fallback}.",
     sample: "Try it with a sample",
   },
-  // TEMPLATE_INFO in src/lib/pdf/templates.ts.
+  // TEMPLATE_INFO in src/features/resume/lib/pdf/templates.ts.
   templates: {
     classic: {
       description:

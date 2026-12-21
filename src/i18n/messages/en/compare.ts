@@ -1,4 +1,4 @@
-// The comparison pages around each product's facts (P5); the facts are in src/lib/seo-pages/compare.ts and its translations.
+// The comparison pages around each product's facts (P5); the facts are in src/content/compare.ts and its translations.
 export default {
   // compareTitle(): the brand stays Otto Sensei in every language.
   title: "{brand} vs {name}",
@@ -51,7 +51,7 @@ export default {
     tryTitle: "Try it on your resume",
     matchCheck: "Run the free match check",
     noSignIn: "Free, with no sign-in.",
-    // First screen, for a product with a plain monthly price (src/lib/seo-pages/compare.ts monthly).
+    // First screen, for a product with a plain monthly price (src/content/compare.ts monthly).
     priceLine:
       "{short}'s job-match check is free, with no account. {plan} is {price} a month (checked {date}).",
     reasonsTitle: "Why pick {brand}",

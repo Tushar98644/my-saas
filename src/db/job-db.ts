@@ -1,7 +1,7 @@
 import type { Db } from "./client";
 
 // The job database the daily workflow's job scripts use (docs/job-files.md, "Job database in the workflow"):
-// JOB_DB_DIR, a PGlite folder the workflow restored from R2 (scripts/job-db.ts), when set; otherwise the database
+// JOB_DB_DIR, a PGlite folder the workflow restored from R2 (scripts/db/job-db.ts), when set; otherwise the database
 // in DATABASE_URL, as before. Every script that opens it calls closeJobDb() before it exits: PGlite writes its last
 // pages to the folder only when it shuts down cleanly.
 

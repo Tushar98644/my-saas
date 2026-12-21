@@ -4,11 +4,10 @@ import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { resumes, userSettings } from "@/db/schema";
-import type { ResumeVersions } from "@/lib/api/seeds";
 import { log } from "@/lib/log";
-import { type Resume } from "@/lib/resume/schema";
-import { ResumeSchema } from "@/lib/resume/validation";
-import { MAX_KNOWN_RESUMES, type KnownResumes } from "@/lib/sync/api-types";
+import { type Resume } from "@/features/resume/lib/schema";
+import { ResumeSchema } from "@/features/resume/lib/validation";
+import { MAX_KNOWN_RESUMES, type KnownResumes } from "@/features/resume/lib/sync/api-types";
 
 // Deletes leave a tombstone (user_settings.deleted_resumes, id to time), or another device would see the resume missing and upload it again.
 
@@ -73,37 +72,6 @@ export async function listBackups(userId: string, known: KnownResumes = {}): Pro
     }
   }
   return { resumes: list, deletedIds, unchanged };
-}
-
-// listBackups' rows as versions only, for lib/api/seeds' listFromVersions.
-export async function listBackupVersions(userId: string): Promise<ResumeVersions> {
-  const db = await getDb();
-  const rows = rowsOf<{ kind: string; id: string; updated_at: number | null }>(
-    await db.execute(sql`
-      select kind, id, updated_at, n from (
-        select 'resume' as kind, r.id, r.updated_at::float8 as updated_at,
-          row_number() over (order by r.updated_at desc, r.id asc) as n
-        from ${resumes} r
-        where r.user_id = ${userId}
-      ) live
-      where n <= ${MAX_RESUMES_PER_USER}
-      union all
-      select kind, id, null, n from (
-        select 'deleted' as kind, t.key as id,
-          row_number() over (order by t.value::bigint desc, t.key desc) as n
-        from ${userSettings} s, jsonb_each_text(s.deleted_resumes) t
-        where s.user_id = ${userId}
-      ) gone
-      where n <= ${MAX_DELETED_IDS_LISTED}
-      order by kind, n
-    `),
-  );
-  const versions: ResumeVersions = { resumes: [], deletedIds: [] };
-  for (const row of rows) {
-    if (row.kind === "deleted") versions.deletedIds.push(row.id);
-    else versions.resumes.push({ id: row.id, updatedAt: Number(row.updated_at) });
-  }
-  return versions;
 }
 
 // Under the account's row lock, so concurrent saves can't pass the limits or slip past a delete; only a new copy counts, so one past planLimit still saves what it has.

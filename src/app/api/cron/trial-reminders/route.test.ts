@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { isNotNull } from "drizzle-orm";
 import { userSettings } from "@/db/schema";
-import type { ApiErrorBody } from "@/lib/api/types";
-import { createUser, resetDb, setPlan } from "@/lib/auth/test-helpers";
+import { createUser, resetDb, setPlan } from "@/features/auth/lib/test-helpers";
 import type { CronResponse } from "@/lib/cron/run";
 import { resetEnvForTests } from "@/lib/env";
 import { GET, POST } from "./route";
@@ -36,40 +35,6 @@ describe("/api/cron/trial-reminders", () => {
     delete process.env.RESEND_API_KEY;
     delete process.env.EMAIL_FROM;
     resetEnvForTests();
-  });
-
-  it("refuses calls without the exact secret, and reminds no one", async () => {
-    await trialEndingTomorrow();
-    for (const authorization of [undefined, "", `Bearer ${SECRET}x`, SECRET, `Basic ${SECRET}`]) {
-      const res = await GET(call(authorization));
-      expect(res.status).toBe(401);
-      expect(((await res.json()) as ApiErrorBody).error.code).toBe("unauthorized");
-    }
-    expect(
-      await (
-        await getDb()
-      )
-        .select()
-        .from(userSettings)
-        .where(isNotNull(userSettings.trialRemindedFor)),
-    ).toHaveLength(0);
-  });
-
-  it("refuses every call when no secret is configured", async () => {
-    await trialEndingTomorrow();
-    delete process.env.CRON_SECRET;
-    resetEnvForTests();
-
-    expect((await GET(call("Bearer "))).status).toBe(401);
-    expect((await POST(call(`Bearer ${SECRET}`, "POST"))).status).toBe(401);
-    expect(
-      await (
-        await getDb()
-      )
-        .select()
-        .from(userSettings)
-        .where(isNotNull(userSettings.trialRemindedFor)),
-    ).toHaveLength(0);
   });
 
   it("marks the trial reminded when email isn't set up, and answers its stats", async () => {

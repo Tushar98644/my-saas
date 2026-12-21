@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { FeedbackRequestSchema } from "@/lib/feedback/validation";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { FeedbackRequestSchema } from "@/features/feedback/lib/validation";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { TEST_ASSETS } from "@/lean/assets";
 import * as signalsRoute from "./route";
 import { isWaitlistEmail, WAITLIST_TAG, waitlistRequest } from "./waitlist";
 
 // unstable_cache needs Next's server; here every call reads the database.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

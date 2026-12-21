@@ -1,21 +1,21 @@
-import { accountSectionHref } from "@/components/setup/links";
+import { accountSectionHref } from "@/features/onboarding/components/setup/links";
 import { getDb } from "@/db/client";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
-import { savedLocale } from "@/lib/account/language";
+import { savedLocale } from "@/features/account/lib/language";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { appUrl } from "@/lib/env";
 import { log } from "@/lib/log";
-import { stopEmails } from "@/lib/notifications/choices";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
-import { localizedPath } from "@/lib/notifications/locale";
-import type { EmailList } from "@/lib/notifications/types";
+import { stopEmails } from "@/features/notifications/lib/choices";
+import { OTTO_HEAD_EMAIL_PATH } from "@/features/notifications/lib/email-style";
+import { localizedPath } from "@/features/notifications/lib/locale";
+import type { EmailList } from "@/features/notifications/lib/types";
 import {
   isEmailList,
   UNSUBSCRIBE_PATH,
   verifyUnsubscribeToken,
-} from "@/lib/notifications/unsubscribe";
-import { unsubscribeCopy, unsubscribePage } from "@/lib/notifications/unsubscribe-page";
-import { isUserId } from "@/lib/users";
+} from "@/features/notifications/lib/unsubscribe";
+import { unsubscribeCopy, unsubscribePage } from "@/features/notifications/lib/unsubscribe-page";
+import { isUserId } from "@/features/auth/lib/users";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";

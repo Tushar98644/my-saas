@@ -3,8 +3,8 @@ import {
   readPageMessage,
   type AllSitesMessage,
   type ExtensionMessage,
-} from "@/lib/extension/bridge";
-import { CONNECT_PATH } from "@/lib/extension/links";
+} from "@/features/extension/lib/bridge";
+import { CONNECT_PATH } from "@/features/extension/lib/links";
 import { chrome } from "./chrome";
 import { OTTO_ORIGIN } from "./config";
 import type { ConnectReply, State } from "./messages";

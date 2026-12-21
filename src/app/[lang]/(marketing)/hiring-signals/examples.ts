@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@/db/client";
-import { companiesHiring, type HiringSignals } from "@/lib/job-feed/hiring-signals";
-import { cachedForDay } from "@/lib/job-feed/public-cache";
+import { companiesHiring, type HiringSignals } from "@/features/jobs/lib/feed/hiring-signals";
+import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
 import { log } from "@/lib/log";
 
 export const EXAMPLE_QUERIES = ["data engineer", "rust", "product designer"] as const;

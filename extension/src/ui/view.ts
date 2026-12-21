@@ -1,7 +1,7 @@
-import type { EligibilityRule, EligibilityVerdict } from "@/lib/eligibility/types";
-import type { ExtensionAccess } from "@/lib/extension/plan";
-import type { ExtensionResume } from "@/lib/extension/types";
-import type { MatchStatus } from "@/lib/match-check/check";
+import type { EligibilityRule, EligibilityVerdict } from "@/features/eligibility/lib/types";
+import type { ExtensionAccess } from "@/features/extension/lib/plan";
+import type { ExtensionResume } from "@/features/extension/lib/types";
+import type { MatchStatus } from "@/features/match-check/lib/check";
 import { pluralKey, t, type MessageKey } from "../i18n";
 import {
   importanceRank,

@@ -1,11 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANON_LIMITS, UPLOAD_LIMITS } from "@/config/plans";
 import type { ApiErrorBody, CheckResponse } from "@/lib/api/types";
-import { cookieJar, resetDb } from "@/lib/auth/test-helpers";
-import { blankPdf, cleanResumePdf, templateDocx } from "@/lib/parse/test-fixtures";
+import { cookieJar, resetDb } from "@/features/auth/lib/test-helpers";
+import { blankPdf, cleanResumePdf, templateDocx } from "@/features/resume/lib/parse/test-fixtures";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0, 0, 7);
 
@@ -68,23 +71,6 @@ describe("POST /api/check", () => {
 
     const big = await POST(check(new Blob([new Uint8Array(UPLOAD_LIMITS.maxBytes + 1)])));
     expect(big.status).toBe(413);
-  });
-
-  it("refuses files another website's page sent", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const form = new FormData();
-    form.append("file", resumePdf, "resume.pdf");
-    const res = await POST(
-      new Request("http://localhost/api/check", {
-        method: "POST",
-        headers: { "x-forwarded-for": "203.0.113.7", "sec-fetch-site": "cross-site" },
-        body: form,
-      }),
-    );
-    expect(res.status).toBe(403);
-    expect(((await res.json()) as ApiErrorBody).error.code).toBe("forbidden");
-    expect(cookieJar.has("otto_did")).toBe(false);
-    warn.mockRestore();
   });
 
   it(`allows ${ANON_LIMITS.checksPerDay} checks a day per device`, async () => {

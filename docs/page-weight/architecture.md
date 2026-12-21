@@ -120,7 +120,7 @@ startup-jobs facet 5 raw / 1 gzip, hubs 3-5 raw / 1 gzip. Writes per regeneratio
 - Source `src/lean/site.css`: `@reference` the existing theme tokens (globals.css / site-v2.css), then short
   semantic classes built with `@apply` from the same utilities used today (so the look matches), element selectors
   under a page class for prose and tables (`.pg h2`, `.pg td`), one class per block, none on inline elements.
-- Built by `scripts/lean-build.ts` with @tailwindcss/node `compile()` + lightningcss minify (both already in
+- Built by `scripts/site-build/lean-build.ts` with @tailwindcss/node `compile()` + lightningcss minify (both already in
   node_modules) -> `public/l/s.<contenthash>.css`. Est. 6-12 KB raw / 2-3.5 KB gzip for all lean pages together.
 - Fonts: @font-face in the same file pointing to `public/l/inter.<hash>.woff2` (copy of src/app/fonts/inter-latin.woff2;
   check it carries the opsz axis next/font uses) and a Geist Mono latin woff2; copy next/font's size-adjust fallback
@@ -142,29 +142,29 @@ width height loading=lazy>` (site is light-only: `color-scheme: only light`; col
 
 ### 4.5 Interactive bits: one deferred script, plus per-tool scripts
 
-Built by `scripts/lean-build.ts` with Bun.build (minify) -> `public/l/a.<hash>.js` (est. 3-5 KB raw, 1.5-2 KB gzip).
+Built by `scripts/site-build/lean-build.ts` with Bun.build (minify) -> `public/l/a.<hash>.js` (est. 3-5 KB raw, 1.5-2 KB gzip).
 
-| bit                                                                   | lean version                                                                                                                 | JS          |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| mobile menu                                                           | one nav (no hidden copy); button toggles a class on the header                                                               | ~150 B      |
-| language picker                                                       | `<details><summary>` with this page's own hreflang links only                                                                | 0           |
-| language hint banner                                                  | reads `<link rel=alternate hreflang>` already in the head + navigator.language; 4 hint sentences in the script               | ~500 B      |
-| Sign in vs Dashboard                                                  | both labels server-rendered; script checks the `otto_si` hint cookie (session-hint.ts) and swaps                             | ~150 B      |
-| analytics                                                             | bundle src/lib/analytics/client.ts as is; route template from `<body data-r=...>`; web-vitals lazy chunk as today            | ~2-3 KB     |
-| promo `?code=`                                                        | proxy `has: code` matcher entry kept for lean paths (as companies today)                                                     | 0           |
-| referral tracker / toast                                              | load words only when a referral cookie exists (dynamic import)                                                               | lazy        |
-| SmoothScroll                                                          | CSS `scroll-behavior:smooth`                                                                                                 | 0           |
-| salary calculator                                                     | `public/l/calc.<hash>.js` from src/lib/pay/convert.ts; result block empty until JS (the SSR table already shows the numbers) | ~1.5-2.5 KB |
-| company hub table filter, startup-jobs filters                        | filter rows already in the DOM                                                                                               | ~0.5 KB     |
-| CTAs to /studio, /login, Chrome store                                 | plain links                                                                                                                  | 0           |
-| copy buttons, waitlist form, pricing checkout, home upload, hero tabs | per-page small modules, loaded only on the pages that have them (wave 9)                                                     | per page    |
+| bit                                                                   | lean version                                                                                                                               | JS          |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| mobile menu                                                           | one nav (no hidden copy); button toggles a class on the header                                                                             | ~150 B      |
+| language picker                                                       | `<details><summary>` with this page's own hreflang links only                                                                              | 0           |
+| language hint banner                                                  | reads `<link rel=alternate hreflang>` already in the head + navigator.language; 4 hint sentences in the script                             | ~500 B      |
+| Sign in vs Dashboard                                                  | both labels server-rendered; script checks the `otto_si` hint cookie (session-hint.ts) and swaps                                           | ~150 B      |
+| analytics                                                             | bundle src/lib/analytics/client.ts as is; route template from `<body data-r=...>`; web-vitals lazy chunk as today                          | ~2-3 KB     |
+| promo `?code=`                                                        | proxy `has: code` matcher entry kept for lean paths (as companies today)                                                                   | 0           |
+| referral tracker / toast                                              | load words only when a referral cookie exists (dynamic import)                                                                             | lazy        |
+| SmoothScroll                                                          | CSS `scroll-behavior:smooth`                                                                                                               | 0           |
+| salary calculator                                                     | `public/l/calc.<hash>.js` from src/features/salaries/lib/convert.ts; result block empty until JS (the SSR table already shows the numbers) | ~1.5-2.5 KB |
+| company hub table filter, startup-jobs filters                        | filter rows already in the DOM                                                                                                             | ~0.5 KB     |
+| CTAs to /studio, /login, Chrome store                                 | plain links                                                                                                                                | 0           |
+| copy buttons, waitlist form, pricing checkout, home upload, hero tabs | per-page small modules, loaded only on the pages that have them (wave 9)                                                                   | per page    |
 
 Browser Sentry: not loaded on public pages today (instrumentation-client.ts), so nothing changes.
 
 ### 4.6 Routing and serving
 
 - S pages: build step renders every published (locale x item) to `public/p/<locale>/<route>/<slug>.html`
-  (gitignored, generated before `next build`: package.json `"build": "bun scripts/lean-build.ts && next build"`).
+  (gitignored, generated before `next build`: package.json `"build": "bun scripts/site-build/lean-build.ts && next build"`).
   next.config beforeFiles rewrites, e.g. `/salary-to-hourly-calculator/:amount(\\d+-a-year)` ->
   `/p/en/salary/:amount.html` and `/:lang(es|pt-br|fr|de)/salary-to-hourly-calculator/:amount(...)` ->
   `/p/:lang/salary/:amount.html`; `/en/...` -> unprefixed 308 with `missing: code` (as PROXY_FREE_PATHS does).
@@ -221,7 +221,7 @@ revalidate of 3-7 days.
   per page type, JSON-LD validity, internal link check over generated files, 404 status for unknown slugs and
   unpublished locales, a11y basics (skip link, landmarks, labels). Existing page.test.tsx files for moved routes are
   rewritten against templates.
-- Dev loop: `next dev` serves public/p only after `bun scripts/lean-build.ts`; add a `lean:watch` script.
+- Dev loop: `next dev` serves public/p only after `bun scripts/site-build/lean-build.ts`; add a `lean:watch` script.
 - Build: +1 step (seconds, estimate), minus 1,350+ App Router prerenders for salary alone (faster next build).
 
 ## 8. Migration order (one page type at a time; measure after each on a preview deploy)

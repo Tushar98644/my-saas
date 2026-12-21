@@ -1,50 +1,41 @@
 /** @jsxImportSource @/lean */
 // One salary amount page (/salary-to-hourly-calculator/<amount>) as plain HTML: the words, numbers and links of
-// the App Router page it replaced, written to public/_l/p by scripts/lean-build.ts (docs/page-weight/REPORT.md 5).
-import { pageMetadata } from "@/components/site/page-metadata";
-import { localeSegment, type Locale } from "@/i18n/config";
+// the App Router page it replaced, written to public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5).
+import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
-import { localizedPath } from "@/i18n/pages";
-import { publishedLocales, publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { publishedLocales } from "@/i18n/publish";
 import {
   amountFigures,
   amountLabel,
   amountMeta,
   HOURLY_ANSWER,
-  LOCALE_CURRENCY,
   money,
-  PAY_CURRENCIES,
   payNumber,
   scheduleFor,
-} from "@/lib/pay/amount-copy";
-import { nearbyAmounts, payAmountPath, WEEKLY_HOURS, type PayAmount } from "@/lib/pay/amounts";
-import { cltHour, cltMonth, CLT_WEEKS, type CltWeek } from "@/lib/pay/clt";
-import { DEFAULT_SCHEDULE, PAY_PERIODS, payIn } from "@/lib/pay/convert";
-import { CLT_WORDS, PAGAS_WORDS } from "@/lib/pay/local-words";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
-import { ROUTES } from "@/components/site/routes";
+} from "@/features/salaries/lib/amount-copy";
+import {
+  nearbyAmounts,
+  payAmountPath,
+  WEEKLY_HOURS,
+  type PayAmount,
+} from "@/features/salaries/lib/amounts";
+import { brNet2026 } from "@/features/salaries/lib/br-net";
+import { BR_NET_SLUG, BR_NET_WORDS } from "@/features/salaries/lib/br-net-words";
+import { cltHour, cltMonth, CLT_WEEKS, type CltWeek } from "@/features/salaries/lib/clt";
+import { PAY_PERIODS, payIn } from "@/features/salaries/lib/convert";
+import { esNet2026 } from "@/features/salaries/lib/es-net";
+import { ES_NET_SLUG, ES_NET_WORDS } from "@/features/salaries/lib/es-net-words";
+import { CLT_WORDS, PAGAS_WORDS } from "@/features/salaries/lib/local-words";
+import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
+import { AMOUNT_ROUTE, PayFields, type PayHref, Questions, renderPayPage } from "./salary-parts";
 import { Fragment } from "../jsx-runtime";
-import { Document, shellWords, type PageLanguage } from "../shell";
-import { CltSelect } from "./salary-parts";
 import { FrNetTable } from "./salary-fr-net";
-import { EsNetSection } from "./salary-es-net-part";
-import { NetSection } from "./salary-net-part";
 import { PaySourceLine } from "./salary-source";
 import { UsLinks, UsTakeHome, usTaxAnswer } from "./salary-us";
 
-// The App Router route this page replaced, as routeTemplate() named it for analytics.
-export function salaryAmountRoute(locale: Locale): string {
-  const route = "/salary-to-hourly-calculator/[amount]";
-  return locale === "en" ? route : `/[lang]${route}`;
-}
-
-const SCHEDULE_KEYS = ["hoursPerWeek", "daysPerWeek", "weeksPerYear"] as const;
-
-// Brazil's table of the CLT's hourly pay on each legal week (src/lib/pay/clt.ts), today's rule marked: an hour's
+// Brazil's table of the CLT's hourly pay on each legal week (src/features/salaries/lib/clt.ts), today's rule marked: an hour's
 // pay by the month, a month's or a year's by the hour, with overtime at the constitution's 50% minimum.
 function CltTable({ item, month, today }: { item: PayAmount; month: number; today: CltWeek }) {
   const hourPage = item.period === "hour";
@@ -88,6 +79,75 @@ function CltTable({ item, month, today }: { item: PayAmount; month: number; toda
   );
 }
 
+// The net pay of a page's gross, linking the calculator beside it.
+function NetSection({
+  words,
+  slug,
+  rows,
+}: {
+  words: { title: string; intro: string; calc: string };
+  slug: string;
+  rows: readonly (readonly [label: string, value: string])[];
+}) {
+  return (
+    <section class="f g1">
+      <div>
+        <h2>{words.title}</h2>
+        <p>{words.intro}</p>
+        <p>
+          <a href={slug}>{words.calc}</a>
+        </p>
+      </div>
+      <dl class="pl">
+        {rows.map(([label, value]) => (
+          <Fragment>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// Brazil's month pages: the salário líquido with no dependents (src/features/salaries/lib/br-net.ts).
+function brNetSection(gross: number) {
+  const pay = brNet2026({ gross });
+  const { amount, rows } = BR_NET_WORDS;
+  const brl = (value: number) => money(value, "pt-BR", true);
+  return (
+    <NetSection
+      words={amount}
+      slug={BR_NET_SLUG}
+      rows={[
+        [rows.gross, brl(pay.gross)],
+        [rows.inss, brl(pay.inss)],
+        [rows.irrf, brl(pay.irrf.tax)],
+        [rows.net, brl(pay.net)],
+      ]}
+    />
+  );
+}
+
+// Spain's year pages: the sueldo neto with no children (src/features/salaries/lib/es-net.ts).
+function esNetSection(gross: number) {
+  const pay = esNet2026({ gross });
+  const { amount, rows } = ES_NET_WORDS;
+  const eur = (value: number) => money(value, "es", true);
+  return (
+    <NetSection
+      words={amount}
+      slug={ES_NET_SLUG}
+      rows={[
+        [rows.ss, eur(pay.ss)],
+        [rows.irpf, eur(pay.irpf.tax)],
+        [rows.net, eur(pay.net)],
+        [rows.month14, eur(pay.month14)],
+      ]}
+    />
+  );
+}
+
 export async function renderSalaryAmount(
   locale: Locale,
   item: PayAmount,
@@ -96,28 +156,11 @@ export async function renderSalaryAmount(
   on: Date = new Date(),
 ): Promise<string> {
   const path = payAmountPath(item.slug);
-  const [t, words, published, publishedIn] = await Promise.all([
-    loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
-    publishedPages(locale),
-    publishedLocales(path),
-  ]);
-  // A month's page is in its own language alone (src/lib/pay/amounts.ts payAmountsFor).
-  const locales = item.period === "month" ? [locale] : publishedIn;
-  const href = keptLinks(locale, published);
+  const t = await loadMessages(locale, "salaryCalculator");
+  // A month's page is in its own language alone (src/features/salaries/lib/amounts.ts payAmountsFor).
+  const locales = item.period === "month" ? [locale] : await publishedLocales(path);
   const amount = t.amount;
   const meta = amountMeta(amount, item, locale, on);
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: meta.absoluteTitle,
-      description: meta.description,
-      path,
-      locale,
-      locales,
-    }),
-  );
   const schedule = scheduleFor(locale);
   const figures = amountFigures(item, locale, on);
   const pay = figures.pay;
@@ -161,19 +204,8 @@ export async function renderSalaryAmount(
     ...(figures.clt ? [CLT_WORDS.faq] : []),
   ];
   const tool = t.tool;
-  const inputs = {
-    hoursPerWeek: { name: "h", label: tool.hours, value: schedule.hoursPerWeek },
-    daysPerWeek: { name: "d", label: tool.days, value: DEFAULT_SCHEDULE.daysPerWeek },
-    weeksPerYear: { name: "w", label: tool.weeks, value: DEFAULT_SCHEDULE.weeksPerYear },
-  };
-  const languages: PageLanguage[] = locales.map((other) => ({
-    locale: other,
-    href: localizedPath(other, path),
-  }));
-  const currency = LOCALE_CURRENCY[locale];
-  const otto = assets.otto.read ?? "";
 
-  const main = (
+  const main = (href: PayHref) => (
     <Fragment>
       <header class="h">
         <p>{t.eyebrow}</p>
@@ -185,8 +217,8 @@ export async function renderSalaryAmount(
       <div class="w">
         {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
         {locale === "fr" && item.period === "month" ? <FrNetTable item={item} /> : null}
-        {locale === "pt-BR" && item.period === "month" ? <NetSection gross={item.amount} /> : null}
-        {locale === "es" && item.period === "year" ? <EsNetSection gross={item.amount} /> : null}
+        {locale === "pt-BR" && item.period === "month" ? brNetSection(item.amount) : null}
+        {locale === "es" && item.period === "year" ? esNetSection(item.amount) : null}
         <section class="f g1">
           <div>
             <h2>{amount.periodsTitle}</h2>
@@ -235,54 +267,13 @@ export async function renderSalaryAmount(
               data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
             >
               <h2>{amount.calcTitle}</h2>
-              <div class="g3">
-                <label>
-                  {tool.amount}
-                  <input
-                    name="a"
-                    placeholder={tool.amountPlaceholder}
-                    value={payNumber(item.amount, locale)}
-                  />
-                </label>
-                <label>
-                  {tool.period}
-                  <select name="p">
-                    {PAY_PERIODS.map((period) => (
-                      <option selected={period === item.period}>{tool.periods[period]}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {tool.currency}
-                  <select name="c">
-                    {PAY_CURRENCIES.map((code) => (
-                      <option selected={code === currency}>{code}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {figures.clt ? <CltSelect today={figures.clt} /> : null}
-              <div class="g3">
-                {SCHEDULE_KEYS.map((key) => {
-                  const field = (
-                    <label>
-                      {inputs[key].label}
-                      <input
-                        name={inputs[key].name}
-                        value={inputs[key].value}
-                        aria-describedby={key === "weeksPerYear" ? "wh" : undefined}
-                      />
-                    </label>
-                  );
-                  if (key !== "weeksPerYear") return field;
-                  return (
-                    <div>
-                      {field}
-                      <p id="wh">{tool.weeksHint}</p>
-                    </div>
-                  );
-                })}
-              </div>
+              <PayFields
+                tool={tool}
+                locale={locale}
+                item={item}
+                hoursPerWeek={schedule.hoursPerWeek}
+                clt={figures.clt}
+              />
               <section aria-live="polite">
                 <h2>{tool.result.title}</h2>
                 <output></output>
@@ -291,17 +282,7 @@ export async function renderSalaryAmount(
           </div>
         </div>
         <hr />
-        <section class="f q">
-          <h2>{t.faqTitle}</h2>
-          <div>
-            {faq.map((item) => (
-              <details>
-                <summary>{item.question}</summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={t.faqTitle} items={faq} />
         <hr />
         <section class="f n">
           <h2>{amount.nearbyTitle}</h2>
@@ -322,30 +303,17 @@ export async function renderSalaryAmount(
         </section>
         <hr />
       </div>
-      <section class="cs">
-        <div>
-          <img src={otto} alt={t.closing.otto} width="144" height="144" loading="lazy" />
-          <h2>{t.closing.title}</h2>
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {t.closing.cta}
-          </a>
-          <p>{t.closing.note}</p>
-        </div>
-      </section>
     </Fragment>
   );
 
-  return Document({
+  return renderPayPage({
     locale,
-    head: headTags({ meta: metadata, assets, scripts: [assets.calc] }),
-    route: salaryAmountRoute(locale),
-    words,
-    languages,
-    children: main,
+    locales,
+    path,
+    route: AMOUNT_ROUTE,
+    meta: { title: meta.title, description: meta.description, absoluteTitle: meta.absoluteTitle },
+    assets,
+    scripts: [assets.calc],
+    main,
   });
-}
-
-// Where scripts/lean-build.ts writes a page, under public/.
-export function salaryAmountFile(locale: Locale, item: PayAmount): string {
-  return `_l/p/${localeSegment(locale)}/salary/${item.slug}.html`;
 }

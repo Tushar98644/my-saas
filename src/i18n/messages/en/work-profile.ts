@@ -1,4 +1,4 @@
-// Where someone can work (src/components/eligibility, src/components/setup): the work profile and the studio's eligibility card.
+// Where someone can work (src/features/eligibility/components, src/features/onboarding/components/setup): the work profile and the studio's eligibility card.
 export default {
   regions: {
     us: "United States",

@@ -17,6 +17,3 @@ export const DASHBOARD_NAMESPACES = [
   // The nav and the Get Pro sheet shared with the job board.
   "boardFrame",
 ] as const satisfies readonly Namespace[];
-
-// Read by one page's parts only, so the page sends them in its own MessagesFor and every other page stays lighter.
-export const PAGE_NAMESPACES: Readonly<Record<string, readonly Namespace[]>> = {};

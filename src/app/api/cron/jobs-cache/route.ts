@@ -1,5 +1,5 @@
 import { runCronRoute } from "@/lib/cron/run";
-import { dropJobsCache } from "@/lib/job-feed/public-cache";
+import { dropJobsCache } from "@/features/jobs/lib/feed/public-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

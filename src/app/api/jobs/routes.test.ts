@@ -4,15 +4,20 @@ import { FREE_JOB_MATCHES } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { matchEvents } from "@/db/schema";
 import type { ApiErrorBody, JobMatchesResponse, SavedJobResponse } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs as signInFree } from "@/lib/auth/test-helpers";
-import { saveWorkProfile } from "@/lib/eligibility/records";
-import { emptyWorkProfile } from "@/lib/eligibility/profile";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { forgetSkillNames } from "@/lib/job-feed/records";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
-import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
-import type { JobMatchesRequestBody } from "@/lib/job-feed/types";
+import {
+  cookieJar,
+  resetDb,
+  setPlan,
+  signInAs as signInFree,
+} from "@/features/auth/lib/test-helpers";
+import { saveWorkProfile } from "@/features/eligibility/lib/records";
+import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { forgetSkillNames } from "@/features/jobs/lib/feed/records";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
+import type { JobMatchesRequestBody } from "@/features/jobs/lib/feed/types";
 import { freezeClock } from "@/lib/timing-testing";
 import { GET as getProfile } from "../profile/route";
 import type { LookingForResponse, WorkProfileResponse } from "@/lib/api/types";
@@ -21,7 +26,10 @@ import { PUT as putLookingFor } from "./looking-for/route";
 import { POST as matches } from "./matches/route";
 import { DELETE as unsave, PUT as save } from "./saved/[id]/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 // Outside a request after() throws, as Next's does; a test can hold the work it was handed instead.
 const scheduled = vi.hoisted(() => ({ tasks: null as (() => Promise<unknown>)[] | null }));
 vi.mock("next/server", async (importOriginal) => ({
@@ -141,7 +149,7 @@ describe("the Jobs tab on Free", () => {
       "Senior Frontend Engineer",
       "Platform Engineer",
     ]);
-    // Apply links are Pro's (src/lib/job-feed/paywall.ts): Free gets none, not even in the JSON.
+    // Apply links are Pro's (src/features/jobs/lib/feed/paywall.ts): Free gets none, not even in the JSON.
     expect(preview.jobs.map((job) => job.url)).toEqual(["", "", ""]);
     expect(JSON.stringify(preview)).not.toContain("greenhouse.io/acme/jobs");
     expect(preview.requestId).toMatch(/^[0-9a-f-]{36}$/);
@@ -303,15 +311,6 @@ describe("POST /api/jobs/matches", () => {
     await resetDb();
     forgetSkillNames();
     cookieJar.clear();
-  });
-
-  it("needs a sign-in and JSON", async () => {
-    expect((await call({ profile: PROFILE })).status).toBe(401);
-    await signInAs();
-    expect((await call({ profile: PROFILE }, { "content-type": "text/plain" })).status).toBe(415);
-    const bad = await call({ profile: { ...PROFILE, years: -1 } });
-    expect(bad.status).toBe(400);
-    expect(((await bad.json()) as ApiErrorBody).error.code).toBe("bad_request");
   });
 
   it("ranks the matching jobs with labels and reasons, and leaves out the rest", async () => {

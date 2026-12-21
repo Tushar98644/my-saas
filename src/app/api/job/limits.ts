@@ -1,7 +1,7 @@
 import { limitNetworkThenDevice, type LimitScope } from "@/lib/api/limits";
 import { fail } from "@/lib/api/respond";
 import { log } from "@/lib/log";
-import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/rate-limit";
+import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 // Each read fetches another site's page, so limits stop scripts using us as a crawler.

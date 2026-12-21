@@ -12,9 +12,15 @@ import { ANON_LIMITS, IP_LIMITS, PRO_TRIAL, UPLOAD_LIMITS } from "@/config/plans
 import { structureResume } from "@/lib/ai/structure";
 import { AIError } from "@/lib/ai/types";
 import type { ApiErrorBody, ImportResponse } from "@/lib/api/types";
-import { cookieJar, fakeAuth, resetDb, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
+import {
+  cookieJar,
+  fakeAuth,
+  resetDb,
+  signInAs,
+  signInOnTrial,
+} from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import { getUsage } from "@/lib/usage";
+import { getUsage } from "@/features/billing/lib/usage/usage";
 import {
   blankPdf,
   cleanResumePdf,
@@ -22,11 +28,14 @@ import {
   noTextPdf,
   templateDocx,
   twoColumnPdf,
-} from "@/lib/parse/test-fixtures";
-import { ResumeSchema } from "@/lib/resume/validation";
+} from "@/features/resume/lib/parse/test-fixtures";
+import { ResumeSchema } from "@/features/resume/lib/validation";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("@/lib/ai/structure", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/ai/structure")>();
   return { ...actual, structureResume: vi.fn(actual.structureResume) };
@@ -300,7 +309,7 @@ describe("POST /api/import", () => {
 describe("AI reads of uploads", () => {
   function answerAsAI() {
     vi.mocked(structureResume).mockImplementation(async (text, now, options) => {
-      const { heuristicParse } = await import("@/lib/resume/heuristic-parse");
+      const { heuristicParse } = await import("@/features/resume/lib/heuristic-parse");
       return { resume: heuristicParse(text, now), usedAI: options?.ai !== false };
     });
   }
@@ -400,7 +409,7 @@ describe("AI reads of uploads", () => {
   it("gives the read back when the AI fell back, and never counts a scan", async () => {
     const maya = await signInOnTrial("maya@example.com");
     vi.mocked(structureResume).mockImplementation(async (text, now) => {
-      const { heuristicParse } = await import("@/lib/resume/heuristic-parse");
+      const { heuristicParse } = await import("@/features/resume/lib/heuristic-parse");
       return { resume: heuristicParse(text, now), usedAI: false };
     });
     expect((await read(await POST(upload(weakFile)))).usedAI).toBe(false);

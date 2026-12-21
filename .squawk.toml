@@ -1,4 +1,4 @@
-# The runner wraps each file in a transaction with lock and statement timeouts; scripts/migrations-check.sh lints "-- no-transaction" files without this.
+# The runner wraps each file in a transaction with lock and statement timeouts; scripts/db/migrations-check.sh lints "-- no-transaction" files without this.
 assume_in_transaction = true
 excluded_rules = [
   "require-concurrent-index-creation",

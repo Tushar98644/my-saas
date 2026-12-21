@@ -1,16 +1,16 @@
 import { fail, ok } from "@/lib/api/respond";
-import { rejectNonJson } from "@/lib/auth/route-guards";
-import { readWorkProfile } from "@/lib/eligibility/records";
-import { readApplyAnswers, saveApplyAnswers } from "@/lib/extension/answer-records";
-import { withWorkProfile, type ApplyAnswers } from "@/lib/extension/answers";
+import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import { readWorkProfile } from "@/features/eligibility/lib/records";
+import { readApplyAnswers, saveApplyAnswers } from "@/features/extension/lib/answer-records";
+import { withWorkProfile, type ApplyAnswers } from "@/features/extension/lib/answers";
 import {
   extensionPreflight,
   extensionRoute,
   fillRequired,
   SIGNED_OUT,
-} from "@/lib/extension/route";
-import type { ApplyAnswersResponse } from "@/lib/extension/types";
-import { ApplyAnswersPatchSchema } from "@/lib/extension/validation";
+} from "@/features/extension/lib/route";
+import type { ApplyAnswersResponse } from "@/features/extension/lib/types";
+import { ApplyAnswersPatchSchema } from "@/features/extension/lib/validation";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { HOUR_MS } from "@/lib/time";

@@ -14,7 +14,7 @@ import {
   resumeLimit,
 } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
-import { creditOffered, trialOffered } from "@/lib/billing/intervals";
+import { creditOffered, trialOffered } from "@/features/billing/lib/intervals";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import { englishMessages } from "@/i18n/messages";
@@ -23,16 +23,16 @@ import { getLocalize, localizedMetadata, requirePublished } from "@/i18n/publish
 import { rich } from "@/i18n/rich";
 import { getFormat, getMessages } from "@/i18n/server";
 import { TRANSCRIBE_LIMITS } from "@/app/api/transcribe/limits";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
+import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
 import {
   Bullets,
   LegalPage,
   richList,
   type LegalMessages,
   type LegalSection,
-} from "../_components/legal-page";
-import { MERCHANT } from "../_components/merchant";
-import { usd } from "../_components/price-copy";
+} from "@/components/marketing/legal-page";
+import { MERCHANT } from "@/components/marketing/merchant";
+import { usd } from "@/components/marketing/price-copy";
 
 const PATH = ROUTES.terms;
 

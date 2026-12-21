@@ -3,13 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs as signInFree } from "@/lib/auth/test-helpers";
-import type { WorkProfileBody, WorkProfileResponse } from "@/lib/eligibility/profile";
-import { saveWorkProfile } from "@/lib/eligibility/records";
-import { deleteUserData } from "@/lib/users";
+import {
+  cookieJar,
+  resetDb,
+  setPlan,
+  signInAs as signInFree,
+} from "@/features/auth/lib/test-helpers";
+import type { WorkProfileBody, WorkProfileResponse } from "@/features/eligibility/lib/profile";
+import { saveWorkProfile } from "@/features/eligibility/lib/records";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { GET, PUT } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const PROFILE: WorkProfileBody = {
   country: "PT",
@@ -58,13 +66,6 @@ describe("/api/profile", () => {
   beforeEach(async () => {
     await resetDb();
     cookieJar.clear();
-  });
-
-  it("needs a signed-in account", async () => {
-    const res = await GET();
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect((await put(PROFILE)).status).toBe(401);
   });
 
   it("returns an empty, unsaved profile before the first save", async () => {

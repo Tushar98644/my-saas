@@ -3,8 +3,8 @@ import Link from "next/link";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
-import { siteButton } from "@/components/site-v2/button";
-import { Icon } from "@/components/site-v2/icons";
+import { siteButton } from "@/components/site/button";
+import { Icon } from "@/components/site/icons";
 import { BRAND } from "@/config/brand";
 import { PRO_TRIAL } from "@/config/plans";
 import { fmt } from "@/i18n/format";
@@ -18,9 +18,9 @@ import {
   richList,
   type LegalMessages,
   type LegalSection,
-} from "../_components/legal-page";
-import { MERCHANT } from "../_components/merchant";
-import { usd } from "../_components/price-copy";
+} from "@/components/marketing/legal-page";
+import { MERCHANT } from "@/components/marketing/merchant";
+import { usd } from "@/components/marketing/price-copy";
 
 const PATH = ROUTES.refunds;
 

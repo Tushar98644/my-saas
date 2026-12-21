@@ -1,18 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLANS, planIncludes, PRO_TRIAL, type Feature } from "@/config/plans";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, jsonRequest, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
+import {
+  cookieJar,
+  jsonRequest,
+  resetDb,
+  setPlan,
+  signInAs,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
-import { createSampleResume } from "@/lib/resume/sample";
-import { getUsage } from "@/lib/usage";
+import { createSampleResume } from "@/features/resume/lib/sample";
+import { getUsage } from "@/features/billing/lib/usage/usage";
 import { POST as draft } from "./draft/route";
 import { POST as fix } from "./fix/route";
 import { POST as letter } from "./letter/route";
 import { POST as summary } from "./summary/route";
 import { POST as tailor } from "./tailor/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const NOW = Date.UTC(2026, 10, 7, 12);
 const TRIAL_END = Date.UTC(2026, 10, 10, 12);

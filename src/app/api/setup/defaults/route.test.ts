@@ -2,18 +2,36 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs, signInOnTrial } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import { readWorkProfile, saveLookingFor, saveWorkProfile } from "@/lib/eligibility/records";
-import { emptyWorkProfile } from "@/lib/eligibility/profile";
-import { NO_CHOICE } from "@/lib/job-feed/types";
-import { saveSetupDefaults } from "@/lib/setup/records";
-import type { AccountSetupResponse, SetupDefaults, SetupDefaultsResponse } from "@/lib/setup/types";
-import { deleteUserData } from "@/lib/users";
+import {
+  cookieJar,
+  resetDb,
+  setPlan,
+  signInAs,
+  signInOnTrial,
+} from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { savedLocale } from "@/features/account/lib/language";
+import {
+  readWorkProfile,
+  saveLookingFor,
+  saveWorkProfile,
+} from "@/features/eligibility/lib/records";
+import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
+import { NO_CHOICE } from "@/features/jobs/lib/feed/types";
+import { saveSetupDefaults } from "@/features/onboarding/lib/records";
+import type {
+  AccountSetupResponse,
+  SetupDefaults,
+  SetupDefaultsResponse,
+} from "@/features/onboarding/lib/types";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { PUT as putSetup } from "../route";
 import { POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const PLACE = { country: "PT", from: "resume", timeZone: "Europe/Lisbon" } as const;
 const ROLE = {
@@ -55,12 +73,6 @@ describe("POST /api/setup/defaults", () => {
   beforeEach(async () => {
     await resetDb();
     cookieJar.clear();
-  });
-
-  it("needs a signed-in account", async () => {
-    const res = await post({ place: PLACE });
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it.each(PLANS)("saves the guesses into a blank account on %s", async (_, signIn) => {
@@ -192,6 +204,27 @@ describe("POST /api/setup/defaults", () => {
       ).status,
     ).toBe(403);
     expect(await (await getDb()).select().from(userSettings)).toHaveLength(0);
+  });
+
+  it("keeps the language the app is in for the account's emails, and never changes one it has", async () => {
+    const user = await signInAs("ines@example.com");
+    const emailsIn = async () => savedLocale(await getDb(), user.id);
+    cookieJar.set("otto_lang", "fr");
+    await saved({ place: PLACE });
+    expect(await emailsIn()).toBe("fr");
+    // The other half of the defaults runs later, when the app may be in another language.
+    cookieJar.set("otto_lang", "de");
+    await saved({ lookingFor: ROLE });
+    expect(await emailsIn()).toBe("fr");
+  });
+
+  it("saves no language that nobody chose", async () => {
+    await signInAs("ines@example.com");
+    await saved({ place: PLACE });
+    cookieJar.set("otto_lang", "xx");
+    await saved({ lookingFor: ROLE });
+    const [row] = await (await getDb()).select().from(userSettings);
+    expect(row?.locale).toBeNull();
   });
 
   it("refuses to write for a deleted account", async () => {

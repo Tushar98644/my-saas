@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_TOKEN_BUDGETS, FEATURES, PLANS, PRO_TRIAL } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { usage, users } from "@/db/schema";
-import { clearSession } from "@/lib/auth/session";
+import { clearSession } from "@/features/auth/lib/session";
 import {
   AUTH_COOKIE,
   cookieJar,
@@ -11,11 +11,11 @@ import {
   resetDb,
   signInAs,
   signInOnTrial,
-} from "@/lib/auth/test-helpers";
-import { recordTrialHistory } from "@/lib/billing/trial";
-import { consumeUsage } from "@/lib/usage";
+} from "@/features/auth/lib/test-helpers";
+import { recordTrialHistory } from "@/features/billing/lib/trial";
+import { consumeUsage } from "@/features/billing/lib/usage/usage";
 import { GET } from "./route";
-import { trialSwitch } from "@/lib/billing/intervals";
+import { trialSwitch } from "@/features/billing/lib/intervals";
 
 // These tests cover the $1 trial, which is switched off on the site.
 beforeEach(() => {
@@ -25,9 +25,12 @@ afterEach(() => {
   trialSwitch.on = false;
 });
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
-vi.mock("@/lib/billing", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/billing")>()),
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock("@/features/billing/lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/billing/lib")>()),
   billingMode: () => "mock",
 }));
 

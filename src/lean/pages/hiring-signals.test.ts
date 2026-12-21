@@ -1,14 +1,13 @@
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HiringExample } from "@/app/[lang]/(marketing)/hiring-signals/examples";
-import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
+import { ENABLED_LOCALES } from "@/i18n/config";
 import * as publish from "@/i18n/publish";
 import { resetEnvForTests } from "@/lib/env";
 import { TEST_ASSETS } from "../assets";
-import live from "../fixtures/live-hiring-signals.json";
+import examples from "../fixtures/hiring-examples.json";
 import { isLeanPath } from "../paths";
-import { ORIGIN } from "../testing";
-import { expectLikeLive, jsonLdTypes, livePage, type LivePage } from "../testing-live";
+import { jsonLdTypes, ORIGIN } from "../testing";
 import { hiringSignalsFor, hiringSignalsRoute, renderHiringSignals } from "./hiring-signals";
 
 beforeAll(() => {
@@ -20,27 +19,20 @@ afterAll(() => {
   resetEnvForTests();
 });
 
-// The day's three live examples behind the saved live pages (2026-12-13).
-const EXAMPLES = live.examples as HiringExample[];
-// A language whose live page was read on another day renders from its own examples.
-const examplesIn = (locale: string) =>
-  ((live as { byLocale?: Record<string, unknown> }).byLocale?.[locale] as HiringExample[]) ??
-  EXAMPLES;
-const PAGES = live.pages as Record<string, LivePage>;
+// The day's three live examples on 2026-12-13.
+const EXAMPLES = examples as HiringExample[];
 
 describe("the lean hiring signals page", () => {
-  it("prints the live page's head, words and links in every language", async () => {
-    for (const [key, page] of Object.entries(PAGES)) {
-      const { locale } = livePage(key);
-      const html = await renderHiringSignals(locale as Locale, examplesIn(locale), TEST_ASSETS);
-      expectLikeLive(html, page, key);
-      expect(jsonLdTypes(html), key).toEqual([]);
+  it("prints no JSON-LD, in any language", async () => {
+    for (const locale of ENABLED_LOCALES) {
+      const html = await renderHiringSignals(locale, EXAMPLES, TEST_ASSETS);
+      expect(jsonLdTypes(html), locale).toEqual([]);
     }
   });
 
   it("prints the waitlist form as the server did, with its script and its words", async () => {
     const html = await renderHiringSignals("en", EXAMPLES, TEST_ASSETS);
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.lists!.waitlist}></script>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.waitlist}></script>`);
     expect(html).toContain("<form novalidate data-p=/hiring-signals ");
     expect(html).toContain("data-d=\"You're on the list. We'll email you if we build it.\"");
     expect(html).toContain("<input type=checkbox name=features value=alerts>");

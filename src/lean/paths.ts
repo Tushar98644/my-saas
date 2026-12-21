@@ -7,7 +7,7 @@ export const LEAN_PAGE_DIR = "_l/p";
 export const LEAN_ASSET_DIR = "_l/a";
 // Where the hashed assets stand on the CDN (docs/static-files.md).
 export const LEAN_ASSET_PREFIX = "_next/lean/";
-// The shared script under one fixed name, for the company pages kept as files in R2 (src/lib/job-files/company-html.ts):
+// The shared script under one fixed name, for the company pages kept as files in R2 (src/features/jobs/lib/files/company-html.ts):
 // they are written on GitHub, where the build lacks the site's public keys, and outlive a deploy, so they load
 // whichever copy the live deployment has.
 export const LIVE_SCRIPT = `/${LEAN_ASSET_DIR}/a.js`;
@@ -16,7 +16,7 @@ export const LIVE_SCRIPT = `/${LEAN_ASSET_DIR}/a.js`;
 export const LEAN_LANGS = "es|pt-br|fr|de";
 
 // The salary hub, /salary-to-hourly-calculator, and one amount page under it: /…/25-an-hour or /…/60000-a-year
-// (src/lib/pay/amounts.ts), a month's pay in the languages paid by the month (/pt-br/…/3000-a-month), and
+// (src/features/salaries/lib/amounts.ts), a month's pay in the languages paid by the month (/pt-br/…/3000-a-month), and
 // Brazil's 42-hour week guide (/pt-br/…/jornada-42-horas, src/lean/pages/salary-week.tsx) and salário líquido
 // calculator (/pt-br/…/calculadora-salario-liquido, src/lean/pages/salary-net.tsx) and five labour calculators
 // (/pt-br/…/calculadora-rescisao, -ferias, -hora-extra, -fgts, -decimo-terceiro, src/lean/pages/salary-br-labor.tsx), Spain's and Mexico's sueldo neto
@@ -66,7 +66,7 @@ const GUIDE_PATH = new RegExp(
 );
 
 // True for a same-site link to a lean page or the job board, in any language, with or without a query or hash.
-// The job list pages (src/lib/job-files/job-lists.ts): finished files in R2, in English only.
+// The job list pages (src/features/jobs/lib/files/job-lists.ts): finished files in R2, in English only.
 const JOB_LIST_PATH = /^\/jobs(?:\/[^/?#]+){0,2}\/?(?:[?#]|$)/;
 
 export function isLeanPath(href: string): boolean {

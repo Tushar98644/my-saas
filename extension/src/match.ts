@@ -1,12 +1,12 @@
-import { checkEligibility } from "@/lib/eligibility/check";
-import { REGION_NAMES, WORK_REGIONS, type WorkProfile } from "@/lib/eligibility/profile";
-import type { EligibilityFinding } from "@/lib/eligibility/types";
-import type { ExtensionProfile } from "@/lib/extension/types";
-import { jobPlaces } from "@/lib/job-feed/job-places";
-import { acceptedPlaces, placeFit, placeLabel } from "@/lib/job-feed/looking-for";
-import type { PlaceChoice } from "@/lib/job-feed/types";
-import type { MatchCheck, MatchRow } from "@/lib/match-check/check";
-import { matchCheckFromText } from "@/lib/match-check/from-text";
+import { checkEligibility } from "@/features/eligibility/lib/check";
+import { REGION_NAMES, WORK_REGIONS, type WorkProfile } from "@/features/eligibility/lib/profile";
+import type { EligibilityFinding } from "@/features/eligibility/lib/types";
+import type { ExtensionProfile } from "@/features/extension/lib/types";
+import { jobPlaces } from "@/features/jobs/lib/feed/job-places";
+import { acceptedPlaces, placeFit, placeLabel } from "@/features/jobs/lib/feed/looking-for";
+import type { PlaceChoice } from "@/features/jobs/lib/feed/types";
+import type { MatchCheck, MatchRow } from "@/features/match-check/lib/check";
+import { matchCheckFromText } from "@/features/match-check/lib/from-text";
 import { pluralKey, t, wordsLang, type MessageKey } from "./i18n";
 import type { JobPost } from "./page/post";
 

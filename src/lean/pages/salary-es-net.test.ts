@@ -1,21 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
+import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
 import { resetEnvForTests } from "@/lib/env";
 import { SEO_LIMITS } from "@/lib/seo/limits";
 import { TEST_ASSETS } from "../assets";
 import { isLeanPath } from "../paths";
 import { headTags, ORIGIN, siteLinks, visibleText } from "../testing";
-import {
-  renderSalaryEsNet,
-  SALARY_ES_NET_PATH,
-  salaryEsNetFile,
-  salaryEsNetMeta,
-} from "./salary-es-net";
-import {
-  renderSalaryMxNet,
-  SALARY_MX_NET_PATH,
-  salaryMxNetFile,
-  salaryMxNetMeta,
-} from "./salary-mx-net";
+import { renderSalaryEsNet, SALARY_ES_NET_PATH, salaryEsNetMeta } from "./salary-es-net";
+import { renderSalaryMxNet, SALARY_MX_NET_PATH, salaryMxNetMeta } from "./salary-mx-net";
+import { payPageFile } from "./salary-parts";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", ORIGIN);
@@ -57,7 +50,7 @@ describe("Spain's sueldo neto calculator", () => {
     expect(text).toContain("Mecanismo de Equidad Intergeneracional (MEI) 0,15%");
     expect(text).toContain("Total 6,5%");
     expect(text).toContain(`La base máxima es ${eur("5.101,20")} al mes`);
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.esNet}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.esNet}>`);
     expect(html).toContain("<form id=sn");
   });
 
@@ -74,7 +67,7 @@ describe("Spain's sueldo neto calculator", () => {
       expect(paths).toContain(path);
     expect(html).toContain("https://www.boe.es/buscar/act.php?id=BOE-A-2026-7296");
     expect(isLeanPath(`/es${SALARY_ES_NET_PATH}`)).toBe(true);
-    expect(salaryEsNetFile()).toBe("_l/p/es/salary/calculadora-sueldo-neto.html");
+    expect(payPageFile("es", ES_NET_SLUG)).toBe("_l/p/es/salary/calculadora-sueldo-neto.html");
   });
 });
 
@@ -102,7 +95,7 @@ describe("Mexico's sueldo neto calculator", () => {
     expect(text).toContain("$425,642.00 en adelante $133,488.54 35%");
     expect(text).toContain("$7,168.52 $12,598.02 $420.95 10.88%");
     expect(text).toContain("Cesantía en edad avanzada y vejez 1.125%");
-    expect(html).toContain(`<script type=module src=${TEST_ASSETS.guides!.mxNet}>`);
+    expect(html).toContain(`<script type=module src=${TEST_ASSETS.scripts.mxNet}>`);
     expect(html).toContain("<form id=sm");
   });
 
@@ -116,6 +109,8 @@ describe("Mexico's sueldo neto calculator", () => {
       "https://dof.gob.mx/nota_detalle.php?codigo=5777649&amp;fecha=31/12/2025",
     );
     expect(isLeanPath(`/es${SALARY_MX_NET_PATH}`)).toBe(true);
-    expect(salaryMxNetFile()).toBe("_l/p/es/salary/calculadora-sueldo-neto-mexico.html");
+    expect(payPageFile("es", MX_NET_SLUG)).toBe(
+      "_l/p/es/salary/calculadora-sueldo-neto-mexico.html",
+    );
   });
 });

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { ExampleParam } from "@/components/studio/example-param";
-import { StudioShell } from "@/components/studio/studio-shell";
-import { JobLinkParam } from "@/components/studio/tailor/job-link-param";
-import { PostParam } from "@/components/studio/tailor/post-param";
+import { ExampleParam } from "@/features/studio/components/example-param";
+import { StudioShell } from "@/features/studio/components/studio-shell";
+import { JobLinkParam } from "@/features/tailor/components/job-link-param";
+import { PostParam } from "@/features/tailor/components/post-param";
 
 export default function StudioPage() {
   return (

@@ -1,6 +1,6 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
-import type { MapPin } from "@/lib/job-feed/types";
+import type { MapPin } from "@/features/jobs/lib/feed/types";
 import {
   canSpin,
   cityFeatures,
@@ -9,7 +9,6 @@ import {
   GLOBE_PALETTE,
   GLOBE_ZOOM,
   globeStyle,
-  shortCount,
   spansWorld,
   spunLng,
   startCenter,
@@ -179,10 +178,4 @@ describe("the spin", () => {
     expect(spunLng(10, 1000)).toBe(7);
     expect(spunLng(-179, 1000)).toBe(178);
   });
-});
-
-it("writes big counts short, like the bubbles", () => {
-  expect(shortCount(727)).toBe("727");
-  expect(shortCount(1234)).toBe("1.2k");
-  expect(shortCount(15_400)).toBe("15k");
 });

@@ -1,7 +1,7 @@
 /** @jsxImportSource @/lean */
 // The shared frame of a tool's lean page (ToolHero and MoreTools in (marketing)/_components/section.tsx): the way
 // back to Tools, its pen picture, and three more tools at the end.
-import { ART_HEIGHT, ART_WIDTH, type ToolFrame } from "@/components/site-v2/tool-art";
+import { ART_HEIGHT, ART_WIDTH, type ToolFrame } from "@/components/site/tool-art";
 import type { Html } from "./jsx-runtime";
 
 export function ToolBack({ back }: { back: ToolFrame["back"] }): Html {

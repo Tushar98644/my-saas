@@ -10,15 +10,14 @@ const css = readFileSync(path.join(root, "src/app/globals.css"), "utf8");
 const SOURCES = [
   "src/components/site",
   "src/app/[lang]/(marketing)/layout.tsx",
-  "src/app/[lang]/(marketing)/_components",
-  "src/app/[lang]/(marketing)/pricing",
+  "src/components/marketing",
   "src/app/[lang]/(marketing)/privacy",
   "src/app/[lang]/(marketing)/terms",
   "src/app/[lang]/(marketing)/refunds",
   "src/app/[lang]/not-found.tsx",
 ];
 
-// site-v2 is the page frame hook that site-v2.css styles, not a Tailwind class.
+// site-v2 is the page frame hook that site.css styles, not a Tailwind class.
 const MARKERS = new Set(["group", "peer", "site-v2"]);
 
 function tsxFiles(entry: string): string[] {

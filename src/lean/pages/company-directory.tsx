@@ -2,7 +2,7 @@
 // The A to Z company directory (/companies/a-z/<letter>) and each hiring system's companies (/companies/ats/<system>)
 // as plain HTML: links to every company page, so search engines find them by links and not only by the sitemap.
 // Printed by the route handlers beside the company route (src/app/[lang]/(marketing)/companies/a-z and /ats), from
-// one light read each (src/lib/job-feed/company-directory.ts). The output depends only on the list and the
+// one light read each (src/features/jobs/lib/feed/company-directory.ts). The output depends only on the list and the
 // language, so the same list prints the same bytes.
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
@@ -12,7 +12,7 @@ import { formatFor, type Format } from "@/i18n/intl";
 import { loadMessages } from "@/i18n/messages";
 import { localizedPath, type Localize } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
+import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
 import {
   DIGITS,
@@ -22,16 +22,16 @@ import {
   type DirectoryCompany,
   type ListedSystem,
   type SystemCompanies,
-} from "@/lib/job-feed/company-directory";
-import { SOURCE_INFO } from "@/lib/job-feed/sources";
-import { breadcrumbJsonLd } from "@/lib/seo-pages/json-ld";
+} from "@/features/jobs/lib/feed/company-directory";
+import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+import { breadcrumbJsonLd } from "@/content/json-ld";
 import {
   SEO_PATHS,
   atsPath,
   companyLetterPath,
   companyPath,
   systemCompaniesPath,
-} from "@/lib/seo-pages/paths";
+} from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Html } from "../jsx-runtime";

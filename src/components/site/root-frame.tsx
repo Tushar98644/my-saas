@@ -71,7 +71,7 @@ export function RootFrame({
   children: ReactNode;
 }) {
   return (
-    // The app's fonts come from components/site/site-fonts.tsx, rendered by each layout except /p.
+    // Each layout declares its own fonts.
     <html lang={lang}>
       <body>
         <a

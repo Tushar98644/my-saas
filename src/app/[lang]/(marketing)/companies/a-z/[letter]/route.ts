@@ -1,6 +1,6 @@
 import { builtAssets } from "@/lean/assets";
 import { letterPageFor } from "@/lean/pages/company-directory";
-import { companyLetter } from "@/lib/job-feed/company-page-read";
+import { companyLetter } from "@/features/jobs/lib/feed/company-page-read";
 
 // One letter of the A to Z company directory as lean HTML (src/lean/pages/company-directory.tsx), so every company
 // page is reachable by links, not only the sitemap. Like the company pages, rendered on request and kept by the

@@ -4,14 +4,14 @@ import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { extensionTokens, savedPosts } from "@/db/schema";
 import type { ApiErrorBody } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { saveWorkProfile } from "@/lib/eligibility/records";
-import { DEV_EXTENSION_ID, STORE_EXTENSION_IDS } from "@/lib/extension/route";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { saveWorkProfile } from "@/features/eligibility/lib/records";
+import { DEV_EXTENSION_ID, STORE_EXTENSION_IDS } from "@/features/extension/lib/route";
 import {
   deleteExpiredExtensionTokens,
   hashToken,
   verifyExtensionToken,
-} from "@/lib/extension/tokens";
+} from "@/features/extension/lib/tokens";
 import type {
   ExtensionConnectResponse,
   ExtensionConnectionResponse,
@@ -20,9 +20,9 @@ import type {
   SavePostResponse,
   SavedPostResponse,
   SavedPostsResponse,
-} from "@/lib/extension/types";
-import { emptyWorkProfile } from "@/lib/eligibility/profile";
-import { createSampleResume } from "@/lib/resume/sample";
+} from "@/features/extension/lib/types";
+import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
+import { createSampleResume } from "@/features/resume/lib/sample";
 import { DAY_MS } from "@/lib/time";
 import { saveBackup } from "../resumes/backups";
 import {
@@ -36,7 +36,10 @@ import { GET as profile, OPTIONS as profileOptions } from "./profile/route";
 import { POST as save } from "./posts/route";
 import { DELETE as disconnect } from "./session/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const ORIGIN = `chrome-extension://${DEV_EXTENSION_ID}`;
 const POST_TEXT =

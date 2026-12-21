@@ -1,11 +1,9 @@
 import type { Locale } from "@/i18n/config";
-import { languageOf } from "@/lib/i18n/detect";
-import type { ContentLang } from "@/lib/i18n/languages";
+import { languageOf } from "@/i18n/detect";
+import type { ContentLang } from "@/i18n/languages";
 
 // The three language axes (docs/i18n.md): what the resume is in, what the person reads, what the post is in.
 export type Languages = { resume: ContentLang; ui: Locale; post?: ContentLang };
-
-export const ENGLISH: Languages = { resume: "en", ui: "en" };
 
 export function isAllEnglish({ resume, ui, post }: Languages): boolean {
   return resume === "en" && ui === "en" && (post === undefined || post === "en");

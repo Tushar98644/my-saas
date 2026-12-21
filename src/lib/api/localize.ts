@@ -2,7 +2,7 @@ import { DEFAULT_LOCALE, intlLocale, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
 import { englishMessages, loadMessages } from "@/i18n/messages";
-import { uiLocaleOf } from "@/lib/i18n/request";
+import { uiLocaleOf } from "@/i18n/request";
 
 // Routes answer in English; their error messages go out in the reader's language here, so no route changes how it words them.
 // A message is found in the api namespace by its English text, whole or a sentence at a time, and {values} carry over.

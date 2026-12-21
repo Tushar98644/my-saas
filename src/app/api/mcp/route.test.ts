@@ -2,18 +2,21 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { resetBurstLimitsForTests } from "@/lib/burst-limit";
-import { publicJobId } from "@/lib/job-feed/codes";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
+import { publicJobId } from "@/features/jobs/lib/feed/codes";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
 import { MINUTE_MS } from "@/lib/time";
 import { DELETE, GET, OPTIONS, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 // unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/lib/job-feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

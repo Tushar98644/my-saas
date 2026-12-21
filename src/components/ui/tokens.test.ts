@@ -119,12 +119,9 @@ describe("design tokens", () => {
     for (const name of [
       "otto-blink",
       "otto-wave",
-      "otto-peek",
       "fade-in",
       "fade-out",
       "pop",
-      "draw",
-      "highlight-in",
       "otto-page",
       "otto-nod",
       "otto-point",
@@ -134,10 +131,6 @@ describe("design tokens", () => {
       "otto-point-lively",
       "otto-chin-lively",
       "otto-tilt-lively",
-      "scene-scan",
-      "scene-keyword-in",
-      "scene-keyword-out",
-      "scene-float",
     ]) {
       expect(css, `--animate-${name}`).toMatch(new RegExp(`--animate-${name}:\\s*${name}\\s`));
       expect(css, `@keyframes ${name}`).toContain(`@keyframes ${name} {`);

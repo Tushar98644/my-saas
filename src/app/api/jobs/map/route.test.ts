@@ -6,16 +6,19 @@ import type {
   JobMapResponse,
   JobMatchesResponse,
 } from "@/lib/api/types";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
 import { GET as cities } from "../cities/route";
 import { GET as company } from "../company/route";
 import { POST as matches } from "../matches/route";
 import { POST as map } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const DAY = 24 * 60 * 60 * 1_000;
 const PROFILE = { skills: ["TypeScript", "PostgreSQL", "Kubernetes"], titles: [], years: 4 };

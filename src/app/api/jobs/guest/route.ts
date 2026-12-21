@@ -3,16 +3,16 @@ import { loadMessages } from "@/i18n/messages";
 import { limitNetworkThenDevice } from "@/lib/api/limits";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
+import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { readJson } from "@/lib/http";
-import { uiLocaleOf } from "@/lib/i18n/request";
-import { GUEST_JOBS_LIMITS, guestJobs } from "@/lib/job-feed/guest";
-import { jobLangsFor } from "@/lib/job-feed/job-langs";
-import type { GuestJobsResponse } from "@/lib/job-feed/types";
-import { GuestJobsRequestSchema } from "@/lib/job-feed/validation";
-import { lockJobs } from "@/lib/job-feed/paywall";
+import { uiLocaleOf } from "@/i18n/request";
+import { GUEST_JOBS_LIMITS, guestJobs } from "@/features/jobs/lib/feed/guest";
+import { jobLangsFor } from "@/features/jobs/lib/feed/job-langs";
+import type { GuestJobsResponse } from "@/features/jobs/lib/feed/types";
+import { GuestJobsRequestSchema } from "@/features/jobs/lib/feed/validation";
+import { lockJobs } from "@/features/jobs/lib/feed/paywall";
 import { log } from "@/lib/log";
-import { retryAfterHeader, waitText } from "@/lib/rate-limit";
+import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
@@ -55,7 +55,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       copy: { words: await loadMessages(locale, "matchReasons"), locale },
     });
     log.info("jobs.guest_shown", { jobs: result.jobs.length, widened: result.widened });
-    // Signed out: no apply links (src/lib/job-feed/paywall.ts).
+    // Signed out: no apply links (src/features/jobs/lib/feed/paywall.ts).
     const response: Omit<GuestJobsResponse, "ok"> = { ...result, jobs: lockJobs(result.jobs) };
     return ok(response, { headers: NO_STORE });
   } catch (error) {

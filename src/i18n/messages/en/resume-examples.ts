@@ -1,4 +1,4 @@
-// The resume example pages around each example (P5); the examples are in src/lib/seo-pages/examples and its translations.
+// The resume example pages around each example (P5); the examples are in src/content/examples and its translations.
 export default {
   meta: {
     index: {

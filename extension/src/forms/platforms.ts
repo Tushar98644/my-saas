@@ -1,4 +1,4 @@
-import { jobSiteOf } from "@/lib/extension/urls";
+import { jobSiteOf } from "@/features/extension/lib/urls";
 import { applicationForm } from "../page/detect";
 import { all, oneLine, type PageNode } from "../page/dom";
 

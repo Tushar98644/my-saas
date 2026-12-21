@@ -1,4 +1,4 @@
-// The free job match tool (src/components/match-check); it ships to the browser, so only the tool's own words go here.
+// The free job match tool (src/features/match-check/components); it ships to the browser, so only the tool's own words go here.
 export default {
   privacy: {
     pasted: "Pasted text is checked in your browser and never leaves it.",
@@ -121,7 +121,7 @@ export default {
       note: "The score reads plain asks like “5+ years” or “Bachelor's degree”. Check these lines against your dates and education too.",
     },
   },
-  // The match score above the skills (src/lib/match-check/score.ts).
+  // The match score above the skills (src/features/match-check/lib/score.ts).
   score: {
     title: "Match score",
     outOf: "/100",

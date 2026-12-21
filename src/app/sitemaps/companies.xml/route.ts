@@ -1,4 +1,4 @@
-import { keptRead, loadCompanies } from "@/lib/job-feed/public-pages-load";
+import { keptRead, loadCompanies } from "@/features/jobs/lib/feed/public-pages-load";
 import { companiesSitemap, urlsetXml, xmlResponse } from "@/lib/seo/job-sitemaps";
 
 // Kept a day, like the pages it lists: their data changes once a day. A failed read throws, so Next keeps the

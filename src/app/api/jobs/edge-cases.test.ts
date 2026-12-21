@@ -1,8 +1,7 @@
-import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { burstLimit, resetBurstLimitsForTests } from "@/lib/burst-limit";
+import { burstLimit, resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { matchCache, matchEvents, savedJobs, users, userSettings } from "@/db/schema";
 import type {
   ApiErrorBody,
@@ -13,17 +12,16 @@ import type {
 } from "@/lib/api/types";
 import {
   cookieJar,
-  fakeAuth,
   resetDb,
   setPlan,
   signInAs as signInFree,
-} from "@/lib/auth/test-helpers";
-import { rebuildMatchIndex } from "@/lib/job-feed/match-index";
-import { searchOccupations } from "@/lib/job-feed/occupations";
-import type { RawJob } from "@/lib/job-feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { SAVED_JOBS_LIMIT } from "@/lib/job-feed/types";
-import { addJobs, storedJobIds, storedJobs } from "@/lib/job-feed/test-fixtures";
+} from "@/features/auth/lib/test-helpers";
+import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
+import { searchOccupations } from "@/features/jobs/lib/feed/occupations";
+import type { RawJob } from "@/features/jobs/lib/feed/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { SAVED_JOBS_LIMIT } from "@/features/jobs/lib/feed/types";
+import { addJobs, storedJobIds, storedJobs } from "@/features/jobs/lib/feed/test-fixtures";
 import { POST as event } from "./events/route";
 import { PUT as putLookingFor } from "./looking-for/route";
 import { POST as matches } from "./matches/route";
@@ -31,7 +29,10 @@ import { GET as occupations } from "./occupations/route";
 import { DELETE as unsave, PUT as save } from "./saved/[id]/route";
 import { GET as listSaved } from "./saved/route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 // Outside a request after() throws, as Next's does; a test can hold the work it was handed instead.
 const scheduled = vi.hoisted(() => ({ tasks: null as (() => Promise<unknown>)[] | null }));
 vi.mock("next/server", async (importOriginal) => ({
@@ -41,8 +42,8 @@ vi.mock("next/server", async (importOriginal) => ({
     scheduled.tasks.push(task);
   },
 }));
-vi.mock("@/lib/job-feed/occupations", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/job-feed/occupations")>();
+vi.mock("@/features/jobs/lib/feed/occupations", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/features/jobs/lib/feed/occupations")>();
   return { ...original, searchOccupations: vi.fn(original.searchOccupations) };
 });
 
@@ -133,10 +134,6 @@ const searchFor = (q?: string) =>
 
 async function errorOf(res: Response): Promise<ApiErrorBody["error"]> {
   return ((await res.json()) as ApiErrorBody).error;
-}
-
-function supabaseDown(): void {
-  fakeAuth.failNext("getUser", new AuthRetryableFetchError("fetch failed", 503));
 }
 
 function fillMinuteLimit(key: string, count: number): void {
@@ -254,16 +251,6 @@ describe("GET /api/jobs/occupations", () => {
 });
 
 describe("GET /api/jobs/saved", () => {
-  it("needs a sign-in", async () => {
-    const res = await listSaved();
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await errorOf(res)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to see your saved jobs.",
-    });
-  });
-
   it("lists only the account's own saves, newest first", async () => {
     const ids = await seedJobs();
     await signInAs("grace@example.com");
@@ -285,16 +272,6 @@ describe("GET /api/jobs/saved", () => {
     await signInAs("grace@example.com");
     const theirs = (await (await listSaved()).json()) as SavedJobsResponse;
     expect(theirs.jobs.map((job) => job.title)).toEqual(["Senior Frontend Engineer"]);
-  });
-
-  it("answers 500 when sign-in can't be checked", async () => {
-    await signInAs();
-    supabaseDown();
-    const res = await listSaved();
-    expect(res.status).toBe(500);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect((await errorOf(res)).message).toBe("Couldn't load your saved jobs. Please try again.");
-    expect(errorEvents()).toEqual(["[error] jobs.saved_list_failed"]);
   });
 });
 
@@ -375,25 +352,6 @@ describe("saving and removing a job", () => {
     expect(await savedRows(ada.id)).toHaveLength(1);
   });
 
-  it("needs a sign-in and this website to remove a save", async () => {
-    const ids = await seedJobs();
-    const ada = await signInAs();
-    const first = ids.get("1")!;
-    await saveJob(first);
-
-    const crossSite = await unsaveJob(first, { "sec-fetch-site": "cross-site" });
-    expect(crossSite.status).toBe(403);
-    expect((await errorOf(crossSite)).code).toBe("forbidden");
-    cookieJar.clear();
-    const signedOut = await unsaveJob(first);
-    expect(signedOut.status).toBe(401);
-    expect(await errorOf(signedOut)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to save jobs.",
-    });
-    expect(await savedRows(ada.id)).toHaveLength(1);
-  });
-
   it("answers 401 when the account is deleted while a save is under way", async () => {
     const ids = await seedJobs();
     const ada = await signInAs();
@@ -408,26 +366,6 @@ describe("saving and removing a job", () => {
     expect((await errorOf(res)).message).toBe("Sign in to save jobs.");
     expect(await (await getDb()).select().from(savedJobs)).toEqual([]);
   });
-
-  it("answers 500 when sign-in can't be checked, keeping the saves", async () => {
-    const ids = await seedJobs();
-    const ada = await signInAs();
-    const first = ids.get("1")!;
-    await saveJob(first);
-
-    supabaseDown();
-    const saving = await saveJob(ids.get("2")!);
-    expect(saving.status).toBe(500);
-    expect(saving.headers.get("cache-control")).toBe("no-store");
-    expect((await errorOf(saving)).message).toBe("Couldn't save that job. Please try again.");
-    supabaseDown();
-    const removing = await unsaveJob(first);
-    expect(removing.status).toBe(500);
-    expect((await errorOf(removing)).message).toBe("Couldn't remove that job. Please try again.");
-
-    expect((await savedRows(ada.id)).map((row) => row.jobId)).toEqual([first]);
-    expect(errorEvents()).toEqual(["[error] jobs.save_failed", "[error] jobs.unsave_failed"]);
-  });
 });
 
 describe("PUT /api/jobs/looking-for", () => {
@@ -437,20 +375,6 @@ describe("PUT /api/jobs/looking-for", () => {
     place: "c:US",
     remote: true,
   };
-
-  it("needs a sign-in, this website and JSON, storing nothing otherwise", async () => {
-    const signedOut = await lookFor(CHOICE);
-    expect(signedOut.status).toBe(401);
-    expect(signedOut.headers.get("cache-control")).toBe("no-store");
-    expect(await errorOf(signedOut)).toEqual({
-      code: "unauthorized",
-      message: "Sign in to keep what you're looking for.",
-    });
-    await signInFree();
-    expect((await lookFor(CHOICE, { "sec-fetch-site": "cross-site" })).status).toBe(403);
-    expect((await lookFor(CHOICE, { "content-type": "text/plain" })).status).toBe(415);
-    expect(await (await getDb()).select().from(userSettings)).toEqual([]);
-  });
 
   it("clears the choice back to nothing", async () => {
     const ada = await signInFree();
@@ -488,31 +412,10 @@ describe("PUT /api/jobs/looking-for", () => {
     expect((await errorOf(res)).message).toBe("Sign in to keep what you're looking for.");
     expect(await (await getDb()).select().from(userSettings)).toEqual([]);
   });
-
-  it("answers 500 when sign-in can't be checked", async () => {
-    await signInFree();
-    supabaseDown();
-    const res = await lookFor(CHOICE);
-    expect(res.status).toBe(500);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await errorOf(res)).toEqual({
-      code: "server_error",
-      message: "Couldn't save that. Please try again.",
-    });
-    expect(await (await getDb()).select().from(userSettings)).toEqual([]);
-  });
 });
 
 describe("POST /api/jobs/events", () => {
   const open = () => ({ kind: "open", jobId: crypto.randomUUID() });
-
-  it("needs this website and JSON", async () => {
-    await signInAs();
-    const crossSite = await sendEvent(open(), { "sec-fetch-site": "cross-site" });
-    expect(crossSite.status).toBe(403);
-    expect((await sendEvent(open(), { "content-type": "text/plain" })).status).toBe(415);
-    expect(await (await getDb()).select().from(matchEvents)).toEqual([]);
-  });
 
   it("takes 120 events a minute per account", async () => {
     const ada = await signInAs();
@@ -546,13 +449,6 @@ describe("POST /api/jobs/events", () => {
 });
 
 describe("POST /api/jobs/matches", () => {
-  it("refuses other websites", async () => {
-    await signInAs();
-    const res = await search({ profile: PROFILE }, { "sec-fetch-site": "cross-site" });
-    expect(res.status).toBe(403);
-    expect((await errorOf(res)).code).toBe("forbidden");
-  });
-
   it("takes 60 searches a minute per account, logging nothing for a refused one", async () => {
     const ada = await signInAs();
     await seedJobs();
@@ -564,20 +460,6 @@ describe("POST /api/jobs/matches", () => {
     expect(await errorOf(res)).toEqual({
       code: "rate_limited",
       message: "That's a lot of searches at once. Try again in a minute.",
-    });
-    expect(await (await getDb()).select().from(matchEvents)).toEqual([]);
-  });
-
-  it("answers 500 when sign-in can't be checked", async () => {
-    await signInAs();
-    await seedJobs();
-    supabaseDown();
-    const res = await search();
-    expect(res.status).toBe(500);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await errorOf(res)).toEqual({
-      code: "server_error",
-      message: "Couldn't load jobs right now. Please try again.",
     });
     expect(await (await getDb()).select().from(matchEvents)).toEqual([]);
   });

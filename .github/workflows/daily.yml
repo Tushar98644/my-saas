@@ -3,12 +3,12 @@ name: Daily
 # Every scheduled job, once a day on GitHub's runner (owner decision 2026-11-23); Vercel runs no schedules.
 # 1. Jobs: reads every due board here and writes straight to the database.
 # 2. Title vectors: embeds the titles still waiting and saves them straight to the database
-#    (scripts/title-vectors-ci.ts).
+#    (scripts/matching/title-vectors-ci.ts).
 # 2b. Match index: rebuilds the index and counts once, after both, here too. Most days it reads only the openings
 #    with a job written since the last build; the 1st of the month (UTC), or a manual run with "full", read every job.
-# 2c. Company pages: every public company page from today's jobs, in 256 shards (scripts/company-pages.ts); a
+# 2c. Company pages: every public company page from today's jobs, in 256 shards (scripts/jobs/company-pages.ts); a
 #    failure keeps yesterday's pages. The site serves them from its own files, copied at each deploy
-#    (scripts/company-pages-files.ts), so they show on the next deploy. company-pages.yml runs this step alone.
+#    (scripts/site-build/company-pages-files.ts), so they show on the next deploy. company-pages.yml runs this step alone.
 # 2d. Page cache: asks the site to drop its cached job pages (/api/cron/jobs-cache), after 2b. Company pages
 #    are left alone and show the new rows when their own 3 days run out (companies/[slug]/page.tsx).
 # The heavy work stays on this free runner: Vercel's Hobby plan allows 8 CPU minutes a day.
@@ -81,7 +81,7 @@ jobs:
         # 3 the services with a host per employer (Recruitee, Personio, Teamtailor, Homerun, JazzHR, Zoho); 4 Workday
         # wd1 and the small shards; 5 Workday wd5, wd3, wd12, wd103, wd108 (one request at a time per shard, 1.5 s);
         # 6 the feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV) and the SAP SuccessFactors
-        # and Phenom career sites (each its own host, 1 s a request). collect.ts COLLECTORS.
+        # and Phenom career sites (each its own host, 1 s a request) and HRMOS (one host). collect.ts COLLECTORS.
         include:
           - collector: 1
             workers: 2
@@ -94,7 +94,7 @@ jobs:
           - collector: 5
             workers: 16
           - collector: 6
-            workers: 6
+            workers: 10
     env:
       JOB_DB_IN_CI: "1"
     steps:
@@ -110,7 +110,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         timeout-minutes: 15
-        run: bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+        run: bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
       - name: Read
         continue-on-error: true
         timeout-minutes: 300
@@ -121,7 +121,7 @@ jobs:
           EVERY: ${{ inputs.every_board && '--every-board' || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/collect"
-          bun scripts/jobs-ingest-ci.ts --collect ${{ matrix.collector }} --workers ${{ matrix.workers }} \
+          bun scripts/jobs/jobs-ingest-ci.ts --collect ${{ matrix.collector }} --workers ${{ matrix.workers }} \
             --minutes "$MINUTES" $ALL $EVERY --out "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
           ls -l "$RUNNER_TEMP/collect"
       # Whatever the read wrote, even when it was cut off: the merge keeps every whole line.
@@ -172,9 +172,9 @@ jobs:
           DATABASE_URL: ${{ inputs.bootstrap_job_db && secrets.DATABASE_URL || '' }}
         run: |
           if [ "$BOOTSTRAP" = "1" ]; then
-            bun scripts/job-db.ts bootstrap --dir "$RUNNER_TEMP/job-db"
+            bun scripts/db/job-db.ts bootstrap --dir "$RUNNER_TEMP/job-db"
           else
-            bun scripts/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+            bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
           fi
 
       # JOB_DB_IN_CI: the collectors' files, one folder each (a failed collector may have none).
@@ -207,28 +207,28 @@ jobs:
           fi
           if [ "$MERGE" = "1" ]; then
             # The visa registers refresh here too when due.
-            bun scripts/jobs-ingest-ci.ts --merge "$RUNNER_TEMP/collect" --minutes 100
+            bun scripts/jobs/jobs-ingest-ci.ts --merge "$RUNNER_TEMP/collect" --minutes 100
             exit 0
           fi
           # I/O bound: 16 boards at a time, each host still at its own pace.
-          bun scripts/jobs-ingest-ci.ts --workers 16 --minutes "$MINUTES" --defer-rebuild
+          bun scripts/jobs/jobs-ingest-ci.ts --workers 16 --minutes "$MINUTES" --defer-rebuild
 
       - uses: actions/setup-python@v5
         continue-on-error: true
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: scripts/title-vectors.txt
-      - run: pip install -r scripts/title-vectors.txt
+          cache-dependency-path: scripts/matching/title-vectors.txt
+      - run: pip install -r scripts/matching/title-vectors.txt
         continue-on-error: true
         timeout-minutes: 10
       - uses: actions/cache@v4
         continue-on-error: true
         with:
           path: ~/.cache/jobbert
-          # The model files are pinned in scripts/title-vectors.py; change this key with them.
+          # The model files are pinned in scripts/matching/title-vectors.py; change this key with them.
           key: jobbert-v2-c684fd6-a480476
-      - run: python scripts/title-vectors.py fetch ~/.cache/jobbert
+      - run: python scripts/matching/title-vectors.py fetch ~/.cache/jobbert
         continue-on-error: true
         timeout-minutes: 10
 
@@ -254,22 +254,22 @@ jobs:
           for round in $(seq 1 15); do
             [ "$SECONDS" -lt 720 ] || { echo "Title vectors: 12 minutes used, the rest wait for the next run."; break; }
             echo "Round $round"
-            bun scripts/title-vectors-ci.ts waiting waiting.json --limit 2000
+            bun scripts/matching/title-vectors-ci.ts waiting waiting.json --limit 2000
             [ "$(jq '.keys | length' waiting.json)" = "0" ] && break
-            python scripts/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json
-            timeout 300 bun scripts/title-vectors-ci.ts save vectors.json ||
+            python scripts/matching/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json
+            timeout 300 bun scripts/matching/title-vectors-ci.ts save vectors.json ||
               { echo "::warning::Title vectors: round $round's save took over 5 minutes and was ended."; break; }
           done
           # JOB_DB_IN_CI: Supabase keeps the titles people chose. The job titles' codes go there first (a résumé
           # title finds a job's code, as before), then what still waits is embedded, then old ones are pruned.
           if [ "$JOB_DB_IN_CI" = "1" ] && [ -n "$APP_DATABASE_URL" ]; then
-            bun scripts/title-vectors-ci.ts share --app
-            bun scripts/title-vectors-ci.ts waiting people.json --limit 2000 --app
+            bun scripts/matching/title-vectors-ci.ts share --app
+            bun scripts/matching/title-vectors-ci.ts waiting people.json --limit 2000 --app
             if [ "$(jq '.keys | length' people.json)" != "0" ]; then
-              python scripts/title-vectors.py embed ~/.cache/jobbert people.json people-vectors.json
-              bun scripts/title-vectors-ci.ts save people-vectors.json --app
+              python scripts/matching/title-vectors.py embed ~/.cache/jobbert people.json people-vectors.json
+              bun scripts/matching/title-vectors-ci.ts save people-vectors.json --app
             fi
-            bun scripts/title-vectors-ci.ts prune --app
+            bun scripts/matching/title-vectors-ci.ts prune --app
           fi
 
       # Runs even when the steps above failed, so the jobs they did write still reach Matches.
@@ -289,7 +289,7 @@ jobs:
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          bun scripts/title-vectors-ci.ts rebuild ${{ inputs.full && '--full' || '' }}
+          bun scripts/matching/title-vectors-ci.ts rebuild ${{ inputs.full && '--full' || '' }}
 
       # After the jobs and the index, so each page shows today's jobs and counts.
       # The shards as the last run wrote them (company-pages.yml or daily.yml), so this run reads from the database only
@@ -317,7 +317,7 @@ jobs:
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          bun scripts/company-pages.ts ${{ inputs.full && '--full' || '' }}
+          bun scripts/jobs/company-pages.ts ${{ inputs.full && '--full' || '' }}
 
       # Each company page as a finished HTML file in R2 (docs/job-files.md "Finished company pages"), which the site
       # serves with no function run once COMPANY_PAGES_URL is set on Vercel. Off until the repository variable
@@ -335,7 +335,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/lean-build.ts && bun scripts/company-html.ts
+        run: bun scripts/site-build/lean-build.ts && bun scripts/jobs/company-html.ts
 
       # Only the site can drop its own cached pages (a Next cache tag), so this call stays. It drops the job
       # pages, not the company pages: those keep their own 3-day timer, as dropping them all daily made most of
@@ -368,7 +368,7 @@ jobs:
             echo "::notice::The R2 secrets are not set yet; skipping."
             exit 0
           fi
-          bun scripts/jobs-export.ts
+          bun scripts/jobs/jobs-export.ts
 
       # The common searches' answers, the companies' own and the search boxes' names as files in R2 (docs/job-files.md
       # "Ready answers"), which the browser reads instead of asking the site. From the files just written, with no
@@ -385,7 +385,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/ready-answers.ts
+        run: bun scripts/jobs/ready-answers.ts
 
       # The job list pages (docs/job-files.md "Job list pages"), from the same job files.
       - name: Job list pages
@@ -401,12 +401,12 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/lean-build.ts && bun scripts/job-lists.ts
+        run: bun scripts/site-build/lean-build.ts && bun scripts/jobs/job-lists.ts
 
       # JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 2 archives kept), after
       # the export so the files and the archive hold the same jobs. Runs whatever the job steps did, as long as the
       # database was restored; a folder that won't open is not saved, and the next run restores the last good one.
-      # Every save vacuums full, giving the space each day's rewrites leave back (src/lib/job-db/archive.ts settleDir).
+      # Every save vacuums full, giving the space each day's rewrites leave back (src/features/jobs/lib/db/archive.ts settleDir).
       - name: Save job database
         id: job_db_save
         if: ${{ always() && vars.JOB_DB_IN_CI == '1' && steps.job_db.outcome == 'success' }}
@@ -416,7 +416,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/job-db.ts save --dir "$JOB_DB_DIR"
+        run: bun scripts/db/job-db.ts save --dir "$JOB_DB_DIR"
 
       - name: Page cache
         id: page_cache
@@ -466,7 +466,7 @@ jobs:
         id: indexnow
         continue-on-error: true
         timeout-minutes: 10
-        run: bun scripts/indexnow.ts --state .indexnow/state.json
+        run: bun scripts/jobs/indexnow.ts --state .indexnow/state.json
       - name: Remember what was sent
         if: ${{ always() && hashFiles('.indexnow/state.json') != '' }}
         continue-on-error: true

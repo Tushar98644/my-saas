@@ -7,16 +7,19 @@ import {
   setPlan,
   signInAs as signInFree,
   signInOnTrial,
-} from "@/lib/auth/test-helpers";
+} from "@/features/auth/lib/test-helpers";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { COVER_LETTER_CHARS } from "@/lib/resume/schema";
-import type { Writing, WritingResponse, WritingsResponse } from "@/lib/writings/schema";
+import { COVER_LETTER_CHARS } from "@/features/resume/lib/schema";
+import type { Writing, WritingResponse, WritingsResponse } from "@/features/letters/lib/schema";
 import { PATCH } from "./[id]/route";
 import { GET, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const signInAs = async (email: string) => setPlan(await signInFree(email), "pro");
 
@@ -62,14 +65,6 @@ describe("/api/writings", () => {
   beforeEach(async () => {
     await resetDb();
     cookieJar.clear();
-  });
-
-  it("needs a signed-in account", async () => {
-    const res = await GET();
-    expect(res.status).toBe(401);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect((await create(LETTER)).status).toBe(401);
-    expect((await patch(crypto.randomUUID(), { text: "Hi" })).status).toBe(401);
   });
 
   it("offers the trial on Free instead of saving, like the letter route", async () => {

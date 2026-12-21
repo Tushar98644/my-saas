@@ -4,19 +4,19 @@ import { applicationLimit, FREE_TEMPLATES, PLANS } from "@/config/plans";
 import type { Format } from "@/i18n/intl";
 import en from "@/i18n/messages/en/product";
 import type { Localize } from "@/i18n/pages";
-import { TEMPLATE_IDS } from "@/lib/resume/schema";
-import { RELATED } from "@/lib/seo-pages/pages";
-import { SEO_PATHS, examplePath } from "@/lib/seo-pages/paths";
-import type { FaqItem } from "../_components/faq-list";
-import type { Note } from "../_components/note-rows";
-import type { PriceCopy } from "../_components/price-copy";
+import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
+import { RELATED } from "@/content/pages";
+import { SEO_PATHS, examplePath } from "@/content/paths";
+import type { FaqItem } from "@/components/marketing/faq-list";
+import type { Note } from "@/components/marketing/note-rows";
+import type { PriceCopy } from "@/components/marketing/price-copy";
 import {
   faqItems,
   freeFormats,
   noteList,
   PLAN_NAMES,
   type ProductMessages,
-} from "../_components/product-copy";
+} from "@/components/marketing/product-copy";
 
 // The words the resume builder page shares with llms-full.txt.
 export type BuilderContent = {

@@ -7,13 +7,17 @@ import { lockUser } from "@/db/locks";
 import { users, userSettings } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { emailLink } from "@/lib/analytics/landing";
-import { MOCK_STATUS } from "@/lib/billing/mock";
+import { MOCK_STATUS } from "@/features/billing/lib/mock";
 import { appUrl } from "@/lib/env";
 import { log } from "@/lib/log";
-import { EMAIL_BATCH_MAX, type EmailMessage, type EmailSender } from "@/lib/notifications/email";
-import { OTTO_HEAD_EMAIL_PATH } from "@/lib/notifications/email-style";
-import { emailLocale, localizedPath } from "@/lib/notifications/locale";
-import { trialEndingEmail } from "@/lib/notifications/trial-ending";
+import {
+  EMAIL_BATCH_MAX,
+  type EmailMessage,
+  type EmailSender,
+} from "@/features/notifications/lib/email";
+import { OTTO_HEAD_EMAIL_PATH } from "@/features/notifications/lib/email-style";
+import { emailLocale, localizedPath } from "@/features/notifications/lib/locale";
+import { trialEndingEmail } from "@/features/notifications/lib/trial-ending";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import type { CronContext, CronOutcome } from "./run";
 

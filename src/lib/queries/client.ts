@@ -1,6 +1,6 @@
 import { isServer, QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { signedInUserId, subscribeToMe } from "@/components/account/use-me";
+import { signedInUserId, subscribeToMe } from "@/features/account/components/use-me";
 import { isApiError } from "@/lib/api/client";
 
 const MINUTE = 60_000;

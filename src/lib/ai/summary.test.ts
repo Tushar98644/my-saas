@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/lib/env";
-import { emptyResume, type Resume } from "@/lib/resume/schema";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import type { StructuredRequest } from "./client";
 import { demoImprove, demoWrite, SUMMARY_CHARS, writeSummary } from "./summary";
 import { AIError } from "./types";

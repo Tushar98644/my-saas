@@ -2,7 +2,7 @@ import { ANON_LIMITS, IP_LIMITS } from "@/config/plans";
 import { limitNetworkThenDevice, type LimitScope } from "@/lib/api/limits";
 import { fail } from "@/lib/api/respond";
 import { log } from "@/lib/log";
-import { retryAfterHeader, waitLong, type RateLimitResult } from "@/lib/rate-limit";
+import { retryAfterHeader, waitLong, type RateLimitResult } from "@/lib/limits/rate-limit";
 import { DAY_MS } from "@/lib/time";
 
 export type UploadKind = "import" | "check";

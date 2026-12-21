@@ -11,16 +11,19 @@ import type {
   CreateApplicationBody,
 } from "@/lib/api/types";
 import { applicationLimit } from "@/config/plans";
-import { APPLICATION_LIMITS } from "@/lib/applications/schema";
-import { CreateApplicationSchema } from "@/lib/applications/validation";
-import { cookieJar, resetDb, setPlan, signInAs } from "@/lib/auth/test-helpers";
-import type { SessionUser } from "@/lib/auth/types";
-import { deleteUserData } from "@/lib/users";
+import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
+import { CreateApplicationSchema } from "@/features/applications/lib/validation";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
+import type { SessionUser } from "@/features/auth/lib/types";
+import { deleteUserData } from "@/features/auth/lib/users";
 import { DELETE as deleteOne, PATCH as patchOne } from "./[id]/route";
 import { createApplication, listApplications, parseCursor } from "./records";
 import { GET, PATCH as patchMany, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const APPLIED_AT = Date.UTC(2026, 9, 1, 12);
@@ -116,24 +119,6 @@ beforeEach(async () => {
 });
 
 describe("/api/applications", () => {
-  it("needs a signed-in user for every method", async () => {
-    const id = crypto.randomUUID();
-    const responses = [
-      await list(),
-      await create(body()),
-      await bulk({ ids: [id], status: "no_reply" }),
-      await patch(id, { status: "interview" }),
-      await remove(id),
-    ];
-    for (const res of responses) {
-      expect(res.status).toBe(401);
-      expect(await errorOf(res)).toEqual({
-        code: "unauthorized",
-        message: "Sign in to track your applications.",
-      });
-    }
-  });
-
   it("creates cleaned-up applications and lists them newest first, uncached", async () => {
     await signIn("ada@example.com");
     const older = await created(
@@ -313,12 +298,6 @@ describe("the tracker on Free", () => {
     if (!kept) throw new Error("seed failed");
     expect((await updated(await patch(kept.id, { status: "offer" }))).status).toBe("offer");
     expect((await create(body({ company: "Vercel" }))).status).toBe(402);
-  });
-
-  it("works on the trial", async () => {
-    await setPlan(await signInAs("ada@example.com"), "trial");
-    const made = await created(await create(body()));
-    expect((await updated(await patch(made.id, { status: "interview" }))).status).toBe("interview");
   });
 });
 

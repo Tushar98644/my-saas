@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginHref, safeNextPath } from "@/components/account/next-path";
-import { clearSession, getCurrentUser } from "@/lib/auth/session";
+import { loginHref, safeNextPath } from "@/features/account/components/next-path";
+import { clearSession, getCurrentUser } from "@/features/auth/lib/session";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";

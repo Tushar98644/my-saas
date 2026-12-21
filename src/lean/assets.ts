@@ -1,4 +1,4 @@
-// The hashed files a lean page links to (written by scripts/lean-build.ts into public/_l/a), as served paths.
+// The hashed files a lean page links to (written by scripts/site-build/lean-build.ts into public/_l/a), as served paths.
 export type LeanAssets = {
   css: string;
   // The shared deferred script: menu, sign-in swap, language hint, analytics, ?ref= and ?code=.
@@ -10,26 +10,35 @@ export type LeanAssets = {
   title: string;
   // Otto's poses as static drawings, by pose name.
   otto: Record<string, string>;
-  // The guide pages' own scripts (src/lean/client): a resume example's button, a blog article's contents and copy
-  // button, an ATS guide's job link check, and the net pay calculators of Brazil, Spain and Mexico.
-  guides?: GuideAssets;
-  // The job list pages' own scripts (src/lean/lists-build.ts): the hiring report's copy button and the hiring
-  // signals waitlist.
-  lists?: ListAssets;
+  // The pages' own scripts, by PAGE_SCRIPTS name.
+  scripts: PageScripts;
 };
 
-export type GuideAssets = {
-  example: string;
-  blog: string;
-  jobLink: string;
-  brNet: string;
-  // Brazil's five labour calculators (rescisão, férias, hora extra, FGTS, 13º), one script.
-  brLabor: string;
-  esNet: string;
-  mxNet: string;
-  mxLabor: string;
-};
-export type ListAssets = { copy: string; waitlist: string };
+// The scripts only some pages load, by their file in src/lean/client: a resume example's button, a blog article's
+// contents and copy button, an ATS guide's job link check, the pay calculators of Brazil (net pay, and one script for
+// its five labour calculators), Spain, Mexico and India, the hiring report's citation copy button and the hiring
+// signals waitlist.
+export const PAGE_SCRIPTS = {
+  example: "example",
+  blog: "blog",
+  jobLink: "job-link",
+  brNet: "br-net",
+  brLabor: "br-labor",
+  esNet: "es-net",
+  mxNet: "mx-net",
+  mxLabor: "mx-labor",
+  inHand: "in-hand",
+  inLabour: "in-labour",
+  copy: "copy",
+  waitlist: "waitlist",
+} as const;
+export type PageScripts = Record<keyof typeof PAGE_SCRIPTS, string>;
+
+export function pageScripts(address: (name: string) => string): PageScripts {
+  return Object.fromEntries(
+    Object.entries(PAGE_SCRIPTS).map(([key, name]) => [key, address(name)]),
+  ) as PageScripts;
+}
 
 // Stand-ins for tests, which render templates without building the assets: names as long as the real ones, so
 // byte budgets measure what ships.
@@ -44,30 +53,20 @@ export const TEST_ASSETS: LeanAssets = {
     worried: "/_l/a/o-worried.00000000.svg",
     point: "/_l/a/o-point.00000000.svg",
   },
-  guides: {
-    example: "/_l/a/example.00000000.js",
-    blog: "/_l/a/blog.00000000.js",
-    jobLink: "/_l/a/job-link.00000000.js",
-    brNet: "/_l/a/br-net.00000000.js",
-    brLabor: "/_l/a/br-labor.00000000.js",
-    esNet: "/_l/a/es-net.00000000.js",
-    mxNet: "/_l/a/mx-net.00000000.js",
-    mxLabor: "/_l/a/mx-labor.00000000.js",
-  },
-  lists: { copy: "/_l/a/copy.00000000.js", waitlist: "/_l/a/waitlist.00000000.js" },
+  scripts: pageScripts((name) => `/_l/a/${name}.00000000.js`),
 };
 
-// Where scripts/lean-build.ts lists the built names (under public/), for pages printed at request time: next.config.ts
+// Where scripts/site-build/lean-build.ts lists the built names (under public/), for pages printed at request time: next.config.ts
 // reads it at build time and inlines it as process.env.LEAN_ASSETS into the route handlers (src/lean/pages/company.tsx).
 export const LEAN_ASSET_MANIFEST = "_l/assets.json";
 
-// The built assets' names in a route handler. Missing only when the lean build hasn't run (bun scripts/lean-build.ts,
+// The built assets' names in a route handler. Missing only when the lean build hasn't run (bun scripts/site-build/lean-build.ts,
 // part of `bun run build`; run it once before `next dev`): the page then fails, so ISR keeps the last good copy.
 export function builtAssets(): LeanAssets {
   const names = process.env.LEAN_ASSETS;
   if (!names)
     throw new Error(
-      "lean assets missing: run `bun scripts/lean-build.ts` before next build or dev",
+      "lean assets missing: run `bun scripts/site-build/lean-build.ts` before next build or dev",
     );
   return JSON.parse(names) as LeanAssets;
 }

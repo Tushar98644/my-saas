@@ -1,0 +1,327 @@
+{
+  "statuses": {
+    "applied": "Postulada",
+    "interview": "Entrevista",
+    "offer": "Oferta",
+    "rejected": "Rechazada",
+    "no_reply": "Sin respuesta"
+  },
+  "filters": {
+    "all": "Todas",
+    "applied": "En espera",
+    "interview": "Entrevista",
+    "offer": "Oferta",
+    "rejected": "Rechazadas",
+    "no_reply": "Sin respuesta"
+  },
+  "hints": {
+    "applied": "Enviada, esperando respuesta",
+    "interview": "Hay una llamada con un reclutador o una entrevista agendada o hecha",
+    "offer": "Te hicieron una oferta",
+    "rejected": "Te dijeron que no, en cualquier etapa",
+    "no_reply": "Sin respuesta, y ya dejaste de esperar"
+  },
+  "statusMenu": {
+    "label": "Estado de {name}",
+    "trigger": "Estado: {status}. Cambiar el estado de {name}",
+    "thisApplication": "esta postulación"
+  },
+  "next": {
+    "applied": "Me llamaron a entrevista",
+    "interview": "Me hicieron una oferta"
+  },
+  "count": {
+    "applications": {
+      "one": "{count} postulación",
+      "other": "{count} postulaciones"
+    },
+    "interviews": {
+      "one": "{count} entrevista",
+      "other": "{count} entrevistas"
+    },
+    "offers": {
+      "one": "{count} oferta",
+      "other": "{count} ofertas"
+    }
+  },
+  "page": {
+    "soFar": "{applications}, {interviews} hasta ahora.",
+    "add": "Agregar postulación",
+    "cantChange": "No se pudo cambiar el estado",
+    "deleted": "Postulación eliminada",
+    "cantDelete": "No se pudo eliminar",
+    "didntLoad": "Tus postulaciones no cargaron",
+    "tryAgain": "Intentar de nuevo",
+    "checkConnection": "Revisa tu conexión y vuelve a intentarlo.",
+    "boardHeading": "En qué punto está cada empleo",
+    "listHeading": "Todas las postulaciones",
+    "shown": "{count} mostradas",
+    "showMore": "Mostrar {count} más",
+    "nothingHere": "Nada con este estado por ahora.",
+    "showAll": "Mostrar todas",
+    "view": "Vista",
+    "board": "Tablero",
+    "list": "Lista",
+    "emptyTitle": "Aquí verás tus postulaciones",
+    "emptyBody": "Cada empleo que guardas o al que te postulas tiene su tarjeta. Muévela cuando te respondan y sabrás siempre qué toca hacer.",
+    "addFirst": "Añadir una yo",
+    "ways": {
+      "extensionDetail": "¿Te postulas en la web de una empresa? Otto para Chrome añade el empleo aquí solo.",
+      "extensionAdd": "Agregar a Chrome",
+      "extensionConnect": "Conéctala",
+      "jobsCta": "Ver mis empleos"
+    },
+    "loading": "Cargando tus postulaciones",
+    "show": "Mostrar",
+    "due": {
+      "one": "{count} para dar seguimiento",
+      "other": "{count} para dar seguimiento"
+    }
+  },
+  "row": {
+    "jobPost": "Oferta de {name} (se abre en una pestaña nueva)",
+    "appliedSent": "Postulaste el {day}, enviaste {sent}",
+    "actionsFor": "Acciones para {name}",
+    "moreActionsFor": "Más acciones para {name}",
+    "open": "Abrir postulación",
+    "edit": "Editar datos",
+    "delete": "Eliminar",
+    "notInOtto": "un currículum que no está en Otto",
+    "quoted": "“{title}”",
+    "quotedDeleted": "“{title}” (eliminado)",
+    "deletedResume": "un currículum eliminado"
+  },
+  "followUp": {
+    "cantUndo": "No se pudo deshacer",
+    "cantChange": "No se pudo cambiar el recordatorio",
+    "now": "Haz seguimiento ahora",
+    "marked": "Seguimiento marcado como hecho",
+    "done": "Hecho",
+    "snoozed": "Pospuesto hasta el {day}",
+    "snooze": {
+      "one": "Posponer {count} día",
+      "other": "Posponer {count} días"
+    },
+    "reminder": "Recordatorio de seguimiento: {day}",
+    "remove": "Quitar el recordatorio de seguimiento de {name}",
+    "removed": "Recordatorio quitado"
+  },
+  "board": {
+    "columns": {
+      "to_apply": "Guardados",
+      "applied": "Postulados",
+      "interview": "Entrevista",
+      "offer": "Oferta",
+      "closed": "Cerrados"
+    },
+    "deletedSr": "{name} eliminada.",
+    "deleted": "Postulación eliminada",
+    "cantDelete": "No se pudo eliminar",
+    "movedSr": "{name} pasó a {status}.",
+    "markedAt": "Marcada como postulada en {company}",
+    "moved": "{name} pasó a {status}",
+    "remind": "Te recordaré hacer seguimiento el {day}.",
+    "cantUndo": "No se pudo deshacer",
+    "cantLog": "No se pudo registrar",
+    "it": "Esta",
+    "backIn": "{name} volvió a {status}.",
+    "cantMove": "No se pudo mover",
+    "theJob": "La oferta",
+    "removedSr": "{name} se quitó de Guardados.",
+    "removed": "Quitado de Guardados",
+    "cantRemove": "No se pudo quitar",
+    "leftWhere": "Se quedó donde estaba.",
+    "nothingIn": "Nada en {column}",
+    "loadMore": "Cargar más ({count})",
+    "instructions": "Pulsa Espacio sobre el logo de un empleo para tomarlo. Usa las flechas para elegir una etapa, luego Espacio para soltarlo ahí, o Escape para devolverlo. El botón de cada empleo también lo hace avanzar.",
+    "stage": "Etapa",
+    "dropDelete": "Suelta aquí para eliminar",
+    "pickedUp": "Tomaste {name}.",
+    "pickedUpIn": "Tomaste {name}, en {column}. Usa las flechas para elegir una columna, Espacio para soltarlo y Escape para devolverlo.",
+    "over": "Sobre {column}.",
+    "putBack": "{name} volvió a su lugar.",
+    "hints": {
+      "to_apply": "Empleos que guardas o para los que adaptas tu currículum",
+      "applied": "Empleos a los que enviaste tu currículum",
+      "interview": "Mueve un empleo aquí cuando quieran hablar contigo",
+      "offer": "Donde toda tarjeta quiere llegar",
+      "closed": "Nada cerrado todavía"
+    },
+    "closedHint": "Rechazados o sin respuesta",
+    "showClosed": "Mostrar los cerrados",
+    "hideClosed": "Ocultar los cerrados"
+  },
+  "card": {
+    "moveOn": "Pasar a {column}",
+    "moveTo": "Mover a {status}",
+    "delete": "Eliminar",
+    "removePost": "Quitar de Guardados",
+    "thisApplication": "esta postulación",
+    "thisJob": "esta oferta",
+    "move": "Mover {name}",
+    "actionsFor": "Acciones para {name}",
+    "moreFor": "Más para {name}",
+    "view": "Ver postulación",
+    "openCopy": "Abrir la copia adaptada",
+    "openPost": "Abrir la oferta",
+    "close": "Cerrar…",
+    "closeDetail": "Rechazada o sin respuesta",
+    "followUp": "Hora de hacer seguimiento",
+    "noReplyYet": ", aún sin respuesta",
+    "postClosed": "Oferta cerrada",
+    "openLetter": "Abrir la carta de presentación",
+    "letter": "Carta",
+    "about": "Sobre este empleo",
+    "next": {
+      "to_apply": "Ya me postulé",
+      "applied": "Tengo entrevista",
+      "interview": "Tengo una oferta"
+    },
+    "sent": "Currículum enviado: {title}",
+    "followUpOn": "Dar seguimiento el {day}",
+    "tailor": "Adaptar mi currículum"
+  },
+  "when": {
+    "days": {
+      "one": "{count} día",
+      "other": "{count} días"
+    },
+    "weeks": {
+      "one": "{count} semana",
+      "other": "{count} semanas"
+    },
+    "months": {
+      "one": "{count} mes",
+      "other": "{count} meses"
+    },
+    "interview": "Entrevista",
+    "interviewOn": "Entrevista el {day}",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "yesterday": "Ayer",
+    "in": "En {span}",
+    "ago": "Hace {span}",
+    "saved": "Guardada hace {span}",
+    "tailored": "Adaptada hace {span}",
+    "applied": "Postulaste hace {span}",
+    "interviewing": "En entrevistas desde hace {span}",
+    "offer": "La oferta llegó hace {span}",
+    "savedToday": "Guardado hoy",
+    "tailoredToday": "Adaptado hoy",
+    "interviewingToday": "Movida aquí hoy",
+    "appliedToday": "Postulaste hoy",
+    "offerToday": "La oferta llegó hoy"
+  },
+  "hub": {
+    "noDate": "Sin fecha guardada",
+    "newTab": " (se abre en una pestaña nueva)",
+    "noLink": "No hay ningún enlace a la oferta guardado.",
+    "back": "Postulaciones",
+    "applied": "Postulaste el {day}",
+    "interview": "Entrevista el {day}",
+    "sent": "Enviaste {sent}",
+    "cantChange": "No se pudo cambiar el estado",
+    "deleted": "Postulación eliminada",
+    "cantDelete": "No se pudo eliminar",
+    "loading": "Cargando esta postulación",
+    "missing": "Esa postulación ya no está en tu lista",
+    "backTo": "Volver a Postulaciones",
+    "missingBody": "Puede que la hayas eliminado en otro dispositivo.",
+    "didntLoad": "Esta postulación no cargó",
+    "tryAgain": "Intentar de nuevo",
+    "edit": "Editar datos",
+    "delete": "Eliminar postulación",
+    "letterKept": "Carta guardada con esta postulación",
+    "timeline": "Cómo va",
+    "now": " (ahora)",
+    "notYet": " (todavía no)",
+    "done": " (hecho)",
+    "job": "El empleo",
+    "remote": "Remoto",
+    "roleNotNamed": "Puesto sin nombre",
+    "postedVia": "Publicada el {day}",
+    "postClosed": "Esta oferta se cerró.",
+    "openPost": "Abrir la oferta",
+    "addLink": "Agregar el enlace",
+    "resumeSent": "Currículum enviado",
+    "tailored": "Adaptado a este empleo",
+    "openStudio": "Abrir en el estudio",
+    "download": "Descargar PDF",
+    "notInBrowserTitled": "“{title}”, que ya no está en este navegador.",
+    "notInBrowser": "Un currículum que ya no está en este navegador.",
+    "notInOtto": "Un currículum que no está en Otto.",
+    "notes": "Notas",
+    "notesHint": "Con quién hablaste, qué te preguntaron, qué enviar después.",
+    "editNotes": "Editar notas",
+    "addNotes": "Agregar notas",
+    "letters": "Cartas y mensajes",
+    "tally": {
+      "letter": {
+        "one": "{count} carta",
+        "other": "{count} cartas"
+      }
+    },
+    "onCopy": "En tu copia adaptada",
+    "copy": "Copiar",
+    "noLetters": "Aún no hay cartas ni mensajes. Lo que escribas para este empleo aparece aquí solo.",
+    "writeLetter": "Escribir una carta de presentación",
+    "nextUp": "Siguiente paso"
+  },
+  "nextStep": {
+    "dueApplied": "Es hora de hacer seguimiento. Basta con una nota breve y amable para el reclutador.",
+    "dueInterview": "Es hora de hacer seguimiento. Una nota breve después de una entrevista hace que te recuerden.",
+    "scheduled": "Esperando respuesta. Te recordaré hacer seguimiento el {day}.",
+    "waiting": "Esperando respuesta. Muévela aquí cuando te contesten.",
+    "interview": "Tienes una entrevista. Vuelve a leer la oferta y elige dos historias de tu currículum para contar.",
+    "offer": "Tienes una oferta. Léela con calma y tómate el tiempo que necesites.",
+    "rejected": "Esta vez te dijeron que no. Igual cuenta en tu registro de lo que funciona.",
+    "noReply": "Sin respuesta por ahora. Se queda aquí por si te escriben."
+  },
+  "dialog": {
+    "edit": "Editar postulación",
+    "markApplied": "Marcar como postulada",
+    "add": "Agregar una postulación",
+    "editNote": "Los cambios se guardan mientras los haces.",
+    "addNote": "Tu propio registro, para que veas qué versión del currículum consigue entrevistas. Otto te recuerda hacer seguimiento.",
+    "added": "Postulación agregada",
+    "company": "Empresa",
+    "role": "Puesto",
+    "link": "Enlace de la oferta",
+    "more": "Más opciones",
+    "resume": "Currículum que enviaste",
+    "resumeHint": "Tus currículums aparecen aquí cuando creas uno.",
+    "deletedResume": "Un currículum eliminado",
+    "deletedTitle": "{title} (eliminado)",
+    "notInOtto": "Un currículum que no está en Otto",
+    "appliedOn": "Fecha de postulación",
+    "status": "Estado",
+    "notes": "Notas",
+    "notesHint": "Una o dos líneas, como quién te recomendó.",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "cancel": "Cancelar",
+    "done": "Listo",
+    "addButton": "Agregar postulación"
+  },
+  "form": {
+    "company": "Agrega la empresa a la que te postulaste.",
+    "tooLong": "Que tenga menos de {max} caracteres.",
+    "link": "Eso no parece un enlace web. Pega la dirección completa.",
+    "day": "Elige el día en que te postulaste.",
+    "future": "Ese día todavía no llegó.",
+    "old": "Elige un día desde el año 2000.",
+    "notes": "Las notas deben tener menos de {max} caracteres."
+  },
+  "move": {
+    "howEnded": "¿Cómo terminó?",
+    "rejected": "Rechazada",
+    "noReply": "Sin respuesta",
+    "cancel": "Cancelar",
+    "toInterview": "Mover a Entrevista",
+    "when": "Día y hora de la entrevista",
+    "optional": "(opcional)",
+    "day": "Día de la entrevista",
+    "time": "Hora",
+    "move": "Mover"
+  }
+}

@@ -5,7 +5,7 @@ export default {
     description:
       "Sign in with Google or your email. No password needed: we can send you a 6-digit code.",
   },
-  // loginHeading() in src/components/account/login-heading.ts: one per variant, and trial while the Pro trial is on offer.
+  // loginHeading() in src/features/account/components/login-heading.ts: one per variant, and trial while the Pro trial is on offer.
   heading: {
     signIn: "Sign in",
     trial: "Sign in to start your trial",

@@ -1,7 +1,7 @@
 import { BRAND, BRAND_PROFILES } from "@/config/brand";
 import { PAID_PLANS, PLANS, PRICES_USD, type BillingInterval } from "@/config/plans";
-import type { BillingOffer } from "@/lib/billing/intervals";
-import { CHROME_STORE_URL } from "@/lib/extension/store";
+import type { BillingOffer } from "@/features/billing/lib/intervals";
+import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import { absoluteUrl } from "./urls";
 
 export type JsonLdData = Record<string, unknown>;

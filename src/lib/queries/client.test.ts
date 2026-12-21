@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 }));
 
 const me = vi.hoisted(() => ({ userId: null as string | null, listeners: new Set<() => void>() }));
-vi.mock("@/components/account/use-me", () => ({
+vi.mock("@/features/account/components/use-me", () => ({
   signedInUserId: () => me.userId,
   subscribeToMe: (listener: () => void) => {
     me.listeners.add(listener);

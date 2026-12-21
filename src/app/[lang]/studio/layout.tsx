@@ -1,8 +1,7 @@
-import "@/components/site-v2/site-v2.css";
-import "@/components/dashboard/app-v3.css";
+import "@/components/site/site.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "@/components/site-v2/fonts";
+import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "@/components/site/fonts";
 import { getMessages, MessagesFor } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { STUDIO_NAMESPACES } from "./namespaces";
@@ -15,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#f7f7fb" };
 
 export default function StudioLayout({ children }: { children: ReactNode }) {
-  // The signed-in app's frame, so the studio draws in the board's tokens and faces (components/dashboard/app-v3.css).
+  // The signed-in app's frame, so the studio draws in the board's tokens and faces (app/globals.css).
   return (
     <div data-app-shell className={cn(SITE_V2_FONT_CLASSES, "site-v2", "app-v3", "app-studio")}>
       <SiteV2Fonts />

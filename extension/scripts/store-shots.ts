@@ -14,8 +14,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { jordanV2Resume } from "@/lib/resume/jordan-fixture";
-import type { Resume } from "@/lib/resume/schema";
+import { jordanV2Resume } from "@/features/resume/lib/jordan-fixture";
+import type { Resume } from "@/features/resume/lib/schema";
 import { E2E_DIST_DIR, serverEnv } from "../../e2e/env";
 
 const EXT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");

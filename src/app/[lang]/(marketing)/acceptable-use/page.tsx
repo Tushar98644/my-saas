@@ -14,7 +14,7 @@ import {
   richList,
   type LegalMessages,
   type LegalSection,
-} from "../_components/legal-page";
+} from "@/components/marketing/legal-page";
 
 const PATH = ROUTES.acceptableUse;
 

@@ -1,17 +1,11 @@
 /** @jsxImportSource @/lean */
 // Spain's sueldo neto calculator (/es/salary-to-hourly-calculator/calculadora-sueldo-neto) as plain HTML: gross to
-// net pay with the 2026 Seguridad Social and IRPF withholding (src/lib/pay/es-net.ts), a worked example, a table of
+// net pay with the 2026 Seguridad Social and IRPF withholding (src/features/salaries/lib/es-net.ts), a worked example, a table of
 // common salaries linking their yearly pages, and the tables themselves. Spanish only, written to public/_l/p by
-// scripts/lean-build.ts beside the salary amount pages; src/lean/client/es-net.ts runs the form.
-import { pageMetadata } from "@/components/site/page-metadata";
-import { ROUTES } from "@/components/site/routes";
-import { localeSegment } from "@/i18n/config";
+// scripts/site-build/lean-build.ts beside the salary amount pages; src/lean/client/es-net.ts runs the form.
 import { fmt } from "@/i18n/fmt";
-import { loadMessages } from "@/i18n/messages";
-import { publishedPages } from "@/i18n/publish";
-import { keptLinks } from "@/lib/seo-pages/kept";
-import { money, payNumber } from "@/lib/pay/amount-copy";
-import { payAmountPath } from "@/lib/pay/amounts";
+import { money, payNumber } from "@/features/salaries/lib/amount-copy";
+import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
   CAP_2026,
   CHILD_MINIMUM_2026,
@@ -29,22 +23,19 @@ import {
   UNDER_THREE_2026,
   WORK_REDUCTION_2026,
   type EsNet,
-} from "@/lib/pay/es-net";
-import { ES_NET_SLUG, ES_NET_WORDS } from "@/lib/pay/es-net-words";
-import { MX_NET_SLUG } from "@/lib/pay/mx-net-words";
-import { SEO_PATHS } from "@/lib/seo-pages/paths";
+} from "@/features/salaries/lib/es-net";
+import { ES_NET_SLUG, ES_NET_WORDS } from "@/features/salaries/lib/es-net-words";
+import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
+import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { headTags, withRootMetadata } from "../head";
+import { Links, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
 import { Fragment } from "../jsx-runtime";
-import { Document, shellWords } from "../shell";
-import { guideScripts } from "./guide-parts";
 
-export const SALARY_ES_NET_SLUG = ES_NET_SLUG;
-export const SALARY_ES_NET_PATH = payAmountPath(SALARY_ES_NET_SLUG);
-export const SALARY_ES_NET_LOCALE = "es" as const;
+export const SALARY_ES_NET_PATH = payAmountPath(ES_NET_SLUG);
+const LOCALE = "es";
 
 // The example salary, and the salaries the table lists: the 2026 SMI (Real Decreto 126/2026, 17.094 € a year,
-// which has no page of its own) first, then yearly amounts that each have a page (src/lib/pay/amounts.ts).
+// which has no page of its own) first, then yearly amounts that each have a page (src/features/salaries/lib/amounts.ts).
 export const ES_NET_EXAMPLE = 30_000;
 const SMI_2026 = 17_094;
 const SALARIES = [
@@ -68,7 +59,7 @@ const SALARIES = [
 const ROWS = ["gross", "ss", "irpf", "net", "month12", "month14"] as const;
 const SS_ITEMS = ["common", "unemployment", "training", "mei"] as const;
 
-const eur = (value: number, cents = true) => money(value, SALARY_ES_NET_LOCALE, cents);
+const eur = (value: number, cents = true) => money(value, LOCALE, cents);
 const percent = (rate: number, digits = 2) =>
   `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: digits }).format(rate * 100)}%`;
 
@@ -142,26 +133,8 @@ export function salaryEsNetMeta(): { title: string; description: string } {
 }
 
 export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
-  const locale = SALARY_ES_NET_LOCALE;
-  const [t, words, published] = await Promise.all([
-    loadMessages(locale, "salaryCalculator"),
-    shellWords(locale),
-    publishedPages(locale),
-  ]);
-  const href = keptLinks(locale, published);
   const w = ES_NET_WORDS;
   const meta = salaryEsNetMeta();
-  const metadata = await withRootMetadata(
-    locale,
-    pageMetadata({
-      title: meta.title,
-      absoluteTitle: true,
-      description: meta.description,
-      path: SALARY_ES_NET_PATH,
-      locale,
-      locales: [locale],
-    }),
-  );
   const example = esNet2026({ gross: ES_NET_EXAMPLE });
   const values = esValues();
   const amounts: Record<(typeof ROWS)[number], number> = {
@@ -172,9 +145,8 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
     month12: example.month12,
     month14: example.month14,
   };
-  const yearPage = (salary: number) => href(payAmountPath(`${salary}-a-year`));
 
-  const main = (
+  const main = (href: PayHref) => (
     <Fragment>
       <header class="h">
         <p>{w.eyebrow}</p>
@@ -194,7 +166,7 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
                     name="b"
                     inputmode="decimal"
                     autocomplete="off"
-                    value={payNumber(ES_NET_EXAMPLE, locale)}
+                    value={payNumber(ES_NET_EXAMPLE, LOCALE)}
                   />
                 </label>
                 <label>
@@ -248,14 +220,7 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
           </div>
         </div>
         <hr />
-        <section class="f gd">
-          <h2>{fmt(w.exampleTitle, values)}</h2>
-          <ol>
-            {w.exampleSteps.map((line) => (
-              <li>{fmt(line, values)}</li>
-            ))}
-          </ol>
-        </section>
+        <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
         <hr />
         <section class="f g1 gw">
           <div>
@@ -278,7 +243,7 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
                     {salary === SMI_2026 ? (
                       fmt(w.minimum, { salary: eur(salary, false) })
                     ) : (
-                      <a href={yearPage(salary)}>{eur(salary, false)}</a>
+                      <a href={href(payAmountPath(`${salary}-a-year`))}>{eur(salary, false)}</a>
                     )}
                   </td>
                   <td>{eur(pay.ss)}</td>
@@ -340,80 +305,30 @@ export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
           </div>
         </section>
         <hr />
-        <section class="f gd">
-          <h2>{w.stepsTitle}</h2>
-          <ul>
-            {w.steps.map((line) => (
-              <li>{fmt(line, values)}</li>
-            ))}
-          </ul>
-        </section>
+        <Steps title={w.stepsTitle} items={w.steps} values={values} plain />
         <hr />
-        <section class="f q">
-          <h2>{w.faqTitle}</h2>
-          <div>
-            {w.faq.map((item) => (
-              <details>
-                <summary>{fmt(item.question, values)}</summary>
-                <p>{fmt(item.answer, values)}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Questions title={w.faqTitle} items={w.faq} values={values} />
         <hr />
-        <section class="f n">
-          <h2>{w.linksTitle}</h2>
-          <ul>
-            <li>
-              <a href={href(SEO_PATHS.salaryCalculator)}>{w.hubLink}</a>
-            </li>
-            <li>
-              <a href={href(payAmountPath(MX_NET_SLUG))}>{w.mexicoLink}</a>
-            </li>
-          </ul>
-          <h3>{w.sourcesTitle}</h3>
-          <ul>
-            {w.sources.map((source) => (
-              <li>
-                <a href={source.href} rel="noopener">
-                  {source.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Links
+          title={w.linksTitle}
+          links={[
+            { href: href(SEO_PATHS.salaryCalculator), text: w.hubLink },
+            { href: href(payAmountPath(MX_NET_SLUG)), text: w.mexicoLink },
+          ]}
+          sourcesTitle={w.sourcesTitle}
+          sources={w.sources}
+        />
         <hr />
       </div>
-      <section class="cs">
-        <div>
-          <img
-            src={assets.otto.read ?? ""}
-            alt={t.closing.otto}
-            width="144"
-            height="144"
-            loading="lazy"
-          />
-          <h2>{t.closing.title}</h2>
-          <a class="b g" href={ROUTES.dashboardJobs}>
-            {t.closing.cta}
-          </a>
-          <p>{t.closing.note}</p>
-        </div>
-      </section>
     </Fragment>
   );
 
-  return Document({
-    locale,
-    head: headTags({ meta: metadata, assets, scripts: [guideScripts(assets).esNet] }),
-    route: `/[lang]${SALARY_ES_NET_PATH}`,
-    words,
-    languages: [{ locale, href: `/${localeSegment(locale)}${SALARY_ES_NET_PATH}` }],
-    children: main,
+  return renderPayPage({
+    locale: LOCALE,
+    path: SALARY_ES_NET_PATH,
+    meta: { ...meta, absoluteTitle: true },
+    assets,
+    scripts: [assets.scripts.esNet],
+    main,
   });
-}
-
-// Where scripts/lean-build.ts writes the page, under public/: beside the amount pages, at its rewritten address.
-export function salaryEsNetFile(): string {
-  return `_l/p/${localeSegment(SALARY_ES_NET_LOCALE)}/salary/${SALARY_ES_NET_SLUG}.html`;
 }

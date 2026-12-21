@@ -9,8 +9,6 @@ export default {
     trialStarts: "Your full allowance starts on {day}.",
     reset: "They reset {when}.",
     pool: "{count} {feature}",
-    usedAll: "You've used all {pool} {period}. {reset}",
-    usesOne: "Uses 1 of your {pool} {period}. {left} left.",
   },
   features: {
     fix: "line fixes",

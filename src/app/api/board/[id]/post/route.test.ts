@@ -1,20 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { resetDb } from "@/lib/auth/test-helpers";
-import { OPENING_CHARS } from "@/lib/job-feed/paywall";
-import { saveJobs, syncBoards } from "@/lib/job-feed/store";
-import { storedJobIds } from "@/lib/job-feed/test-fixtures";
-import { GREENHOUSE_JOB } from "@/lib/jobs/test-fixtures";
-import { fakeNet } from "@/lib/jobs/test-network";
+import { resetDb } from "@/features/auth/lib/test-helpers";
+import { OPENING_CHARS } from "@/features/jobs/lib/feed/paywall";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
+import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { GET } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/lib/auth/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 vi.mock("node:dns", async (importOriginal) =>
-  (await import("@/lib/jobs/test-network")).dnsMock(await importOriginal()),
+  (await import("@/features/jobs/lib/posting/test-network")).dnsMock(await importOriginal()),
 );
 vi.mock(
-  "@/lib/jobs/transport",
-  async () => (await import("@/lib/jobs/test-network")).transportMock,
+  "@/features/jobs/lib/posting/transport",
+  async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 
 const BOARD_API =
@@ -76,5 +79,12 @@ describe("GET /api/board/[id]/post", () => {
     const id = await seedJob();
     expect((await open(id)).headers.get("cache-control")).toContain("s-maxage=3600");
     expect((await open("not-a-job")).status).toBe(404);
+  });
+
+  it("gives nothing of a job too old for the board", async () => {
+    const id = await seedJob();
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 91 * 24 * 60 * 60 * 1_000);
+    expect((await open(id)).status).toBe(404);
   });
 });
