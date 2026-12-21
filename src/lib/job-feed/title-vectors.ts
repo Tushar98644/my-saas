@@ -183,7 +183,7 @@ export async function saveTitleVectors(
       },
     ];
   });
-  let saved = 0;
+  const filled: number[] = [];
   for (const part of chunked(valid, TITLE_VECTOR_LIMITS.writeChunk)) {
     const updated = await db
       .update(titles)
@@ -199,18 +199,19 @@ export async function saveTitleVectors(
       )
       .where(sql`${titles.id} = v.id`)
       .returning({ id: titles.id });
-    saved += updated.length;
-    // A title's nearest occupation may name its jobs' kind (match-index.ts): the next build reads them again.
-    // A title's code and nearest occupation reach its jobs when the next build settles their boards again.
-    if (markJobs && updated.length > 0)
-      await db
-        .update(jobPacks)
-        .set({ dirty: true })
-        .where(
-          sql`not ${jobPacks.dirty} and ${jobPacks.titleIds} && ${`{${updated.map((row) => row.id).join(",")}}`}::bigint[]`,
-        );
+    filled.push(...updated.map((row) => row.id));
   }
-  return saved;
+  // A title's code and nearest occupation (which may name its jobs' kind, match-index.ts) reach its jobs when the next
+  // build settles their boards again. Once a save, each pack's titles looked up by hash: "title_ids && the filled ids"
+  // compared every pack title with every id, 4 times a round, millions of comparisons each (2026-12-21).
+  if (markJobs && filled.length > 0)
+    await db.execute(sql`
+      update ${jobPacks} set dirty = true
+      where not ${jobPacks.dirty} and (${jobPacks.board}, ${jobPacks.part}) in (
+        select p.board, p.part from ${jobPacks} p cross join lateral unnest(p.title_ids) as t(id)
+        where not p.dirty and t.id = any(${`{${filled.join(",")}}`}::bigint[])
+      )`);
+  return filled.length;
 }
 
 // Vectors kept from title_vectors (256 bytes) become 64-byte codes, a batch a transaction, until `until`.

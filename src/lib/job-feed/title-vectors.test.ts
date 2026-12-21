@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { titles } from "@/db/schema";
@@ -15,6 +16,7 @@ import {
   noteTitles,
   readTitleVectors,
   saveTitleVectors,
+  titleId,
   titleVectorKey,
   waitingTitles,
   type TitleVectorRow,
@@ -107,5 +109,25 @@ describe("title vectors", () => {
       codeSimilarity(stored.get("backend engineer")!, occupationVectors().get(SOFTWARE)!),
     ).toBeCloseTo(1, 5);
     expect(await db.select().from(titles)).toHaveLength(3);
+  });
+
+  it("marks for a rebuild only the job packs that hold a title just filled", async () => {
+    const db = await getDb();
+    await noteTitles(db, ["backend engineer", "registered nurse"], NOW);
+    const pack = (board: number, ids: number[], dirty = false) =>
+      db.execute(sql`insert into job_packs (board, part, lo, n, sig, dirty, title_ids, cold)
+        values (${board}, 0, 0, 1, 0, ${dirty}, ${`{${ids.join(",")}}`}::bigint[], '\\x00'::bytea)`);
+    await pack(1, [titleId("registered nurse"), titleId("backend engineer")]);
+    await pack(2, [titleId("registered nurse")]);
+    await pack(3, [titleId("backend engineer")], true);
+    expect(await saveTitleVectors(db, [row("backend engineer", SOFTWARE)])).toBe(1);
+    const { rows } = (await db.execute(
+      sql`select board, dirty from job_packs order by board`,
+    )) as unknown as { rows: { board: number; dirty: boolean }[] };
+    expect(rows).toEqual([
+      { board: 1, dirty: true },
+      { board: 2, dirty: false },
+      { board: 3, dirty: true },
+    ]);
   });
 });

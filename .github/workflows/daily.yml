@@ -247,13 +247,17 @@ jobs:
             echo "::notice::DATABASE_URL not set yet; skipping."
             exit 0
           fi
-          # 15 rounds of 2,000 a day: a large backlog clears over a few days.
+          # 15 rounds of 2,000 a day: a large backlog clears over a few days. No round starts after 12 minutes, and a
+          # save held past 5 minutes is ended (round 15's hung on 2026-12-21 until the step timed out): what is left
+          # waits for the next run, and the steps after this one still get their time.
           for round in $(seq 1 15); do
+            [ "$SECONDS" -lt 720 ] || { echo "Title vectors: 12 minutes used, the rest wait for the next run."; break; }
             echo "Round $round"
             bun scripts/title-vectors-ci.ts waiting waiting.json --limit 2000
             [ "$(jq '.keys | length' waiting.json)" = "0" ] && break
             python scripts/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json
-            bun scripts/title-vectors-ci.ts save vectors.json
+            timeout 300 bun scripts/title-vectors-ci.ts save vectors.json ||
+              { echo "::warning::Title vectors: round $round's save took over 5 minutes and was ended."; break; }
           done
           # JOB_DB_IN_CI: Supabase keeps the titles people chose. The job titles' codes go there first (a résumé
           # title finds a job's code, as before), then what still waits is embedded, then old ones are pruned.
