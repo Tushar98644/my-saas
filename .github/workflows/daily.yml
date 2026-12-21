@@ -81,7 +81,7 @@ jobs:
         # 3 the services with a host per employer (Recruitee, Personio, Teamtailor, Homerun, JazzHR, Zoho); 4 Workday
         # wd1 and the small shards; 5 Workday wd5, wd3, wd12, wd103, wd108 (one request at a time per shard, 1.5 s);
         # 6 the feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV) and the SAP SuccessFactors
-        # career sites (each its own host, 1 s a request). collect.ts COLLECTORS.
+        # and Phenom career sites (each its own host, 1 s a request). collect.ts COLLECTORS.
         include:
           - collector: 1
             workers: 2

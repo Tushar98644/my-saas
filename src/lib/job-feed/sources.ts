@@ -135,6 +135,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // The employer's own career site on Phenom: robots.txt allows the search page, which carries its jobs. Link out only
+  // (docs/job-sources.md, 2026-12-21).
+  phenom: {
+    name: "Phenom",
+    homeUrl: "https://www.phenom.com",
+    termsUrl: "https://www.phenom.com/terms-of-use",
+    republish: false,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",

@@ -32,12 +32,14 @@ import {
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
+import { phenomSearchUrl, phenomSite } from "./parsers/phenom";
 import { SF_HOST, sfSearchUrl } from "./parsers/successfactors";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "./job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "./match-index";
+import { readPhenom } from "./phenom";
 import { readSuccessFactors } from "./successfactors";
 import { fullReadDay, isShardStop, readWorkday, WORKDAY_LIMITS } from "./workday";
 import { refreshVisaRegisters, VISA_REFRESH_AFTER_MS, visaCheckedAt } from "./visa-registers";
@@ -212,7 +214,10 @@ export const databaseSink = (db: Db): IngestSink => ({
 // address the portal builds in the browser; three were opened on 18 Dec 2026 and each showed its vacancy.
 const MPSV_LINK_CHECKED: boolean = true;
 
-const SOURCE_HOSTS: Record<Exclude<BoardSource, "workday" | "successfactors">, string> = {
+const SOURCE_HOSTS: Record<
+  Exclude<BoardSource, "workday" | "successfactors" | "phenom">,
+  string
+> = {
   greenhouse: "boards-api.greenhouse.io",
   lever: "api.lever.co",
   ashby: "api.ashbyhq.com",
@@ -234,6 +239,7 @@ function boardHost(source: BoardSource, token: string): string {
   if (source === "jazzhr") return `${token}.applytojob.com`;
   if (source === "zoho") return token.split("/")[0] ?? token;
   if (source === "successfactors") return token;
+  if (source === "phenom") return token.split("/")[0] ?? token;
   if (source !== "workday") return SOURCE_HOSTS[source];
   try {
     return workdayBoard(token).host;
@@ -269,9 +275,10 @@ export function pacer(spacing: Record<string, number>, fallback: number, shardPa
 
 type Pace = ReturnType<typeof pacer>;
 
-// JazzHR's 7,000 careers pages too (a robots.txt and a page each): half of them a day.
+// JazzHR's 7,000 careers pages too (a robots.txt and a page each): half of them a day. A Phenom site lists every job
+// on every read (its search isn't by date), so it waits two days too.
 const refreshAfter = (source: BoardSource) =>
-  source === "workday" || source === "jazzhr"
+  source === "workday" || source === "jazzhr" || source === "phenom"
     ? INGEST_LIMITS.workdayRefreshAfterMs
     : INGEST_LIMITS.refreshAfterMs;
 
@@ -397,6 +404,9 @@ export function boardUrl(source: BoardSource, token: string): URL {
       return new URL(jobscoreFeedUrl(hostLabel(token)));
     case "levereu":
       return new URL(`https://api.eu.lever.co/v0/postings/${name}?mode=json`);
+    case "phenom":
+      // The site's host and its region and language: "careers.example.com/global/en"
+      return new URL(phenomSearchUrl(phenomSite(token)));
     case "successfactors":
       // The career site's host: "jobs.example.com"
       if (!SF_HOST.test(token)) throw new FeedShapeError(`bad token ${token}`);
@@ -473,6 +483,18 @@ async function readBoard(
       },
     );
   }
+  if (source === "phenom") {
+    const url = boardUrl(source, token);
+    if (!(await hostAllows(url, pace, deadline, run)))
+      throw new JobReadError("blocked", { detail: "robots" });
+    const { raws, incremental } = await readPhenom(
+      phenomSite(token),
+      company,
+      { text: (page) => getText(page, "html", pace, deadline) },
+      deadline,
+    );
+    return { raws, partial: false, incremental };
+  }
   if (source === "successfactors") {
     const url = boardUrl(source, token);
     if (!(await hostAllows(url, pace, deadline, run)))
@@ -495,7 +517,7 @@ async function readBoard(
 }
 
 async function readList(
-  source: Exclude<BoardSource, "workday" | "successfactors">,
+  source: Exclude<BoardSource, "workday" | "successfactors" | "phenom">,
   token: string,
   company: string,
   pace: Pace,

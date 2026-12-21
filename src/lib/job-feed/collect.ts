@@ -51,6 +51,7 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   jobscore: 3,
   workday: 4,
   successfactors: 6,
+  phenom: 6,
   himalayas: 6,
   remoteok: 6,
   jobicy: 6,

@@ -1,0 +1,12 @@
+-- Phenom career sites, read since 2026-12-21 (docs/job-sources.md). Every collector seeds all boards in one insert, so a
+-- source missing here stops the daily run. The CHECK only grows, so no stored row changes; the next file validates it,
+-- so adding it here doesn't scan the table under a write lock. RLS is unchanged.
+
+-- squawk-ignore ban-drop-constraint
+alter table public.job_boards drop constraint job_boards_source_check;
+alter table public.job_boards add constraint job_boards_source_check check (source in (
+  'greenhouse', 'lever', 'ashby', 'workable', 'recruitee', 'personio', 'workday',
+  'gem', 'pinpoint', 'jobvite', 'teamtailor', 'homerun', 'jazzhr', 'zoho', 'jobscore', 'levereu', 'manatal',
+  'successfactors', 'phenom',
+  'himalayas', 'remoteok', 'jobicy', 'usajobs', 'jobtech', 'mpsv',
+  'teachingvacancies', 'seasonaljobs', 'taiwanjobs', 'nhsjobs')) not valid;

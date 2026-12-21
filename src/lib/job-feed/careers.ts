@@ -1,3 +1,4 @@
+import { phenomSite } from "./parsers/phenom";
 import { SF_HOST } from "./parsers/successfactors";
 import { workdayBoard } from "./parsers/workday";
 import type { JobSourceId } from "./types";
@@ -19,6 +20,13 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
     return host && portal && /^[a-z0-9-]+\.zohorecruit\.(?:com|in|eu|com\.au)$/.test(host)
       ? `https://${host}/jobs/${encodeURIComponent(portal)}`
       : null;
+  }
+  if (source === "phenom") {
+    try {
+      return `${phenomSite(token).base}/search-results`;
+    } catch {
+      return null;
+    }
   }
   if (source === "successfactors") return SF_HOST.test(token) ? `https://${token}/search/` : null;
   if (!SLUG.test(token)) return null;

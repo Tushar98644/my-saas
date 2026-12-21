@@ -37,6 +37,7 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "zoho":
     case "jobscore":
     case "successfactors":
+    case "phenom":
     case "jobicy":
     case "usajobs":
       return { kind: "page", url, greenhouseId: null, ashbyId: null };

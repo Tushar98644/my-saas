@@ -112,6 +112,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   jobscore: 0,
   levereu: 0,
   successfactors: 0,
+  phenom: 0,
   himalayas: 1,
   jobicy: 1,
   remoteok: 2,
