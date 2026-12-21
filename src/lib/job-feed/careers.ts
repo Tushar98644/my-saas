@@ -60,6 +60,8 @@ export function careersUrl(source: JobSourceId, token: string): string | null {
       return `https://jobs.eu.lever.co/${slug}`;
     case "manatal":
       return `https://${slug}.careers-page.com/`;
+    case "hirehive":
+      return `https://${slug}.hirehive.com/`;
     default:
       return null;
   }

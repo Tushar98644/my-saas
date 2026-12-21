@@ -150,6 +150,14 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // HireHive's documented public Jobs API (no key), which its customers build their careers pages on. Link out only.
+  hirehive: {
+    name: "HireHive",
+    homeUrl: "https://www.hirehive.com",
+    termsUrl: "https://docs.hirehive.com/website-integration/jobs-api/list",
+    republish: false,
+    liveText: true,
+  },
   himalayas: {
     name: "Himalayas",
     homeUrl: "https://himalayas.app",

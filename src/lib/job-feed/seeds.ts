@@ -4,7 +4,7 @@ import { PHENOM_FOUND } from "./seeds-phenom";
 import { SUCCESSFACTORS_FOUND } from "./seeds-successfactors";
 import { WORKDAY_FOUND } from "./seeds-workday";
 import { ZOHO_FOUND } from "./seeds-zoho";
-import { JOBSCORE_FOUND, LEVEREU_FOUND, MANATAL_FOUND } from "./seeds-ats";
+import { HIREHIVE_FOUND, JOBSCORE_FOUND, LEVEREU_FOUND, MANATAL_FOUND } from "./seeds-ats";
 import { STARTUP_BOARDS } from "./seeds-startups";
 import type { BoardSeed } from "./types";
 
@@ -1363,4 +1363,5 @@ export const WORLDWIDE_SEEDS: readonly BoardSeed[] = [
   ...SUCCESSFACTORS_FOUND,
   ...PHENOM_FOUND,
   ...MANATAL_FOUND,
+  ...HIREHIVE_FOUND,
 ];

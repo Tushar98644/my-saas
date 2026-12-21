@@ -154,14 +154,14 @@ At 1.5 to 2 million jobs one Jobs step can't read every board inside GitHub's 6 
    with the same hash goes without its text, so the file carries the list plus the new and changed posts; a board's
    shared lines (`boilerplate`) go with it. Nothing is written to R2 or Supabase.
 
-   | Collector | Boards                                                                                      | Pace                                 | Workers |
-   | --------- | ------------------------------------------------------------------------------------------- | ------------------------------------ | ------- |
-   | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash)           | 3 s, one host                        | 2       |
-   | 2         | Greenhouse, Ashby, Lever (and its EU instance), Gem, Pinpoint, Jobvite                      | each service its own                 | 8       |
-   | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho, JobScore, Manatal | 1 s a service (JazzHR 0.5 s)         | 12      |
-   | 4         | Workday `wd1` and the small shards                                                          | 1.5 s a shard, one request at a time | 16      |
-   | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                              | 1.5 s a shard                        | 16      |
-   | 6         | Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV                                        | each its own                         | 2       |
+   | Collector | Boards                                                                                                | Pace                                 | Workers |
+   | --------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------ | ------- |
+   | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash)                     | 3 s, one host                        | 2       |
+   | 2         | Greenhouse, Ashby, Lever (and its EU instance), Gem, Pinpoint, Jobvite                                | each service its own                 | 8       |
+   | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho, JobScore, Manatal, HireHive | 1 s a service (JazzHR 0.5 s)         | 12      |
+   | 4         | Workday `wd1` and the small shards                                                                    | 1.5 s a shard, one request at a time | 16      |
+   | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                                        | 1.5 s a shard                        | 16      |
+   | 6         | Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV                                                  | each its own                         | 2       |
 
 2. **Daily** (after all of them, whatever they did): restores the job database, downloads every `collect-*`
    artifact, and the Jobs step saves each line through `saveJobs`, `boardFailed` and `dueAgain` (`applyCollected`),

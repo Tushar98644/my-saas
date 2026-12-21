@@ -50,6 +50,7 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   zoho: 3,
   jobscore: 3,
   manatal: 3,
+  hirehive: 3,
   workday: 4,
   successfactors: 6,
   phenom: 6,

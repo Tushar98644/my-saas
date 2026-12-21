@@ -639,6 +639,19 @@ describe("boardUrl on Lever's EU instance and JobScore", () => {
   });
 });
 
+describe("boardUrl on Manatal and HireHive", () => {
+  it("asks Manatal's Career Page Public API and HireHive's Jobs API", () => {
+    expect(boardUrl("manatal", "avalon-sg").toString()).toBe(
+      "https://api.careers-page.com/open/v1/career-pages/avalon-sg/job-posts?size=250",
+    );
+    expect(boardUrl("hirehive", "amcsgroup").toString()).toBe(
+      "https://amcsgroup.hirehive.com/api/v2/jobs?page_size=100",
+    );
+    expect(() => boardUrl("hirehive", "a.b")).toThrow();
+    expect(() => boardUrl("manatal", "a/b")).toThrow();
+  });
+});
+
 describe("paceKey", () => {
   it("keeps one pace for every company subdomain of a service", () => {
     const spacing = { "recruitee.com": 1_000, "api.lever.co": 1_000 };

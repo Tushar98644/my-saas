@@ -34,6 +34,7 @@ import { joinLocation } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
 import { phenomSearchUrl, phenomSite } from "./parsers/phenom";
 import { SF_HOST, sfSearchUrl } from "./parsers/successfactors";
+import { hirehiveListUrl, parseHirehive } from "./parsers/hirehive";
 import { manatalListUrl, parseManatal } from "./parsers/manatal";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, type RegisterFetch } from "./registers";
@@ -130,6 +131,8 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "api.eu.lever.co": 1_000,
   // Manatal's Career Page Public API (no robots.txt): one host for every careers page.
   "api.careers-page.com": 1_000,
+  // Every HireHive careers site is its own subdomain (robots.txt allows all); paced as one service.
+  "hirehive.com": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
   "data.mpsv.cz": 1_000,
   "teaching-vacancies.service.gov.uk": 1_000,
@@ -237,6 +240,7 @@ const SOURCE_HOSTS: Record<
   levereu: "api.eu.lever.co",
   jobscore: "careers.jobscore.com",
   manatal: "api.careers-page.com",
+  hirehive: "hirehive.com",
 };
 
 function boardHost(source: BoardSource, token: string): string {
@@ -417,6 +421,8 @@ export function boardUrl(source: BoardSource, token: string): URL {
       return new URL(sfSearchUrl(token));
     case "manatal":
       return new URL(manatalListUrl(hostLabel(token)));
+    case "hirehive":
+      return new URL(hirehiveListUrl(hostLabel(token)));
     case "workday":
       return workdayListUrl(workdayBoard(token));
   }
@@ -572,6 +578,8 @@ async function readList(
     }
     case "manatal":
       return parseManatal(await getJson(url, pace, deadline), company, token);
+    case "hirehive":
+      return parseHirehive(await getJson(url, pace, deadline), company, url.hostname);
   }
 }
 
