@@ -9,13 +9,15 @@ describe("pruning old job file runs", () => {
     expect(runOfKey("latest.json")).toBeNull();
   });
 
-  it("deletes every run but the live one, and nothing outside v/", async () => {
+  it("deletes every run but the live one and the answers of before, and nothing else", async () => {
     const files = new Map<string, number>([
       ["v/2026-12-19/1-1/scan.br", 10],
       ["v/2026-12-20/2-1/scan.br", 20],
       ["v/2026-12-20/2-1/cards/b0.bin", 5],
       ["v/2026-12-20/3-1/scan.br", 30],
       ["v/2026-12-20/4-1/scan.br", 7],
+      ["answers/board/1.json", 3],
+      ["answers.json", 1],
       ["latest.json", 1],
       ["pages/company/en/acme.html", 2],
     ]);
@@ -26,11 +28,12 @@ describe("pruning old job file runs", () => {
     };
     const gone = await pruneRuns(store, new Set(["2026-12-20/3-1"]), 2);
     expect(gone).toEqual({
-      files: 4,
-      bytes: 42,
+      files: 5,
+      bytes: 45,
       runs: ["2026-12-19/1-1", "2026-12-20/2-1", "2026-12-20/4-1"],
     });
     expect([...files.keys()].sort()).toEqual([
+      "answers.json",
       "latest.json",
       "pages/company/en/acme.html",
       "v/2026-12-20/3-1/scan.br",

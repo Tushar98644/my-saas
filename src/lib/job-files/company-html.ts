@@ -27,9 +27,13 @@ export const ASSET_PREFIX = "pages/assets";
 // Private: which page was written when, and what it held.
 export const MANIFEST = "company-html/manifest.br";
 export const PAGE_CACHE = "public, max-age=3600, s-maxage=259200, stale-while-revalidate=86400";
-// R2's free plan takes 1M writes a month and the job files use about 320K, so a day writes at most this many pages
-// (180K a month): the new ones first, then the changed ones written longest ago.
-export const PAGES_A_DAY = 6_000;
+// A day writes at most this many pages: new ones first, then those of companies that went or came back, then the
+// changed ones that have waited longest for their turn. Nearly every company gains or loses a job most days, so a
+// changed page rests between writes: a big employer's for 3 days, the others' for a week.
+export const PAGES_A_DAY = 1_500;
+const REST_DAYS = 7;
+const BUSY_REST_DAYS = 3;
+const BUSY_JOBS = 50;
 
 type Written = [hash: string, day: number];
 export type Manifest = {
@@ -183,18 +187,30 @@ export async function exportCompanyHtml(
   const current = new Set(keys);
   const dropped = Object.keys(last.pages).filter((key) => !current.has(key));
   const closed = shown.filter((key) => !current.has(key) && !last.pages[key]);
+  const day = Math.floor(now / DAY);
   const fresh: string[] = [];
-  const changed: string[] = [];
+  const turned: string[] = [];
+  const changed: [key: string, turns: number][] = [];
   for (const key of [...keys, ...dropped, ...closed]) {
     const html = await draw(key);
     if (html === null) continue;
     const before = last.pages[key];
     if (!before) fresh.push(key);
-    else if (before[0] !== hashOf(html)) changed.push(key);
+    else if (before[0] === hashOf(html)) continue;
+    else {
+      const slug = key.slice(key.indexOf("/") + 1);
+      // A company that lost its page, or is back and has one saying it has no jobs: neither rests.
+      if (!current.has(key) || !onBefore.has(slug)) turned.push(key);
+      else {
+        const rest = companies.get(slug)!.jobs >= BUSY_JOBS ? BUSY_REST_DAYS : REST_DAYS;
+        const turns = (day - before[1]) / rest;
+        if (turns >= 1) changed.push([key, turns]);
+      }
+    }
   }
-  // Sorting is stable, so pages written on the same day keep English first.
-  changed.sort((a, b) => last.pages[a]![1] - last.pages[b]![1]);
-  const due = [...fresh, ...changed];
+  // Sorting is stable, so pages that waited as long keep English first.
+  changed.sort((a, b) => b[1] - a[1]);
+  const due = [...fresh, ...turned, ...changed.map(([key]) => key)];
   const chosen = due.slice(0, limit);
 
   // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
@@ -222,7 +238,6 @@ export async function exportCompanyHtml(
     ),
   );
 
-  const day = Math.floor(now / DAY);
   const pages = { ...last.pages };
   let bytes = 0;
   // In parts, so thousands of pages are never in memory together.

@@ -23,6 +23,8 @@ export async function pruneRuns(
     const run = runOfKey(item.key);
     return run !== null && !keep.has(run);
   });
+  // Ready answers lay outside v/ until 2026-12-20: nothing reads those.
+  dead.push(...(await store.list("answers/")));
   let at = 0;
   const worker = async () => {
     while (at < dead.length) await store.delete(dead[at++]!.key);
@@ -31,6 +33,6 @@ export async function pruneRuns(
   return {
     files: dead.length,
     bytes: dead.reduce((sum, item) => sum + item.size, 0),
-    runs: [...new Set(dead.map((item) => runOfKey(item.key)!))].sort(),
+    runs: [...new Set(dead.flatMap((item) => runOfKey(item.key) ?? []))].sort(),
   };
 }

@@ -254,8 +254,9 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - `pages/assets/<file>`: the styles, scripts, font and drawings the pages link to. A page can be older than the
   deployment, so `/_l/a/<file>` falls back to this folder when the deployment no longer has the file.
 - `company-html/manifest.br` (private bucket): each page's hash and the day it was written. Only new and changed pages
-  are written, at most 6,000 a run (R2's free plan takes 1M writes a month): new ones first, then the changed ones
-  written longest ago.
+  are written, at most 1,500 a run: new ones first, then those of companies that went or came back, then the changed
+  ones that have waited longest. A changed page rests 7 days between writes, 3 with 50 jobs or more. Until 2026-12-21
+  it was 6,000 a run, half of all writes, mostly for one job more or less.
 - Which pages exist (`src/lib/seo-pages/kept.ts`): an English page for a company with 5 open jobs or more (one that has
   a page keeps it down to 3), and for every company in `kept-companies.json` while it has a job; another language only
   where that list says so. `isPublished`, the sitemaps, hreflang and every lean page's links ask the same file, and the
@@ -270,7 +271,7 @@ Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it take
 - Every file loads the shared script from `/_l/a/a.js`, the live deployment's copy under a fixed name: the files are
   written on GitHub, whose build has none of the site's public keys (PostHog), and a file outlives a deploy.
 - Switch on: set `COMPANY_HTML` to 1; run Actions > Company pages, which writes every page at once from the newest job
-  files (Daily alone takes 6,000 a run); check that its line says 0 wait and open a few files on
+  files (Daily alone takes 1,500 a run); check that its line says 0 wait and open a few files on
   `data.ottosensei.com`; then set `COMPANY_PAGES_URL` on Vercel and deploy. Off again: unset it and deploy.
 
 ## Old jobs
@@ -328,7 +329,8 @@ and `scripts/ready-answers.ts` (the writer: the daily workflow's "Ready answers"
 1M writes (class A) and 10M reads (class B) a month. `src/lib/r2/budget.ts` counts every write of every workflow over
 the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run that would pass 800,000; the job
 database's own save is never refused. Small files are packed together for this (cards, words, short answers): a run is
-about 900 files and 2,000 ready answers, so a month is about 90K, and at most 180K more for company pages. One file a
+about 900 files and 2,000 ready answers, plus at most 1,500 company pages and about
+850 job list pages (a list of 1,000 jobs or more daily, the others every fourth day): about 5,500 a day. One file a
 card shard, a word file and an answer was 16,000 writes a run. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
 
 ## Switch-on order (owner)

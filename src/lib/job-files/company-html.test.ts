@@ -97,22 +97,34 @@ describe("finished company pages", () => {
     await run(set(company("acme"), company("globex")));
     expect((await run(set(company("acme"), company("globex")))).written).toBe(0);
     expect(puts).toEqual([LIVE_PAGES, MANIFEST]);
-    await run(set(company("acme", 13), company("globex")));
+    await run(set(company("acme", 13), company("globex")), { now: NOW + 7 * DAY });
     expect(written()).toHaveLength(5);
     expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
+  });
+
+  it("lets a changed page rest: a week, a big employer's 3 days", async () => {
+    await run(set(company("small"), company("big", 60)));
+    const later = set(company("small", 13), company("big", 61));
+    expect(await run(later, { now: NOW + 2 * DAY })).toMatchObject({ written: 0, waiting: 0 });
+    await run(later, { now: NOW + 3 * DAY });
+    expect(written()).toHaveLength(5);
+    expect(written().every((key) => key.endsWith("/big.html"))).toBe(true);
+    await run(later, { now: NOW + 7 * DAY });
+    expect(written()).toHaveLength(5);
+    expect(written().every((key) => key.endsWith("/small.html"))).toBe(true);
   });
 
   it("leaves a page whose only change is its Updated day as it is", async () => {
     await run(set({ ...company("acme"), built: "2026-12-18" }));
     expect((await run(set({ ...company("acme"), built: "2026-12-19" }))).written).toBe(0);
-    await run(set({ ...company("acme", 13), built: "2026-12-19" }));
+    await run(set({ ...company("acme", 13), built: "2026-12-19" }), { now: NOW + 7 * DAY });
     expect(written().every((key) => key.endsWith("/acme.html"))).toBe(true);
     expect(written().length).toBeGreaterThan(0);
   });
 
   it("stays under a day's limit: new pages first, then the ones written longest ago", async () => {
-    await run(set(company("old")), { now: NOW - 5 * DAY });
-    await run(set(company("old"), company("mid")), { now: NOW - DAY });
+    await run(set(company("old")), { now: NOW - 8 * DAY });
+    await run(set(company("old"), company("mid")), { now: NOW - 4 * DAY });
     const all = set(company("old", 1_000), company("mid", 1_000), company("new"));
     const stats = await run(all, { limit: 8 });
     expect(stats).toMatchObject({ written: 8, waiting: 7 });

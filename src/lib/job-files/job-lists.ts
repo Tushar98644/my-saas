@@ -39,6 +39,13 @@ const CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=8640
 // Pages drawn at once: most of one is waiting for its jobs' files.
 const AT_ONCE = 16;
 
+// The newest jobs on a list change daily: a big one is written every day, a small one every fourth, a quarter of them
+// a day.
+const BUSY_LIST = 1_000;
+const REST_DAYS = 4;
+const DAY = 24 * 60 * 60 * 1_000;
+
+// A page's "<hash> <day written>" ("<hash>" alone before 2026-12-21), or "moved".
 type Manifest = { assets: string[]; pages: Record<string, string> };
 export type JobListStats = {
   lists: number;
@@ -56,6 +63,8 @@ export type ListSource = {
 export const listFile = (list: Pick<JobList, "path">) => `${LIST_PREFIX}/${list.path}.html`;
 const HUB_FILE = `${LIST_PREFIX}/index.html`;
 const hashOf = (html: string) => createHash("sha256").update(html).digest("base64url").slice(0, 16);
+const itsTurn = (page: string, now: number) =>
+  (createHash("sha256").update(page).digest()[0]! + Math.floor(now / DAY)) % REST_DAYS === 0;
 
 // In files mode nothing here reads a database; a read that tries fails loudly.
 const noDb = new Proxy({} as Db, {
@@ -174,6 +183,7 @@ export async function exportJobLists(
     jobs,
     bytes: 0,
   };
+  const today = new Date(now).toISOString().slice(0, 10);
   const pages: Record<string, string> = {};
   const put = async (file: string, html: string) => {
     const body = Buffer.from(keepEmails(html));
@@ -186,8 +196,18 @@ export async function exportJobLists(
       pages: companyPages,
       now,
     });
-    pages[list.path] = hashOf(html);
-    if (last.pages[list.path] !== pages[list.path]) await put(listFile(list), html);
+    const before = last.pages[list.path];
+    const hash = hashOf(html);
+    if (
+      before &&
+      before !== "moved" &&
+      (before.split(" ")[0] === hash || (list.total < BUSY_LIST && !itsTurn(list.path, now)))
+    ) {
+      pages[list.path] = before;
+      return;
+    }
+    await put(listFile(list), html);
+    pages[list.path] = `${hash} ${today}`;
   });
   // An address that lost its page sends people on to the same work anywhere, or to all the lists.
   await eachAtOnce(gone, async (page) => {
@@ -198,17 +218,17 @@ export async function exportJobLists(
     await put(`${LIST_PREFIX}/${page}.html`, movedPage("en", "Jobs", to));
   });
   await put(HUB_FILE, await renderJobListHub(lists, jobs, assets));
-  const lastModified = new Date(now).toISOString().slice(0, 10);
   await sink.put(
     "public",
     LISTS_SITEMAP,
     Buffer.from(
-      urlsetXml(
-        [JOB_LISTS_PATH, ...lists.map(jobListPath)].map((page) => ({
-          url: absoluteUrl(page),
-          lastModified,
+      urlsetXml([
+        { url: absoluteUrl(JOB_LISTS_PATH), lastModified: today },
+        ...lists.map((list) => ({
+          url: absoluteUrl(jobListPath(list)),
+          lastModified: pages[list.path]!.split(" ")[1] ?? today,
         })),
-      ),
+      ]),
     ),
     { type: "application/xml; charset=utf-8", cache: CACHE },
   );

@@ -166,6 +166,23 @@ describe("finished job list pages", () => {
     expect(puts.filter((key) => key.includes("chef"))).toEqual([]);
   });
 
+  it("writes a small list's changed page every fourth day, and says when it was written", async () => {
+    await run(source());
+    const days: number[] = [];
+    for (let day = 1; day <= 8; day++) {
+      puts = [];
+      await run(source(120 + day), NOW + day * 24 * 60 * 60 * 1_000);
+      if (puts.some((key) => key.endsWith("registered-nurse/canada.html"))) days.push(day);
+    }
+    expect(days).toHaveLength(2);
+    expect(days[1]! - days[0]!).toBe(4);
+    const written = new Date(NOW + days[1]! * 24 * 60 * 60 * 1_000).toISOString().slice(0, 10);
+    const sitemap = await readFile(path.join(dir, "public/pages/jobs/sitemap.xml"), "utf8");
+    expect(sitemap.replace(/\s/g, "")).toContain(
+      `/jobs/registered-nurse/canada</loc><lastmod>${written}</lastmod>`,
+    );
+  });
+
   it("writes nothing when most of the jobs went missing", async () => {
     await run(source());
     puts = [];
