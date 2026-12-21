@@ -2,7 +2,8 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
+import { btn, ICON_BUTTON } from "./ui";
+import { useBoardWords } from "./words";
 
 // Below this width the board is one column: the menu, filters and an open job move into sheets.
 export const NARROW = "(max-width: 1100px)";
@@ -61,7 +62,13 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={label}
-      className={cn(s.sheet, kind === "full" ? s.sheetFull : s.sheetSide, className)}
+      className={cn(
+        "max-h-none max-w-none overscroll-contain bg-white font-board text-neutral-950 [&::backdrop]:bg-neutral-950/32",
+        kind === "full"
+          ? "fixed inset-0 h-dvh w-[100vw] animate-[board-fade_0.18s_ease-out]"
+          : "fixed inset-y-0 right-0 left-auto h-dvh w-[min(400px,100vw)] animate-[board-sheet-in_0.28s_cubic-bezier(0.2,0.8,0.2,1)] shadow-pop",
+        className,
+      )}
       onCancel={(e) => {
         e.preventDefault();
         close.current();
@@ -81,5 +88,58 @@ export function CloseIcon() {
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
       <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" />
     </svg>
+  );
+}
+
+// The filters on a phone: a title, "Clear all" when something is on, the filters, and a button with the count.
+export function FilterSheet({
+  open,
+  onClose,
+  onClear,
+  show,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onClear: (() => void) | null;
+  show: string;
+  children: ReactNode;
+}) {
+  const { t } = useBoardWords();
+  return (
+    <Sheet open={open} onClose={onClose} label={t.filters.title}>
+      <div className="flex h-full flex-col">
+        <div className="flex min-h-15 flex-none items-center gap-3 border-b border-rule pr-3 pl-5">
+          <h2 className="mr-auto text-[17px] font-semibold tracking-[-0.01em]">
+            {t.filters.title}
+          </h2>
+          {onClear ? (
+            <button
+              type="button"
+              className="cursor-pointer px-2 text-[14px] font-medium text-pen-700"
+              onClick={onClear}
+            >
+              {t.clearAll}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            onClick={onClose}
+            aria-label={t.filters.close}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
+          {children}
+        </div>
+        <div className="flex-none border-t border-rule px-4 pt-3 pb-[calc(12px_+_env(safe-area-inset-bottom))]">
+          <button type="button" className={btn("ink", "lg", "w-full")} onClick={onClose}>
+            {show}
+          </button>
+        </div>
+      </div>
+    </Sheet>
   );
 }

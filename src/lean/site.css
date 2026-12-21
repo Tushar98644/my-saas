@@ -1,8 +1,8 @@
 /* The lean pages' one stylesheet (docs/page-weight/architecture.md 4.3), built by scripts/lean-build.ts with
-   Tailwind and lightningcss into public/_l/a/s.<hash>.css. It ports the public frame (site-v2 chrome.module.css,
+   Tailwind and lightningcss into public/_l/a/s.<hash>.css. It ports the public frame (site-v2 site-nav and site-footer,
    kit.module.css) and each lean page's utilities to short classes and element selectors, with the same tokens
    (site-v2.css) and values, so a lean page looks like the App Router page it replaced. Rules here sit outside
-   Tailwind's layers, as chrome.module.css does, and carry the final value where a utility overrode the kit. */
+   Tailwind's layers, as the board does, and carry the final value where a utility overrode the kit. */
 @import "../app/globals.css";
 @import "../components/site-v2/site-v2.css";
 

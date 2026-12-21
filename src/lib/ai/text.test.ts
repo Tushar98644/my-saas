@@ -23,7 +23,9 @@ describe("clip", () => {
 
 describe("clipWords", () => {
   it("ends on a whole word", () => {
-    expect(clipWords("Cut checkout time for every shopper in the store", 20)).toBe("Cut checkout time");
+    expect(clipWords("Cut checkout time for every shopper in the store", 20)).toBe(
+      "Cut checkout time",
+    );
   });
 
   it("falls back to a hard cut when one word is longer than half the limit", () => {
@@ -64,6 +66,8 @@ describe("tag", () => {
   });
 
   it("keeps other angle-bracket text", () => {
-    expect(tag("job_post", "<p>Use <b>Go</b></p>")).toBe("<job_post>\n<p>Use <b>Go</b></p>\n</job_post>");
+    expect(tag("job_post", "<p>Use <b>Go</b></p>")).toBe(
+      "<job_post>\n<p>Use <b>Go</b></p>\n</job_post>",
+    );
   });
 });

@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, stubMap, test } from "./fixtures";
 import { BOARD_JOBS, ENGINEER_REMOTE, NURSE_BERLIN } from "./fixtures/board-jobs";
-import { uniqueEmail } from "./helpers";
+import { signIn, subscribe, uniqueEmail } from "./helpers";
 
 // What a visitor does on the job board, on the sample jobs in fixtures/board-jobs.ts.
 
@@ -276,6 +276,14 @@ test.describe("companies, places and pay", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/");
     expect(params(page)).toEqual({ where: "Nairobi" });
     await expect(page.getByRole("heading", { level: 1, name: "Jobs in Nairobi" })).toBeVisible();
+
+    // A title and a place in one go: both count.
+    await page.goto("/map");
+    await expect(places.getByRole("listitem")).toHaveCount(6);
+    await page.getByRole("combobox", { name: "Job title" }).fill("nurse");
+    await where.fill("Germany");
+    await where.press("Enter");
+    await expect.poll(() => params(page)).toEqual({ q: "nurse", country: "DE" });
   });
 
   test("the pay for a job shows what its posts say, and leads to them", async ({ page }) => {
@@ -337,6 +345,168 @@ test.describe("signing in from the board", () => {
       "href",
       "/dashboard",
     );
+  });
+});
+
+test.describe("when something goes wrong", () => {
+  const toasts = (page: Page) => page.getByRole("region", { name: "Notifications" });
+
+  test("a search that didn't load says so, and loads when tried again", async ({ page }) => {
+    await open(page, "/");
+    let down = true;
+    await page.route("**/api/board?*", (route) =>
+      down ? route.fulfill({ status: 500, json: { ok: false } }) : route.fallback(),
+    );
+    await search(page, "nurse");
+    const failed = page.getByRole("alert").filter({ hasText: "Jobs didn't load." });
+    await expect(failed).toBeVisible();
+    await expect(results(page)).toHaveCount(0);
+    down = false;
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await expect(results(page).first()).toBeVisible();
+    await expect(failed).toBeHidden();
+  });
+
+  test("a bookmark that didn't save is put back, and signing out leaves none behind", async ({
+    page,
+  }) => {
+    const { email } = await signIn(page);
+    await subscribe(page, "pro", "month");
+    // The board asks who is signed in only in a browser that has been.
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/dashboard/);
+    await page.goto("/");
+    const marks = results(page).getByRole("button", { name: /^(Save|Remove|Unsave)/ });
+    const first = marks.first();
+    const saved = page.waitForResponse((res) => res.request().method() === "PUT");
+    await first.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+
+    await page.route("**/api/jobs/saved/*", (route) => route.fulfill({ status: 500, json: {} }));
+    const second = marks.nth(1);
+    await second.click();
+    await expect(toasts(page)).toContainText("That didn't save. Try again.");
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+
+    await header(page)
+      .getByRole("button", { name: `Account, ${email}` })
+      .click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(header(page).getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(marks).toHaveCount(0);
+  });
+
+  test("a slow bookmark that fails is put back on its own job, not on the one opened since", async ({
+    page,
+  }) => {
+    await signIn(page);
+    await subscribe(page, "pro", "month");
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/dashboard/);
+    await page.goto("/");
+    const rows = results(page);
+    const marks = rows.getByRole("button", { name: /^(Save|Remove|Unsave)/ });
+    await expect(marks.first()).toBeVisible();
+    let fail = () => {};
+    const held = new Promise<void>((resolve) => (fail = resolve));
+    await page.route("**/api/jobs/saved/*", async (route) => {
+      await held;
+      await route.fulfill({ status: 500, json: {} });
+    });
+    const names = rows.getByRole("heading", { level: 3 }).getByRole("button");
+    await names.nth(0).click();
+    const panel = page.getByRole("complementary", { name: await names.nth(0).innerText() });
+    await panel.getByRole("button", { name: /^(Save|Remove|Unsave)/ }).click();
+    await expect(marks.nth(0)).toHaveAttribute("aria-pressed", "true");
+    await names.nth(1).click();
+    fail();
+    await expect(toasts(page)).toContainText("That didn't save. Try again.");
+    await expect(marks.nth(0)).toHaveAttribute("aria-pressed", "false");
+    await expect(marks.nth(1)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("a search leaves the address's other names alone, and a reload keeps the place in its list", async ({
+    page,
+  }) => {
+    await open(page, "/?q=driver&utm_source=mail&alert=kept");
+    await expect(results(page)).toHaveCount(PER_PAGE);
+    expect(params(page)).toEqual({ q: "driver", utm_source: "mail", alert: "kept" });
+    const top = () =>
+      results(page)
+        .last()
+        .evaluate((row) => {
+          let el = row.parentElement;
+          while (el && el.scrollTop === 0) el = el.parentElement;
+          return Math.round(el?.scrollTop ?? 0);
+        });
+    await results(page).last().scrollIntoViewIfNeeded();
+    await expect.poll(top).toBeGreaterThan(200);
+    const was = await top();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(results(page)).toHaveCount(PER_PAGE);
+    await expect.poll(async () => Math.abs((await top()) - was)).toBeLessThan(40);
+  });
+
+  test("offline, a search says it didn't load, and works once the connection is back", async ({
+    page,
+    context,
+  }) => {
+    await open(page, "/");
+    await context.setOffline(true);
+    await search(page, "nurse");
+    const failed = page.getByRole("alert").filter({ hasText: "Jobs didn't load." });
+    await expect(failed).toBeVisible();
+    await context.setOffline(false);
+    await expect(results(page)).toHaveCount(3);
+    await expect(failed).toBeHidden();
+  });
+
+  test("pay that didn't load is asked for again by the same words", async ({ page }) => {
+    await open(page, "/salaries");
+    let down = true;
+    await page.route("**/api/board/salaries?*", (route) =>
+      down ? route.fulfill({ status: 500, json: { ok: false } }) : route.fallback(),
+    );
+    await page.getByRole("combobox", { name: "Job title" }).fill("nurse");
+    await page.getByRole("button", { name: "See pay" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    down = false;
+    await page.getByRole("button", { name: "See pay" }).click();
+    await expect(page.getByRole("region", { name: /what the posts say they pay$/ })).toBeVisible();
+  });
+
+  test("a job's address on a company's page opens a job that is not in its list", async ({
+    page,
+  }) => {
+    await open(page, "/");
+    await results(page).getByRole("button", { name: ENGINEER_REMOTE.title }).first().click();
+    const job = params(page).job!;
+    await open(page, `/company/harbour-clinic?job=${job}`);
+    await expect(jobPanel(page, ENGINEER_REMOTE.title)).toBeVisible();
+
+    await page.goto("/company/harbour-clinic?job=no-such-job");
+    await expect.poll(() => params(page)).toEqual({});
+  });
+
+  test("a job opened again asks the server nothing again", async ({ page }) => {
+    await open(page, "/");
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (/^\/api\/board\/.+\/(post|more)$/.test(pathname)) asked.push(pathname);
+    });
+    const names = results(page).getByRole("heading", { level: 3 }).getByRole("button");
+    for (const at of [0, 1]) {
+      await names.nth(at).click();
+      await expect.poll(() => asked.length).toBe(2 * (at + 1));
+    }
+    await names.nth(0).click();
+    await page.waitForTimeout(1_500);
+    expect(asked).toHaveLength(4);
+    expect(new Set(asked).size).toBe(4);
   });
 });
 

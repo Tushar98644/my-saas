@@ -7,7 +7,8 @@ import { buildLetterDocx, docxFileName } from "./index";
 
 const NOW = Date.UTC(2026, 10, 7, 12);
 const resume = sampleResume();
-const LETTER = "Dear Northwind team,\n\nI design tools — and ship them.\nTwice a week.\n\nBest regards,\nMaya Chen";
+const LETTER =
+  "Dear Northwind team,\n\nI design tools — and ship them.\nTwice a week.\n\nBest regards,\nMaya Chen";
 
 describe("cover letter as a Word file", () => {
   it("reads as the name block, the date, then the letter's paragraphs in order", async () => {

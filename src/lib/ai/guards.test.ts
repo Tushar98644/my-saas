@@ -45,6 +45,8 @@ describe("novelWordShare", () => {
   });
 
   it("measures the share of new words", () => {
-    expect(novelWordShare(["Built the new payments API"], "built the payments api")).toBeCloseTo(0.2);
+    expect(novelWordShare(["Built the new payments API"], "built the payments api")).toBeCloseTo(
+      0.2,
+    );
   });
 });

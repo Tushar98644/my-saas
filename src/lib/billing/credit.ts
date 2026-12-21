@@ -29,16 +29,18 @@ export function creditUsable(user: Pick<SessionUser, "plan" | "trialEndsAt">): b
 export async function creditState(user: SessionUser, now = Date.now()): Promise<CreditInfo> {
   const db = await getDb();
   const since = resolvePeriod(user, now, { quiet: true }).startsAt ?? now;
-  const [[account], [month]] = await Promise.all([
-    db.select({ cents: users.creditCents }).from(users).where(eq(users.id, user.id)).limit(1),
-    db
-      .select({ cents: sql<number>`coalesce(sum(${amount}), 0)::int` })
-      .from(billingLog)
-      .where(and(eq(owner, user.id), eq(kind, "topup"), gte(at, since))),
-  ]);
+  const month = db
+    .select({ cents: sql<number>`coalesce(sum(${amount}), 0)::int` })
+    .from(billingLog)
+    .where(and(eq(owner, user.id), eq(kind, "topup"), gte(at, since)));
+  const [account] = await db
+    .select({ cents: users.creditCents, month: sql<number>`(${month})` })
+    .from(users)
+    .where(eq(users.id, user.id))
+    .limit(1);
   return {
     balanceCents: account?.cents ?? 0,
-    monthCents: Number(month?.cents ?? 0),
+    monthCents: Number(account?.month ?? 0),
     usable: creditUsable(user),
   };
 }

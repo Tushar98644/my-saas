@@ -244,6 +244,7 @@ export default {
     visaYes: "Company sponsors visas",
     places: "{place} and {count} more",
     applyOn: "Apply on {company}'s site",
+    applyFailed: "The apply link didn't load.",
     applyPro: "The apply link for this job at {company} is on Pro.",
     getLink: "Get the apply link",
     save: "Save",

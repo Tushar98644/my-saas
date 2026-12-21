@@ -45,7 +45,9 @@ const VANCOUVER = person({
 
 function check(location: string, text: string, who: WorkProfile | null) {
   const findings = checkEligibility({ location, text }, who, { now: NOW });
-  expect(checkEligibility({ location, text: ruleLines(text) }, who, { now: NOW })).toEqual(findings);
+  expect(checkEligibility({ location, text: ruleLines(text) }, who, { now: NOW })).toEqual(
+    findings,
+  );
   return Object.fromEntries(findings.map((item) => [item.rule, item])) as Partial<
     Record<EligibilityRule, EligibilityFinding>
   >;

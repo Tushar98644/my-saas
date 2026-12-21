@@ -2,23 +2,21 @@
 
 // One city: a photo, the companies hiring there (left), the city's jobs (middle), and the picked company or job
 // on the right. Opened from the Map page's globe and city list.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { CityPhoto } from "@/lib/geo/city-photos";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
-import g from "./pages.module.css";
-import f from "./fixes.module.css";
 import { ApplyWindow } from "./apply-window";
 import { Side } from "./company-page";
-import { JobPanel, type PanelTab } from "./job-panel";
+import { JobPanel } from "./job-panel";
 import { JobSheet } from "./job-sheet";
 import { BOARD_PATHS, useBoardHref } from "./links";
 import { ListFind } from "./list-find";
 import { Pages } from "./pages";
 import { useNarrow } from "./sheet";
 import { useFit } from "./use-fit";
+import { ListWaiting } from "./waiting";
 import { useViewer } from "./use-viewer";
 import { JobRow } from "./job-row";
 import { Logo } from "./logo";
@@ -26,9 +24,11 @@ import { Rail } from "./rail";
 import { SiteNav } from "./site-nav";
 import { EMPTY_QUERY, type BoardResponse, type PlaceCity } from "./types";
 import { useBoard } from "./use-board";
+import { useOpenJob } from "./use-open-job";
 import { useCompany } from "./use-companies";
 import { usePlaces } from "./use-places";
 import { useBoardWords } from "./words";
+import { btn, H1, CARD, LIST_CARD, PAGE, BackLink, Facts, EmptyState } from "./ui";
 
 type Hiring = NonNullable<BoardResponse["topCompanies"]>[number];
 
@@ -76,25 +76,38 @@ function OtherCities({
   const t = useMessages("boardCity");
   if (!found.cities.length) return null;
   return (
-    <section className={cn(s.card, s.side, g.elsewhere, wide && g.elsewhereWide)}>
-      <h2 className={g.factH}>
+    <section className={cn(CARD, wide && "[&_ul]:grid-cols-2 max-sm:[&_ul]:grid-cols-1")}>
+      <h2 className="text-[15.5px] leading-[1.4] font-semibold">
         {q ? fmt(found.near ? t.nearFor : t.mostFor, { words: q }) : found.near ? t.near : t.most}
       </h2>
-      <ul>
+      <ul className="-mx-2 mt-2.5 -mb-2 grid gap-0.5">
         {found.cities.map((city) => (
           <li key={city.id}>
-            <a href={linkTo(`${BOARD_PATHS.map}/${city.slug}`, fixture, q ? { q } : {})}>
+            <a
+              className="flex min-h-13 items-center gap-3 rounded-xl px-2 py-1.5 text-neutral-950 transition-[background-color] duration-150 hover:bg-pen-50"
+              href={linkTo(`${BOARD_PATHS.map}/${city.slug}`, fixture, q ? { q } : {})}
+            >
               {city.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a small photo from Wikimedia Commons
-                <img src={city.photo.small} alt="" width={52} height={52} loading="lazy" />
+                <img
+                  className="size-11 flex-none rounded-[10px] bg-pen-100 object-cover"
+                  src={city.photo.small}
+                  alt=""
+                  width={52}
+                  height={52}
+                  loading="lazy"
+                />
               ) : (
-                <span className={g.noPhoto} aria-hidden>
+                <span
+                  className="grid size-11 flex-none place-items-center rounded-[10px] bg-pen-50 object-cover font-title text-[20px] text-pen-700 last:grid last:min-w-0"
+                  aria-hidden
+                >
                   {city.name[0]}
                 </span>
               )}
-              <span>
-                <b>{city.name}</b>
-                <small>
+              <span className="last:grid last:min-w-0">
+                <b className="text-[14.5px] leading-[1.35] font-semibold">{city.name}</b>
+                <small className="text-[13px] leading-[1.45] text-neutral-600">
                   {fmt(t.at, {
                     jobs: count(board.search.count, city.jobs),
                     companies: count(t.companies, city.companies),
@@ -124,14 +137,18 @@ function CompanyCard({
   const { t: board, count } = useBoardWords();
   const t = useMessages("boardCity");
   const company = useCompany(fixture, slug);
-  if (!company || company === "missing") return null;
+  if (!company || typeof company === "string") return null;
   return (
-    <div className={s.rail}>
-      <section className={cn(s.card, s.side, s.pickedCo)}>
-        <div className={s.pickedTop}>
-          <Logo company={company.name} src={company.logo} className={s.logoL} />
+    <div className="flex flex-col gap-4 max-wide:hidden">
+      <section className="flex flex-col gap-4 rounded-2xl bg-white p-5.5 shadow-line [&_small]:text-[12.5px] [&_small]:text-soft">
+        <div className="flex items-center gap-3.5 [&>div]:min-w-0 [&>div]:flex-1">
+          <Logo
+            company={company.name}
+            src={company.logo}
+            className="size-12 rounded-xl [&_img]:size-8.5"
+          />
           <div>
-            <h2 className={g.factH}>{company.name}</h2>
+            <h2 className="text-[15.5px] leading-[1.4] font-semibold">{company.name}</h2>
             <small>
               {count(t.inCountries, company.countries, {
                 jobs: count(board.search.count, company.jobs),
@@ -140,7 +157,7 @@ function CompanyCard({
           </div>
           <button
             type="button"
-            className={s.x}
+            className="ml-auto grid size-7.5 flex-none cursor-pointer place-items-center rounded-lg text-soft hover:bg-[#eef0f7] hover:text-neutral-950"
             aria-label={fmt(t.showEvery, { city: cityName })}
             onClick={onClear}
           >
@@ -155,7 +172,7 @@ function CompanyCard({
           </button>
         </div>
         <a
-          className={cn(s.btn, s.line, s.small, s.wideBtn)}
+          className={btn("light", "md", "w-full")}
           href={linkTo(`${BOARD_PATHS.company}/${company.slug}`, fixture)}
         >
           {t.openCompany}
@@ -188,26 +205,25 @@ export function CityPage({
   const { t: board, n, count, countRich, pay, kindInText } = useBoardWords();
   const t = useMessages("boardCity");
   const c = useMessages("boardCompany");
-  const { state, setQuery, open } = useBoard(null, fixture, {
+  const boardState = useBoard(null, fixture, {
     where: where.toLowerCase(),
     companies: true,
     q,
   });
+  const { state, setQuery } = boardState;
+  const { openJob, show, tab, setTab, applying, setApplying } = useOpenJob(boardState, fixture);
   const [city, setCity] = useState<{ of: typeof state.data; hiring: Hiring[]; total: number }>({
     of: null,
     hiring: [],
     total: 0,
   });
   const hiring = city.hiring;
-  const [tab, setTab] = useState<PanelTab>("job");
-  const [applying, setApplying] = useState(false);
   const { data, openId, query } = state;
   const jobs = useMemo(() => data?.jobs ?? [], [data]);
   const narrow = useNarrow();
   const viewer = useViewer();
   const ids = useMemo(() => jobs.map((job) => job.id), [jobs]);
-  const fit = useFit(ids, !!viewer.user && !fixture);
-  const openJob = jobs.find((j) => j.id === openId) ?? null;
+  const fit = useFit(ids, fixture ? null : (viewer.user?.id ?? null));
   const words = state.applied.q;
   // This city among all of them, with the same words: its week, its pay, and where else to look.
   const asked = useMemo(() => ({ ...EMPTY_QUERY, q: words }), [words]);
@@ -218,25 +234,12 @@ export function CityPage({
   const pickedName = hiring.find((c) => c.slug === picked)?.name ?? "";
 
   // Keep the city's whole list of companies while one of them is picked.
-  if (data && !query.company && city.of !== data)
+  if (data && !state.loading && !query.company && city.of !== data)
     setCity({ of: data, hiring: data.topCompanies ?? [], total: data.total });
 
-  // The open job stays in the address, so sign-in and checkout come back to it.
-  const show = useCallback(
-    (id: string | null) => {
-      open(id);
-      const url = new URL(window.location.href);
-      if (id) url.searchParams.set("job", id);
-      else url.searchParams.delete("job");
-      window.history.replaceState(window.history.state, "", url);
-    },
-    [open],
-  );
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("job");
-    if (id) open(id);
-  }, [open]);
-
+  // On a phone inside the job's sheet: outside, it would open behind it.
+  const applyWindow =
+    applying && openJob ? <ApplyWindow job={openJob} onClose={() => setApplying(false)} /> : null;
   const panel = openJob ? (
     <JobPanel
       job={openJob}
@@ -284,16 +287,25 @@ export function CityPage({
   };
 
   return (
-    <div className={s.root}>
+    <div className="board">
       <SiteNav active="map" fixture={fixture} />
-      <main id="main" className={cn(s.wrap, f.touch)}>
-        <nav className={cn(s.crumbs, g.crumb)} aria-label={c.breadcrumb}>
-          <a href={linkTo(BOARD_PATHS.map, fixture, words ? { q: words } : {})}>{t.allCities}</a>
-        </nav>
+      <main id="main" className={PAGE}>
+        <BackLink
+          label={c.breadcrumb}
+          href={linkTo(BOARD_PATHS.map, fixture, words ? { q: words } : {})}
+        >
+          {t.allCities}
+        </BackLink>
 
-        <header className={cn(g.head, g.under, g.cityTop, photo && g.withPhoto)}>
+        <header
+          className={cn(
+            "grid items-start gap-10 pb-7 max-sm:grid-cols-1 max-sm:gap-4.5 max-sm:px-0 max-sm:pb-4.5 [&_p_b]:font-semibold [&_p_b]:text-neutral-950 [&_p_b]:tabular-nums",
+            photo &&
+              "grid-cols-[minmax(0,1fr)_minmax(0,480px)] max-sm:grid-cols-1 max-sm:gap-4.5 max-sm:pb-4.5 sm:max-wide:grid-cols-[minmax(0,1fr)_minmax(0,340px)]",
+          )}
+        >
           <div>
-            <h1>
+            <h1 className={H1}>
               {words
                 ? fmt(t.h1For, {
                     title: `${words[0]!.toUpperCase()}${words.slice(1)}`,
@@ -301,7 +313,7 @@ export function CityPage({
                   })
                 : fmt(t.h1, { city: name })}
             </h1>
-            <p>
+            <p className="mt-2 max-w-[54ch] text-[16px] leading-[1.55] text-pretty text-neutral-600 max-sm:text-[15.5px]">
               {here?.roles.length && total >= MOSTLY_FROM
                 ? fmt(t.ledeMostly, {
                     city: name,
@@ -310,24 +322,29 @@ export function CityPage({
                 : fmt(t.lede, { city: name })}
             </p>
             {facts.length ? (
-              <dl className={cn(s.uStats, g.keyFacts)}>
-                {facts.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <Facts items={facts} />
             ) : none || state.failed ? null : (
-              <div className={g.keyWait} />
+              <div className="h-20.5" />
             )}
           </div>
           {photo ? (
-            <figure className={g.cityPhoto}>
+            <figure className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element -- from Wikimedia Commons, not our hosting */}
-              <img src={photo.large} alt={name} width={960} height={540} loading="eager" />
-              <figcaption>
-                <a href={photo.page} target="_blank" rel="noreferrer">
+              <img
+                className="block h-50 w-full rounded-2xl bg-pen-100 object-cover max-sm:h-34"
+                src={photo.large}
+                alt={name}
+                width={960}
+                height={540}
+                loading="eager"
+              />
+              <figcaption className="absolute right-2 bottom-2 max-w-[calc(100%_-_16px)] truncate rounded-full bg-white px-2.25 py-0.5 text-[12px] text-neutral-600">
+                <a
+                  className="hover:text-neutral-950 hover:underline"
+                  href={photo.page}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   {fmt(t.photo, { by: photo.by, licence: photo.licence })}
                 </a>
               </figcaption>
@@ -335,44 +352,61 @@ export function CityPage({
           ) : null}
         </header>
 
-        <div className={cn(s.cityBoard, openJob && !narrow && s.open, none && g.nobody)}>
+        <div
+          className={cn(
+            "b-city-board grid grid-cols-[250px_minmax(0,1fr)_330px] items-start gap-6 pb-24 max-wide:gap-3 max-[1081px]:grid-cols-1",
+            openJob &&
+              !narrow &&
+              "b-open grid-cols-[minmax(0,1fr)_minmax(0,580px)] max-[1081px]:grid-cols-1",
+            none && "grid-cols-1 max-[1081px]:grid-cols-1",
+          )}
+        >
           <aside
-            className={cn(s.card, s.coSide, g.hiring)}
+            className="sticky top-21 max-h-[calc(100dvh_-_104px)] overflow-y-auto rounded-2xl bg-white px-2.5 pt-4.5 pb-2.5 shadow-line in-[.b-city-board.b-open]:hidden max-wide:-mx-5 max-wide:my-0 max-wide:flex max-wide:max-h-none max-wide:[scrollbar-width:none] max-wide:gap-2 max-wide:overflow-x-auto max-wide:rounded-none max-wide:bg-transparent max-wide:px-5 max-wide:py-0.5 max-wide:shadow-none max-[1081px]:static max-sm:-mx-4 max-sm:my-0 max-sm:px-4 max-sm:py-0.5 [&_h2]:px-2.5 [&_h2]:pt-0 [&_h2]:pb-2.5 max-wide:[&_h2]:hidden [&[hidden]]:hidden"
             aria-label={fmt(t.hiringIn, { city: name })}
             hidden={!!data && hiring.length === 0}
           >
-            <h2 className={g.factH}>{t.who}</h2>
+            <h2 className="text-[15.5px] leading-[1.4] font-semibold">{t.who}</h2>
             {hiring.length === 1 ? null : (
               <button
                 type="button"
-                className={s.coPick}
+                className="b-co-pick flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[14px] text-neutral-950 transition-[background-color] duration-150 hover:bg-pen-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pen-500 aria-pressed:bg-pen-100 max-wide:min-h-11 max-wide:w-auto max-wide:max-w-55 max-wide:flex-none max-wide:rounded-full max-wide:py-0 max-wide:pr-3.5 max-wide:pl-2.5 max-wide:shadow-[inset_0_0_0_1px_var(--color-neutral-200)] max-wide:aria-pressed:bg-neutral-950 max-wide:aria-pressed:text-white max-wide:aria-pressed:shadow-none"
                 aria-pressed={!picked}
                 onClick={() => pick("")}
               >
-                <span className={s.pickName}>{t.every}</span>
-                <b>{data ? n(city.total) : ""}</b>
+                <span className="min-w-0 flex-1 truncate">{t.every}</span>
+                <b
+                  className={
+                    'text-[13px] font-medium text-neutral-600 tabular-nums max-wide:in-[.b-co-pick[aria-pressed="true"]]:text-neutral-300'
+                  }
+                >
+                  {data ? n(city.total) : ""}
+                </b>
               </button>
             )}
             {hiring.map((each) => (
               <button
                 key={each.slug ?? each.name}
                 type="button"
-                className={s.coPick}
+                className="b-co-pick flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[14px] text-neutral-950 transition-[background-color] duration-150 hover:bg-pen-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pen-500 aria-pressed:bg-pen-100 max-wide:min-h-11 max-wide:w-auto max-wide:max-w-55 max-wide:flex-none max-wide:rounded-full max-wide:py-0 max-wide:pr-3.5 max-wide:pl-2.5 max-wide:shadow-[inset_0_0_0_1px_var(--color-neutral-200)] max-wide:aria-pressed:bg-neutral-950 max-wide:aria-pressed:text-white max-wide:aria-pressed:shadow-none [&_b]:text-[13px] [&_b]:font-medium [&_b]:text-neutral-600 [&_b]:tabular-nums max-wide:aria-pressed:[&_b]:text-neutral-300"
                 aria-pressed={picked === each.slug}
                 disabled={!each.slug}
                 onClick={() => each.slug && pick(each.slug)}
               >
                 <Logo company={each.name} src={each.logo} />
-                <span className={s.pickName}>{each.name}</span>
+                <span className="min-w-0 flex-1 truncate">{each.name}</span>
                 <b>{n(each.count)}</b>
               </button>
             ))}
           </aside>
 
-          <div className={g.coMain}>
-            <section id="board-list" aria-label={board.jobs.label} className={cn(s.card, s.list)}>
-              <div className={cn(s.listH, g.coListH)}>
-                <span className={s.count} aria-live="polite">
+          <div className="grid min-w-0 gap-4">
+            <section id="board-list" aria-label={board.jobs.label} className={LIST_CARD}>
+              <div className="b-list-h flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule py-3 pr-4 pl-5 text-[14.5px] text-neutral-600 max-sm:min-h-0 max-sm:flex-wrap max-sm:px-(--edge) max-sm:py-2.5 [&_b]:font-semibold [&_b]:text-neutral-950 [&_b]:tabular-nums">
+                <span
+                  className="mr-auto text-[14.5px] whitespace-nowrap sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"
+                  aria-live="polite"
+                >
                   {data
                     ? pickedName
                       ? countRich(t.countAt, data.total, {}, { company: pickedName })
@@ -387,20 +421,8 @@ export function CityPage({
                   />
                 )}
               </div>
-              {state.failed && !data ? <p className={s.empty}>{c.failed}</p> : null}
-              {!data && !state.failed ? (
-                <div className={s.skel} aria-hidden>
-                  {[0, 1, 2, 3, 4].map((each) => (
-                    <div key={each} className={s.skelRow}>
-                      <i />
-                      <div>
-                        <i />
-                        <i />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
+              {state.failed && !data ? <EmptyState>{c.failed}</EmptyState> : null}
+              {!data && !state.failed ? <ListWaiting label={board.jobs.loading} rows={5} /> : null}
               <div style={{ opacity: state.loading ? 0.75 : 1, transition: "opacity .2s" }}>
                 {jobs.length ? (
                   jobs.map((job) => (
@@ -416,34 +438,30 @@ export function CityPage({
                           : undefined
                       }
                       compact={!!openJob && !narrow}
-                      onOpen={() => {
-                        setTab("job");
-                        show(job.id);
-                      }}
+                      onOpen={show}
                     />
                   ))
                 ) : data ? (
-                  <div className={s.empty}>
-                    <b>{words ? fmt(t.noneWords, { words }) : t.none}</b>
+                  <EmptyState title={words ? fmt(t.noneWords, { words }) : t.none}>
                     <span>{words ? fmt(t.noneWordsNote, { city: name }) : t.noneNote}</span>
-                    <div className={cn(s.ctaRow, g.noneActs)}>
+                    <div className="mt-2 flex flex-wrap justify-center gap-2.5">
                       {words ? (
                         <button
                           type="button"
-                          className={cn(s.btn, s.fern, s.small)}
+                          className={btn("ink", "md", "mt-3 max-sm:h-11")}
                           onClick={() => find("")}
                         >
                           {fmt(t.seeAll, { city: name })}
                         </button>
                       ) : null}
                       <a
-                        className={cn(s.btn, s.line, s.small)}
+                        className={btn("light", "md", "mt-3 max-sm:h-11")}
                         href={linkTo(BOARD_PATHS.jobs, fixture, words ? { q: words } : {})}
                       >
                         {words ? t.everywhere : c.browse}
                       </a>
                     </div>
-                  </div>
+                  </EmptyState>
                 ) : null}
               </div>
               {data && data.pages > 1 ? (
@@ -458,7 +476,7 @@ export function CityPage({
                 />
               ) : data && data.total >= MOSTLY_FROM ? (
                 <a
-                  className={g.listEnd}
+                  className="block border-t border-rule px-5 py-3.75 text-[14px] font-medium text-pen-700 hover:bg-pen-50 max-sm:px-4 max-sm:py-3.75"
                   href={linkTo(BOARD_PATHS.jobs, fixture, {
                     where: where.toLowerCase(),
                     ...(words ? { q: words } : {}),
@@ -505,11 +523,10 @@ export function CityPage({
           title={openJob?.title ?? board.jobs.job}
         >
           {panel}
+          {applyWindow}
         </JobSheet>
       ) : null}
-      {applying && openJob ? (
-        <ApplyWindow job={openJob} onClose={() => setApplying(false)} />
-      ) : null}
+      {narrow ? null : applyWindow}
     </div>
   );
 }

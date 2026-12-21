@@ -1,13 +1,13 @@
 import { LanguagePicker } from "@/components/site/language-picker";
 import type { LanguageLinks } from "@/components/site/page-languages";
 import type { Locale } from "@/i18n/config";
-import { cn } from "@/lib/utils";
 import { SiteBrand } from "./brand";
-import c from "./chrome.module.css";
 import { Icon } from "./icons";
-import k from "./kit.module.css";
 import { SiteFooterView } from "./site-footer-view";
 import { siteFooterData } from "./site-links";
+
+const FOOT =
+  "relative overflow-hidden pt-14 before:absolute before:top-0 before:right-[max(var(--px),calc((100%_-_1160px)/2))] before:left-[max(var(--px),calc((100%_-_1160px)/2))] before:h-px before:bg-(--line) max-sm:pt-11";
 
 export { siteFooterColumns, type SiteFooterColumn } from "./site-links";
 
@@ -38,7 +38,7 @@ export async function SiteFooter({
           />
         ) : undefined
       }
-      classes={{ foot: cn(c.foot, k.rail), wrap: cn(k.wrap) }}
+      classes={{ foot: FOOT, wrap: "mx-auto w-(--fw) px-(--px)" }}
     />
   );
 }

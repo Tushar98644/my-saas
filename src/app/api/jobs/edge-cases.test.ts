@@ -2,7 +2,8 @@ import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { matchCache, matchEvents, rateLimits, savedJobs, users, userSettings } from "@/db/schema";
+import { burstLimit, resetBurstLimitsForTests } from "@/lib/burst-limit";
+import { matchCache, matchEvents, savedJobs, users, userSettings } from "@/db/schema";
 import type {
   ApiErrorBody,
   JobMatchesResponse,
@@ -138,8 +139,8 @@ function supabaseDown(): void {
   fakeAuth.failNext("getUser", new AuthRetryableFetchError("fetch failed", 503));
 }
 
-async function fillMinuteLimit(key: string, count: number): Promise<void> {
-  await (await getDb()).insert(rateLimits).values({ key, windowStart: MINUTE_START, count });
+function fillMinuteLimit(key: string, count: number): void {
+  for (let i = 0; i < count; i++) burstLimit(key, count, 60_000, MINUTE_START);
 }
 
 async function deleteAccount(userId: string): Promise<void> {
@@ -186,6 +187,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   await resetDb();
+  resetBurstLimitsForTests();
   cookieJar.clear();
   scheduled.tasks = null;
   vi.mocked(searchOccupations).mockReset();
@@ -514,7 +516,7 @@ describe("POST /api/jobs/events", () => {
 
   it("takes 120 events a minute per account", async () => {
     const ada = await signInAs();
-    await fillMinuteLimit(`jobs-events:user:${ada.id}`, 120);
+    fillMinuteLimit(`jobs-events:user:${ada.id}`, 120);
     const res = await sendEvent(open());
     expect(res.status).toBe(429);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -554,7 +556,7 @@ describe("POST /api/jobs/matches", () => {
   it("takes 60 searches a minute per account, logging nothing for a refused one", async () => {
     const ada = await signInAs();
     await seedJobs();
-    await fillMinuteLimit(`jobs:user:${ada.id}`, 60);
+    fillMinuteLimit(`jobs:user:${ada.id}`, 60);
     const res = await search();
     expect(res.status).toBe(429);
     expect(res.headers.get("cache-control")).toBe("no-store");

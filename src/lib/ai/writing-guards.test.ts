@@ -36,9 +36,9 @@ describe("sentencesOf and wordCount", () => {
 
 describe("unwrapKnown", () => {
   it("takes brackets off numbers and names the sources contain", () => {
-    expect(unwrapKnown("Cut p99 latency by [40%] at [Kestrel Labs].", [RESUME, "Kestrel Labs"])).toBe(
-      "Cut p99 latency by 40% at Kestrel Labs.",
-    );
+    expect(
+      unwrapKnown("Cut p99 latency by [40%] at [Kestrel Labs].", [RESUME, "Kestrel Labs"]),
+    ).toBe("Cut p99 latency by 40% at Kestrel Labs.");
   });
 
   it("keeps real blanks and unknown numbers bracketed", () => {
@@ -50,7 +50,9 @@ describe("unwrapKnown", () => {
 describe("clichesIn and dropClichedSentences", () => {
   it("names the stock phrases a draft uses", () => {
     expect(
-      clichesIn("I am writing to express my interest. I'm passionate about it and excited to leverage Go."),
+      clichesIn(
+        "I am writing to express my interest. I'm passionate about it and excited to leverage Go.",
+      ),
     ).toEqual(["I am writing to", "express my interest", "passionate", "excited to", "leverage"]);
     expect(clichesIn("I rebuilt the billing service in Go.")).toEqual([]);
   });
@@ -98,7 +100,10 @@ describe("clichesIn and dropClichedSentences", () => {
 describe("upgradedVerbs", () => {
   it("catches a stronger verb than the resume line it restates", () => {
     expect(
-      upgradedVerbs("I wrote and published the quarterly customer newsletter for two years.", LINES),
+      upgradedVerbs(
+        "I wrote and published the quarterly customer newsletter for two years.",
+        LINES,
+      ),
     ).toEqual([
       { verb: "wrote", line: "Helped with the quarterly customer newsletter" },
       { verb: "published", line: "Helped with the quarterly customer newsletter" },
@@ -167,26 +172,44 @@ describe("upgradedVerbs on real resume shapes", () => {
   ];
 
   it("doesn't read 'help sales teams' later in a line as a supporting role", () => {
-    expect(upgradedVerbs("I've been launching analytics products that help sales teams win deals.", lines)).toEqual([]);
+    expect(
+      upgradedVerbs(
+        "I've been launching analytics products that help sales teams win deals.",
+        lines,
+      ),
+    ).toEqual([]);
   });
 
   it("catches a claim built from a supporting line, even when merged with another one", () => {
-    expect(upgradedVerbs("I wrote and ran the company blog and its social media channels.", lines)).toEqual([
+    expect(
+      upgradedVerbs("I wrote and ran the company blog and its social media channels.", lines),
+    ).toEqual([
       { verb: "wrote", line: "Helped with the company blog and social media channels" },
       { verb: "ran", line: "Helped with the company blog and social media channels" },
     ]);
     expect(
-      upgradedVerbs("I built the messaging with product managers for new features, and the add-on reached 1,200 paying teams.", lines),
-    ).toEqual([{ verb: "built", line: "I worked closely with product managers to define messaging for various new features" }]);
+      upgradedVerbs(
+        "I built the messaging with product managers for new features, and the add-on reached 1,200 paying teams.",
+        lines,
+      ),
+    ).toEqual([
+      {
+        verb: "built",
+        line: "I worked closely with product managers to define messaging for various new features",
+      },
+    ]);
   });
 });
 
 describe("upgradedVerbs and leadership claims", () => {
   it("needs a resume line that says the person led, whatever that line's role", () => {
-    const lines = ["Rebuilt the pricing page with the design and growth teams", "Led the launch of the add-on"];
-    expect(upgradedVerbs("The pricing work lines up with the pricing page project I led.", lines)).toEqual([
-      { verb: "led", line: "Rebuilt the pricing page with the design and growth teams" },
-    ]);
+    const lines = [
+      "Rebuilt the pricing page with the design and growth teams",
+      "Led the launch of the add-on",
+    ];
+    expect(
+      upgradedVerbs("The pricing work lines up with the pricing page project I led.", lines),
+    ).toEqual([{ verb: "led", line: "Rebuilt the pricing page with the design and growth teams" }]);
     expect(upgradedVerbs("I led the launch of the add-on.", lines)).toEqual([]);
     expect(upgradedVerbs("I rebuilt the pricing page with the growth team.", lines)).toEqual([]);
   });
@@ -202,7 +225,9 @@ describe("unbackedIn", () => {
   });
 
   it("leaves phrases the resume uses, and sentences the person still has to finish", () => {
-    expect(unbackedIn("I check the dashboards daily.", ["Checked the launch dashboards daily"])).toEqual([]);
+    expect(
+      unbackedIn("I check the dashboards daily.", ["Checked the launch dashboards daily"]),
+    ).toEqual([]);
     expect(unbackedIn("Looking back, I'd change [what you'd change].")).toEqual([]);
   });
 });

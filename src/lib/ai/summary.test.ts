@@ -82,11 +82,15 @@ describe("writeSummary with the model", () => {
     if (job) {
       job.bullets = [
         ...job.bullets,
-        { id: "b4", text: "Wrote the Jordan Ellis API guide at jordanellis.dev/guide, emailed to jordan@example.com" },
+        {
+          id: "b4",
+          text: "Wrote the Jordan Ellis API guide at jordanellis.dev/guide, emailed to jordan@example.com",
+        },
       ];
     }
     runStructured.mockResolvedValueOnce({
-      achievements: "Backend engineer who cut checkout errors by 35% at Northwind. Built the billing API in Go.",
+      achievements:
+        "Backend engineer who cut checkout errors by 35% at Northwind. Built the billing API in Go.",
       role: "Backend engineer at Northwind working in Go and PostgreSQL. Built the billing API for 3 product teams.",
     });
     await writeSummary({ mode: "write", resume: withLink });
@@ -140,7 +144,8 @@ describe("writeSummary with the model", () => {
   });
 
   it("keeps at most 3 sentences and the length cap", async () => {
-    const sentence = "Backend engineer at Northwind who built the billing API in Go and PostgreSQL.";
+    const sentence =
+      "Backend engineer at Northwind who built the billing API in Go and PostgreSQL.";
     runStructured.mockResolvedValueOnce({
       achievements: Array.from({ length: 6 }, () => sentence).join(" "),
       role: sentence,
@@ -159,11 +164,17 @@ describe("writeSummary with the model", () => {
   it("tightens only the person's own words and sends nothing else", async () => {
     const own =
       "I am a very hard-working backend engineer who is responsible for building APIs in Go for payment teams.";
-    runStructured.mockResolvedValueOnce({ summary: "Backend engineer building APIs in Go for payment teams." });
+    runStructured.mockResolvedValueOnce({
+      summary: "Backend engineer building APIs in Go for payment teams.",
+    });
     const result = await writeSummary({ mode: "improve", summary: own });
 
     expect(result.options).toEqual([
-      { kind: "tightened", text: "Backend engineer building APIs in Go for payment teams.", warnings: [] },
+      {
+        kind: "tightened",
+        text: "Backend engineer building APIs in Go for payment teams.",
+        warnings: [],
+      },
     ]);
     const request = runStructured.mock.calls[0]?.[0];
     expect(request?.user).toContain("<line>");
@@ -171,7 +182,8 @@ describe("writeSummary with the model", () => {
   });
 
   it("hides an email or link in the summary being tightened, and puts it back", async () => {
-    const own = "Backend engineer building APIs in Go for payment teams. Portfolio at jordanellis.dev/work.";
+    const own =
+      "Backend engineer building APIs in Go for payment teams. Portfolio at jordanellis.dev/work.";
     runStructured.mockResolvedValueOnce({
       summary: "Backend engineer building Go APIs for payment teams. Portfolio at [LINK_1].",
     });
@@ -182,16 +194,22 @@ describe("writeSummary with the model", () => {
 
   it("refuses a tightened summary that adds facts", async () => {
     runStructured.mockResolvedValueOnce({
-      summary: "Award-winning staff engineer leading Kubernetes platforms and machine learning infrastructure at scale.",
+      summary:
+        "Award-winning staff engineer leading Kubernetes platforms and machine learning infrastructure at scale.",
     });
     await expect(
-      writeSummary({ mode: "improve", summary: "Backend engineer building APIs in Go for payment teams." }),
+      writeSummary({
+        mode: "improve",
+        summary: "Backend engineer building APIs in Go for payment teams.",
+      }),
     ).rejects.toBeInstanceOf(AIError);
   });
 
   it("passes model failures through", async () => {
     runStructured.mockRejectedValueOnce(new AIError("refused", "no"));
-    await expect(writeSummary({ mode: "write", resume: resume() })).rejects.toMatchObject({ code: "refused" });
+    await expect(writeSummary({ mode: "write", resume: resume() })).rejects.toMatchObject({
+      code: "refused",
+    });
   });
 });
 
@@ -201,7 +219,9 @@ describe("writeSummary in demo mode", () => {
   it("builds both takes from the resume's own lines", async () => {
     const { options } = await writeSummary({ mode: "write", resume: resume() });
     expect(options).toEqual(demoWrite(resume()));
-    expect(options[0]?.text).toContain("Built the billing API in Go and PostgreSQL for 3 product teams.");
+    expect(options[0]?.text).toContain(
+      "Built the billing API in Go and PostgreSQL for 3 product teams.",
+    );
     expect(options[1]?.text).toMatch(/^Backend Engineer at Northwind\./);
     expect(runStructured).not.toHaveBeenCalled();
   });

@@ -15,6 +15,8 @@ import {
   SALARY_AMOUNT_ROUTE,
   SALARY_AMOUNT_SLUG,
 } from "./src/lean/paths";
+import { picturesUrl } from "./src/lib/pictures-version";
+import { staticFilesUrl } from "./src/lib/static-files-url";
 
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
@@ -203,9 +205,14 @@ function leanAssetNames(): string {
   }
 }
 
+const STATIC_FILES_URL = staticFilesUrl(process.env);
+
 const nextConfig: NextConfig = {
   distDir,
-  env: { LEAN_ASSETS: leanAssetNames() },
+  env: {
+    LEAN_ASSETS: leanAssetNames(),
+    PICTURES_URL: picturesUrl(process.env, path.join(process.cwd(), "public")),
+  },
   ...(distDir ? { typescript: { tsconfigPath: "tsconfig.e2e.json" } } : {}),
   // Bundling breaks these: they read their own files (WASM, data) or sockets at runtime.
   serverExternalPackages: ["postgres", "@electric-sql/pglite", "mammoth", "unpdf"],
@@ -227,6 +234,9 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // Scripts, styles, fonts and pictures come from the public bucket's CDN (docs/static-files.md). Asked for as another site's
+  // files (crossOrigin), so they share the connection of the board's data and their errors reach Sentry in full.
+  ...(STATIC_FILES_URL ? { assetPrefix: STATIC_FILES_URL, crossOrigin: "anonymous" } : {}),
   // Tabs open across a deploy reload once instead of requesting code that no longer exists.
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID?.trim() || undefined,
   // With the root layout under [lang], unmatched URLs get src/app/global-not-found.tsx, a static page.

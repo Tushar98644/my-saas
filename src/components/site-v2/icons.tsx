@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import k from "./kit.module.css";
 
 // The line icons the shared chrome and blocks draw.
 const SHAPES = {
@@ -23,7 +22,15 @@ export type IconName = keyof typeof SHAPES;
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={cn(k.i, className)}>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className={cn(
+        "size-4 flex-none fill-none stroke-current stroke-[1.8] [stroke-linecap:round] [stroke-linejoin:round]",
+        className,
+      )}
+    >
       {SHAPES[name]}
     </svg>
   );

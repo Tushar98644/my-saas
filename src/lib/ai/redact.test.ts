@@ -59,7 +59,9 @@ describe("createRedactor", () => {
   });
 
   it("matches a name in running text only when it has two or more words", () => {
-    expect(createRedactor({ name: "jane DOE" }).redact("JANE DOE, Jane  Doe")).toBe("[NAME], [NAME]");
+    expect(createRedactor({ name: "jane DOE" }).redact("JANE DOE, Jane  Doe")).toBe(
+      "[NAME], [NAME]",
+    );
     expect(createRedactor({ name: "Will" }).redact("Will ship it")).toBe("Will ship it");
     expect(createRedactor({ name: "Will" }).redactField("NAME", "Will")).toBe("[NAME]");
   });
@@ -93,10 +95,23 @@ describe("createRedactor", () => {
 
 describe("looksLikePersonName", () => {
   it("accepts names and refuses titles and headings", () => {
-    for (const name of ["Jane Doe", "JANE DOE", "María José García", "Kwame O'Neil-Mensah", "J. R. Smith"]) {
+    for (const name of [
+      "Jane Doe",
+      "JANE DOE",
+      "María José García",
+      "Kwame O'Neil-Mensah",
+      "J. R. Smith",
+    ]) {
       expect(looksLikePersonName(name)).toBe(true);
     }
-    for (const value of ["Jane", "Senior Product Designer", "Curriculum Vitae", "jane doe", "Jane Doe 2", "A B C D E"]) {
+    for (const value of [
+      "Jane",
+      "Senior Product Designer",
+      "Curriculum Vitae",
+      "jane doe",
+      "Jane Doe 2",
+      "A B C D E",
+    ]) {
       expect(looksLikePersonName(value)).toBe(false);
     }
   });
@@ -148,8 +163,15 @@ describe("redactResume", () => {
       ],
     });
     expect(shown.summary).toBe("[NAME] builds payment systems. Reach me at [EMAIL_1].");
-    expect(shown.experience[0]).toMatchObject({ id: "job-1", startDate: "2021", endDate: "Present" });
-    expect(shown.experience[0]?.bullets[0]).toEqual({ id: "b1", text: "Launched [LINK_4] for 300 teams" });
+    expect(shown.experience[0]).toMatchObject({
+      id: "job-1",
+      startDate: "2021",
+      endDate: "Present",
+    });
+    expect(shown.experience[0]?.bullets[0]).toEqual({
+      id: "b1",
+      text: "Launched [LINK_4] for 300 teams",
+    });
     expect(shown.projects[0]?.link).toBe("[LINK_1]");
     expect(redactor.restoreDeep(shown)).toEqual(resume);
   });

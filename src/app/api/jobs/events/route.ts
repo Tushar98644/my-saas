@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { readJson } from "@/lib/http";
 import { logAction, logImpressions } from "@/lib/job-feed/events";
 import { ImpressionBatchSchema, MatchActionSchema } from "@/lib/job-feed/validation";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
 import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
@@ -30,7 +31,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   try {
     const user = await getCurrentUser();
     if (!user) return fail("unauthorized", "Sign in first.", 401, NO_STORE);
-    const limit = await rateLimit(`jobs-events:user:${user.id}`, PER_MINUTE, 60_000);
+    const limit = burstLimit(`jobs-events:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) return tooMany(limit.retryAfterMs);
     const body = await readJson(req, EventSchema);
     if (!body.ok) return fail("bad_request", "That didn't look right.", 400, NO_STORE);

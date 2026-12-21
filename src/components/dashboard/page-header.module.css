@@ -1,4 +1,4 @@
-/* The board's .head (board/pages.module.css) for the signed-in pages. */
+/* The board's page head (PageHead in board/ui.tsx) for the signed-in pages. */
 .header {
   display: flex;
   flex-wrap: wrap;

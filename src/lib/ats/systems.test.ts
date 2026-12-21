@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { fileReadingNotes, HIRING_SYSTEMS } from "./systems";
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
-const PREDICTION = /\b(?:you will|you'll (?:pass|fail|be rejected)|guarantee|your score|pass rate|beat the)\b/i;
+const PREDICTION =
+  /\b(?:you will|you'll (?:pass|fail|be rejected)|guarantee|your score|pass rate|beat the)\b/i;
 
 describe("hiring-system notes", () => {
   const systems = Object.values(HIRING_SYSTEMS);

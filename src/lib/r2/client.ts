@@ -10,7 +10,8 @@ export type R2Config = Credentials & {
   region?: string;
 };
 
-export type R2Object = { key: string; size: number };
+// etag: the MD5 of what a file holds, as R2 has it for one written in a single put.
+export type R2Object = { key: string; size: number; etag?: string };
 
 export class R2Error extends Error {
   constructor(
@@ -24,14 +25,15 @@ export class R2Error extends Error {
 
 export const r2Endpoint = (accountId: string) => `https://${accountId}.r2.cloudflarestorage.com`;
 
-// The writer's keys (GitHub Actions) or the read-only ones (Vercel), from the environment; null when unset.
-export function r2ConfigFromEnv(kind: "write" | "read"): R2Config | null {
+const KEYS = { write: "R2", read: "R2_READ", static: "R2_STATIC" } as const;
+
+// The writer's keys (GitHub Actions), the read-only ones (Vercel) or the build's (Vercel, the public bucket only), from
+// the environment; null when unset.
+export function r2ConfigFromEnv(kind: keyof typeof KEYS): R2Config | null {
   const env = process.env;
   const accountId = env.R2_ACCOUNT_ID?.trim();
-  const accessKeyId = (kind === "read" ? env.R2_READ_ACCESS_KEY_ID : env.R2_ACCESS_KEY_ID)?.trim();
-  const secretAccessKey = (
-    kind === "read" ? env.R2_READ_SECRET_ACCESS_KEY : env.R2_SECRET_ACCESS_KEY
-  )?.trim();
+  const accessKeyId = env[`${KEYS[kind]}_ACCESS_KEY_ID`]?.trim();
+  const secretAccessKey = env[`${KEYS[kind]}_SECRET_ACCESS_KEY`]?.trim();
   const endpoint = env.R2_ENDPOINT?.trim() || (accountId ? r2Endpoint(accountId) : "");
   if (!endpoint || !accessKeyId || !secretAccessKey) return null;
   return { endpoint, accessKeyId, secretAccessKey };
@@ -157,7 +159,12 @@ export class R2Client {
       for (const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
         const key = /<Key>([\s\S]*?)<\/Key>/.exec(match[1]!)?.[1] ?? "";
         const size = Number(/<Size>(\d+)<\/Size>/.exec(match[1]!)?.[1] ?? 0);
-        out.push({ key: unescapeXml(key), size });
+        const etag = /<ETag>([\s\S]*?)<\/ETag>/.exec(match[1]!)?.[1];
+        out.push({
+          key: unescapeXml(key),
+          size,
+          ...(etag ? { etag: unescapeXml(etag).replaceAll('"', "") } : {}),
+        });
       }
       token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
         ? (/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/.exec(xml)?.[1] ?? null)

@@ -31,28 +31,31 @@ function ofPass({ userId, feature, subject }: PassKey) {
 export async function openPass({ userId, feature, subject }: PassKey, now: number): Promise<void> {
   const db = await getDb();
   const expiresAt = now + PASS_TTL_MS;
-  await db
-    .insert(meteredCalls)
-    .values({
-      userId,
-      kind: "pass",
-      key: passKey(feature, subject),
-      usesLeft: PASS_USES,
-      expiresAt,
-    })
-    .onConflictDoUpdate({
-      target: [meteredCalls.userId, meteredCalls.kind, meteredCalls.key],
-      set: { usesLeft: PASS_USES, expiresAt },
-    });
-  await db
-    .delete(meteredCalls)
-    .where(
-      and(
-        eq(meteredCalls.userId, userId),
-        eq(meteredCalls.kind, "pass"),
-        lt(meteredCalls.expiresAt, now),
+  // The second clears passes out of date. In either order this one ends up open.
+  await Promise.all([
+    db
+      .insert(meteredCalls)
+      .values({
+        userId,
+        kind: "pass",
+        key: passKey(feature, subject),
+        usesLeft: PASS_USES,
+        expiresAt,
+      })
+      .onConflictDoUpdate({
+        target: [meteredCalls.userId, meteredCalls.kind, meteredCalls.key],
+        set: { usesLeft: PASS_USES, expiresAt },
+      }),
+    db
+      .delete(meteredCalls)
+      .where(
+        and(
+          eq(meteredCalls.userId, userId),
+          eq(meteredCalls.kind, "pass"),
+          lt(meteredCalls.expiresAt, now),
+        ),
       ),
-    );
+  ]);
 }
 
 // Takes one use only below the expiry and above zero, so two calls can't share the last one.

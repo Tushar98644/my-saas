@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Otto, type OttoPose } from "@/components/mascot/otto";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
 import { CHAPTERS, type Chapter, type Director, type DirectorBoard, playTour } from "./tour-script";
 import { markTourSeen, welcomesNow } from "./tour-seen";
 import { useBoardWords } from "./words";
+import { btn } from "./ui";
+import { RollingNumber } from "./rolling-number";
+import type { BoardJob } from "./types";
 
 type Mode = "idle" | "welcome" | "playing" | "paused" | "done";
 
@@ -265,23 +267,32 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
   if (mode === "welcome") {
     return (
       <div
-        className={s.scrim}
+        className="fixed inset-0 z-80 grid animate-[board-fade_0.4s_ease-out_backwards] place-items-center bg-[rgb(247_247_251/0.82)] max-sm:items-end max-sm:justify-items-center max-sm:pb-[max(16px,env(safe-area-inset-bottom))]"
         data-otto-dock
         role="dialog"
         aria-modal="true"
         aria-labelledby="otto-welcome"
       >
-        <div className={s.welcome}>
+        <div className="w-[min(440px,calc(100vw_-_32px))] animate-[board-rise_0.6s_cubic-bezier(0.2,0.8,0.2,1)_0.1s_backwards] rounded-[24px] bg-white px-7 pt-7 pb-6 text-center shadow-pop [&_h2]:mx-0 [&_h2]:mt-1.5 [&_h2]:mb-2.5 [&_h2]:font-title [&_h2]:text-[40px] [&_h2]:leading-none [&_h2]:font-normal [&_p]:mx-auto [&_p]:mt-0 [&_p]:mb-5.5 [&_p]:max-w-[30ch] [&_p]:text-[15.5px] [&_p]:text-neutral-600">
           <div style={{ display: "flex", justifyContent: "center" }}>
             <Otto pose="wave" size={132} lively />
           </div>
           <h2 id="otto-welcome">{t.hello}</h2>
           <p>{t.intro}</p>
-          <div className={s.wActions}>
-            <button type="button" className={cn(s.btn, s.fern)} onClick={start} autoFocus>
+          <div className="b-w-actions flex flex-col gap-2">
+            <button
+              type="button"
+              className={btn("ink", "lg", "h-11.5 w-full px-3.5 text-[14px]")}
+              onClick={start}
+              autoFocus
+            >
               {t.start}
             </button>
-            <button type="button" className={s.later} onClick={close}>
+            <button
+              type="button"
+              className="cursor-pointer p-2 text-[14px] text-neutral-600 hover:text-neutral-950"
+              onClick={close}
+            >
               {t.skip}
             </button>
           </div>
@@ -298,33 +309,39 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
 
   return (
     <>
-      <div className={s.pill} data-otto-dock role="region" aria-label={t.label}>
-        <span className={s.pillFace}>
+      <div
+        className="fixed top-19 left-[50%] z-66 flex [transform:translateX(-50%)] animate-[board-pill-in_0.5s_cubic-bezier(0.2,0.8,0.2,1)_backwards] items-center gap-3.5 rounded-full bg-white p-1.5 text-[13.5px] whitespace-nowrap shadow-pop"
+        data-otto-dock
+        role="region"
+        aria-label={t.label}
+      >
+        <span className="grid size-8 flex-none place-items-center overflow-hidden rounded-full bg-[#f3f4f8]">
           <Otto pose="wave" size={40} animated={false} />
         </span>
-        <span className={s.pillText}>
-          <b>{chapter === "intro" ? t.welcome : t[CHAPTERS[index]!]}</b>
-          <span>
+        <span className="flex min-w-28 flex-col leading-[1.2]">
+          <b className="font-semibold">{chapter === "intro" ? t.welcome : t[CHAPTERS[index]!]}</b>
+          <span className="text-[11.5px] text-soft">
             {playing
               ? fmt(t.step, { step: chapter === "intro" ? 0 : index + 1, steps: CHAPTERS.length })
               : t.paused}
           </span>
         </span>
-        <span className={s.dots} aria-hidden>
+        <span className="flex items-center gap-1.25" aria-hidden>
           {CHAPTERS.map((c, i) => (
             <i
               key={c}
               className={cn(
-                chapter !== "intro" && i < index && s.done,
-                chapter !== "intro" && i === index && s.now,
+                "size-1.5 rounded-[3px] bg-neutral-200 [transition:width_0.4s_cubic-bezier(0.2,0.8,0.2,1),background_0.3s]",
+                chapter !== "intro" && i < index && "bg-neutral-950",
+                chapter !== "intro" && i === index && "w-5.5 bg-neutral-950",
               )}
             />
           ))}
         </span>
-        <span className={s.pillSep} />
+        <span className="h-5 w-px bg-neutral-200" />
         <button
           type="button"
-          className={s.icon}
+          className="grid size-8 flex-none cursor-pointer place-items-center rounded-full bg-[#eef0f7] text-neutral-950 hover:bg-[#e2e5f0]"
           onClick={playing ? pause : start}
           aria-label={playing ? t.pause : t.play}
         >
@@ -343,7 +360,12 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
             </svg>
           )}
         </button>
-        <button type="button" className={s.icon} onClick={close} aria-label={t.close}>
+        <button
+          type="button"
+          className="grid size-8 flex-none cursor-pointer place-items-center rounded-full bg-[#eef0f7] text-neutral-950 hover:bg-[#e2e5f0]"
+          onClick={close}
+          aria-label={t.close}
+        >
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
             <path
               d="M1 1l8 8M9 1L1 9"
@@ -357,30 +379,38 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
 
       {playing ? (
         <div
-          className={cn(s.guide, spot.flip && s.flip)}
+          className={cn(
+            "b-guide pointer-events-none fixed top-0 left-0 z-65 flex w-93 items-end gap-1 [transition:transform_0.9s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.4s] max-sm:w-[calc(100vw_-_24px)]",
+            spot.flip && "b-flip flex-row-reverse",
+          )}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}
           aria-live="polite"
         >
           <div style={{ flex: "none", marginBottom: -4 }}>
             <Otto pose={pose} size={92} lively />
           </div>
-          <div className={s.say}>
-            <small>Otto</small>
+          <div className="pointer-events-auto relative mb-4 min-h-13 flex-1 rounded-[14px] bg-white px-3.5 pt-2.5 pb-3 text-[14.5px] leading-[1.45] text-neutral-950 shadow-pop before:absolute before:bottom-4 before:-left-1.25 before:size-2.5 before:[transform:rotate(45deg)] before:bg-white before:shadow-[-1px_1px_0_rgb(0_0_0/0.06)] in-[.b-guide.b-flip]:before:-right-1.25 in-[.b-guide.b-flip]:before:left-auto in-[.b-guide.b-flip]:before:shadow-[1px_-1px_0_rgb(0_0_0/0.06)]">
+            <small className="mb-0.5 block text-[11.5px] font-semibold text-soft">Otto</small>
             {typed}
-            {typed.length < line.length ? <span className={s.caret} /> : null}
+            {typed.length < line.length ? (
+              <span className="ml-0.5 inline-block h-3.5 w-0.5 bg-neutral-950 [vertical-align:-2px] opacity-50" />
+            ) : null}
           </div>
         </div>
       ) : null}
 
       <div
         aria-hidden
-        className={s.paw}
+        className="pointer-events-none fixed top-0 left-0 z-70 [transition:transform_0.7s_cubic-bezier(0.2,0.8,0.2,1),opacity_0.3s]"
         style={{
           transform: `translate(${paw.x}px, ${paw.y}px)`,
           opacity: paw.on && playing ? 1 : 0,
         }}
       >
-        <span key={paw.tap} className={s.tap} />
+        <span
+          key={paw.tap}
+          className="absolute -top-4.5 -left-4.5 size-9 animate-[board-tap_0.52s_ease-out_forwards] rounded-full border-2 border-black/35"
+        />
         <svg
           width="26"
           height="30"
@@ -397,5 +427,50 @@ export function OttoDirector({ board }: { board: DirectorBoard }) {
         </svg>
       </div>
     </>
+  );
+}
+
+// The tour's last step: the job lands in the applications board.
+const STAGES = ["saved", "applied", "interview", "offer"] as const;
+
+export function Tracker({ job }: { job: BoardJob }) {
+  const t = useBoardWords().t.jobs;
+  const counts = [3, 11, 2, 0];
+  return (
+    <div
+      id="board-tracker"
+      className="fixed top-21 right-7 z-55 w-[min(520px,calc(100vw_-_56px))] animate-[board-slide-in_0.48s_cubic-bezier(0.2,0.8,0.2,1)_backwards] rounded-2xl bg-white p-4 shadow-pop"
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <b>{t.myApplications}</b>
+        <span className="text-[13px] whitespace-nowrap text-[#616161] [&::first-letter]:uppercase">
+          {t.sample}
+        </span>
+      </div>
+      <div className="mt-3 grid grid-cols-[repeat(4,1fr)] gap-2">
+        {STAGES.map((stage, i) => (
+          <div
+            key={stage}
+            className="min-h-32 rounded-xl bg-mist p-2 [&_header]:mb-2 [&_header]:flex [&_header]:justify-between [&_header]:text-[12px] [&_header]:font-semibold [&_header]:text-neutral-600"
+          >
+            <header>
+              {t.stages[stage]}
+              <span>
+                {i === 1 ? <RollingNumber value={12} from={11} duration={700} /> : counts[i]}
+              </span>
+            </header>
+            {i === 1 ? (
+              <div className="animate-[board-drop_0.7s_cubic-bezier(0.2,0.9,0.25,1.15)_0.35s_backwards] rounded-[9px] bg-white p-2 text-[11.5px] text-neutral-600 shadow-[0_0_0_1.5px_var(--color-neutral-300),var(--shadow-lift)]">
+                <b className="block text-[12px] text-neutral-950">{job.company}</b>
+                {job.title}
+              </div>
+            ) : null}
+            {Array.from({ length: Math.min(counts[i]!, 2) }, (_, k) => (
+              <div key={k} className="mb-1.5 h-8.5 rounded-[9px] bg-white/65" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -289,8 +289,7 @@ async function packRows(db: Db | Tx, jobs: readonly PackJob[]): Promise<Candidat
 // already hold their title codes, links and board ids (job-files/read.ts fileJobsByIds).
 async function fileRows(jobs: readonly PackJob[]): Promise<CandidateRow[]> {
   const { filePosts, jobRun } = await import("@/lib/job-files/read");
-  const run = await jobRun();
-  const posts = await filePosts(jobs.map((job) => job.id));
+  const [run, posts] = await Promise.all([jobRun(), filePosts(jobs.map((job) => job.id))]);
   return jobs.flatMap((job) => {
     const board = run.boards.get(boardOfId(job.id));
     if (!board) return [];
@@ -469,17 +468,22 @@ export async function listSavedJobs(db: Db, userId: string): Promise<SavedJob[]>
   }));
 }
 
-export async function savedIds(
+// Which of these jobs the person saved, and how many they saved in all.
+export async function savedAmong(
   db: Db,
   userId: string,
   jobIds: readonly string[],
-): Promise<Set<string>> {
-  if (jobIds.length === 0) return new Set();
-  const rows = await db
-    .select({ jobId: savedJobs.jobId })
+): Promise<{ ids: Set<string>; total: number }> {
+  const [row] = await db
+    .select({
+      total: count(),
+      ids: sql<
+        string[]
+      >`coalesce(json_agg(${savedJobs.jobId}) filter (where ${inArray(savedJobs.jobId, [...jobIds])}), '[]'::json)`,
+    })
     .from(savedJobs)
-    .where(and(eq(savedJobs.userId, userId), inArray(savedJobs.jobId, [...jobIds])));
-  return new Set(rows.map((row) => row.jobId));
+    .where(eq(savedJobs.userId, userId));
+  return { ids: new Set(row?.ids), total: row?.total ?? 0 };
 }
 
 export async function savedCount(db: Db, userId: string): Promise<number> {
@@ -542,21 +546,14 @@ export async function saveJob(
   now = Date.now(),
 ): Promise<SaveJobResult> {
   const listing = listingIdOf(jobId);
+  // Before the lock: the job files can take a while to answer.
+  const [job] = listing === null ? [] : await listingRows(db, [listing]);
   return db.transaction(async (tx) => {
     if (!(await lockUser(tx, userId))) return "no_user";
-    const [job] = listing === null ? [] : await listingRows(tx, [listing]);
     if (!job) return "not_found";
-    const [already] = await tx
-      .select({ jobId: savedJobs.jobId })
-      .from(savedJobs)
-      .where(and(eq(savedJobs.userId, userId), eq(savedJobs.jobId, jobId)))
-      .limit(1);
-    if (already) return "already_saved";
-    const [total] = await tx
-      .select({ n: count() })
-      .from(savedJobs)
-      .where(eq(savedJobs.userId, userId));
-    if ((total?.n ?? 0) >= SAVED_JOBS_LIMIT) return "limit_reached";
+    const saved = await savedAmong(tx, userId, [jobId]);
+    if (saved.ids.size > 0) return "already_saved";
+    if (saved.total >= SAVED_JOBS_LIMIT) return "limit_reached";
     await tx
       .insert(savedJobs)
       .values({ userId, jobId, savedAt: now, job: snapshotOf(job) })

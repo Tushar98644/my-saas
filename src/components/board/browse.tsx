@@ -6,15 +6,12 @@ import { fmt } from "@/i18n/fmt";
 import { WORK_KINDS } from "@/lib/board/kinds";
 import type { StartupLinks } from "@/lib/board/startup-links";
 import { EMPLOYMENT_TYPES, SENIORITIES } from "@/lib/job-feed/types";
-import { cn } from "@/lib/utils";
 import { WORKPLACES } from "./address";
-import s from "./board.module.css";
-import b from "./browse.module.css";
 import { Flag } from "./flag";
-import g from "./pages.module.css";
 import { type Picture, Sketch } from "./picks";
 import type { BoardFacets, BoardQuery } from "./types";
 import { useBoardWords } from "./words";
+import { H2, Questions } from "./ui";
 
 // How old a job on the board can be (src/lib/board/search.ts oldestShown).
 const DAYS_SHOWN = 90;
@@ -45,7 +42,11 @@ function Group({
   const [all, setAll] = useState(false);
   if (!choices.length) return null;
   return (
-    <section className={b.group} data-group={id} aria-labelledby={`browse-${id}`}>
+    <section
+      className="overflow-hidden rounded-[20px] bg-white shadow-[0_0_0_1px_var(--hair,#e3e4ec)] data-[group=countries]:[--soft:var(--color-paint-coral-soft)] data-[group=kinds]:[--soft:var(--color-wash)] data-[group=startups]:[--soft:var(--color-paint-sky-soft)] data-[group=ways]:[--soft:var(--color-paint-iris-soft)] [&_h3]:m-0 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2.75 [&_h3]:bg-(--soft) [&_h3]:px-6 [&_h3]:py-3 [&_h3]:font-title [&_h3]:text-[21px] [&_h3]:leading-[1.25] [&_h3]:font-normal [&_h3]:tracking-[-0.01em] [&_h3]:text-neutral-950 max-sm:[&_h3]:px-4.5 [&_li_small]:text-[13px] [&_li_small]:text-neutral-600 [&_li_small]:tabular-nums [&_li_span]:min-w-0 [&_li_span]:flex-1 [&_li>*]:flex [&_li>*]:min-h-9.5 [&_li>*]:w-full [&_li>*]:cursor-pointer [&_li>*]:items-center [&_li>*]:gap-2.5 [&_li>*]:rounded-xl [&_li>*]:px-3 [&_li>*]:py-1.5 [&_li>*]:text-left [&_li>*]:text-[14.5px] [&_li>*]:leading-[1.35] [&_li>*]:text-neutral-950 [&_li>*]:transition-[background-color] [&_li>*]:duration-150 max-sm:[&_li>*]:min-h-11 [&_li>:hover]:bg-page [&_ul]:m-0 [&_ul]:grid [&_ul]:list-none [&_ul]:grid-cols-2 [&_ul]:gap-x-2 [&_ul]:gap-y-0 [&_ul]:px-3 [&_ul]:pt-3 [&_ul]:pb-1 max-sm:[&_ul]:grid-cols-1 max-sm:[&_ul]:px-1.5 max-sm:[&_ul]:pt-2 max-sm:[&_ul]:pb-0.5 [&>p]:m-0 [&>p]:flex [&>p]:flex-wrap [&>p]:gap-x-5 [&>p]:gap-y-1 [&>p]:px-6 [&>p]:pt-1 [&>p]:pb-4.5 [&>p]:text-[14px] max-sm:[&>p]:px-4.5 max-sm:[&>p]:pt-0.5 max-sm:[&>p]:pb-3 [&>p>*]:cursor-pointer [&>p>*]:px-0 [&>p>*]:py-1 [&>p>*]:font-medium [&>p>*]:text-pen-700 max-sm:[&>p>*]:px-0 max-sm:[&>p>*]:py-2.5 [&>p>:hover]:underline [&>p>:hover]:underline-offset-3"
+      data-group={id}
+      aria-labelledby={`browse-${id}`}
+    >
       <h3 id={`browse-${id}`}>
         <Sketch name={picture} size={26} />
         {title}
@@ -57,9 +58,12 @@ function Group({
             <>
               {choice.code ? (
                 flags ? (
-                  <Flag code={choice.code} className={b.flag} />
+                  <Flag
+                    code={choice.code}
+                    className="size-4.5 flex-none rounded-full shadow-[0_0_0_1px_rgb(20_24_50/0.1)]"
+                  />
                 ) : (
-                  <i className={b.flag} />
+                  <i className="size-4.5 flex-none rounded-full shadow-[0_0_0_1px_rgb(20_24_50/0.1)]" />
                 )
               ) : null}
               <span>{choice.label}</span>
@@ -178,12 +182,15 @@ export function Browse({
   return (
     <>
       {facets || links.length ? (
-        <section className={b.browse} aria-labelledby="browse">
-          <h2 id="browse" className={g.h2}>
+        <section className="mt-18 max-sm:mt-12" aria-labelledby="browse">
+          <h2 id="browse" className={H2}>
             {t.title}
           </h2>
-          <p className={b.lede}>{t.lede}</p>
-          <div ref={box} className={b.groups}>
+          <p className="mt-2 max-w-[60ch] text-[16px] leading-[1.55] text-neutral-600">{t.lede}</p>
+          <div
+            ref={box}
+            className="mt-5.5 grid grid-cols-2 items-start gap-4 max-[901px]:grid-cols-1"
+          >
             <Group id="kinds" title={t.kinds} picture="job" choices={kinds} onPick={onPick} />
             <Group
               id="countries"
@@ -205,18 +212,20 @@ export function Browse({
           </div>
         </section>
       ) : null}
-      <section className={b.ask} aria-labelledby="board-questions">
-        <h2 id="board-questions" className={g.h2}>
+      <section
+        className="mt-16 border-t border-neutral-200 pt-9 pb-6 max-sm:mt-12"
+        aria-labelledby="board-questions"
+      >
+        <h2 id="board-questions" className={H2}>
           {t.questions}
         </h2>
-        <div className={cn(s.faq, g.faq)}>
-          {Object.entries(t.faq).map(([key, { q, a }]) => (
-            <details key={key}>
-              <summary>{q}</summary>
-              <p>{fmt(a, { days: DAYS_SHOWN, count: FREE_JOB_MATCHES })}</p>
-            </details>
-          ))}
-        </div>
+        <Questions
+          items={Object.entries(t.faq).map(([key, { q, a }]) => ({
+            key,
+            q,
+            a: fmt(a, { days: DAYS_SHOWN, count: FREE_JOB_MATCHES }),
+          }))}
+        />
       </section>
     </>
   );

@@ -4,18 +4,16 @@ import type { ReactNode } from "react";
 import { PRO_FROM_USD } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
 import type { Seniority } from "@/lib/job-feed/types";
-import { cn } from "@/lib/utils";
-import s from "./board.module.css";
 import { Logo } from "./logo";
 import { openProSheet } from "./pro-sheet";
 import type { BoardResponse } from "./types";
 import { useViewer } from "./use-viewer";
 import { useBoardWords } from "./words";
+import { btn, CARD, CardHead, PayBars } from "./ui";
 
 const PAY_LEAST = 10;
 
 // Light to dark ink, junior to lead: the deeper the blue, the more senior.
-const TONES = ["#9aafe6", "#6f8bdc", "#4d6bd6", "#2f4ec4", "#243ea0"];
 
 export function Rail({
   data,
@@ -55,50 +53,52 @@ export function Rail({
     words.pay({ min: n, max: n, currency: cur, period: "year" });
 
   return (
-    <div id="board-rail" className={s.rail}>
+    <div id="board-rail" className="flex flex-col gap-4 max-wide:hidden">
       {note}
       {pay.length ? (
-        <div className={cn(s.card, s.side)}>
-          <div className={s.payHead}>
-            <h5>{t.title}</h5>
-            <small>{t.note}</small>
-          </div>
-          <div className={s.ladder}>
-            {pay.map(([level, v], i) => (
-              <div key={level} className={s.rung}>
-                <span title={words.count(t.level, v.n, { level: words.level(level) })}>
-                  {t.short[level]}
-                </span>
-                <span className={s.rungBar}>
-                  <i
-                    style={{
-                      width: `${Math.round((v.median / top) * 100)}%`,
-                      background: TONES[Math.min(i, TONES.length - 1)],
-                    }}
-                  />
-                </span>
-                <b>{money(v.median, v.currency)}</b>
-              </div>
-            ))}
-          </div>
-          <p className={s.payNote}>{words.count(t.from, posted, { currency })}</p>
+        <div className={CARD}>
+          <CardHead small title={t.title} note={t.note} />
+          <PayBars
+            small
+            rows={pay.map(([level, v]) => ({
+              key: level,
+              label: t.short[level],
+              title: words.count(t.level, v.n, { level: words.level(level) }),
+              size: Math.round((v.median / top) * 100),
+              value: money(v.median, v.currency),
+            }))}
+          />
+          <p className="mt-4 border-t border-rule pt-3 text-[12px] leading-[1.45] text-soft [&_b]:font-semibold [&_b]:text-neutral-950">
+            {words.count(t.from, posted, { currency })}
+          </p>
         </div>
       ) : null}
       {hiring && data?.topCompanies?.length ? (
-        <div className={cn(s.card, s.side)}>
-          <div className={s.payHead}>
-            <h5>{t.hiring}</h5>
-          </div>
-          <ol className={s.hireList}>
+        <div className={CARD}>
+          <CardHead small title={t.hiring} />
+          <ol className="b-hire-list -mx-2 mt-3.5 [&_li+li]:border-t [&_li+li]:border-rule">
             {data.topCompanies.slice(0, 5).map((c) => (
               <li key={c.name}>
-                <a className={s.hireRow} href={c.slug ? companyHref(c.slug) : undefined}>
+                <a
+                  className="b-hire-row flex grid-cols-[28px_1fr_auto] items-center gap-3 rounded-[10px] px-2 py-2.5 text-[14.5px] transition-[background-color] duration-150 hover:bg-pen-50 [&_b]:font-semibold [&_b]:tabular-nums"
+                  href={c.slug ? companyHref(c.slug) : undefined}
+                >
                   <Logo company={c.name} src={c.logo} />
-                  <span className={s.hireName}>
-                    <span>{c.name}</span>
-                    <small>{words.count(t.open, c.count)}</small>
+                  <span className="flex min-w-0 flex-1 flex-col gap-px">
+                    <span className="truncate text-[14.5px] font-medium text-neutral-950">
+                      {c.name}
+                    </span>
+                    <small className="text-[12.5px] text-soft tabular-nums">
+                      {words.count(t.open, c.count)}
+                    </small>
                   </span>
-                  <svg className={s.hireGo} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                  <svg
+                    className="flex-none text-[var(--slate-3,#b4bac6)] transition-[color,transform] duration-150 in-[.b-hire-row:hover]:[transform:translateX(2px)] in-[.b-hire-row:hover]:text-neutral-950"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    aria-hidden
+                  >
                     <path
                       d="M6 3.5 10.5 8 6 12.5"
                       fill="none"
@@ -113,7 +113,7 @@ export function Rail({
             ))}
           </ol>
           {companiesHref ? (
-            <a className={cn(s.btn, s.line, s.small, s.wideBtn, s.hireAll)} href={companiesHref}>
+            <a className={btn("light", "md", "mt-3.5 w-full")} href={companiesHref}>
               {t.companies}
             </a>
           ) : null}
@@ -121,10 +121,16 @@ export function Rail({
       ) : null}
       {more}
       {viewer.pro ? null : (
-        <div className={cn(s.card, s.side, s.pro)}>
-          <h5>{one ? t.applyOne : t.applyAny}</h5>
-          <p>{t.pro}</p>
-          <button type="button" className={s.btn} onClick={() => openProSheet()}>
+        <div className="b-pro rounded-2xl bg-neutral-950 p-5.5 text-white">
+          <h5 className="font-title text-[26px] leading-[1.05] font-normal">
+            {one ? t.applyOne : t.applyAny}
+          </h5>
+          <p className="mt-1.5 mb-3 text-[13.5px] text-[#a3a3a3]">{t.pro}</p>
+          <button
+            type="button"
+            className={btn("light", "sm", "w-full shadow-none hover:shadow-none")}
+            onClick={() => openProSheet()}
+          >
             {fmt(t.seePro, { price: `$${PRO_FROM_USD}` })}
           </button>
         </div>

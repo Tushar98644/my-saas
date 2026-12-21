@@ -1,5 +1,6 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import { X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
 import { cn } from "@/lib/utils";
@@ -176,7 +177,7 @@ export function Dialog({
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
               <img
-                src={`/board/tools/${art}.webp`}
+                src={picture(`/board/tools/${art}.webp`)}
                 width={320}
                 height={368}
                 alt=""

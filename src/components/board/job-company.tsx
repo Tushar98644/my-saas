@@ -1,16 +1,16 @@
 "use client";
 
 // Under an open job: what we know about its company, with a link to all its jobs.
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAppQueryClient } from "@/lib/queries/client";
 import { fmt } from "@/i18n/fmt";
-import { askCompany } from "./ask";
-import s from "./board.module.css";
+import { companyQuery } from "./queries";
+import { useSettledValue } from "./use-settled";
 import { BOARD_PATHS, useBoardHref } from "./links";
 import { Logo } from "./logo";
-import type { BoardJob, CompanyDetail } from "./types";
+import type { BoardJob } from "./types";
 import { useBoardWords } from "./words";
 
-const kept = new Map<string, CompanyDetail>();
 // A quick look through the list asks for nothing.
 const SETTLE_MS = 450;
 
@@ -19,26 +19,12 @@ export function JobCompany({ job }: { job: BoardJob }) {
   const { t: words, n } = useBoardWords();
   const t = words.panel;
   const slug = job.companySlug;
-  const [got, setGot] = useState<CompanyDetail | null>(null);
-  const company = (slug && kept.get(slug)) || (got?.slug === slug ? got : null);
-  useEffect(() => {
-    if (!slug || kept.has(slug)) return;
-    const stop = new AbortController();
-    const wait = window.setTimeout(() => {
-      askCompany<CompanyDetail>(slug, stop.signal)
-        .then((detail) => {
-          if (!detail) return;
-          kept.set(slug, detail);
-          setGot(detail);
-        })
-        // The job reads fine without it.
-        .catch(() => null);
-    }, SETTLE_MS);
-    return () => {
-      window.clearTimeout(wait);
-      stop.abort();
-    };
-  }, [slug]);
+  const settled = useSettledValue(slug, SETTLE_MS, undefined);
+  // The job reads fine without it, so a failure shows nothing.
+  const { data: company } = useQuery(
+    { ...companyQuery(slug ?? ""), enabled: !!slug && settled === slug },
+    useAppQueryClient(),
+  );
   if (!slug || !company) return null;
   const { about } = company;
   const facts = [
@@ -49,18 +35,24 @@ export function JobCompany({ job }: { job: BoardJob }) {
     company.newThisWeek ? [t.newWeek, n(company.newThisWeek)] : null,
   ].filter((fact): fact is [string, string] => !!fact);
   return (
-    <section className={s.jobCo} aria-label={fmt(t.aboutCompany, { company: job.company })}>
+    <section
+      className="grid gap-2.5 border-t border-rule pt-4.5 [&_h3]:m-0 [&_h3]:text-[15.5px] [&_h3]:font-semibold [&>p]:m-0 [&>p]:text-[14.5px] [&>p]:leading-[1.6] [&>p]:text-[#333]"
+      aria-label={fmt(t.aboutCompany, { company: job.company })}
+    >
       <h3>{fmt(t.aboutCompany, { company: job.company })}</h3>
       {about?.summary ? <p>{about.summary}</p> : null}
-      <dl className={s.jobCoFacts}>
+      <dl className="grid grid-cols-3 gap-x-4.5 gap-y-3 max-sm:grid-cols-2">
         {facts.map(([name, value]) => (
           <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
+            <dt className="text-[12.5px] text-[#616161]">{name}</dt>
+            <dd className="mt-px text-[14.5px] font-medium wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>
-      <a className={s.coAll} href={linkTo(`${BOARD_PATHS.company}/${slug}`, false)}>
+      <a
+        className="b-co-all flex min-h-11 items-center gap-2.5 text-[14.5px] font-medium text-pen-600 hover:underline hover:underline-offset-3"
+        href={linkTo(`${BOARD_PATHS.company}/${slug}`, false)}
+      >
         <Logo company={job.company} src={job.logo} />
         {company.jobs === 1
           ? fmt(t.seeCompany, { company: job.company })

@@ -1,6 +1,7 @@
 import type { ContentLang } from "@/lib/i18n/languages";
 
-const NUMBER = /(?<![\p{L}\p{N}.,])[$€£¥]?(\d+(?:[.,]\d+)*)(?:%|\+|[kKmMbBx](?![\p{L}\p{N}]))?(?![\p{L}\p{N}])/gu;
+const NUMBER =
+  /(?<![\p{L}\p{N}.,])[$€£¥]?(\d+(?:[.,]\d+)*)(?:%|\+|[kKmMbBx](?![\p{L}\p{N}]))?(?![\p{L}\p{N}])/gu;
 const PLACEHOLDER_OR_NUMBER = new RegExp(`\\[[^\\]]*\\]|${NUMBER.source}`, "gu");
 // Other languages also write "12 000", "1.250,5" and "12 %".
 const GROUPED = "\\d{1,3}(?:[\\u00a0\\u202f ]\\d{3})+(?!\\p{N})";

@@ -1,3 +1,4 @@
+import { picture } from "@/lib/pictures";
 import type { HubToolId } from "@/lib/seo-pages/free-tools";
 
 // A tool page's pictures and the shape of its frame, apart from tool-frame.ts: that reads the published pages, which
@@ -27,7 +28,7 @@ export const TOOL_ART: Record<ToolPageId, string> = {
   resumeBuilder: "resume-builder",
   applicationTracker: "application-tracker",
 };
-export const artSrc = (art: string) => `/board/tools/${art}.webp`;
+export const artSrc = (art: string) => picture(`/board/tools/${art}.webp`);
 // Every drawing's own size.
 export const ART_WIDTH = 320;
 export const ART_HEIGHT = 368;

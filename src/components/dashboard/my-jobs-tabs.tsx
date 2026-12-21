@@ -1,5 +1,6 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import Link from "next/link";
 import { ROUTES } from "@/components/site/routes";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -54,7 +55,7 @@ export function MyJobsHeader({ current }: { current: "matches" | "applications" 
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
       <img
         className={s.drawing}
-        src="/board/my-jobs.webp"
+        src={picture("/board/my-jobs.webp")}
         width={920}
         height={723}
         alt=""

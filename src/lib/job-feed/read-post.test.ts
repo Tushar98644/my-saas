@@ -15,9 +15,18 @@ describe("readShownPost", () => {
   });
 
   it("gives any signed-in account the whole description", async () => {
-    const fetched = answer({ ok: true, job: {}, text: " The whole post.\n", posting: null });
+    const fetched = answer({
+      ok: true,
+      job: { url: "https://acme.example/1" },
+      text: " The whole post.\n",
+      posting: null,
+    });
     vi.stubGlobal("fetch", fetched);
-    expect(await readShownPost("a", true)).toEqual({ text: "The whole post.", cut: false });
+    expect(await readShownPost("a", true)).toEqual({
+      text: "The whole post.",
+      cut: false,
+      url: "https://acme.example/1",
+    });
     expect(String(fetched.mock.calls[0]?.[0])).toContain("/api/jobs/a");
   });
 

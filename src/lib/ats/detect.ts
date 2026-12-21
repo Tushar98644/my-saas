@@ -62,7 +62,8 @@ const RULES: readonly Rule[] = [
   },
   {
     id: "smartrecruiters",
-    matches: (host) => host === "jobs.smartrecruiters.com" || host === "careers.smartrecruiters.com",
+    matches: (host) =>
+      host === "jobs.smartrecruiters.com" || host === "careers.smartrecruiters.com",
   },
   { id: "workable", matches: (host) => host === "apply.workable.com" },
   { id: "bamboohr", matches: (host) => under(host, "bamboohr.com") },
@@ -90,7 +91,10 @@ export function hiringSystemOf(
   for (const candidate of [posting?.url, link]) {
     const url = toUrl(candidate);
     if (!url) continue;
-    const host = url.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+    const host = url.hostname
+      .toLowerCase()
+      .replace(/\.$/, "")
+      .replace(/^www\./, "");
     const rule = RULES.find((entry) => entry.matches(host, url));
     if (rule) return rule.id;
   }

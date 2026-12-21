@@ -1,5 +1,6 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import { useEffect, useMemo, useState } from "react";
 import { preload, useLazy } from "@/components/ui/lazy";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -90,7 +91,7 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- scripts/drawings/resumes.mjs, already the right size */}
         <img
           className={s.drawing}
-          src="/board/resumes.webp"
+          src={picture("/board/resumes.webp")}
           width={920}
           height={699}
           alt=""

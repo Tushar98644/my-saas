@@ -1,5 +1,6 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import { useProTools } from "@/components/account/pro-tools";
 import { useMessages } from "@/i18n/client";
 import type { StudioActions } from "../use-studio-actions";
@@ -48,7 +49,7 @@ export function StartHere({ actions, hasSample }: { actions: StudioActions; hasS
             {NEXT.map(({ id, art }) => (
               <li key={id}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-                <img src={`/board/tools/${art}.webp`} width={320} height={368} alt="" />
+                <img src={picture(`/board/tools/${art}.webp`)} width={320} height={368} alt="" />
                 <span>
                   <b>{start.next[id].title}</b>
                   {start.next[id].text}

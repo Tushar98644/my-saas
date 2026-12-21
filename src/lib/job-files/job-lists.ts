@@ -21,7 +21,8 @@ import {
 } from "@/lib/job-lists/lists";
 import { urlsetXml } from "@/lib/seo/job-sitemaps";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { ASSET_PREFIX, assetType, keepEmails, movedPage } from "./company-html";
+import { contentType } from "@/lib/r2/content-type";
+import { ASSET_PREFIX, keepEmails, movedPage } from "./company-html";
 import { IMMUTABLE } from "./layout";
 import { keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
@@ -152,7 +153,7 @@ export async function exportJobLists(
 
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
-    (name) => assetType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
   );
   const known = new Set(last.assets);
   const newNames = names.filter((name) => !known.has(name));
@@ -161,7 +162,7 @@ export async function exportJobLists(
   await Promise.all(
     newNames.map(async (name) =>
       sink.put("public", `${ASSET_PREFIX}/${name}`, await readFile(path.join(folder, name)), {
-        type: assetType(name),
+        type: contentType(name),
         cache: IMMUTABLE,
       }),
     ),

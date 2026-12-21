@@ -102,3 +102,10 @@ export const companyLetterPath = (letter: string): string => `${SEO_PATHS.compan
 
 export const systemCompaniesPath = (system: string): string =>
   `${SEO_PATHS.companies}/ats/${system}`;
+
+// The free tools page's part about Otto Jobs for AI apps. Here, not in free-tools.ts: the footer of every page links it.
+export const HUB_ANCHORS = { mcp: "mcp" } as const;
+
+export function hubAnchor(anchor: keyof typeof HUB_ANCHORS): string {
+  return `${SEO_PATHS.freeTools}#${HUB_ANCHORS[anchor]}`;
+}

@@ -1,7 +1,7 @@
 /* The signed-in app in the board's look: white, black buttons, one ink blue; no green. Overrides the site-v2 tokens
    on the dashboard frame only (and on the document while it is open, for toasts and dialogs drawn outside it). */
 :where(.app-v3, :root:has(.app-v3)) {
-  /* The same names and values as .root in board.module.css. */
+  /* The same names and values as .board in globals.css. */
   --page: #f7f7fb;
   /* The pen drawings' own paints, for places that need colour: stages, tags, empty pages. A soft fill, the paint itself
      for a mark or a bar, and an ink dark enough for words on the soft fill. Never a whole panel of the strong ones. */
@@ -72,7 +72,7 @@
   font-weight: 400;
 }
 
-/* One site with the board: its page colour (board.module.css --page), the same under the nav, with white cards on it. */
+/* One site with the board: its page colour (--color-page in globals.css), the same under the nav, with white cards on it. */
 .app-v3[data-app-shell],
 :root:has(.app-v3[data-app-shell]) body {
   background: var(--page, #f7f7fb);

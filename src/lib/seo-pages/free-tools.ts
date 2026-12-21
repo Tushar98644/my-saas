@@ -1,3 +1,4 @@
+import type { ToolArt } from "@/components/board/tool-sets";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { payAmountPath } from "@/lib/pay/amounts";
@@ -31,7 +32,6 @@ import {
   type SeoPage,
   isServed,
 } from "./pages";
-import { SEO_PATHS } from "./paths";
 
 export type HubToolId = keyof Messages["freeTools"]["tools"];
 
@@ -64,9 +64,9 @@ export const HUB_TOOLS: readonly HubTool[] = [
 // Tools one language has alone, in that language's own words, listed after the shared ones: Brazil's, Spain's and
 // Mexico's in their language with no English page, and India's in English with no other language's page.
 // art: its drawing in public/board/tools (scripts/drawings/tool-icons.mjs).
-export type LocalTool = { name: string; text: string; path: string; art: string };
+export type LocalTool = { name: string; text: string; path: string; art: ToolArt };
 
-const LABOR_ART: Record<LaborKind, string> = {
+const LABOR_ART: Record<LaborKind, ToolArt> = {
   rescisao: "resignation-letter",
   ferias: "holiday-pay",
   "hora-extra": "overtime-pay",
@@ -173,13 +173,6 @@ export function servedHubTools(served: (page: SeoPage) => boolean = isServed): H
 // The tools that need no account and no plan.
 export function noAccountTools(served?: (page: SeoPage) => boolean): HubTool[] {
   return servedHubTools(served).filter((tool) => !tool.pro);
-}
-
-// The hub's sections that llms.txt and other pages link to.
-export const HUB_ANCHORS = { mcp: "mcp" } as const;
-
-export function hubAnchor(anchor: keyof typeof HUB_ANCHORS): string {
-  return `${SEO_PATHS.freeTools}#${HUB_ANCHORS[anchor]}`;
 }
 
 // How docs/mcp.md adds Otto Jobs to Claude Code.

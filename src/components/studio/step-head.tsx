@@ -1,3 +1,4 @@
+import { picture } from "@/lib/pictures";
 import type { ReactNode } from "react";
 import { OttoMark } from "@/components/site/otto-mark";
 import { BRAND } from "@/config/brand";
@@ -53,7 +54,13 @@ export function StepHead({ art, paint, className, ...words }: StepHeadProps) {
     <div className={cn(s.head, s[paint], className)}>
       <OttoWords {...words} />
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-      <img src={`/board/tools/${art}.webp`} width={320} height={368} alt="" decoding="async" />
+      <img
+        src={picture(`/board/tools/${art}.webp`)}
+        width={320}
+        height={368}
+        alt=""
+        decoding="async"
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { FREE_JOB_MATCHES, hasProTools, type PlanId } from "@/config/plans";
 import { type Db } from "@/db/client";
 import { applications, resumes } from "@/db/schema";
@@ -23,20 +23,14 @@ const WEEKLY_JOBS = {
 
 // The Jobs tab's default: the newest resume that isn't a tailored copy, else the newest.
 export async function defaultResume(db: Db, userId: string): Promise<Resume | null> {
-  const [pick] = await db
-    .select({ id: resumes.id })
+  const [row] = await db
+    .select({ data: resumes.data })
     .from(resumes)
     .where(eq(resumes.userId, userId))
     .orderBy(
       sql`coalesce(jsonb_typeof(${resumes.data} -> 'tailor') = 'object', false)`,
       desc(resumes.updatedAt),
     )
-    .limit(1);
-  if (!pick) return null;
-  const [row] = await db
-    .select({ data: resumes.data })
-    .from(resumes)
-    .where(and(eq(resumes.userId, userId), eq(resumes.id, pick.id)))
     .limit(1);
   const parsed = ResumeSchema.safeParse(row?.data);
   return parsed.success ? parsed.data : null;

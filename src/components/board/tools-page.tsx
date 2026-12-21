@@ -7,22 +7,19 @@ import { getLocale, getMessages } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import {
   claudeCodeCommand,
-  HUB_ANCHORS,
   LOCAL_FLAGS,
   LOCAL_TITLE,
   LOCAL_TOOLS,
   MCP_LISTINGS,
 } from "@/lib/seo-pages/free-tools";
-import { BOARD_PATHS, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { HUB_ANCHORS, BOARD_PATHS, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { absoluteUrl } from "@/lib/seo/urls";
-import { cn } from "@/lib/utils";
 import { AiApps } from "./ai-apps";
-import board from "./board.module.css";
 import { Flag } from "./flag";
-import g from "./pages.module.css";
 import { SiteNav } from "./site-nav";
-import { type Paint, Rows, ToolFinder } from "./tool-finder";
-import s from "./tools-page.module.css";
+import { type Paint, WidePanel, ToolFinder } from "./tool-finder";
+import type { ToolArt } from "./tool-sets";
+import { H2, Questions } from "./ui";
 
 // What Otto offers besides the jobs, by what the visitor is trying to do: the tools, then the ones one country has
 // alone, Otto Jobs in an AI app, and questions. Each tool's words are in boardTools, said as it works today.
@@ -33,7 +30,7 @@ type Words = Messages["boardTools"];
 type ToolPlan = {
   id: keyof Words["tools"];
   path: string;
-  art: string;
+  art: ToolArt;
   note?: keyof Words["note"];
   lead?: Paint;
 };
@@ -163,15 +160,23 @@ async function localTools() {
 function LocalTools({ title, flags, tools, href }: Awaited<ReturnType<typeof localTools>>) {
   if (!tools.length) return null;
   return (
-    <section className={cn(s.group, s.wide)} data-paint="sky" aria-labelledby="tools-local">
-      <h2 id="tools-local" className={s.local}>
-        {title}
-        {flags.map((code) => (
-          <Flag key={code} code={code} className={s.flag} />
-        ))}
-      </h2>
-      <Rows tools={tools.map(({ path, ...tool }) => ({ ...tool, href: href(path) }))} />
-    </section>
+    <WidePanel
+      id="local"
+      paint="sky"
+      title={
+        <span className="flex items-center gap-2.5">
+          {title}
+          {flags.map((code) => (
+            <Flag
+              key={code}
+              code={code}
+              className="size-5.5 flex-none rounded-full shadow-[0_0_0_1px_rgb(20_24_50/0.12)] [&+&]:-ml-1"
+            />
+          ))}
+        </span>
+      }
+      tools={tools.map(({ path, ...tool }) => ({ ...tool, href: href(path) }))}
+    />
   );
 }
 
@@ -180,11 +185,15 @@ export async function ToolsPage() {
   const [groups, local] = await Promise.all([groupsIn(t), localTools()]);
   const server = absoluteUrl(OTTO_JOBS_MCP_PATH, appUrl());
   return (
-    <div className={board.root}>
+    <div className="board">
       <SiteNav active="tools" />
-      <main id="main" className={board.wrap}>
+      <main id="main" className="mx-auto max-w-310 px-10 max-sm:px-4 max-sm:py-0">
         <ToolFinder groups={groups} words={t} />
-        <div className={s.tools}>
+        <div
+          className={
+            'pb-2 after:clear-both after:block [&_[data-paint="blue"]]:[--deep:var(--color-pen-700)] [&_[data-paint="blue"]]:[--paint:var(--color-pen-600)] [&_[data-paint="blue"]]:[--soft:var(--color-wash)] [&_[data-paint="coral"]]:[--deep:var(--color-paint-coral-ink)] [&_[data-paint="coral"]]:[--paint:var(--color-paint-coral)] [&_[data-paint="coral"]]:[--soft:var(--color-paint-coral-soft)] [&_[data-paint="iris"]]:[--deep:var(--color-paint-iris-ink)] [&_[data-paint="iris"]]:[--paint:var(--color-paint-iris)] [&_[data-paint="iris"]]:[--soft:var(--color-paint-iris-soft)] [&_[data-paint="pink"]]:[--deep:var(--color-paint-pink-ink)] [&_[data-paint="pink"]]:[--paint:var(--color-paint-pink)] [&_[data-paint="pink"]]:[--soft:var(--color-paint-pink-soft)] [&_[data-paint="sky"]]:[--deep:var(--color-paint-sky-ink)] [&_[data-paint="sky"]]:[--paint:var(--color-paint-sky)] [&_[data-paint="sky"]]:[--soft:var(--color-paint-sky-soft)]'
+          }
+        >
           <LocalTools {...local} />
           <AiApps
             id={HUB_ANCHORS.mcp}
@@ -203,16 +212,15 @@ export async function ToolsPage() {
             .
           </AiApps>
         </div>
-        <section className={s.ask}>
-          <h2 className={g.h2}>{hub.faqTitle}</h2>
-          <div className={cn(board.faq, g.faq)}>
-            {Object.entries(hub.faq).map(([key, { question, answer }]) => (
-              <details key={key}>
-                <summary>{question}</summary>
-                <p>{fmt(answer, { pro: PLANS.pro.name })}</p>
-              </details>
-            ))}
-          </div>
+        <section className="mt-11 scroll-mt-17.5 border-t border-neutral-200 pt-9 pb-24 max-sm:pb-16">
+          <h2 className={H2}>{hub.faqTitle}</h2>
+          <Questions
+            items={Object.entries(hub.faq).map(([key, { question, answer }]) => ({
+              key,
+              q: question,
+              a: fmt(answer, { pro: PLANS.pro.name }),
+            }))}
+          />
         </section>
       </main>
     </div>

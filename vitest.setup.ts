@@ -11,6 +11,13 @@ vi.mock(
 );
 
 // next/font only works under Next's compiler.
+vi.mock("next/font/local", () => ({
+  default: (options: { variable?: string } = {}) => ({
+    className: "",
+    variable: options.variable ?? "",
+    style: { fontFamily: "" },
+  }),
+}));
 vi.mock("next/font/google", () => {
   const font = (options: { variable?: string } = {}) => ({
     className: "",

@@ -1,11 +1,23 @@
-import { hasInventedNumbers, maskInventedNumbers, NUMBER_PLACEHOLDER, type NumberLangs } from "./guards";
+import {
+  hasInventedNumbers,
+  maskInventedNumbers,
+  NUMBER_PLACEHOLDER,
+  type NumberLangs,
+} from "./guards";
 import { oneLine, placeholdersIn } from "./text";
-import { FOREIGN_BLANK_WORDS, FOREIGN_CLICHES, FOREIGN_UNBACKED, foreignOf, type Phrase } from "./writing-guards-lang";
+import {
+  FOREIGN_BLANK_WORDS,
+  FOREIGN_CLICHES,
+  FOREIGN_UNBACKED,
+  foreignOf,
+  type Phrase,
+} from "./writing-guards-lang";
 
 const WORD = /[\p{L}\p{N}]+(?:['’]\p{L}+)?/gu;
 const SENTENCE_BREAK = /(?<=[.!?]["”’»)]?)\s+(?=["“‘(¿¡«„]?\s?[\p{Lu}\p{N}])/u;
 const PLACEHOLDER = /\[([^\]\n]*)\]/g;
-const BLANK_WORDS = /^(?:your|the|a|an|insert|add|x|n|number|amount|name|company|date|role|city)\b/i;
+const BLANK_WORDS =
+  /^(?:your|the|a|an|insert|add|x|n|number|amount|name|company|date|role|city)\b/i;
 
 export const CLICHES: readonly { label: string; pattern: RegExp }[] = [
   { label: "I am writing to", pattern: /\bI(?: am|['’]m) writing to\b/i },
@@ -35,7 +47,12 @@ export const CLICHES: readonly { label: string; pattern: RegExp }[] = [
 ];
 
 const IRREGULAR_PAST: ReadonlySet<string> = new Set([
-  "led", "built", "wrote", "drove", "ran", "oversaw",
+  "led",
+  "built",
+  "wrote",
+  "drove",
+  "ran",
+  "oversaw",
 ]);
 
 export const UNBACKED: readonly { label: string; pattern: RegExp }[] = [
@@ -46,7 +63,8 @@ export const UNBACKED: readonly { label: string; pattern: RegExp }[] = [
   { label: "looking back", pattern: /\blooking back\b/i },
   {
     label: "for the last few years",
-    pattern: /\b(?:for|over|in) the (?:last|past) (?:few|several|many|couple of) (?:years|months)\b/i,
+    pattern:
+      /\b(?:for|over|in) the (?:last|past) (?:few|several|many|couple of) (?:years|months)\b/i,
   },
   { label: "daily", pattern: /\b(?:daily|every day|day[- ]to[- ]day)\b/i },
 ];
@@ -79,7 +97,12 @@ const CLAIMS: ReadonlySet<string> = new Set(
   STRONG_VERBS.flat().filter((form) => /(?:ed|en)$/.test(form) || IRREGULAR_PAST.has(form)),
 );
 const LEADING: ReadonlySet<string> = new Set([
-  "led", "owned", "managed", "ran", "oversaw", "spearheaded",
+  "led",
+  "owned",
+  "managed",
+  "ran",
+  "oversaw",
+  "spearheaded",
 ]);
 const VERB_GROUP = new Map<string, number>(
   STRONG_VERBS.flatMap((forms, group) => forms.map((form): [string, number] => [form, group])),
@@ -124,7 +147,11 @@ const ENGLISH: NumberLangs = ["en"];
 const isBlank = (value: string, langs: NumberLangs) =>
   BLANK_WORDS.test(value) || foreignOf(langs).some((lang) => FOREIGN_BLANK_WORDS[lang].test(value));
 
-export function unwrapKnown(text: string, sources: readonly string[], langs: NumberLangs = ENGLISH): string {
+export function unwrapKnown(
+  text: string,
+  sources: readonly string[],
+  langs: NumberLangs = ENGLISH,
+): string {
   const haystack = sources.join("\n").toLowerCase();
   return text.replace(PLACEHOLDER, (match: string, inner: string) => {
     const value = oneLine(inner);
@@ -135,7 +162,10 @@ export function unwrapKnown(text: string, sources: readonly string[], langs: Num
 }
 
 const scansOf = (phrases: readonly Phrase[]) =>
-  phrases.map(({ label, pattern }) => ({ label, scan: new RegExp(pattern.source, `${pattern.flags}g`) }));
+  phrases.map(({ label, pattern }) => ({
+    label,
+    scan: new RegExp(pattern.source, `${pattern.flags}g`),
+  }));
 const CLICHE_SCANS = scansOf(CLICHES);
 const FOREIGN_CLICHE_SCANS = {
   es: scansOf(FOREIGN_CLICHES.es),
@@ -164,10 +194,15 @@ export function clichesIn(
 ): string[] {
   let joined: string | undefined;
   const haystack = () => (joined ??= spaced(sources.join("\n")));
-  const scans = [...CLICHE_SCANS, ...foreignOf(langs).flatMap((lang) => FOREIGN_CLICHE_SCANS[lang])];
-  return scans.filter(({ scan }) =>
-    Array.from(text.matchAll(scan)).some((hit) => !ownTerm(text, hit, haystack)),
-  ).map(({ label }) => label);
+  const scans = [
+    ...CLICHE_SCANS,
+    ...foreignOf(langs).flatMap((lang) => FOREIGN_CLICHE_SCANS[lang]),
+  ];
+  return scans
+    .filter(({ scan }) =>
+      Array.from(text.matchAll(scan)).some((hit) => !ownTerm(text, hit, haystack)),
+    )
+    .map(({ label }) => label);
 }
 
 export function unbackedIn(
@@ -177,11 +212,13 @@ export function unbackedIn(
 ): string[] {
   const claims = sentencesOf(text).filter((sentence) => !/\[[^\]\n]*\]/.test(sentence));
   const phrases = [...UNBACKED, ...foreignOf(langs).flatMap((lang) => FOREIGN_UNBACKED[lang])];
-  return phrases.filter(
-    ({ pattern }) =>
-      claims.some((sentence) => pattern.test(sentence)) &&
-      !sources.some((source) => pattern.test(source)),
-  ).map(({ label }) => label);
+  return phrases
+    .filter(
+      ({ pattern }) =>
+        claims.some((sentence) => pattern.test(sentence)) &&
+        !sources.some((source) => pattern.test(source)),
+    )
+    .map(({ label }) => label);
 }
 
 export function dropClichedSentences(
@@ -210,9 +247,7 @@ export function dropClichedSentences(
 
 function contentWords(text: string): Set<string> {
   return new Set(
-    lowerWords(text).filter(
-      (word) => word.length >= 3 && !STOP.has(word) && !VERB_GROUP.has(word),
-    ),
+    lowerWords(text).filter((word) => word.length >= 3 && !STOP.has(word) && !VERB_GROUP.has(word)),
   );
 }
 

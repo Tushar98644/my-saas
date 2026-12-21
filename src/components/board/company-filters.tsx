@@ -6,7 +6,6 @@ import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { type WorkKind, WORK_KINDS } from "@/lib/board/kinds";
 import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/lib/job-feed/types";
-import s from "./board.module.css";
 import { Group, Option } from "./filters";
 import type { CompaniesQuery, CompanyFacets, CompanySize, Workplace } from "./types";
 import { NO_FILTERS } from "./use-companies";
@@ -95,13 +94,24 @@ export function CompanyFilters({
   const [all, setAll] = useState<Partial<Record<ListKey, boolean>>>({});
   if (!facets)
     return (
-      <aside className={inSheet ? s.sideSheet : s.side2} aria-label={f.title} aria-busy="true">
-        <div className={s.sideH}>
+      <aside
+        className={
+          inSheet
+            ? "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0"
+            : "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden"
+        }
+        aria-label={f.title}
+        aria-busy="true"
+      >
+        <div className="b-side-h flex min-h-5.5 items-baseline justify-between text-[15px] font-semibold in-[.b-side-sheet]:hidden in-[.b-side2]:px-0 in-[.b-side2]:pt-3.5 in-[.b-side2]:pb-2.5 in-[.b-side2]:text-[15px]">
           <span>{f.title}</span>
         </div>
-        <div className={s.sideWait} aria-hidden>
+        <div className="grid gap-4 py-3" aria-hidden>
           {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} />
+            <i
+              className="block h-3 rounded-md bg-[#eceff5] [&:nth-child(4n_+_1)]:mt-2.5 [&:nth-child(4n_+_1)]:h-3.5 [&:nth-child(4n_+_1)]:w-[45%]"
+              key={i}
+            />
           ))}
         </div>
       </aside>
@@ -135,7 +145,7 @@ export function CompanyFilters({
         {choices.length > SHORT && !(key === "country" && find.trim()) ? (
           <button
             type="button"
-            className={s.moreOpt}
+            className="mt-1 cursor-pointer py-1 text-[13px] font-medium text-pen-700 hover:underline hover:underline-offset-3"
             onClick={() => setAll({ ...all, [key]: !open })}
           >
             {open ? f.fewer : fmt(f.all, { count: words.n(choices.length) })}
@@ -161,11 +171,22 @@ export function CompanyFilters({
   const word = find.trim().toLowerCase();
 
   return (
-    <aside className={inSheet ? s.sideSheet : s.side2} aria-label={f.title}>
-      <div className={s.sideH}>
+    <aside
+      className={
+        inSheet
+          ? "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0"
+          : "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden"
+      }
+      aria-label={f.title}
+    >
+      <div className="b-side-h flex min-h-5.5 items-baseline justify-between text-[15px] font-semibold in-[.b-side-sheet]:hidden in-[.b-side2]:px-0 in-[.b-side2]:pt-3.5 in-[.b-side2]:pb-2.5 in-[.b-side2]:text-[15px]">
         <span>{f.title}</span>
         {companyChips(query, words, t).length ? (
-          <button type="button" className={s.clear} onClick={() => onChange(NO_FILTERS)}>
+          <button
+            type="button"
+            className="b-clear cursor-pointer text-[13px] font-normal text-neutral-600 underline decoration-[#c9c9c9] underline-offset-3 hover:text-neutral-950 in-[.b-side2]:font-medium in-[.b-side2]:text-pen-700 in-[.b-side2]:no-underline"
+            onClick={() => onChange(NO_FILTERS)}
+          >
             {words.t.clearAll}
           </button>
         ) : null}
@@ -193,7 +214,7 @@ export function CompanyFilters({
         {
           before: (
             <input
-              className={s.grpFind}
+              className="mt-1 mb-1.5 w-full rounded-[9px] border border-neutral-200 bg-white px-2.5 py-2 text-[13.5px] placeholder:text-[#6b6b6b]"
               type="search"
               value={find}
               onChange={(e) => setFind(e.target.value)}

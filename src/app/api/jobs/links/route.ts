@@ -4,8 +4,9 @@ import { withApiLocale } from "@/lib/api/localize";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listingIdOf } from "@/lib/job-feed/codes";
 import { listingRows } from "@/lib/job-feed/records";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/rate-limit";
 import { requireProTool } from "../../pro-tools";
 
 export const runtime = "nodejs";
@@ -24,7 +25,7 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
     if (!user) return fail("unauthorized", "Sign in to see apply links.", 401, NO_STORE);
     const locked = requireProTool(user, "jobs");
     if (locked) return locked;
-    const limit = await rateLimit(`jobs-links:user:${user.id}`, PER_MINUTE, 60_000);
+    const limit = burstLimit(`jobs-links:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) {
       return fail("rate_limited", "That's a lot at once. Try again in a minute.", 429, {
         ...NO_STORE,

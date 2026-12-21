@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { ReadyName } from "@/lib/board/ready";
-import { askBoard } from "./ask";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useAppQueryClient } from "@/lib/queries/client";
+import { answerQuery } from "./queries";
 import {
   EMPTY_QUERY,
   queryParams,
@@ -23,30 +23,18 @@ export const mapParams = (query: BoardQuery): string =>
     job: "",
   });
 
-function useAnswer<T>(name: ReadyName, params: string | null) {
-  const [state, setState] = useState<{ params: string | null; data: T | null; failed: boolean }>({
-    params: null,
-    data: null,
-    failed: false,
-  });
-  useEffect(() => {
-    if (params === null) return;
-    const controller = new AbortController();
-    askBoard<T>(name, params, controller.signal).then(
-      (data) => setState({ params, data, failed: false }),
-      (error: Error) => {
-        if (error.name !== "AbortError") setState((was) => ({ ...was, params, failed: true }));
-      },
-    );
-    return () => controller.abort();
-  }, [name, params]);
-  return { ...state, current: state.params === params };
-}
-
 // Where the matching jobs are. The last answer stays on the map while the next one loads. `query` null: the page's
 // address is still being read.
 export function usePlaces(query: BoardQuery | null) {
-  return useAnswer<PlacesResponse>("places", query && mapParams(query));
+  const { data, isError } = useQuery(
+    {
+      ...answerQuery<PlacesResponse>("places", query ? mapParams(query) : ""),
+      enabled: query !== null,
+      placeholderData: keepPreviousData,
+    },
+    useAppQueryClient(),
+  );
+  return { data: data ?? null, failed: isError };
 }
 
 // One city's companies and newest jobs, with the map's search and filters on; null while loading.
@@ -62,6 +50,5 @@ export function useCityJobs(where: string, query: BoardQuery): BoardResponse | n
     companies: true,
     job: "",
   });
-  const { data, current } = useAnswer<BoardResponse>("board", params);
-  return current ? data : null;
+  return useQuery(answerQuery<BoardResponse>("board", params), useAppQueryClient()).data ?? null;
 }

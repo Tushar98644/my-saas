@@ -1,13 +1,8 @@
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import { newsreader as title } from "@/components/site/title-font";
 
 // The job board's faces ((board)/board-preview/layout.tsx): Geist for text, Newsreader for titles.
 const sans = Geist({ subsets: ["latin"], display: "swap", variable: "--font-site-sans" });
-const title = Newsreader({
-  subsets: ["latin"],
-  axes: ["opsz"],
-  display: "swap",
-  variable: "--font-site-title",
-});
 
 // Only code and figures in code are drawn in it, so no page waits for it.
 const mono = Geist_Mono({

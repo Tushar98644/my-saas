@@ -28,7 +28,7 @@ export const GET = withApiLocale(async function GET(
       headers: { Location: `/api/board/companies/${lower}`, "Cache-Control": REDIRECT_CACHE },
     });
   try {
-    const hit = await limitBoard(req);
+    const hit = limitBoard(req);
     if (hit)
       return fail(
         "rate_limited",

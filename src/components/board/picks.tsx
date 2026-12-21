@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import p from "./picks.module.css";
 
 // Small drawings in the manner of the pages' own (ink lines, filled colours), 24 by 24.
 const PICTURES = {
@@ -103,7 +102,7 @@ export type Picture = keyof typeof PICTURES;
 export function Sketch({ name, size }: { name: Picture; size: number }) {
   return (
     <svg
-      className={p.sketch}
+      className="flex-none stroke-[#1b1b1b] stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -128,7 +127,13 @@ export type Pick = {
 // The choices under a page's search: a drawing, a few words and how many there are.
 export function Picks({ label, picks }: { label: string; picks: readonly Pick[] }) {
   return (
-    <div className={p.picks} role="group" aria-label={label}>
+    <div
+      className={
+        'mt-4 flex flex-wrap gap-x-1.75 gap-y-2 max-sm:-mx-4 max-sm:mt-2.5 max-sm:-mb-3 max-sm:[scrollbar-width:none] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-1.5 max-sm:pb-4.5 [&_button]:inline-flex [&_button]:h-10.5 [&_button]:cursor-pointer [&_button]:items-center [&_button]:gap-1.75 [&_button]:rounded-full [&_button]:bg-white [&_button]:py-0 [&_button]:pr-1.75 [&_button]:pl-2.5 [&_button]:text-[14px] [&_button]:font-medium [&_button]:whitespace-nowrap [&_button]:text-neutral-950 [&_button]:shadow-[0_0_0_1px_rgb(20_30_90/0.07),0_1px_2px_rgb(20_30_90/0.06),0_4px_12px_rgb(20_30_90/0.05)] [&_button]:transition-[box-shadow,background-color] [&_button]:duration-150 motion-reduce:[&_button]:transition-none max-sm:[&_button]:h-11 max-sm:[&_button]:flex-none [&_button:hover]:shadow-[0_0_0_1px_rgb(114_100_216/0.45),0_1px_2px_rgb(20_30_90/0.06),0_6px_16px_rgb(20_30_90/0.09)] [&_button:not(:has(small))]:pr-3.75 [&_button[aria-pressed="true"]]:bg-paint-iris-soft [&_button[aria-pressed="true"]]:text-paint-iris-ink [&_button[aria-pressed="true"]]:shadow-[inset_0_0_0_1.5px_var(--color-paint-iris)] [&_button[aria-pressed="true"]_small]:bg-white [&_button[aria-pressed="true"]_small]:text-paint-iris-ink [&_small]:min-w-6.5 [&_small]:rounded-full [&_small]:bg-[#eef0fa] [&_small]:px-2 [&_small]:py-0.75 [&_small]:text-center [&_small]:text-[12.5px] [&_small]:leading-[1.45] [&_small]:text-[#3d4466] [&_small]:tabular-nums'
+      }
+      role="group"
+      aria-label={label}
+    >
       {picks.map(({ picture, label: name, count, on, onPick }) => (
         <button key={picture} type="button" aria-pressed={on} onClick={onPick}>
           <Sketch name={picture} size={22} />

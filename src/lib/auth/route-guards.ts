@@ -24,7 +24,9 @@ function forbidden(): Response {
 function ownHosts(req: Request): Set<string> {
   const forwarded = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const hosts = [forwarded, req.headers.get("host"), hostOf(req.url), hostOf(appUrl())];
-  return new Set(hosts.filter((host): host is string => Boolean(host)).map((host) => host.toLowerCase()));
+  return new Set(
+    hosts.filter((host): host is string => Boolean(host)).map((host) => host.toLowerCase()),
+  );
 }
 
 function hostOf(url: string): string | null {

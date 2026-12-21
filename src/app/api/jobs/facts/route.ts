@@ -4,8 +4,9 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { getCurrentUser } from "@/lib/auth/session";
 import { FACTS_MAX, jobFacts } from "@/lib/board/facts";
 import { listingIdOf } from "@/lib/job-feed/codes";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
       companies.some((name) => name.length > MAX_NAME_CHARS)
     )
       return fail("bad_request", `Send 1 to ${FACTS_MAX} job ids.`, 400, NO_STORE);
-    const limit = await rateLimit(`jobs-facts:user:${user.id}`, PER_MINUTE, 60_000);
+    const limit = burstLimit(`jobs-facts:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed)
       return fail("rate_limited", "That's a lot of searches at once. Try again in a minute.", 429, {
         ...NO_STORE,

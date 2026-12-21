@@ -15,7 +15,7 @@ import { BLOG_ARTICLES, blogArticlesIn } from "./blog";
 import { BLOG_TRANSLATIONS } from "./blog/translations";
 import { COMPETITORS } from "./compare";
 import { ROLE_EXAMPLES } from "./examples";
-import { claudeCodeCommand, hubAnchor, noAccountTools } from "./free-tools";
+import { claudeCodeCommand, noAccountTools } from "./free-tools";
 import {
   ATS_INDEX_PAGE,
   BLOG_INDEX_PAGE,
@@ -64,7 +64,7 @@ import { IN_LABOUR_META, inLabourPath, lpaMeta, lpaPath } from "@/lib/pay/in-cop
 import { IN_LABOUR_KINDS } from "@/lib/pay/in-labour";
 import { IN_LPAS } from "@/lib/pay/in-tax";
 import boardMeta from "@/i18n/messages/en/board-meta";
-import { BOARD_PATHS, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
+import { BOARD_PATHS, hubAnchor, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
 
 export type Link = { title: string; path: string; note: string };
 

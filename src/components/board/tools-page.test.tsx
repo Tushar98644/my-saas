@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { LOCALES } from "@/i18n/config";
@@ -9,6 +9,7 @@ import { HUB_TOOLS, LOCAL_TOOLS } from "@/lib/seo-pages/free-tools";
 import { isServed } from "@/lib/seo-pages/pages";
 import { finds } from "./tool-finder";
 import { ToolsPage } from "./tools-page";
+import { TOOL_SETS } from "./tool-sets";
 
 vi.mock("./site-nav", () => ({ SiteNav: () => null }));
 
@@ -23,11 +24,21 @@ it("lists every free tool the site serves, each once", async () => {
   }
 });
 
-it("has a drawing for every tool", async () => {
-  const art = [...(await page()).matchAll(/src="(\/board\/tools\/[^"]+)"/g)].map((m) => m[1]!);
-  expect(art.length).toBeGreaterThan(15);
-  expect(new Set(art).size).toBe(art.length);
-  for (const file of art) expect(existsSync(`public${file}`), file).toBe(true);
+it("has its own drawing for every tool, all from one picture", async () => {
+  const drawn = [
+    ...(await page()).matchAll(/background-image:url\(([^)]+)\)[^"]*?position:([^"; ]+)/g),
+  ];
+  expect(drawn.length).toBeGreaterThan(15);
+  expect(new Set(drawn.map(([, file]) => file))).toEqual(new Set(["/board/tool-set-all.webp"]));
+  expect(new Set(drawn.map(([, , at]) => at)).size).toBe(drawn.length);
+});
+
+// Red after a drawing is added or removed: run node scripts/drawings/tool-sets.mjs.
+it("has every drawing in the picture of them all", () => {
+  const files = readdirSync("public/board/tools").map((file) => file.replace(".webp", ""));
+  expect([...TOOL_SETS.all]).toEqual(files.sort());
+  expect(existsSync("public/board/tool-set-all.webp")).toBe(true);
+  expect(existsSync("public/board/tool-set-pro.webp")).toBe(true);
 });
 
 it("explains Otto Jobs in an AI app where the tool's own link leads", async () => {

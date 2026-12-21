@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { GLOBE_STYLE_URL } from "@/components/globe/globe-config";
 import { fmt } from "@/i18n/fmt";
 import { moneyText } from "./format";
-import m from "./map.module.css";
 import { WORLD_URL } from "./map-files";
 import type { PlaceCity } from "./types";
 import { useBoardMap, useBoardWords } from "./words";
@@ -194,10 +193,14 @@ const words = (id: number | null): ExpressionSpecification => [
   },
 ];
 
+// A globe, drawn as the map library draws its own buttons.
+const WORLD = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23262626' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/%3E%3C/svg%3E") no-repeat center`;
+const TIP =
+  "grid w-52.5 px-3.5 pb-3 [&_b]:mt-2.5 [&_b]:text-[15px] [&_b]:font-semibold [&_b]:text-neutral-950 [&_img]:-mx-3.5 [&_img]:block [&_img]:h-28 [&_img]:w-[calc(100%_+_28px)] [&_img]:max-w-none [&_img]:bg-[#e4e7f2] [&_img]:object-cover [&_span]:text-[13px] [&_span]:leading-[1.5] [&_span]:text-neutral-600";
 // lines: what the card over a city says under its name.
 function tipOf(city: PlaceCity, lines: string[]): HTMLElement {
   const box = document.createElement("div");
-  box.className = m.tip!;
+  box.className = TIP;
   if (city.photo) {
     const img = document.createElement("img");
     img.src = city.photo.small;
@@ -499,13 +502,20 @@ export function CityMap({
 
   return (
     <>
-      <div ref={box} className={m.canvas} />
+      <div ref={box} className="absolute! inset-0" />
       {failed ? (
-        <p className={m.noMap}>{t.noMap}</p>
+        <p className="absolute inset-0 grid place-items-center p-6 text-center text-neutral-600">
+          {t.noMap}
+        </p>
       ) : (
-        <div className={m.regions} role="group" aria-label={t.goTo}>
+        <div
+          className="absolute bottom-4 left-4 z-2 flex w-fit max-w-[calc(100%_-_330px)] flex-wrap gap-0.5 rounded-[22px] bg-white/95 p-0.75 shadow-[0_0_0_1px_rgb(10_20_45/0.08),0_1px_4px_rgb(10_20_45/0.06)] max-[861px]:hidden"
+          role="group"
+          aria-label={t.goTo}
+        >
           {REGIONS.map(({ id: name, lon, lat, zoom }) => (
             <button
+              className="h-7.5 cursor-pointer rounded-full px-2.75 text-[13.5px] whitespace-nowrap text-neutral-600 hover:bg-[#eaecf5] hover:text-neutral-950 aria-pressed:bg-[#e4e7f2] aria-pressed:text-neutral-950"
               key={name}
               type="button"
               aria-pressed={region === name}
@@ -541,7 +551,7 @@ function worldButton(label: string, onClick: () => void): maplibregl.IControl {
   button.type = "button";
   button.title = label;
   button.setAttribute("aria-label", label);
-  button.className = m.world!;
+  button.style.background = WORLD;
   button.addEventListener("click", onClick);
   group.append(button);
   return { onAdd: () => group, onRemove: () => group.remove() };

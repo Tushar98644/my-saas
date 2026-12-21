@@ -187,7 +187,13 @@ describe("clearSession", () => {
     expect(fakeAuth.activeSessions(user.id)).toBe(2);
 
     await clearSession();
-    expect(cookieJar.get(AUTH_COOKIE)).toMatchObject({ value: "", maxAge: 0, path: "/", httpOnly: true, sameSite: "lax" });
+    expect(cookieJar.get(AUTH_COOKIE)).toMatchObject({
+      value: "",
+      maxAge: 0,
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+    });
     expect(fakeAuth.activeSessions(user.id)).toBe(1);
     cookieJar.set(AUTH_COOKIE, laptop);
     await expect(getCurrentUser()).resolves.toMatchObject({ id: user.id });

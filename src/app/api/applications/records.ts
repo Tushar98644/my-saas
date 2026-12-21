@@ -158,6 +158,8 @@ export async function createApplication(
 ): Promise<CreateResult> {
   const db = await getDb();
   const stage = isStage(input.status) ? input.status : "applied";
+  // Before the lock: the job files can take a while to answer.
+  const link = jobLink(await linkedJob(db, input.jobId ?? null, input.jobUrl));
   const result = await db.transaction(async (tx): Promise<CreateResult> => {
     if (!(await lockUser(tx, userId))) return { status: "no_user" };
     const [stored] = await tx
@@ -197,7 +199,7 @@ export async function createApplication(
         statusChangedAt: now,
         notes: input.notes,
         followUpAt,
-        ...jobLink(await linkedJob(tx, input.jobId ?? null, input.jobUrl)),
+        ...link,
         statusHistory: startingHistory(input.status, input.appliedAt, now),
         ...interviewFields(input),
         createdAt: now,

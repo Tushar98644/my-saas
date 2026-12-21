@@ -1,5 +1,6 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import Link from "next/link";
 import { useNow } from "@/components/studio/use-now";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -55,7 +56,7 @@ export function NextStep({
     <section aria-labelledby="next-step" className={s.step}>
       <div className={s.lead}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the Tools page's drawings, already the right size */}
-        <img src={`/board/tools/${view.art}.webp`} width={320} height={368} alt="" />
+        <img src={picture(`/board/tools/${view.art}.webp`)} width={320} height={368} alt="" />
         <div>
           <p className={s.label}>
             {t.home.nextStep}

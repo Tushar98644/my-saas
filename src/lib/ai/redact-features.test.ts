@@ -146,7 +146,9 @@ describe("import structuring", () => {
     runStructured.mockImplementationOnce(async (request) => copyOf(request.user));
     await structureResume(text, 0);
     expectPrivate(sentUser());
-    expect(sentUser()).toContain("<resume>\n[NAME]\nBackend Engineer\n[EMAIL_1] | [PHONE_1] | Leeds, UK\n");
+    expect(sentUser()).toContain(
+      "<resume>\n[NAME]\nBackend Engineer\n[EMAIL_1] | [PHONE_1] | Leeds, UK\n",
+    );
   });
 
   it("puts the file's own contact details and links back, exactly", async () => {
@@ -185,7 +187,13 @@ describe("import structuring", () => {
     runStructured.mockImplementationOnce(async (request) => {
       const copy = copyOf(request.user);
       const project = copy.projects[0]?.link ?? "";
-      return { ...copy, basics: { ...copy.basics, links: [...copy.basics.links, { label: "Portfolio", url: project }] } };
+      return {
+        ...copy,
+        basics: {
+          ...copy.basics,
+          links: [...copy.basics.links, { label: "Portfolio", url: project }],
+        },
+      };
     });
     const { resume } = await structureResume(text, 0);
     expect(resume.basics.links.map((link) => link.url)).toEqual([LINKEDIN, SITE]);
@@ -260,7 +268,14 @@ describe("tailoring", () => {
       jobTitle: "Senior Backend Engineer",
       company: "Kestrel Labs",
       requirements: [
-        { text: "Go in production", importance: "must", source: "wording", terms: ["Go"], quote: "", ask: "Have you used Go?" },
+        {
+          text: "Go in production",
+          importance: "must",
+          source: "wording",
+          terms: ["Go"],
+          quote: "",
+          ask: "Have you used Go?",
+        },
         {
           text: "Run status pages",
           importance: "nice",
@@ -282,14 +297,18 @@ describe("tailoring", () => {
     );
     const result = await tailorResume(makeResume(), { ...JOB });
     expectPrivate(sentUser());
-    expect(result.summary).toBe(`${NAME} rebuilt the billing service in Go, cutting p99 latency by 40%.`);
+    expect(result.summary).toBe(
+      `${NAME} rebuilt the billing service in Go, cutting p99 latency by 40%.`,
+    );
     expect(result.requirements[1]?.quote).toBe(STATUS_LINE);
     expect(result.notes).toEqual(["Say what status.priya.dev/uptime measured."]);
     expect(result.bulletOrder).toEqual([{ experienceId: "job-1", bulletIds: ["b2", "b1", "b3"] }]);
   });
 
   it("still drops a summary with a number the resume doesn't have", async () => {
-    runStructured.mockImplementationOnce(async (request) => output(request.user, "[NAME] led 12 teams."));
+    runStructured.mockImplementationOnce(async (request) =>
+      output(request.user, "[NAME] led 12 teams."),
+    );
     const result = await tailorResume(makeResume(), { ...JOB });
     expect(result.summary).toBe("");
   });
@@ -334,12 +353,17 @@ describe("cover letters and answers", () => {
     await writeCoverLetter(makeResume(), JOB);
     expect(runStructured).toHaveBeenCalledTimes(2);
     expectPrivate(sentUser(1));
-    expect(sentUser(1)).toMatch(/You wrote "wrote", but the resume line says: "Helped with the launch notes at \[LINK_\d+\]"/);
+    expect(sentUser(1)).toMatch(
+      /You wrote "wrote", but the resume line says: "Helped with the launch notes at \[LINK_\d+\]"/,
+    );
   });
 
   it("still masks invented numbers next to restored links", async () => {
     runStructured.mockImplementation(async (request) => ({
-      paragraphs: [`${LETTER[0]} I served 9,999 teams at ${siteToken(request.user)}.`, ...LETTER.slice(1)],
+      paragraphs: [
+        `${LETTER[0]} I served 9,999 teams at ${siteToken(request.user)}.`,
+        ...LETTER.slice(1),
+      ],
     }));
     const result = await writeCoverLetter(makeResume(), JOB);
     expect(runStructured).toHaveBeenCalledTimes(2);
@@ -351,7 +375,11 @@ describe("cover letters and answers", () => {
     runStructured.mockImplementationOnce(async (request) => ({
       answer: `I want to build Go services like the billing rebuild at Mapline, where I cut p99 latency by 40%. My work is at ${siteToken(request.user)}.`,
     }));
-    const result = await answerQuestion(makeResume(), JOB, "Why Kestrel Labs? Share a link to your work.");
+    const result = await answerQuestion(
+      makeResume(),
+      JOB,
+      "Why Kestrel Labs? Share a link to your work.",
+    );
     expectPrivate(sentUser());
     expect(result.answer).toContain(`My work is at ${SITE}.`);
   });

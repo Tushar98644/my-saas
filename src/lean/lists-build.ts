@@ -5,6 +5,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ListAssets } from "./assets";
 import { LEAN_ASSET_DIR } from "./paths";
+import { servedAsset } from "./served";
 
 const LEAN = path.join(process.cwd(), "src/lean");
 
@@ -31,7 +32,7 @@ export async function buildListScripts(publicDir: string): Promise<ListAssets> {
   for (const output of result.outputs) {
     const file = path.basename(output.path);
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
+    served[file.split(".")[0] ?? file] = servedAsset(file);
   }
   const { copy, waitlist } = served;
   if (!copy || !waitlist) throw new Error("lean list scripts: missing entry output");

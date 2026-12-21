@@ -51,6 +51,7 @@ import {
   salaryMxFiniquitoFile,
 } from "./pages/salary-mx-labor";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR, LIVE_SCRIPT } from "./paths";
+import { servedAsset } from "./served";
 import { writeGuidePages } from "./guides-build";
 import { writeInHandPages } from "./in-hand-build";
 import { buildListScripts } from "./lists-build";
@@ -68,7 +69,7 @@ async function writeHashed(
 ): Promise<string> {
   const file = `${name}.${hashOf(content)}.${ext}`;
   await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), content);
-  return `/${LEAN_ASSET_DIR}/${file}`;
+  return servedAsset(file);
 }
 
 // Otto as a still drawing (no loop; an <img> can't run the page's CSS), in his own colours.
@@ -152,11 +153,13 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
   for (const output of result.outputs) {
     const file = path.basename(output.path);
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    if (output.kind === "entry-point")
-      served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
+    if (output.kind === "entry-point") served[file.split(".")[0] ?? file] = servedAsset(file);
   }
   if (!served.a || !served.calc) throw new Error("lean scripts: missing entry output");
-  await copyFile(path.join(publicDir, served.a), path.join(publicDir, LIVE_SCRIPT));
+  await copyFile(
+    path.join(publicDir, LEAN_ASSET_DIR, path.basename(served.a)),
+    path.join(publicDir, LIVE_SCRIPT),
+  );
   return { js: served.a, calc: served.calc };
 }
 
@@ -187,7 +190,7 @@ async function buildGuideScripts(publicDir: string): Promise<GuideAssets> {
   for (const output of result.outputs) {
     const file = path.basename(output.path);
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
+    served[file.split(".")[0] ?? file] = servedAsset(file);
   }
   const {
     example,

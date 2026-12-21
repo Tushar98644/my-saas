@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { askBoard, askCompany } from "./ask";
-import type { CompaniesQuery, CompaniesResponse, CompanyDetail, CompanyFounders } from "./types";
-
-const dev = (fixture: boolean) => fixture && process.env.NODE_ENV !== "production";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import { useAppQueryClient } from "@/lib/queries/client";
+import { answerQuery, companyQuery, foundersQuery } from "./queries";
+import type { CompaniesQuery, CompaniesResponse, CompanyDetail } from "./types";
+import { useSettledValue } from "./use-settled";
+import { useViewer } from "./use-viewer";
 
 export const NO_FILTERS = {
   role: [],
@@ -64,113 +65,78 @@ export function companiesPageFrom(search: string): number {
   return Number.isInteger(page) && page > 0 && page <= 2_000 ? page : 1;
 }
 
-// The companies list: newest answer wins, older requests are dropped. Only page 1 has the filters' counts, so another
-// page keeps them, or asks for them when the list was opened on it. `query` null: the page's address is still being read. `initial` is the plain page's list.
+// Typing asks once it rests this long.
+const WAIT_MS = 150;
+
+const listQuery = (params: string, fixture: boolean) =>
+  queryOptions({
+    ...answerQuery<CompaniesResponse>("companies", params),
+    ...(fixture && process.env.NODE_ENV !== "production"
+      ? {
+          queryFn: async (): Promise<CompaniesResponse> => {
+            const { devCompanies } = await import("./dev-fixture");
+            const query = companiesFrom(params);
+            return devCompanies(query.q, query.sort === "name" ? "name" : "jobs");
+          },
+        }
+      : {}),
+  });
+
+// The companies list. Only page 1 has the filters' counts, so another page reads them from there. `query` null: the
+// page's address is still being read. `initial` is the plain page's list.
 export function useCompanies(
   fixture: boolean,
   query: CompaniesQuery | null,
   page = 1,
   initial: CompaniesResponse | null = null,
 ) {
-  const [data, setData] = useState<CompaniesResponse | null>(initial);
-  const first = useRef(initial !== null);
-  const [failed, setFailed] = useState(false);
-  // The question `data` answers: another one is loading while they differ.
-  const [shown, setShown] = useState<string | null>(initial ? "" : null);
+  const client = useAppQueryClient();
   const params = query && companiesParams(query, page);
-  const counts = useRef({ of: "", facets: initial?.facets });
-  useEffect(() => {
-    if (params === null || !query) return;
-    const have = first.current;
-    first.current = false;
-    if (have && !params) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(
-      async () => {
-        try {
-          if (dev(fixture)) {
-            const { devCompanies } = await import("./dev-fixture");
-            if (controller.signal.aborted) return;
-            setData(devCompanies(query.q, query.sort === "name" ? "name" : "jobs"));
-            setShown(params);
-            return;
-          }
-          const of = companiesParams(query);
-          const ask = (asked: string) =>
-            askBoard<CompaniesResponse>("companies", asked, controller.signal);
-          const known = counts.current.of === of ? counts.current.facets : undefined;
-          const [next, first] = await Promise.all([
-            ask(params),
-            page > 1 && !known ? ask(of) : null,
-          ]);
-          if (controller.signal.aborted) return;
-          const facets = next.facets ?? first?.facets ?? known;
-          counts.current = { of, facets };
-          setFailed(false);
-          setShown(params);
-          setData({ ...next, facets });
-        } catch (error) {
-          if ((error as Error).name === "AbortError") return;
-          setFailed(true);
-          setShown(params);
-        }
-      },
-      page > 1 ? 0 : 150,
-    );
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-    // `params` says everything `query` does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fixture, params, page]);
-  return { data, failed, loading: params !== null && params !== shown };
+  const settled = useSettledValue(params, page > 1 ? 0 : WAIT_MS);
+  const asked = settled ?? "";
+  const answer = useQuery(
+    {
+      ...listQuery(asked, fixture),
+      enabled: settled !== null,
+      placeholderData: keepPreviousData,
+      initialData: () => (asked === "" && initial && !fixture ? initial : undefined),
+    },
+    client,
+  );
+  const first = useQuery(
+    {
+      ...listQuery(query ? companiesParams(query) : "", fixture),
+      enabled: query !== null && page > 1,
+      placeholderData: keepPreviousData,
+    },
+    client,
+  );
+  const list = answer.data;
+  return {
+    data: list ? { ...list, facets: list.facets ?? first.data?.facets } : null,
+    failed: answer.isError && !list,
+    loading:
+      params !== null &&
+      (params !== asked || (!answer.isError && (!list || answer.isPlaceholderData))),
+  };
 }
 
-// One company's summary; null while loading, "missing" when there is no such company.
-export function useCompany(fixture: boolean, slug: string) {
-  const [data, setData] = useState<CompanyDetail | "missing" | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        if (dev(fixture)) {
-          const { devCompany } = await import("./dev-fixture");
-          setData(devCompany(slug) ?? "missing");
-          return;
-        }
-        setData((await askCompany<CompanyDetail>(slug, controller.signal)) ?? "missing");
-      } catch (error) {
-        if ((error as Error).name !== "AbortError") console.warn(error);
-      }
-    })();
-    return () => controller.abort();
-  }, [fixture, slug]);
-  return data;
+// One company's summary; null while loading, "missing" when there is no such company, "failed" when it didn't load.
+export function useCompany(
+  fixture: boolean,
+  slug: string,
+): CompanyDetail | "missing" | "failed" | null {
+  const { data, isError } = useQuery(companyQuery(slug, fixture), useAppQueryClient());
+  if (data === null) return "missing";
+  return data ?? (isError ? "failed" : null);
 }
 
 // A company's founders for a Pro account, read only when there are some; null for everyone else and while loading.
-export function useFounders(fixture: boolean, slug: string, ask: boolean) {
-  const [data, setData] = useState<{ slug: string; founders: CompanyFounders } | null>(null);
-  useEffect(() => {
-    if (!ask) return;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        if (dev(fixture)) {
-          const { devFounders } = await import("./dev-fixture");
-          setData({ slug, founders: devFounders() });
-          return;
-        }
-        const res = await fetch(`/api/board/companies/${encodeURIComponent(slug)}/founders`, {
-          signal: controller.signal,
-        });
-        if (res.ok) setData({ slug, ...((await res.json()) as { founders: CompanyFounders }) });
-      } catch (error) {
-        if ((error as Error).name !== "AbortError") console.warn(error);
-      }
-    })();
-    return () => controller.abort();
-  }, [fixture, slug, ask]);
-  return ask && data?.slug === slug && !data.founders.locked ? data.founders.people : null;
+export function useFounders(fixture: boolean, slug: string, some: boolean) {
+  const { user, pro } = useViewer();
+  const { data } = useQuery(
+    { ...foundersQuery(user?.id ?? "", slug, fixture), enabled: pro && some },
+    useAppQueryClient(),
+  );
+  return pro && some && data && !data.locked ? data.people : null;
 }

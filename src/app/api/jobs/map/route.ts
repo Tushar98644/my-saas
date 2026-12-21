@@ -10,8 +10,9 @@ import { jobLangsFor } from "@/lib/job-feed/job-langs";
 import { mapCompanies } from "@/lib/job-feed/map";
 import type { JobMapResponse } from "@/lib/job-feed/types";
 import { JobMapRequestSchema } from "@/lib/job-feed/validation";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/rate-limit";
 import { requireProTool } from "../../pro-tools";
 
 export const runtime = "nodejs";
@@ -29,10 +30,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return fail("unauthorized", "Sign in to see jobs that match your resume.", 401, NO_STORE);
     const locked = requireProTool(user, "jobs");
     if (locked) return locked;
-    const [limit, work] = await Promise.all([
-      rateLimit(`jobs-map:user:${user.id}`, PER_MINUTE, 60_000),
-      readWorkProfile(user.id),
-    ]);
+    const limit = burstLimit(`jobs-map:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) {
       return fail("rate_limited", "That's a lot of searches at once. Try again in a minute.", 429, {
         ...NO_STORE,
@@ -49,7 +47,8 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         NO_STORE,
       );
     }
-    const result: Omit<JobMapResponse, "ok"> = await mapCompanies(await getDb(), {
+    const [db, work] = await Promise.all([getDb(), readWorkProfile(user.id)]);
+    const result: Omit<JobMapResponse, "ok"> = await mapCompanies(db, {
       profile: body.data.profile,
       filters: body.data.filters,
       lookingFor: body.data.lookingFor,

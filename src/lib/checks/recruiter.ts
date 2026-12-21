@@ -50,7 +50,9 @@ type Check = (context: Context) => RecruiterCheck;
 
 export function runRecruiterChecks(extraction: Extraction, now = Date.now()): RecruiterReport {
   const context = analyze(extraction);
-  const checks = CHECKS.map((run) => run(context)).sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+  const checks = CHECKS.map((run) => run(context)).sort(
+    (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
+  );
   const counts: Record<CheckStatus, number> = { fail: 0, warn: 0, pass: 0 };
   for (const result of checks) counts[result.status]++;
   return {
@@ -91,7 +93,11 @@ function analyze(extraction: Extraction): Context {
   };
 }
 
-function copyOf(key: CheckResultKey, fix: CheckFixKey | null = null, params?: CheckCopy["params"]): CheckCopy {
+function copyOf(
+  key: CheckResultKey,
+  fix: CheckFixKey | null = null,
+  params?: CheckCopy["params"],
+): CheckCopy {
   const copy: CheckCopy = { key, fix };
   return params ? { ...copy, params } : copy;
 }
@@ -108,7 +114,14 @@ function check(
 }
 
 function notChecked(id: CheckId, title: string, what: string, key: CheckResultKey): RecruiterCheck {
-  return check(id, "warn", title, `There's no readable text, so we couldn't check ${what}.`, SCAN_FIX, copyOf(key, "scan"));
+  return check(
+    id,
+    "warn",
+    title,
+    `There's no readable text, so we couldn't check ${what}.`,
+    SCAN_FIX,
+    copyOf(key, "scan"),
+  );
 }
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -135,7 +148,13 @@ const textLayer: Check = ({ readable }) =>
       );
 
 const contactEmail: Check = ({ readable, email, headerEmail }) => {
-  if (!readable) return notChecked("contact-email", "Email not checked", "for an email address", "emailNotChecked");
+  if (!readable)
+    return notChecked(
+      "contact-email",
+      "Email not checked",
+      "for an email address",
+      "emailNotChecked",
+    );
   if (email) {
     return check(
       "contact-email",
@@ -159,9 +178,22 @@ const contactEmail: Check = ({ readable, email, headerEmail }) => {
 };
 
 const contactPhone: Check = ({ readable, phone, headerPhone }) => {
-  if (!readable) return notChecked("contact-phone", "Phone not checked", "for a phone number", "phoneNotChecked");
+  if (!readable)
+    return notChecked(
+      "contact-phone",
+      "Phone not checked",
+      "for a phone number",
+      "phoneNotChecked",
+    );
   if (phone) {
-    return check("contact-phone", "pass", "Phone number found", `We found ${phone}.`, null, copyOf("phoneFound", null, { phone }));
+    return check(
+      "contact-phone",
+      "pass",
+      "Phone number found",
+      `We found ${phone}.`,
+      null,
+      copyOf("phoneFound", null, { phone }),
+    );
   }
   return check(
     "contact-phone",
@@ -186,9 +218,10 @@ const contactInHeader: Check = ({ extraction, email, phone, headerEmail, headerP
       copyOf("headerPdf"),
     );
   }
-  const hidden = [headerEmail && !email ? "email" : null, headerPhone && !phone ? "phone number" : null].filter(
-    (item): item is string => item !== null,
-  );
+  const hidden = [
+    headerEmail && !email ? "email" : null,
+    headerPhone && !phone ? "phone number" : null,
+  ].filter((item): item is string => item !== null);
   if (hidden.length === 0) {
     return check(
       "contact-in-header",
@@ -206,12 +239,21 @@ const contactInHeader: Check = ({ extraction, email, phone, headerEmail, headerP
     "Contact details in the header",
     `Your ${what} ${hidden.length > 1 ? "are" : "is"} only in the page header or footer. Many systems skip those, so they never see ${hidden.length > 1 ? "them" : "it"}.`,
     "Move your contact details into the main body of the page.",
-    copyOf(hidden.length > 1 ? "headerBoth" : hidden[0] === "email" ? "headerEmail" : "headerPhone", "moveContact"),
+    copyOf(
+      hidden.length > 1 ? "headerBoth" : hidden[0] === "email" ? "headerEmail" : "headerPhone",
+      "moveContact",
+    ),
   );
 };
 
 const sections: Check = ({ readable, sectionsFound }) => {
-  if (!readable) return notChecked("sections", "Sections not checked", "your section headings", "sectionsNotChecked");
+  if (!readable)
+    return notChecked(
+      "sections",
+      "Sections not checked",
+      "your section headings",
+      "sectionsNotChecked",
+    );
   const has = (key: SectionKey) => sectionsFound.includes(key);
   if (!has("experience")) {
     if (has("projects")) {
@@ -267,14 +309,30 @@ const sections: Check = ({ readable, sectionsFound }) => {
   }
   const keys = SECTION_KEYS.filter(has);
   const names = keys.map((key) => SECTION_LABELS[key]);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
-  return check("sections", "pass", "Clear section headings", `We found ${list}.`, null, copyOf("sectionsFound", null, { sections: keys }));
+  const list =
+    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+  return check(
+    "sections",
+    "pass",
+    "Clear section headings",
+    `We found ${list}.`,
+    null,
+    copyOf("sectionsFound", null, { sections: keys }),
+  );
 };
 
 const columns: Check = ({ extraction, readable }) => {
-  if (!readable && extraction.kind === "pdf") return notChecked("columns", "Layout not checked", "the layout", "layoutNotChecked");
+  if (!readable && extraction.kind === "pdf")
+    return notChecked("columns", "Layout not checked", "the layout", "layoutNotChecked");
   if (!extraction.signals.columnLayout) {
-    return check("columns", "pass", "Single column", "Your text reads top to bottom in one column.", null, copyOf("singleColumn"));
+    return check(
+      "columns",
+      "pass",
+      "Single column",
+      "Your text reads top to bottom in one column.",
+      null,
+      copyOf("singleColumn"),
+    );
   }
   const pdf = extraction.kind === "pdf";
   const what = pdf ? "Your page has side-by-side columns." : "Your document is set up in columns.";
@@ -301,7 +359,14 @@ const tables: Check = ({ extraction }) => {
   }
   const count = extraction.signals.tableCount;
   if (count === 0) {
-    return check("tables", "pass", "No tables", "Your text isn't inside tables, which some systems misread.", null, copyOf("tablesNone"));
+    return check(
+      "tables",
+      "pass",
+      "No tables",
+      "Your text isn't inside tables, which some systems misread.",
+      null,
+      copyOf("tablesNone"),
+    );
   }
   return check(
     "tables",
@@ -326,7 +391,14 @@ const textBoxes: Check = ({ extraction }) => {
   }
   const count = extraction.signals.textBoxCount;
   if (count === 0) {
-    return check("text-boxes", "pass", "No text boxes", "All your text sits in the main page.", null, copyOf("textBoxesNone"));
+    return check(
+      "text-boxes",
+      "pass",
+      "No text boxes",
+      "All your text sits in the main page.",
+      null,
+      copyOf("textBoxesNone"),
+    );
   }
   return check(
     "text-boxes",
@@ -341,7 +413,14 @@ const textBoxes: Check = ({ extraction }) => {
 const images: Check = ({ extraction, readable }) => {
   const count = extraction.signals.imageCount;
   if (count === 0) {
-    return check("images", "pass", "No images", "Nothing important is hidden in a picture.", null, copyOf("imagesNone"));
+    return check(
+      "images",
+      "pass",
+      "No images",
+      "Nothing important is hidden in a picture.",
+      null,
+      copyOf("imagesNone"),
+    );
   }
   if (!readable) {
     return check(
@@ -364,10 +443,18 @@ const images: Check = ({ extraction, readable }) => {
 };
 
 const icons: Check = ({ extraction, readable }) => {
-  if (!readable) return notChecked("icons", "Icons not checked", "for icon characters", "iconsNotChecked");
+  if (!readable)
+    return notChecked("icons", "Icons not checked", "for icon characters", "iconsNotChecked");
   const count = extraction.signals.iconGlyphCount;
   if (count === 0) {
-    return check("icons", "pass", "No icon characters", "No symbols that would show up as junk text.", null, copyOf("iconsNone"));
+    return check(
+      "icons",
+      "pass",
+      "No icon characters",
+      "No symbols that would show up as junk text.",
+      null,
+      copyOf("iconsNone"),
+    );
   }
   return check(
     "icons",
@@ -436,7 +523,10 @@ const dates: Check = ({ extraction, readable, blocks }) => {
   );
 };
 
-function jobDateRanges(blocks: readonly SectionBlock[], columnLayout: boolean): { ranges: DateRange[]; fromJobs: boolean } {
+function jobDateRanges(
+  blocks: readonly SectionBlock[],
+  columnLayout: boolean,
+): { ranges: DateRange[]; fromJobs: boolean } {
   const headerRanges = (keep: (block: SectionBlock) => boolean) =>
     blocks
       .filter(keep)
@@ -452,7 +542,8 @@ function jobDateRanges(blocks: readonly SectionBlock[], columnLayout: boolean): 
 }
 
 const length: Check = ({ extraction, readable }) => {
-  if (!readable) return notChecked("length", "Length not checked", "the length", "lengthNotChecked");
+  if (!readable)
+    return notChecked("length", "Length not checked", "the length", "lengthNotChecked");
   const { pageCount, wordCount } = extraction;
   if (wordCount < MIN_WORDS) {
     return check(
@@ -485,12 +576,17 @@ const length: Check = ({ extraction, readable }) => {
 };
 
 const bullets: Check = ({ extraction, readable, blocks }) => {
-  if (!readable) return notChecked("bullets", "Bullets not checked", "your bullet points", "bulletsNotChecked");
-  const jobLines = blocks.filter((block) => block.kind === "experience").flatMap((block) => block.lines);
+  if (!readable)
+    return notChecked("bullets", "Bullets not checked", "your bullet points", "bulletsNotChecked");
+  const jobLines = blocks
+    .filter((block) => block.kind === "experience")
+    .flatMap((block) => block.lines);
   const lines =
     jobLines.length > 0
       ? jobLines
-      : blocks.filter((block) => block.kind !== null && block.kind !== "summary").flatMap((block) => block.lines);
+      : blocks
+          .filter((block) => block.kind !== null && block.kind !== "summary")
+          .flatMap((block) => block.lines);
   const paragraphs = textBlocks(lines, extraction.kind === "pdf");
   let total = 0;
   let inParagraphs = 0;
@@ -518,7 +614,10 @@ const bullets: Check = ({ extraction, readable, blocks }) => {
   );
 };
 
-function textBlocks(lines: readonly string[], wrapsLines: boolean): { words: number; bulleted: boolean }[] {
+function textBlocks(
+  lines: readonly string[],
+  wrapsLines: boolean,
+): { words: number; bulleted: boolean }[] {
   const longest = Math.max(0, ...lines.map((line) => line.length));
   const blocks: { words: number; bulleted: boolean }[] = [];
   let open = false;

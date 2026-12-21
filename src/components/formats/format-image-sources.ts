@@ -1,3 +1,4 @@
+import { picture } from "@/lib/pictures";
 import type { TemplateId } from "@/lib/resume/schema";
 
 export const FORMAT_IMAGE_WIDTH = 1200;
@@ -33,7 +34,7 @@ function retryTag({ attempt, round }: ImageTry): number {
 }
 
 export function formatImageSrc(id: TemplateId, width: number, retry = 0): string {
-  return `/formats/${id}-${width}.webp?v=${VERSION}${retry ? `&retry=${retry}` : ""}`;
+  return picture(`/formats/${id}-${width}.webp?v=${VERSION}${retry ? `&retry=${retry}` : ""}`);
 }
 
 function srcSetOf(id: TemplateId, retry: number): string {

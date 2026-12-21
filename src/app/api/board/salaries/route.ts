@@ -27,7 +27,7 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
     });
   }
   try {
-    const hit = await limitBoard(req);
+    const hit = limitBoard(req);
     if (hit) {
       log.info("board.salaries_rate_limited", {});
       return fail(

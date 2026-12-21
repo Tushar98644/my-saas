@@ -14,6 +14,7 @@ import type { CompanyPageData } from "@/lib/job-feed/company-pages";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { keptCompanySlugs, keptIn, worthAPage } from "@/lib/seo-pages/kept";
 import { companyPath, companyViewPath, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { contentType } from "@/lib/r2/content-type";
 import type { FileSink } from "./sink";
 import { IMMUTABLE, LIVE_PAGES } from "./layout";
 
@@ -72,17 +73,6 @@ export const shownPages = (): string[] =>
   ENABLED_LOCALES.flatMap((locale) =>
     keptCompanySlugs(locale).map((slug) => pageKey(locale, slug)),
   );
-
-const TYPES: Record<string, string> = {
-  css: "text/css; charset=utf-8",
-  js: "text/javascript; charset=utf-8",
-  svg: "image/svg+xml",
-  woff2: "font/woff2",
-  webp: "image/webp",
-  png: "image/png",
-};
-// The content type of a lean build's file, undefined for one that isn't served.
-export const assetType = (name: string): string | undefined => TYPES[path.extname(name).slice(1)];
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -200,7 +190,7 @@ export async function exportCompanyHtml(
   // Every file a page links to goes up before the page: a deploy drops the names its own build didn't make.
   const folder = path.join(publicDir, LEAN_ASSET_DIR);
   const names = (await readdir(folder)).filter(
-    (name) => assetType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
+    (name) => contentType(name) && `/${LEAN_ASSET_DIR}/${name}` !== LIVE_SCRIPT,
   );
   const had = new Set(last.assets);
   const newAssets = await Promise.all(
@@ -216,7 +206,7 @@ export async function exportCompanyHtml(
   await Promise.all(
     newAssets.map(([name, bytes]) =>
       sink.put("public", `${ASSET_PREFIX}/${name}`, bytes, {
-        type: assetType(name),
+        type: contentType(name),
         cache: IMMUTABLE,
       }),
     ),

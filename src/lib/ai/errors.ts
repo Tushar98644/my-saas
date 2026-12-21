@@ -87,9 +87,15 @@ function causeCode(error: Error): string | null {
 
 export function thrownFailure(error: unknown, fields: AICallFields): CallFailure {
   if (error instanceof AIError) return { error, retryable: false };
-  if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
+  if (
+    error instanceof DOMException &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  ) {
     log.warn("ai.deadline_exceeded", fields);
-    return { error: new AIError("unavailable", "The AI model took too long to answer"), retryable: false };
+    return {
+      error: new AIError("unavailable", "The AI model took too long to answer"),
+      retryable: false,
+    };
   }
   // A fetch TypeError message can quote request headers (a bad key): log only the cause.
   if (error instanceof TypeError) {
@@ -97,5 +103,8 @@ export function thrownFailure(error: unknown, fields: AICallFields): CallFailure
     return { error: new AIError("unavailable", "Couldn't reach the AI provider"), retryable: true };
   }
   log.error("ai.unexpected_error", error, fields);
-  return { error: new AIError("unavailable", "The AI request failed unexpectedly"), retryable: false };
+  return {
+    error: new AIError("unavailable", "The AI request failed unexpectedly"),
+    retryable: false,
+  };
 }

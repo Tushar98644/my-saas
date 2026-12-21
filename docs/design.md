@@ -6,14 +6,14 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 
 **In one line: a pale page, white cards, black pill buttons, one blue-violet for details, and coloured pen drawings.**
 
-| Part                                    | Rule                                                                                                                                                                                           | Where                            |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Page                                    | `#f7f7fb`; the nav takes the same colour                                                                                                                                                       | `--page`                         |
-| Cards, sheets, text boxes               | White, 16px corners, a hairline, no lift                                                                                                                                                       | `app-v3.css`, `board.module.css` |
-| Buttons                                 | Round. The main one is flat black with white text                                                                                                                                              | `--button`                       |
-| Details and selection                   | Blue-violet `#2f4ec4`. Never a button                                                                                                                                                          | `--ink-600`, `--accent`          |
-| Text                                    | `#0a0a0a` on the board, `#111` in the app; greys for the rest                                                                                                                                  | `--ink`                          |
-| Colour for tags, empty pages and stages | The drawings' own paints: blue, sky, yellow, coral, pink. Each has a soft fill, the paint itself for a mark or bar, and an ink for words on the soft fill. Never a whole panel of a strong one | `--paint-*`                      |
+| Part                                    | Rule                                                                                                                                                                                           | Where                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Page                                    | `#f7f7fb`; the nav takes the same colour                                                                                                                                                       | `--page`                     |
+| Cards, sheets, text boxes               | White, 16px corners, a hairline, no lift                                                                                                                                                       | `board/ui.tsx`, `app-v3.css` |
+| Buttons                                 | Round. The main one is flat black with white text                                                                                                                                              | `--button`                   |
+| Details and selection                   | Blue-violet `#2f4ec4`. Never a button                                                                                                                                                          | `--ink-600`, `--accent`      |
+| Text                                    | `#0a0a0a` on the board, `#111` in the app; greys for the rest                                                                                                                                  | `--ink`                      |
+| Colour for tags, empty pages and stages | The drawings' own paints: blue, sky, yellow, coral, pink. Each has a soft fill, the paint itself for a mark or bar, and an ink for words on the soft fill. Never a whole panel of a strong one | `--paint-*`                  |
 
 **Type.** Newsreader at weight 400 for page and section titles. Geist for everything else, small labels included. Labels are sentence case, not capitals. Code on the lean pages is Geist Mono.
 
@@ -27,12 +27,13 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 
 **Phones.** The board is one column; the menu, filters and an open job move into sheets.
 
-| Files                               | What                                         |
-| ----------------------------------- | -------------------------------------------- |
-| `components/board/board.module.css` | The board's tokens and styles                |
-| `components/dashboard/app-v3.css`   | The signed-in pages' and the studio's tokens |
-| `components/site-v2/site-v2.css`    | The other public pages' tokens               |
-| `lean/site.css`                     | The lean pages' styles                       |
+| Files                             | What                                             |
+| --------------------------------- | ------------------------------------------------ |
+| `app/globals.css` (`@theme`)      | The board's colours, shadows and fonts           |
+| `components/board/ui.tsx`         | The board's buttons, cards, titles, empty states |
+| `components/dashboard/app-v3.css` | The signed-in pages' and the studio's tokens     |
+| `components/site-v2/site-v2.css`  | The other public pages' tokens                   |
+| `lean/site.css`                   | The lean pages' styles                           |
 
 ## 1. Color: the older shared tokens
 

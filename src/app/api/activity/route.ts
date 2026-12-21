@@ -1,10 +1,11 @@
-import { recordActivity } from "@/lib/analytics/activity";
+import { dayMarked, recordActivity } from "@/lib/analytics/activity";
 import { beaconEvent, BeaconSchema } from "@/lib/analytics/beacon";
 import { posthogKey } from "@/lib/analytics/config";
 import type { ServerEventProps } from "@/lib/analytics/events";
 import { dashboardSection } from "@/lib/analytics/landing";
 import { trackingRefusedByHeaders } from "@/lib/analytics/privacy";
 import { captureBatch, type BatchEvent } from "@/lib/analytics/server";
+import { afterResponse } from "@/lib/api/after-response";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
 import { currentUserIdHint, getCurrentUser } from "@/lib/auth/session";
@@ -12,7 +13,6 @@ import { burstAllowed } from "@/lib/burst-limit";
 import { appUrl } from "@/lib/env";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit } from "@/lib/rate-limit";
 import { isAutomatedAgent } from "@/lib/analytics/agents";
 import { withApiLocale } from "@/lib/api/localize";
 
@@ -50,7 +50,12 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const mustLink = beacon.visitor !== undefined && beacon.linked !== true;
     // The session's own claim names who is looking; the full check only where a row is written or ids are linked.
     const hint = await currentUserIdHint();
-    const verify = hint !== null && (appView !== undefined || mustLink);
+    const now = Date.now();
+    const writes =
+      hint !== null &&
+      appView?.type === "view" &&
+      !dayMarked(hint, now, appView.timeZone || undefined);
+    const verify = hint !== null && (writes || mustLink);
     const user = verify ? await getCurrentUser() : null;
     const userId = verify ? (user?.id ?? null) : hint;
 
@@ -72,15 +77,20 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     }
     captureBatch(events);
 
-    if (user && appView?.type === "view") {
+    if (userId && appView?.type === "view") {
       const section = dashboardSection(appView.route);
-      const limit = await rateLimit(`activity:user:${user.id}`, PER_MINUTE, 60_000);
-      if (section && limit.allowed) {
-        await recordActivity(user.id, {
+      if (section && burstAllowed(`activity:user:${userId}`, PER_MINUTE, 60_000)) {
+        const view = {
           section,
           ...(appView.timeZone ? { timeZone: appView.timeZone } : {}),
           ...(appView.email ? { email: appView.email } : {}),
-        });
+        };
+        await afterResponse([
+          () =>
+            recordActivity(userId, view, now).catch((error: unknown) =>
+              log.warn("analytics.activity_failed", {}, error),
+            ),
+        ]);
       }
     }
     return ok({ noted: true, identified }, { headers: NO_STORE });

@@ -2,6 +2,7 @@
 // The job list pages (/jobs, /jobs/<subject>, /jobs/<subject>/<place>; src/lib/job-lists) as plain HTML, in the startup
 // jobs pages' look: the newest jobs, who is hiring, what it pays, and the lists next to this one. In English only.
 // Written to R2 by src/lib/job-files/job-lists.ts; the output depends only on the arguments.
+import { picture } from "@/lib/pictures";
 import { LEVEL_LABEL, moneyText, payText, titleText } from "@/components/board/format";
 import { logoLetter } from "@/components/board/logo-letter";
 import { pageMetadata } from "@/components/site/page-metadata";
@@ -37,7 +38,7 @@ const LIST_ROUTE = "/jobs/[subject]/[place]";
 // A card of links holds this many at most: the best places and the biggest lists first.
 const LINKS = 12;
 const HUB_CITIES = 24;
-const IMAGE = "/board/map.webp";
+const IMAGE = picture("/board/map.webp");
 
 const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
 const LONG_DAY: Intl.DateTimeFormatOptions = {

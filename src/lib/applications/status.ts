@@ -1,4 +1,10 @@
-export const APPLICATION_STATUSES = ["applied", "interview", "offer", "rejected", "no_reply"] as const;
+export const APPLICATION_STATUSES = [
+  "applied",
+  "interview",
+  "offer",
+  "rejected",
+  "no_reply",
+] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const APPLICATION_STAGES = ["applied", "interview", "offer"] as const;
@@ -71,7 +77,9 @@ export function readHistory(value: unknown): StatusEvent[] {
       if (typeof item !== "object" || item === null) return [];
       const { status, at } = item as Record<string, unknown>;
       const known = readStatus(status);
-      return known !== null && Number.isSafeInteger(at) ? [{ status: known, at: at as number }] : [];
+      return known !== null && Number.isSafeInteger(at)
+        ? [{ status: known, at: at as number }]
+        : [];
     })
     .sort((a, b) => a.at - b.at)
     .slice(-STATUS_HISTORY_LIMIT);

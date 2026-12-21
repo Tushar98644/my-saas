@@ -1,6 +1,11 @@
 // Writes the lean pages and their assets into public/_l before `next build` (package.json "build"); see
 // docs/page-weight/architecture.md. Run it alone before `next dev` to see lean pages locally.
-import { buildLean } from "@/lean/build";
+import path from "node:path";
+import { picturesUrl } from "@/lib/pictures-version";
+
+// Set before the pages load: they read it as they do (src/lib/pictures.ts).
+process.env.PICTURES_URL = picturesUrl(process.env, path.join(process.cwd(), "public"));
+const { buildLean } = await import("@/lean/build");
 
 const started = performance.now();
 const { assets, pages } = await buildLean();

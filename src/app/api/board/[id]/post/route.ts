@@ -24,7 +24,7 @@ export const GET = withApiLocale(async function GET(
   if (listingIdOf(id) === null)
     return fail("not_found", "That job isn't here any more.", 404, { "Cache-Control": BAD_CACHE });
   try {
-    const hit = await limitBoard(req);
+    const hit = limitBoard(req);
     if (hit)
       return fail(
         "rate_limited",

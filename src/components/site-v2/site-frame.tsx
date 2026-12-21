@@ -7,7 +7,6 @@ import { languageLinks } from "@/components/site/language-links";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getLocale } from "@/i18n/server";
 import { cn } from "@/lib/utils";
-import c from "./chrome.module.css";
 import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "./fonts";
 import k from "./kit.module.css";
 import { SiteFooter } from "./site-footer";
@@ -22,7 +21,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
       <SiteV2Fonts />
       <SmoothScroll />
       <SiteNav locale={locale} />
-      <main id="main" className={cn("flex-1", c.main, k.rail)}>
+      <main id="main" className={cn("flex-1", "[&_[id]]:scroll-mt-22", k.rail)}>
         {children}
       </main>
       <SiteFooter locale={locale} languages={links} />

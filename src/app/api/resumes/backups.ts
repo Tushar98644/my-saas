@@ -131,17 +131,13 @@ export async function saveBackup(
       stored: number | null;
       storedSource: string | null;
       total: number;
-      samples: number;
-      tailored: number;
     }>(
       await tx.execute(sql`
         select
           coalesce((select s.deleted_resumes ? ${resume.id} from ${userSettings} s where s.user_id = ${userId}), false) as buried,
           (select r.updated_at::float8 from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as stored,
           (select r.data->>'source' from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as "storedSource",
-          (select count(*)::int from ${resumes} r where r.user_id = ${userId}) as total,
-          (select count(*)::int from ${resumes} r where r.user_id = ${userId} and r.data->>'source' = 'sample') as samples,
-          (select count(*)::int from ${resumes} r where r.user_id = ${userId} and r.data->>'source' = 'tailored') as tailored
+          (select count(*)::int from ${resumes} r where r.user_id = ${userId}) as total
       `),
     );
     if (checks?.buried) return "deleted";
@@ -155,11 +151,21 @@ export async function saveBackup(
     const slotOf = (source: string | null | undefined) =>
       source === "sample" ? "sample" : tailoredApart && source === "tailored" ? "tailored" : "own";
     const slot = slotOf(resume.source);
-    const samples = checks?.samples ?? 0;
-    const tailored = checks?.tailored ?? 0;
-    // Own resumes before this one: not samples and not tailored copies, whatever the plan.
-    ownBefore = total - samples - tailored;
+    // Only a new copy counts, or one changing kind: counting opens every resume the account has, and most saves are
+    // the next few words of one that is there already.
     if (stored === null || slotOf(checks?.storedSource) !== slot) {
+      const [kinds] = rowsOf<{ samples: number; tailored: number }>(
+        await tx.execute(sql`
+          select
+            count(*) filter (where r.data->>'source' = 'sample')::int as samples,
+            count(*) filter (where r.data->>'source' = 'tailored')::int as tailored
+          from ${resumes} r where r.user_id = ${userId}
+        `),
+      );
+      const samples = kinds?.samples ?? 0;
+      const tailored = kinds?.tailored ?? 0;
+      // Own resumes before this one: not samples and not tailored copies, whatever the plan.
+      ownBefore = total - samples - tailored;
       const apart = samples + (tailoredApart ? tailored : 0);
       if (slot === "sample" && samples >= planLimit) return "plan_limit";
       if (slot === "own" && total - apart >= planLimit) return "plan_limit";

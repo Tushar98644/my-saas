@@ -27,7 +27,6 @@ import {
   ottoReasons,
 } from "@/lib/seo-pages/compare";
 import { ROLE_EXAMPLES, type RoleExample } from "@/lib/seo-pages/examples";
-import { hubAnchor } from "@/lib/seo-pages/free-tools";
 import {
   LEGAL_LINKS,
   extensionNote,
@@ -66,7 +65,7 @@ import {
   SALARY_CALCULATOR_PAGE,
   studentValues,
 } from "@/lib/seo-pages/pages";
-import { BOARD_PATHS, SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, hubAnchor, SEO_PAGES_UPDATED, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { homeFaq } from "../[lang]/(marketing)/_components/faq";
 import type { FaqItem } from "../[lang]/(marketing)/_components/faq-list";
 import type { FeatureContent } from "../[lang]/(marketing)/_components/feature-page";

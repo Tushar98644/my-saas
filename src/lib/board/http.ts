@@ -1,24 +1,20 @@
 import { clientIp, ipBucket } from "@/lib/http";
-import { log } from "@/lib/log";
-import { rateLimit, type RateLimitResult } from "@/lib/rate-limit";
+import { burstLimit } from "@/lib/burst-limit";
+import type { RateLimitResult } from "@/lib/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
-// Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here.
+// Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here. Counted in this
+// server's memory: a row written per question made the database the slowest part of an answer that needs no database.
 export const BOARD_LIMITS = { perIpPerHour: 1200 } as const;
 
-export async function limitBoard(req: Request): Promise<RateLimitResult | null> {
-  try {
-    const result = await rateLimit(
-      `board:ip:${ipBucket(clientIp(req))}`,
-      BOARD_LIMITS.perIpPerHour,
-      HOUR_MS,
-    );
-    return result.allowed ? null : result;
-  } catch (error) {
-    // The key holds the IP address, so only the error goes to the log.
-    log.warn("board.rate_limit_unavailable", {}, error);
-    return null;
-  }
+export function limitBoard(req: Request, now = Date.now()): RateLimitResult | null {
+  const limit = burstLimit(
+    `board:ip:${ipBucket(clientIp(req))}`,
+    BOARD_LIMITS.perIpPerHour,
+    HOUR_MS,
+    now,
+  );
+  return limit.allowed ? null : limit;
 }
 
 // The same answer for everyone: the CDN keeps each query 15 minutes and may serve it an hour past that while it

@@ -1,18 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  queryParams,
-  type BoardBestResponse,
-  type BoardFit,
-  type BoardFitResponse,
-  type BoardQuery,
-} from "./types";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
+import { useAppQueryClient } from "@/lib/queries/client";
+import { bestQuery, fitAboutKey, fitQuery, type FitAbout } from "./queries";
+import { queryParams, type BoardBestResponse, type BoardFit, type BoardQuery } from "./types";
 
-// The signed-in person's fit for the jobs on the page (GET /api/board/fit), kept per job for the visit.
-const known = new Map<string, BoardFit | null>();
-let hasResumeKnown: boolean | null = null;
-let lockedKnown = false;
+// The signed-in person's fit for the jobs on the page (GET /api/board/fit). userId null: nobody's to show.
+
+// As many as a page of jobs has; the API takes no more.
 const MAX_IDS = 20;
 
 export type FitState = {
@@ -22,100 +18,73 @@ export type FitState = {
   locked: boolean;
 };
 
-// The device's day decides when Free's matches start again, as on the dashboard.
-const zone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC");
-
-async function fetchFits(ids: readonly string[]): Promise<void> {
-  const chunks: string[][] = [];
-  for (let at = 0; at < ids.length; at += MAX_IDS) chunks.push(ids.slice(at, at + MAX_IDS));
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      const res = await fetch(`/api/board/fit?ids=${chunk.join(",")}&tz=${zone()}`, {
-        credentials: "same-origin",
-      });
-      if (!res.ok) return;
-      const answer = (await res.json()) as BoardFitResponse;
-      hasResumeKnown = answer.hasResume;
-      lockedKnown = answer.locked;
-      if (!answer.hasResume) return;
-      const byId = new Map(answer.fits.map((fit) => [fit.id, fit]));
-      for (const id of chunk) known.set(id, byId.get(id) ?? null);
-    }),
+export function useFit(ids: readonly string[], userId: string | null): FitState {
+  const client = useAppQueryClient();
+  // Written by the answers themselves (queries.ts), so without a resume the next page of jobs asks nothing.
+  const about = useQuery<FitAbout>(
+    { queryKey: fitAboutKey(userId ?? ""), queryFn: skipToken },
+    client,
+  ).data;
+  const key = ids.slice(0, MAX_IDS).join(",");
+  const { data } = useQuery(
+    {
+      ...fitQuery(userId ?? "", key),
+      enabled: userId !== null && key !== "" && about?.hasResume !== false,
+    },
+    client,
   );
-}
-
-export function useFit(ids: readonly string[], enabled: boolean): FitState {
-  // Bumped when an answer lands, so the fits below are read again.
-  const [version, setVersion] = useState(0);
-  const key = ids.join(",");
-  useEffect(() => {
-    if (!enabled || !key || hasResumeKnown === false) return;
-    const missing = key.split(",").filter((id) => !known.has(id));
-    if (missing.length === 0) return;
-    let live = true;
-    void fetchFits(missing)
-      .catch(() => undefined)
-      .then(() => {
-        if (live) setVersion((v) => v + 1);
-      });
-    return () => {
-      live = false;
-    };
-  }, [key, enabled]);
-  return useMemo(() => {
-    void version;
-    if (!enabled) return { fits: new Map(), hasResume: null, locked: false };
-    const fits = new Map<string, BoardFit>();
-    for (const id of key.split(",")) {
-      const fit = known.get(id);
-      if (fit) fits.set(id, fit);
-    }
-    return { fits, hasResume: hasResumeKnown, locked: lockedKnown };
-  }, [key, enabled, version]);
+  return useMemo(
+    () => ({
+      fits: new Map(userId ? data?.fits.map((fit) => [fit.id, fit]) : []),
+      hasResume: userId === null ? null : (about?.hasResume ?? null),
+      locked: userId !== null && !!about?.locked,
+    }),
+    [userId, data, about],
+  );
 }
 
 export type Best = {
   data: BoardBestResponse | null;
   loading: boolean;
   failed: boolean;
-  // On Pro the search narrows it; Free's matches of the day ignore it.
-  load: (page: number, search: BoardQuery) => Promise<void>;
+  load: (page: number) => void;
   clear: () => void;
 };
 
-// "Best fit": Free's matches of the day, or Pro's whole list or whole search by pages.
-export function useBest(): Best {
-  const [state, setState] = useState<Pick<Best, "data" | "loading" | "failed">>({
-    data: null,
-    loading: false,
-    failed: false,
-  });
-  // Only the newest question's answer is shown.
-  const asked = useRef(0);
-  const load = useCallback(async (page: number, search: BoardQuery) => {
-    const turn = ++asked.current;
-    setState((s) => ({ ...s, loading: true, failed: false }));
-    try {
-      const narrow = queryParams({ ...search, page: 1, sort: "new", job: undefined });
-      const res = await fetch(
-        `/api/board/fit?best=1&page=${page}&tz=${zone()}${narrow ? `&${narrow}` : ""}`,
-        {
-          credentials: "same-origin",
-        },
-      );
-      if (!res.ok) throw new Error(`best ${res.status}`);
-      const data = (await res.json()) as BoardBestResponse;
-      hasResumeKnown = data.hasResume;
-      lockedKnown = data.locked;
-      for (const fit of data.fits) known.set(fit.id, fit);
-      if (turn === asked.current) setState({ data, loading: false, failed: false });
-    } catch {
-      if (turn === asked.current) setState({ data: null, loading: false, failed: true });
-    }
-  }, []);
-  const clear = useCallback(() => {
-    asked.current++;
-    setState({ data: null, loading: false, failed: false });
-  }, []);
-  return { ...state, load, clear };
+// "Best fit": Free's matches of the day, or by pages Pro's whole list, or the board's own search (`applied`), which
+// is asked for once its words are settled (`ready`): a misspelled one is ranked by its corrected words.
+export function useBest(userId: string | null, applied: BoardQuery, ready: boolean): Best {
+  const client = useAppQueryClient();
+  const [page, setPage] = useState<number | null>(null);
+  const on = userId !== null && page !== null;
+  const search = queryParams({ ...applied, page: 1, sort: "new", job: undefined });
+  const answer = useQuery(
+    {
+      ...bestQuery(userId ?? "", page ?? 1, search),
+      enabled: on && ready,
+      placeholderData: keepPreviousData,
+    },
+    client,
+  );
+  const load = useCallback(
+    (next: number) => {
+      if (!userId) return;
+      const { queryKey } = bestQuery(userId, next, search);
+      // Asked again after a failure, it starts over.
+      if (client.getQueryState(queryKey)?.status === "error")
+        void client.resetQueries({ queryKey, exact: true });
+      setPage(next);
+    },
+    [client, userId, search],
+  );
+  const clear = useCallback(() => setPage(null), []);
+  const data = on ? (answer.data ?? null) : null;
+  const failed = on && answer.isError && !data;
+  return {
+    data,
+    failed,
+    loading: on && !failed && (!ready || data === null || answer.isPlaceholderData),
+    load,
+    clear,
+  };
 }

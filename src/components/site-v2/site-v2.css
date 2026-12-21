@@ -1,9 +1,9 @@
 /* The public pages' and the app's design system (light only), scoped to the .site-v2 frame. Since 2026-12-19 it is the
-   job board's look (components/board/board.module.css), so a visitor moves between them without noticing. */
+   job board's look (globals.css), so a visitor moves between them without noticing. */
 
 /* On the frame, and on the document while a frame is open, so toasts and dialogs drawn outside it match. */
 :where(.site-v2, :root:has(.site-v2)) {
-  /* The board's look (board.module.css .root): a pearl page under white cards, black buttons, one ink blue. */
+  /* The board's look (globals.css @theme): a pearl page under white cards, black buttons, one ink blue. */
   --bg: #f7f7fb;
   --bg-2: #f7f7fb;
   --canvas: #f7f7fb;

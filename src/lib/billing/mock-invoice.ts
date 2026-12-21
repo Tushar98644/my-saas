@@ -4,7 +4,14 @@ function pdfText(text: string): string {
 }
 
 export function simplePdf(lines: readonly string[]): Uint8Array<ArrayBuffer> {
-  const stream = ["BT", "/F1 12 Tf", "18 TL", "72 740 Td", ...lines.map((line) => `(${pdfText(line)}) '`), "ET"].join("\n");
+  const stream = [
+    "BT",
+    "/F1 12 Tf",
+    "18 TL",
+    "72 740 Td",
+    ...lines.map((line) => `(${pdfText(line)}) '`),
+    "ET",
+  ].join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

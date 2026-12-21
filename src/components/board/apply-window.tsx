@@ -1,9 +1,9 @@
 "use client";
 
+import { picture } from "@/lib/pictures";
 import { useEffect, useState, type ReactNode } from "react";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
 import { Logo } from "./logo";
 import { SAMPLE_RESUME } from "./sample-resume";
 import type { BoardJob } from "./types";
@@ -76,18 +76,22 @@ export function ApplyWindow({
     <Frame inline={inline} onClose={onClose}>
       <div
         id={inline ? undefined : "apply-window"}
-        className={cn(s.browser, inline && s.browserInline)}
+        className={cn(
+          "absolute top-34 right-10 grid w-[min(880px,calc(100vw_-_480px))] min-w-140 animate-[board-rise_0.55s_cubic-bezier(0.2,0.8,0.2,1)_backwards] grid-cols-[minmax(0,1fr)_250px] grid-rows-[40px_auto] overflow-hidden rounded-[14px] bg-white shadow-pop in-[.b-demo]:shadow-[0_0_0_1px_var(--color-neutral-200),0_24px_60px_-30px_rgb(0_0_0/0.3)]",
+          inline &&
+            "b-browser-inline relative top-auto right-auto w-full min-w-0 animate-none grid-cols-[minmax(0,1fr)_210px] max-sm:grid-cols-1 max-sm:grid-rows-[40px_auto_auto]",
+        )}
         onClick={(e) => e.stopPropagation()}
         role={inline ? "img" : "dialog"}
         aria-label={fmt(t.window, { company })}
       >
-        <div className={s.chrome}>
-          <span className={s.lights} aria-hidden>
-            <i />
-            <i />
-            <i />
+        <div className="col-span-full flex items-center gap-3 border-b border-neutral-200 bg-[#f6f6f6] px-3">
+          <span className="flex gap-1.5" aria-hidden>
+            <i className="size-2.5 rounded-full bg-[#dadada]" />
+            <i className="size-2.5 rounded-full bg-[#dadada]" />
+            <i className="size-2.5 rounded-full bg-[#dadada]" />
           </span>
-          <span className={s.url}>
+          <span className="mx-10 flex h-6.5 flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-white text-[12.5px] text-neutral-600 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] max-sm:in-[.b-browser-inline]:overflow-hidden max-sm:in-[.b-browser-inline]:text-[12px] max-sm:in-[.b-browser-inline]:whitespace-nowrap">
             <svg width="10" height="11" viewBox="0 0 11 12" aria-hidden>
               <rect
                 x="1"
@@ -108,32 +112,42 @@ export function ApplyWindow({
             </svg>
             {fmt(t.careers, { company })}
           </span>
-          <span className={s.extIcon} aria-hidden>
+          <span
+            className="grid size-7 place-items-center rounded-[7px] bg-white shadow-[0_0_0_1.5px_var(--color-neutral-950)]"
+            aria-hidden
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/otto-sensei-icon-512.png" alt="" width={18} height={18} />
+            <img
+              className="rounded-sm"
+              src={picture("/brand/otto-sensei-icon-512.png")}
+              alt=""
+              width={18}
+              height={18}
+            />
           </span>
         </div>
 
-        <div className={s.page}>
-          <div className={s.pageHead}>
+        <div className="px-6 pt-5.5 pb-5 max-sm:in-[.b-browser-inline]:p-4">
+          <div className="mb-4.5 flex items-center gap-3">
             <Logo company={job.company} src={job.logo} />
             <div>
-              <div className={s.pageTitle}>{job.title}</div>
-              <div className={s.pageSub}>
+              <div className="text-[18px] font-semibold tracking-[-0.01em]">{job.title}</div>
+              <div className="text-[13px] text-neutral-600">
                 {job.company}, {job.place}
               </div>
             </div>
           </div>
-          <div className={s.formGrid}>
+          <div className="grid grid-cols-[1fr_1fr] gap-x-3.5 gap-y-3 in-[.b-browser-inline]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             {fields.map((f, i) => (
-              <label key={f.label} className={cn(s.ff, f.tall && s.span2)}>
-                <small>{f.label}</small>
+              <label key={f.label} className={cn(f.tall && "col-span-full")}>
+                <small className="text-[11.5px] font-semibold text-soft">{f.label}</small>
                 <div
                   className={cn(
-                    s.inp,
-                    f.tall && s.tall,
-                    filled[i] === f.value && s.done,
-                    step === i + 1 && s.typing,
+                    "relative mt-0.75 min-h-8.5 rounded-lg border border-neutral-200 py-1.75 pr-11 pl-2.5 text-[13.5px] transition-[background-color,border-color] duration-300 in-[.b-browser-inline]:pr-2.5 in-[.b-browser-inline]:wrap-anywhere",
+                    f.tall && "min-h-18.5",
+                    filled[i] === f.value &&
+                      "border-neutral-300 bg-neutral-50 after:absolute after:top-2 after:right-2 after:text-[10.5px] after:font-semibold after:text-soft after:content-['Filled'] in-[.b-browser-inline]:shadow-[inset_3px_0_0_var(--color-pen-500)] in-[.b-browser-inline]:after:hidden",
+                    step === i + 1 && "border-neutral-950! shadow-[0_0_0_3px_rgb(0_0_0/0.06)]!",
                   )}
                 >
                   {filled[i]}
@@ -141,33 +155,65 @@ export function ApplyWindow({
               </label>
             ))}
           </div>
-          <div className={s.submitRow}>
-            <span className={cn(s.hand, s.youNote, done && s.on)}>{t.youPress}</span>
-            <span className={cn(s.submit, done && s.ready)}>{t.submit}</span>
+          <div className="mt-4.5 flex items-center justify-end gap-3.5">
+            <span
+              className={cn(
+                "[font-family:var(--font-hand),cursive] text-[15px] leading-[1.35] text-alert opacity-0 transition-[opacity] duration-400",
+                done && "opacity-100",
+              )}
+            >
+              {t.youPress}
+            </span>
+            <span
+              className={cn(
+                "rounded-lg bg-[#3b3b3b] px-4 py-2.25 text-[13.5px] font-semibold text-white transition-[box-shadow] duration-300",
+                done && "shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-alert)]",
+              )}
+            >
+              {t.submit}
+            </span>
           </div>
         </div>
 
-        <aside className={s.ext} aria-label={t.extension}>
-          <header>
+        <aside
+          className="border-l border-neutral-200 bg-[#fcfcfc] p-3.5 text-[13px] in-[.b-browser-inline]:text-[12.5px] max-sm:in-[.b-browser-inline]:border-t max-sm:in-[.b-browser-inline]:border-l-0 max-sm:in-[.b-browser-inline]:border-neutral-200"
+          aria-label={t.extension}
+        >
+          <header className="mb-3 flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/otto-sensei-icon-512.png" alt="" width={22} height={22} />
+            <img
+              className="rounded-md"
+              src={picture("/brand/otto-sensei-icon-512.png")}
+              alt=""
+              width={22}
+              height={22}
+            />
             <b>Otto</b>
-            <span>{done ? t.done : t.filling}</span>
+            <span className="ml-auto rounded-full px-2 py-px text-[11.5px] font-semibold text-neutral-600 shadow-[inset_0_0_0_1px_var(--color-neutral-200)]">
+              {done ? t.done : t.filling}
+            </span>
           </header>
-          <ul>
+          <ul className="flex flex-col gap-2.25">
             {[t.step1, fmt(t.step2, { company }), "LinkedIn", t.step4].map((label, i) => {
               const at = [3, 4, 5, 6][i]!;
               return (
                 <li
                   key={label}
-                  className={cn(step > at && s.ok, step >= at - 2 && step <= at && s.busy)}
+                  className={cn(
+                    "flex items-start gap-2.25 text-soft transition-[color] duration-300 before:mt-0.5 before:size-3.5 before:flex-none before:rounded-full before:shadow-[inset_0_0_0_1.5px_#cfcfcf] before:transition-[background-color,box-shadow] before:duration-300",
+                    step > at &&
+                      "text-neutral-950 before:bg-neutral-950 before:bg-tick before:shadow-none",
+                    step >= at - 2 &&
+                      step <= at &&
+                      "text-neutral-950 before:animate-[board-pulse_1s_ease-in-out_infinite] before:shadow-[inset_0_0_0_1.5px_var(--color-neutral-950)]",
+                  )}
                 >
                   {label}
                 </li>
               );
             })}
           </ul>
-          <p>{done ? t.check : t.reading}</p>
+          <p className="mt-3.5 text-[12.5px] text-neutral-600">{done ? t.check : t.reading}</p>
         </aside>
       </div>
     </Frame>
@@ -186,7 +232,10 @@ function Frame({
 }) {
   if (inline) return <>{children}</>;
   return (
-    <div className={s.applyScrim} onClick={onClose}>
+    <div
+      className="fixed inset-0 z-64 animate-[board-fade_0.3s_ease-out_backwards] bg-[rgb(247_247_247/0.6)]"
+      onClick={onClose}
+    >
       {children}
     </div>
   );

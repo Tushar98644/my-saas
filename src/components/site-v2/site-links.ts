@@ -6,8 +6,7 @@ import { fmt } from "@/i18n/fmt";
 import { loadMessages } from "@/i18n/messages";
 import { localizer, pageKey, type Localize, type PageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
-import { hubAnchor } from "@/lib/seo-pages/free-tools";
-import { BOARD_PATHS, SEO_PATHS } from "@/lib/seo-pages/paths";
+import { BOARD_PATHS, hubAnchor, SEO_PATHS } from "@/lib/seo-pages/paths";
 import { boardNav } from "./board-links";
 
 // The public nav's and footer's links and words as data, with no React: the App Router frame (site-nav.tsx,

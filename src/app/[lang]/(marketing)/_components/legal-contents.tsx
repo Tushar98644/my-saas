@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export type ContentsEntry = { id: string; title: string };
 
-// A little below where a heading lands after a jump (72px: site-v2 chrome.module.css), so the jumped-to section counts as read.
+// A little below where a heading lands after a jump (72px), so the jumped-to section counts as read.
 const READ_LINE_PX = 128;
 // A short last section may never reach the read line, so the pick holds while the jump's own scroll lands.
 const JUMP_HOLD_MS = 600;

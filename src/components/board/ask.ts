@@ -1,3 +1,4 @@
+import { ApiClientError, isApiError } from "@/lib/api/account";
 import {
   companyFile,
   companyShard,
@@ -14,30 +15,32 @@ import {
 } from "@/lib/board/ready";
 
 // The board's questions: a ready answer from the public bucket when there is one (src/lib/board/ready.ts), which runs
-// nothing on our server, else the API. Answers stay in memory for a while, so going back to a search shows it at once.
+// nothing on our server, else the API. Only the asking is here: queries.ts keeps the answers.
 
-// Past this the API is asked instead, however slow the bucket is.
-const READY_WAIT_MS = 1_500;
-// A company's page waits longer for its files: the server has nothing newer, and crawlers on slow lines made it the
-// server's busiest question (2026-12-20).
-const COMPANY_WAIT_MS = 4_000;
-const KEPT_MS = 10 * 60_000;
-const KEPT_MAX = 40;
-const kept = new Map<string, { at: number; value: unknown }>();
+// Past this the API is asked instead, however slow the bucket is. The server has nothing newer, so it is worth a wait:
+// at 1.5 s, slow lines and crawlers made these the server's busiest questions (2026-12-20). A bucket that can't be
+// reached at all fails at once and doesn't wait.
+const READY_WAIT_MS = 4_000;
 
 // Development reads its own job files, so the live site's answers would be about other jobs.
 const readyOn = () => process.env.NODE_ENV === "production";
 
-function keep<T>(key: string, value: T): T {
-  kept.delete(key);
-  kept.set(key, { at: Date.now(), value });
-  if (kept.size > KEPT_MAX) kept.delete(kept.keys().next().value!);
-  return value;
+// An answer of our own API. A refusal keeps its status, so only a lost connection or a server error is asked again.
+export async function apiJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(path, { signal, credentials: "same-origin" });
+  if (res.ok) return (await res.json()) as T;
+  const code = res.status === 404 ? "not_found" : res.status < 500 ? "bad_request" : "server_error";
+  throw new ApiClientError(code, `${path.split("?")[0]} ${res.status}`, res.status);
 }
 
-function inHand<T>(key: string): T | null {
-  const found = kept.get(key);
-  return found && Date.now() - found.at < KEPT_MS ? (found.value as T) : null;
+// The same, null when what it asks about isn't there.
+export async function apiJsonOrNull<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+  try {
+    return await apiJson<T>(path, signal);
+  } catch (error) {
+    if (isApiError(error, "not_found")) return null;
+    throw error;
+  }
 }
 
 // A public file as JSON; null when there is none, it is late, or the bucket can't be reached.
@@ -67,7 +70,7 @@ const RUN_KEPT_MS = 5 * 60_000;
 let newest: { at: number; version: Promise<string | null> } | null = null;
 function newestRun(): Promise<string | null> {
   if (newest && Date.now() - newest.at < RUN_KEPT_MS) return newest.version;
-  const version = publicFile<{ version: string }>(NEWEST_ANSWERS, undefined, COMPANY_WAIT_MS).then(
+  const version = publicFile<{ version: string }>(NEWEST_ANSWERS, undefined, READY_WAIT_MS).then(
     (latest) => {
       if (!latest && newest?.version === version) newest = null;
       return latest?.version ?? null;
@@ -99,40 +102,26 @@ export async function askBoard<T>(
   params: string,
   signal?: AbortSignal,
 ): Promise<T> {
-  const key = readyKey(name, params);
-  const known = inHand<T>(key);
-  if (known) return known;
   if (readyOn() && maybeReady(name, params)) {
-    const ready = await readyJson<ReadyAnswers<T>>(
-      readyFile(name, params),
-      signal,
-      params.startsWith("company=") ? COMPANY_WAIT_MS : READY_WAIT_MS,
-    );
-    const body = ready && stillFresh(ready.at, params, Date.now()) ? ready.answers[key] : undefined;
-    if (body) return keep(key, body);
+    const ready = await readyJson<ReadyAnswers<T>>(readyFile(name, params), signal);
+    const body =
+      ready && stillFresh(ready.at, params, Date.now())
+        ? ready.answers[readyKey(name, params)]
+        : undefined;
+    if (body) return body;
   }
   const path = name === "board" ? "/api/board" : `/api/board/${name}`;
-  const res = await fetch(`${path}${params ? `?${params}` : ""}`, { signal });
-  if (!res.ok) throw new Error(`${name} ${res.status}`);
-  return keep(key, (await res.json()) as T);
+  return apiJson<T>(`${path}${params ? `?${params}` : ""}`, signal);
 }
 
 // One company's summary; null when there is no such company.
-export async function askCompany<T>(slug: string, signal?: AbortSignal): Promise<T | null> {
-  const key = `company:${slug}`;
-  const known = inHand<T>(key);
-  if (known) return known;
+export async function askCompany<T>(address: string, signal?: AbortSignal): Promise<T | null> {
+  const slug = address.toLowerCase();
   if (readyOn()) {
-    const file = await readyJson<ReadyCompanies<T>>(
-      companyFile(companyShard(slug)),
-      signal,
-      COMPANY_WAIT_MS,
-    );
-    const found = file && stillFresh(file.at, "", Date.now()) ? file.companies[slug] : undefined;
-    if (found) return keep(key, found);
+    const file = await readyJson<ReadyCompanies<T>>(companyFile(companyShard(slug)), signal);
+    // The file holds every company of its shard with an open job, so one it lacks has none: the API reads the same run.
+    if (file && stillFresh(file.at, "", Date.now()))
+      return Object.hasOwn(file.companies, slug) ? file.companies[slug]! : null;
   }
-  const res = await fetch(`/api/board/companies/${encodeURIComponent(slug)}`, { signal });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`company ${res.status}`);
-  return keep(key, (await res.json()) as T);
+  return apiJsonOrNull<T>(`/api/board/companies/${encodeURIComponent(slug)}`, signal);
 }

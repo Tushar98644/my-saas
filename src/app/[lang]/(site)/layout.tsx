@@ -1,8 +1,9 @@
-import { Geist, Kalam, Newsreader } from "next/font/google";
+import { Geist, Kalam } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import { LanguageHintLoader } from "@/components/site/language-hint-loader";
 import { languageHints } from "@/components/site/language-hints";
 import { languageLinks } from "@/components/site/language-links";
+import { newsreader } from "@/components/site/title-font";
 import { SiteFooter } from "@/components/site-v2/site-footer";
 import "@/components/site-v2/site-v2.css";
 import { DEFAULT_LOCALE } from "@/i18n/config";
@@ -18,20 +19,14 @@ const hand = Kalam({
   preload: false,
   variable: "--font-hand",
 });
-// Titles; --title-adjust (the face's x-height, see .root in board.module.css) keeps them a little smaller.
-const title = Newsreader({
-  subsets: ["latin"],
-  axes: ["opsz"],
-  display: "swap",
-  variable: "--font-board-title",
-});
+// Newsreader's x-height (see .board in globals.css): it keeps the titles a little smaller.
 const ADJUST = { "--title-adjust": "0.425" } as CSSProperties;
 
 export default async function BoardLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   const links = await languageLinks();
   return (
-    <div className={`${sans.variable} ${title.variable} ${hand.variable}`} style={ADJUST}>
+    <div className={`${sans.variable} ${newsreader.variable} ${hand.variable}`} style={ADJUST}>
       <MessagesFor namespaces={["boardFrame", "board"]}>{children}</MessagesFor>
       <div className="site-v2">
         <SiteFooter locale={locale} languages={links} />

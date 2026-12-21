@@ -45,7 +45,11 @@ describe("statusFailure", () => {
   });
 
   it("retries a full in-flight budget but not an empty account", () => {
-    const inFlight = statusFailure(402, { code: 402, metadata: { limit_source: "openrouter_in_flight_budget" } }, fields);
+    const inFlight = statusFailure(
+      402,
+      { code: 402, metadata: { limit_source: "openrouter_in_flight_budget" } },
+      fields,
+    );
     expect(inFlight).toMatchObject({ error: { code: "rate_limited" }, retryable: true });
     const empty = statusFailure(402, { code: 402, message: "Insufficient credits" }, fields);
     expect(empty).toMatchObject({ error: { code: "unavailable" }, retryable: false });
@@ -54,7 +58,11 @@ describe("statusFailure", () => {
   it("logs provider details without the message text", () => {
     statusFailure(
       502,
-      { code: 502, message: "Jane Doe's resume", metadata: { error_type: "provider_unavailable", provider_code: "overloaded" } },
+      {
+        code: 502,
+        message: "Jane Doe's resume",
+        metadata: { error_type: "provider_unavailable", provider_code: "overloaded" },
+      },
       fields,
     );
     const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
@@ -71,7 +79,10 @@ describe("thrownFailure", () => {
   });
 
   it("maps the deadline to unavailable without a retry", () => {
-    const failure = thrownFailure(new DOMException("The operation timed out.", "TimeoutError"), fields);
+    const failure = thrownFailure(
+      new DOMException("The operation timed out.", "TimeoutError"),
+      fields,
+    );
     expect(failure).toMatchObject({ error: { code: "unavailable" }, retryable: false });
   });
 
@@ -83,6 +94,9 @@ describe("thrownFailure", () => {
   it("logs anything else as an unexpected error", () => {
     const failure = thrownFailure(new Error("boom"), fields);
     expect(failure).toMatchObject({ error: { code: "unavailable" }, retryable: false });
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("ai.unexpected_error"), expect.anything());
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("ai.unexpected_error"),
+      expect.anything(),
+    );
   });
 });

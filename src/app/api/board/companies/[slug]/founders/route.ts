@@ -20,7 +20,7 @@ export const GET = withApiLocale(async function GET(
   const slug = (await context.params).slug;
   if (!isSlug(slug)) return fail("not_found", "That company has no open jobs here.", 404, NO_STORE);
   try {
-    const hit = await limitBoard(req);
+    const hit = limitBoard(req);
     if (hit)
       return fail(
         "rate_limited",

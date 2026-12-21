@@ -15,6 +15,7 @@ import type { LeanPage } from "./build";
 import { inLabourFile, renderInLabour } from "./pages/salary-in-labour";
 import { inHandHubFile, lpaFile, renderInHandHub, renderLpaPage } from "./pages/salary-lpa";
 import { LEAN_ASSET_DIR } from "./paths";
+import { servedAsset } from "./served";
 
 type BunBuild = (options: Record<string, unknown>) => Promise<{
   success: boolean;
@@ -43,7 +44,7 @@ export async function buildInHandScripts(publicDir: string): Promise<InHandScrip
   for (const output of result.outputs) {
     const file = path.basename(output.path);
     await writeFile(path.join(publicDir, LEAN_ASSET_DIR, file), await output.text());
-    served[file.split(".")[0] ?? file] = `/${LEAN_ASSET_DIR}/${file}`;
+    served[file.split(".")[0] ?? file] = servedAsset(file);
   }
   const { "in-hand": inHand, "in-labour": inLabour } = served;
   if (!inHand || !inLabour) throw new Error("in-hand scripts: missing entry output");

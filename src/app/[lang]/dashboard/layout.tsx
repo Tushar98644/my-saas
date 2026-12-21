@@ -1,7 +1,7 @@
 import "@/components/site-v2/site-v2.css";
 import "@/components/dashboard/app-v3.css";
 import type { Metadata, Viewport } from "next";
-import { Geist, Newsreader } from "next/font/google";
+import { Geist } from "next/font/google";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,14 +17,8 @@ import { cn } from "@/lib/utils";
 import { DASHBOARD_NAMESPACES } from "./namespaces";
 import { dashboardSeeds } from "./seeds";
 
-// The board's faces: Geist for text, Newsreader for headings (components/dashboard/app-v3.css).
+// The board's text face (components/dashboard/app-v3.css); its title face comes with the frame's.
 const boardSans = Geist({ subsets: ["latin"], display: "swap", variable: "--font-board-sans" });
-const boardTitle = Newsreader({
-  subsets: ["latin"],
-  axes: ["opsz"],
-  display: "swap",
-  variable: "--font-board-title",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = await getMessages("dashboard");
@@ -64,7 +58,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         className={cn(
           SITE_V2_FONT_CLASSES,
           boardSans.variable,
-          boardTitle.variable,
           "site-v2",
           "app-v3",
         )}

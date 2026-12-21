@@ -121,7 +121,7 @@ const PERSON =
   /\b(?:you|your|you're|you'll|candidates?|applicants?|role|position|job|opening|must|required|need to|should|have to|only|hires?)\b/i;
 const PAY =
   /\b(?:salary|salaries|compensation|pay (?:range|band|scale|rate)|base pay|OTE|bonus|stipend|benefits|health (?:insurance|care|coverage)|401\(?k\)?|pension)\b|[$€£]\s?\d/i;
-const CLAUSE_BREAK =/[;:!?—–()]|,\s|\bbut\b|\bwhile\b|\bwhereas\b|\bwith\b/i;
+const CLAUSE_BREAK = /[;:!?—–()]|,\s|\bbut\b|\bwhile\b|\bwhereas\b|\bwith\b/i;
 
 const ONLY_AFTER = /^\s*(?:[-–]\s*)?only\b/i;
 const REMOTE_AFTER = /^\s*(?:[-–,]\s*|\(\s*)?remote\b/i;

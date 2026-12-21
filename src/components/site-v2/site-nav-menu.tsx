@@ -9,7 +9,6 @@ import { fmt } from "@/i18n/format";
 import { useSavedResumeTitle } from "@/lib/store/saved-title";
 import { cn } from "@/lib/utils";
 import type { SiteLink } from "./brand";
-import c from "./chrome.module.css";
 
 export type SiteCtaCopy = { check: string; continueWith: string };
 
@@ -102,17 +101,31 @@ export function SiteNavMenu({
   };
 
   return (
-    <header ref={rootRef} className={cn(c.nav, scrolled && c.scrolled)}>
-      <div className={cn(classes.wrap, c.navIn)}>
+    <header
+      ref={rootRef}
+      className={cn(
+        "sticky top-0 z-60 bg-(--bg) shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200",
+        scrolled && "shadow-[0_1px_0_var(--line)]",
+      )}
+    >
+      <div
+        className={cn(
+          classes.wrap,
+          "grid h-19 grid-cols-[1fr_auto_1fr] items-center max-[1001px]:grid-cols-[1fr_auto] max-sm:h-15",
+        )}
+      >
         {brand}
-        <nav aria-label={copy.navLabel} className={c.navLinks}>
+        <nav
+          aria-label={copy.navLabel}
+          className="flex gap-1 text-[14.5px] text-(--ink-2) max-[1001px]:hidden [&_a]:rounded-full [&_a]:px-3.25 [&_a]:py-1.75 [&_a]:whitespace-nowrap [&_a]:transition-[color,background-color] [&_a]:duration-150 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-(--accent) [&_a:hover]:bg-(--surface-3) [&_a:hover]:text-neutral-950 in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:font-medium in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:text-neutral-950"
+        >
           {links.map((link) => (
             <PageLink key={link.href} href={link.href} prefetch={false}>
               {link.label}
             </PageLink>
           ))}
         </nav>
-        <div className={c.navR}>
+        <div className="c-nav-r flex items-center gap-4.5 justify-self-end max-[1001px]:gap-2">
           {signedIn ? (
             <PageLink href={copy.dashboard.href} className={classes.barCta}>
               {copy.dashboard.label}
@@ -120,7 +133,12 @@ export function SiteNavMenu({
           ) : (
             <>
               {[copy.pricing, copy.signIn].map((link) => (
-                <PageLink key={link.href} href={link.href} prefetch={false} className={c.login}>
+                <PageLink
+                  key={link.href}
+                  href={link.href}
+                  prefetch={false}
+                  className="text-[14.5px] text-(--ink-2) hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-[1001px]:hidden"
+                >
                   {link.label}
                 </PageLink>
               ))}
@@ -133,17 +151,27 @@ export function SiteNavMenu({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
-            className={c.menuBtn}
+            className="-mr-2.5 hidden size-11 items-center justify-items-center rounded-full text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-[1001px]:grid [&_svg]:size-5"
           >
             {open ? icons.close : icons.menu}
             <span className="sr-only">{copy.menu}</span>
           </button>
         </div>
       </div>
-      <div id={panelId} hidden={!open} onClick={closeOnLink} className={c.mnav}>
-        <nav aria-label={copy.navLabel} className={cn(classes.wrap, c.mnavIn)}>
+      <div
+        id={panelId}
+        hidden={!open}
+        onClick={closeOnLink}
+        className="border-t border-b border-(--line) bg-(--bg) shadow-[var(--sh-2)] min-[1001px]:hidden! [&[hidden]]:hidden"
+      >
+        <nav aria-label={copy.navLabel} className={cn(classes.wrap, "flex flex-col pt-2 pb-6")}>
           {[...links, copy.pricing].map((link) => (
-            <PageLink key={link.href} href={link.href} prefetch={false} className={c.ml}>
+            <PageLink
+              key={link.href}
+              href={link.href}
+              prefetch={false}
+              className="flex h-14 items-center justify-between border-b border-(--line) text-[16px] font-medium tracking-[-0.01em] text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) [&_svg]:text-(--ink-3)"
+            >
               {link.label}
               {icons.chev}
             </PageLink>
@@ -156,8 +184,12 @@ export function SiteNavMenu({
           ) : (
             <>
               <CheckResumeLink copy={copy.cta} className={classes.menuCta} trailing={icons.arrow} />
-              <div className={c.mFoot}>
-                <PageLink href={copy.signIn.href} prefetch={false} className={c.login}>
+              <div className="c-m-foot mt-6 flex items-center justify-between gap-4">
+                <PageLink
+                  href={copy.signIn.href}
+                  prefetch={false}
+                  className="text-[16px] font-medium text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+                >
                   {copy.signIn.label}
                 </PageLink>
               </div>

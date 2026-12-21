@@ -1,27 +1,18 @@
 "use client";
 
 // Under an open job: others like it and the company's other openings.
-import { useEffect, useState } from "react";
-import e from "./jobs.module.css";
+import { useQuery } from "@tanstack/react-query";
+import { useAppQueryClient } from "@/lib/queries/client";
 import { Logo } from "./logo";
 import { BOARD_PATHS, useBoardHref } from "./site-nav";
-import type { BoardJob, BoardMore } from "./types";
+import { moreQuery } from "./queries";
+import type { BoardJob } from "./types";
+import { useSettledValue } from "./use-settled";
 import { fmt } from "@/i18n/fmt";
 import { useBoardWords } from "./words";
 
-const kept = new Map<string, BoardMore>();
 // A quick look through the list asks for nothing.
 const SETTLE_MS = 450;
-
-async function load(id: string, fixture: boolean): Promise<BoardMore> {
-  if (fixture && process.env.NODE_ENV !== "production") {
-    const { devMore } = await import("./dev-fixture");
-    return devMore(id);
-  }
-  const res = await fetch(`/api/board/${encodeURIComponent(id)}/more`);
-  if (!res.ok) throw new Error(`more ${res.status}`);
-  return (await res.json()) as BoardMore;
-}
 
 function Jobs({
   title,
@@ -38,7 +29,7 @@ function Jobs({
   const words = useBoardWords();
   if (!jobs.length) return null;
   return (
-    <section className={e.others}>
+    <section className="[&_a]:flex [&_a]:min-h-14 [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-[10px] [&_a]:px-2 [&_a]:py-1.75 [&_a]:text-inherit [&_a:hover]:bg-[#f4f7fc] [&_a>:first-child]:size-9 [&_a>:first-child]:rounded-[9px] [&_a>span:last-child]:min-w-0 [&_b]:block [&_b]:truncate [&_b]:text-[14px] [&_b]:font-medium [&_h3]:text-[15px] [&_h3]:font-semibold [&_small]:block [&_small]:truncate [&_small]:text-[13.5px] [&_small]:text-[#52525b] [&_ul]:-mx-2 [&_ul]:mt-1.5 [&_ul]:mb-0 [&_ul]:list-none [&_ul]:p-0">
       <h3>{title}</h3>
       <ul>
         {jobs.map((job) => (
@@ -83,26 +74,12 @@ export function JobMore({
   onOpen?: (job: BoardJob) => void;
 }) {
   const t = useBoardWords().t.panel;
-  const [got, setGot] = useState<{ id: string; more: BoardMore } | null>(null);
-  const more = kept.get(job.id) ?? (got?.id === job.id ? got.more : null);
-  useEffect(() => {
-    if (kept.has(job.id)) return;
-    let live = true;
-    const wait = window.setTimeout(() => {
-      load(job.id, fixture).then(
-        (answer) => {
-          kept.set(job.id, answer);
-          if (live) setGot({ id: job.id, more: answer });
-        },
-        // Nothing to offer: the job itself still reads fine without these.
-        () => null,
-      );
-    }, SETTLE_MS);
-    return () => {
-      live = false;
-      window.clearTimeout(wait);
-    };
-  }, [job.id, fixture]);
+  const settled = useSettledValue(job.id, SETTLE_MS, null);
+  // The job reads fine without these, so a failure shows nothing.
+  const { data: more } = useQuery(
+    { ...moreQuery(job.id, fixture), enabled: settled === job.id },
+    useAppQueryClient(),
+  );
   if (!more) return null;
   return (
     <>

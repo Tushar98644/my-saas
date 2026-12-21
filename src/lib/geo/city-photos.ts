@@ -27,7 +27,13 @@ export function cityPhoto(id: number): CityPhoto | null {
   );
   const row = byId.get(id);
   if (!row) return null;
-  const [file, folder, by, licence, widest] = row.split("|") as [string, string, string, string, string?];
+  const [file, folder, by, licence, widest] = row.split("|") as [
+    string,
+    string,
+    string,
+    string,
+    string?,
+  ];
   const name = encodeURIComponent(file);
   // Commons makes its thumbnails at a few set widths; 250, 500 and 960 are three of them.
   const thumb = (width: number) =>

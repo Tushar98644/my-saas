@@ -2,12 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import s from "@/components/board/board.module.css";
 import { APP_PATHS, SiteNav, type NavPage } from "@/components/board/site-nav";
 import { LazyFeedbackDialog } from "@/components/feedback/lazy-feedback-dialog";
 import { ROUTES } from "@/components/site/routes";
 import type { SessionUser } from "@/lib/auth/types";
-import { cn } from "@/lib/utils";
 import { preloadPageCode } from "./page-code";
 import { prefetchPageData } from "./prefetch";
 
@@ -26,7 +24,7 @@ export function DashboardNav({ user }: { user: SessionUser }) {
   const [feedback, setFeedback] = useState(false);
   return (
     // The board's tokens without a box of its own, so the nav still sticks to the window.
-    <div className={cn(s.root, s.navHost)}>
+    <div className="board b-nav-host contents min-h-0">
       <SiteNav
         active={activeSection(pathname)}
         onFeedback={() => setFeedback(true)}

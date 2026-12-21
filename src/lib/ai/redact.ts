@@ -25,7 +25,8 @@ const NAME_TOKEN = "[NAME]";
 const TOKEN = /\[\s*(NAME|EMAIL|PHONE|LINK)(?:[\s_-]*(\d{1,3}))?\s*\]/gi;
 
 // Bounded quantifiers (RFC 5321 lengths) so a 40k-character token can't backtrack for long.
-const EMAIL = /[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){0,8}\.[A-Z]{2,24}(?![A-Z0-9-])/gi;
+const EMAIL =
+  /[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){0,8}\.[A-Z]{2,24}(?![A-Z0-9-])/gi;
 
 const URL_CHARS = String.raw`[^\s|,;<>"'()[\]{}]`;
 const SCHEME_URL = new RegExp(String.raw`(?:https?:\/\/|www\.)${URL_CHARS}{1,500}`, "giu");
@@ -242,7 +243,10 @@ export function redactorFor(resume: Resume): Redactor {
     name: basics.name,
     emails: [basics.email],
     phones: [basics.phone],
-    links: [...basics.links.map((link) => link.url), ...resume.projects.map((project) => project.link)],
+    links: [
+      ...basics.links.map((link) => link.url),
+      ...resume.projects.map((project) => project.link),
+    ],
   });
 }
 

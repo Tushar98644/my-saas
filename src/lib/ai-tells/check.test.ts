@@ -25,17 +25,21 @@ describe("checkAiTells", () => {
   });
 
   it("doesn't match inside other words, and passes plain lines", () => {
-    const check = checkAiTells("Cut cloud costs 30% by moving batch jobs to spot instances\nAdaptive design", "en");
+    const check = checkAiTells(
+      "Cut cloud costs 30% by moving batch jobs to spot instances\nAdaptive design",
+      "en",
+    );
     expect(check.words).toEqual([]);
     expect(aiTellCount(check)).toBe(0);
     expect(check.lines).toBe(2);
   });
 
   it("reads each language's own words", () => {
-    expect(checkAiTells("Impulsé una migración robusta, garantizando la calidad", "es").tails).toEqual([1]);
-    expect(checkAiTells("Nahtlose Integration vorangetrieben", "de").words.map((hit) => hit.word)).toEqual([
-      "nahtlose",
-      "vorangetrieben",
-    ]);
+    expect(
+      checkAiTells("Impulsé una migración robusta, garantizando la calidad", "es").tails,
+    ).toEqual([1]);
+    expect(
+      checkAiTells("Nahtlose Integration vorangetrieben", "de").words.map((hit) => hit.word),
+    ).toEqual(["nahtlose", "vorangetrieben"]);
   });
 });

@@ -1,60 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { SUGGEST_FILE } from "@/lib/board/ready";
-import {
-  countedSuggestions,
-  unpackKeys,
-  type CountedEntry,
-  type Key,
-  type SuggestFile,
-} from "@/lib/board/suggest-match";
+import { countedSuggestions, unpackKeys, type SuggestFile } from "@/lib/board/suggest-match";
 import { cityKey } from "@/lib/geo/city-key";
 import { searchWords } from "@/lib/job-feed/search-words";
-import { readyJson } from "./ask";
+import { useAppQueryClient } from "@/lib/queries/client";
+import { apiJson, readyJson } from "./ask";
+import { fixtures, sample, SHARED } from "./queries";
 import { suggestUrl, type SuggestField, type SuggestItem, type SuggestResponse } from "./types";
+import { useSettledValue } from "./use-settled";
 
 const WAIT_MS = 150;
 const MIN = 2;
-const kept = new Map<string, SuggestItem[]>();
-
-// The names with the most jobs, held here after the box is first used (suggest-match.ts): most typing is answered
-// from them at once. With fewer than this found, the API, which knows every name, is asked as well.
+// With fewer than this found among the names held here, the API, which knows every name, is asked as well.
 const ENOUGH = 3;
-type Names = Record<SuggestField, Key<CountedEntry>[]>;
-let names: Names | null = null;
-let asked: Promise<void> | null = null;
+const NONE: SuggestItem[] = [];
 
-function loadNames(): Promise<void> {
-  asked ??= (async () => {
-    if (process.env.NODE_ENV !== "production") return;
-    const file = await readyJson<SuggestFile>(SUGGEST_FILE, undefined, 5_000);
-    if (file) names = { what: unpackKeys(file.what), where: unpackKeys(file.where) };
-  })();
-  return asked;
-}
+// The names with the most jobs: most typing in a search box is answered from them. Null in development, or late.
+const NAMES_WAIT_MS = 2_000;
+const namesQuery = () =>
+  queryOptions({
+    queryKey: ["board", "names"] as const,
+    queryFn: async () => {
+      if (process.env.NODE_ENV !== "production") return null;
+      const file = await readyJson<SuggestFile>(SUGGEST_FILE, undefined, NAMES_WAIT_MS);
+      return file && { what: unpackKeys(file.what), where: unpackKeys(file.where) };
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
 
-function fromNames(field: SuggestField, q: string): SuggestItem[] {
-  if (!names) return [];
-  const typed = field === "what" ? searchWords(q) : cityKey(q);
-  if (q && !typed) return [];
-  return countedSuggestions(names[field], typed, field === "what");
-}
-
-async function load(
-  field: SuggestField,
-  q: string,
-  fixture: boolean,
-  signal: AbortSignal,
-): Promise<SuggestItem[]> {
-  if (fixture && process.env.NODE_ENV !== "production") {
-    const { devSuggest } = await import("./dev-fixture");
-    return devSuggest(field, q).items;
-  }
-  const res = await fetch(suggestUrl(field, q), { signal });
-  if (!res.ok) throw new Error(`suggest ${res.status}`);
-  return ((await res.json()) as SuggestResponse).items;
-}
+const suggestQuery = (field: SuggestField, q: string, fixture: boolean) =>
+  queryOptions({
+    queryKey: ["board", "suggest", field, q, { fixture }] as const,
+    queryFn: async ({ signal }) =>
+      sample(fixture)
+        ? (await fixtures()).devSuggest(field, q).items
+        : (await apiJson<SuggestResponse>(suggestUrl(field, q), signal)).items,
+    ...SHARED,
+  });
 
 // What a search box offers for the words typed so far; an empty box gets the popular ones. While the next answer
 // loads, the last one stays, so the list never blinks. A failed request offers nothing.
@@ -64,45 +50,29 @@ export function useSuggest(
   on: boolean,
   fixture: boolean,
 ): SuggestItem[] {
+  const client = useAppQueryClient();
   const q = typed.trim().toLowerCase();
-  const key = `${fixture ? "f" : ""}${field}:${q}`;
-  const [shown, setShown] = useState<SuggestItem[]>([]);
   const ask = on && (q.length === 0 || q.length >= MIN);
+  const names = useQuery({ ...namesQuery(), enabled: ask && !fixture }, client);
+  const held = useMemo(() => {
+    const words = field === "what" ? searchWords(q) : cityKey(q);
+    if (!names.data || fixture || (q && !words)) return NONE;
+    return countedSuggestions(names.data[field], words, field === "what");
+  }, [names.data, field, q, fixture]);
 
-  useEffect(() => {
-    if (!ask) return;
-    const stop = new AbortController();
-    const held = kept.get(key) ?? (fixture ? [] : fromNames(field, q));
-    const ready = kept.has(key) || held.length >= ENOUGH ? held : null;
-    const wait = window.setTimeout(
-      async () => {
-        if (ready || held.length > 0) setShown(held);
-        if (ready) return;
-        // An empty box waits for the names themselves: the popular ones are all in them.
-        if (!fixture) {
-          const loading = loadNames();
-          if (!q) await loading;
-          const now = q ? [] : fromNames(field, q);
-          if (stop.signal.aborted) return;
-          if (now.length >= ENOUGH) return setShown(now);
-        }
-        load(field, q, fixture, stop.signal).then(
-          (items) => {
-            kept.set(key, items);
-            if (!stop.signal.aborted) setShown(items);
-          },
-          () => {
-            if (!stop.signal.aborted) setShown([]);
-          },
-        );
-      },
-      ready || !q ? 0 : WAIT_MS,
-    );
-    return () => {
-      window.clearTimeout(wait);
-      stop.abort();
-    };
-  }, [ask, key, field, q, fixture]);
+  const settled = useSettledValue(q, WAIT_MS);
+  const enough = held.length >= ENOUGH;
+  const known = fixture || names.isFetched;
+  const answer = useQuery(
+    {
+      ...suggestQuery(field, q, fixture),
+      enabled: ask && known && !enough && settled === q,
+    },
+    client,
+  );
 
-  return ask ? (kept.get(key) ?? shown) : [];
+  const next = enough ? held : (answer.data ?? (held.length ? held : answer.isError ? NONE : null));
+  const [last, setLast] = useState<SuggestItem[]>(NONE);
+  if (ask && next && next !== last) setLast(next);
+  return ask ? (next ?? last) : NONE;
 }

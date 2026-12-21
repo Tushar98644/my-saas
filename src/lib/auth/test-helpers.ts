@@ -92,7 +92,12 @@ const state = {
   codes: new Map<string, string>(),
   oauthCodes: new Map<string, OAuthGrant>(),
   failures: new Map<FakeMethod, AuthError>(),
-  sent: [] as { email: string; code: string; shouldCreateUser: boolean | undefined; data?: object }[],
+  sent: [] as {
+    email: string;
+    code: string;
+    shouldCreateUser: boolean | undefined;
+    data?: object;
+  }[],
   oauthStarts: [] as SignInWithOAuthCredentials[],
   linkStarts: [] as SignInWithOAuthCredentials[],
   metadata: new Map<string, Record<string, unknown>>(),
@@ -109,10 +114,18 @@ function identity(user: AuthUser, provider: string, data: Record<string, unknown
 }
 
 function identitiesOf(user: AuthUser): UserIdentity[] {
-  const list = user.githubOnly ? [] : [identity(user, "email", { sub: user.id, email: user.email })];
+  const list = user.githubOnly
+    ? []
+    : [identity(user, "email", { sub: user.id, email: user.email })];
   if (user.github) {
     const login = user.github;
-    list.push(identity(user, "github", { sub: `gh-${login.toLowerCase()}`, user_name: login, preferred_username: login }));
+    list.push(
+      identity(user, "github", {
+        sub: `gh-${login.toLowerCase()}`,
+        user_name: login,
+        preferred_username: login,
+      }),
+    );
   }
   return list;
 }
@@ -194,7 +207,8 @@ function sessionUser(): { user: AuthUser; error: null } | { user: null; error: A
   const token = cookieJar.get(AUTH_COOKIE)?.value;
   if (!token) return { user: null, error: new AuthSessionMissingError() };
   const userId = state.sessions.get(token);
-  if (!userId) return { user: null, error: apiError("Session does not exist", 403, "session_not_found") };
+  if (!userId)
+    return { user: null, error: apiError("Session does not exist", 403, "session_not_found") };
   const user = state.users.get(userId);
   if (!user) return { user: null, error: apiError("User does not exist", 403, "user_not_found") };
   return { user, error: null };
@@ -237,7 +251,9 @@ function startOAuth(path: string, credentials: SignInWithOAuthCredentials): OAut
 
 async function grantUser(grant: OAuthGrant): Promise<AuthUser | AuthError> {
   const taken = (login: string, owner?: string) =>
-    [...state.users.values()].some((user) => user.id !== owner && user.github?.toLowerCase() === login.toLowerCase());
+    [...state.users.values()].some(
+      (user) => user.id !== owner && user.github?.toLowerCase() === login.toLowerCase(),
+    );
   if ("linkTo" in grant) {
     const user = state.users.get(grant.linkTo);
     if (!user) return apiError("User not found", 404, "user_not_found");
@@ -286,14 +302,20 @@ const serverAuth: FakeServerAuth = {
     const email = credentials.email;
     const code = String(100_000 + state.sent.length).padStart(6, "0");
     state.codes.set(email, code);
-    state.sent.push({ email, code, shouldCreateUser: credentials.options?.shouldCreateUser, data: credentials.options?.data });
+    state.sent.push({
+      email,
+      code,
+      shouldCreateUser: credentials.options?.shouldCreateUser,
+      data: credentials.options?.data,
+    });
     return { data: { user: null, session: null }, error: null };
   },
 
   async verifyOtp(params: VerifyOtpParams): Promise<AuthResponse> {
     const failure = takeFailure("verifyOtp");
     if (failure) return { data: { user: null, session: null }, error: failure };
-    if (!("email" in params) || params.type !== "email") throw new Error("fake Supabase: email codes only");
+    if (!("email" in params) || params.type !== "email")
+      throw new Error("fake Supabase: email codes only");
     if (state.codes.get(params.email) !== params.token) {
       return {
         data: { user: null, session: null },
@@ -339,7 +361,14 @@ const serverAuth: FakeServerAuth = {
       return { data: null, error: apiError("Identity doesn't exist", 404, "identity_not_found") };
     }
     if (identitiesOf(user).length < 2) {
-      return { data: null, error: apiError("User must have at least 1 identity after unlinking", 422, "single_identity_not_deletable") };
+      return {
+        data: null,
+        error: apiError(
+          "User must have at least 1 identity after unlinking",
+          422,
+          "single_identity_not_deletable",
+        ),
+      };
     }
     user.github = null;
     return { data: {}, error: null };
@@ -350,7 +379,10 @@ const serverAuth: FakeServerAuth = {
     if (failure) return { data: { user: null, session: null }, error: failure };
     const grant = state.oauthCodes.get(code);
     if (!grant || !cookieJar.get(`${AUTH_COOKIE}-code-verifier`)?.value) {
-      return { data: { user: null, session: null }, error: apiError("invalid flow state", 404, "flow_state_not_found") };
+      return {
+        data: { user: null, session: null },
+        error: apiError("invalid flow state", 404, "flow_state_not_found"),
+      };
     }
     state.oauthCodes.delete(code);
     cookieJar.delete(`${AUTH_COOKIE}-code-verifier`);
@@ -375,7 +407,8 @@ const adminAuth = {
     const failure = takeFailure("deleteUser");
     if (failure) return { data: { user: null }, error: failure };
     const user = state.users.get(id);
-    if (!user) return { data: { user: null }, error: apiError("User not found", 404, "user_not_found") };
+    if (!user)
+      return { data: { user: null }, error: apiError("User not found", 404, "user_not_found") };
     state.users.delete(id);
     for (const [token, owner] of state.sessions) if (owner === id) state.sessions.delete(token);
     await execSql("delete from auth.users where id = $1", [id]);
@@ -433,7 +466,12 @@ export const fakeAuth = {
   get server(): FakeServerAuth {
     return serverAuth;
   },
-  get sent(): readonly { email: string; code: string; shouldCreateUser: boolean | undefined; data?: object }[] {
+  get sent(): readonly {
+    email: string;
+    code: string;
+    shouldCreateUser: boolean | undefined;
+    data?: object;
+  }[] {
     return state.sent;
   },
   get oauthStarts(): readonly SignInWithOAuthCredentials[] {
@@ -501,7 +539,9 @@ export async function setPlan(
   trialEndsAt = Date.now() + TRIAL_MS,
 ): Promise<SessionUser> {
   const trial = plan === "trial";
-  const [row] = await (await getDb())
+  const [row] = await (
+    await getDb()
+  )
     .update(users)
     .set({
       plan: trial ? "pro" : plan,
@@ -516,7 +556,10 @@ export async function setPlan(
   return toSessionUser(row);
 }
 
-export async function signInOnTrial(email = "ada@example.com", trialEndsAt?: number): Promise<SessionUser> {
+export async function signInOnTrial(
+  email = "ada@example.com",
+  trialEndsAt?: number,
+): Promise<SessionUser> {
   return setPlan(await signInAs(email), "trial", trialEndsAt);
 }
 
@@ -528,7 +571,10 @@ export async function resetDb(): Promise<void> {
 export function jsonRequest(
   path: string,
   body: unknown,
-  { ip = "203.0.113.7", contentType = "application/json" }: { ip?: string; contentType?: string } = {},
+  {
+    ip = "203.0.113.7",
+    contentType = "application/json",
+  }: { ip?: string; contentType?: string } = {},
 ): Request {
   return new Request(`http://localhost${path}`, {
     method: "POST",

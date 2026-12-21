@@ -18,11 +18,7 @@ import type { SessionUser } from "./types";
 export { normalizeEmail } from "./policy";
 
 export type AuthErrorCode =
-  | "invalid_code"
-  | "invalid_email"
-  | "rate_limited"
-  | "not_configured"
-  | "email_send_failed";
+  "invalid_code" | "invalid_email" | "rate_limited" | "not_configured" | "email_send_failed";
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -53,8 +49,15 @@ async function requireSupabase(): Promise<ServerSupabase> {
   return supabase;
 }
 
-const SETUP_ERRORS: ReadonlySet<string> = new Set(["otp_disabled", "email_provider_disabled", "signup_disabled"]);
-const RATE_ERRORS: ReadonlySet<string> = new Set(["over_email_send_rate_limit", "over_request_rate_limit"]);
+const SETUP_ERRORS: ReadonlySet<string> = new Set([
+  "otp_disabled",
+  "email_provider_disabled",
+  "signup_disabled",
+]);
+const RATE_ERRORS: ReadonlySet<string> = new Set([
+  "over_email_send_rate_limit",
+  "over_request_rate_limit",
+]);
 
 function sendFailure(error: SupabaseAuthError): AuthError {
   if (error.status === 429 || RATE_ERRORS.has(error.code ?? "")) {
@@ -106,7 +109,11 @@ export async function requestLoginCode(
   return {};
 }
 
-export async function verifyLoginCode(email: string, code: string, now = Date.now()): Promise<SessionUser> {
+export async function verifyLoginCode(
+  email: string,
+  code: string,
+  now = Date.now(),
+): Promise<SessionUser> {
   const address = normalizeEmail(email);
   if (devAuthActive()) {
     try {
@@ -117,9 +124,14 @@ export async function verifyLoginCode(email: string, code: string, now = Date.no
     }
   }
   const supabase = await requireSupabase();
-  const { data, error } = await supabase.auth.verifyOtp({ email: address, token: code, type: "email" });
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: address,
+    token: code,
+    type: "email",
+  });
   if (error) {
-    if (error.status === 429) throw new AuthError("rate_limited", AUTH_MESSAGES.wait, SUPABASE_RESEND_WAIT_MS);
+    if (error.status === 429)
+      throw new AuthError("rate_limited", AUTH_MESSAGES.wait, SUPABASE_RESEND_WAIT_MS);
     // otp_expired covers both wrong and expired codes: Supabase doesn't say which.
     if (isAuthApiError(error) && error.status >= 400 && error.status < 500) {
       throw new AuthError("invalid_code", AUTH_MESSAGES.invalid_code);

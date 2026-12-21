@@ -5,7 +5,6 @@ import { fmt } from "@/i18n/fmt";
 import { WORK_KINDS } from "@/lib/board/kinds";
 import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/lib/job-feed/types";
 import { POSTED, REGIONS, WORKPLACES } from "./address";
-import s from "./board.module.css";
 import type { BoardFacets, BoardQuery, Posted } from "./types";
 import { useBoardWords, type BoardWords } from "./words";
 
@@ -44,12 +43,21 @@ export function Option({
       id={id}
       role={radio ? "radio" : "checkbox"}
       aria-checked={on}
-      className={s.opt}
+      className="b-opt relative isolate flex min-h-10 w-full cursor-pointer items-center gap-2.75 rounded-[9px] px-2.5 text-left text-[14.5px] text-neutral-950 hover:bg-[#eaecf5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pen-500 in-[.b-grp]:-mx-2 in-[.b-grp]:my-0 in-[.b-grp]:min-h-8.5 in-[.b-grp]:w-[calc(100%_+_16px)] in-[.b-grp]:gap-2.5 in-[.b-grp]:rounded-lg in-[.b-grp]:px-2 in-[.b-grp]:py-0 in-[.b-grp]:text-[14px] in-[.b-grp]:text-neutral-600 in-[.b-side-sheet]:-mx-2 in-[.b-side-sheet]:my-0 in-[.b-side-sheet]:min-h-8.5 in-[.b-side-sheet]:w-[calc(100%_+_16px)] in-[.b-side-sheet]:gap-2.5 in-[.b-side-sheet]:rounded-lg in-[.b-side-sheet]:px-2 in-[.b-side-sheet]:py-0 in-[.b-side-sheet]:text-[14px] in-[.b-grp]:aria-checked:font-medium in-[.b-grp]:aria-checked:text-neutral-950 max-sm:min-h-11 max-sm:[.b-grp_&]:min-h-11 max-sm:[.b-side-sheet_&]:min-h-11 [@media(hover:none)]:hover:bg-transparent"
       onClick={onClick}
     >
-      <span className={radio ? s.rd : s.bx} aria-hidden />
-      <span className={s.optL}>{label}</span>
-      <span className={s.n}>{count === undefined ? "" : n(count)}</span>
+      <span
+        className={
+          radio
+            ? 'size-4 flex-none rounded-full border-[1.5px] border-[#cfcfcf] in-[.b-opt[aria-checked="true"]]:border-pen-600 in-[.b-opt[aria-checked="true"]]:bg-pen-600 in-[.b-opt[aria-checked="true"]]:shadow-[inset_0_0_0_3px_#fff]'
+            : 'size-4 flex-none rounded-[5px] border-[1.5px] border-[#cfcfcf] transition-[background-color,border-color,box-shadow] duration-150 in-[.b-opt[aria-checked="true"]]:border-pen-600 in-[.b-opt[aria-checked="true"]]:bg-pen-600 in-[.b-opt[aria-checked="true"]]:bg-tick in-[.b-opt[aria-checked="true"]]:bg-[length:14px] in-[.b-opt[aria-checked="true"]]:bg-center in-[.b-opt[aria-checked="true"]]:bg-no-repeat in-[.b-opt[aria-checked="true"]]:shadow-none'
+        }
+        aria-hidden
+      />
+      <span className="flex-1">{label}</span>
+      <span className="min-w-9 text-right text-[13px] text-[#616161] tabular-nums">
+        {count === undefined ? "" : n(count)}
+      </span>
     </button>
   );
 }
@@ -183,12 +191,29 @@ export function Group({
 }) {
   const [open, setOpen] = useState(start || on > 0);
   return (
-    <fieldset className={s.grp}>
-      <legend className={s.grpH}>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span>{title}</span>
-          {on ? <span className={s.onN}>{on}</span> : null}
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className={s.chev}>
+    <fieldset className="b-grp min-w-0 in-[.b-side2]:border-0 in-[.b-side2]:px-0 in-[.b-side2]:pt-2 in-[.b-side2]:pb-2.5 in-[.b-side2]:shadow-[inset_0_1px_0_var(--color-rule)] max-sm:in-[.b-side-sheet]:first-of-type:border-t-0 [&_legend]:mb-1 [&_legend]:p-0 [&_legend]:text-[13px] [&_legend]:text-soft max-sm:[.b-side-sheet_&]:border-t max-sm:[.b-side-sheet_&]:border-rule max-sm:[.b-side-sheet_&]:px-0 max-sm:[.b-side-sheet_&]:pt-1 max-sm:[.b-side-sheet_&]:pb-2">
+      <legend className="float-left w-full [&+*]:clear-both">
+        <button
+          className="flex min-h-9 w-full cursor-pointer items-center gap-2 text-left text-[14px] font-semibold text-neutral-950 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500 max-sm:min-h-11 max-sm:text-[15px]"
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="first:flex-1">{title}</span>
+          {on ? (
+            <span className="grid h-4.5 min-w-4.5 place-items-center rounded-[9px] bg-pen-600 px-1.25 text-[11px] font-semibold text-white first:flex-1">
+              {on}
+            </span>
+          ) : null}
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            aria-hidden
+            className={
+              'text-soft transition-[transform] duration-150 in-[button[aria-expanded="false"]]:[transform:rotate(-90deg)]'
+            }
+          >
             <path
               d="M3.5 5.25 7 8.75l3.5-3.5"
               fill="none"
@@ -200,7 +225,7 @@ export function Group({
           </svg>
         </button>
       </legend>
-      {open ? <div className={s.grpBody}>{children}</div> : null}
+      {open ? <div className="mt-0.5">{children}</div> : null}
     </fieldset>
   );
 }
@@ -250,13 +275,24 @@ export function FilterSide({
   // Before the first answer: grey lines, so the groups don't jump in one by one.
   if (!facets)
     return (
-      <aside className={inSheet ? s.sideSheet : s.side2} aria-label={t.title} aria-busy="true">
-        <div className={s.sideH}>
+      <aside
+        className={
+          inSheet
+            ? "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0"
+            : "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden max-[1361px]:wide:in-[.b-board.b-open]:hidden"
+        }
+        aria-label={t.title}
+        aria-busy="true"
+      >
+        <div className="b-side-h flex min-h-5.5 items-baseline justify-between text-[15px] font-semibold in-[.b-side-sheet]:hidden in-[.b-side2]:px-0 in-[.b-side2]:pt-3.5 in-[.b-side2]:pb-2.5 in-[.b-side2]:text-[15px]">
           <span>{t.title}</span>
         </div>
-        <div className={s.sideWait} aria-hidden>
+        <div className="grid gap-4 py-3" aria-hidden>
           {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} />
+            <i
+              className="block h-3 rounded-md bg-[#eceff5] [&:nth-child(4n_+_1)]:mt-2.5 [&:nth-child(4n_+_1)]:h-3.5 [&:nth-child(4n_+_1)]:w-[45%]"
+              key={i}
+            />
           ))}
         </div>
       </aside>
@@ -265,13 +301,21 @@ export function FilterSide({
   return (
     <aside
       id={idOf("board-filters")}
-      className={inSheet ? s.sideSheet : s.side2}
+      className={
+        inSheet
+          ? "b-side-sheet flex flex-col gap-5.5 max-sm:gap-0"
+          : "b-side2 sticky top-[calc(var(--navH)_+_12px)] flex flex-col gap-0 pt-0 max-wide:hidden max-[1361px]:wide:in-[.b-board.b-open]:hidden"
+      }
       aria-label={t.title}
     >
-      <div className={s.sideH}>
+      <div className="b-side-h flex min-h-5.5 items-baseline justify-between text-[15px] font-semibold in-[.b-side-sheet]:hidden in-[.b-side2]:px-0 in-[.b-side2]:pt-3.5 in-[.b-side2]:pb-2.5 in-[.b-side2]:text-[15px]">
         <span>{t.title}</span>
         {any ? (
-          <button type="button" className={s.clear} onClick={() => onChange(CLEAR_FILTERS)}>
+          <button
+            type="button"
+            className="b-clear cursor-pointer text-[13px] font-normal text-neutral-600 underline decoration-[#c9c9c9] underline-offset-3 hover:text-neutral-950 in-[.b-side2]:font-medium in-[.b-side2]:text-pen-700 in-[.b-side2]:no-underline"
+            onClick={() => onChange(CLEAR_FILTERS)}
+          >
             {words.t.clearAll}
           </button>
         ) : null}
@@ -301,7 +345,11 @@ export function FilterSide({
             />
           ))}
           {kinds.length > 6 ? (
-            <button type="button" className={s.moreOpt} onClick={() => setAllKinds(!allKinds)}>
+            <button
+              type="button"
+              className="mt-1 cursor-pointer py-1 text-[13px] font-medium text-pen-700 hover:underline hover:underline-offset-3"
+              onClick={() => setAllKinds(!allKinds)}
+            >
               {allKinds ? t.fewer : fmt(t.all, { count: words.n(kinds.length) })}
             </button>
           ) : null}
@@ -362,7 +410,7 @@ export function FilterSide({
       {facets?.country?.length ? (
         <Group title={t.country} on={query.country?.length ?? 0}>
           <input
-            className={s.grpFind}
+            className="mt-1 mb-1.5 w-full rounded-[9px] border border-neutral-200 bg-white px-2.5 py-2 text-[13.5px] placeholder:text-[#6b6b6b]"
             type="search"
             value={find}
             onChange={(e) => setFind(e.target.value)}
@@ -381,7 +429,7 @@ export function FilterSide({
           {!find.trim() && countries.length > 6 ? (
             <button
               type="button"
-              className={s.moreOpt}
+              className="mt-1 cursor-pointer py-1 text-[13px] font-medium text-pen-700 hover:underline hover:underline-offset-3"
               onClick={() => setAllCountries(!allCountries)}
             >
               {allCountries ? t.fewer : fmt(t.all, { count: words.n(countries.length) })}

@@ -4,8 +4,9 @@ import { withApiLocale } from "@/lib/api/localize";
 import { getCurrentUser } from "@/lib/auth/session";
 import { companyJobs } from "@/lib/job-feed/map";
 import type { CompanyJobsResponse } from "@/lib/job-feed/types";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/rate-limit";
 import { requireProTool } from "../../pro-tools";
 
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ export const GET = withApiLocale(async function GET(req: Request): Promise<Respo
     const name = (new URL(req.url).searchParams.get("name") ?? "").trim();
     if (!name || name.length > MAX_NAME_CHARS)
       return fail("bad_request", "That company name didn't work.", 400, NO_STORE);
-    const limit = await rateLimit(`jobs-company:user:${user.id}`, PER_MINUTE, 60_000);
+    const limit = burstLimit(`jobs-company:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) {
       return fail("rate_limited", "That's a lot of searches at once. Try again in a minute.", 429, {
         ...NO_STORE,

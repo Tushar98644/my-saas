@@ -1,5 +1,7 @@
-// The map page's own files, written by scripts/map-files.ts. They are kept a week by browsers (next.config.ts), so a
-// changed one needs a new ?v=.
-export const WORLD_URL = "/board/world.json";
+import { picture } from "@/lib/pictures";
+
+// The map page's own files, written by scripts/map-files.ts. The flags stay on the site itself: a browser draws a
+// symbol (<use>) from no other. Browsers keep them a week (next.config.ts), so changed ones need a new ?v=.
+export const WORLD_URL = picture("/board/world.json");
 export const FLAGS_URL = "/board/flags.svg";
 export const TILES_ORIGIN = "https://tiles.openfreemap.org";

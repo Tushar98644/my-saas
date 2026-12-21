@@ -19,28 +19,38 @@ describe("rejectCrossSite", () => {
   });
 
   it("refuses requests another website's page sent", async () => {
-    const res = rejectCrossSite(post({ "sec-fetch-site": "cross-site", origin: "https://evil.example" }));
+    const res = rejectCrossSite(
+      post({ "sec-fetch-site": "cross-site", origin: "https://evil.example" }),
+    );
     expect(res?.status).toBe(403);
     expect(await res?.json()).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
 
   it("trusts Sec-Fetch-Site over Origin when a browser sends both", () => {
-    expect(rejectCrossSite(post({ "sec-fetch-site": "same-origin", origin: "https://otto.example" }))).toBeNull();
-    expect(rejectCrossSite(post({ "sec-fetch-site": "cross-site", origin: "https://otto.example" }))).not.toBeNull();
+    expect(
+      rejectCrossSite(post({ "sec-fetch-site": "same-origin", origin: "https://otto.example" })),
+    ).toBeNull();
+    expect(
+      rejectCrossSite(post({ "sec-fetch-site": "cross-site", origin: "https://otto.example" })),
+    ).not.toBeNull();
   });
 
   it("checks Origin against this host for browsers without Sec-Fetch-Site", () => {
     expect(rejectCrossSite(post({ origin: "https://otto.example" }))).toBeNull();
     expect(rejectCrossSite(post({ origin: "https://OTTO.example:443" }))).toBeNull();
     expect(rejectCrossSite(post({ origin: "https://evil.example" }))?.status).toBe(403);
-    expect(rejectCrossSite(post({ origin: "https://otto.example.evil.example" }))?.status).toBe(403);
+    expect(rejectCrossSite(post({ origin: "https://otto.example.evil.example" }))?.status).toBe(
+      403,
+    );
     expect(rejectCrossSite(post({ origin: "null" }))?.status).toBe(403);
   });
 
   it("accepts the host a proxy forwarded and the configured public URL", () => {
     const internal = "http://10.0.0.5:3000/api/import";
     expect(
-      rejectCrossSite(post({ origin: "https://otto.example", "x-forwarded-host": "otto.example" }, internal)),
+      rejectCrossSite(
+        post({ origin: "https://otto.example", "x-forwarded-host": "otto.example" }, internal),
+      ),
     ).toBeNull();
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://www.otto.example");
     resetEnvForTests();

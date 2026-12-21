@@ -180,6 +180,26 @@ export const EMPTY_QUERY: BoardQuery = {
   company: "",
 };
 
+// Every name queryParams() may write but the job's own: what a page's address holds besides is not the search's.
+export const SEARCH_KEYS = [
+  "q",
+  "where",
+  "posted",
+  "level",
+  "workplace",
+  "region",
+  "pay",
+  "visa",
+  "sort",
+  "page",
+  "company",
+  "companies",
+  "type",
+  "startup",
+  "role",
+  "country",
+] as const;
+
 // The query as URL params, sorted and without defaults, so equal queries share one CDN entry.
 export function queryParams(query: BoardQuery): string {
   const out: [string, string][] = [];

@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { useMessages } from "@/i18n/client";
-import { cn } from "@/lib/utils";
-import s from "./board.module.css";
-import g from "./pages.module.css";
+import { btn } from "./ui";
 
 // The search at the top of one company's or one city's jobs. An emptied box shows all of them again.
 export function ListFind({
@@ -28,13 +26,14 @@ export function ListFind({
   return (
     <form
       role="search"
-      className={g.coFind}
+      className="flex flex-[0_1_340px] items-center gap-2 max-sm:flex-[1_1_100%]"
       onSubmit={(e) => {
         e.preventDefault();
         onFind(typed.trim());
       }}
     >
       <input
+        className="h-9.5 min-w-0 flex-1 rounded-full bg-white px-4 text-[14.5px] text-neutral-950 shadow-[inset_0_0_0_1px_#d4d4d4] placeholder:text-[#6b6b6b] max-sm:text-[16px]"
         type="search"
         value={typed}
         enterKeyHint="search"
@@ -45,7 +44,7 @@ export function ListFind({
         placeholder={t.find}
         aria-label={label}
       />
-      <button type="submit" className={cn(s.btn, s.line, s.small)}>
+      <button type="submit" className={btn("light")}>
         {submit}
       </button>
     </form>

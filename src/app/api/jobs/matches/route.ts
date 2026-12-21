@@ -1,8 +1,8 @@
-import { after } from "next/server";
 import { hasProTools } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { trackJobsViewed } from "@/lib/analytics/retention";
 import { loadMessages } from "@/i18n/messages";
+import { afterResponse, type Write } from "@/lib/api/after-response";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/lib/auth/route-guards";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -19,29 +19,15 @@ import { JOBS_PREFETCH_HEADER } from "@/lib/job-feed/prefetch-header";
 import { profileHash, rankJobs } from "@/lib/job-feed/rank";
 import { DEFAULT_FILTERS, type JobMatchesResponse } from "@/lib/job-feed/types";
 import { JobMatchesRequestSchema } from "@/lib/job-feed/validation";
+import { burstLimit } from "@/lib/burst-limit";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader } from "@/lib/rate-limit";
+import { retryAfterHeader } from "@/lib/rate-limit";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 60;
-
-type Write = () => Promise<void>;
-
-// Outside a request (tests, scripts) there is no after(), so the writes run before answering.
-async function afterResponse(writes: readonly Write[]): Promise<void> {
-  if (writes.length === 0) return;
-  const run = async () => {
-    for (const write of writes) await write();
-  };
-  try {
-    after(run);
-  } catch {
-    await run();
-  }
-}
 
 // The body holds skills, titles and years read in the browser, never the resume.
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
@@ -53,12 +39,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       return fail("unauthorized", "Sign in to see jobs that match your resume.", 401, NO_STORE);
     const db = await getDb();
     const free = !hasProTools(user.plan);
-    // Three at once at most: each holds one of the pool's five connections.
-    const [limit, work, counts] = await Promise.all([
-      rateLimit(`jobs:user:${user.id}`, PER_MINUTE, 60_000),
-      free ? null : readWorkProfile(user.id),
-      readStoredCounts(db),
-    ]);
+    const limit = burstLimit(`jobs:user:${user.id}`, PER_MINUTE, 60_000);
     if (!limit.allowed) {
       return fail("rate_limited", "That's a lot of searches at once. Try again in a minute.", 429, {
         ...NO_STORE,
@@ -75,11 +56,19 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
         NO_STORE,
       );
     }
+    const [work, counts] = await Promise.all([
+      free ? null : readWorkProfile(user.id),
+      readStoredCounts(db),
+    ]);
     const now = Date.now();
     const lookingFor = body.data.lookingFor;
     const locale = uiLocaleOf(req);
     const copy = { words: await loadMessages(locale, "matchReasons"), locale };
     const writes: Write[] = [];
+    // Free sees 5 cards a day: a job passed today still counts, so passing never shows more.
+    const day = free ? freeMatchesLeft(db, user.id, body.data.deviceTimeZone, now) : null;
+    // Read beside the ranking; a failure is thrown below, where it is waited for.
+    day?.catch(() => undefined);
     const ranked = await rankJobs(db, {
       userId: user.id,
       view: free ? "matches" : body.data.view,
@@ -99,10 +88,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       langs: jobLangsFor(lookingFor?.langs, locale),
       copy,
     });
-    // Free sees 5 cards a day: a job passed today still counts, so passing never shows more.
-    const { left, passedToday } = free
-      ? await freeMatchesLeft(db, user.id, body.data.deviceTimeZone, now)
-      : { left: ranked.jobs.length, passedToday: 0 };
+    const { left, passedToday } = (await day) ?? { left: ranked.jobs.length, passedToday: 0 };
     const shown = ranked.jobs.slice(0, left);
     const ids =
       free || body.data.view === "matches"

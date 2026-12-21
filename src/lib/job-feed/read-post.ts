@@ -1,11 +1,20 @@
-import { api } from "@/lib/api/client";
+import { api, ApiClientError } from "@/lib/api/client";
 
-export type ShownPost = { text: string; cut: boolean };
+// url: where to apply, for an account whose plan shows it.
+export type ShownPost = { text: string; cut: boolean; url?: string | null };
 
 // A job's description as this visitor may read it: all of it signed in, else its first lines and `cut`.
 export async function readShownPost(id: string, signedIn: boolean): Promise<ShownPost> {
-  if (signedIn) return { text: (await api.jobPost(id)).text.trim(), cut: false };
+  if (signedIn) {
+    const { text, job } = await api.jobPost(id);
+    return { text: text.trim(), cut: false, url: job.url ?? null };
+  }
   const res = await fetch(`/api/board/${encodeURIComponent(id)}/post`);
-  if (!res.ok) throw new Error(`post ${res.status}`);
+  if (!res.ok)
+    throw new ApiClientError(
+      res.status < 500 ? "bad_request" : "server_error",
+      `post ${res.status}`,
+      res.status,
+    );
   return (await res.json()) as ShownPost;
 }

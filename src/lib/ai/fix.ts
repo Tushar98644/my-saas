@@ -116,7 +116,12 @@ function finalizeFix(output: FixOutput, fix: PreparedFix, languages: Languages):
     sources,
     guardLangs(languages.resume),
   );
-  const filled = answered ? unwrapAnswered(masked, fix.answers.map((entry) => entry.answer)) : masked;
+  const filled = answered
+    ? unwrapAnswered(
+        masked,
+        fix.answers.map((entry) => entry.answer),
+      )
+    : masked;
   const suggestion = clipWords(filled, SUGGESTION_CHARS);
   if (!/[\p{L}\p{N}]/u.test(suggestion)) {
     throw new AIError("invalid_output", "The AI model returned an empty suggestion");
@@ -138,7 +143,10 @@ function finalizeFix(output: FixOutput, fix: PreparedFix, languages: Languages):
 
 export type FixOptions = { ui?: Locale };
 
-export async function fixBullet(input: FixInput, { ui = "en" }: FixOptions = {}): Promise<FixResult> {
+export async function fixBullet(
+  input: FixInput,
+  { ui = "en" }: FixOptions = {},
+): Promise<FixResult> {
   const fix = prepare(input);
   if (!fix.bullet) throw new AIError("invalid_output", "There is no line to fix");
   if (fix.bullet.length > TEXT_LIMITS.bulletChars) {

@@ -4,27 +4,15 @@ import {
   Banknote,
   BriefcaseBusiness,
   Building2,
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  EyeOff,
   FileText,
   Globe,
   History,
   House,
-  Layers,
-  Laptop,
-  Link2,
-  Lock,
   Map,
   MapPin,
   Menu,
-  Play,
-  Rocket,
   Search,
   SlidersHorizontal,
   SquareKanban,
@@ -42,26 +30,13 @@ const ICONS = {
   tools: Wrench,
   pricing: Tag,
   filters: SlidersHorizontal,
-  posted: CalendarDays,
   role: BriefcaseBusiness,
-  type: Layers,
-  workplace: Laptop,
   remote: House,
-  level: ChartNoAxesColumnIncreasing,
-  startup: Rocket,
   place: MapPin,
   region: Globe,
-  pay: Banknote,
-  time: Clock,
-  hide: EyeOff,
   search: Search,
   recent: History,
-  link: Link2,
-  lock: Lock,
-  check: Check,
   menu: Menu,
-  play: Play,
-  down: ChevronDown,
   back: ChevronLeft,
   next: ChevronRight,
 } satisfies Record<string, LucideIcon>;
@@ -70,4 +45,37 @@ export type IconName = keyof typeof ICONS;
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   const Shape = ICONS[name];
   return <Shape width={size} height={size} strokeWidth={1.75} aria-hidden focusable={false} />;
+}
+
+export function BookmarkIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      <path
+        d="M3.5 1.75h7v10.5L7 9.8l-3.5 2.45z"
+        fill="currentColor"
+        fillOpacity="var(--fill, 0)"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden>
+      <rect
+        x="1"
+        y="5"
+        width="9"
+        height="6.5"
+        rx="1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path d="M3 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
 }

@@ -64,7 +64,7 @@ import {
   jobStats,
   savedCandidates,
   savedCount,
-  savedIds,
+  savedAmong,
   skillWeights,
   toFeedJob,
   type CandidateRow,
@@ -492,19 +492,22 @@ async function withSaved(
   now: number,
 ): Promise<RankResult> {
   const ids = result.jobs.map((job) => job.id);
-  const [saved, passed, history, total, jobs] = await Promise.all([
-    savedIds(db, userId, ids),
+  const [saved, passed, history, jobs] = await Promise.all([
+    savedAmong(db, userId, ids),
     passedIds(db, userId, ids),
     historyFor(db, ids, now),
-    savedCount(db, userId),
     withCompanies(db, counts, now, result.jobs),
   ]);
   return {
     ...result,
     jobs: jobs
       .filter((job) => !passed.has(job.id))
-      .map((job) => ({ ...job, saved: saved.has(job.id), history: history.get(job.id) ?? null })),
-    savedCount: total,
+      .map((job) => ({
+        ...job,
+        saved: saved.ids.has(job.id),
+        history: history.get(job.id) ?? null,
+      })),
+    savedCount: saved.total,
   };
 }
 

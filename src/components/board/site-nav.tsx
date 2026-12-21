@@ -1,21 +1,25 @@
 "use client";
 
-import Link from "next/link";
+import { picture } from "@/lib/pictures";
 import { useEffect, useRef, useState } from "react";
 import { hoverIntent } from "@/components/dashboard/hover-intent";
+import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
-import { Icon, type IconName } from "./icons";
+import { Icon, type IconName, BookmarkIcon } from "./icons";
 import { APP_PATHS, BOARD_PATHS, useBoardHref, type boardHref } from "./links";
-import { BookmarkIcon } from "./job-row";
-import e from "./jobs.module.css";
 import { openProSheet, ProSheetHost } from "./pro-sheet";
 import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "./use-viewer";
+import { btn, ICON_BUTTON } from "./ui";
+
+// One line of the phone's menu, and of the account menu.
+const ROW = "cursor-pointer py-2.5 text-left text-[15px] text-neutral-950";
+const ITEM =
+  "block w-full cursor-pointer rounded-[9px] px-2.5 py-2.25 text-left text-[14px] text-neutral-950 hover:bg-pen-50";
 
 export { APP_PATHS, BOARD_PATHS, boardHref, useBoardHref } from "./links";
 
@@ -93,7 +97,7 @@ export function SiteNav({
   };
   const render = ({ page, icon, text, href, app }: NavLink, onClick?: () => void) =>
     app ? (
-      <Link
+      <IntentLink
         key={page}
         href={href}
         aria-current={here(page)}
@@ -102,7 +106,7 @@ export function SiteNav({
       >
         <Icon name={icon} size={17} />
         {text}
-      </Link>
+      </IntentLink>
     ) : (
       <a key={page} href={href} aria-current={here(page)}>
         <Icon name={icon} size={17} />
@@ -110,31 +114,60 @@ export function SiteNav({
       </a>
     );
   return (
-    <header className={cn(s.nav, scrolled && s.navUp)}>
-      <div className={cn(s.wrap, s.navIn, active === "jobs" && s.wrapBoard)}>
-        <a className={s.brand} href={linkTo(BOARD_PATHS.jobs, fixture)}>
+    <header
+      className={cn(
+        "sticky top-0 z-40 bg-page shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200",
+        scrolled && "shadow-[0_1px_0_var(--color-neutral-200)]",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto grid h-(--navH) max-w-310 grid-cols-[1fr_auto_1fr] items-center px-10 max-wide:grid-cols-[auto_1fr] max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-1 max-sm:px-4",
+          active === "jobs" && "max-w-340 max-sm:px-3 max-sm:[--edge:12px]",
+        )}
+      >
+        <a
+          className="flex items-center gap-2.75 justify-self-start font-title text-[24px] leading-none tracking-[-0.022em] whitespace-nowrap max-sm:h-7.5 max-sm:flex-wrap max-sm:gap-2 max-sm:overflow-hidden max-sm:text-[21px]"
+          href={linkTo(BOARD_PATHS.jobs, fixture)}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/otto-sensei-mark.svg" alt="" width={28} height={28} />
+          <img
+            className="relative -top-px size-9 max-sm:size-7.5"
+            src={picture("/brand/otto-sensei-mark.svg")}
+            alt=""
+            width={28}
+            height={28}
+          />
           <span>Otto Sensei</span>
         </a>
-        <nav className={cn(s.links, viewer.user && e.manyLinks)} aria-label={t.main}>
+        <nav
+          className={cn(
+            "flex gap-1 text-[14.5px] text-neutral-600 max-wide:hidden [&_a]:rounded-full [&_a]:px-3.25 [&_a]:py-1.75 [&_a]:transition-[color,background-color] [&_a]:duration-150 in-[.b-nav-host]:[&_a]:whitespace-nowrap [&_a_svg]:hidden [&_a:hover]:bg-[#eaecf5] [&_a:hover]:text-neutral-950 [&_a[aria-current]]:font-medium [&_a[aria-current]]:text-neutral-950",
+            viewer.user && "max-[1341px]:[&_svg]:hidden",
+          )}
+          aria-label={t.main}
+        >
           {links.map((item) => render(item))}
         </nav>
-        <div className={s.navR}>
+        <div className="flex items-center gap-4.5 justify-self-end text-[14.5px] text-neutral-600 max-sm:gap-2">
           {viewer.user ? (
             <>
               {viewer.pro ? (
                 // On the Jobs page the list has its own Saved button.
                 active === "jobs" ? null : (
-                  <a className={s.navSaved} href={saved} aria-label={t.savedJobs}>
+                  <a
+                    className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap hover:text-neutral-950 max-wide:h-11 max-wide:w-10 max-wide:justify-center max-wide:text-neutral-950 max-sm:hidden max-wide:[&_svg]:size-4.5"
+                    href={saved}
+                    aria-label={t.savedJobs}
+                  >
                     <BookmarkIcon />
-                    <span>{t.saved}</span>
+                    <span className="max-wide:sr-only">{t.saved}</span>
                   </a>
                 )
               ) : (
                 <button
                   type="button"
-                  className={cn(s.btn, s.fern, s.small, s.navPro)}
+                  className={btn("ink", "md", "max-sm:hidden")}
                   onClick={() => openProSheet()}
                 >
                   {t.getPro}
@@ -148,13 +181,18 @@ export function SiteNav({
               />
             </>
           ) : viewer.loading ? (
-            <span className={s.navWait} aria-hidden />
+            <span className="h-9 w-40 min-w-0 flex-[0_1_160px]" aria-hidden />
           ) : (
             <>
-              <a href={pricing.href} aria-current={here("pricing")}>
+              <a
+                className="hover:text-neutral-950 max-sm:hidden"
+                href={pricing.href}
+                aria-current={here("pricing")}
+              >
                 {t.pricing}
               </a>
               <a
+                className="hover:text-neutral-950 max-sm:hidden"
                 href={linkTo(BOARD_PATHS.signIn, fixture, {
                   next: linkTo(BOARD_PATHS.jobs, fixture),
                 })}
@@ -162,14 +200,14 @@ export function SiteNav({
               >
                 {t.signIn}
               </a>
-              <Link className={cn(s.btn, s.fern, s.small)} href={addResume}>
+              <IntentLink className={btn("ink")} href={addResume}>
                 {t.addResume}
-              </Link>
+              </IntentLink>
             </>
           )}
           <button
             type="button"
-            className={s.burger}
+            className="inline-flex h-11 cursor-pointer items-center gap-1.75 rounded-[10px] pr-1 pl-2 text-[14px] leading-none font-medium text-neutral-950 hover:bg-[#eaecf5] wide:hidden"
             aria-haspopup="dialog"
             aria-expanded={menu}
             onClick={() => setMenu(true)}
@@ -180,38 +218,42 @@ export function SiteNav({
         </div>
       </div>
       <Sheet open={menu} onClose={() => setMenu(false)} label={t.menu}>
-        <div className={s.sheetIn}>
-          <div className={s.sheetH}>
-            <h2>{t.menu}</h2>
+        <div className="flex h-full flex-col">
+          <div className="flex min-h-15 flex-none items-center gap-3 border-b border-rule pr-3 pl-5">
+            <h2 className="mr-auto text-[17px] font-semibold tracking-[-0.01em]">{t.menu}</h2>
             <button
               type="button"
-              className={s.x}
+              className={ICON_BUTTON}
               onClick={() => setMenu(false)}
               aria-label={t.closeMenu}
             >
               <CloseIcon />
             </button>
           </div>
-          <nav className={e.tiles} aria-label={t.main}>
+          <nav
+            className="grid grid-cols-3 gap-2 px-4 py-3.5 [&_a]:flex [&_a]:min-h-21 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1.75 [&_a]:rounded-[14px] [&_a]:bg-[#f3f6fb] [&_a]:text-[14px] [&_a]:font-medium [&_a]:text-neutral-950 [&_a_svg]:size-5.5 [&_a[aria-current]]:bg-pen-50 [&_a[aria-current]]:text-pen-700 [&_a[aria-current]]:shadow-[inset_0_0_0_2px_var(--color-pen-600)]"
+            aria-label={t.main}
+          >
             {[...links, ...(viewer.pro ? [] : [pricing])].map((item) =>
               render(item, () => setMenu(false)),
             )}
           </nav>
-          <div className={s.menuAcct}>
+          <div className="mt-auto flex flex-col border-t border-rule px-5.5 pt-4 pb-[calc(20px_+_env(safe-area-inset-bottom))]">
             {viewer.user ? (
               <>
-                <p className={s.menuWho}>
-                  <span>{viewer.user.email}</span>
-                  <small>{viewer.pro ? t.pro : t.free}</small>
+                <p className="mb-1.5 flex flex-col">
+                  <span className="truncate text-[14px] font-medium">{viewer.user.email}</span>
+                  <small className="text-[12.5px] text-soft">{viewer.pro ? t.pro : t.free}</small>
                 </p>
-                <Link href={APP_PATHS.account} onClick={() => setMenu(false)}>
+                <IntentLink className={ROW} href={APP_PATHS.account} onClick={() => setMenu(false)}>
                   {t.accountBilling}
-                </Link>
-                <Link href={APP_PATHS.trash} onClick={() => setMenu(false)}>
+                </IntentLink>
+                <IntentLink className={ROW} href={APP_PATHS.trash} onClick={() => setMenu(false)}>
                   {t.deleted}
-                </Link>
+                </IntentLink>
                 {onFeedback ? (
                   <button
+                    className={ROW}
                     type="button"
                     onClick={() => {
                       setMenu(false);
@@ -222,6 +264,7 @@ export function SiteNav({
                   </button>
                 ) : null}
                 <button
+                  className={ROW}
                   type="button"
                   onClick={() => {
                     setMenu(false);
@@ -233,7 +276,7 @@ export function SiteNav({
                 {viewer.pro ? null : (
                   <button
                     type="button"
-                    className={cn(s.btn, s.fern, s.big, s.wide)}
+                    className={btn("ink", "lg", "mt-3 w-full")}
                     onClick={() => {
                       setMenu(false);
                       openProSheet();
@@ -246,15 +289,16 @@ export function SiteNav({
             ) : (
               <>
                 <a
+                  className={ROW}
                   href={linkTo(BOARD_PATHS.signIn, fixture, {
                     next: linkTo(BOARD_PATHS.jobs, fixture),
                   })}
                 >
                   {t.signIn}
                 </a>
-                <Link className={cn(s.btn, s.fern, s.big, s.wide)} href={addResume}>
+                <IntentLink className={btn("ink", "lg", "mt-3 w-full")} href={addResume}>
                   {t.addResume}
-                </Link>
+                </IntentLink>
               </>
             )}
           </div>
@@ -295,10 +339,10 @@ function AccountMenu({
     };
   }, [open]);
   return (
-    <div ref={box} className={s.acct}>
+    <div ref={box} className="relative">
       <button
         type="button"
-        className={s.avatar}
+        className="grid size-9 cursor-pointer place-items-center rounded-full bg-pen-700 text-[14px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen-500"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={fmt(t.account, { email })}
@@ -307,16 +351,25 @@ function AccountMenu({
         {email[0]?.toUpperCase() ?? "?"}
       </button>
       {open ? (
-        <div role="menu" className={s.acctMenu}>
-          <div className={s.acctHead}>
-            <span>{email}</span>
-            <small>{pro ? t.pro : t.free}</small>
+        <div
+          role="menu"
+          className="absolute top-[calc(100%_+_8px)] right-0 z-30 flex w-60 animate-[board-menu-in_0.15s_ease-out] flex-col rounded-[14px] bg-white p-1.5 shadow-[0_0_0_1px_var(--color-neutral-200),0_16px_40px_-12px_rgb(30_50_110/0.25)]"
+        >
+          <div className="mb-1 flex flex-col gap-0.5 border-b border-rule px-2.5 pt-2.5 pb-3">
+            <span className="truncate text-[14px] font-medium text-neutral-950">{email}</span>
+            <small className="text-[12.5px] text-soft">{pro ? t.pro : t.free}</small>
           </div>
-          <Link role="menuitem" href={APP_PATHS.account} onClick={() => setOpen(false)}>
+          <IntentLink
+            className={ITEM}
+            role="menuitem"
+            href={APP_PATHS.account}
+            onClick={() => setOpen(false)}
+          >
             {t.accountBilling}
-          </Link>
+          </IntentLink>
           {pro ? null : (
             <button
+              className={ITEM}
               role="menuitem"
               type="button"
               onClick={() => {
@@ -327,11 +380,17 @@ function AccountMenu({
               {t.getPro}
             </button>
           )}
-          <Link role="menuitem" href={APP_PATHS.trash} onClick={() => setOpen(false)}>
+          <IntentLink
+            className={ITEM}
+            role="menuitem"
+            href={APP_PATHS.trash}
+            onClick={() => setOpen(false)}
+          >
             {t.deleted}
-          </Link>
+          </IntentLink>
           {onFeedback ? (
             <button
+              className={ITEM}
               role="menuitem"
               type="button"
               onClick={() => {
@@ -343,6 +402,7 @@ function AccountMenu({
             </button>
           ) : null}
           <button
+            className={ITEM}
             role="menuitem"
             type="button"
             onClick={() => {

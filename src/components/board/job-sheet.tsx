@@ -1,9 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import s from "./board.module.css";
 import { Icon } from "./icons";
-import e from "./jobs.module.css";
 import { Sheet } from "./sheet";
 import { useBoardWords } from "./words";
 
@@ -27,18 +25,32 @@ export function JobSheet({
   const { t } = useBoardWords();
   return (
     <Sheet open={open} onClose={onClose} label={title} kind="full">
-      <div className={s.jobSheet}>
-        <div className={s.sheetBar}>
-          <button type="button" className={s.back} onClick={onClose}>
+      <div className="b-job-sheet flex h-full flex-col">
+        <div className="flex h-14 flex-none items-center border-b border-rule px-2">
+          <button
+            type="button"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[15px] font-medium text-neutral-950 hover:bg-[#eef0f7] max-sm:h-11 max-sm:min-w-11"
+            onClick={onClose}
+          >
             <Icon name="back" size={18} />
             {t.jobs.backToJobs}
           </button>
           {onPrevious === undefined ? null : (
-            <div className={e.steps}>
-              <button type="button" disabled={!onPrevious} onClick={() => onPrevious?.()}>
+            <div className="ml-auto flex gap-0.5">
+              <button
+                className="inline-flex min-h-9.5 cursor-pointer items-center gap-1 rounded-[10px] px-2.5 text-[13.5px] font-medium whitespace-nowrap text-neutral-950 hover:not-disabled:bg-[#eef2f8] disabled:cursor-default disabled:text-[#8a8f99] max-sm:min-h-11"
+                type="button"
+                disabled={!onPrevious}
+                onClick={() => onPrevious?.()}
+              >
                 {t.jobs.previous}
               </button>
-              <button type="button" disabled={!onNext} onClick={() => onNext?.()}>
+              <button
+                className="inline-flex min-h-9.5 cursor-pointer items-center gap-1 rounded-[10px] px-2.5 text-[13.5px] font-medium whitespace-nowrap text-neutral-950 hover:not-disabled:bg-[#eef2f8] disabled:cursor-default disabled:text-[#8a8f99] max-sm:min-h-11"
+                type="button"
+                disabled={!onNext}
+                onClick={() => onNext?.()}
+              >
                 {t.jobs.next}
                 <Icon name="next" size={17} />
               </button>

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, gt, isNull, lt, lte, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, lte, ne, or } from "drizzle-orm";
 import type { Feature } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { meteredCalls } from "@/db/schema";
@@ -72,19 +72,23 @@ export async function saveResult(
   now: number,
 ): Promise<void> {
   const db = await getDb();
-  await db
-    .update(meteredCalls)
-    .set({ result, demo, expiresAt: now + RESULT_TTL_MS })
-    .where(ofRun(userId, key));
-  await db
-    .delete(meteredCalls)
-    .where(
-      and(
-        eq(meteredCalls.userId, userId),
-        eq(meteredCalls.kind, "result"),
-        lt(meteredCalls.expiresAt, now),
+  // The second clears runs out of date, never this one, so neither waits.
+  await Promise.all([
+    db
+      .update(meteredCalls)
+      .set({ result, demo, expiresAt: now + RESULT_TTL_MS })
+      .where(ofRun(userId, key)),
+    db
+      .delete(meteredCalls)
+      .where(
+        and(
+          eq(meteredCalls.userId, userId),
+          eq(meteredCalls.kind, "result"),
+          ne(meteredCalls.key, key),
+          lt(meteredCalls.expiresAt, now),
+        ),
       ),
-    );
+  ]);
 }
 
 export async function dropRun(userId: string, key: string): Promise<void> {

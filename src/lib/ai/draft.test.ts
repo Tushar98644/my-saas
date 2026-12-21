@@ -6,7 +6,9 @@ import type { StructuredRequest } from "./client";
 import { AIError } from "./types";
 import { checkedBullet, draftResume } from "./draft";
 
-const runStructured = vi.hoisted(() => vi.fn<(request: StructuredRequest<unknown>) => Promise<unknown>>());
+const runStructured = vi.hoisted(() =>
+  vi.fn<(request: StructuredRequest<unknown>) => Promise<unknown>>(),
+);
 vi.mock("./client", () => ({ runStructured }));
 
 const NOW = Date.UTC(2026, 10, 7);
@@ -64,7 +66,13 @@ describe("draftResume", () => {
       headline: "Customer Success Manager",
       summary: "Support specialist who answers 40 customer emails a day. Led a team of 12 agents.",
       jobs: [
-        { index: 0, bullets: ["Answered 40 customer emails a day in Zendesk, cutting wait times by 30%", "Led onboarding for new hires"] },
+        {
+          index: 0,
+          bullets: [
+            "Answered 40 customer emails a day in Zendesk, cutting wait times by 30%",
+            "Led onboarding for new hires",
+          ],
+        },
         { index: 1, bullets: ["Opened the shop on weekends"] },
       ],
       skills: ["Zendesk", "Salesforce"],
@@ -79,7 +87,9 @@ describe("draftResume", () => {
       "Answered 40 customer emails a day in Zendesk, cutting wait times by [number]",
       "Helped train new hires",
     ]);
-    expect(resume.experience[1]?.bullets.map((b) => b.text)).toEqual(["Opened the shop on weekends"]);
+    expect(resume.experience[1]?.bullets.map((b) => b.text)).toEqual([
+      "Opened the shop on weekends",
+    ]);
     expect(resume.summary).toContain("40 customer emails");
     expect(resume.summary).not.toContain("Led");
     expect(resume.skills[0]?.items).toEqual(["Zendesk"]);
@@ -94,14 +104,19 @@ describe("draftResume", () => {
           title: "Support Specialist",
           startDate: "2023",
           endDate: "",
-          notes: ["ran the help desk at help@contoso-support.com", "wrote the guide at contoso.dev/help/guide"],
+          notes: [
+            "ran the help desk at help@contoso-support.com",
+            "wrote the guide at contoso.dev/help/guide",
+          ],
         },
       ],
     });
     runStructured.mockResolvedValue({
       headline: "Support Lead",
       summary: "",
-      jobs: [{ index: 0, bullets: ["Ran the help desk at [EMAIL_1]", "Wrote the guide at [LINK_1]"] }],
+      jobs: [
+        { index: 0, bullets: ["Ran the help desk at [EMAIL_1]", "Wrote the guide at [LINK_1]"] },
+      ],
       skills: [],
     });
     const { resume } = await draftResume(input, NOW);
@@ -136,8 +151,8 @@ describe("checkedBullet", () => {
   });
 
   it("keeps the note when the rewrite drops 'helped'", () => {
-    expect(checkedBullet("Trained new hires", "helped train new hires", ["helped train new hires"])).toBe(
-      "Helped train new hires",
-    );
+    expect(
+      checkedBullet("Trained new hires", "helped train new hires", ["helped train new hires"]),
+    ).toBe("Helped train new hires");
   });
 });

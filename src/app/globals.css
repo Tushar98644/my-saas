@@ -35,7 +35,54 @@
 /* Only inside the signed-in app's site-v2 shell, not the studio or the public pages. */
 @custom-variant app (:root:has(.site-v2[data-app-shell]) &);
 
+/* Inline: next/font sets the face on the page's own frame, below :root. */
+@theme inline {
+  --font-board: var(--font-board-sans), system-ui, sans-serif;
+}
+
 @theme {
+  /* The job board's own names (docs/design.md): a pearl page, one ink blue, and the pen drawings' soft paints. Its
+     greys are Tailwind's neutrals. */
+  --breakpoint-wide: 1101px;
+  --color-page: #f7f7fb;
+  --color-mist: #f7f7f7;
+  --color-rule: #efefef;
+  --color-soft: #707070;
+  --color-alert: #c8321f;
+  --color-alert-soft: #fdf1ef;
+  --color-wash: #e9eefc;
+  --color-pen-50: #f1f4fc;
+  --color-pen-100: #e2e8f8;
+  --color-pen-200: #c3cff1;
+  --color-pen-300: #9aafe6;
+  --color-pen-500: #4d6bd6;
+  --color-pen-600: #2f4ec4;
+  --color-pen-700: #243ea0;
+  --color-paint-sky: #8fb5f4;
+  --color-paint-sky-soft: #eaf2ff;
+  --color-paint-sky-ink: #2b5797;
+  --color-paint-iris: #7264d8;
+  --color-paint-iris-soft: #e7e3fb;
+  --color-paint-iris-ink: #463a9c;
+  --color-paint-coral: #e87562;
+  --color-paint-coral-soft: #ffece8;
+  --color-paint-coral-ink: #a33a28;
+  --color-paint-pink: #f5a6b5;
+  --color-paint-pink-soft: #ffeef1;
+  --color-paint-pink-ink: #a34560;
+  --background-image-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --background-image-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%23525252' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --background-image-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6 6 18' fill='none' stroke='%2352525b' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
+  --animate-wait: board-fade 1.2s ease-in-out infinite alternate;
+  --shadow-line: 0 0 0 1px var(--color-neutral-200);
+  --shadow-button: 0 0 0 1px var(--color-neutral-200), 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-button-hover: 0 0 0 1px #d0d0d0, 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-edge: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-lift:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.03), 0 12px 28px -14px rgb(0 0 0 / 0.16);
+  --shadow-pop:
+    0 0 0 1px rgb(0 0 0 / 0.07), 0 6px 12px rgb(0 0 0 / 0.05), 0 40px 80px -36px rgb(0 0 0 / 0.35);
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-garamond), ui-serif, Georgia, serif;
 
@@ -426,6 +473,44 @@
 }
 
 @layer base {
+  /* The job board's pages. */
+  .board {
+    --navH: 76px;
+    --edge: 16px;
+    display: flow-root;
+    min-height: 100dvh;
+    background: var(--color-page);
+    color: var(--color-neutral-950);
+    font-family: var(--font-board-sans), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (width <= 640px) {
+    .board {
+      --navH: 60px;
+    }
+  }
+  .board #main {
+    scroll-margin-top: 100px;
+  }
+  .board :focus-visible {
+    outline: 2px solid var(--color-neutral-950);
+    outline-offset: 2px;
+  }
+  :where(.board) :focus-visible {
+    border-radius: 6px;
+  }
+  /* A clicked text box looks the same as before the click: its blinking cursor says where you are. */
+  .board :is(input:not([type="checkbox"], [type="radio"]), textarea):focus-visible {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .board :is(*, ::before, ::after) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
   html {
     color-scheme: light;
   }
@@ -528,6 +613,75 @@
     .animate-reveal-late {
       animation-delay: 12s !important;
     }
+  }
+}
+
+/* The board's titles, with the fallback face sized to match. */
+@utility font-title {
+  font-family: var(--font-board-title), Georgia, serif;
+  font-size-adjust: var(--title-adjust, none);
+}
+
+@keyframes board-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes board-slide-in {
+  from {
+    transform: translateY(-14px) scale(0.98);
+    opacity: 0;
+  }
+}
+@keyframes board-drop {
+  from {
+    transform: translate(-60px, -80px) rotate(-6deg);
+    opacity: 0;
+  }
+}
+@keyframes board-tap {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes board-pill-in {
+  from {
+    transform: translate(-50%, -14px);
+    opacity: 0;
+  }
+}
+@keyframes board-menu-in {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+@keyframes board-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes board-rise {
+  from {
+    transform: translateY(18px) scale(0.98);
+    opacity: 0;
+  }
+}
+@keyframes board-sheet-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+@keyframes board-pulse {
+  50% {
+    box-shadow: inset 0 0 0 4px rgb(0 0 0 / 0.15);
   }
 }
 

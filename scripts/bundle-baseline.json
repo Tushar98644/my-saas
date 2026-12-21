@@ -1,8 +1,8 @@
 [
   {
     "route": "/[lang]",
-    "initial_kb": 328,
-    "total_kb": 519
+    "initial_kb": 330,
+    "total_kb": 527
   },
   {
     "route": "/[lang]/about",
@@ -16,58 +16,58 @@
   },
   {
     "route": "/[lang]/account",
-    "initial_kb": 408,
-    "total_kb": 592
+    "initial_kb": 409,
+    "total_kb": 593
   },
   {
     "route": "/[lang]/chrome-extension",
-    "initial_kb": 273,
-    "total_kb": 467
+    "initial_kb": 272,
+    "total_kb": 465
   },
   {
     "route": "/[lang]/companies",
-    "initial_kb": 284,
-    "total_kb": 476
+    "initial_kb": 298,
+    "total_kb": 496
   },
   {
     "route": "/[lang]/company",
-    "initial_kb": 296,
-    "total_kb": 488
+    "initial_kb": 313,
+    "total_kb": 510
   },
   {
     "route": "/[lang]/dashboard",
-    "initial_kb": 395,
-    "total_kb": 991
+    "initial_kb": 392,
+    "total_kb": 989
   },
   {
     "route": "/[lang]/dashboard/account",
-    "initial_kb": 434,
-    "total_kb": 901
+    "initial_kb": 432,
+    "total_kb": 898
   },
   {
     "route": "/[lang]/dashboard/applications",
-    "initial_kb": 360,
-    "total_kb": 972
+    "initial_kb": 359,
+    "total_kb": 970
   },
   {
     "route": "/[lang]/dashboard/applications/[id]",
-    "initial_kb": 344,
-    "total_kb": 1027
+    "initial_kb": 342,
+    "total_kb": 1025
   },
   {
     "route": "/[lang]/dashboard/jobs",
-    "initial_kb": 426,
-    "total_kb": 1294
+    "initial_kb": 425,
+    "total_kb": 1292
   },
   {
     "route": "/[lang]/dashboard/resumes",
-    "initial_kb": 355,
-    "total_kb": 960
+    "initial_kb": 352,
+    "total_kb": 957
   },
   {
     "route": "/[lang]/dashboard/trash",
-    "initial_kb": 320,
-    "total_kb": 827
+    "initial_kb": 318,
+    "total_kb": 825
   },
   {
     "route": "/[lang]/does-my-resume-sound-like-ai",
@@ -81,8 +81,8 @@
   },
   {
     "route": "/[lang]/free-tools",
-    "initial_kb": 276,
-    "total_kb": 469
+    "initial_kb": 273,
+    "total_kb": 466
   },
   {
     "route": "/[lang]/interview-thank-you-email",
@@ -111,23 +111,23 @@
   },
   {
     "route": "/[lang]/login",
-    "initial_kb": 277,
-    "total_kb": 470
+    "initial_kb": 274,
+    "total_kb": 467
   },
   {
     "route": "/[lang]/login/[variant]",
-    "initial_kb": 277,
-    "total_kb": 470
+    "initial_kb": 274,
+    "total_kb": 467
   },
   {
     "route": "/[lang]/map",
-    "initial_kb": 288,
-    "total_kb": 753
+    "initial_kb": 302,
+    "total_kb": 772
   },
   {
     "route": "/[lang]/map/[city]",
-    "initial_kb": 296,
-    "total_kb": 488
+    "initial_kb": 313,
+    "total_kb": 510
   },
   {
     "route": "/[lang]/notice-period-calculator",
@@ -136,8 +136,8 @@
   },
   {
     "route": "/[lang]/pricing",
-    "initial_kb": 274,
-    "total_kb": 466
+    "initial_kb": 271,
+    "total_kb": 463
   },
   {
     "route": "/[lang]/privacy",
@@ -176,8 +176,8 @@
   },
   {
     "route": "/[lang]/salaries",
-    "initial_kb": 282,
-    "total_kb": 474
+    "initial_kb": 296,
+    "total_kb": 494
   },
   {
     "route": "/[lang]/students",
@@ -187,7 +187,7 @@
   {
     "route": "/[lang]/studio",
     "initial_kb": 356,
-    "total_kb": 1977
+    "total_kb": 1978
   },
   {
     "route": "/[lang]/terms",

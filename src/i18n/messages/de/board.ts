@@ -256,6 +256,7 @@ export default {
     visaYes: "Das Unternehmen sponsert Visa",
     places: "{place} und {count} weitere",
     applyOn: "Auf der Seite von {company} bewerben",
+    applyFailed: "Der Bewerbungslink wurde nicht geladen.",
     applyPro: "Der Bewerbungslink für diesen Job bei {company} gehört zu Pro.",
     getLink: "Bewerbungslink holen",
     save: "Speichern",

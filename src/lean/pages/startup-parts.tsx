@@ -2,6 +2,7 @@
 // The startup jobs pages' own parts (startup-jobs.tsx), in the job board's look: the title beside its drawing, the round
 // links under it, the white list of jobs with each company's logo, and the cards beside and under the list. Plain HTML:
 // the output depends only on the arguments, so the same data prints the same bytes.
+import { picture } from "@/lib/pictures";
 import { logoLetter } from "@/components/board/logo-letter";
 import type { Format } from "@/i18n/intl";
 import { fmt } from "@/i18n/fmt";
@@ -30,7 +31,7 @@ function Mark({ company, slug }: { company: string; slug: string }): Html {
 
 export function Head({
   title,
-  image = "/board/startups.webp",
+  image = picture("/board/startups.webp"),
   children,
 }: {
   title: string;
@@ -344,7 +345,13 @@ export function ResumeCard({
           </a>
         </div>
       </div>
-      <img src="/board/tools/job-match.webp" alt="" width={120} height={138} loading="lazy" />
+      <img
+        src={picture("/board/tools/job-match.webp")}
+        alt=""
+        width={120}
+        height={138}
+        loading="lazy"
+      />
     </section>
   );
 }

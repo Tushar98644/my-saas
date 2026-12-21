@@ -1,0 +1,147 @@
+import { createHash } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { IMMUTABLE } from "@/lib/job-files/layout";
+import type { PutMeta } from "@/lib/job-files/sink";
+import type { R2Object } from "@/lib/r2/client";
+import { contentType } from "@/lib/r2/content-type";
+import { PICTURES_PREFIX } from "@/lib/pictures-version";
+import { LEAN_ASSET_PREFIX } from "@/lean/paths";
+
+// The app's own scripts, styles, fonts (.next/static) and pictures in the public bucket (docs/static-files.md). They were most of
+// a page's requests to Vercel, which counts every one, while the bucket's CDN counts none. The build uploads them
+// (scripts/static-files.ts) before Vercel puts the new deployment live, and never overwrites one.
+
+export const STATIC_PREFIX = "_next/static/";
+// One list of files per deploy, so files no recent deploy uses can go.
+export const DEPLOYS_PREFIX = "_next/deploys/";
+// Everything the build uploads, besides those lists.
+const PREFIXES = [STATIC_PREFIX, PICTURES_PREFIX, LEAN_ASSET_PREFIX] as const;
+// How far back a deployment can still be rolled back to, or an open tab still load its pages.
+const KEPT_DAYS = 60;
+const KEPT_DEPLOYS = 10;
+const DAY = 24 * 60 * 60 * 1_000;
+const AT_ONCE = 16;
+
+export type StaticStore = {
+  list(prefix: string): Promise<R2Object[]>;
+  get(key: string): Promise<Buffer | null>;
+  put(key: string, bytes: Uint8Array, meta: PutMeta): Promise<void>;
+  delete(key: string): Promise<void>;
+};
+
+const listStatic = async (store: StaticStore): Promise<R2Object[]> =>
+  (await Promise.all(PREFIXES.map((prefix) => store.list(prefix)))).flat();
+
+async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
+  const left = items.values();
+  await Promise.all(
+    Array.from({ length: AT_ONCE }, async () => {
+      for (const item of left) await run(item);
+    }),
+  );
+}
+
+// A file on disk and its name in the bucket.
+export type BuiltFile = { key: string; file: string };
+
+// Every file of a build's folder that a browser may ask for. Source maps stay out of the public bucket.
+export async function builtFiles(dir: string, prefix: string): Promise<BuiltFile[]> {
+  const found = await readdir(dir, { recursive: true, withFileTypes: true });
+  return found
+    .filter((entry) => entry.isFile() && !entry.name.endsWith(".map"))
+    .map((entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      return { key: prefix + path.relative(dir, file).split(path.sep).join("/"), file };
+    });
+}
+
+export type StaticUpload = { files: string[]; uploaded: number; bytes: number };
+
+export async function uploadStaticFiles(
+  built: readonly BuiltFile[],
+  store: StaticStore,
+  now = Date.now(),
+): Promise<StaticUpload> {
+  const files = built.map(({ key }) => key).sort();
+  if (!files.some((key) => key.startsWith(STATIC_PREFIX) && key.endsWith(".js")))
+    throw new Error("No built scripts.");
+  // First, so a clean-up running beside this one already knows these files are in use.
+  const deploy = `${DEPLOYS_PREFIX}${new Date(now).toISOString()}.json`;
+  await store.put(deploy, Buffer.from(JSON.stringify(files)), {
+    type: "application/json",
+    cache: "no-store",
+  });
+  const there = new Map((await listStatic(store)).map((item) => [item.key, item]));
+  const stats: StaticUpload = { files, uploaded: 0, bytes: 0 };
+  await eachAtOnce(built, async ({ key, file }) => {
+    const bytes = await readFile(file);
+    const had = there.get(key);
+    if (had) {
+      const same = had.etag
+        ? had.etag === createHash("md5").update(bytes).digest("hex")
+        : had.size === bytes.length;
+      // Names carry a hash of what they hold. Writing over one would break the pages already using it.
+      if (!same) throw new Error(`${key} is in the bucket with other contents.`);
+      return;
+    }
+    await store.put(key, bytes, {
+      type: contentType(key) ?? "application/octet-stream",
+      cache: IMMUTABLE,
+    });
+    stats.uploaded += 1;
+    stats.bytes += bytes.length;
+  });
+  return stats;
+}
+
+// Deletes the files that no deploy of the last KEPT_DAYS, nor any of the last KEPT_DEPLOYS, was built with.
+export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Promise<number> {
+  const deploys = (await store.list(DEPLOYS_PREFIX)).map(({ key }) => key).sort();
+  const old = deploys.slice(0, -KEPT_DEPLOYS).filter((key) => {
+    const at = Date.parse(key.slice(DEPLOYS_PREFIX.length, -".json".length));
+    return now - at > KEPT_DAYS * DAY;
+  });
+  if (old.length === 0) return 0;
+  const used = new Set<string>();
+  await eachAtOnce(
+    deploys.filter((key) => !old.includes(key)),
+    async (key) => {
+      const list = await store.get(key);
+      if (!list) throw new Error(`${key} can't be read, so nothing was deleted.`);
+      for (const file of JSON.parse(list.toString("utf8")) as string[]) used.add(file);
+    },
+  );
+  const dead = (await listStatic(store)).filter(({ key }) => !used.has(key));
+  await eachAtOnce(dead, ({ key }) => store.delete(key));
+  await eachAtOnce(old, (key) => store.delete(key));
+  return dead.length;
+}
+
+// Asks for one file of each kind as a page of ours would, and throws when a browser would refuse it. Each is asked for
+// twice without naming a site first, as crawlers do: the CDN then keeps that answer, and hands the same one to browsers,
+// so it must let our pages read the file too (the CDN's header rule, docs/static-files.md).
+export async function checkStaticFiles(url: string, files: string[], origin: string) {
+  const ask = async (key: string, headers: Record<string, string>) => {
+    const res = await fetch(`${url}/${key}`, { headers, signal: AbortSignal.timeout(20_000) });
+    await res.body?.cancel();
+    return res;
+  };
+  const kinds = [".js", ".css", ".woff2", ".json"].flatMap((kind) =>
+    PREFIXES.flatMap(
+      (prefix) => files.find((file) => file.startsWith(prefix) && file.endsWith(kind)) ?? [],
+    ),
+  );
+  await Promise.all(
+    kinds.map(async (key) => {
+      await ask(key, {});
+      await ask(key, {});
+      const res = await ask(key, { Origin: origin });
+      const allowed = res.headers.get("access-control-allow-origin");
+      if (!res.ok || (allowed !== origin && allowed !== "*"))
+        throw new Error(`${url}/${key}: ${res.status}, allowed for ${allowed ?? "no other site"}.`);
+      const type = res.headers.get("content-type");
+      if (type !== contentType(key)) throw new Error(`${url}/${key} is served as ${type}.`);
+    }),
+  );
+}

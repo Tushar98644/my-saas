@@ -68,7 +68,7 @@ describe("the public pages' footer", () => {
   it("names each column for screen readers", async () => {
     const html = await footer();
     expect(html).toContain('<nav aria-label="Footer"');
-    expect(html).toContain('<h2 id="site-footer-legal">Legal</h2>');
+    expect(html).toMatch(/<h2[^>]* id="site-footer-legal"[^>]*>Legal<\/h2>/);
     expect(html).toContain('aria-labelledby="site-footer-legal"');
   });
 

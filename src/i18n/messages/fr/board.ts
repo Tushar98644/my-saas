@@ -257,6 +257,7 @@ export default {
     visaYes: "L'entreprise parraine les visas",
     places: "{place} et {count} de plus",
     applyOn: "Postuler sur le site de {company}",
+    applyFailed: "Le lien pour postuler ne s'est pas chargé.",
     applyPro: "Le lien pour postuler à cette offre chez {company} fait partie de Pro.",
     getLink: "Obtenir le lien pour postuler",
     save: "Enregistrer",

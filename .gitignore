@@ -31,3 +31,6 @@ public/_l
 /docs/keyword-research.md
 /docs/paid-users-plan.md
 /docs/seo-log.md
+
+# Claude Code: local settings and state
+/.claude/

@@ -1,3 +1,4 @@
+import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
 
@@ -40,6 +41,24 @@ describe("shouldRetry", () => {
 });
 
 describe("the tab's query client", () => {
+  it("asks again for what failed once the connection is back", async () => {
+    const client = getQueryClient();
+    let online = false;
+    const queryFn = vi.fn(async () => {
+      if (!online) throw new ApiClientError("not_found", "offline", 0);
+      return "here";
+    });
+    const observer = new QueryObserver(client, { queryKey: ["reconnect"], queryFn });
+    const stop = observer.subscribe(() => {});
+    await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true));
+    onlineManager.setOnline(false);
+    online = true;
+    onlineManager.setOnline(true);
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("here"));
+    stop();
+    client.clear();
+  });
+
   it("is one client, emptied when the account signs out or changes", () => {
     const client = getQueryClient();
     expect(getQueryClient()).toBe(client);

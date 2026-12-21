@@ -1,7 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { SiteBrand } from "./brand";
-import c from "./chrome.module.css";
 import { Icon } from "./icons";
 import k from "./kit.module.css";
 import { siteNavData } from "./site-links";
@@ -30,8 +29,8 @@ export async function SiteNav({ locale }: { locale: Locale }) {
       }}
       classes={{
         wrap: cn(k.wrap),
-        barCta: cn(k.btn, k.btnSm, k.btnPri, c.navCta),
-        menuCta: cn(k.btn, k.btnLg, k.btnPri, c.mCta),
+        barCta: cn(k.btn, k.btnSm, k.btnPri, "max-sm:hidden"),
+        menuCta: cn(k.btn, k.btnLg, k.btnPri, "mt-6 w-full"),
       }}
     />
   );

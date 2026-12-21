@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun scripts/lean-build.ts && next dev",
-    "build": "bun scripts/lean-build.ts && bun scripts/company-pages-files.ts && next build",
+    "build": "bun scripts/lean-build.ts && bun scripts/company-pages-files.ts && next build && bun scripts/static-files.ts",
     "lean:build": "bun scripts/lean-build.ts",
     "start": "next start",
     "lint": "eslint . --max-warnings=0 --cache --cache-strategy content --cache-location .eslintcache",

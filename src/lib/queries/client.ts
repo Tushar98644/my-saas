@@ -18,7 +18,11 @@ export function makeQueryClient(): QueryClient {
         gcTime: 30 * MINUTE,
         retry: shouldRetry,
         refetchOnWindowFocus: false,
+        // Offline, a question fails and says so: paused, it would only ever show its placeholders.
+        networkMode: "always",
+        refetchOnReconnect: true,
       },
+      mutations: { networkMode: "always" },
     },
   });
 }
@@ -30,6 +34,8 @@ export function getQueryClient(): QueryClient {
   if (isServer) return makeQueryClient();
   if (!browserClient) {
     const client = makeQueryClient();
+    // What a provider would do: from here the client hears that the connection or the tab is back.
+    client.mount();
     clearOnAccountChange(client);
     browserClient = client;
   }

@@ -101,7 +101,14 @@ type Output = {
 };
 
 function named(term: string, importance: string, source = "structure"): RawRequirement {
-  return { text: term, importance, source, terms: [term], quote: "", ask: `Have you used ${term}?` };
+  return {
+    text: term,
+    importance,
+    source,
+    terms: [term],
+    quote: "",
+    ask: `Have you used ${term}?`,
+  };
 }
 
 function output(overrides: Partial<Output> = {}): Output {
@@ -139,10 +146,14 @@ function expectValid(result: TailorResult, resume: Resume) {
     expect(keyword.evidence).toBe(match.evidence);
   }
   expect(result.askUser.length).toBeLessThanOrEqual(8);
-  const missing = result.keywords.filter((keyword) => !keyword.inResume).map((keyword) => keyword.term);
+  const missing = result.keywords
+    .filter((keyword) => !keyword.inResume)
+    .map((keyword) => keyword.term);
   expect(result.askUser.map((question) => question.term)).toEqual(missing.slice(0, 8));
   for (const order of result.bulletOrder) {
-    const current = resume.experience.find((entry) => entry.id === order.experienceId)?.bullets.map((b) => b.id);
+    const current = resume.experience
+      .find((entry) => entry.id === order.experienceId)
+      ?.bullets.map((b) => b.id);
     expect([...order.bulletIds].sort()).toEqual([...(current ?? [])].sort());
     expect(order.bulletIds).not.toEqual(current);
   }
@@ -178,13 +189,17 @@ describe("tailorResume in demo mode", () => {
       expect.arrayContaining(["Terraform", "AWS", "GraphQL"]),
     );
     expect(result.askUser.at(-1)?.term).toBe("GraphQL");
-    expect(result.askUser[0]?.question).toMatch(/^Have you used .+ at work, in a project, or in a course\?$/);
+    expect(result.askUser[0]?.question).toMatch(
+      /^Have you used .+ at work, in a project, or in a course\?$/,
+    );
   });
 
   it("orders bullets by keyword overlap and sinks blank ones", async () => {
     const resume = makeResume();
     const result = await tailorResume(resume, job());
-    expect(result.bulletOrder).toEqual([{ experienceId: "job-1", bulletIds: [KAFKA, K8S, ONCALL, BLANK] }]);
+    expect(result.bulletOrder).toEqual([
+      { experienceId: "job-1", bulletIds: [KAFKA, K8S, ONCALL, BLANK] },
+    ]);
     expect(result.summary).toBe("");
     expect(result.notes.length).toBeGreaterThanOrEqual(1);
     expect(result.notes.length).toBeLessThanOrEqual(2);
@@ -192,7 +207,10 @@ describe("tailorResume in demo mode", () => {
 
   it("doesn't read everyday words as skills", async () => {
     const resume = makeResume();
-    const post = "You will excel at helping teams go faster. We want a swift, lean hiring process.\n".repeat(3);
+    const post =
+      "You will excel at helping teams go faster. We want a swift, lean hiring process.\n".repeat(
+        3,
+      );
     const result = await tailorResume(resume, job({ jobText: post }));
     expectValid(result, resume);
     const terms = result.keywords.map((keyword) => keyword.term);
@@ -232,7 +250,9 @@ describe("tailorResume with the AI", () => {
       },
     ]);
     expect(sent?.user).toContain(`<experience>\n${experience}\n</experience>`);
-    expect(sent?.user).toContain(`<job_post>\nJob title: Backend Engineer\nCompany: Lumen\n${JOB_POST}\n</job_post>`);
+    expect(sent?.user).toContain(
+      `<job_post>\nJob title: Backend Engineer\nCompany: Lumen\n${JOB_POST}\n</job_post>`,
+    );
   });
 
   it("maps aliases back to real ids, keeps blank bullets last and drops invalid orders", async () => {
@@ -252,7 +272,9 @@ describe("tailorResume with the AI", () => {
     const resume = makeResume();
     const result = await tailorResume(resume, job());
     expectValid(result, resume);
-    expect(result.bulletOrder).toEqual([{ experienceId: "job-1", bulletIds: [KAFKA, K8S, ONCALL, BLANK] }]);
+    expect(result.bulletOrder).toEqual([
+      { experienceId: "job-1", bulletIds: [KAFKA, K8S, ONCALL, BLANK] },
+    ]);
   });
 
   it("drops an order that changes nothing", async () => {
@@ -284,14 +306,36 @@ describe("tailorResume with the AI", () => {
       output({
         requirements: [
           named("Kafka", "must", "wording"),
-          { text: "Runs on-call for production", importance: "must", source: "structure", terms: [], quote: "Ran the weekly on-call rotation", ask: "Have you been on call?" },
-          { text: "Mentoring junior engineers", importance: "must", source: "guess", terms: [], quote: "Mentored 4 junior engineers", ask: "" },
+          {
+            text: "Runs on-call for production",
+            importance: "must",
+            source: "structure",
+            terms: [],
+            quote: "Ran the weekly on-call rotation",
+            ask: "Have you been on call?",
+          },
+          {
+            text: "Mentoring junior engineers",
+            importance: "must",
+            source: "guess",
+            terms: [],
+            quote: "Mentored 4 junior engineers",
+            ask: "",
+          },
         ],
       }),
     );
     const result = await tailorResume(makeResume(), job());
     expect(result.requirements).toEqual([
-      { id: "r1", text: "Kafka", importance: "must", source: "wording", terms: ["Kafka"], quote: "", ask: "Have you used Kafka?" },
+      {
+        id: "r1",
+        text: "Kafka",
+        importance: "must",
+        source: "wording",
+        terms: ["Kafka"],
+        quote: "",
+        ask: "Have you used Kafka?",
+      },
       {
         id: "r2",
         text: "Runs on-call for production",
@@ -328,7 +372,9 @@ describe("tailorResume with the AI", () => {
     const resume = makeResume();
     const result = await tailorResume(resume, job());
     expectValid(result, resume);
-    expect(result.keywords.map((keyword) => [keyword.term, keyword.importance, keyword.inResume])).toEqual([
+    expect(
+      result.keywords.map((keyword) => [keyword.term, keyword.importance, keyword.inResume]),
+    ).toEqual([
       ["Kafka", "must", true],
       ["Terraform", "must", false],
       ["AWS", "must", false],
@@ -337,7 +383,10 @@ describe("tailorResume with the AI", () => {
     ]);
     expect(result.keywords[0]?.evidence).toContain("Kafka");
     expect(result.askUser).toEqual([
-      { term: "Terraform", question: "Have you used Terraform at work, in a project, or in a course?" },
+      {
+        term: "Terraform",
+        question: "Have you used Terraform at work, in a project, or in a course?",
+      },
       { term: "AWS", question: "Have you used AWS at work, in a project, or in a course?" },
       { term: "GraphQL", question: "Have you used GraphQL at work, in a project, or in a course?" },
       { term: "Rust", question: "Have you used Rust at work, in a project, or in a course?" },
@@ -363,9 +412,13 @@ describe("tailorResume with the AI", () => {
     const terms = result.keywords.map((keyword) => keyword.term);
     expect(terms.filter((term) => term.toLowerCase().startsWith("node"))).toEqual(["Node.js"]);
     expect(terms.filter((term) => /^(?:kubernetes|k8s)$/i.test(term))).toEqual(["Kubernetes"]);
-    expect(result.keywords.slice(0, 8).every((keyword) => keyword.importance === "must")).toBe(true);
+    expect(result.keywords.slice(0, 8).every((keyword) => keyword.importance === "must")).toBe(
+      true,
+    );
     expect(result.keywords).toHaveLength(14);
-    const importance = new Map(result.keywords.map((keyword) => [keyword.term, keyword.importance]));
+    const importance = new Map(
+      result.keywords.map((keyword) => [keyword.term, keyword.importance]),
+    );
     expect(result.askUser).toHaveLength(8);
     expect(result.askUser.map((question) => importance.get(question.term))).toEqual([
       ...Array<string>(7).fill("must"),
@@ -380,7 +433,10 @@ describe("tailorResume with the AI", () => {
       company: "Lumen Pay",
     });
     runStructured.mockResolvedValueOnce(output());
-    expect((await tailorResume(makeResume(), job({ jobTitle: " Staff Engineer ", company: "Lumen" }))).job).toEqual({
+    expect(
+      (await tailorResume(makeResume(), job({ jobTitle: " Staff Engineer ", company: "Lumen" })))
+        .job,
+    ).toEqual({
       title: "Staff Engineer",
       company: "Lumen",
     });
@@ -395,9 +451,13 @@ describe("tailorResume with the AI", () => {
   });
 
   it("drops a summary with a number the resume doesn't contain, or with placeholders", async () => {
-    runStructured.mockResolvedValueOnce(output({ summary: "Backend engineer with 8 years in payments." }));
+    runStructured.mockResolvedValueOnce(
+      output({ summary: "Backend engineer with 8 years in payments." }),
+    );
     expect((await tailorResume(makeResume(), job())).summary).toBe("");
-    runStructured.mockResolvedValueOnce(output({ summary: "Backend engineer with [X] years in payments." }));
+    runStructured.mockResolvedValueOnce(
+      output({ summary: "Backend engineer with [X] years in payments." }),
+    );
     expect((await tailorResume(makeResume(), job())).summary).toBe("");
   });
 
@@ -436,7 +496,9 @@ describe("tailorResume input limits", () => {
 
   it("rejects a job post over the limit before calling the AI", async () => {
     const jobText = "a".repeat(TEXT_LIMITS.jobPostChars + 1);
-    await expect(tailorResume(makeResume(), job({ jobText }))).rejects.toMatchObject({ code: "too_long" });
+    await expect(tailorResume(makeResume(), job({ jobText }))).rejects.toMatchObject({
+      code: "too_long",
+    });
     expect(runStructured).not.toHaveBeenCalled();
   });
 
@@ -462,7 +524,6 @@ describe("tailorResume input limits", () => {
   });
 });
 
-
 describe("withoutAliases", () => {
   const refs = [
     {
@@ -470,7 +531,11 @@ describe("withoutAliases", () => {
       id: "job-1",
       label: "Marketing Manager at Brightloop",
       bullets: [
-        { alias: "b1", id: "x1", text: "Led the launch of an analytics add-on that reached 1,200 teams" },
+        {
+          alias: "b1",
+          id: "x1",
+          text: "Led the launch of an analytics add-on that reached 1,200 teams",
+        },
         { alias: "b2", id: "x2", text: "Responsible for sales enablement materials" },
       ],
       blankIds: [],
@@ -485,6 +550,8 @@ describe("withoutAliases", () => {
   });
 
   it("leaves unknown ids and ordinary words alone", () => {
-    expect(withoutAliases("Add a b9 and keep the web3 work.", refs)).toBe("Add a b9 and keep the web3 work.");
+    expect(withoutAliases("Add a b9 and keep the web3 work.", refs)).toBe(
+      "Add a b9 and keep the web3 work.",
+    );
   });
 });

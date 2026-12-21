@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_QUERY, type BoardResponse } from "./types";
-import { corrected } from "./use-board";
+import { corrected } from "./queries";
 
 const answer = (total: number, didYouMean?: string) => ({ total, didYouMean }) as BoardResponse;
 const typo = { ...EMPTY_QUERY, q: "enginer", where: "london" };

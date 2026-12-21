@@ -18,6 +18,7 @@ Every document about the project lives in this folder. The repo root keeps only 
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | [job-sources.md](job-sources.md)                                     | Where jobs come from, per source and country, and the ingest limits                                                                      |
 | [job-files.md](job-files.md)                                         | Serving jobs and company pages from files in Cloudflare R2                                                                               |
+| [static-files.md](static-files.md)                                   | The app's scripts, styles, fonts and pictures from the same R2 bucket                                                                    |
 | [matching.md](matching.md)                                           | How Otto picks and orders openings for a resume: role gate, title vectors, weights, eval                                                 |
 | [page-weight/architecture.md](page-weight/architecture.md)           | The lean pages: prebuilt HTML without React, and how they are served                                                                     |
 | [mcp.md](mcp.md)                                                     | Otto Jobs, the public MCP server that lets Claude and ChatGPT search open jobs; [mcp/server.json](mcp/server.json) is its registry entry |

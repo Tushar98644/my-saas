@@ -52,14 +52,20 @@ describe("dev sign-in", () => {
   });
 
   it("returns devCode from the route, for the sign-in form to show", async () => {
-    const res = await requestCodeRoute(jsonRequest("/api/auth/request-code", { email: "ada@example.com" }));
+    const res = await requestCodeRoute(
+      jsonRequest("/api/auth/request-code", { email: "ada@example.com" }),
+    );
     expect(await res.json()).toEqual({ ok: true, devCode: expect.stringMatching(/^\d{6}$/) });
   });
 
   it("signs in with the code, sets an httpOnly session cookie, and makes an ordinary account", async () => {
     const user = await signInDev("Ada@Example.com");
     expect(user).toMatchObject({ email: "ada@example.com", plan: "free" });
-    expect(cookieJar.get(DEV_SESSION_COOKIE)).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+    expect(cookieJar.get(DEV_SESSION_COOKIE)).toMatchObject({
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
     await expect(getCurrentUser()).resolves.toEqual(user);
 
     const db = await getDb();
@@ -78,26 +84,38 @@ describe("dev sign-in", () => {
     const { devCode: old } = await requestLoginCode("ada@example.com", IP);
     const { devCode: fresh } = await requestLoginCode("ada@example.com", IP);
     if (!old || !fresh) throw new Error("no dev code");
-    if (old !== fresh) await expect(verifyLoginCode("ada@example.com", old)).rejects.toBeInstanceOf(AuthError);
-    await expect(verifyLoginCode("ada@example.com", fresh)).resolves.toMatchObject({ email: "ada@example.com" });
-    await expect(verifyLoginCode("ada@example.com", fresh)).rejects.toMatchObject({ code: "invalid_code" });
+    if (old !== fresh)
+      await expect(verifyLoginCode("ada@example.com", old)).rejects.toBeInstanceOf(AuthError);
+    await expect(verifyLoginCode("ada@example.com", fresh)).resolves.toMatchObject({
+      email: "ada@example.com",
+    });
+    await expect(verifyLoginCode("ada@example.com", fresh)).rejects.toMatchObject({
+      code: "invalid_code",
+    });
   });
 
   it("locks a code after 5 wrong tries and expires it after 10 minutes", async () => {
     vi.useFakeTimers({ now: T0, toFake: ["Date"] });
     const { devCode } = await requestLoginCode("ada@example.com", IP);
     const wrong = devCode === "000000" ? "111111" : "000000";
-    for (let i = 0; i < 5; i++) await expect(verifyLoginCode("ada@example.com", wrong)).rejects.toBeInstanceOf(AuthError);
-    await expect(verifyLoginCode("ada@example.com", devCode ?? "")).rejects.toMatchObject({ code: "invalid_code" });
+    for (let i = 0; i < 5; i++)
+      await expect(verifyLoginCode("ada@example.com", wrong)).rejects.toBeInstanceOf(AuthError);
+    await expect(verifyLoginCode("ada@example.com", devCode ?? "")).rejects.toMatchObject({
+      code: "invalid_code",
+    });
 
     const { devCode: later } = await requestLoginCode("ada@example.com", IP);
     vi.setSystemTime(T0 + 10 * 60 * 1000 + 1);
-    await expect(verifyLoginCode("ada@example.com", later ?? "")).rejects.toMatchObject({ code: "invalid_code" });
+    await expect(verifyLoginCode("ada@example.com", later ?? "")).rejects.toMatchObject({
+      code: "invalid_code",
+    });
   });
 
   it("still applies the per-address code limit", async () => {
     for (let i = 0; i < 5; i++) await requestLoginCode("ada@example.com", `10.0.0.${i}`);
-    await expect(requestLoginCode("ada@example.com", "10.0.0.99")).rejects.toMatchObject({ code: "rate_limited" });
+    await expect(requestLoginCode("ada@example.com", "10.0.0.99")).rejects.toMatchObject({
+      code: "rate_limited",
+    });
   });
 
   it("signs out for real: a copy of the cookie stops working", async () => {
@@ -146,7 +164,9 @@ describe("dev sign-in in production", () => {
   it("never hands out a code: it goes through Supabase, whatever DEV_AUTH says", async () => {
     for (const devAuth of [undefined, "dev", "anything"]) {
       setMode("production", devAuth);
-      expect(await requestLoginCode("ada@example.com", `203.0.113.${fakeAuth.sent.length}`)).toEqual({});
+      expect(
+        await requestLoginCode("ada@example.com", `203.0.113.${fakeAuth.sent.length}`),
+      ).toEqual({});
       expect(authMode()).toBe("supabase");
     }
     expect(fakeAuth.sent).toHaveLength(3);
@@ -154,7 +174,9 @@ describe("dev sign-in in production", () => {
 
   it("answers the route without devCode", async () => {
     setMode("production");
-    const res = await requestCodeRoute(jsonRequest("/api/auth/request-code", { email: "ada@example.com" }));
+    const res = await requestCodeRoute(
+      jsonRequest("/api/auth/request-code", { email: "ada@example.com" }),
+    );
     expect(await res.json()).toEqual({ ok: true });
   });
 });

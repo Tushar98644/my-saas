@@ -32,9 +32,8 @@ const answer = (params: string, at = Date.now(), key = readyKey("board", params)
 };
 
 describe("the board's questions", () => {
-  it("are answered from the public file, then from memory, never asking the API", async () => {
+  it("are answered from the public file, never asking the API", async () => {
     answer("role=sales");
-    expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "file" });
     expect(await ask.askBoard("board", "role=sales")).toEqual({ from: "file" });
     expect(asked).toEqual([LATEST, DATA + fileOf("role=sales")]);
   });
@@ -73,13 +72,50 @@ describe("the board's questions", () => {
     expect(fileOf("company=acme")).toMatch(/\/company-jobs\/\d+\.json$/);
   });
 
-  it("read a company from its shard, and ask the API for one that isn't there", async () => {
-    files[ofRun(RUN, companyFile(companyShard("acme")))] = {
-      at: Date.now(),
-      companies: { acme: { slug: "acme" } },
-    };
-    expect(await ask.askCompany("acme")).toEqual({ slug: "acme" });
-    expect(await ask.askCompany("other")).toEqual({ from: "api" });
+  const shard = (slug: string, companies: Record<string, unknown>, at = Date.now()) => {
+    files[ofRun(RUN, companyFile(companyShard(slug)))] = { at, companies };
+  };
+
+  it("read a company from its shard, whatever the case of its address", async () => {
+    shard("acme", { acme: { slug: "acme" } });
+    expect(await ask.askCompany("Acme")).toEqual({ slug: "acme" });
+    expect(asked).toEqual([LATEST, DATA + ofRun(RUN, companyFile(companyShard("acme")))]);
+  });
+
+  it("know a company its shard lacks has no jobs, without the API", async () => {
+    shard("gone", {});
+    shard("constructor", {});
+    expect(await ask.askCompany("gone")).toBeNull();
+    expect(await ask.askCompany("constructor")).toBeNull();
+    expect(asked.filter((url) => url.startsWith("/api/"))).toEqual([]);
+  });
+
+  it("ask the API for a company when its shard is missing or old", async () => {
+    shard("old", {}, Date.now() - 40 * 60 * 60 * 1_000);
+    expect(await ask.askCompany("old")).toEqual({ from: "api" });
+    expect(await ask.askCompany("missing")).toEqual({ from: "api" });
+  });
+
+  it("wait four seconds for a slow bucket, then ask the API", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+        asked.push(url);
+        if (!url.startsWith(DATA)) return Promise.resolve(Response.json({ from: "api" }));
+        return new Promise((_, fail) =>
+          init?.signal?.addEventListener("abort", () =>
+            fail(new DOMException("Stopped", "AbortError")),
+          ),
+        );
+      });
+      const answered = ask.askBoard("board", "role=sales");
+      await vi.advanceTimersByTimeAsync(3_900);
+      expect(asked.some((url) => url.startsWith("/api/"))).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await answered).toEqual({ from: "api" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stop when the search is dropped, without asking the API", async () => {

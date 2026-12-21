@@ -31,6 +31,12 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 }
 
+// The day each account was last marked for, by this server: most app pages are opened on a day already marked.
+const MAX_MARKED = 10_000;
+const marked = new Map<string, string>();
+export const dayMarked = (userId: string, now: number, timeZone?: string): boolean =>
+  marked.get(userId) === calendarDay(now, timeZone);
+
 export type ActiveDayMark = { previous: string | null };
 
 // Null unless this is the account's first app page on that day; never moves the day backwards.
@@ -65,7 +71,10 @@ export async function recordActivity(
   trackDashboardView(userId, activity.section);
   if (activity.email) trackEmailClick(userId, activity.email);
   const day = calendarDay(now, activity.timeZone);
+  if (marked.get(userId) === day) return;
   const mark = await markActiveDay(userId, day, now);
+  if (marked.size >= MAX_MARKED) marked.clear();
+  marked.set(userId, day);
   if (!mark) return;
   trackReturn(
     userId,

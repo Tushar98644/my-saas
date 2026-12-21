@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { OttoClient } from "@/components/mascot/otto-client";
 import { siteButton } from "@/components/site-v2/button";
-import c from "@/components/site-v2/chrome.module.css";
 import k from "@/components/site-v2/kit.module.css";
 import { SiteFooter } from "@/components/site-v2/site-footer";
 import { SiteNav } from "@/components/site-v2/site-nav";
@@ -31,7 +30,7 @@ export async function NotFoundPage({
     <div className="site-v2 flex min-h-dvh flex-col">
       {fonts}
       {await SiteNav({ locale })}
-      <main id="main" className={cn("flex flex-1 items-center", c.main, k.rail)}>
+      <main id="main" className={cn("flex flex-1 items-center", "[&_*]:scroll-mt-22", k.rail)}>
         <div className={cn("container-page", k.hero, k.heroCenter, "py-24 sm:py-32")}>
           <OttoClient
             pose="worried"

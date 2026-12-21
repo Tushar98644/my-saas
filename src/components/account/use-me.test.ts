@@ -275,13 +275,88 @@ describe("the session hint", () => {
     jar.values.set("otto_si", "1");
     const store = await freshPage();
     api.me.mockRejectedValue(new Error("offline"));
+    vi.useFakeTimers();
     store.loadMeFor("/pricing");
-    await settle();
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    expect(api.me).toHaveBeenCalledTimes(2);
     expect(jar.values.get("otto_si")).toBe("1");
     expect(store.viewOf(store.meSnapshot(), "/pricing")).toMatchObject({
       me: null,
       loading: false,
     });
+
+    api.me.mockResolvedValue(answer(ADA));
+    store.loadMeFor("/companies");
+    await settle();
+    expect(store.signedInUserId()).toBe(ADA.id);
+  });
+});
+
+describe("a lost answer", () => {
+  it("is asked for once more before a member shows as signed out", async () => {
+    jar.values.set("otto_si", "1");
+    const store = await freshPage();
+    api.me.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(answer(ADA));
+    vi.useFakeTimers();
+    store.loadMeFor("/pricing");
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    expect(api.me).toHaveBeenCalledTimes(2);
+    expect(store.signedInUserId()).toBe(ADA.id);
+  });
+});
+
+describe("a tab that comes back", () => {
+  const heard = new Map<string, () => void>();
+  const listen = (name: string, listener: () => void) => void heard.set(name, listener);
+  const back = () => heard.get("visibilitychange")!();
+  beforeEach(() => {
+    heard.clear();
+    Object.assign(document, { addEventListener: listen, removeEventListener: () => {} });
+    vi.stubGlobal("window", { addEventListener: listen, removeEventListener: () => {} });
+    return () => vi.stubGlobal("window", undefined);
+  });
+
+  it("asks nothing while the hint says what the tab says", async () => {
+    const store = await freshPage();
+    store.subscribeToMe(() => {});
+    store.seedMe(payload(ADA));
+    back();
+    store.patchMe({ user: null });
+    back();
+    expect(api.me).not.toHaveBeenCalled();
+  });
+
+  it("learns that another tab signed out, or in", async () => {
+    const store = await freshPage();
+    store.subscribeToMe(() => {});
+    store.seedMe(payload(ADA));
+    jar.values.delete("otto_si");
+    api.me.mockResolvedValue(answer(null));
+    back();
+    await settle();
+    expect(store.signedInUserId()).toBeNull();
+
+    jar.values.set("otto_si", "1");
+    api.me.mockResolvedValue(answer(ADA));
+    back();
+    await settle();
+    expect(store.signedInUserId()).toBe(ADA.id);
+  });
+
+  it("looks for an upgrade paid for elsewhere only when a Free account's answer is old", async () => {
+    const store = await freshPage();
+    store.subscribeToMe(() => {});
+    store.seedMe(payload({ ...ADA, plan: "free" }));
+    back();
+    expect(api.me).not.toHaveBeenCalled();
+
+    api.me.mockResolvedValue(answer(ADA));
+    vi.spyOn(Date, "now").mockReturnValueOnce(Date.now() + 6 * 60_000);
+    back();
+    await settle();
+    expect(store.meSnapshot().me?.user?.plan).toBe("pro");
   });
 });
 

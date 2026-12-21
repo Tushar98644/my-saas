@@ -48,6 +48,10 @@ let state: MeState = SERVER_STATE;
 let version = 0;
 // The version the store's newest answer was asked at; once current, a stale answer needn't ask again.
 let answered = -1;
+let answeredAt = 0;
+const RETRY_MS = 1_000;
+// How old a Free account's answer may be when its tab comes back: the upgrade may have been paid for in another.
+const PLAN_MS = 5 * 60_000;
 let inflight: { version: number; promise: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 
@@ -62,10 +66,27 @@ function setState(next: MeState) {
   for (const listener of listeners) listener();
 }
 
+// Another tab may have signed in, signed out or upgraded, or the connection may be back. The hint cookie is every tab's,
+// so looking costs no request; asking happens only when it says something else than this tab does.
+function lookAgain() {
+  if (document.visibilityState === "hidden" || state.status === "loading") return;
+  const user = state.me?.user ?? null;
+  const changed = state.status !== "idle" && (user !== null) !== hasSessionHint();
+  const paid = user?.plan === "free" && Date.now() - answeredAt > PLAN_MS;
+  if (changed || paid || (state.status === "error" && !state.me)) void refreshMe();
+}
+
 function subscribe(listener: () => void) {
+  if (listeners.size === 0 && typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", lookAgain);
+    window.addEventListener("online", lookAgain);
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+    if (listeners.size > 0 || typeof document === "undefined") return;
+    document.removeEventListener("visibilitychange", lookAgain);
+    window.removeEventListener("online", lookAgain);
   };
 }
 
@@ -76,9 +97,15 @@ export function refreshMe(): Promise<void> {
   if (!state.me && !state.guessed) setState(LOADING);
   const promise: Promise<void> = accountApi
     .me()
+    // Once more after a moment: one lost answer would show a member as signed out until a reload.
+    .catch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      return accountApi.me();
+    })
     .then((res) => {
       if (asked !== version) return askAgain();
       answered = asked;
+      answeredAt = Date.now();
       setState({
         status: "ready",
         me: {
@@ -108,7 +135,9 @@ function askAgain(): Promise<void> | undefined {
 
 // The dashboard layout already has what /api/me would answer. Browser only: the store is shared on the server.
 export function seedMe(me: Me): void {
-  if (!state.me) setState({ status: "ready", me });
+  if (state.me) return;
+  answeredAt = Date.now();
+  setState({ status: "ready", me });
 }
 
 export function loadMeFor(pathname: string): void {
@@ -119,6 +148,9 @@ export function loadMeFor(pathname: string): void {
       return;
     }
     setState(GUESSED_SIGNED_OUT);
+  } else if (state.status === "error" && !state.me) {
+    void refreshMe();
+    return;
   }
   if (!state.guessed) return;
   if (!sales) {

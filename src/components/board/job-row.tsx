@@ -1,31 +1,15 @@
 "use client";
 
+import { memo } from "react";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import s from "./board.module.css";
+import { BookmarkIcon } from "./icons";
+import { useSavedJob } from "./use-saved";
 import { useViewer } from "./use-viewer";
 import { titleText } from "./format";
 import { Logo } from "./logo";
 import type { BoardJob } from "./types";
 import { useBoardWords } from "./words";
-
-export function LockIcon() {
-  return (
-    <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden>
-      <rect
-        x="1"
-        y="5"
-        width="9"
-        height="6.5"
-        rx="1.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-      <path d="M3 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
-}
 
 export function FitRing({ fit, size = 18 }: { fit: number; size?: number }) {
   const r = size / 2 - 2;
@@ -55,13 +39,20 @@ export const fitLevel = (fit: number) => (fit >= 75 ? "strong" : fit >= FIT_SHOW
 export function FitBadge({ fit }: { fit: number }) {
   const { t } = useBoardWords();
   return (
-    <span className={cn(s.fit, fit >= 75 && s.fitStrong)} title={fmt(t.fit.title, { fit })}>
-      {t.fit[fitLevel(fit)]} <b>{fit}%</b>
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1.25 rounded-full bg-white px-2.25 text-[12.5px] font-medium whitespace-nowrap text-pen-700 tabular-nums shadow-[inset_0_0_0_1px_var(--color-pen-200)] max-sm:in-[.b-job-sheet_.b-p-acts]:hidden",
+        fit >= 75 && "bg-pen-600 text-white shadow-none",
+      )}
+      title={fmt(t.fit.title, { fit })}
+    >
+      {t.fit[fitLevel(fit)]} <b className="font-bold">{fit}%</b>
     </span>
   );
 }
 
-export function JobRow({
+// Kept as it is while the board around it changes (typing in the search box): give it an onOpen that stays the same.
+export const JobRow = memo(function JobRow({
   job,
   fit,
   selected,
@@ -76,7 +67,7 @@ export function JobRow({
   selected: boolean;
   seen?: boolean;
   compact: boolean;
-  onOpen: () => void;
+  onOpen: (id: string) => void;
   companyHref?: string;
   // On the company's own page its name and logo aren't repeated on every row.
   own?: boolean;
@@ -84,7 +75,7 @@ export function JobRow({
   const words = useBoardWords();
   const { t, ago } = words;
   const viewer = useViewer();
-  const isSaved = viewer.saved.has(job.id);
+  const { saved: isSaved, toggle: toggleSave } = useSavedJob(job.id);
   const showFit = fit !== null && fit >= FIT_SHOWN;
   const chips = [
     job.workplace ? words.workplace(job.workplace) : null,
@@ -106,62 +97,121 @@ export function JobRow({
     <article
       data-flip={job.id}
       data-job={job.id}
-      className={cn(s.row, own && s.rowOwn, selected && s.sel, seen && s.seen)}
+      className={cn(
+        "b-row relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-3.5 border-b border-rule bg-white px-5 py-3.75 transition-[background-color] duration-150 hover:bg-[#f7f8fc] in-[.b-board.b-open]:grid-cols-[40px_minmax(0,1fr)] max-sm:grid-cols-[36px_minmax(0,1fr)] max-sm:gap-3 max-sm:px-(--edge) sm:in-[.b-board:not(.b-open)]:py-4.25 [&:has(.b-jt_button:focus-visible)]:shadow-[inset_0_0_0_2px_var(--color-pen-500)] [@media(hover:none)]:hover:bg-transparent",
+        own &&
+          "b-row-own grid-cols-[minmax(0,1fr)_auto] in-[.b-board.b-open]:grid-cols-[minmax(0,1fr)_auto] max-sm:grid-cols-1",
+        selected &&
+          "b-sel bg-pen-50 before:absolute before:inset-y-0 before:left-0 before:hidden before:w-0.75 before:rounded-none before:bg-pen-600 hover:bg-pen-50",
+        seen && "b-seen",
+      )}
     >
       {own ? null : <Logo company={job.company} src={job.logo} />}
-      <div className={s.rowMain}>
-        <h3 className={s.jt}>
-          <button type="button" aria-current={selected || undefined} onClick={onOpen}>
+      <div className="min-w-0">
+        <h3 className="b-jt line-clamp-2 text-[15.5px] leading-[1.3] font-semibold tracking-[-0.01em] max-sm:text-[15.5px] sm:in-[.b-board:not(.b-co-board)]:text-[14.5px]">
+          <button
+            className="cursor-pointer text-left after:absolute after:inset-0 focus-visible:outline-none in-[.b-row:hover]:underline in-[.b-row:hover]:decoration-[#c9c9c9] in-[.b-row:hover]:underline-offset-3 in-[.b-seen]:text-[#616161] [.b-seen.b-sel_&]:text-neutral-950 [@media(hover:none)]:in-[.b-row:hover]:no-underline"
+            type="button"
+            aria-current={selected || undefined}
+            onClick={() => onOpen(job.id)}
+          >
             {titleText(job.title)}
           </button>
         </h3>
-        <div className={s.js}>
+        <div className="mt-0.5 flex items-baseline gap-3 truncate text-[13.5px] text-neutral-600 max-sm:line-clamp-2 max-sm:block max-sm:whitespace-normal sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] max-sm:[&>*+*]:ml-2">
           {own ? null : companyHref ? (
-            <a className={s.coLink} href={companyHref}>
+            <a
+              className="relative z-1 max-w-[46%] flex-none overflow-hidden font-medium text-ellipsis text-neutral-950 underline decoration-transparent underline-offset-3 transition-[text-decoration-color] duration-150 hover:decoration-current max-sm:max-w-none"
+              href={companyHref}
+            >
               {job.company}
             </a>
           ) : (
-            <b>{job.company}</b>
+            <b className="max-w-[46%] flex-none overflow-hidden font-medium text-ellipsis text-neutral-950 max-sm:max-w-none">
+              {job.company}
+            </b>
           )}
-          <span className={s.where}>
+          <span className="min-w-0 flex-[0_1_auto] overflow-hidden text-ellipsis max-sm:[grid-area:where]">
             {job.place}
             {job.places ? (
-              <span className={s.plus}> {words.count(t.jobs.places, job.places)}</span>
+              <span className="text-[#616161]"> {words.count(t.jobs.places, job.places)}</span>
             ) : null}
           </span>
           {/* Wide lists: one line of facts, with the pay in its own column on the right. */}
           {wide.length || history ? (
-            <span className={s.wideFacts}>{[...wide, history].filter(Boolean).join(", ")}</span>
+            <span className="flex-none text-[#616161] in-[.b-board.b-open]:hidden in-[.b-city-board]:hidden max-sm:hidden">
+              {[...wide, history].filter(Boolean).join(", ")}
+            </span>
           ) : null}
         </div>
-        <div className={s.tags}>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-neutral-600 max-sm:mt-1 max-sm:gap-x-3 max-sm:gap-y-1 max-sm:text-[13px] max-sm:leading-5 sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] sm:in-[.b-board:not(.b-open)]:hidden">
           {pay ? (
-            <span className={s.payT} title={payNote}>
+            <span
+              className="inline-flex h-auto flex-none items-center rounded-md text-[13.5px] font-semibold whitespace-nowrap text-neutral-950 tabular-nums max-sm:h-auto max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-[13px] max-sm:font-semibold sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] sm:in-[.b-city-board]:hidden"
+              title={payNote}
+            >
               {pay}
             </span>
           ) : null}
-          {chips.length ? <span className={s.plain}>{chips.join(", ")}</span> : null}
+          {chips.length ? (
+            <span className="flex-none text-[13.5px] whitespace-nowrap text-[#5a5a5a] sm:in-[.b-board:not(.b-co-board)]:text-[12.5px]">
+              {chips.join(", ")}
+            </span>
+          ) : null}
           {/* Phones: the age sits on this line; wider screens show it on the right. */}
-          <span className={cn(s.ageIn, job.isNew && s.fresh)}>{ago(job.postedAt)}</span>
-          {history ? <span className={s.meta}>{history}</span> : null}
+          <span
+            className={cn(
+              "hidden flex-none whitespace-nowrap max-sm:inline max-sm:text-[#616161] wide:in-[.b-board.b-open]:inline wide:in-[.b-board.b-open]:text-[13px] sm:[.b-board:not(.b-co-board)_&]:text-[12px]",
+              job.isNew && "font-medium text-pen-600 max-sm:text-pen-600",
+            )}
+          >
+            {ago(job.postedAt)}
+          </span>
+          {history ? (
+            <span className="flex-none text-[12.5px] whitespace-nowrap text-[#616161] sm:in-[.b-board:not(.b-co-board)]:text-[12.5px]">
+              {history}
+            </span>
+          ) : null}
         </div>
       </div>
-      <div className={cn(s.jx, !showFit && !viewer.pro && s.jxAge)}>
+      <div
+        className={cn(
+          "b-jx pointer-events-none relative z-1 flex min-h-10 flex-row items-center gap-2.5 text-right in-[.b-board.b-open]:col-start-2 in-[.b-board.b-open]:-mt-0.5 in-[.b-board.b-open]:min-h-0 in-[.b-board.b-open]:justify-start in-[.b-board.b-open]:gap-2 in-[.b-board.b-open]:in-[.b-row.b-row-own]:col-start-1 max-sm:col-start-2 max-sm:-mt-0.5 max-sm:min-h-0 max-sm:justify-start max-sm:gap-2 [&>*]:pointer-events-auto max-sm:[.b-row.b-row-own_&]:col-start-1",
+          !showFit && !viewer.pro && "max-sm:hidden wide:in-[.b-board.b-open]:hidden",
+        )}
+      >
         {showFit ? <FitBadge fit={fit} /> : null}
-        <span className={s.payAge}>
-          {pay ? <b title={payNote}>{pay}</b> : null}
-          <span className={cn(s.age, job.isNew && s.fresh)}>{ago(job.postedAt)}</span>
+        <span className="grid justify-items-end gap-0.5">
+          {pay ? (
+            <b
+              className="text-[14.5px] font-semibold tracking-[-0.005em] whitespace-nowrap text-neutral-950 tabular-nums in-[.b-board.b-open]:hidden max-sm:hidden sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"
+              title={payNote}
+            >
+              {pay}
+            </b>
+          ) : null}
+          <span
+            className={cn(
+              "text-[13px] whitespace-nowrap text-[#616161] max-sm:hidden wide:in-[.b-board.b-open]:hidden sm:in-[.b-board:not(.b-co-board)]:text-[12px] [&::first-letter]:uppercase",
+              job.isNew && "font-medium text-pen-600",
+            )}
+          >
+            {ago(job.postedAt)}
+          </span>
         </span>
         {viewer.pro ? (
           <button
             type="button"
-            className={cn(s.rowSave, isSaved && s.isSaved)}
+            className={cn(
+              "grid size-8 cursor-pointer place-items-center rounded-lg text-soft hover:bg-pen-50 hover:text-neutral-950 in-[.b-board.b-open]:ml-auto max-sm:-my-2.5 max-sm:ml-auto max-sm:size-11",
+              isSaved && "text-pen-700 [--fill:1] hover:text-pen-700",
+            )}
             aria-pressed={isSaved}
             aria-label={fmt(isSaved ? t.jobs.unsave : t.jobs.save, {
               title: job.title,
               company: job.company,
             })}
-            onClick={() => void viewer.toggleSave(job.id)}
+            onClick={toggleSave}
           >
             <BookmarkIcon />
           </button>
@@ -169,19 +219,4 @@ export function JobRow({
       </div>
     </article>
   );
-}
-
-export function BookmarkIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-      <path
-        d="M3.5 1.75h7v10.5L7 9.8l-3.5 2.45z"
-        fill="currentColor"
-        fillOpacity="var(--fill, 0)"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+});

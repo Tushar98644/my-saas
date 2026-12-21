@@ -58,8 +58,15 @@ function rankKeywords(raw: readonly RankedKeyword[]): RankedKeyword[] {
   return [...must, ...nice].slice(0, MAX_KEYWORDS);
 }
 
-function matchKeywords(ranked: RankedKeyword[], resume: Resume, resumeText: string): TailorKeyword[] {
-  const coverage = keywordCoverage(resume, ranked.map((keyword) => keyword.term));
+function matchKeywords(
+  ranked: RankedKeyword[],
+  resume: Resume,
+  resumeText: string,
+): TailorKeyword[] {
+  const coverage = keywordCoverage(
+    resume,
+    ranked.map((keyword) => keyword.term),
+  );
   const byTerm = new Map(coverage.matches.map((match) => [match.term, match]));
   return ranked.map((keyword) => {
     const match = byTerm.get(keyword.term) ?? findTerm(resumeText, keyword.term);

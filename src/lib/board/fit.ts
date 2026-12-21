@@ -225,13 +225,18 @@ export const narrows = (query: BoardQuery): boolean =>
   canonicalQuery({ ...query, page: 1, sort: "new", companies: false, job: "" }) !== "";
 
 type Reader = { id: string; plan: PlanId };
-type Ask = { timeZone?: string | null; locale?: Locale; now?: number };
+// defer: writes that can wait until the answer is sent.
+type Ask = {
+  timeZone?: string | null;
+  locale?: Locale;
+  now?: number;
+  defer?: (write: () => Promise<void>) => void;
+};
 
 async function personOf(db: Db, userId: string, now: number) {
-  const resume = await defaultResume(db, userId);
+  const [resume, work] = await Promise.all([defaultResume(db, userId), readWorkProfile(userId)]);
   if (!resume) return null;
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
-  const work = await readWorkProfile(userId);
   return { profile, work, lookingFor: lookingForOf(profile, work.profile, work.lookingFor) };
 }
 type Known = NonNullable<Awaited<ReturnType<typeof personOf>>>;
@@ -265,7 +270,7 @@ async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: n
 async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: Ask, now: number) {
   const free = !hasProTools(user.plan);
   const locale = ask.locale ?? "en";
-  const ranked = await rankJobs(db, {
+  const ranking = rankJobs(db, {
     userId: user.id,
     view: "matches",
     profile: known.profile,
@@ -277,11 +282,16 @@ async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: 
     now,
     free,
     cache: true,
+    defer: ask.defer,
     langs: jobLangsFor(known.lookingFor.langs, locale),
     copy: { words: await loadMessages(locale, "matchReasons"), locale },
   });
-  if (!free) return { ranked, jobs: ranked.jobs };
-  const { left } = await freeMatchesLeft(db, user.id, ask.timeZone, now);
+  const [ranked, day] = await Promise.all([
+    ranking,
+    free ? freeMatchesLeft(db, user.id, ask.timeZone, now) : null,
+  ]);
+  if (!day) return { ranked, jobs: ranked.jobs };
+  const { left } = day;
   return { ranked, jobs: ranked.jobs.slice(0, left) };
 }
 

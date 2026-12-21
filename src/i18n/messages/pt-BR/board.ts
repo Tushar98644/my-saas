@@ -256,6 +256,7 @@ export default {
     visaYes: "A empresa patrocina vistos",
     places: "{place} e mais {count}",
     applyOn: "Candidatar-se no site da {company}",
+    applyFailed: "O link para se candidatar não carregou.",
     applyPro: "O link de candidatura desta vaga na {company} faz parte do Pro.",
     getLink: "Ver o link de candidatura",
     save: "Salvar",

@@ -103,7 +103,12 @@ export const GET = withApiLocale(async function GET(
     const user = await getCurrentUser();
     if (!user)
       return fail("unauthorized", "Sign in to tailor your resume to this job.", 401, NO_STORE);
-    const limit = await rateLimit(`jobs-post:user:${user.id}`, OPENS_PER_HOUR, HOUR_MS);
+    const id = JobIdSchema.safeParse((await context.params).id);
+    // Together: the post is the slow part, and almost nobody is over the limit.
+    const [limit, post] = await Promise.all([
+      rateLimit(`jobs-post:user:${user.id}`, OPENS_PER_HOUR, HOUR_MS),
+      id.success ? readPost(id.data, user.id) : null,
+    ]);
     if (!limit.allowed) {
       return fail(
         "rate_limited",
@@ -112,8 +117,6 @@ export const GET = withApiLocale(async function GET(
         { ...NO_STORE, ...retryAfterHeader(limit.retryAfterMs) },
       );
     }
-    const id = JobIdSchema.safeParse((await context.params).id);
-    const post = id.success ? await readPost(id.data, user.id) : null;
     if (!post) return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
     return ok(forPlan(post, seesFullJobs(user)), { headers: NO_STORE });
   } catch (error) {
