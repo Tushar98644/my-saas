@@ -1,13 +1,13 @@
 import type { Db } from "@/db/client";
-import { hiringReport } from "@/features/jobs/lib/feed/hiring-report";
-import { facetKey, startupFacets } from "@/features/jobs/lib/feed/public-pages-load";
+import { hiringReport } from "@/features/jobs/lib/companies/hiring-report";
+import { facetKey, startupFacets } from "@/features/jobs/lib/companies/public-pages-load";
 import {
   companyEntries,
   FAMILY_SLUGS,
   startupSlice,
   type FacetKey,
-} from "@/features/jobs/lib/feed/public-pages";
-import type { RoleFamily } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/companies/public-pages";
+import type { RoleFamily } from "@/features/jobs/lib/types";
 import type { PagesFile } from "./export";
 
 // The public job pages' data, worked out by the daily export from the job database (public-pages.ts), so in files

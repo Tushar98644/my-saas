@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { controlClasses } from "./input";
 import { fitToContent, insertsOneCharacter } from "./textarea-fit";
 
-export type TextareaVariant = "box" | "line";
+type TextareaVariant = "box" | "line";
 
 export type TextareaProps = ComponentProps<"textarea"> & {
   invalid?: boolean;

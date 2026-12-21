@@ -2,15 +2,14 @@
 
 import { CircleCheck, CircleX, Download, Receipt, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { SiteButton } from "@/components/site/button";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
@@ -29,7 +28,7 @@ export type HistoryRow = {
   invoiceId: string | null;
 };
 
-export function historyRows(locale: Locale, history: BillingHistory): HistoryRow[] {
+function historyRows(locale: Locale, history: BillingHistory): HistoryRow[] {
   const rows: HistoryRow[] = history.payments.map((payment) => ({
     key: payment.id,
     at: payment.at,
@@ -103,11 +102,7 @@ function InvoiceButton({ row }: { row: HistoryRow }) {
     try {
       await downloadFile(invoiceHref(paymentId), "invoice.pdf");
     } catch (error) {
-      toast({
-        title: words.invoiceFailed,
-        description: errorMessage(error),
-        variant: "error",
-      });
+      failToast(words.invoiceFailed, error);
     } finally {
       setPending(false);
     }

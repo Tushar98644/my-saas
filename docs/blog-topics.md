@@ -50,7 +50,7 @@ Rank = demand x how winnable x how well Otto fits. 1 = write first.
 | 14  | Is It a Ghost Job? How to Tell if a Company Is Hiring      | how to tell if a job posting is a ghost job           | Strong autocomplete incl. "uk", "reddit", "2026"                                                | Fortune, Fast Company, Indeed, SHRM (strong sites, can't check a company)             | Checklist + hiring signals tool                                    |
 | 15  | Follow-Up Email After Applying: 3 Templates for No Reply   | follow up email after job application no response     | Strong autocomplete on both engines                                                             | Muse, Resume Genius, Glassdoor, Kickresume (strong, all alike)                        | 3 copy-paste emails + reminder                                     |
 
-Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-doc notes in `src/features/jobs/lib/ats/systems.ts`, our own job counts). 5 to 9 have bigger demand and stronger rivals, but the free tool on top is a real edge. 10 to 15 are harder fights or smaller searches, and they build on links from the first nine.
+Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-doc notes in `src/data/ats/systems.json`, our own job counts). 5 to 9 have bigger demand and stronger rivals, but the free tool on top is a real edge. 10 to 15 are harder fights or smaller searches, and they build on links from the first nine.
 
 ---
 
@@ -101,7 +101,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
 - **Related:** knockout questions for applications · workday instant rejection · automated rejection email after application
 - **Demand signal:** autocomplete gave "instant rejection job application (reddit, on indeed)", "workday instant rejection", "knockout questions (for applications, examples, reddit)", "workday knockout questions", "automated rejection email after application (reddit)". [HR Dive](https://www.hrdive.com/news/near-instant-rejections-may-have-changed-job-search-behavior/875085/) reports a JobAssist survey: 46% got at least one rejection within ten minutes.
 - **Who ranks:** [FindLaw](https://www.findlaw.com/employment/hiring-process/job-application-rejected-within-minutes-when-its-legal-and-when-its-not.html) (legal angle), HR Dive (news), [atsverification](https://atsverification.com/blog/rejected-minutes-after-applying/), Blind threads, viral news. For "knockout questions" the top pages are help pages written for employers ([Workable](https://help.workable.com/hc/en-us/articles/115012238688), [Recruitee](https://support.recruitee.com/articles/6108676), [Gem](https://help.gem.com/databases/gem-help-center/gem-ats-knockout-questions)). The one guide for applicants is a single [Jobscan post](https://www.jobscan.co/blog/knockout-questions-answer-application/).
-- **Why Otto wins:** `src/features/jobs/lib/ats/systems.ts` holds 12 sourced "screening" facts across the big systems: which ones auto-reject on form answers, and whether you're told (Workable doesn't tell you; Ashby can hold the email back for days). Nobody ranks with a table like this.
+- **Why Otto wins:** `src/data/ats/systems.json` holds 12 sourced "screening" facts across the big systems: which ones auto-reject on form answers, and whether you're told (Workable doesn't tell you; Ashby can hold the email back for days). Nobody ranks with a table like this.
 - **Useful thing at the top:** a "before you press Apply" checklist (work permit, location, years, licence, pay range, start date), plus the free job match check and the free work-rights check in Otto for Chrome.
 - **Outline:**
   1. Short answer: most instant rejections come from your form answers, not your resume.
@@ -352,7 +352,7 @@ Why this order: 1 to 4 have weak pages on top and facts only Otto has (vendor-do
 
 ## Keep them fresh
 
-- Put "Checked on [date]" under each title. Re-check the vendor doc links in `src/features/jobs/lib/ats/systems.ts` every quarter.
+- Put "Checked on [date]" under each title. Re-check the vendor doc links in `src/data/ats/systems.json` every quarter.
 - #2 and any post that uses Otto numbers: re-run the stats workflow every month and update the numbers and the date.
 - After 6 to 8 weeks, read each post's queries in Search Console and add FAQ items for the questions people actually typed.
 

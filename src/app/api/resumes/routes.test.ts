@@ -580,6 +580,8 @@ describe("/api/resumes edits and the copy they were made on", () => {
     await signIn("ada@example.com");
     const first = resume({ title: "First", updatedAt: 2_000 });
     await save(first);
+    const transaction = vi.spyOn(await getDb(), "transaction");
+    onTestFinished(() => transaction.mockRestore());
     const res = await put(
       { ...first, title: "Second", updatedAt: 3_000 },
       first.id,
@@ -587,6 +589,8 @@ describe("/api/resumes edits and the copy they were made on", () => {
       2_000,
     );
     expect(await saved(res)).toEqual({ ok: true, deleted: false });
+    // An autosave is one statement: no lock, no limit checks.
+    expect(transaction).not.toHaveBeenCalled();
     expect((await list())[0]?.title).toBe("Second");
   });
 

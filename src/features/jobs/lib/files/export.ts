@@ -22,8 +22,8 @@ import {
   levelCode,
   seniorityOf,
   toMinutes,
-} from "@/features/jobs/lib/feed/codes";
-import { readStoredCounts } from "@/features/jobs/lib/feed/match-index";
+} from "@/features/jobs/lib/store/codes";
+import { readStoredCounts } from "@/features/jobs/lib/match/match-index";
 import {
   coldOf,
   FRESH_FOR_MS,
@@ -32,18 +32,19 @@ import {
   partJobs,
   saysHybrid,
   type PackJob,
-} from "@/features/jobs/lib/feed/packs";
-import { decodePay, payCodeOf } from "@/features/jobs/lib/feed/pay";
-import { packPost } from "@/features/jobs/lib/feed/post-bytes";
-import { rowsOf } from "@/features/jobs/lib/feed/records";
-import { jobSeniority } from "@/features/jobs/lib/feed/roles";
-import { SHARDS } from "@/features/jobs/lib/feed/company-page-files";
-import { companyKey } from "@/features/jobs/lib/feed/visa";
+} from "@/features/jobs/lib/store/packs";
+import { decodePay, payCodeOf } from "@/features/jobs/lib/facts/pay";
+import { packPost } from "@/features/jobs/lib/store/post-bytes";
+import { rowsOf } from "@/features/jobs/lib/read/records";
+import { jobSeniority } from "@/features/jobs/lib/match/roles";
+import { SHARDS } from "@/features/jobs/lib/companies/company-page-files";
+import { companyKey } from "@/features/jobs/lib/facts/visa";
 import {
-  encodeScan,
+  brotliAside,
+  encodeScanAside,
   jsonFile,
+  jsonFileAside,
   packEntries,
-  brotli,
   type Bundles,
   type CardShard,
   type LinkShard,
@@ -252,6 +253,22 @@ export type PagesFile = {
 // `repeats`: the startup jobs the board folds into another row, so the pages count what the board lists.
 export type PagesBuilder = (db: Db, now: number, repeats: readonly number[]) => Promise<PagesFile>;
 
+// One value a number, in order, a few being compressed at once: enough for every core, never the whole run in memory.
+const AT_ONCE = 8;
+async function inOrder<T>(count: number, make: (at: number) => Promise<T>): Promise<T[]> {
+  const out = new Array<T>(count);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(AT_ONCE, count) }, async () => {
+      while (next < count) {
+        const at = next++;
+        out[at] = await make(at);
+      }
+    }),
+  );
+  return out;
+}
+
 export async function exportJobFiles(
   db: Db,
   sink: FileSink,
@@ -290,22 +307,23 @@ export async function exportJobFiles(
 
   // The scan, whole (map, counts, search, rows) and by region (regions.ts: Matches reads only a person's regions).
   const scan = scanOf(jobs);
-  add("public", paths.scan(version), encodeScan(scan));
-  const regionJobs: Record<string, number> = {};
-  for (const [file, part] of splitScan(scan)) {
-    regionJobs[file] = part.n;
-    add("public", paths.region(version, file), encodeScan(part));
-  }
+  const regions = [...splitScan(scan)];
+  const regionJobs = Object.fromEntries(regions.map(([file, part]) => [file, part.n]));
+  const scans = [
+    [paths.scan(version), scan] as const,
+    ...regions.map(([file, part]) => [paths.region(version, file), part] as const),
+  ];
+  const scanFiles = await inOrder(scans.length, (at) => encodeScanAside(scans[at]![1]));
+  scans.forEach(([key], at) => add("public", key, scanFiles[at]!));
 
   // Cards: public, so no link, no board id (a board's link pattern with it is the link) and no post.
   const byCard = groupBy(jobs, (job) => cardShard(job.id));
-  const cardFiles: Buffer[] = [];
-  for (let shard = 0; shard < CARD_SHARDS; shard++) {
+  const cardFiles = await inOrder(CARD_SHARDS, (shard) => {
     const list = byCard.get(shard) ?? [];
     const card: CardShard = {
       ids: list.map((job) => job.id),
-      dedupes: list.map((job) => job.dedupe),
-      hashes: list.map((job) => job.hash),
+      dedupes: [],
+      hashes: [],
       hp: list.map((job) => history.get(job.dedupe)?.[0] ?? 1),
       hf: list.map(
         (job) =>
@@ -314,8 +332,8 @@ export async function exportJobFiles(
       ),
       cold: coldOf(list.map((job) => ({ ...job, url: "", ext: "" }))),
     };
-    cardFiles.push(jsonFile(card, 7));
-  }
+    return jsonFileAside(card, 7);
+  });
   // Writes a kind's shards SHARDS_IN_FILE to a file; their lengths say where each one lies.
   const bundled = (kind: Bundled, shards: readonly Uint8Array[]): number[] => {
     for (let at = 0; at < shards.length; at += SHARDS_IN_FILE)
@@ -326,12 +344,15 @@ export async function exportJobFiles(
       );
     return shards.map((bytes) => bytes.byteLength);
   };
-  const bundles: Bundles = { cards: bundled("cards", cardFiles), words: {} };
+  const bundles: Bundles = {
+    per: SHARDS_IN_FILE,
+    cards: bundled("cards", cardFiles),
+    words: {},
+  };
 
   // Private: apply links and board ids, and feed posts.
   const byLink = groupBy(jobs, (job) => linkShard(job.id));
-  const linkFiles: Buffer[] = [];
-  for (let shard = 0; shard < LINK_SHARDS; shard++) {
+  const linkFiles = await inOrder(LINK_SHARDS, (shard) => {
     const list = byLink.get(shard) ?? [];
     const links: LinkShard = {
       ids: list.map((job) => job.id),
@@ -340,8 +361,8 @@ export async function exportJobFiles(
         jobUrlOf(boardById.get(boardOfId(job.id))?.urlTemplate ?? "", job.ext, job.url),
       ),
     };
-    linkFiles.push(jsonFile(links, 7));
-  }
+    return jsonFileAside(links, 7);
+  });
   bundles.links = bundled("links", linkFiles);
   const postBoards = new Set<number>();
   const byPost = groupBy([...posts.keys()], postShard);
@@ -357,19 +378,19 @@ export async function exportJobFiles(
   let docs = 0;
   let maps = 0;
   const wordFiles = new Map<string, [string, Uint8Array][]>();
-  const wordBytes: [string, Buffer][] = [];
+  const plainWords: [string, Uint8Array][] = [];
   for (const row of words) {
     if (row.word === "#n") {
       docs = Buffer.from(row.docs).readInt32BE(0);
       continue;
     }
     if (row.word === "#r") {
-      wordBytes.push(["_r", brotli(row.docs)]);
+      plainWords.push(["_r", row.docs]);
       continue;
     }
     if (row.word.startsWith("#m")) {
       maps = Math.max(maps, Number(row.word.slice(2)) + 1);
-      wordBytes.push([`_m${row.word.slice(2)}`, brotli(row.docs)]);
+      plainWords.push([`_m${row.word.slice(2)}`, row.docs]);
       continue;
     }
     const file = wordFile(row.word);
@@ -377,9 +398,13 @@ export async function exportJobFiles(
     if (list) list.push([row.word, row.docs]);
     else wordFiles.set(file, [[row.word, row.docs]]);
   }
-  for (const [file, entries] of wordFiles) wordBytes.push([file, brotli(packEntries(entries))]);
+  for (const [file, entries] of wordFiles) plainWords.push([file, packEntries(entries)]);
   // By name, so the words a search starts with lie in one bundle.
-  wordBytes.sort(([a], [b]) => (a < b ? -1 : 1));
+  plainWords.sort(([a], [b]) => (a < b ? -1 : 1));
+  const wordBytes = await inOrder(
+    plainWords.length,
+    async (at) => [plainWords[at]![0], await brotliAside(plainWords[at]![1])] as const,
+  );
   let held: Buffer[] = [];
   let heldBytes = 0;
   let wordBundle = 0;

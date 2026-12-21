@@ -42,9 +42,9 @@ export function fieldSaysWorldwide(location: string): boolean {
 
 export const AUTHORIZATION =
   /\b(?:(?:legally|currently|lawfully)\s+)?(?:authori[sz]ed|eligible|entitled|permitted|allowed|able) to (?:live and )?work\b|\bright to work\b|\bwork(?:ing)? (?:authori[sz]ation|permit|visa|rights?)\b|\bauthori[sz]ation to work\b|\bemployment authori[sz]ation\b/i;
-export const NO_SPONSOR =
+const NO_SPONSOR =
   /\b(?:no|not|unable|cannot|can't|can ?not|won't|will not|do(?:es)? not|don't|doesn't|aren't|are not|isn't|is not)\b[^.\n]{0,50}\bsponsor|\bsponsor\w*\b[^.\n]{0,30}\b(?:not (?:available|possible|offered|provided)|unavailable)\b|\bsponsor\w*\s*[:\-–]\s*(?:no|none|n\/a)\b|\bwithout (?:the need for |requiring |needing )?(?:current or future |any )?(?:visa |employer |employment )?sponsorship\b/i;
-export const YES_SPONSOR =
+const YES_SPONSOR =
   /\b(?:(?:visa )?sponsorship (?:is )?(?:available|offered|provided|possible)|(?:visa )?sponsorship\s*[:\-–]\s*(?:yes|available|offered|provided|possible)|(?:we|can|will|do|happy to|able to|glad to|open to|willing to)\s+(?:\w+\s+)?sponsor\w*|offer(?:s|ing)? (?:visa )?sponsorship|provides? (?:visa )?sponsorship|(?:visa|immigration|work permit) (?:support|assistance|help)|(?:support|help|assist)(?:\s+you)?\s+(?:with|in getting|to get|obtain(?:ing)?)\s+(?:an?\s+|the\s+|your\s+)?(?:\w+\s+){0,2}(?:visas?|blue card|work permit))\b/i;
 
 const PERK_SPONSOR =

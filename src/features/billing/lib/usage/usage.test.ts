@@ -11,15 +11,14 @@ import {
   AI_TOKENS,
   billingMonth,
   carryUsageOver,
-  consumeUsage,
   cycleKey,
   getUsage,
   getUsageState,
   monthKey,
   monthWindow,
-  refundUsage,
   TRIAL_PERIOD_KEY,
 } from "./usage";
+import { consumeUsage, refundUsage } from "./testing";
 
 const NOV = Date.UTC(2026, 10, 15, 12);
 const DEC = Date.UTC(2026, 11, 1, 0, 0, 1);

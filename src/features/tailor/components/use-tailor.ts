@@ -10,6 +10,7 @@ import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { isApiError, isBudgetReached } from "@/lib/api/client";
 import type { Resume } from "@/features/resume/lib/schema";
+import { fixErrorMessage } from "@/features/studio/components/editor/fix/fix-text";
 import { sameJob, sameRun, type SavedResult, type TailorDraft } from "./session";
 import {
   cancelTailorTask,
@@ -45,15 +46,12 @@ function errorMessage(
   period: UsagePeriod | null | undefined,
   otto: OttoLines,
 ): string {
-  if (isApiError(error, "network_error")) return otto.errors.offline;
-  if (isApiError(error, "rate_limited")) return otto.errors.rateLimited;
-  if (isApiError(error, "ai_unavailable")) return otto.errors.aiUnavailable;
   if (isBudgetReached(error)) return otto.budget(period);
   if (isApiError(error, "limit_reached")) return otto.limit.reached("tailor", tailorLimit, period);
   if (isApiError(error, "unauthorized")) return t.signedOut;
   if (isApiError(error, "ai_refused")) return t.refused;
   if (isApiError(error, "bad_request")) return t.badPost;
-  return otto.errors.generic;
+  return fixErrorMessage(error, otto);
 }
 
 // `opened`: the job the step opens on and the result kept for this resume (opening.ts).

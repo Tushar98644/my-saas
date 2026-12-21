@@ -95,7 +95,7 @@ for (const name of [
 // Parts tested without a page around them read these namespaces in English, as the app's providers send them.
 vi.mock("@/i18n/client", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/i18n/client")>();
-  const { default: en } = await import("@/i18n/messages/en");
+  const en = await import("@/i18n/messages/en");
   type Messages = typeof en;
   const alone = new Set<keyof Messages>([
     "accountMenu",

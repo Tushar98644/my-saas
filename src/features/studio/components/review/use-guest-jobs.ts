@@ -21,12 +21,9 @@ const answers = new Map<string, Promise<GuestJobsData>>();
 const shown = new Set<string>();
 
 // Only skills, titles, years and a country leave the browser (matchProfileOf, guessCountry); the skills list loads here.
-export async function guestJobsBody(
-  resume: Resume,
-  now: number,
-): Promise<GuestJobsRequestBody | null> {
+async function guestJobsBody(resume: Resume, now: number): Promise<GuestJobsRequestBody | null> {
   const [{ matchProfileOf }, { guessCountry }] = await Promise.all([
-    import("@/features/jobs/lib/feed/profile"),
+    import("@/features/jobs/lib/match/profile"),
     import("@/features/onboarding/lib/guess"),
   ]);
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);

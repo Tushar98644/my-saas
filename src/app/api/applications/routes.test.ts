@@ -1,3 +1,4 @@
+import { PGlite } from "@electric-sql/pglite";
 import { eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
@@ -400,9 +401,16 @@ describe("PATCH /api/applications/:id", () => {
   it("changes only the fields sent", async () => {
     await signIn("ada@example.com");
     const application = await created(await create(body({ notes: "Keep" })));
-    const edited = await updated(
-      await patch(application.id, { role: "Senior Product Manager", jobUrl: "", resumeId: null }),
-    );
+    const asked = vi.spyOn(PGlite.prototype, "query");
+    const changed = await patch(application.id, {
+      role: "Senior Product Manager",
+      jobUrl: "",
+      resumeId: null,
+    });
+    // At most two round trips a request: who is asking, then the work.
+    expect(asked.mock.calls.length).toBeLessThanOrEqual(2);
+    asked.mockRestore();
+    const edited = await updated(changed);
     expect(edited).toMatchObject({
       role: "Senior Product Manager",
       jobUrl: "",

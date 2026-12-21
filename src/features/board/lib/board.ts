@@ -7,14 +7,10 @@ import {
   listingIdOf,
   publicJobId,
   toMinutes,
-} from "@/features/jobs/lib/feed/codes";
-import {
-  occupationOf,
-  readTitle,
-  wordsBesideOccupation,
-} from "@/features/jobs/lib/feed/occupations";
-import { companySlug, plainName } from "@/features/jobs/lib/feed/public-pages";
-import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/store/codes";
+import { occupationOf, readTitle, wordsBesideOccupation } from "@/features/jobs/lib/job-titles";
+import { companySlug, plainName } from "@/features/jobs/lib/companies/public-pages";
+import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import { DAY_MS } from "@/lib/time";
 import { boardData, type BoardCard } from "./data";
 import {
@@ -31,7 +27,7 @@ import { logoOf } from "@/features/companies/lib/facts/logos";
 import { payOfRow, type BoardPay } from "./pay";
 import { displayPlace, displayTitle, plainRole, titleKey } from "./display";
 import { usualPayOf, type UsualPay } from "./usual-pay";
-import { historyFor } from "@/features/jobs/lib/feed/history";
+import { historyFor } from "@/features/jobs/lib/store/history";
 import {
   preparedFor,
   relaxCounts,
@@ -50,7 +46,7 @@ import {
 
 // The public job board (GET /api/board, /api/board/[id]): anyone may search every open job. Only what a public
 // page may show leaves here: never an apply link, a board job id, the job's board or its post text (Pro only:
-// src/features/jobs/lib/feed/paywall.ts). Each job is built field by field, so nothing else can slip in.
+// src/features/jobs/lib/match/paywall.ts). Each job is built field by field, so nothing else can slip in.
 
 export type { BoardPay } from "./pay";
 

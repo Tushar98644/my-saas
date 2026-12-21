@@ -1,17 +1,29 @@
 "use client";
 
 import { SlidersHorizontal, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { CardMark, type MarkTone } from "@/features/account/components/card-mark";
+import { CardMark, type MarkTone } from "@/features/account/components/upgrade/card-mark";
 import type { Me } from "@/features/account/components/use-me";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
 import { useMessages } from "@/i18n/client";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { ACCOUNT_TABS, isAccountTab, type AccountTab } from "./account-tab-state";
 import { PlanTab } from "./plan-tab";
-import { PreferencesTab } from "./preferences-tab";
 import { ProfileTab } from "./profile-tab";
 import { useAccountTab } from "./use-account-tab";
+
+// Loaded when it opens: its job choices bring the job title tables, by far the page's biggest part.
+const loadPreferences = () => import("./preferences-tab").then((module) => module.PreferencesTab);
+const PreferencesTab = dynamic(loadPreferences, {
+  loading: () => (
+    <div aria-hidden className="flex flex-col gap-4">
+      <Skeleton className="h-52 w-full rounded-2xl" />
+      <Skeleton className="h-44 w-full rounded-2xl" />
+    </div>
+  ),
+});
 
 const MARKS: Record<AccountTab, { icon: LucideIcon; tone: MarkTone }> = {
   plan: { icon: Wallet, tone: "green" },
@@ -52,6 +64,9 @@ export function AccountTabs({
             <Tab
               key={item.id}
               value={item.id}
+              onPointerEnter={
+                item.id === "preferences" ? () => void loadPreferences().catch(() => {}) : undefined
+              }
               className="flex-1 px-3 sm:flex-none sm:px-4 lg:h-auto lg:w-full lg:min-w-0 lg:shrink lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:py-3 lg:text-left lg:whitespace-normal lg:hover:bg-surface lg:aria-selected:ring-border lg:[&_svg]:size-[1.125rem]"
             >
               <span className="hidden lg:flex">

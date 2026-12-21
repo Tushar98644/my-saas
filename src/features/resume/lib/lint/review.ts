@@ -6,8 +6,7 @@ import { textTokens } from "@/features/tailor/lib/tokens";
 import { lintResume, lintSummary } from "./bullets";
 import type { LintIssue, LintIssueId, LintSeverity, ResumeLint } from "./types";
 
-export type ReviewItemId =
-  LintIssueId | "first-look" | "summary-voice" | "skills-unshown" | "headline";
+type ReviewItemId = LintIssueId | "first-look" | "summary-voice" | "skills-unshown" | "headline";
 
 export type ReviewTarget =
   | { kind: "line"; bulletId: string }
@@ -15,17 +14,17 @@ export type ReviewTarget =
   | { kind: "summary" }
   | { kind: "basics" };
 
-export type ReviewMissing = "title" | "company" | "dates";
+type ReviewMissing = "title" | "company" | "dates";
 
 // What rebuilds an item's or a line's words in the UI's language (review-text.ts); non-enumerable, so the English shape stays the same.
-export type ReviewItemCopy =
+type ReviewItemCopy =
   | { kind: "group"; id: LintIssueId; count: number }
   | { kind: "summary"; variant: "both" | "firstPerson" | "stock" }
   | { kind: "firstLook"; count: number }
   | { kind: "headline" }
   | { kind: "skills"; count: number; named: readonly string[]; rest: number };
 
-export type ReviewLineCopy =
+type ReviewLineCopy =
   | {
       kind: "issue";
       issue: LintIssue;

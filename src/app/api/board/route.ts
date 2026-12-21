@@ -6,8 +6,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // The public job board: anyone may search and filter every open job, with live facet counts. The same answer for
-// everyone, so the CDN keeps each query for 15 minutes; a query not in canonical form is sent to the one that is,
-// so equal queries share one entry. No apply links, board ids or post text (src/features/jobs/lib/feed/paywall.ts).
+// everyone, so the CDN keeps each query until the next run; a query not in canonical form is sent to the one that is,
+// so equal queries share one entry. No apply links, board ids or post text (src/features/jobs/lib/match/paywall.ts).
 export const GET = boardSearch({
   name: "board.search",
   failed: "Couldn't load jobs right now. Please try again.",

@@ -1,13 +1,13 @@
 import type { ResumeInput } from "./build";
 
 // A weak line Otto's line check flags, and the line that answers it.
-export type ExampleLine = { weak: string; strong: string };
+type ExampleLine = { weak: string; strong: string };
 
-export type ExampleSkills = { label: string; items: readonly string[] };
+type ExampleSkills = { label: string; items: readonly string[] };
 
-export type ExampleNote = { title: string; text: string };
+type ExampleNote = { title: string; text: string };
 
-export type ExampleQuestion = { question: string; answer: string };
+type ExampleQuestion = { question: string; answer: string };
 
 export type RoleExample = {
   slug: string;

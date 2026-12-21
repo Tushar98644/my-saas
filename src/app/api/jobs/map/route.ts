@@ -3,10 +3,10 @@ import { getDb } from "@/db/client";
 import { NO_STORE, ok } from "@/lib/api/respond";
 import { readWorkProfile } from "@/features/eligibility/lib/records";
 import { uiLocaleOf } from "@/i18n/request";
-import { jobLangsFor } from "@/features/jobs/lib/feed/job-langs";
-import { mapCompanies } from "@/features/jobs/lib/feed/map";
-import type { JobMapResponse } from "@/features/jobs/lib/feed/types";
-import { JobMapRequestSchema } from "@/features/jobs/lib/feed/validation";
+import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
+import { mapCompanies } from "@/features/jobs/lib/match/map";
+import type { JobMapResponse } from "@/features/jobs/lib/types";
+import { JobMapRequestSchema } from "@/features/jobs/lib/read/validation";
 import { limitPerMinute } from "@/lib/api/limits";
 import { requireProTool } from "../../pro-tools";
 

@@ -11,7 +11,7 @@ import { users, userSettings } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { emailLink, type EmailCampaign } from "@/lib/analytics/landing";
 import { appUrl } from "@/lib/env";
-import { readStoredCounts, type StoredCounts } from "@/features/jobs/lib/feed/match-index";
+import { readStoredCounts, type StoredCounts } from "@/features/jobs/lib/match/match-index";
 import { log } from "@/lib/log";
 import { optionalEmailRoom } from "@/features/notifications/lib/budget";
 import {

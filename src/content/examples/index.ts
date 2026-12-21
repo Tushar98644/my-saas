@@ -1,6 +1,6 @@
 import type { Resume } from "@/features/resume/lib/schema";
 import { buildResume } from "./build";
-import english from "./en.json";
+import english from "@/data/resume-examples/en.json";
 import type { RoleExample } from "./types";
 
 export type { RoleExample } from "./types";

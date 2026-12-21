@@ -11,8 +11,8 @@ vi.mock("./board", () => ({ boardPage: reads.boardPage }));
 vi.mock("./companies", () => ({ boardCompanies: reads.boardCompanies }));
 vi.mock("./places", () => ({ boardPlaces: reads.boardPlaces }));
 vi.mock("./salaries", () => ({ salariesPage: reads.salariesPage }));
-vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
-  cachedForDay: (_name: string, load: () => unknown) => load,
+vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
+  cachedForRun: (_name: string, load: () => unknown) => load,
 }));
 
 import { firstCompanies, firstJobs, firstPlaces, firstSalaries } from "./first-jobs";

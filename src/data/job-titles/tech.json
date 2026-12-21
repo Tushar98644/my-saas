@@ -1,0 +1,1495 @@
+[
+  {
+    "code": "15-1252.00",
+    "names": [
+      "software engineer",
+      "software developer",
+      "software development engineer",
+      "backend engineer",
+      "back end engineer",
+      "backend developer",
+      "back end developer",
+      "frontend engineer",
+      "front end engineer",
+      "frontend developer",
+      "front end developer",
+      "full stack engineer",
+      "fullstack engineer",
+      "full stack developer",
+      "fullstack developer",
+      "mobile engineer",
+      "mobile developer",
+      "ios engineer",
+      "ios developer",
+      "android engineer",
+      "android developer",
+      "platform engineer",
+      "product engineer",
+      "founding engineer",
+      "founding software engineer",
+      "member of technical staff",
+      "member of the technical staff",
+      "forward deployed engineer",
+      "forward deployed software engineer",
+      "developer advocate",
+      "developer relations",
+      "developer relations engineer",
+      "developer evangelist",
+      "devrel",
+      "devrel engineer",
+      "game developer",
+      "game programmer",
+      "gameplay engineer",
+      "gameplay programmer",
+      "graphics engineer",
+      "graphics programmer",
+      "rendering engineer",
+      "engine programmer",
+      "tools programmer",
+      "tools engineer",
+      "ui programmer",
+      "mobile programmer",
+      "ai programmer",
+      "network programmer",
+      "embedded software engineer",
+      "firmware engineer",
+      "compiler engineer",
+      "kernel engineer",
+      "distributed systems engineer",
+      "growth engineer",
+      "web engineer",
+      "ui engineer",
+      "ux engineer",
+      "api engineer",
+      "integration engineer",
+      "integrations engineer",
+      "solutions developer",
+      "salesforce developer",
+      "llm engineer",
+      "agent engineer",
+      "tech lead",
+      "technical lead",
+      "engineering lead",
+      "lead engineer",
+      "staff software engineer",
+      "principal software engineer",
+      "software engineer in test",
+      "software engineering",
+      "software development"
+    ]
+  },
+  {
+    "code": "15-1299.08",
+    "names": [
+      "site reliability engineer",
+      "sre",
+      "devops engineer",
+      "dev ops engineer",
+      "devops",
+      "infrastructure engineer",
+      "cloud engineer",
+      "cloud infrastructure engineer",
+      "production engineer software",
+      "build engineer",
+      "release engineer",
+      "solutions architect",
+      "solution architect",
+      "software architect",
+      "cloud architect",
+      "technical architect",
+      "systems engineer",
+      "infrastructure architect",
+      "platform architect",
+      "kubernetes engineer",
+      "observability engineer",
+      "database reliability engineer"
+    ]
+  },
+  {
+    "code": "15-1253.00",
+    "names": [
+      "qa engineer",
+      "qa analyst",
+      "qa tester",
+      "qa automation engineer",
+      "software qa engineer",
+      "test automation engineer",
+      "sdet",
+      "software development engineer in test",
+      "quality engineer software"
+    ]
+  },
+  {
+    "code": "15-1299.05",
+    "names": [
+      "security engineer",
+      "application security engineer",
+      "appsec engineer",
+      "product security engineer",
+      "cloud security engineer",
+      "detection engineer",
+      "offensive security engineer",
+      "security researcher",
+      "threat researcher",
+      "security architect",
+      "security operations engineer",
+      "detection and response engineer",
+      "incident response engineer",
+      "devsecops engineer",
+      "cloud security architect",
+      "platform security engineer"
+    ]
+  },
+  {
+    "code": "15-1212.00",
+    "names": ["soc analyst", "security operations analyst", "threat intelligence analyst"]
+  },
+  {
+    "code": "15-1299.09",
+    "names": [
+      "technical program manager",
+      "technical project manager",
+      "scrum master",
+      "it project manager"
+    ]
+  },
+  {
+    "code": "13-1082.00",
+    "names": [
+      "program manager",
+      "programme manager",
+      "project manager",
+      "delivery manager",
+      "program lead",
+      "project lead",
+      "program coordinator",
+      "project coordinator",
+      "agile coach",
+      "pmo analyst",
+      "program management"
+    ]
+  },
+  {
+    "code": "15-2051.00",
+    "names": [
+      "machine learning engineer",
+      "ai engineer",
+      "ai scientist",
+      "ml scientist",
+      "ai ml scientist",
+      "applied ai scientist",
+      "applied ai ml scientist",
+      "data science",
+      "machine learning",
+      "applied ai engineer",
+      "ml engineer",
+      "mle",
+      "machine learning scientist",
+      "applied scientist",
+      "applied machine learning scientist",
+      "data scientist",
+      "decision scientist",
+      "quantitative researcher",
+      "quant researcher"
+    ]
+  },
+  {
+    "code": "15-1221.00",
+    "names": [
+      "research scientist",
+      "ai researcher",
+      "machine learning researcher",
+      "ai ml researcher",
+      "research engineer",
+      "ai research scientist",
+      "ai research",
+      "research science"
+    ]
+  },
+  {
+    "code": "15-1243.01",
+    "names": [
+      "data engineer",
+      "analytics engineer",
+      "big data engineer",
+      "etl developer",
+      "data platform engineer"
+    ]
+  },
+  {
+    "code": "15-2051.01",
+    "names": [
+      "bi analyst",
+      "bi developer",
+      "bi engineer",
+      "business intelligence analyst",
+      "business intelligence engineer",
+      "analytics manager",
+      "product analyst",
+      "data analyst",
+      "insights analyst",
+      "reporting analyst",
+      "growth analyst",
+      "analytics lead"
+    ]
+  },
+  {
+    "code": "15-1243.00",
+    "names": ["data architect", "database architect"]
+  },
+  {
+    "code": "43-1011.00",
+    "names": [
+      "support manager",
+      "support team lead",
+      "customer support manager",
+      "head of support",
+      "director of support",
+      "customer service manager",
+      "customer care manager"
+    ]
+  },
+  {
+    "code": "11-X101.00",
+    "names": [
+      "product manager",
+      "product management",
+      "product owner",
+      "product lead",
+      "head of product",
+      "director of product",
+      "director of product management",
+      "product director",
+      "vp of product",
+      "vp product",
+      "vice president of product",
+      "chief product officer",
+      "group product manager",
+      "associate product manager",
+      "technical product manager",
+      "senior product manager",
+      "principal product manager",
+      "staff product manager",
+      "platform product manager",
+      "ai product manager"
+    ]
+  },
+  {
+    "code": "15-1255.00",
+    "names": [
+      "product designer",
+      "ux designer",
+      "ui designer",
+      "ux ui designer",
+      "ui ux designer",
+      "interaction designer",
+      "user experience designer",
+      "user interface designer",
+      "ux researcher",
+      "user researcher",
+      "design researcher",
+      "ux research",
+      "user experience researcher",
+      "content designer",
+      "ux writer",
+      "service designer",
+      "design technologist",
+      "product design",
+      "ux design",
+      "ux ui design"
+    ]
+  },
+  {
+    "code": "27-1024.00",
+    "names": [
+      "brand designer",
+      "visual designer",
+      "marketing designer",
+      "communication designer",
+      "creative designer",
+      "graphic design",
+      "brand design"
+    ]
+  },
+  {
+    "code": "27-1011.00",
+    "names": [
+      "design director",
+      "head of design",
+      "director of design",
+      "creative director",
+      "design manager",
+      "design lead"
+    ]
+  },
+  {
+    "code": "11-2021.00",
+    "names": [
+      "product marketing manager",
+      "product marketing lead",
+      "product marketing",
+      "growth marketing manager",
+      "growth manager",
+      "growth lead",
+      "demand generation manager",
+      "demand gen manager",
+      "lifecycle marketing manager",
+      "lifecycle manager",
+      "content marketing manager",
+      "field marketing manager",
+      "partner marketing manager",
+      "marketing operations manager",
+      "performance marketing manager",
+      "brand marketing manager",
+      "head of marketing",
+      "director of marketing",
+      "vp of marketing",
+      "chief marketing officer",
+      "cmo",
+      "marketing lead",
+      "marketing manager",
+      "go to market lead",
+      "gtm lead"
+    ]
+  },
+  {
+    "code": "13-1161.00",
+    "names": [
+      "marketing analyst",
+      "marketing specialist",
+      "marketing associate",
+      "marketing coordinator",
+      "growth marketer",
+      "performance marketer",
+      "lifecycle marketer",
+      "crm marketing manager",
+      "email marketing specialist",
+      "marketing operations specialist"
+    ]
+  },
+  {
+    "code": "13-1161.01",
+    "names": [
+      "seo manager",
+      "seo specialist",
+      "sem specialist",
+      "paid media manager",
+      "paid search manager",
+      "paid social manager",
+      "media buyer"
+    ]
+  },
+  {
+    "code": "11-2032.00",
+    "names": [
+      "communications manager",
+      "head of communications",
+      "director of communications",
+      "communications lead",
+      "pr manager",
+      "public relations manager"
+    ]
+  },
+  {
+    "code": "41-4011.00",
+    "names": [
+      "account executive",
+      "enterprise account executive",
+      "sales executive",
+      "field sales executive",
+      "enterprise sales executive",
+      "account manager",
+      "key account manager",
+      "strategic account manager",
+      "enterprise account manager",
+      "sales development representative",
+      "sales development rep",
+      "sdr",
+      "business development representative",
+      "bdr",
+      "account development representative",
+      "inside sales representative",
+      "business development manager",
+      "business development executive",
+      "business development lead",
+      "business development associate",
+      "account director",
+      "client partner",
+      "enterprise account partner",
+      "account lead",
+      "sales specialist",
+      "sales consultant",
+      "value consultant",
+      "business value consultant"
+    ]
+  },
+  {
+    "code": "41-X102.00",
+    "names": [
+      "partnerships manager",
+      "partnership manager",
+      "partner manager",
+      "partnerships lead",
+      "strategic partnerships manager",
+      "strategic partnerships",
+      "alliances manager",
+      "alliance manager",
+      "strategic alliances manager",
+      "channel manager",
+      "channel account manager",
+      "channel partner manager",
+      "partner development manager",
+      "ecosystem partner manager",
+      "partnerships associate",
+      "partnerships specialist"
+    ]
+  },
+  {
+    "code": "11-2022.00",
+    "names": [
+      "sales manager",
+      "head of sales",
+      "director of sales",
+      "vp of sales",
+      "vp sales",
+      "vice president of sales",
+      "regional sales director",
+      "sales director",
+      "business development director",
+      "director of business development",
+      "sales development manager",
+      "head of partnerships",
+      "director of partnerships",
+      "chief revenue officer",
+      "sales lead"
+    ]
+  },
+  {
+    "code": "41-9031.00",
+    "names": [
+      "solutions engineer",
+      "solution engineer",
+      "sales engineer",
+      "presales engineer",
+      "pre sales engineer",
+      "solutions consultant",
+      "solution consultant",
+      "presales consultant",
+      "pre sales consultant",
+      "customer engineer",
+      "value engineer",
+      "solutions specialist",
+      "solution specialist",
+      "technical solutions consultant",
+      "ai deployment consultant",
+      "deployment strategist",
+      "sales engineering manager"
+    ]
+  },
+  {
+    "code": "41-X101.00",
+    "names": [
+      "customer success manager",
+      "customer success",
+      "csm",
+      "client success manager",
+      "customer success lead",
+      "customer success associate",
+      "head of customer success",
+      "director of customer success",
+      "technical account manager",
+      "tam",
+      "customer experience manager",
+      "onboarding manager",
+      "onboarding specialist",
+      "implementation manager",
+      "implementation specialist",
+      "implementation consultant",
+      "implementation lead",
+      "implementation engineer",
+      "renewals manager",
+      "renewal manager",
+      "customer outcomes manager",
+      "professional services consultant",
+      "migration consultant"
+    ]
+  },
+  {
+    "code": "15-1232.00",
+    "names": [
+      "technical support engineer",
+      "tse",
+      "support engineer",
+      "technical support specialist",
+      "technical support analyst",
+      "technical support representative",
+      "technical support agent",
+      "it support specialist",
+      "it support technician",
+      "it support analyst",
+      "it support engineer",
+      "help desk technician",
+      "helpdesk technician",
+      "help desk analyst",
+      "service desk analyst",
+      "desktop support technician",
+      "application support analyst",
+      "application support engineer",
+      "product support specialist",
+      "product support engineer",
+      "it specialist",
+      "it technician"
+    ]
+  },
+  {
+    "code": "43-4051.00",
+    "names": [
+      "customer support specialist",
+      "customer support representative",
+      "customer support agent",
+      "customer support associate",
+      "customer support advocate",
+      "customer support",
+      "support specialist",
+      "support associate",
+      "support agent",
+      "support representative",
+      "support advocate",
+      "customer service specialist",
+      "customer care specialist",
+      "customer care agent",
+      "customer care associate",
+      "customer care executive",
+      "customer experience specialist",
+      "customer experience associate",
+      "customer experience agent",
+      "member support specialist",
+      "player support",
+      "customer experience lead",
+      "cx specialist",
+      "cx associate",
+      "cx agent"
+    ]
+  },
+  {
+    "code": "13-1071.00",
+    "names": [
+      "recruiter",
+      "technical recruiter",
+      "talent acquisition partner",
+      "talent acquisition specialist",
+      "talent partner",
+      "sourcer",
+      "technical sourcer",
+      "talent sourcer",
+      "recruiting coordinator",
+      "recruitment coordinator",
+      "people partner",
+      "people business partner",
+      "hr business partner",
+      "hrbp",
+      "people operations specialist",
+      "people operations associate",
+      "people operations generalist",
+      "hr generalist",
+      "people generalist",
+      "people ops",
+      "talent acquisition coordinator",
+      "recruiting manager"
+    ]
+  },
+  {
+    "code": "11-3121.00",
+    "names": [
+      "head of people",
+      "director of people",
+      "vp of people",
+      "chief people officer",
+      "people operations manager",
+      "head of talent",
+      "head of talent acquisition",
+      "director of talent acquisition",
+      "talent acquisition manager",
+      "hr manager",
+      "people manager"
+    ]
+  },
+  {
+    "code": "13-1111.00",
+    "names": [
+      "business operations analyst",
+      "business operations manager",
+      "business operations associate",
+      "bizops",
+      "strategy and operations",
+      "strategy and operations manager",
+      "strategy and operations associate",
+      "strategy analyst",
+      "strategy associate",
+      "strategy manager",
+      "business analyst",
+      "operations analyst",
+      "chief of staff",
+      "founder associate",
+      "corporate development",
+      "corporate development associate",
+      "corporate development manager",
+      "corporate development lead",
+      "strategic finance",
+      "business strategy"
+    ]
+  },
+  {
+    "code": "13-1199.00",
+    "names": [
+      "revenue operations",
+      "revenue operations manager",
+      "revenue operations analyst",
+      "revenue intelligence analyst",
+      "sales intelligence analyst",
+      "revops",
+      "sales operations",
+      "sales operations manager",
+      "sales operations analyst",
+      "gtm operations",
+      "marketing operations",
+      "operations associate",
+      "operations specialist",
+      "operations coordinator",
+      "business operations",
+      "trust and safety specialist",
+      "trust and safety analyst",
+      "fraud analyst",
+      "risk analyst",
+      "payments operations",
+      "program specialist"
+    ]
+  },
+  {
+    "code": "11-1011.00",
+    "names": ["founder", "co founder", "cofounder", "ceo", "chief executive officer"]
+  },
+  {
+    "code": "11-1021.00",
+    "names": [
+      "head of operations",
+      "director of operations",
+      "vp of operations",
+      "chief operating officer",
+      "coo"
+    ]
+  },
+  {
+    "code": "43-6011.00",
+    "names": [
+      "executive assistant",
+      "executive business partner",
+      "executive administrative assistant"
+    ]
+  },
+  {
+    "code": "23-1011.00",
+    "names": [
+      "counsel",
+      "legal counsel",
+      "product counsel",
+      "commercial counsel",
+      "corporate counsel",
+      "general counsel",
+      "head of legal",
+      "senior counsel",
+      "privacy counsel"
+    ]
+  },
+  {
+    "code": "23-2011.00",
+    "names": [
+      "legal operations",
+      "legal operations specialist",
+      "legal operations associate",
+      "legal operations manager",
+      "contracts manager",
+      "legal specialist"
+    ]
+  },
+  {
+    "code": "13-1041.00",
+    "names": [
+      "compliance analyst",
+      "compliance specialist",
+      "compliance manager",
+      "compliance officer",
+      "kyc analyst",
+      "aml analyst",
+      "regulatory operations"
+    ]
+  },
+  {
+    "code": "11-3031.00",
+    "names": [
+      "finance manager",
+      "head of finance",
+      "director of finance",
+      "vp of finance",
+      "finance director"
+    ]
+  },
+  {
+    "code": "13-2051.00",
+    "names": [
+      "fp and a analyst",
+      "financial planning and analysis",
+      "fp and a manager",
+      "finance analyst",
+      "strategic finance analyst",
+      "strategic finance associate"
+    ]
+  },
+  {
+    "code": "11-3021.00",
+    "names": [
+      "engineering manager",
+      "software engineering manager",
+      "engineering director",
+      "director of engineering",
+      "director engineering",
+      "cto",
+      "chief technology officer",
+      "director of software engineering"
+    ]
+  },
+  {
+    "code": "53-7062.00",
+    "names": [
+      "warehouse associate",
+      "warehouse worker",
+      "warehouse team member",
+      "warehouse assistant",
+      "fulfillment associate",
+      "fulfillment team member",
+      "fulfillment worker",
+      "material handler",
+      "warehouse operator",
+      "general warehouse"
+    ]
+  },
+  {
+    "code": "53-7065.00",
+    "names": [
+      "picker",
+      "order picker",
+      "picker packer",
+      "pick packer",
+      "order selector",
+      "stocker",
+      "replenishment associate",
+      "inventory associate"
+    ]
+  },
+  {
+    "code": "53-1042.00",
+    "names": [
+      "warehouse lead",
+      "warehouse supervisor",
+      "warehouse team lead",
+      "warehouse team leader",
+      "warehouse manager",
+      "fulfillment lead",
+      "logistics supervisor"
+    ]
+  },
+  {
+    "code": "53-3033.00",
+    "names": [
+      "delivery driver",
+      "courier driver",
+      "van driver",
+      "multi drop driver",
+      "delivery associate",
+      "route driver",
+      "delivery rider"
+    ]
+  },
+  {
+    "code": "53-3032.00",
+    "names": [
+      "hgv driver",
+      "lgv driver",
+      "class 1 driver",
+      "class 2 driver",
+      "cdl driver",
+      "cdl a driver",
+      "class a driver",
+      "otr driver",
+      "regional driver",
+      "long haul driver",
+      "tanker driver",
+      "tipper driver"
+    ]
+  },
+  {
+    "code": "41-2031.00",
+    "names": [
+      "store associate",
+      "retail associate",
+      "retail assistant",
+      "shop assistant",
+      "sales assistant",
+      "retail sales assistant",
+      "retail ambassador",
+      "store advisor",
+      "retail team member",
+      "store team member",
+      "floor associate",
+      "sales floor associate",
+      "customer assistant",
+      "retail consultant",
+      "retail specialist",
+      "store specialist",
+      "retail stylist",
+      "sales advisor"
+    ]
+  },
+  {
+    "code": "41-1011.00",
+    "names": [
+      "keyholder",
+      "key holder",
+      "assistant store manager",
+      "store leader",
+      "store lead",
+      "floor lead",
+      "retail supervisor",
+      "retail shift lead",
+      "retail team leader",
+      "retail manager",
+      "shop manager",
+      "boutique manager",
+      "store supervisor",
+      "department manager",
+      "assistant store leader",
+      "store director"
+    ]
+  },
+  {
+    "code": "35-1012.00",
+    "names": [
+      "shift lead",
+      "shift leader",
+      "shift supervisor",
+      "shift manager",
+      "crew leader",
+      "restaurant supervisor",
+      "kitchen supervisor"
+    ]
+  },
+  {
+    "code": "11-9051.00",
+    "names": [
+      "restaurant manager",
+      "assistant restaurant manager",
+      "restaurant general manager",
+      "kitchen manager",
+      "food and beverage manager",
+      "catering manager",
+      "cafe manager"
+    ]
+  },
+  {
+    "code": "35-3031.00",
+    "names": [
+      "server",
+      "waiter",
+      "waitress",
+      "food server",
+      "restaurant server",
+      "front of house",
+      "front of house team member",
+      "waiting staff"
+    ]
+  },
+  {
+    "code": "35-2014.00",
+    "names": ["line cook", "cook", "restaurant cook", "grill cook"]
+  },
+  {
+    "code": "35-2021.00",
+    "names": ["prep cook", "kitchen assistant", "food prep", "kitchen team member", "commis"]
+  },
+  {
+    "code": "35-9021.00",
+    "names": ["dishwasher", "kitchen porter", "pot washer"]
+  },
+  {
+    "code": "35-1011.00",
+    "names": [
+      "chef",
+      "head chef",
+      "sous chef",
+      "chef de partie",
+      "commis chef",
+      "executive chef",
+      "pastry chef",
+      "junior sous chef",
+      "demi chef de partie"
+    ]
+  },
+  {
+    "code": "31-1131.00",
+    "names": [
+      "healthcare assistant",
+      "health care assistant",
+      "hca",
+      "care assistant",
+      "senior care assistant",
+      "nursing auxiliary",
+      "nursing assistant",
+      "certified nursing assistant",
+      "cna",
+      "patient care assistant",
+      "patient care technician",
+      "nurse aide",
+      "care home assistant"
+    ]
+  },
+  {
+    "code": "31-1122.00",
+    "names": [
+      "care worker",
+      "carer",
+      "home carer",
+      "domiciliary care worker",
+      "community care worker",
+      "caregiver",
+      "personal care assistant",
+      "home care worker",
+      "companion caregiver",
+      "care partner"
+    ]
+  },
+  {
+    "code": "25-9042.00",
+    "names": [
+      "teaching assistant",
+      "learning support assistant",
+      "classroom assistant",
+      "teacher aide",
+      "teachers aide",
+      "paraprofessional",
+      "paraeducator",
+      "education assistant",
+      "learning assistant",
+      "special needs assistant"
+    ]
+  },
+  {
+    "code": "25-2021.00",
+    "names": [
+      "primary school teacher",
+      "primary teacher",
+      "elementary teacher",
+      "elementary school teacher",
+      "class teacher",
+      "ks1 teacher",
+      "ks2 teacher"
+    ]
+  },
+  {
+    "code": "39-9011.00",
+    "names": [
+      "nursery assistant",
+      "childcare assistant",
+      "child care worker",
+      "nanny",
+      "daycare assistant",
+      "childcare practitioner"
+    ]
+  },
+  {
+    "code": "25-2011.00",
+    "names": [
+      "nursery room leader",
+      "room leader",
+      "early years practitioner",
+      "nursery practitioner",
+      "nursery nurse",
+      "early years educator",
+      "early childhood educator",
+      "early childhood teacher",
+      "preschool teacher",
+      "kindergarten teacher",
+      "nursery teacher",
+      "early years teacher"
+    ]
+  },
+  {
+    "code": "25-2031.00",
+    "names": [
+      "secondary school teacher",
+      "secondary teacher",
+      "high school teacher",
+      "high school math teacher",
+      "high school english teacher",
+      "high school science teacher",
+      "maths teacher",
+      "english teacher",
+      "science teacher",
+      "history teacher",
+      "teacher"
+    ]
+  },
+  {
+    "code": "29-1141.00",
+    "names": [
+      "registered general nurse",
+      "rgn",
+      "registered nurse",
+      "nurse",
+      "staff nurse",
+      "charge nurse",
+      "ward sister",
+      "ward manager",
+      "practice nurse",
+      "district nurse",
+      "community nurse",
+      "theatre nurse",
+      "scrub nurse",
+      "clinical nurse",
+      "travel nurse",
+      "rn",
+      "registered nurse rn",
+      "bank nurse",
+      "agency nurse"
+    ]
+  },
+  {
+    "code": "29-1141.02",
+    "names": ["registered mental health nurse", "rmn", "mental health nurse", "psychiatric nurse"]
+  },
+  {
+    "code": "47-2061.00",
+    "names": [
+      "general laborer",
+      "site laborer",
+      "construction laborer",
+      "groundworker",
+      "general labourer",
+      "laborer"
+    ]
+  },
+  {
+    "code": "49-9071.00",
+    "names": [
+      "maintenance technician",
+      "maintenance engineer",
+      "maintenance worker",
+      "maintenance team member",
+      "maintenance operative",
+      "facilities technician",
+      "handyman",
+      "multi skilled maintenance",
+      "building maintenance technician"
+    ]
+  },
+  {
+    "code": "51-9199.00",
+    "names": [
+      "production associate",
+      "production operative",
+      "production worker",
+      "production team member",
+      "manufacturing associate",
+      "production operator",
+      "factory worker",
+      "manufacturing technician",
+      "production technician"
+    ]
+  },
+  {
+    "code": "37-2011.00",
+    "names": [
+      "cleaner",
+      "office cleaner",
+      "commercial cleaner",
+      "janitor",
+      "custodian",
+      "domestic assistant"
+    ]
+  },
+  {
+    "code": "37-2012.00",
+    "names": [
+      "housekeeper",
+      "room attendant",
+      "housekeeping attendant",
+      "housekeeping assistant",
+      "domestic cleaner"
+    ]
+  },
+  {
+    "code": "33-9032.00",
+    "names": [
+      "security officer",
+      "security guard",
+      "door supervisor",
+      "security agent",
+      "patrol officer security"
+    ]
+  },
+  {
+    "code": "43-6014.00",
+    "names": [
+      "office administrator",
+      "administrative assistant",
+      "admin assistant",
+      "office assistant",
+      "administration assistant",
+      "administrator office"
+    ]
+  },
+  {
+    "code": "11-3012.00",
+    "names": ["office manager", "facilities manager", "workplace manager", "workplace coordinator"]
+  },
+  {
+    "code": "51-1011.00",
+    "names": [
+      "production supervisor",
+      "production lead",
+      "production team leader",
+      "production team lead",
+      "manufacturing supervisor",
+      "line supervisor",
+      "line lead",
+      "shift production supervisor",
+      "assembly supervisor",
+      "plant supervisor"
+    ]
+  },
+  {
+    "code": "47-2031.00",
+    "names": ["joiner", "carpenter", "site joiner", "bench joiner"]
+  },
+  {
+    "code": "19-3094.00",
+    "names": [
+      "policy analyst",
+      "policy advisor",
+      "policy adviser",
+      "policy officer",
+      "policy manager",
+      "public policy manager",
+      "policy lead",
+      "policy associate",
+      "government affairs manager",
+      "public affairs manager",
+      "legislative analyst",
+      "public policy analyst"
+    ]
+  },
+  {
+    "code": "19-4021.00",
+    "names": [
+      "research associate",
+      "senior research associate",
+      "research technician",
+      "lab research associate",
+      "scientist research associate"
+    ]
+  },
+  {
+    "code": "53-7062.00",
+    "names": [
+      "warehouse runner",
+      "loader",
+      "loader worker",
+      "unloader",
+      "dock worker",
+      "dock associate"
+    ]
+  },
+  {
+    "code": "39-9031.00",
+    "names": [
+      "personal trainer",
+      "fitness instructor",
+      "fitness coach",
+      "studio coach",
+      "group fitness instructor",
+      "gym instructor",
+      "pilates instructor",
+      "yoga instructor"
+    ]
+  },
+  {
+    "code": "47-1011.00",
+    "names": [
+      "assistant superintendent",
+      "traveling superintendent",
+      "general superintendent",
+      "general foreman",
+      "crew chief",
+      "works supervisor"
+    ]
+  },
+  {
+    "code": "53-7062.00",
+    "names": ["general labor", "warehouse colleague", "loader unloader"]
+  },
+  {
+    "code": "47-2061.00",
+    "names": ["skilled laborer", "pipe laborer"]
+  },
+  {
+    "code": "53-7065.00",
+    "names": [
+      "stocking clerk",
+      "grocery stocking clerk",
+      "stocking associate",
+      "overnight stocking",
+      "overnight stocker",
+      "early morning stocking"
+    ]
+  },
+  {
+    "code": "29-2034.00",
+    "names": [
+      "ct technologist",
+      "ct tech",
+      "mri technologist",
+      "mri tech",
+      "mammography technologist",
+      "x ray technologist",
+      "imaging technologist",
+      "diagnostic technologist"
+    ]
+  },
+  {
+    "code": "29-2055.00",
+    "names": [
+      "theatre practitioner",
+      "operating department practitioner",
+      "sterile processing technician"
+    ]
+  },
+  {
+    "code": "29-2081.00",
+    "names": ["optical advisor", "optical colleague", "optical assistant", "optical associate"]
+  },
+  {
+    "code": "29-2052.00",
+    "names": ["pharmacy colleague", "pharmacy associate", "dispensary assistant"]
+  },
+  {
+    "code": "29-2072.00",
+    "names": ["trauma registrar", "medical coder"]
+  },
+  {
+    "code": "25-1199.00",
+    "names": [
+      "faculty",
+      "adjunct faculty",
+      "adjunct",
+      "adjunct instructor",
+      "part time faculty",
+      "lecturer"
+    ]
+  },
+  {
+    "code": "21-1014.00",
+    "names": [
+      "therapist counselor",
+      "school based therapist",
+      "primary therapist",
+      "lead therapist",
+      "outpatient therapist",
+      "clinical therapist"
+    ]
+  },
+  {
+    "code": "31-1122.00",
+    "names": ["direct support staff", "health care associate", "resident aide"]
+  },
+  {
+    "code": "39-9041.00",
+    "names": ["resident assistant", "residence director"]
+  },
+  {
+    "code": "35-2021.00",
+    "names": ["dietary aide", "kitchen domestic", "kitchen team member"]
+  },
+  {
+    "code": "35-3023.00",
+    "names": [
+      "hospitality assistant",
+      "catering assistant",
+      "bibibop team member",
+      "little caesar crew member"
+    ]
+  },
+  {
+    "code": "35-9031.00",
+    "names": ["hostess"]
+  },
+  {
+    "code": "35-1012.00",
+    "names": ["concession supervisor", "food and beverage supervisor"]
+  },
+  {
+    "code": "41-2031.00",
+    "names": [
+      "budtender",
+      "merchandise associate",
+      "beauty expert",
+      "beauty advisor",
+      "service colleague",
+      "retail colleague",
+      "store colleague",
+      "wine consultant"
+    ]
+  },
+  {
+    "code": "39-5094.00",
+    "names": ["piercer", "apprentice piercer"]
+  },
+  {
+    "code": "43-3071.00",
+    "names": ["travel money advisor", "branch banking client consultant"]
+  },
+  {
+    "code": "41-9022.00",
+    "names": ["letting negotiator", "sale negotiator", "leasing professional"]
+  },
+  {
+    "code": "43-9041.00",
+    "names": ["insurance account handler"]
+  },
+  {
+    "code": "43-4051.00",
+    "names": [
+      "service advisor",
+      "automotive service advisor",
+      "member loyalty representative",
+      "customer service delivery advocate"
+    ]
+  },
+  {
+    "code": "37-2011.00",
+    "names": ["cleaning operative", "hygiene operative", "cleaning colleague"]
+  },
+  {
+    "code": "51-9199.00",
+    "names": ["general operative", "factory operative"]
+  },
+  {
+    "code": "49-9071.00",
+    "names": ["maintenance assistant", "maintenance tech"]
+  },
+  {
+    "code": "49-9041.00",
+    "names": ["pump mechanic"]
+  },
+  {
+    "code": "49-3023.00",
+    "names": ["master technician", "vehicle technician", "mot tester"]
+  },
+  {
+    "code": "49-9051.00",
+    "names": ["lineworker", "journeyman lineworker"]
+  },
+  {
+    "code": "53-3032.00",
+    "names": ["tow truck driver", "rollback driver"]
+  },
+  {
+    "code": "53-5011.00",
+    "names": ["bosun"]
+  },
+  {
+    "code": "13-2052.00",
+    "names": ["paraplanner"]
+  },
+  {
+    "code": "11-9111.00",
+    "names": ["care home manager"]
+  },
+  {
+    "code": "11-9021.00",
+    "names": ["preconstruction manager"]
+  },
+  {
+    "code": "17-3031.00",
+    "names": ["survey crew chief"]
+  },
+  {
+    "code": "19-3091.00",
+    "names": ["archaeological crew chief", "archaeological technician"]
+  },
+  {
+    "code": "19-1099.00",
+    "names": ["associate scientist"]
+  },
+  {
+    "code": "19-4099.00",
+    "names": ["lab technician", "lab tech"]
+  },
+  {
+    "code": "27-3031.00",
+    "names": ["press officer"]
+  },
+  {
+    "code": "21-2021.00",
+    "names": ["campus ministry associate"]
+  },
+  {
+    "code": "13-1071.00",
+    "names": ["people service advisor"]
+  },
+  {
+    "code": "29-2099.08",
+    "names": ["patient access specialist", "patient access associate"]
+  },
+  {
+    "code": "37-2011.00",
+    "names": [
+      "office cleaning",
+      "store cleaning",
+      "commercial cleaning",
+      "external cleaning team operative"
+    ]
+  },
+  {
+    "code": "31-1131.00",
+    "names": ["patient care associate", "patient observation attendant"]
+  },
+  {
+    "code": "43-9041.00",
+    "names": ["file handler", "litigated file handler"]
+  },
+  {
+    "code": "27-2012.00",
+    "names": ["event producer", "senior producer", "vfx producer", "social producer"]
+  },
+  {
+    "code": "53-7065.00",
+    "names": ["store operative", "packing operative", "despatch operative"]
+  },
+  {
+    "code": "49-9071.00",
+    "names": [
+      "maintenance lead",
+      "maintenance apprentice",
+      "facility maintenance",
+      "general maintenance",
+      "multi skilled operative"
+    ]
+  },
+  {
+    "code": "49-9041.00",
+    "names": ["maint mechanic", "plant mechanic", "packing mechanic", "irrigation mechanic"]
+  },
+  {
+    "code": "25-1199.00",
+    "names": ["affiliate instructor"]
+  }
+]

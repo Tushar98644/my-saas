@@ -1,5 +1,4 @@
 import { readdirSync } from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkMessages } from "./check";
@@ -9,7 +8,7 @@ import { PAGE_KEYS, pageNamespaces, type PageKey } from "./pages";
 import { publishedPages } from "./publish";
 import { hasBlogIn } from "@/content/blog/translations";
 
-const DIR = fileURLToPath(new URL("./messages", import.meta.url));
+const ENGLISH_DIR = fileURLToPath(new URL("../data/texts/en", import.meta.url));
 
 // The pages P2 and P5 translated, and sign-in (with the app, P3).
 const MARKETING_CORE: readonly PageKey[] = [
@@ -34,12 +33,12 @@ const MARKETING_CORE: readonly PageKey[] = [
 const TRANSLATED = LOCALES.filter((locale): locale is Exclude<Locale, "en"> => locale !== "en");
 const en = englishMessages();
 
-// A namespace's file is its key in kebab case: job-match.ts holds jobMatch; match-reasons.ts holds matchReasons.
+// A namespace's file is its key in kebab case: job-match.json holds jobMatch; match-reasons.json holds matchReasons.
 const englishFiles = () =>
-  readdirSync(path.join(DIR, "en"))
-    .filter((file) => file.endsWith(".ts") && file !== "index.ts")
+  readdirSync(ENGLISH_DIR)
+    .filter((file) => file.endsWith(".json"))
     .map((file) =>
-      file.slice(0, -3).replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
+      file.slice(0, -5).replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
     );
 
 // Words that read the same in English and this language, by path within their namespace.

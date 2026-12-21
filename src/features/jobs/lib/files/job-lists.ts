@@ -10,7 +10,7 @@ import { boardData } from "@/features/board/lib/data";
 import { qRowsFor } from "@/features/board/lib/postings";
 import { parseBoardQuery } from "@/features/board/lib/query";
 import { preparedFor, roleRankOf, searchBoard, whereTest } from "@/features/board/lib/search";
-import { decodeJson, encodeJson } from "@/features/jobs/lib/feed/company-page-files";
+import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import {
   chooseLists,
   JOB_LISTS_PATH,

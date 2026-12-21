@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { classifyTitle } from "@/features/jobs/lib/feed/occupations";
+import { classifyTitle } from "@/features/jobs/lib/job-titles";
 import { lintBullet, lintResume, lintSummary } from "@/features/resume/lib/lint/bullets";
 import { readPost } from "@/features/match-check/lib/post";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
@@ -158,7 +158,10 @@ describe("resume examples", () => {
   });
 
   it.each(["es", "pt-BR", "fr", "de"])("has every text of every example in %s", (lang) => {
-    const file = readFileSync(new URL(`./${lang}.json`, import.meta.url), "utf8");
+    const file = readFileSync(
+      new URL(`../../data/resume-examples/${lang}.json`, import.meta.url),
+      "utf8",
+    );
     const words = JSON.parse(file) as Record<string, unknown>;
     expect(Object.keys(words).sort()).toEqual(ROLE_EXAMPLES.map(({ slug }) => slug).sort());
     for (const example of ROLE_EXAMPLES)

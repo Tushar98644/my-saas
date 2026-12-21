@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { FREE_JOB_MATCHES, PLANS } from "@/config/plans";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
-import { Check } from "./check";
-import { Drawing } from "./drawing";
-import { SiteNav } from "./site-nav";
+import { Check } from "./ui/check";
+import { Drawing } from "./ui/drawing";
+import { SiteNav } from "./ui/site-nav";
 
 // What a free account does today (src/config/plans.ts). The Monday email goes out only where emails are set up.
 const freeGets = ({ get }: Messages["boardSignIn"], emailsOn: boolean): string[] => [
@@ -61,8 +61,8 @@ export function SignInPage({
         >
           <Drawing
             name="front-door"
-            width={900}
-            height={1024}
+            width={774}
+            height={881}
             className="block h-[clamp(220px,calc(100dvh_-_385px),440px)] w-auto max-w-full max-[981px]:order-1 max-[981px]:justify-self-center max-sm:h-65"
           />
           <div>

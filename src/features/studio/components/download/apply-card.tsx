@@ -3,14 +3,14 @@
 import { Download, FileText } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useProTools } from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useMe } from "@/features/account/components/use-me";
 import { MarkApplied, useCopyApplication } from "@/features/applications/components/mark-applied";
 import { rememberOpenedJob } from "@/features/jobs/components/use-opened-jobs";
 import { Otto } from "@/components/mascot/otto";
-import { requestLetterFor } from "@/features/tailor/components/letter-request";
-import { nextJobsHref } from "@/features/tailor/components/job-origin";
+import { requestLetterFor } from "@/features/tailor/components/letter/letter-request";
+import { nextJobsHref } from "@/features/tailor/components/job/job-origin";
 import { loadResult } from "@/features/tailor/components/session";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ProMark } from "@/components/ui/pro-mark";
@@ -23,7 +23,7 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { cn } from "@/lib/utils";
 import { jobLinkFor } from "./job-link";
-import { useLetterDownload } from "./letter-card";
+import { useCopyLetter } from "./letter-card";
 
 export const APPLY_ROW =
   "flex min-h-14 w-full items-center gap-2.5 rounded-[18px] border border-(--line) bg-white py-2.25 pl-4.5 text-left text-[14.5px] leading-[20px] text-(--ink)";
@@ -179,12 +179,12 @@ export function ApplyCard({
 }
 
 // The letter that goes with it, in one row: saved already, or one press from being written.
-export function LetterRow({ resume, pageSize }: { resume: Resume; pageSize: PdfPageSize }) {
+export function LetterRow({ resume }: { resume: Resume }) {
   const { user } = useMe();
   const locked = useProTools() === false;
   const setActive = useStudioStore((state) => state.setActive);
   const setStep = useStudioStore((state) => state.setStep);
-  const letter = useLetterDownload(resume, pageSize);
+  const letter = useCopyLetter(resume);
   const { letter: t, apply: words } = useMessages("studioDownload");
   const written = copyLetter(resume) !== "";
   const base = resume.tailor?.baseResumeId;

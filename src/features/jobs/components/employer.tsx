@@ -3,7 +3,7 @@
 import { Building2 } from "lucide-react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import type { CompanySnapshot } from "@/features/jobs/lib/feed/types";
+import type { CompanySnapshot } from "@/features/jobs/lib/types";
 import { useRegionName } from "./near-filter";
 import { cityLabel } from "./view";
 

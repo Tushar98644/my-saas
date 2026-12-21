@@ -8,7 +8,11 @@ import {
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
-import { planPriceIn, trialPriceIn, usdIn } from "@/features/account/components/local-prices";
+import {
+  planPriceIn,
+  trialPriceIn,
+  usdIn,
+} from "@/features/account/components/upgrade/local-prices";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
@@ -30,7 +34,7 @@ export type PlanView =
       ending: boolean;
     };
 
-export type PillTone = "live" | "pass" | "warn" | "fail" | "neutral";
+type PillTone = "live" | "pass" | "warn" | "fail" | "neutral";
 export type Pill = { label: string; tone: PillTone };
 export type PriceParts = { amount: string; per: string | null; note: string | null };
 
@@ -134,7 +138,7 @@ export function priceParts(words: PlanWords, format: Format, view: PlanView): Pr
   }
 }
 
-export function trialSentenceIn(words: PlanWords, format: Format): string {
+function trialSentenceIn(words: PlanWords, format: Format): string {
   return fmt(words.trialSentence[PRO_TRIAL.interval], {
     price: trialPriceIn(format),
     days: PRO_TRIAL.days,

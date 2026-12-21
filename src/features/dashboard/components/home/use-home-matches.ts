@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import type { JobMatchesResponse } from "@/lib/api/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import type { Resume } from "@/features/resume/lib/schema";

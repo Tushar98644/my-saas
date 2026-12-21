@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import { placeLabel } from "@/features/jobs/lib/feed/looking-for";
-import type { JobFilters, WorkMode } from "@/features/jobs/lib/feed/types";
+import { placeLabel } from "@/features/jobs/lib/match/looking-for";
+import type { JobFilters, WorkMode } from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { cn } from "@/lib/utils";
@@ -51,24 +51,18 @@ export function LayoutToggle({
   const { filters: t } = useMessages("jobs");
   return (
     <div role="group" aria-label={t.layout} className={TRACK}>
-      <button
-        type="button"
-        aria-pressed={layout === "cards"}
-        onClick={() => onLayout("cards")}
-        className={SEGMENT}
-      >
-        <Layers aria-hidden />
-        <span className="max-sm:sr-only">{t.cards}</span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={layout === "map"}
-        onClick={() => onLayout("map")}
-        className={SEGMENT}
-      >
-        <MapIcon aria-hidden />
-        <span className="max-sm:sr-only">{t.map}</span>
-      </button>
+      {(["cards", "map"] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={layout === value}
+          onClick={() => onLayout(value)}
+          className={SEGMENT}
+        >
+          {value === "cards" ? <Layers aria-hidden /> : <MapIcon aria-hidden />}
+          <span className="max-sm:sr-only">{t[value]}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -274,6 +268,18 @@ export function JobFiltersBar({
     onFilters({ workMode: value === "hybrid" || value === "onsite" ? (value as WorkMode) : null });
   }
 
+  const flag = (key: "hiring" | "startup" | "eligibleOnly", label: string) => (
+    <label className={CHECKBOX}>
+      <input
+        type="checkbox"
+        checked={filters[key]}
+        onChange={(event) => onFilters({ [key]: event.target.checked })}
+        className="size-4 accent-ink"
+      />
+      {label}
+    </label>
+  );
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3 lg:basis-72">
       <div className="flex min-w-0 gap-2">
@@ -378,35 +384,9 @@ export function JobFiltersBar({
               countries={countries}
             />
             <div className="flex flex-wrap gap-x-6 sm:col-span-2">
-              <label className={CHECKBOX}>
-                <input
-                  type="checkbox"
-                  checked={filters.hiring}
-                  onChange={(event) => onFilters({ hiring: event.target.checked })}
-                  className="size-4 accent-ink"
-                />
-                {t.hiring}
-              </label>
-              <label className={CHECKBOX}>
-                <input
-                  type="checkbox"
-                  checked={filters.startup}
-                  onChange={(event) => onFilters({ startup: event.target.checked })}
-                  className="size-4 accent-ink"
-                />
-                {t.startup}
-              </label>
-              {profileReady ? (
-                <label className={CHECKBOX}>
-                  <input
-                    type="checkbox"
-                    checked={filters.eligibleOnly}
-                    onChange={(event) => onFilters({ eligibleOnly: event.target.checked })}
-                    className="size-4 accent-ink"
-                  />
-                  {t.eligible}
-                </label>
-              ) : null}
+              {flag("hiring", t.hiring)}
+              {flag("startup", t.startup)}
+              {profileReady ? flag("eligibleOnly", t.eligible) : null}
             </div>
           </div>
         ) : null}

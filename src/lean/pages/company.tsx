@@ -15,11 +15,11 @@ import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
 import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
-import { DIGITS, letterOf } from "@/features/jobs/lib/feed/company-directory";
-import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
-import { indexable, isSlug } from "@/features/jobs/lib/feed/public-pages";
-import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
-import { BOARD_SOURCES, type JobSourceId } from "@/features/jobs/lib/feed/types";
+import { DIGITS, letterOf } from "@/features/jobs/lib/companies/company-directory";
+import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
+import { indexable, isSlug } from "@/features/jobs/lib/companies/public-pages";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
+import { BOARD_SOURCES, type JobSourceId } from "@/features/jobs/lib/types";
 import { isAtsId } from "@/content/ats";
 import { breadcrumbJsonLd, companyJsonLd } from "@/content/json-ld";
 import { SEO_PATHS, atsPath, companyLetterPath, companyPath } from "@/content/paths";
@@ -43,7 +43,7 @@ const isBoard = (source: JobSourceId) => (BOARD_SOURCES as readonly string[]).in
 const LEGAL_SUFFIX =
   /,?\s+(inc\.?|llc|l\.l\.c\.|ltd\.?|limited|gmbh|s\.r\.o\.|corp\.?|corporation|plc|ag|s\.a\.|b\.v\.|bv|pty\.? ltd\.?)$/i;
 
-export const searchName = (name: string) => name.replace(LEGAL_SUFFIX, "").trim() || name;
+const searchName = (name: string) => name.replace(LEGAL_SUFFIX, "").trim() || name;
 
 // The title before " · Otto Sensei" keeps its month only while it fits this many characters, so the whole title
 // stays near the 60 Google shows; a longer name keeps the count alone.
@@ -77,7 +77,7 @@ function companyTitle(company: CompanyPageData, t: JobWords, format: Format): st
 // Where the page says its jobs come from: "careers" only when every job is from the company's own hiring system,
 // "boards" when every one is from a public job board (Himalayas, Remote OK, Jobicy, USAJOBS), else "mixed". A row
 // from before 2026-12-16 has no sources list: its first system and its listed jobs' stand in for it.
-export function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
+function jobsFrom(company: CompanyPageData): "careers" | "mixed" | "boards" {
   const sources =
     company.sources ??
     [company.source, ...company.detail.jobs.map((job) => job.source)].filter(
@@ -306,7 +306,7 @@ function AlertForm({
 // The email box shows only while sign-ups can be sent: an email service and the postal address every alert email's
 // footer must carry (CAN-SPAM). Read where the page renders (the route handler, at request time), so the box appears
 // with the deploy that sets them; without them /api/company-alerts answers 503 and the daily run sends nothing.
-export function companyAlertsOn(): boolean {
+function companyAlertsOn(): boolean {
   return emailConfigured() && mailPostalAddress() !== null;
 }
 

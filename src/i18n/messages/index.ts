@@ -1,7 +1,7 @@
 import "server-only";
 import type { Locale } from "../config";
 import type { Translation } from "../types";
-import en from "./en";
+import * as en from "./en";
 
 export type Messages = typeof en;
 export type Namespace = keyof Messages;
@@ -18,24 +18,24 @@ const TRANSLATIONS: Record<
   () => [pages: Words, dialog: Words, emails: Words]
 > = {
   es: () => [
-    import("./es/pages.json"),
-    import("./es/applications.json"),
-    import("./es/emails.json"),
+    import("@/data/texts/es/pages.json"),
+    import("@/data/texts/es/applications.json"),
+    import("@/data/texts/es/emails.json"),
   ],
   "pt-BR": () => [
-    import("./pt-BR/pages.json"),
-    import("./pt-BR/applications.json"),
-    import("./pt-BR/emails.json"),
+    import("@/data/texts/pt-BR/pages.json"),
+    import("@/data/texts/pt-BR/applications.json"),
+    import("@/data/texts/pt-BR/emails.json"),
   ],
   fr: () => [
-    import("./fr/pages.json"),
-    import("./fr/applications.json"),
-    import("./fr/emails.json"),
+    import("@/data/texts/fr/pages.json"),
+    import("@/data/texts/fr/applications.json"),
+    import("@/data/texts/fr/emails.json"),
   ],
   de: () => [
-    import("./de/pages.json"),
-    import("./de/applications.json"),
-    import("./de/emails.json"),
+    import("@/data/texts/de/pages.json"),
+    import("@/data/texts/de/applications.json"),
+    import("@/data/texts/de/emails.json"),
   ],
 };
 

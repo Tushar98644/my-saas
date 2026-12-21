@@ -8,7 +8,7 @@ import { BOARD_PATHS, SEO_PATHS } from "@/content/paths";
 import { accountApi } from "@/lib/api/account";
 import type { PlanId } from "@/config/plans";
 import type { MeResponse } from "@/lib/api/types";
-import { clearSessionHint, hasSessionHint, setSessionHint } from "./session-hint";
+import { clearSessionHint, hasSessionHint, setSessionHint } from "./sign-in/session-hint";
 
 export type Me = Pick<MeResponse, "user" | "usage" | "period" | "aiBudget" | "billing" | "auth">;
 
@@ -140,7 +140,7 @@ export function seedMe(me: Me): void {
   setState({ status: "ready", me });
 }
 
-export function loadMeFor(pathname: string): void {
+function loadMeFor(pathname: string): void {
   const sales = isSalesPath(pathname);
   if (state.status === "idle") {
     if (!sales || hasSessionHint()) {
@@ -185,7 +185,7 @@ export function meSnapshot(): MeState {
   return state;
 }
 
-export function viewOf(snapshot: MeState, pathname: string) {
+function viewOf(snapshot: MeState, pathname: string) {
   return {
     me: snapshot.me,
     user: snapshot.me?.user ?? null,

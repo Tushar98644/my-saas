@@ -8,7 +8,7 @@ import {
   type EmptyOk,
 } from "@/lib/api/types";
 import { ApplicationIdSchema } from "@/features/applications/lib/validation";
-import { seesFullJobs } from "@/features/jobs/lib/feed/paywall";
+import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { INVALID, NOT_FOUND, SIGN_IN } from "../messages";
 import { deleteApplication, updateApplication } from "../records";
 import { getApplicationThread } from "../thread";

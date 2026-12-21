@@ -1,7 +1,7 @@
 // What the score needs from the resume, the post and the file, read once.
 import { fmt } from "@/i18n/format";
 import type { CheckFixKey, RecruiterCheck } from "@/features/resume/lib/checks/types";
-import { yearsOfExperience } from "@/features/jobs/lib/feed/profile";
+import { yearsOfExperience } from "@/features/jobs/lib/match/profile";
 import { resumeToText, visibleResume } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { classifyHeading } from "@/features/resume/lib/sections";
@@ -25,7 +25,7 @@ export type JobFacts = { title?: string; location?: string };
 const TOP_LINES = 6;
 
 // The lines above a resume's first heading: name, headline, contacts.
-export function topLines(resumeText: string): string[] {
+function topLines(resumeText: string): string[] {
   const lines: string[] = [];
   for (const raw of resumeText.split(/\r\n?|\n/)) {
     const line = raw.replace(/\s+/g, " ").trim();

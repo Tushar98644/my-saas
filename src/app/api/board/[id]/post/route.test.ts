@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resetDb } from "@/features/auth/lib/test-helpers";
-import { OPENING_CHARS } from "@/features/jobs/lib/feed/paywall";
-import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
-import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { OPENING_CHARS } from "@/features/jobs/lib/match/paywall";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
+import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
 import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { GET } from "./route";

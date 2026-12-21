@@ -15,7 +15,7 @@ import { fmt } from "@/i18n/format";
 
 export type DragMode = "pointer" | "keyboard";
 
-export type Held = { card: BoardCard; mode: DragMode; target: DropTarget | null };
+type Held = { card: BoardCard; mode: DragMode; target: DropTarget | null };
 
 export type DropPoint = { x: number; y: number } | null;
 

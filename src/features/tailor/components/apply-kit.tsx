@@ -2,25 +2,12 @@
 
 import { useMe } from "@/features/account/components/use-me";
 import { useMessages } from "@/i18n/client";
-import type { Resume } from "@/features/resume/lib/schema";
-import { LetterPanel } from "./letter-panel";
-import { APPLY_KIT_ID } from "./letter-request";
-import { ResultSection } from "./result-section";
+import { LetterPanel, type LetterPanelProps } from "./letter/letter-panel";
+import { APPLY_KIT_ID } from "./letter/letter-request";
+import { ResultSection } from "./results/result-section";
 import { useOtto } from "@/components/mascot/use-otto";
-import type { SavedWriting } from "./session";
-import type { Writing } from "./use-writing";
 
-export type ApplyKitProps = {
-  letter: SavedWriting | undefined;
-  writing: Writing;
-  pdfResume: Resume;
-  company: string;
-  onWriteLetter: () => void;
-  onEditLetter: (text: string) => void;
-  onSettleLetter: () => void;
-};
-
-export function ApplyKit(props: ApplyKitProps) {
+export function ApplyKit(props: LetterPanelProps) {
   const { user, me, loading } = useMe();
   const otto = useOtto();
   const allowance = loading
@@ -33,15 +20,7 @@ export function ApplyKit(props: ApplyKitProps) {
       title={t.title}
       meta={props.letter ? t.letterWritten : undefined}
     >
-      <LetterPanel
-        letter={props.letter}
-        writing={props.writing}
-        pdfResume={props.pdfResume}
-        company={props.company}
-        onWrite={props.onWriteLetter}
-        onEdit={props.onEditLetter}
-        onSettle={props.onSettleLetter}
-      />
+      <LetterPanel {...props} />
       {allowance ? <p className="text-sm text-subtle">{allowance}</p> : null}
     </ResultSection>
   );

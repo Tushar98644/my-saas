@@ -1,6 +1,6 @@
 import { TEXT_LIMITS } from "@/config/plans";
 import { clipWords, oneLine } from "@/lib/ai/text";
-import { findSkills } from "@/features/jobs/lib/feed/skills";
+import { findSkills } from "@/features/jobs/lib/match/skills";
 import { bulletText } from "@/features/resume/lib/sections";
 import { findTerm, termKey } from "@/features/tailor/lib/keywords";
 import { termTokens, textTokens } from "@/features/tailor/lib/tokens";

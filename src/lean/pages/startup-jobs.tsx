@@ -21,17 +21,17 @@ import {
   indexable,
   startupFacets,
   type Facet,
-} from "@/features/jobs/lib/feed/public-pages-load";
+} from "@/features/jobs/lib/companies/public-pages-load";
 import { WORKPLACES } from "@/features/board/lib/query";
-import { linkRequired } from "@/features/jobs/lib/feed/paywall";
-import { ROLE_FAMILIES, SENIORITIES } from "@/features/jobs/lib/feed/types";
+import { linkRequired } from "@/features/jobs/lib/match/paywall";
+import { ROLE_FAMILIES, SENIORITIES } from "@/features/jobs/lib/types";
 import { LIST_COUNTRIES } from "@/features/jobs/lib/lists/countries";
 import {
   companySlug,
   FAMILY_SLUGS,
   isSlug,
   type StartupSlice,
-} from "@/features/jobs/lib/feed/public-pages";
+} from "@/features/jobs/lib/companies/public-pages";
 import { breadcrumbJsonLd } from "@/content/json-ld";
 import { SEO_PATHS, startupFacetPath } from "@/content/paths";
 import type { LeanAssets } from "../assets";
@@ -68,15 +68,15 @@ const PILLS = 5;
 const HUB_CITIES = 18;
 
 // The App Router routes these pages replaced, as routeTemplate() names them for analytics.
-export function startupJobsRoute(locale: Locale): string {
+function startupJobsRoute(locale: Locale): string {
   return locale === "en" ? PATH : `/[lang]${PATH}`;
 }
 
-export function startupFacetRoute(locale: Locale): string {
+function startupFacetRoute(locale: Locale): string {
   return `${startupJobsRoute(locale)}/[facet]`;
 }
 
-export function facetTitle(t: JobWords, facet: Facet): string {
+function facetTitle(t: JobWords, facet: Facet): string {
   switch (facet.kind) {
     case "family":
       return fmt(t.titles.family, { family: t.families[facet.family] });
@@ -254,7 +254,7 @@ function FacetPills({
 
 // The newest jobs, a few of each startup's first; more of the same ones only fill what is left. Within a day the
 // startups with a logo lead, as on the board (logosFirst in src/features/board/lib/search.ts).
-export function newestRows(newest: StartupSlice["jobs"]): StartupSlice["jobs"] {
+function newestRows(newest: StartupSlice["jobs"]): StartupSlice["jobs"] {
   const dayOf = (job: StartupSlice["jobs"][number]) =>
     Math.floor(Number(new Date(job.postedAt)) / DAY_MS);
   const logoFirst = (job: StartupSlice["jobs"][number]) =>
@@ -346,7 +346,7 @@ const newTabNote = (t: JobWords, slice: StartupSlice) =>
   newestRows(slice.jobs).some((job) => linkRequired(job.source)) ? <NewTabNote t={t} /> : null;
 
 // The hub; with no read (only during `next build`, keptRead) it shows its empty state.
-export async function renderStartupHub(
+async function renderStartupHub(
   locale: Locale,
   hub: StartupSlice | null,
   assets: LeanAssets,
@@ -448,7 +448,7 @@ export async function renderStartupHub(
 }
 
 // One facet: its newest jobs, the startups hiring for it, the other facets, from the hub's and the facet's reads.
-export async function renderStartupFacet(
+async function renderStartupFacet(
   locale: Locale,
   hub: StartupSlice,
   facet: Facet,

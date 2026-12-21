@@ -2,16 +2,17 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FREE_JOB_MATCHES } from "@/config/plans";
+import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { WORK_KINDS } from "@/features/board/lib/kinds";
 import type { StartupLinks } from "@/features/board/lib/startup-links";
-import { EMPLOYMENT_TYPES, SENIORITIES } from "@/features/jobs/lib/feed/types";
-import { WORKPLACES } from "../address";
-import { Flag } from "../flag";
-import { type Picture, Sketch } from "../picks";
-import type { BoardFacets, BoardQuery } from "../types";
-import { useBoardWords } from "../words";
-import { H2, Questions } from "../ui";
+import { EMPLOYMENT_TYPES, SENIORITIES } from "@/features/jobs/lib/types";
+import { WORKPLACES } from "../search/address";
+import { Flag } from "../ui/flag";
+import { type Picture, Sketch } from "../search/picks";
+import type { BoardFacets, BoardQuery } from "../data/types";
+import { useBoardWords } from "../ui/words";
+import { H2, Questions } from "../ui/ui";
 
 // How old a job on the board can be (src/features/board/lib/search.ts oldestShown).
 const DAYS_SHOWN = 90;
@@ -109,7 +110,7 @@ export function Browse({
   onPick: (patch: Partial<BoardQuery>) => void;
 }) {
   const words = useBoardWords();
-  const t = words.t.browse;
+  const t = useMessages("boardHome").browse;
   const box = useRef<HTMLDivElement>(null);
   // The flags are one file of every country: fetched once someone scrolls near them.
   const [near, setNear] = useState(false);

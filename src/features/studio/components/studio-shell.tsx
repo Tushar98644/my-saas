@@ -10,7 +10,7 @@ import {
   type ComponentType,
 } from "react";
 import { useAccountGate } from "@/features/account/components/account-gate";
-import { UpgradePromptHost } from "@/features/account/components/upgrade-prompt";
+import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
 import { refreshMe } from "@/features/account/components/use-me";
 import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
 import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";

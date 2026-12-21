@@ -19,7 +19,7 @@ export type PdfPage = {
   items: PdfTextItem[];
 };
 
-export type ExtractionSignals = {
+type ExtractionSignals = {
   hasTextLayer: boolean;
   columnLayout: boolean;
   imageCount: number;

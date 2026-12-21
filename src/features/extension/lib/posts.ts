@@ -1,13 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
+import { roomPart } from "@/db/locks";
 import { savedPosts } from "@/db/schema";
+import { insertFrom, part, selecting, together, type FieldRow, type Part } from "@/db/together";
+import type { AccountId } from "@/features/auth/lib/session";
 import { cleanLine } from "@/features/applications/lib/schema";
 import { EXTENSION_LIMITS, type SavedPost, type SavedPostRef } from "./types";
 import { canonicalJobUrl, JOB_SITES, type JobSite } from "./urls";
 
-export function postKey(canonicalUrl: string): string {
+function postKey(canonicalUrl: string): string {
   return createHash("sha256").update(canonicalUrl).digest("base64url");
 }
 
@@ -67,29 +69,22 @@ export async function savePost(
     post: input.text.trim().slice(0, EXTENSION_LIMITS.postChars),
     updatedAt: now,
   };
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<SavePostResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const [existing] = await tx
-      .select({ id: savedPosts.id })
-      .from(savedPosts)
-      .where(and(eq(savedPosts.userId, userId), eq(savedPosts.urlKey, key)))
-      .limit(1);
-    if (!existing) {
-      const [held] = await tx
-        .select({ total: count() })
-        .from(savedPosts)
-        .where(eq(savedPosts.userId, userId));
-      if ((held?.total ?? 0) >= EXTENSION_LIMITS.savedPosts) return { status: "limit_reached" };
-    }
-    const [row] = await tx
-      .insert(savedPosts)
-      .values({ id: randomUUID(), userId, urlKey: key, savedAt: now, ...values })
-      .onConflictDoUpdate({ target: [savedPosts.userId, savedPosts.urlKey], set: values })
-      .returning({ id: savedPosts.id, savedAt: savedPosts.savedAt });
-    if (!row) throw new Error("savePost: upsert returned no row");
-    return { status: "saved", ref: { key, id: row.id, savedAt: row.savedAt }, created: !existing };
+  const { room, saved } = await together(await getDb(), {
+    room: roomPart(userId, "saved_posts", key),
+    saved: insertFrom(savedPosts, {
+      values: { id: randomUUID(), userId, urlKey: key, savedAt: now, ...values },
+      from: sql`from "room" where "mine" or "held" < ${EXTENSION_LIMITS.savedPosts}`,
+      conflict: { on: [savedPosts.userId, savedPosts.urlKey], set: values },
+      returning: { id: savedPosts.id, savedAt: savedPosts.savedAt },
+    }),
   });
+  const [row] = saved;
+  if (!row) return { status: room.length > 0 ? "limit_reached" : "no_user" };
+  return {
+    status: "saved",
+    ref: { key, id: row.id, savedAt: row.savedAt },
+    created: !room[0]?.mine,
+  };
 }
 
 export async function listSavedPosts(userId: string): Promise<SavedPost[]> {
@@ -103,15 +98,15 @@ export async function listSavedPosts(userId: string): Promise<SavedPost[]> {
   return rows.map(toSavedPost);
 }
 
-export async function savedPostRefs(userId: string): Promise<SavedPostRef[]> {
-  const db = await getDb();
-  return db
-    .select({ key: savedPosts.urlKey, id: savedPosts.id, savedAt: savedPosts.savedAt })
-    .from(savedPosts)
-    .where(eq(savedPosts.userId, userId))
-    .orderBy(desc(savedPosts.savedAt), desc(savedPosts.id))
-    .limit(EXTENSION_LIMITS.savedPosts);
-}
+export const savedPostRefsPart = (id: AccountId): Part<SavedPostRef> =>
+  part({ key: savedPosts.urlKey, id: savedPosts.id, savedAt: savedPosts.savedAt }, (row) =>
+    selecting
+      .select(row)
+      .from(savedPosts)
+      .where(eq(savedPosts.userId, id))
+      .orderBy(desc(savedPosts.savedAt), desc(savedPosts.id))
+      .limit(EXTENSION_LIMITS.savedPosts),
+  );
 
 export async function getSavedPost(
   userId: string,
@@ -135,11 +130,15 @@ export async function deleteSavedPost(userId: string, id: string): Promise<boole
   return gone.length > 0;
 }
 
-export async function savedPostsVersion(userId: string): Promise<string> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ total: count(), newest: sql<string | null>`max(${savedPosts.updatedAt})::text` })
-    .from(savedPosts)
-    .where(eq(savedPosts.userId, userId));
-  return `${row?.total ?? 0}:${row?.newest ?? ""}`;
-}
+const VERSION_COLUMNS = {
+  total: sql<number>`count(*)`,
+  newest: sql<string | null>`max(${savedPosts.updatedAt})::text`,
+};
+
+export const savedPostsVersionPart = (id: AccountId) =>
+  part(VERSION_COLUMNS, (row) =>
+    selecting.select(row).from(savedPosts).where(eq(savedPosts.userId, id)),
+  );
+
+export const savedPostsVersion = ([row]: readonly FieldRow<typeof VERSION_COLUMNS>[]) =>
+  `${row?.total ?? 0}:${row?.newest ?? ""}`;

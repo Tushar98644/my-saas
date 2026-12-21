@@ -2,7 +2,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
-import type { JobMatchesResponse } from "@/features/jobs/lib/feed/types";
+import type { JobMatchesResponse } from "@/features/jobs/lib/types";
 import { JOB_MATCHES } from "./keys";
 import { JOB_MATCHES_STALE_MS } from "./options";
 

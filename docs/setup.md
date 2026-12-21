@@ -727,7 +727,7 @@ Each item says what the code assumes today and where to change it if Dodo does s
       Succeeded carries the invoice link the refund page mentions. Change: step 2, or the refund page.
 - [ ] **What Dodo sends about the buyer.** The privacy page says Dodo's notices carry name, email,
       billing address and card network and last four, and that the app stores none of them. Change:
-      `src/app/[lang]/(marketing)/privacy/page.tsx`.
+      `src/app/[lang]/(marketing)/privacy/view.tsx`.
 
 **10. Cutover from the Paddle sandbox** (once, with the deploy that brings the Dodo code):
 

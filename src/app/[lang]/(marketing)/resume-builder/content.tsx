@@ -2,7 +2,7 @@ import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { applicationLimit, FREE_TEMPLATES, PLANS } from "@/config/plans";
 import type { Format } from "@/i18n/intl";
-import en from "@/i18n/messages/en/product";
+import en from "@/data/texts/en/product.json";
 import type { Localize } from "@/i18n/pages";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { RELATED } from "@/content/pages";

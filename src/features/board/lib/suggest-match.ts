@@ -1,5 +1,5 @@
 // Finding what a search box offers for the letters typed: shared by the API (suggest.ts) and the browser, which holds
-// the most common names itself (READY's suggest.json, src/features/board/components/use-suggest.ts). No imports.
+// the most common names itself (READY's suggest.json, src/features/board/components/search/use-suggest.ts). No imports.
 
 export type SuggestKind = "role" | "company" | "city" | "country" | "remote";
 export type Entry = {

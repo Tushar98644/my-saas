@@ -124,7 +124,7 @@ describe("getCurrentUser", () => {
       await answered.promise;
       return getUser();
     });
-    const reads = vi.spyOn(await getDb(), "select");
+    const reads = vi.spyOn(await getDb(), "execute");
 
     const pending = getCurrentUser();
     await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());

@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "title": "Free resume bullet point checker",
+    "description": "Paste up to {max} resume lines and see which start weak, miss a number or a result, use passive voice or lean on stock phrases. Free, no sign-in."
+  },
+  "toolName": "{brand} resume bullet checker",
+  "eyebrow": "Free, no sign-in",
+  "title": "Check your resume lines,",
+  "titleEm": "one at a time.",
+  "intro": "Otto checks each line for a weak start, a missing number or result, passive voice, stock phrases, vague words and more, and says why each flag matters.",
+  "tool": {
+    "label": "Your resume lines",
+    "placeholder": "Paste the lines under one job, one per line:\nResponsible for the company blog\nHelped with the website redesign",
+    "hint": "Up to {max} lines. List markers like • and - are fine.",
+    "privacy": "Checked in your browser. Your lines never leave it.",
+    "ended": "These lines are from a job I've left",
+    "submit": "Check my lines",
+    "sample": {
+      "try": "Try example lines",
+      "clear": "Clear"
+    },
+    "empty": "Paste at least one line to check.",
+    "failed": {
+      "title": "The check didn't load",
+      "body": "Check your connection, then try again."
+    },
+    "result": {
+      "title": "What Otto found",
+      "summary": "Lines with something to fix: {flagged} of {total}.",
+      "clean": "Otto found nothing to flag in these lines.",
+      "more": "Otto checked the first {max} lines. Paste the rest to check them next.",
+      "line": "Line {number}",
+      "lineClean": "Nothing to flag.",
+      "example": {
+        "meta": "Resume example: {role}",
+        "before": "Before",
+        "after": "After",
+        "link": "See the full example"
+      }
+    },
+    "cta": {
+      "body": {
+        "one": "Ask Otto to fix a line and he asks for the missing fact first, then writes the line from your answer. A free account includes {count} line fix a month.",
+        "other": "Ask Otto to fix a line and he asks for the missing fact first, then writes the line from your answer. A free account includes {count} line fixes a month."
+      },
+      "button": "Let Otto fix it",
+      "note": "Sign in with Google or an emailed code, then fix your lines in the studio.",
+      "failed": "The studio didn't open. Check your connection, then try again."
+    }
+  },
+  "faqTitle": "What the checker does",
+  "faq": {
+    "looksFor": {
+      "question": "What does the checker look for?",
+      "answer": "How each line starts, whether it says what changed and how much, and whether it says how you did it. It also flags I and my, stock phrases, vague words, lines that read like a job description, lines that are too long or too short, repeated lines and full stops that don't match."
+    },
+    "languages": {
+      "question": "Which languages does it read?",
+      "answer": "The language of this page. English, Spanish, Portuguese, French and German each have their own word lists. Passive voice and past tense are checked in English only."
+    },
+    "noScore": {
+      "question": "Why is there no score?",
+      "answer": "A score would claim more than a line check knows. Otto shows what he found in each line and why it matters, and leaves the judging to you."
+    },
+    "noNumber": {
+      "question": "What if I don't have a number?",
+      "answer": "Say what changed in words: what got faster, simpler or easier, and for whom. A missing number is worth a look, not a must. A line that says no result at all is the one to fix first."
+    },
+    "limits": {
+      "question": "What doesn't it check?",
+      "answer": "Whether a line is true, or how good the work was. It reads words, so it can miss a strong line written in an unusual way, or pass a weak one. Read each flag as a question, not a verdict."
+    },
+    "stored": {
+      "question": "Are my lines stored?",
+      "answer": "No. The check runs in your browser, and your lines never leave it. You don't need an account."
+    },
+    "fix": {
+      "question": "Can Otto fix the lines for me?",
+      "answer": "Yes, in the studio. He asks for the missing fact first, then writes the line from your answer, and you keep, edit or skip every suggestion. A free account includes {fixes} line fixes a month, and {pro} includes {proFixes}. See <link>what Pro includes</link>."
+    }
+  },
+  "closing": {
+    "otto": "Otto the otter, reading a resume",
+    "title": "Resume lines sorted? Otto finds jobs that fit your resume.",
+    "cta": "See jobs that fit your resume",
+    "note": "Otto finds jobs that fit your resume every day."
+  }
+}

@@ -1,7 +1,7 @@
 import type { Db } from "@/db/client";
 import { cityKey } from "@/features/jobs/lib/geo/cities";
-import { searchWords } from "@/features/jobs/lib/feed/search-words";
-import { queryWords } from "@/features/jobs/lib/feed/records";
+import { searchWords } from "@/features/jobs/lib/match/search-words";
+import { queryWords } from "@/features/jobs/lib/read/records";
 import { HOUR_MS } from "@/lib/time";
 import { boardData, type BoardData } from "./data";
 import { qRowsFor } from "./postings";
@@ -37,7 +37,7 @@ import { understand } from "./understand";
 export type { SuggestItem } from "./suggest-match";
 
 type Counted = Pick<SuggestItem, "count" | "pay">;
-// Counts are kept per run, as long as the CDN may serve a search's answer (http.ts BOARD_CACHE).
+// Counts are kept per run, an hour at a time.
 const KEPT_MS = HOUR_MS;
 const KEPT_MAX = 5_000;
 let kept: { version: string; counts: Map<string, { at: number; value: Counted }> } | null = null;
@@ -115,33 +115,54 @@ export async function suggestions(
 // Names the browser holds itself (suggest-match.ts): those with the most jobs of each box, with their counts.
 const HELD = 2_500;
 
-export async function suggestFile(
+const FIELDS = ["what", "where"] as const;
+const mostOf = (keys: readonly Key[], held: number) =>
+  [...new Set(keys.map(({ entry }) => entry))].sort((a, b) => b.weight - a.weight).slice(0, held);
+
+// Each name's place in its box's list, and its count: what one of several processes worked out of them.
+export type NameCounts = Record<SuggestField, [at: number, counted: Counted][]>;
+
+// The names' counts, or one share of them (every `of`th from `at`): each is a search of the whole board, most of a
+// minute for all of them, so the daily run splits them between processes (scripts/jobs/ready-answers.ts).
+export async function countNames(
   data: BoardData,
   prep: Prepared,
   now: number,
   held = HELD,
-): Promise<SuggestFile> {
+  { at, of } = { at: 0, of: 1 },
+): Promise<NameCounts> {
   const index = suggestIndexFor(prep);
   const shared = sharingWords(data);
-  const counted = async (field: SuggestField, keys: readonly Key[]) => {
-    const most = [...new Set(keys.map(({ entry }) => entry))]
-      .sort((a, b) => b.weight - a.weight)
-      .slice(0, held);
-    const entries = new Map<Entry, CountedEntry>();
-    for (const entry of most)
-      entries.set(entry, { ...entry, ...(await countOf(prep, shared, field, entry, now)) });
+  const out: NameCounts = { what: [], where: [] };
+  for (const field of FIELDS)
+    for (const [i, entry] of mostOf(index[field], held).entries())
+      if (i % of === at) out[field].push([i, await countOf(prep, shared, field, entry, now)]);
+  return out;
+}
+
+// The names' file, from the counts of every share.
+export function suggestFileOf(
+  data: BoardData,
+  prep: Prepared,
+  counts: readonly NameCounts[],
+  held = HELD,
+): SuggestFile {
+  const index = suggestIndexFor(prep);
+  const packed = (field: SuggestField) => {
+    const most = mostOf(index[field], held);
+    const entries = new Map<Entry, CountedEntry>(
+      counts.flatMap((share) =>
+        share[field].map(([i, counted]) => [most[i]!, { ...most[i]!, ...counted }] as const),
+      ),
+    );
     return packKeys(
-      keys.flatMap((key) => {
+      index[field].flatMap((key) => {
         const entry = entries.get(key.entry);
         return entry && entry.count > 0 ? [{ ...key, entry }] : [];
       }),
     );
   };
-  return {
-    at: data.updatedAt,
-    what: await counted("what", index.what),
-    where: await counted("where", index.where),
-  };
+  return { at: data.updatedAt, what: packed("what"), where: packed("where") };
 }
 
 export async function boardSuggest(

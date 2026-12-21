@@ -3,12 +3,12 @@
 // net pay with the 2026 Seguridad Social and IRPF withholding (src/features/salaries/lib/es-net.ts), a worked example, a table of
 // common salaries linking their yearly pages, and the tables themselves. Spanish only, written to public/_l/p by
 // scripts/site-build/lean-build.ts beside the salary amount pages; src/lean/client/es-net.ts runs the form.
-import { fmt } from "@/i18n/fmt";
+import { SEO_PATHS } from "@/content/paths";
 import { money, payNumber } from "@/features/salaries/lib/amount-copy";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
   CAP_2026,
-  CHILD_MINIMUM_2026,
+  CHILD_MINIMUM_2026 as CHILD,
   esNet2026,
   EXEMPT_2026,
   IRPF_SCALE_2026,
@@ -22,313 +22,179 @@ import {
   SS_RATES_2026,
   UNDER_THREE_2026,
   WORK_REDUCTION_2026,
-  type EsNet,
 } from "@/features/salaries/lib/es-net";
-import { ES_NET_SLUG, ES_NET_WORDS } from "@/features/salaries/lib/es-net-words";
+import { ES_NET_SLUG, ES_NET_WORDS as w } from "@/features/salaries/lib/es-net-words";
 import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
-import { SEO_PATHS } from "@/content/paths";
+import { fmt } from "@/i18n/fmt";
 import type { LeanAssets } from "../assets";
-import { Links, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
-import { Fragment } from "../jsx-runtime";
+import {
+  bandNames,
+  each,
+  Halves,
+  percentIn,
+  renderCalculator,
+  Steps,
+  WideTable,
+} from "./salary-parts";
 
-export const SALARY_ES_NET_PATH = payAmountPath(ES_NET_SLUG);
 const LOCALE = "es";
+const eur = (value: number) => money(value, LOCALE, true);
+const whole = (value: number) => money(value, LOCALE, false);
+const percent = percentIn("es-ES", 2);
 
-// The example salary, and the salaries the table lists: the 2026 SMI (Real Decreto 126/2026, 17.094 € a year,
-// which has no page of its own) first, then yearly amounts that each have a page (src/features/salaries/lib/amounts.ts).
-export const ES_NET_EXAMPLE = 30_000;
+// The example salary, and the salaries the table lists after the 2026 SMI (Real Decreto 126/2026, 17.094 € a year,
+// which has no page of its own): yearly amounts that each have a page (src/features/salaries/lib/amounts.ts).
+const EXAMPLE = 30_000;
 const SMI_2026 = 17_094;
 const SALARIES = [
-  SMI_2026,
-  20_000,
-  22_000,
-  24_000,
-  25_000,
-  28_000,
-  30_000,
-  32_000,
-  35_000,
-  40_000,
-  45_000,
-  50_000,
-  60_000,
-  70_000,
-  80_000,
-  100_000,
+  20_000, 22_000, 24_000, 25_000, 28_000, 30_000, 32_000, 35_000, 40_000, 45_000, 50_000, 60_000,
+  70_000, 80_000, 100_000,
 ];
-const ROWS = ["gross", "ss", "irpf", "net", "month12", "month14"] as const;
 const SS_ITEMS = ["common", "unemployment", "training", "mei"] as const;
 
-const eur = (value: number, cents = true) => money(value, LOCALE, cents);
-const percent = (rate: number, digits = 2) =>
-  `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: digits }).format(rate * 100)}%`;
-
-// The sentence under the result: the tipo and its base, or the amount below which nothing is withheld.
-export function esNetNote(pay: EsNet): string {
-  const notes = ES_NET_WORDS.notes;
-  if (pay.irpf.tax === 0) return fmt(notes.exempt, { exempt: eur(EXEMPT_2026.other[0]) });
-  return fmt(notes.rate, {
-    rate: `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2 }).format(pay.irpf.rate)}%`,
-    base: eur(pay.irpf.base),
-    minimum: eur(pay.irpf.minimum),
+export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
+  const { irpf, ...pay } = esNet2026({ gross: EXAMPLE });
+  const { form, notes } = w;
+  const [none, one, two] = EXEMPT_2026.other;
+  const [first, second, third] = SOLIDARITY_2026;
+  const amounts = each(eur, {
+    gross: pay.gross,
+    ss: pay.ss,
+    irpf: irpf.tax,
+    net: pay.net,
+    month12: pay.month12,
+    month14: pay.month14,
   });
-}
-
-// The figures the page's sentences quote, worked out from the example salary.
-function esValues() {
-  const pay = esNet2026({ gross: ES_NET_EXAMPLE });
-  const smi = esNet2026({ gross: SMI_2026 });
-  const r = WORK_REDUCTION_2026;
-  return {
-    gross: eur(ES_NET_EXAMPLE, false),
-    ss: eur(pay.ss),
-    ssRate: percent(SS_RATE_2026),
-    tax: eur(pay.irpf.tax),
-    net: eur(pay.net),
-    month12: eur(pay.month12),
-    month14: eur(pay.month14),
-    rate: `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2 }).format(pay.irpf.rate)}%`,
-    base: eur(pay.irpf.base),
-    minimum: eur(pay.irpf.minimum),
-    quota: eur(pay.irpf.quota),
-    scaleBase: eur(irpfScale2026(pay.irpf.base)),
-    scaleMinimum: eur(irpfScale2026(pay.irpf.minimum)),
-    expenses: eur(OTHER_EXPENSES_2026, false),
-    max: eur(SS_MAX_BASE_2026),
-    full: eur(r.full, false),
-    fullUpTo: eur(r.fullUpTo, false),
-    upTo: eur(r.upTo),
-    many: eur(MANY_CHILDREN_2026.amount, false),
-    personal: eur(PERSONAL_MINIMUM_2026, false),
-    child1: eur(CHILD_MINIMUM_2026[0], false),
-    child2: eur(CHILD_MINIMUM_2026[1], false),
-    child3: eur(CHILD_MINIMUM_2026[2], false),
-    child4: eur(CHILD_MINIMUM_2026[3], false),
-    under3: eur(UNDER_THREE_2026, false),
-    capUpTo: eur(CAP_2026.upTo, false),
-    exempt: eur(EXEMPT_2026.other[0], false),
-    exempt1: eur(EXEMPT_2026.other[1], false),
-    exempt2: eur(EXEMPT_2026.other[2], false),
-    smi: eur(SMI_2026, false),
-    smiMonth: eur(SMI_2026 / 14, false),
-    smiTax: eur(smi.irpf.tax),
-    r1: percent(SOLIDARITY_2026[0].rate),
-    r2: percent(SOLIDARITY_2026[1].rate),
-    r3: percent(SOLIDARITY_2026[2].rate),
-    b1: eur(SOLIDARITY_2026[0].upTo),
-    b2: eur(SOLIDARITY_2026[1].upTo),
-  };
-}
-
-export function salaryEsNetMeta(): { title: string; description: string } {
-  const w = ES_NET_WORDS;
-  const pay = esNet2026({ gross: ES_NET_EXAMPLE });
-  return {
-    title: w.title,
-    description: fmt(w.description, {
-      gross: eur(ES_NET_EXAMPLE, false),
-      net: eur(pay.net, false),
+  const values = {
+    ...amounts,
+    ...each(eur, {
+      tax: irpf.tax,
+      base: irpf.base,
+      minimum: irpf.minimum,
+      quota: irpf.quota,
+      scaleBase: irpfScale2026(irpf.base),
+      scaleMinimum: irpfScale2026(irpf.minimum),
+      max: SS_MAX_BASE_2026,
+      upTo: WORK_REDUCTION_2026.upTo,
+      smiTax: esNet2026({ gross: SMI_2026 }).irpf.tax,
+      b1: first.upTo,
+      b2: second.upTo,
     }),
+    ...each(whole, {
+      gross: EXAMPLE,
+      expenses: OTHER_EXPENSES_2026,
+      full: WORK_REDUCTION_2026.full,
+      fullUpTo: WORK_REDUCTION_2026.fullUpTo,
+      many: MANY_CHILDREN_2026.amount,
+      personal: PERSONAL_MINIMUM_2026,
+      child1: CHILD[0],
+      child2: CHILD[1],
+      child3: CHILD[2],
+      child4: CHILD[3],
+      under3: UNDER_THREE_2026,
+      capUpTo: CAP_2026.upTo,
+      exempt: none,
+      exempt1: one,
+      exempt2: two,
+      smi: SMI_2026,
+      smiMonth: SMI_2026 / 14,
+    }),
+    ...each(percent, { ssRate: SS_RATE_2026, r1: first.rate, r2: second.rate, r3: third.rate }),
+    rate: `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2 }).format(irpf.rate)}%`,
   };
-}
+  const bands = bandNames(IRPF_SCALE_2026, w, whole);
 
-export async function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
-  const w = ES_NET_WORDS;
-  const meta = salaryEsNetMeta();
-  const example = esNet2026({ gross: ES_NET_EXAMPLE });
-  const values = esValues();
-  const amounts: Record<(typeof ROWS)[number], number> = {
-    gross: example.gross,
-    ss: example.ss,
-    irpf: example.irpf.tax,
-    net: example.net,
-    month12: example.month12,
-    month14: example.month14,
-  };
-
-  const main = (href: PayHref) => (
-    <Fragment>
-      <header class="h">
-        <p>{w.eyebrow}</p>
-        <h1>{w.h1}</h1>
-        <p>{fmt(w.lead, values)}</p>
-        <p>{w.updated}</p>
-      </header>
-      <div class="w">
-        <div class="k">
-          <div>
-            <form id="sn" data-e={w.form.empty} data-r={w.notes.rate} data-x={w.notes.exempt}>
-              <h2>{w.form.title}</h2>
-              <div class="g3">
-                <label>
-                  {w.form.gross}
-                  <input
-                    name="b"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    value={payNumber(ES_NET_EXAMPLE, LOCALE)}
-                  />
-                </label>
-                <label>
-                  {w.form.period}
-                  <select name="p">
-                    <option value="y" selected>
-                      {w.form.periods.year}
-                    </option>
-                    <option value="m">{w.form.periods.month}</option>
-                  </select>
-                </label>
-                <label>
-                  {w.form.pagas}
-                  <select name="n">
-                    <option value="14" selected>
-                      14
-                    </option>
-                    <option value="12">12</option>
-                  </select>
-                </label>
-              </div>
-              <div class="g3">
-                <label>
-                  {w.form.children}
-                  <input name="h" type="number" inputmode="numeric" min="0" max="20" value="0" />
-                </label>
-                <label>
-                  {w.form.underThree}
-                  <input name="t" type="number" inputmode="numeric" min="0" max="20" value="0" />
-                </label>
-                <label>
-                  <input name="s" type="checkbox" />
-                  {w.form.alone}
-                </label>
-              </div>
-              <section aria-live="polite">
-                <h2>{w.form.result}</h2>
-                <output>
-                  <dl>
-                    {ROWS.map((row) => (
-                      <div>
-                        <dt>{w.rows[row]}</dt>
-                        <dd data-k={row}>{eur(amounts[row])}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p>{esNetNote(example)}</p>
-                </output>
-              </section>
-            </form>
-          </div>
-        </div>
-        <hr />
-        <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
-        <hr />
-        <section class="f g1 gw">
-          <div>
-            <h2>{w.tableTitle}</h2>
-            <p>{w.tableIntro}</p>
-          </div>
-          <table>
-            <tr>
-              <th>{w.tableHead.gross}</th>
-              <th>{w.tableHead.ss}</th>
-              <th>{w.tableHead.irpf}</th>
-              <th>{w.tableHead.month14}</th>
-              <th>{w.tableHead.net}</th>
-            </tr>
-            {SALARIES.map((salary) => {
-              const pay = esNet2026({ gross: salary });
-              return (
-                <tr>
-                  <td>
-                    {salary === SMI_2026 ? (
-                      fmt(w.minimum, { salary: eur(salary, false) })
-                    ) : (
-                      <a href={href(payAmountPath(`${salary}-a-year`))}>{eur(salary, false)}</a>
-                    )}
-                  </td>
-                  <td>{eur(pay.ss)}</td>
-                  <td>{eur(pay.irpf.tax)}</td>
-                  <td>{eur(pay.month14)}</td>
-                  <td>{eur(pay.net)}</td>
-                </tr>
-              );
-            })}
-          </table>
-        </section>
-        <hr />
-        <section class="f g1">
-          <div>
-            <h2>{w.ssTitle}</h2>
-            <p>{fmt(w.ssIntro, values)}</p>
-            <table>
-              <tr>
-                <th>{w.ssHead.item}</th>
-                <th>{w.ssHead.rate}</th>
-              </tr>
-              {SS_ITEMS.map((item) => (
-                <tr>
-                  <td>{w.ssItems[item]}</td>
-                  <td>{percent(SS_RATES_2026[item])}</td>
-                </tr>
-              ))}
-              <tr>
-                <td>{w.ssItems.total}</td>
-                <td>{percent(SS_RATE_2026)}</td>
-              </tr>
-            </table>
-            <p>{fmt(w.solidarity, values)}</p>
-          </div>
-          <div>
-            <h2>{w.irpfTitle}</h2>
-            <p>{w.irpfIntro}</p>
-            <table>
-              <tr>
-                <th>{w.irpfHead.band}</th>
-                <th>{w.irpfHead.rate}</th>
-              </tr>
-              {IRPF_SCALE_2026.map((band, index) => {
-                const from = IRPF_SCALE_2026[index - 1]?.upTo;
-                return (
-                  <tr>
-                    <td>
-                      {from === undefined
-                        ? fmt(w.bandFirst, { to: eur(band.upTo, false) })
-                        : band.upTo === Infinity
-                          ? fmt(w.bandTop, { from: eur(from, false) })
-                          : fmt(w.band, { from: eur(from, false), to: eur(band.upTo, false) })}
-                    </td>
-                    <td>{percent(band.rate)}</td>
-                  </tr>
-                );
-              })}
-            </table>
-          </div>
-        </section>
-        <hr />
-        <Steps title={w.stepsTitle} items={w.steps} values={values} plain />
-        <hr />
-        <Questions title={w.faqTitle} items={w.faq} values={values} />
-        <hr />
-        <Links
-          title={w.linksTitle}
-          links={[
-            { href: href(SEO_PATHS.salaryCalculator), text: w.hubLink },
-            { href: href(payAmountPath(MX_NET_SLUG)), text: w.mexicoLink },
-          ]}
-          sourcesTitle={w.sourcesTitle}
-          sources={w.sources}
-        />
-        <hr />
-      </div>
-    </Fragment>
-  );
-
-  return renderPayPage({
+  return renderCalculator({
     locale: LOCALE,
-    path: SALARY_ES_NET_PATH,
-    meta: { ...meta, absoluteTitle: true },
+    path: payAmountPath(ES_NET_SLUG),
     assets,
-    scripts: [assets.scripts.esNet],
-    main,
+    script: assets.scripts.esNet,
+    words: w,
+    values,
+    metaValues: each(whole, { gross: EXAMPLE, net: pay.net }),
+    form: {
+      id: "sn",
+      says: { e: form.empty, r: notes.rate, x: notes.exempt },
+      title: form.title,
+      fields: [
+        { name: "b", label: form.gross, value: payNumber(EXAMPLE, LOCALE) },
+        {
+          name: "p",
+          label: form.period,
+          type: "select",
+          value: "y",
+          options: [
+            ["y", form.periods.year],
+            ["m", form.periods.month],
+          ],
+        },
+        {
+          name: "n",
+          label: form.pagas,
+          type: "select",
+          value: "14",
+          options: [
+            ["14", "14"],
+            ["12", "12"],
+          ],
+        },
+        { name: "h", label: form.children, type: "int", max: 20, value: "0" },
+        { name: "t", label: form.underThree, type: "int", max: 20, value: "0" },
+        { name: "s", label: form.alone, type: "check" },
+      ],
+      result: form.result,
+      labels: w.rows,
+      rows: amounts,
+      // The tipo and its base, or the amount below which nothing is withheld.
+      note: irpf.tax === 0 ? fmt(notes.exempt, { exempt: eur(none) }) : fmt(notes.rate, values),
+    },
+    sections: (href) => [
+      <WideTable
+        title={w.tableTitle}
+        intro={w.tableIntro}
+        head={w.tableHead}
+        rows={[SMI_2026, ...SALARIES].map((gross) => {
+          const row = esNet2026({ gross });
+          const salary = whole(gross);
+          return [
+            gross === SMI_2026 ? (
+              fmt(w.minimum, { salary })
+            ) : (
+              <a href={href(payAmountPath(`${gross}-a-year`))}>{salary}</a>
+            ),
+            ...[row.ss, row.irpf.tax, row.month14, row.net].map(eur),
+          ];
+        })}
+      />,
+      <Halves
+        halves={[
+          {
+            title: w.ssTitle,
+            text: fmt(w.ssIntro, values),
+            table: {
+              head: w.ssHead,
+              rows: [
+                ...SS_ITEMS.map((item) => [w.ssItems[item], percent(SS_RATES_2026[item])]),
+                [w.ssItems.total, percent(SS_RATE_2026)],
+              ],
+            },
+            notes: [fmt(w.solidarity, values)],
+          },
+          {
+            title: w.irpfTitle,
+            text: w.irpfIntro,
+            table: {
+              head: w.irpfHead,
+              rows: IRPF_SCALE_2026.map(({ rate }, i) => [bands[i], percent(rate)]),
+            },
+          },
+        ]}
+      />,
+      <Steps title={w.stepsTitle} items={w.steps} values={values} plain />,
+    ],
+    links: [
+      [SEO_PATHS.salaryCalculator, w.hubLink],
+      [payAmountPath(MX_NET_SLUG), w.mexicoLink],
+    ],
   });
 }

@@ -1,4 +1,4 @@
-import type { BoardJob } from "../types";
+import type { BoardJob } from "../data/types";
 
 // The tour's sample resume: shown as a sample, never as a real person. Fit here is a simple, honest overlap of the
 // sample's words with each job's title and skills, so the cards the tour sorts are real jobs sorted by a real rule.

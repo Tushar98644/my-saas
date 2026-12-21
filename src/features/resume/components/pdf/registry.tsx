@@ -5,7 +5,7 @@ import { TEMPLATE_IDS, type Resume, type TemplateId } from "@/features/resume/li
 import { ResumeDocument } from "./document";
 import { TEMPLATE_THEMES, themeFor } from "./themes";
 
-export type ResumeTemplateProps = { resume: Resume; pageSize?: PdfPageSize };
+type ResumeTemplateProps = { resume: Resume; pageSize?: PdfPageSize };
 
 export type ResumeTemplate = TemplateInfo & { Component: ComponentType<ResumeTemplateProps> };
 
@@ -20,7 +20,7 @@ function templateFor(id: TemplateId): ResumeTemplate {
   return { ...info, Component };
 }
 
-export const RESUME_TEMPLATES = Object.fromEntries(
+const RESUME_TEMPLATES = Object.fromEntries(
   TEMPLATE_IDS.map((id) => [id, templateFor(id)]),
 ) as Record<TemplateId, ResumeTemplate>;
 

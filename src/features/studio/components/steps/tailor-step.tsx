@@ -11,7 +11,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { useResumeAfterSignIn } from "@/features/account/components/account-gate";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { useMe } from "@/features/account/components/use-me";
 import { EligibilityCard } from "@/features/eligibility/components/eligibility-card";
 import { Otto } from "@/components/mascot/otto";
@@ -20,8 +20,8 @@ import { StepHead } from "@/features/studio/components/step-head";
 import { preparePdf, printedResume } from "@/features/studio/components/download/pdf-cache";
 import { usePageSize } from "@/features/studio/components/download/use-page-size";
 import { defaultChoices } from "@/features/tailor/components/apply";
-import { JobBar } from "@/features/tailor/components/job-bar";
-import { JobForm } from "@/features/tailor/components/job-form";
+import { JobBar } from "@/features/tailor/components/job/job-bar";
+import { JobForm } from "@/features/tailor/components/job/job-form";
 import { openingFor, showsFor, type Opening } from "@/features/tailor/components/opening";
 import { buildScreener } from "@/features/tailor/components/screener";
 import {
@@ -32,9 +32,9 @@ import {
   subscribeQueuedJob,
   type TailorDraft,
 } from "@/features/tailor/components/session";
-import { SkipBar } from "@/features/tailor/components/skip-bar";
+import { SkipBar } from "@/features/tailor/components/results/skip-bar";
 import { tailorIncluded } from "@/features/tailor/components/tailor-access";
-import { TailorResults } from "@/features/tailor/components/tailor-results";
+import { TailorResults } from "@/features/tailor/components/results/tailor-results";
 import { TailorWait } from "@/features/tailor/components/tailor-wait";
 import {
   compareActionKind,
@@ -63,7 +63,8 @@ const Results = memo(TailorResults);
 
 // Only Free accounts and signed-out visitors need the word check, so it loads when first shown.
 const FreeMatch = dynamic(
-  () => import("@/features/tailor/components/free-match").then((module) => module.FreeMatch),
+  () =>
+    import("@/features/tailor/components/results/free-match").then((module) => module.FreeMatch),
   { loading: () => <OttoWorking task="tailor" /> },
 );
 

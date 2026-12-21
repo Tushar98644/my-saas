@@ -4,7 +4,7 @@ import { Ellipsis, ExternalLink, PanelsTopLeft, PenLine, Trash2 } from "lucide-r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
-import { Logo } from "@/features/board/components/logo";
+import { Logo } from "@/features/board/components/ui/logo";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { useFormat, useMessages } from "@/i18n/client";

@@ -15,8 +15,7 @@ export const LINK_CLASSES =
 // Every section's title, in the board's title face.
 export const SECTION_TITLE_CLASSES = k.h2;
 // A title beside its content, as on the board: a narrow column for the title, the rest for what it names.
-export const SIDE_CLASSES =
-  "grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start";
+const SIDE_CLASSES = "grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start";
 
 const FRAME = "relative mx-auto w-(--fw)";
 const FRAME_BODY = "relative flex flex-col px-(--px) py-(--py)";
@@ -80,7 +79,7 @@ export function FramedCells({
 }
 
 // The way back to Tools, just above a tool's title, so the title still lines up with the board's.
-export function ToolBack({ back }: { back: ToolFrame["back"] }) {
+function ToolBack({ back }: { back: ToolFrame["back"] }) {
   return (
     <a
       href={back.href}

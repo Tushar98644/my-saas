@@ -2,8 +2,8 @@
 
 import { CircleCheck, CircleX, CreditCard, TriangleExclamationPoint } from "lucide-react";
 import { useState } from "react";
-import { BillingNote } from "@/features/account/components/billing-note";
-import { useBillingRedirect } from "@/features/account/components/use-billing-redirect";
+import { BillingNote } from "@/features/account/components/upgrade/billing-note";
+import { useBillingRedirect } from "@/features/account/components/upgrade/use-billing-redirect";
 import type { Me } from "@/features/account/components/use-me";
 import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { k } from "@/components/site/kit";
 import { LivePill } from "@/components/ui/live-pill";
 import { PLANS, PRO_TRIAL } from "@/config/plans";
-import { trialPriceIn } from "@/features/account/components/local-prices";
+import { trialPriceIn } from "@/features/account/components/upgrade/local-prices";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import {
@@ -32,7 +32,7 @@ import {
   type PlanWords,
 } from "./plan-copy";
 
-export function PlanPill({ pill }: { pill: Pill }) {
+function PlanPill({ pill }: { pill: Pill }) {
   switch (pill.tone) {
     case "live":
       return (

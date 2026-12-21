@@ -1,4 +1,4 @@
-import type { ToolArt } from "@/features/board/components/tool-sets";
+import type { ToolArt } from "@/features/board/components/tools/tool-sets";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
@@ -68,7 +68,7 @@ export const HUB_TOOLS: readonly HubTool[] = [
 
 // Tools one language has alone, in that language's own words, listed after the shared ones: Brazil's, Spain's and
 // Mexico's in their language with no English page, and India's in English with no other language's page.
-// art: its drawing in public/board/tools (scripts/assets/drawings/tool-icons.mjs).
+// art: its drawing in public/board/tools.
 export type LocalTool = { name: string; text: string; path: string; art: ToolArt };
 
 const LABOR_ART: Record<LaborKind, ToolArt> = {
@@ -171,7 +171,7 @@ export const MCP_LISTINGS = [
   { name: "Glama", href: "https://glama.ai/mcp/connectors/com.ottosensei/jobs" },
 ] as const;
 
-export function servedHubTools(served: (page: SeoPage) => boolean = isServed): HubTool[] {
+function servedHubTools(served: (page: SeoPage) => boolean = isServed): HubTool[] {
   return HUB_TOOLS.filter((tool) => served(tool.page));
 }
 

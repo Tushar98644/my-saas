@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import { NOT_FIT_REASONS, type NotFitReason } from "@/features/jobs/lib/feed/types";
+import { NOT_FIT_REASONS, type NotFitReason } from "@/features/jobs/lib/types";
 
 export function NotFitQuestion({
   title,

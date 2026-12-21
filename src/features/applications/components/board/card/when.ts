@@ -4,7 +4,7 @@ import { DAY_MS, dayOffset } from "@/lib/time";
 import type { ApplicationsMessages } from "@/features/dashboard/components/i18n";
 import { cardColumn, daysInStage, isOverdue, needsAction, type BoardCard } from "../board";
 
-export function span(days: number, { when }: ApplicationsMessages, format: Format): string {
+function span(days: number, { when }: ApplicationsMessages, format: Format): string {
   if (days < 14) return format.plural(when.days, days);
   if (days < 60) return format.plural(when.weeks, Math.floor(days / 7));
   return format.plural(when.months, Math.floor(days / 30));

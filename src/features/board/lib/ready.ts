@@ -1,26 +1,41 @@
 // Ready answers (docs/job-files.md "Ready answers"): what the board's common questions answer, worked out on GitHub
 // after each run and kept in that run's folder in the public bucket, so the browser reads them there and no function
-// runs, and never mixes one run's answers with another's jobs. This module is shared by the writer (src/features/jobs/lib/files/ready-answers.ts) and the browser (src/features/board/components/ask.ts).
+// runs, and never mixes one run's answers with another's jobs. This module is shared by the writer (src/features/jobs/lib/files/ready-answers.ts) and the browser (src/features/board/components/data/ask.ts).
 
 export type ReadyName = "board" | "companies" | "places" | "salaries";
 
 // Several questions share a file, each under its own words (readyKey); `at` is when the run's job files were made.
 export type ReadyAnswers<T> = { at: number; answers: Record<string, T> };
 export type ReadyCompanies<T> = { at: number; companies: Record<string, T> };
+// A city by the words that ask for it ("berlin, germany"): itself, then the cities its page may point to.
+export type ReadyCities<T> = { at: number; cities: Record<string, T[]> };
 
 // The public bucket's address (job-files/layout.ts DEFAULT_DATA_URL).
 export const READY_URL = "https://data.ottosensei.com";
 // Which run's answers to read, written once all of them are there, so the minutes between a run's job files and its
 // answers, or a run whose answers failed, keep the run before's and never fall on the server. And a file of them.
 export const NEWEST_ANSWERS = "answers.json";
+// sizes: how many files each kind of the run's answers lies in; a run that doesn't say has OLD_SIZES.
+export type NewestAnswers = { version: string; at: number; sizes?: ReadySizes };
+// `jobs` 0: a company's first jobs are in the company's own file; no `cities`: the run has no files of cities.
+export type ReadySizes = { companies: number; jobs: number; board?: number; cities?: number };
 export const ofRun = (version: string, file: string) => `v/${version}/answers/${file}`;
-// R2's free plan counts every file written, so short answers share files, about ten to one. The map's and the company
-// lists' are long and few: one each.
-const SHARED_FILES: Partial<Record<ReadyName, number>> = { board: 256, salaries: 64 };
-export const COMPANY_SHARDS = 512;
-// Each company's own first page of jobs, what /company/<slug> opens with: many companies a file, few enough to load fast.
-export const COMPANY_JOB_FILES = 1024;
+// R2's free plan counts every file written, so short answers share files, but a page waits for the whole file: the
+// counts weigh one against the other. A company's summary and its own first page of jobs (what /company/<slug> opens
+// with) lie together, about 40 companies and 27 KB a file, and so do a city's first page of jobs and the cities around it,
+// two cities a file. The map's and the company lists' answers are long and few: a file each.
+export const READY_SIZES = {
+  companies: 1024,
+  jobs: 0,
+  board: 512,
+  cities: 150,
+} satisfies ReadySizes;
+export const OLD_SIZES: ReadySizes = { companies: 512, jobs: 1024 };
+const SALARY_FILES = 64;
 export const companyJobs = (slug: string) => `company=${slug}`;
+// What a city's page and its panel on the map open with.
+export const cityJobs = (where: string) =>
+  new URLSearchParams({ companies: "1", where: where.toLowerCase() }).toString();
 export const READY_PAGES = 3;
 
 const HOUR = 60 * 60 * 1_000;
@@ -43,15 +58,28 @@ function hash(text: string): number {
 }
 
 export const readyKey = (name: ReadyName, params: string) => `${name}?${params}`;
-export function readyFile(name: ReadyName, params: string): string {
+export function readyFile(
+  name: ReadyName,
+  params: string,
+  sizes: ReadySizes = READY_SIZES,
+): string {
   const of = hash(readyKey(name, params));
-  if (name === "board" && params.startsWith("company="))
-    return `company-jobs/${of % COMPANY_JOB_FILES}.json`;
-  const files = SHARED_FILES[name];
+  const asked = new URLSearchParams(name === "board" ? params : "");
+  const where = asked.get("where");
+  if (where && sizes.cities && params === cityJobs(where)) return cityFile(where, sizes.cities);
+  const company = asked.get("company");
+  if (company)
+    return sizes.jobs
+      ? `company-jobs/${of % sizes.jobs}.json`
+      : companyFile(companyShard(company, sizes));
+  const files = name === "board" ? (sizes.board ?? 256) : name === "salaries" ? SALARY_FILES : 0;
   return `${name}/${files ? of % files : of.toString(36)}.json`;
 }
-export const companyShard = (slug: string) => hash(slug) % COMPANY_SHARDS;
+export const companyShard = (slug: string, sizes: ReadySizes = READY_SIZES) =>
+  hash(slug) % sizes.companies;
 export const companyFile = (shard: number) => `company/${shard}.json`;
+export const cityFile = (where: string, files: number) =>
+  `city/${hash(where.toLowerCase()) % files}.json`;
 export const SUGGEST_FILE = "suggest.json";
 
 // Whether a question is of the kind the writer answers ahead of time: one or two choices, near the first page. Others

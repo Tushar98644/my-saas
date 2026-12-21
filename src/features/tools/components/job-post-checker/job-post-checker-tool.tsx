@@ -14,11 +14,11 @@ import { formatFor } from "@/i18n/intl";
 import {
   POST_CHECK_LIMITS,
   type JobPostCheckResponse,
-} from "@/features/jobs/lib/feed/post-check-types";
-import { LEVELS, ROLE_FAMILIES, type Level, type RoleFamily } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/facts/post-check-types";
+import { LEVELS, ROLE_FAMILIES, type Level, type RoleFamily } from "@/features/jobs/lib/types";
 import { PostCheckResult, type PostCheckerWords } from "./post-check-result";
 
-export const JOB_POST_CHECKER_API = "/api/job-post-checker";
+const JOB_POST_CHECKER_API = "/api/job-post-checker";
 
 type Failure = keyof PostCheckerWords["tool"]["errors"];
 
@@ -29,7 +29,7 @@ export type CheckInput = {
   level: Level | "";
 };
 
-export function checkBody(input: CheckInput): string {
+function checkBody(input: CheckInput): string {
   return JSON.stringify({
     title: input.title.trim(),
     post: input.post,
@@ -38,7 +38,7 @@ export function checkBody(input: CheckInput): string {
   });
 }
 
-export function failureOf(status: number): Failure {
+function failureOf(status: number): Failure {
   if (status === 429) return "busy";
   if (status === 400 || status === 413) return "invalid";
   return "failed";

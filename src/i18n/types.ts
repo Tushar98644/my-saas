@@ -20,15 +20,4 @@ export type Translation<T> = T extends string
     ? PluralForms
     : { readonly [K in keyof T]: Translation<T[K]> };
 
-// The {name} placeholders a message template uses.
-export type Placeholders<S extends string> = string extends S
-  ? string
-  : S extends `${string}{${infer Name}}${infer Rest}`
-    ? Name | Placeholders<Rest>
-    : never;
-
 export type MessageValue = string | number;
-
-export type MessageValues<S extends string> = [Placeholders<S>] extends [never]
-  ? Record<string, never>
-  : Record<Placeholders<S>, MessageValue>;

@@ -3,28 +3,27 @@
 import { memo } from "react";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import { BookmarkIcon } from "../icons";
+import { BookmarkIcon } from "../ui/icons";
 import { useSavedJob } from "./use-saved";
-import { useViewer } from "../use-viewer";
-import { titleText } from "../format";
-import { Logo } from "../logo";
-import type { BoardJob } from "../types";
-import { useBoardWords } from "../words";
+import { useViewer } from "../search/use-viewer";
+import { titleText } from "../ui/format";
+import { Logo } from "../ui/logo";
+import type { BoardJob } from "../data/types";
+import { useBoardWords } from "../ui/words";
 
 // The open job's second button.
 export const PILL =
   "inline-flex h-9.5 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-medium text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_var(--color-pen-300)] max-sm:in-[.b-job-sheet]:h-11.5";
 
-export function FitRing({ fit, size = 18 }: { fit: number; size?: number }) {
-  const r = size / 2 - 2;
-  const c = 2 * Math.PI * r;
+export function FitRing({ fit }: { fit: number }) {
+  const c = 2 * Math.PI * 7;
   return (
-    <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }} aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f8" strokeWidth="2.6" />
+    <svg width={18} height={18} style={{ transform: "rotate(-90deg)" }} aria-hidden>
+      <circle cx={9} cy={9} r={7} fill="none" stroke="#e2e8f8" strokeWidth="2.6" />
       <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
+        cx={9}
+        cy={9}
+        r={7}
         fill="none"
         stroke="#2f4ec4"
         strokeWidth="2.6"

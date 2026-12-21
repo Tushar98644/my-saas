@@ -1,7 +1,8 @@
-import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
+import { roomPart } from "@/db/locks";
 import { writings } from "@/db/schema";
+import { insertFrom, together } from "@/db/together";
 import { applicationForWriting } from "@/features/applications/lib/links";
 import {
   WRITING_LIMITS,
@@ -55,24 +56,16 @@ export async function listWritings(
   return { writings: rows.map(toWriting), total: rows[0]?.total ?? 0 };
 }
 
-// Under the account's row lock, so parallel saves can't pass WRITING_LIMITS.perUser.
+// Counted under the account's row lock, so parallel saves can't pass WRITING_LIMITS.perUser.
 export async function createWriting(
   userId: string,
   input: CreateWritingInput,
   now = Date.now(),
 ): Promise<CreateWritingResult> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<CreateWritingResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const [stored] = await tx
-      .select({ n: count() })
-      .from(writings)
-      .where(eq(writings.userId, userId));
-    if ((stored?.n ?? 0) >= WRITING_LIMITS.perUser) return { status: "limit_reached" };
-    const applicationId = await applicationForWriting(tx, userId, input.applicationId, input);
-    const [row] = await tx
-      .insert(writings)
-      .values({
+  const { room, saved } = await together(await getDb(), {
+    room: roomPart(userId, "writings"),
+    saved: insertFrom(writings, {
+      values: {
         id: crypto.randomUUID(),
         userId,
         kind: input.kind,
@@ -84,14 +77,17 @@ export async function createWriting(
         body: input.text,
         warnings: input.warnings,
         demo: input.demo,
-        applicationId,
+        applicationId: applicationForWriting(userId, input.applicationId, input),
         createdAt: now,
         updatedAt: now,
-      })
-      .returning();
-    if (!row) throw new Error("createWriting: insert returned no row");
-    return { status: "created", writing: toWriting(row) };
+      },
+      from: sql`from "room" where "held" < ${WRITING_LIMITS.perUser}`,
+      returning: getTableColumns(writings),
+    }),
   });
+  const [row] = saved;
+  if (row) return { status: "created", writing: toWriting(row) };
+  return { status: room.length > 0 ? "limit_reached" : "no_user" };
 }
 
 export async function updateWriting(

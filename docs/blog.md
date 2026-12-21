@@ -9,14 +9,14 @@ Translating: [docs/blog-translation.md](blog-translation.md).
 
 | What                                                     | Where                                                                                      |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Articles (one text file per language, newest first)      | `src/content/blog/en.json`                                                                 |
+| Articles (one text file per language, newest first)      | `src/data/blog/en.json`                                                                 |
 | Article list, related articles, plain text, reading time | `src/content/blog/index.ts`                                                                |
 | Article shape                                            | `src/content/blog/types.ts`                                                                |
 | Otto tools an article can link, with their plan          | `src/content/blog/tools.ts`                                                                |
 | RSS feed                                                 | `src/content/blog/rss.ts`, served by `src/app/blog/rss.xml/route.ts` at `/blog/rss.xml`    |
 | Pages                                                    | `src/lean/pages/blog.tsx` (lean HTML); `LatestArticles` in `src/content/blog/_components/` |
 | Translations                                             | `src/content/blog/<locale>.json`, registry `translations.ts`                               |
-| Page words (eyebrow, byline, "Copy template")            | `src/i18n/messages/en/blog.ts`                                                             |
+| Page words (eyebrow, byline, "Copy template")            | `src/data/texts/en/blog.json`                                                             |
 | Tests                                                    | `src/content/blog/blog.test.ts`, `src/content/blog/blog-pages.test.tsx`                    |
 
 No MDX: articles are plain data like the resume examples, so the tests can check every word (`blog.test.ts` holds each file to the shape in `types.ts`), and there's no new dependency. What an article says about Otto's plans is written as a fact, `{pro}`, `{proPrice}`, `{proFixes}`, `{proTailored}`, `{freeFixes}`, `{freeMatches}` or `{freeTracker}`, and filled from `src/config/plans.ts` (`read.ts`).

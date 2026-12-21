@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { WorkProfileSchema } from "./validation";
-import type { LookingForChoice } from "@/features/jobs/lib/feed/types";
+import type { LookingForChoice } from "@/features/jobs/lib/types";
 
 export const WORK_REGIONS = ["us", "uk", "eu", "ca"] as const;
 export type WorkRegion = (typeof WORK_REGIONS)[number];

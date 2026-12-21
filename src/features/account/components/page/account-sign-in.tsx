@@ -1,8 +1,8 @@
 "use client";
 
-import { SignInForm } from "@/features/account/components/sign-in-form";
-import { upgradeOffer } from "@/features/account/components/upgrade-offer";
-import { useSignInWords } from "@/features/account/components/use-sign-in-words";
+import { SignInForm } from "@/features/account/components/sign-in/sign-in-form";
+import { upgradeOffer } from "@/features/account/components/upgrade/upgrade-offer";
+import { useSignInWords } from "@/features/account/components/sign-in/use-sign-in-words";
 import type { Me } from "@/features/account/components/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { upgradeHref } from "@/components/site/routes";

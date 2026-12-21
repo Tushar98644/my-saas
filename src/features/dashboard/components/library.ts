@@ -61,7 +61,7 @@ function searchable(resume: Resume): string {
   );
 }
 
-export function matchesQuery(resume: Resume, query: string): boolean {
+function matchesQuery(resume: Resume, query: string): boolean {
   const terms = fold(query).split(" ").filter(Boolean);
   if (terms.length === 0) return true;
   const haystack = searchable(resume);
@@ -70,7 +70,7 @@ export function matchesQuery(resume: Resume, query: string): boolean {
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
-export function sortResumes(resumes: readonly Resume[], sort: LibrarySort): Resume[] {
+function sortResumes(resumes: readonly Resume[], sort: LibrarySort): Resume[] {
   const indexed = resumes.map((resume, index) => ({ resume, index }));
   indexed.sort((a, b) => {
     const primary =

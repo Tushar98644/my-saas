@@ -14,8 +14,8 @@ import type {
   SavedPostResponse,
   SavedPostsResponse,
 } from "@/features/extension/lib/types";
-import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
-import type { ImpressionBatchInput } from "@/features/jobs/lib/feed/types";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header";
+import type { ImpressionBatchInput } from "@/features/jobs/lib/types";
 import type { EmailUpdatesBody, EmailUpdatesResponse } from "@/features/notifications/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type {

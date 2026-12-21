@@ -1,5 +1,5 @@
 import { PLANS, planIncludes, type Feature } from "@/config/plans";
-import blogEn from "@/i18n/messages/en/blog";
+import blogEn from "@/data/texts/en/blog.json";
 import { SEO_PATHS } from "../paths";
 
 type BlogTool = {
@@ -11,8 +11,8 @@ type BlogTool = {
 };
 
 // Otto's tools an article can point to, each described only by what its own page says it does; the words are the blog
-// namespace's (src/i18n/messages/<locale>/blog.ts), so a translated article's cards read in its language.
-export const BLOG_TOOLS = {
+// namespace's (src/data/texts/<locale>), so a translated article's cards read in its language.
+const BLOG_TOOLS = {
   resumeChecker: { href: SEO_PATHS.resumeChecker, ...blogEn.tools.resumeChecker },
   jobMatch: { href: SEO_PATHS.jobMatch, ...blogEn.tools.jobMatch },
   bulletChecker: { href: SEO_PATHS.bulletChecker, ...blogEn.tools.bulletChecker },

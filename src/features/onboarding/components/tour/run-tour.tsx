@@ -10,10 +10,10 @@ import type { Messages } from "@/i18n/messages";
 import { fitsBand, placeTip, visibleBand, type Placement } from "./place";
 import type { StopShape, TourStop } from "./tours";
 
-export type TourEnd = { finished: boolean; reached: number; total: number };
+type TourEnd = { finished: boolean; reached: number; total: number };
 
 // The tip card renders in its own React root, outside any messages provider, so its words come in here.
-export type TourLabels = Messages["onboarding"]["tip"];
+type TourLabels = Messages["onboarding"]["tip"];
 
 export type StartTourOptions = {
   stops: readonly TourStop[];

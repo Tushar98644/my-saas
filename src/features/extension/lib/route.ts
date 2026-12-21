@@ -1,11 +1,13 @@
 import { fail, NO_STORE } from "@/lib/api/respond";
+import type { Parts } from "@/db/together";
+import type { AccountLimit, Ask } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
 import { env, isProduction } from "@/lib/env";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { extensionAccess } from "./plan";
-import { bearerToken, verifyExtensionToken, type TokenAuth } from "./tokens";
+import { bearerToken, verifyExtensionToken } from "./tokens";
 
 // The unpacked dev build's id, fixed by the public key in extension/manifest.ts.
 export const DEV_EXTENSION_ID = "noofbknlfdjpiihgeghjeoalkjlfafeb";
@@ -14,7 +16,7 @@ export const STORE_EXTENSION_IDS: readonly string[] = ["mbndcajinpcaohjpphabgkma
 
 const EXTENSION_ID = /^[a-p]{32}$/;
 
-export function allowedExtensionOrigins(): ReadonlySet<string> {
+function allowedExtensionOrigins(): ReadonlySet<string> {
   const ids = new Set<string>(STORE_EXTENSION_IDS);
   for (const raw of (env().OTTO_EXTENSION_IDS ?? "").split(",")) {
     const id = raw.trim();
@@ -28,7 +30,7 @@ function allowed(origin: string | null): origin is string {
   return origin !== null && allowedExtensionOrigins().has(origin);
 }
 
-export function extensionHeaders(req: Request): Record<string, string> {
+function extensionHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");
   const headers: Record<string, string> = { ...NO_STORE, Vary: "Origin" };
   if (!allowed(origin)) return headers;
@@ -53,10 +55,15 @@ export type ExtensionLimit = { name: string; limit: number; windowMs: number };
 export const SIGNED_OUT = "Connect the Otto extension to your account again.";
 
 // Bearer only, never cookies: a page the person visits can't borrow their session here.
-export async function extensionRoute(
+export async function extensionRoute<P extends Parts = Record<never, never>>(
   req: Request,
   limit: ExtensionLimit,
-  handler: (auth: TokenAuth, headers: Record<string, string>) => Promise<Response>,
+  handler: (
+    auth: NonNullable<Awaited<ReturnType<typeof verifyExtensionToken<P>>>>,
+    headers: Record<string, string>,
+  ) => Promise<Response>,
+  // More of the account's rows, read with the token, and limits counted once this route's own allows the call.
+  { reads, limits = [] }: { reads?: Ask<P>["reads"]; limits?: readonly AccountLimit[] } = {},
 ): Promise<Response> {
   const headers = extensionHeaders(req);
   const origin = req.headers.get("origin");
@@ -72,14 +79,14 @@ export async function extensionRoute(
   const token = bearerToken(req);
   if (!token) return fail("unauthorized", SIGNED_OUT, 401, headers);
   try {
-    const auth = await verifyExtensionToken(token);
+    const own = { key: `extension:${limit.name}:`, max: limit.limit, windowMs: limit.windowMs };
+    const auth = await verifyExtensionToken<P>(token, Date.now(), {
+      limits: [own, ...limits],
+      reads,
+    });
     if (!auth) return fail("unauthorized", SIGNED_OUT, 401, headers);
-    const rate = await rateLimit(
-      `extension:${limit.name}:${auth.user.id}`,
-      limit.limit,
-      limit.windowMs,
-    );
-    if (!rate.allowed) {
+    if (auth.refused?.index === 0) {
+      const rate = auth.refused.result;
       return fail(
         "rate_limited",
         `That's a lot at once. Try again in ${waitText(rate.retryAfterMs)}.`,

@@ -4,18 +4,19 @@ import { AI_TOKEN_BUDGETS, PLANS } from "@/config/plans";
 import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
 import { billingLog, usage, users } from "@/db/schema";
+import { together } from "@/db/together";
 import { mePayload } from "@/app/api/me/payload";
 import { buildDataExport } from "@/features/account/lib/data-export";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { createUser, resetDb, setPlan } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { AI_TOKENS, resolvePeriod } from "@/features/billing/lib/usage/usage";
-import { takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
+import { takeUnitOrCredit } from "@/features/billing/lib/usage/testing";
 import { deleteUserData } from "@/features/auth/lib/users";
 import {
+  activityOf,
+  activityReads,
   chargedRef,
-  creditActivity,
-  creditState,
   creditTopup,
   creditUsable,
   MAX_BALANCE_CENTS,
@@ -141,7 +142,7 @@ describe("buying credit", () => {
     );
     expect(second).toEqual({ outcome: "already_paid" });
     expect(await balanceOf(pro.id)).toBe(1000);
-    expect((await creditState(pro, NOW)).monthCents).toBe(1000);
+    expect((await mePayload(pro)).billing.credit?.monthCents).toBe(1000);
   });
 
   it("keeps the balance under the cap, counting checkouts still open", async () => {
@@ -230,7 +231,7 @@ describe("spending credit", () => {
   it("uses the month's allowance first, then credit, and gives a failed call's credit back once", async () => {
     const pro = await paidUser("pro@example.com");
     await setBalance(pro.id, 100);
-    const fromPlan = await takeUnitOrCredit(pro, "tailor", NOW, { budgetAllowed: true });
+    const fromPlan = await takeUnitOrCredit(pro, "tailor", NOW);
     expect(fromPlan).toMatchObject({ allowed: true, credit: null });
     expect(await balanceOf(pro.id)).toBe(100);
 
@@ -240,7 +241,7 @@ describe("spending credit", () => {
       .update(usage)
       .set({ count: PLANS.pro.limits.tailor })
       .where(and(eq(usage.subject, pro.id), eq(usage.feature, "tailor")));
-    const paid = await takeUnitOrCredit(pro, "tailor", NOW, { budgetAllowed: true });
+    const paid = await takeUnitOrCredit(pro, "tailor", NOW);
     expect(paid).toMatchObject({
       allowed: true,
       credit: { cents: TAILOR, balanceCents: 100 - TAILOR },
@@ -256,10 +257,10 @@ describe("spending credit", () => {
     const pro = await paidUser("pro@example.com");
     await setBalance(pro.id, 50);
     await spendAllowance(pro, AI_TOKENS, AI_TOKEN_BUDGETS.pro);
-    const paid = await takeUnitOrCredit(pro, "fix", NOW, { budgetAllowed: false });
+    const paid = await takeUnitOrCredit(pro, "fix", NOW);
     expect(paid).toMatchObject({ allowed: true, credit: { cents: creditCents("fix") } });
     await setBalance(pro.id, 0);
-    expect(await takeUnitOrCredit(pro, "fix", NOW, { budgetAllowed: false })).toMatchObject({
+    expect(await takeUnitOrCredit(pro, "fix", NOW)).toMatchObject({
       allowed: false,
       budget: true,
     });
@@ -271,7 +272,7 @@ describe("spending credit", () => {
     for (const user of [free, trial]) {
       await setBalance(user.id, 1000);
       await spendAllowance(user, "fix", 1_000);
-      const taken = await takeUnitOrCredit(user, "fix", NOW, { budgetAllowed: true });
+      const taken = await takeUnitOrCredit(user, "fix", NOW);
       expect(taken).toMatchObject({ allowed: false });
       expect(await balanceOf(user.id)).toBe(1000);
     }
@@ -281,9 +282,7 @@ describe("spending credit", () => {
     const pro = await paidUser("pro@example.com");
     await setBalance(pro.id, TAILOR);
     await spendAllowance(pro, "tailor", PLANS.pro.limits.tailor);
-    const results = await Promise.all(
-      [1, 2, 3].map(() => takeUnitOrCredit(pro, "tailor", NOW, { budgetAllowed: true })),
-    );
+    const results = await Promise.all([1, 2, 3].map(() => takeUnitOrCredit(pro, "tailor", NOW)));
     expect(results.filter((result) => result.allowed)).toHaveLength(1);
     expect(await balanceOf(pro.id)).toBe(0);
     const spends = await (
@@ -306,9 +305,10 @@ describe("spending credit", () => {
       ["fix", NOW + 1_002],
       ["fix", NOW + 1_003],
     ] as const) {
-      await takeUnitOrCredit(pro, feature, at, { budgetAllowed: true });
+      await takeUnitOrCredit(pro, feature, at);
     }
-    expect(await creditActivity(pro.id)).toEqual([
+    const { activity } = await together(await getDb(), activityReads(pro.id));
+    expect(activityOf(activity)).toEqual([
       {
         at: NOW + 1_003,
         kind: "spent",
@@ -341,7 +341,7 @@ describe("the account's credit", () => {
     const pro = await paidUser("pro@example.com");
     await paidTopup(pro, 10, "pay_TopupPayment00000001");
     await spendAllowance(pro, "tailor", PLANS.pro.limits.tailor);
-    await takeUnitOrCredit(pro, "tailor", NOW + 5, { budgetAllowed: true });
+    await takeUnitOrCredit(pro, "tailor", NOW + 5);
 
     const zip = await buildDataExport(pro.id, NOW);
     const credit = JSON.parse((await zip.file("credit.json")?.async("string")) ?? "null");

@@ -4,7 +4,7 @@ import { faqItems } from "@/components/marketing/product-copy";
 import { candidateCount } from "@/features/match-check/lib/vocabulary";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import en from "@/i18n/messages/en/job-match";
+import en from "@/data/texts/en/job-match.json";
 import type { Localize } from "@/i18n/pages";
 
 const known = Math.round(candidateCount() / 50) * 50;

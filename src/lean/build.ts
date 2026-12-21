@@ -11,7 +11,7 @@ import { LABOR_KINDS } from "@/features/salaries/lib/br-labor-form";
 import { BR_LABOR_SLUG } from "@/features/salaries/lib/br-labor-words";
 import { BR_NET_SLUG } from "@/features/salaries/lib/br-net-words";
 import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
-import { IN_HAND_HUB_SLUG, IN_LABOUR_SLUG } from "@/features/salaries/lib/in-copy";
+import { IN_HAND_HUB_SLUG, IN_LABOUR_META } from "@/features/salaries/lib/in-copy";
 import { IN_LABOUR_KINDS } from "@/features/salaries/lib/in-labour";
 import { IN_LPAS, lpaSlug } from "@/features/salaries/lib/in-tax";
 import { MX_AGUINALDO_SLUG, MX_FINIQUITO_SLUG } from "@/features/salaries/lib/mx-labor-words";
@@ -62,11 +62,8 @@ async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
 }
 
 // site.css through Tailwind (only its @apply rules and the theme they use) and lightningcss.
-export async function buildCss(fonts: {
-  text: string;
-  title: string;
-  mono: string;
-}): Promise<string> {
+type Fonts = Record<"text" | "more" | "signs" | "title" | "mono", string>;
+async function buildCss(fonts: Fonts): Promise<string> {
   const [{ compile }, { transform, browserslistToTargets }] = await Promise.all([
     import("@tailwindcss/node"),
     import("lightningcss"),
@@ -76,6 +73,8 @@ export async function buildCss(fonts: {
   const css = compiler
     .build([])
     .replaceAll("lean-font:text", fonts.text)
+    .replaceAll("lean-font:more", fonts.more)
+    .replaceAll("lean-font:signs", fonts.signs)
     .replaceAll("lean-font:title", fonts.title)
     .replaceAll("lean-font:mono", fonts.mono);
   const { code } = transform({
@@ -153,26 +152,34 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
   return { js, calc: served("calc") };
 }
 
-export async function buildAssets(publicDir: string): Promise<LeanAssets> {
+async function buildAssets(publicDir: string): Promise<LeanAssets> {
   await mkdir(path.join(publicDir, LEAN_ASSET_DIR), { recursive: true });
-  const [text, title, mono] = await Promise.all(
+  const [text, more, signs, title, mono] = await Promise.all(
+    // The light pages (./app) serve the same files under the same names, so a browser fetches each once.
     (
       [
-        ["t", "geist-latin"],
-        ["n", "newsreader-title-latin"],
-        ["g", "geist-mono-latin"],
+        "geist-latin",
+        "geist-latin-more",
+        "geist-signs",
+        "newsreader-title-latin",
+        "geist-mono-latin",
       ] as const
-    ).map(async ([short, name]) =>
+    ).map(async (name) =>
       writeHashed(
         publicDir,
-        short,
+        name,
         "woff2",
         await readFile(path.join(LEAN, "fonts", `${name}.woff2`)),
       ),
     ),
   );
-  if (!text || !title || !mono) throw new Error("lean fonts missing");
-  const css = await writeHashed(publicDir, "s", "css", await buildCss({ text, title, mono }));
+  if (!text || !more || !signs || !title || !mono) throw new Error("lean fonts missing");
+  const css = await writeHashed(
+    publicDir,
+    "s",
+    "css",
+    await buildCss({ text, more, signs, title, mono }),
+  );
   const read = await writeHashed(publicDir, "o-read", "svg", await ottoSvg("read"));
   // The lean 404 (src/lean/pages/not-found.tsx), as the App Router's not-found page draws him.
   const worried = await writeHashed(publicDir, "o-worried", "svg", await ottoSvg("worried"));
@@ -222,7 +229,7 @@ export const ONE_LANGUAGE_PAGES: readonly {
   })),
   ...IN_LABOUR_KINDS.map((kind) => ({
     locale: "en" as const,
-    slug: IN_LABOUR_SLUG[kind],
+    slug: IN_LABOUR_META[kind].slug,
     render: (assets: LeanAssets) => renderInLabour(kind, assets),
   })),
 ];

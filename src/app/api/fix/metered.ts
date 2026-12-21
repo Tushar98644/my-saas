@@ -1,33 +1,35 @@
 import type { z } from "zod";
-import type { Feature, UsageSnapshot } from "@/config/plans";
+import { planIncludes, type Feature } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
-import { checkAiBudget, spendAiTokens } from "@/features/billing/lib/usage/ai-budget";
 import { AIError, type AIErrorCode } from "@/lib/ai/types";
+import { metered } from "@/lib/ai/token-meter";
 import { trackMeteredCall } from "@/lib/analytics/ai";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
-import { getCurrentUser } from "@/features/auth/lib/session";
+import { signedIn, type AccountLimit, type SignedIn } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
+import {
+  settleCall,
+  undoCall,
+  type Payer,
+  type TakenUnit,
+} from "@/features/billing/lib/usage/call";
+import { countReads, payerOf, type CountReads } from "@/features/billing/lib/usage/meter-rows";
+import {
+  claimRun,
+  isResume,
+  readRequestId,
+  requestKey,
+} from "@/features/billing/lib/usage/metered-results";
+import { getUsage, usageStateOf } from "@/features/billing/lib/usage/usage";
 import { aiEnabled } from "@/lib/env";
 import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/i18n/request";
 import { log } from "@/lib/log";
-import {
-  claimRun,
-  dropRun,
-  isResume,
-  readRequestId,
-  requestKey,
-  saveResult,
-} from "@/features/billing/lib/usage/metered-results";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
-import type { CreditNote } from "@/lib/api/types";
-import { getUsage } from "@/features/billing/lib/usage/usage";
-import { creditField, takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
-import { openPass, returnPass, takePass } from "@/features/billing/lib/usage/usage-passes";
-import { budgetReached, limitReached, requirePlanFeature } from "../metered-free";
+import { creditField, keep, refusedUnit, requirePlanFeature } from "../metered-free";
 
 // Order matters: sign-in, plan, burst limit, validation, nothing to do, stored result, AI budget, allowance or credit, then the call.
 
@@ -53,16 +55,9 @@ export type MeteredRoute<S extends z.ZodType, R> = {
   copy: MeteredCopy;
   run: (input: z.output<S>, user: SessionUser, context: RunContext) => Promise<R>;
   // The answer for input with nothing to work on, given without a call or a unit.
-  nothingToDo?: (input: z.output<S>, user: SessionUser) => R | null | Promise<R | null>;
+  nothingToDo?: (input: z.output<S>) => R | null;
   // Calls that ride on the unit an earlier call on the same subject took, like answers to Otto's questions.
   followUp?: FollowUp<z.output<S>, R>;
-};
-
-type Unit = {
-  usage: UsageSnapshot;
-  giveBack: () => Promise<void>;
-  opensPass: (() => Promise<void>) | null;
-  credit: CreditNote | null;
 };
 
 const CALLS_PER_MINUTE: Record<Feature, number> = {
@@ -100,34 +95,41 @@ function unavailableMessage(_copy: MeteredCopy, refunded: boolean): string {
   return refunded ? AI_UNAVAILABLE + NOT_COUNTED : AI_UNAVAILABLE;
 }
 
-// currentUser: the session by default; Otto for Chrome's token routes pass the token's account.
+export const meteredLimit = (feature: Feature): AccountLimit => ({
+  key: `${feature}:user:`,
+  max: CALLS_PER_MINUTE[feature],
+  windowMs: MINUTE_MS,
+});
+
+// account: the session's by default; Otto for Chrome's token routes pass the token's, its meteredLimit counted.
 export async function runMetered<S extends z.ZodType, R>(
   req: Request,
   route: MeteredRoute<S, R>,
-  currentUser: () => Promise<SessionUser | null> = getCurrentUser,
+  account?: SignedIn<CountReads>,
 ): Promise<Response> {
-  const { feature, copy } = route;
+  const { feature, copy, followUp } = route;
   const notJson = rejectNonJson(req);
   if (notJson) return notJson;
   try {
-    const user = await currentUser();
-    if (!user) return fail("unauthorized", copy.signIn, 401);
+    const asking =
+      account ??
+      (await signedIn({
+        reads: countReads,
+        limits: async () => [meteredLimit(feature)],
+        counted: (plan) => planIncludes(plan, feature),
+      }));
+    if (!asking) return fail("unauthorized", copy.signIn, 401);
+    const { user, refused } = asking;
     const missing = requirePlanFeature(user, feature);
     if (missing) return missing;
-
-    const now = Date.now();
-    // Looked up together; the budget's answer still comes after validation, in the order above.
-    const [burst, budget] = await Promise.all([
-      rateLimit(`${feature}:user:${user.id}`, CALLS_PER_MINUTE[feature], MINUTE_MS),
-      checkAiBudget(user, now),
-    ]);
-    if (!burst.allowed) {
+    if (refused) {
+      const { retryAfterMs } = refused.result;
       log.warn(`${feature}.burst_limited`, { plan: user.plan });
       return fail(
         "rate_limited",
-        `That's a lot at once. Try again in ${waitText(burst.retryAfterMs)}.`,
+        `That's a lot at once. Try again in ${waitText(retryAfterMs)}.`,
         429,
-        retryAfterHeader(burst.retryAfterMs),
+        retryAfterHeader(retryAfterMs),
       );
     }
 
@@ -137,63 +139,77 @@ export async function runMetered<S extends z.ZodType, R>(
       return fail("bad_request", copy.invalid, 400);
     }
 
-    const empty = (await route.nothingToDo?.(body.data, user)) ?? null;
+    const payer = payerOf(asking);
+    const usage = () => usageStateOf(user, payer.now, payer.counts).usage;
+    const empty = route.nothingToDo?.(body.data) ?? null;
     if (empty !== null) {
       log.info(`${feature}.nothing_to_do`, { plan: user.plan });
-      return ok({ result: empty, usage: await getUsage(user, now), demo: !aiEnabled() });
+      return ok({ result: empty, usage: usage(), demo: !aiEnabled() });
     }
 
     const requestId = readRequestId(req);
-    const resume = isResume(req);
-    const claim = requestId
-      ? await claimRun<R>(user.id, requestKey(feature, requestId, body.data), now, { resume })
-      : null;
-    if (claim?.kind === "done") {
+    const runKey = requestId ? requestKey(feature, requestId, body.data) : null;
+    const subject = followUp?.subject(body.data);
+    const claim = await claimRun(payer, feature, {
+      key: runKey,
+      resume: isResume(req),
+      pass: followUp?.isFollowUp(body.data) ? subject : undefined,
+    });
+    if (claim.kind === "done") {
       log.info(`${feature}.result_replayed`, { plan: user.plan });
-      return ok({ result: claim.result, usage: await getUsage(user, now), demo: claim.demo });
+      const now = claim.waited ? await getUsage(user, payer.now) : usage();
+      return ok({ result: claim.result, usage: now, demo: claim.demo });
     }
-    if (claim?.kind === "busy") {
+    if (claim.kind === "busy") {
       log.info(`${feature}.still_running`, { plan: user.plan });
       return fail("rate_limited", STILL_RUNNING, 429, retryAfterHeader(MINUTE_MS));
     }
-    if (resume) {
+    if (claim.kind === "missing") {
       log.info(`${feature}.nothing_to_resume`, { plan: user.plan });
       return fail("not_found", NOTHING_TO_RESUME, 404);
     }
+    const { unit } = claim;
+    if (!unit.allowed) return refusedUnit(payer, feature, unit);
+    if (unit.source === "pass") log.info(`${feature}.follow_up`, { plan: user.plan });
+    if (unit.credit) log.info(`${feature}.paid_with_credit`, { cents: unit.credit.cents });
 
-    const runKey = claim?.kind === "run" ? claim.key : null;
-    let kept = false;
+    const call = {
+      userId: user.id,
+      path: new URL(req.url).pathname,
+      feature,
+      startedAt: Date.now(),
+    };
+    const spent = { tokens: 0 };
     try {
-      const unit = await takeUnit(user, route, body.data, now, budget.allowed);
-      if (unit instanceof Response) return unit;
-
-      const call = {
-        userId: user.id,
-        path: new URL(req.url).pathname,
-        feature,
-        startedAt: Date.now(),
-      };
-      try {
-        const ui = uiLocaleOf(req);
-        const context: RunContext = ui === "en" ? {} : { ui };
-        const result = await spendAiTokens(user, now, () => route.run(body.data, user, context));
-        trackMeteredCall(call);
-        const demo = !aiEnabled();
-        if (runKey)
-          kept = await keep(user, feature, () => saveResult(user.id, runKey, result, demo, now));
-        if (unit.opensPass && route.followUp?.opensPass(result))
-          await keep(user, feature, unit.opensPass);
-        return ok({ result, usage: unit.usage, demo, ...creditField(unit.credit) });
-      } catch (error) {
-        trackMeteredCall(call, error);
-        const refunded = await refund(user, feature, now, error, unit);
-        if (!(error instanceof AIError)) throw error;
-        log.warn(`${feature}.ai_failed`, { code: error.code, refunded });
-        const failure = AI_FAILURES[error.code];
-        return fail(failure.code, failure.message(copy, refunded), failure.status);
+      const ui = uiLocaleOf(req);
+      const context: RunContext = ui === "en" ? {} : { ui };
+      const result = await metered(
+        () => route.run(body.data, user, context),
+        async (tokens) => void (spent.tokens = tokens),
+      );
+      trackMeteredCall(call);
+      const demo = !aiEnabled();
+      const opens = unit.source !== "pass" && followUp?.opensPass(result);
+      const kept = await keep(payer, feature, spent, () =>
+        settleCall(payer, feature, {
+          ...spent,
+          run: runKey === null ? undefined : { key: runKey, result, demo },
+          opensPass: opens ? subject : undefined,
+        }),
+      );
+      if (!kept && runKey) {
+        const none = { tokens: 0 };
+        await keep(payer, feature, none, () => undoCall(payer, feature, { ...none, runKey }));
       }
-    } finally {
-      if (runKey && !kept) await keep(user, feature, () => dropRun(user.id, runKey));
+      return ok({ result, usage: unit.usage, demo, ...creditField(unit.credit) });
+    } catch (error) {
+      trackMeteredCall(call, error);
+      const failed = { ...spent, runKey: runKey ?? undefined, unit, pass: subject };
+      const refunded = await refund(payer, feature, error, failed);
+      if (!(error instanceof AIError)) throw error;
+      log.warn(`${feature}.ai_failed`, { code: error.code, refunded });
+      const failure = AI_FAILURES[error.code];
+      return fail(failure.code, failure.message(copy, refunded), failure.status);
     }
   } catch (error) {
     log.error(`${feature}.failed`, error);
@@ -201,78 +217,23 @@ export async function runMetered<S extends z.ZodType, R>(
   }
 }
 
-// A follow-up with a live pass on its subject uses the pass; anything else takes a unit, or credit past the allowance or AI budget.
-async function takeUnit<S extends z.ZodType, R>(
-  user: SessionUser,
-  route: MeteredRoute<S, R>,
-  input: z.output<S>,
-  now: number,
-  budgetAllowed: boolean,
-): Promise<Unit | Response> {
-  const { feature, followUp } = route;
-  const pass = followUp ? { userId: user.id, feature, subject: followUp.subject(input) } : null;
-  if (budgetAllowed && pass && followUp?.isFollowUp(input) && (await takePass(pass, now))) {
-    log.info(`${feature}.follow_up`, { plan: user.plan });
-    return {
-      usage: await getUsage(user, now),
-      giveBack: () => returnPass(pass),
-      opensPass: null,
-      credit: null,
-    };
-  }
-  const taken = await takeUnitOrCredit(user, feature, now, { budgetAllowed });
-  if (!taken.allowed) {
-    if (taken.budget) return budgetReached(user, taken.period, now);
-    return limitReached(user, feature, taken.period, now, taken.usage?.[feature].limit);
-  }
-  if (taken.credit) log.info(`${feature}.paid_with_credit`, { cents: taken.credit.cents });
-  return {
-    usage: taken.usage,
-    giveBack: taken.giveBack,
-    opensPass: pass ? () => openPass(pass, now) : null,
-    credit: taken.credit,
-  };
-}
-
-// Bookkeeping after the answer is ready must never cost the person that answer.
-async function keep(
-  user: SessionUser,
-  feature: Feature,
-  write: () => Promise<void>,
-): Promise<boolean> {
-  try {
-    await write();
-    return true;
-  } catch (error) {
-    log.error(`${feature}.bookkeeping_failed`, error, { userId: user.id });
-    return false;
-  }
-}
+type FailedCall = { tokens: number; runKey?: string; unit: TakenUnit; pass?: string };
 
 // Credit paid for an answer that never came always comes back; allowance units keep the daily cap.
 async function refund(
-  user: SessionUser,
+  payer: Payer,
   feature: Feature,
-  now: number,
   cause: unknown,
-  { giveBack, credit }: Pick<Unit, "giveBack" | "credit">,
+  failed: FailedCall,
 ): Promise<boolean> {
+  const { user } = payer;
+  const unbilled = cause instanceof AIError && UNBILLED_FAILURES.has(cause.code);
+  const key = `refund:${feature}:user:${user.id}`;
+  const cap = unbilled ? undefined : { key, max: BILLED_REFUNDS_PER_DAY, windowMs: DAY_MS };
   try {
-    const unbilled = cause instanceof AIError && UNBILLED_FAILURES.has(cause.code);
-    if (credit === null && !unbilled) {
-      const cap = await rateLimit(
-        `refund:${feature}:user:${user.id}`,
-        BILLED_REFUNDS_PER_DAY,
-        DAY_MS,
-        now,
-      );
-      if (!cap.allowed) {
-        log.warn(`${feature}.refund_capped`, { plan: user.plan });
-        return false;
-      }
-    }
-    await giveBack();
-    return true;
+    const refunded = await undoCall(payer, feature, { ...failed, cap });
+    if (!refunded) log.warn(`${feature}.refund_capped`, { plan: user.plan });
+    return refunded;
   } catch (error) {
     log.error("usage.refund_failed", error, { feature, userId: user.id });
     return false;

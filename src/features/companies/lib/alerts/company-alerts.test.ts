@@ -4,8 +4,8 @@ import { getDb } from "@/db/client";
 import { companyAlerts } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
-import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
-import type { ListedJob } from "@/features/jobs/lib/feed/public-pages";
+import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
+import type { ListedJob } from "@/features/jobs/lib/companies/public-pages";
 import type { EmailMessage, EmailSender } from "@/features/notifications/lib/email";
 import { confirmEmail, digestEmail, matchUrl } from "./emails";
 import {

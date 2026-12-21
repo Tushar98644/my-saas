@@ -8,7 +8,7 @@ import { pageLanguages, type LanguageLinks } from "./page-languages";
 
 export type HintCopy = { text: string; link: string; dismiss: string };
 
-export const HINT_DISMISSED_KEY = "otto_language_hint";
+const HINT_DISMISSED_KEY = "otto_language_hint";
 
 const noSubscription = () => () => {};
 
@@ -37,7 +37,7 @@ function remember(): void {
 }
 
 // The browser's first language that this page is published in, other than English.
-export function hintTarget(
+function hintTarget(
   languages: readonly string[],
   available: readonly { locale: Locale; href: string }[],
 ): { locale: Locale; href: string } | null {

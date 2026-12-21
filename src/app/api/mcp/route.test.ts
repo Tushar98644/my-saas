@@ -4,10 +4,10 @@ import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
-import { publicJobId } from "@/features/jobs/lib/feed/codes";
-import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
-import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
-import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { publicJobId } from "@/features/jobs/lib/store/codes";
+import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
+import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
 import { MINUTE_MS } from "@/lib/time";
 import { DELETE, GET, OPTIONS, POST } from "./route";
 
@@ -16,7 +16,7 @@ vi.mock(
   async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
 );
 // unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

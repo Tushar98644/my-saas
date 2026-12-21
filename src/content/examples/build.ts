@@ -14,18 +14,18 @@ import {
   type TemplateId,
 } from "@/features/resume/lib/schema";
 
-export type JobInput = Omit<Experience, "id" | "bullets" | "location"> & {
+type JobInput = Omit<Experience, "id" | "bullets" | "location"> & {
   location?: string;
   bullets: readonly string[];
 };
 
-export type SchoolInput = Omit<Education, "id" | "bullets" | "location" | "startDate"> & {
+type SchoolInput = Omit<Education, "id" | "bullets" | "location" | "startDate"> & {
   location?: string;
   startDate?: string;
   bullets?: readonly string[];
 };
 
-export type ProjectInput = Omit<Project, "id" | "bullets" | "link"> & {
+type ProjectInput = Omit<Project, "id" | "bullets" | "link"> & {
   link?: string;
   bullets: readonly string[];
 };

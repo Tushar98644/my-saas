@@ -1,6 +1,6 @@
-export const LOADING_SCREEN_TIMING = { delayMs: 400, minShownMs: 600, fadeMs: 250 } as const;
+const LOADING_SCREEN_TIMING = { delayMs: 400, minShownMs: 600, fadeMs: 250 } as const;
 
-export type LoadingScreenPhase = "hidden" | "shown" | "leaving";
+type LoadingScreenPhase = "hidden" | "shown" | "leaving";
 
 export type LoadingScreenState = {
   phase: LoadingScreenPhase;

@@ -11,7 +11,7 @@ import {
 } from "../page/dom";
 import { PLATFORMS, type FormPlatform } from "./platforms";
 
-export type ControlKind =
+type ControlKind =
   | "text"
   | "textarea"
   | "select"
@@ -64,7 +64,7 @@ function forLabel(root: PageNode, node: PageNode): PageNode | null {
 }
 
 // Label text without the "*" or "✱" of a required field.
-export function cleanLabel(text: string): string {
+function cleanLabel(text: string): string {
   return oneLine(text)
     .replace(/\s*[*✱]+\s*$/u, "")
     .replace(/\s*\((?:required|optional)\)\s*$/i, "")

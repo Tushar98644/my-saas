@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { Otto } from "@/components/mascot/otto";
 import { OttoMark } from "@/components/site/otto-mark";
 import { Button } from "@/components/ui/button";

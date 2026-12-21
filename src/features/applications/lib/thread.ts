@@ -1,4 +1,4 @@
-import type { JobSourceId } from "@/features/jobs/lib/feed/types";
+import type { JobSourceId } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { Writing } from "@/features/letters/lib/schema";
 import { normalizeJobUrl, type Application } from "./schema";

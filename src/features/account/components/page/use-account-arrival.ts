@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { upgradeReturnPath } from "@/features/account/components/upgrade-return";
+import { upgradeReturnPath } from "@/features/account/components/upgrade/upgrade-return";
 import { refreshMe } from "@/features/account/components/use-me";
 import { toast } from "@/components/ui/toast";
 import {
@@ -38,7 +38,7 @@ function oneOf<T extends string>(value: string | null, options: readonly T[]): T
   return value !== null && (options as readonly string[]).includes(value) ? (value as T) : null;
 }
 
-export function readArrival(searchParams: Pick<URLSearchParams, "get">): AccountArrival {
+function readArrival(searchParams: Pick<URLSearchParams, "get">): AccountArrival {
   const checkout = searchParams.get("checkout");
   const topup = searchParams.get("topup");
   return {

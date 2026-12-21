@@ -25,7 +25,7 @@ export type ApplicationFormValues = {
   notes: string;
 };
 
-export type FormField = "company" | "role" | "jobUrl" | "appliedOn" | "notes";
+type FormField = "company" | "role" | "jobUrl" | "appliedOn" | "notes";
 export type FormErrors = Partial<Record<FormField, string>>;
 
 export type JobDraft = {

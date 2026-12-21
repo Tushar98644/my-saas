@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import { SEO_PATHS, blogPath } from "../paths";
-import english from "./en.json";
+import english from "@/data/blog/en.json";
 import { inlineText } from "./inline";
 import { readArticles } from "./read";
 import { blogTool } from "./tools";
@@ -15,10 +15,6 @@ export { BLOG_AUTHOR } from "./author";
 export const BLOG_ARTICLES: readonly BlogArticle[] = [...readArticles(english, "en")].sort(
   (a, b) => b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug),
 );
-
-export function blogArticle(slug: string): BlogArticle | undefined {
-  return BLOG_ARTICLES.find((article) => article.slug === slug);
-}
 
 // A language's articles, newest first and then in the English order (a translation of an older article sorts with it,
 // not by slug): every English article, or only those translated into the language (./translations.ts).
@@ -110,7 +106,7 @@ export function blockLines(block: BlogBlock): string[] {
 }
 
 // Every word a reader sees in the article's body, top block and questions.
-export function articleWords(article: BlogArticle): string {
+function articleWords(article: BlogArticle): string {
   return [
     article.title,
     inlineText(article.lead),

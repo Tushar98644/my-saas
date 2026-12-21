@@ -1,14 +1,14 @@
 import { fail, NO_STORE } from "@/lib/api/respond";
-import { clientIp, getDeviceId, ipBucket } from "@/lib/http";
+import type { Parts } from "@/db/together";
+import { clientIp, deviceId, ipBucket } from "@/lib/http";
 import { log } from "@/lib/log";
 import { burstLimit } from "@/lib/limits/burst-limit";
 import {
-  rateLimit,
+  limitsBeside,
   retryAfterHeader,
   waitText,
   type RateLimitResult,
 } from "@/lib/limits/rate-limit";
-import { HOUR_MS } from "@/lib/time";
 
 export type LimitScope = "ip" | "device";
 export type LimitHit = { scope: LimitScope; result: RateLimitResult };
@@ -21,53 +21,44 @@ export type NetworkDeviceLimit = {
   windowMs: number;
 };
 
+// Rows wanted from the statement that counts the call, handed to `found` when it could be run.
+export type ReadBeside = { parts: Parts; found: (rows: Record<string, unknown[]>) => void };
+
 // Network first, so a flood without cookies stops before adding a device row per request.
 export async function limitNetworkThenDevice(
   req: Request,
   limits: NetworkDeviceLimit,
+  beside?: ReadBeside,
 ): Promise<LimitHit | null> {
-  const { key, logAs, windowMs } = limits;
-  const network = await count(`${key}:ip:${ipBucket(clientIp(req))}`, limits.ip, windowMs, logAs);
-  if (network && !network.allowed) return { scope: "ip", result: network };
-  const device = await count(
-    `${key}:device:${await getDeviceId()}`,
-    limits.device,
-    windowMs,
-    logAs,
-  );
-  if (device && !device.allowed) return { scope: "device", result: device };
-  return null;
-}
-
-async function count(
-  key: string,
-  limit: number,
-  windowMs: number,
-  logAs: string,
-): Promise<RateLimitResult | null> {
+  const { key, windowMs } = limits;
+  const device = await deviceId();
+  let hit: LimitHit | null = null;
   try {
-    return await rateLimit(key, limit, windowMs);
+    const { refused, rows } = await limitsBeside(
+      [
+        { key: `${key}:ip:${ipBucket(clientIp(req))}`, max: limits.ip, windowMs },
+        { key: `${key}:device:${device.id}`, max: limits.device, windowMs },
+      ],
+      beside?.parts ?? {},
+    );
+    beside?.found(rows);
+    hit = refused && { scope: refused.index === 0 ? "ip" : "device", result: refused.result };
   } catch (error) {
     // The key holds the IP address, so only the error goes to the log.
-    log.warn(`${logAs}.rate_limit_unavailable`, {}, error);
-    return null;
+    log.warn(`${limits.logAs}.rate_limit_unavailable`, {}, error);
   }
+  if (hit?.scope !== "ip") device.keep();
+  return hit;
 }
 
-export async function limitHourlyWrites(
-  key: string,
-  perHour: number,
-  what: string,
-): Promise<Response | null> {
-  const limit = await rateLimit(key, perHour, HOUR_MS);
-  if (limit.allowed) return null;
-  return fail(
+// The answer to somebody past an hourly limit on what they save.
+export const tooManyWrites = (what: string) => (limit: RateLimitResult) =>
+  fail(
     "rate_limited",
     `That's a lot of ${what} in one hour. Try again in ${waitText(limit.retryAfterMs)}.`,
     429,
     retryAfterHeader(limit.retryAfterMs),
   );
-}
 
 // A quick count in this server's memory, for reads the app makes many of.
 export function limitPerMinute(

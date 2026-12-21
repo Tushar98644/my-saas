@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginHref, safeNextPath } from "@/features/account/components/next-path";
+import { loginHref, safeNextPath } from "@/features/account/components/sign-in/next-path";
 import { clearSession, getCurrentUser } from "@/features/auth/lib/session";
 import { withApiLocale } from "@/lib/api/localize";
 

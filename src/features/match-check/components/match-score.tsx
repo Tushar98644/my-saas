@@ -2,7 +2,6 @@ import { useId } from "react";
 import { Progress, type ProgressTone } from "@/components/ui/progress";
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import type { MatchScore, ScoreBand } from "@/features/match-check/lib/score";
 import { fixText, partLabel, partNote, scoreLabel } from "@/features/match-check/lib/score-copy";
@@ -18,7 +17,7 @@ const BAND_INK: Record<ScoreBand, string> = {
 export type MatchScoreViewProps = {
   score: MatchScore;
   titleAs?: "h2" | "h3";
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
   format?: Format;
 };
 
@@ -26,7 +25,7 @@ export type MatchScoreViewProps = {
 export function MatchScoreView({
   score,
   titleAs = "h2",
-  t = matchCheckEn,
+  t,
   format = formatFor("en"),
 }: MatchScoreViewProps) {
   const Title = titleAs;

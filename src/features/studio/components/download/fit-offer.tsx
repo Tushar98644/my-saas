@@ -26,6 +26,20 @@ type FitCopy = Messages["studioDownload"]["fit"];
 // Lets the preview paint before the probe renders in the background.
 const PROBE_DELAY_MS = 300;
 
+// The changes a fit can make, each its own undo step under its own name.
+export function useFitEdits({ id }: Resume) {
+  const updateResume = useStudioStore((s) => s.updateResume);
+  const { history: t } = useMessages("studioDownload").fit;
+  return {
+    tighten: () => updateResume(id, tightened, { label: t.tightened }),
+    loosen: () =>
+      updateResume(id, (r) => withDesign(r, { density: undefined }), { label: t.spacingBack }),
+    hide: (ids: string[]) => updateResume(id, (r) => hideLines(r, new Set(ids)), { label: t.hid }),
+    show: (ids: string[]) =>
+      updateResume(id, (r) => showLines(r, new Set(ids)), { label: t.showed }),
+  };
+}
+
 type AppliedTo = NearFitApplied & { resumeId: string };
 
 export type NearFitState = {
@@ -39,8 +53,7 @@ export type NearFitState = {
 };
 
 export function useNearFit(resume: Resume, pdf: ResumePdf, pageSize: PdfPageSize): NearFitState {
-  const updateResume = useStudioStore((s) => s.updateResume);
-  const t = useMessages("studioDownload").fit;
+  const edits = useFitEdits(resume);
   const key = pdf.file && pdf.isCurrent ? pdf.file.key : null;
   const pages = key !== null && pdf.file ? pdf.file.pages : null;
   const spills = pages === 2;
@@ -76,26 +89,19 @@ export function useNearFit(resume: Resume, pdf: ResumePdf, pageSize: PdfPageSize
   function apply() {
     if (!offer) return;
     if (offer.kind === "tighten") {
-      updateResume(resume.id, tightened, { label: t.history.tightened });
+      edits.tighten();
       setApplied({ kind: "tighten", resumeId: resume.id });
       return;
     }
     const ids = offer.lines.map((line) => line.bulletId);
-    updateResume(resume.id, (r) => hideLines(r, new Set(ids)), { label: t.history.hid });
+    edits.hide(ids);
     setApplied({ kind: "hide", ids, resumeId: resume.id });
   }
 
   function undo() {
     if (!applied) return;
-    if (applied.kind === "tighten") {
-      updateResume(resume.id, (r) => withDesign(r, { density: undefined }), {
-        label: t.history.spacingBack,
-      });
-    } else {
-      updateResume(resume.id, (r) => showLines(r, new Set(applied.ids)), {
-        label: t.history.showed,
-      });
-    }
+    if (applied.kind === "tighten") edits.loosen();
+    else edits.show(applied.ids);
     setApplied(null);
   }
 

@@ -18,7 +18,7 @@ import {
   startCenter,
 } from "./globe-config";
 
-export type GlobeWords = {
+type GlobeWords = {
   label: string;
   zoomIn: string;
   zoomOut: string;
@@ -57,7 +57,7 @@ export type Globe = {
 const SOURCE = "cities";
 const FRAME_PADDING = { top: 72, bottom: 56, left: 48, right: 56 };
 
-export const stillMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stillMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function tipBox(title: string, line: string): HTMLElement {
   const box = document.createElement("div");

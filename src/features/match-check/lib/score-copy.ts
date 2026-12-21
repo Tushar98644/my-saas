@@ -1,13 +1,12 @@
 // The match score in the reader's words.
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheckMessages } from "./copy";
 import type { DegreeFact, MatchScore, PartNote, ScoreFix, ScorePart, YearsFact } from "./score";
 
 const english = () => formatFor("en");
 
-export function partLabel(part: ScorePart, t: MatchCheckMessages = matchCheckEn): string {
+export function partLabel(part: ScorePart, t: MatchCheckMessages): string {
   const labels = t.score.parts;
   if (part.key === "must" && part.note.kind === "skills" && part.note.all) return labels.all;
   return labels[part.key];
@@ -32,7 +31,7 @@ function degreeNote(fact: DegreeFact, t: MatchCheckMessages): string {
 
 export function partNote(
   note: PartNote,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string {
   const notes = t.score.notes;
@@ -69,7 +68,7 @@ export function partNote(
   }
 }
 
-export function fixText(fix: ScoreFix, t: MatchCheckMessages = matchCheckEn): string {
+export function fixText(fix: ScoreFix, t: MatchCheckMessages): string {
   const fixes = t.score.fixes;
   switch (fix.kind) {
     case "add":
@@ -88,7 +87,7 @@ export function fixText(fix: ScoreFix, t: MatchCheckMessages = matchCheckEn): st
 
 export function scoreLabel(
   score: Pick<MatchScore, "score" | "band">,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string {
   return fmt(t.score.label, { score: format.number(score.score), band: t.score.bands[score.band] });

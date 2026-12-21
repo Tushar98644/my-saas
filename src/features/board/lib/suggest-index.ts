@@ -1,11 +1,11 @@
 import { COUNTRY_CODES, countryName } from "@/features/eligibility/lib/places";
 import { cityById, cityKey } from "@/features/jobs/lib/geo/cities";
 import { cityNameOf, namesOfCity } from "@/features/jobs/lib/geo/geocode";
-import { packOccupation } from "@/features/jobs/lib/feed/codes";
-import { occupationCodes, occupationOf } from "@/features/jobs/lib/feed/occupations";
-import { TECH_NAMES } from "@/features/jobs/lib/feed/occupations/tech";
-import { plainName } from "@/features/jobs/lib/feed/public-pages";
-import { searchWords } from "@/features/jobs/lib/feed/search-words";
+import { packOccupation } from "@/features/jobs/lib/store/codes";
+import { occupationCodes, occupationOf } from "@/features/jobs/lib/job-titles";
+import { TECH_NAMES } from "@/features/jobs/lib/job-titles/tech";
+import { plainName } from "@/features/jobs/lib/companies/public-pages";
+import { searchWords } from "@/features/jobs/lib/match/search-words";
 import { plainRole } from "./display";
 import { COUNTRY_ALIASES, placeLabel, type Prepared, oldestShown } from "./search";
 import { byText, type Entry, type Key } from "./suggest-match";

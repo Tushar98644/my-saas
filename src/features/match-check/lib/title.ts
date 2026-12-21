@@ -39,7 +39,7 @@ function stem(word: string): string {
     : short;
 }
 
-export function titleWords(title: string): string[] {
+function titleWords(title: string): string[] {
   return fold(title)
     .split(/[^\p{L}\p{N}+#]+/u)
     .filter((word) => word && !STOP.has(word))
@@ -51,7 +51,7 @@ function coreWords(title: string): string[] {
 }
 
 // The job's own title, cut before the place or team: "Registered Nurse - Medical/Surgical Unit" is "Registered Nurse".
-export function cleanTitle(title: string): string {
+function cleanTitle(title: string): string {
   let text = title
     .replace(/^[\s#*_>•·-]+|[\s*_]+$/gu, "")
     .replace(TAIL, "")

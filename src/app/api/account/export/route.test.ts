@@ -4,21 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_APPLICATIONS_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { applications, feedback, resumes, savedJobs, userSettings, writings } from "@/db/schema";
-import { getCurrentUser } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
+import { cookieJar, resetDb, signInRow } from "@/features/auth/lib/test-helpers";
 import { rateLimit } from "@/lib/limits/rate-limit";
+import { HOUR_MS } from "@/lib/time";
 import type { Resume } from "@/features/resume/lib/schema";
 import { GET } from "./route";
 
-vi.mock("@/features/auth/lib/session", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/lib/limits/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/limits/rate-limit")>()),
-  rateLimit: vi.fn(),
-}));
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock(
+  "@/features/auth/lib/supabase/server",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseServerMock,
+);
 
-const currentUser = vi.mocked(getCurrentUser);
-const limiter = vi.mocked(rateLimit);
 const AT = Date.UTC(2026, 10, 3, 9);
 
 let sequence = 0;
@@ -32,7 +33,7 @@ async function person(name: string): Promise<SessionUser> {
     planInterval: "month",
     planRenewsAt: null,
   };
-  await insertUserRow({ id: user.id, email: user.email, plan: "pro", createdAt: 1, updatedAt: 1 });
+  await signInRow({ id: user.id, email: user.email, plan: "pro", createdAt: 1, updatedAt: 1 });
   const db = await getDb();
   await db.insert(resumes).values([
     {
@@ -91,10 +92,7 @@ function request(headers: Record<string, string> = {}) {
 }
 
 beforeEach(async () => {
-  currentUser.mockReset();
-  currentUser.mockResolvedValue(null);
-  limiter.mockReset();
-  limiter.mockResolvedValue({ allowed: true, remaining: 4, retryAfterMs: 0 });
+  cookieJar.clear();
   await resetDb();
 });
 
@@ -104,9 +102,8 @@ afterEach(() => {
 
 describe("GET /api/account/export", () => {
   it("zips only the signed-in account's resumes, writing and applications", async () => {
-    const ada = await person("ada");
     await person("grace");
-    currentUser.mockResolvedValue(ada);
+    await person("ada");
     const res = await GET(request());
 
     expect(res.status).toBe(200);
@@ -175,7 +172,6 @@ describe("GET /api/account/export", () => {
       message: "A dark mode, please.",
       createdAt: AT,
     });
-    currentUser.mockResolvedValue(ada);
     const zip = await JSZip.loadAsync(await (await GET(request())).arrayBuffer());
     const json = async (name: string) =>
       JSON.parse((await zip.file(name)?.async("string")) ?? "null");
@@ -211,7 +207,6 @@ describe("GET /api/account/export", () => {
 
   it("streams every application up to Max's number, past Vercel's 4.5 MB limit on whole responses", async () => {
     const ada = await person("ada");
-    currentUser.mockResolvedValue(ada);
     const noise = (bytes: number) => randomBytes(bytes).toString("base64url").slice(0, bytes);
     const db = await getDb();
     const rows = Array.from({ length: MAX_APPLICATIONS_PER_USER - 1 }, (_, i) => ({
@@ -244,11 +239,7 @@ describe("GET /api/account/export", () => {
 
   it("allows a few downloads an hour", async () => {
     const ada = await person("ada");
-    currentUser.mockResolvedValue(ada);
-    limiter.mockResolvedValue({ allowed: false, remaining: 0, retryAfterMs: 600_000 });
-    const res = await GET(request());
-
-    expect(res.status).toBe(429);
-    expect(limiter).toHaveBeenCalledWith(`export:user:${ada.id}`, 5, 60 * 60 * 1000);
+    for (let i = 0; i < 5; i++) await rateLimit(`export:user:${ada.id}`, 5, HOUR_MS);
+    expect((await GET(request())).status).toBe(429);
   });
 });

@@ -1,9 +1,9 @@
-import { and, count, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
+import { roomPart } from "@/db/locks";
 import { applications } from "@/db/schema";
-import { firstFollowUpAt } from "@/features/applications/lib/follow-up";
+import { insertFrom, part, together } from "@/db/together";
 import { linkedJob, linkWritings } from "@/features/applications/lib/links";
 import {
   APPLICATION_LIMITS,
@@ -20,7 +20,7 @@ import {
   type ApplicationStatus,
   type StatusEvent,
 } from "@/features/applications/lib/status";
-import { followUpDaysOf, followUpDaysSql } from "@/features/notifications/lib/records";
+import { firstFollowUpSql, followUpDaysSql } from "@/features/notifications/lib/records";
 
 // Every query filters by user_id, so a guessed id never reaches another account's rows.
 
@@ -150,13 +150,14 @@ export function pageOf(rows: readonly Row[], limit: number): ApplicationPage {
   };
 }
 
-// Under the account's row lock, so parallel requests can't push it past `max`, the plan's applicationLimit.
 // The linked job, and what to show of it once it's gone.
 const jobLink = (linked: Awaited<ReturnType<typeof linkedJob>>) => ({
   jobId: linked?.id ?? null,
   job: linked?.job ?? null,
 });
 
+// Counted under the account's row lock, so parallel requests can't push it past `max`, the plan's applicationLimit.
+// A retry of one already saved answers with it, even when that one filled the plan.
 export async function createApplication(
   userId: string,
   input: Omit<CreateApplicationInput, "jobId"> & { jobId?: string | null },
@@ -164,35 +165,13 @@ export async function createApplication(
   max: number,
 ): Promise<CreateResult> {
   const db = await getDb();
-  const stage = isStage(input.status) ? input.status : "applied";
   // Before the lock: the job files can take a while to answer.
   const link = jobLink(await linkedJob(db, input.jobId ?? null, input.jobUrl));
-  const result = await db.transaction(async (tx): Promise<CreateResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const [stored] = await tx
-      .select({ n: count() })
-      .from(applications)
-      .where(eq(applications.userId, userId));
-    if ((stored?.n ?? 0) >= max) {
-      // A retry of one already saved answers with it, even when that one filled the plan.
-      const [saved] = input.id
-        ? await tx
-            .select(APPLICATION_COLUMNS)
-            .from(applications)
-            .where(and(eq(applications.id, input.id), eq(applications.userId, userId)))
-        : [];
-      return saved
-        ? { status: "created", application: toApplication(saved) }
-        : { status: "limit_reached" };
-    }
-    const followUpAt =
-      input.status === "applied"
-        ? firstFollowUpAt(input.appliedAt, now, await followUpDaysOf(tx, userId))
-        : null;
-    const id = input.id ?? crypto.randomUUID();
-    const [row] = await tx
-      .insert(applications)
-      .values({
+  const id = input.id ?? crypto.randomUUID();
+  const { room, saved } = await together(db, {
+    room: roomPart(userId, "applications", id),
+    saved: insertFrom(applications, {
+      values: {
         id,
         userId,
         resumeId: input.resumeId,
@@ -202,31 +181,34 @@ export async function createApplication(
         jobUrl: input.jobUrl,
         appliedAt: input.appliedAt,
         status: input.status,
-        stageReached: stage,
+        stageReached: isStage(input.status) ? input.status : "applied",
         statusChangedAt: now,
         notes: input.notes,
-        followUpAt,
+        followUpAt:
+          input.status === "applied" ? firstFollowUpSql(userId, input.appliedAt, now) : null,
         ...link,
         statusHistory: startingHistory(input.status, input.appliedAt, now),
         ...interviewFields(input),
         createdAt: now,
         updatedAt: now,
-      })
-      .onConflictDoNothing({ target: applications.id })
-      .returning(APPLICATION_COLUMNS);
-    if (!row) {
-      const [existing] = await tx
-        .select(APPLICATION_COLUMNS)
-        .from(applications)
-        .where(and(eq(applications.id, id), eq(applications.userId, userId)));
-      return existing
-        ? { status: "created", application: toApplication(existing) }
-        : { status: "id_taken" };
-    }
-    await linkWritings(tx, userId, id, input);
-    return { status: "created", application: toApplication(row) };
+      },
+      from: sql`from "room" where "held" < ${max} or "mine"`,
+      // Changes nothing: it only gives the row back, and only to the account that has it.
+      conflict: {
+        on: [applications.id],
+        set: { updatedAt: sql`${applications.updatedAt}` },
+        where: eq(applications.userId, userId),
+      },
+      // A row the insert made has no xmax; one the conflict touched does.
+      returning: { ...APPLICATION_COLUMNS, created: sql<boolean>`(${applications}.xmax = 0)` },
+    }),
+    linked: linkWritings(userId, "saved", sql`"saved"."created"`),
   });
-  return result;
+  const [row] = saved;
+  if (row) return { status: "created", application: toApplication(row) };
+  const [{ held } = { held: null }] = room;
+  if (held === null) return { status: "no_user" };
+  return { status: held < max ? "id_taken" : "limit_reached" };
 }
 
 function statusChange(
@@ -308,16 +290,20 @@ export async function updateApplication(
   if (patch.notes !== undefined) set.notes = patch.notes;
   Object.assign(set, interviewFields(patch));
   if (patch.followUpAt !== undefined) set.followUpAt = patch.followUpAt;
-  const rows = await db
-    .update(applications)
-    .set(set)
-    .where(and(eq(applications.userId, userId), eq(applications.id, id)))
-    .returning({ ...APPLICATION_COLUMNS, previousStatus: PREVIOUS_STATUS });
-  const row = rows[0];
+  const relink =
+    patch.jobUrl !== undefined || patch.company !== undefined || patch.role !== undefined;
+  const { updated } = await together(db, {
+    updated: part({ ...APPLICATION_COLUMNS, previousStatus: PREVIOUS_STATUS }, (columns) =>
+      db
+        .update(applications)
+        .set(set)
+        .where(and(eq(applications.userId, userId), eq(applications.id, id)))
+        .returning(columns),
+    ),
+    ...(relink ? { linked: linkWritings(userId, "updated") } : {}),
+  });
+  const [row] = updated;
   if (!row) return null;
-  if (patch.jobUrl !== undefined || patch.company !== undefined || patch.role !== undefined) {
-    await linkWritings(db, userId, row.id, row);
-  }
   const moved = patch.status === undefined ? null : moveOf(row, now);
   return { application: toApplication(row), moved };
 }

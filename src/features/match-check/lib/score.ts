@@ -4,10 +4,9 @@ import type { MatchRow } from "./check";
 import type { PlaceFit } from "./place";
 import type { TitleFit } from "./title";
 
-export const PART_KEYS = ["must", "shown", "nice", "title", "experience", "file", "place"] as const;
-export type PartKey = (typeof PART_KEYS)[number];
+type PartKey = "must" | "shown" | "nice" | "title" | "experience" | "file" | "place";
 
-export const PART_MAX: Record<PartKey, number> = {
+const PART_MAX: Record<PartKey, number> = {
   must: 40,
   shown: 15,
   nice: 10,
@@ -31,7 +30,7 @@ export type DegreeFact = { ask: DegreeAsk; fit: DegreeFit; have: DegreeLevel | n
 
 export type FileCheckFact = { id: string; status: "pass" | "warn" | "fail"; fix: string | null };
 
-export type PlaceFact = { fit: PlaceFit; post: string; mine: string };
+type PlaceFact = { fit: PlaceFit; post: string; mine: string };
 
 export type ScoreFacts = {
   rows: readonly ScoreRow[];
@@ -81,7 +80,7 @@ export type MatchScore = {
   fixes: ScoreFix[];
 };
 
-export const MAX_FIXES = 5;
+const MAX_FIXES = 5;
 const FILE_WARN_SHARE = 0.5;
 
 const share = (part: number, whole: number) => (whole > 0 ? part / whole : 0);

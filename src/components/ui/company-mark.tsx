@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type CompanyTint = { name: string; bg: string; ink: string };
 
 // Soft, earthy tints beside mist, forest and otter; never violet or the status colours, so a mark never reads as a status.
-export const COMPANY_TINTS: readonly CompanyTint[] = [
+const COMPANY_TINTS: readonly CompanyTint[] = [
   { name: "sage", bg: "#e2eee6", ink: "#24543f" },
   { name: "sand", bg: "#f4ead9", ink: "#6f4b25" },
   { name: "harbor", bg: "#e2e9f2", ink: "#2e4866" },
@@ -41,7 +41,7 @@ export function companyKey(name: string): string {
     .trim();
 }
 
-export function companyTint(name: string): CompanyTint {
+function companyTint(name: string): CompanyTint {
   let hash = 0x811c9dc5;
   for (const char of companyKey(name)) {
     hash ^= char.codePointAt(0) ?? 0;

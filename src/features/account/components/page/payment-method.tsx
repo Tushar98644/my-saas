@@ -1,8 +1,8 @@
 "use client";
 
 import { CreditCard } from "lucide-react";
-import { CardMark } from "@/features/account/components/card-mark";
-import { useBillingRedirect } from "@/features/account/components/use-billing-redirect";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
+import { useBillingRedirect } from "@/features/account/components/upgrade/use-billing-redirect";
 import { SiteButton } from "@/components/site/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";

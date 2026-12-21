@@ -4,7 +4,7 @@ import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
-import { useNextFix } from "../resume-card";
+import { useNextFix } from "../library/use-next-fix";
 import { ResumeThumbnail } from "../resume-thumbnail";
 import type { StudioActions } from "../use-studio-actions";
 import { HOME_CARD, HOME_LINK, HomeSection } from "./section";

@@ -7,7 +7,7 @@ export type AccountTab = (typeof ACCOUNT_TABS)[number]["id"];
 export const DEFAULT_TAB: AccountTab = "plan";
 
 // Every anchor the page has had, so old links, emails and bookmarks still open the right tab.
-export const TAB_ANCHORS: Record<AccountTab, readonly string[]> = {
+const TAB_ANCHORS: Record<AccountTab, readonly string[]> = {
   plan: [ACCOUNT_SECTIONS.plan, "usage", "payment-method", "billing-history"],
   preferences: [
     "writing-style",

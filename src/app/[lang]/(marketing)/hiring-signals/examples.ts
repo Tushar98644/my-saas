@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@/db/client";
-import { companiesHiring, type HiringSignals } from "@/features/jobs/lib/feed/hiring-signals";
-import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
+import { companiesHiring, type HiringSignals } from "@/features/jobs/lib/companies/hiring-signals";
+import { cachedForRun } from "@/features/jobs/lib/companies/public-cache";
 import { log } from "@/lib/log";
 
 export const EXAMPLE_QUERIES = ["data engineer", "rust", "product designer"] as const;
@@ -10,7 +10,7 @@ export const EXAMPLE_ROWS = 5;
 export type HiringExample = HiringSignals & { query: string };
 
 // One query at a time: the local database has a single connection.
-const dailyExamples = cachedForDay(
+const dailyExamples = cachedForRun(
   "hiring-signals-examples",
   async (): Promise<HiringExample[]> => {
     const db = await getDb();

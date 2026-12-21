@@ -27,16 +27,16 @@ import {
   singleLine,
   splitPastedLines,
 } from "./edits";
-import { useOpenFix } from "./fix-launcher";
-import { ottoCanFix, wantsOtto } from "./fix-queue";
+import { useOpenFix } from "./fix/fix-launcher";
+import { ottoCanFix, wantsOtto } from "./fix/fix-queue";
 import { addLineButtonId, bulletDeleteId, bulletInputId, editThenFocus } from "./focus";
 import { HOLD_FOCUS } from "./focus-hold";
 import { HiddenChip } from "./hidden-chip";
 import { BULLET_LIMITS, CHAR_LIMITS } from "./limits";
-import { useLineFlash } from "./line-flash";
-import { IssueChip } from "./line-help";
-import { LineMenu, LineTools } from "./line-tools";
+import { useLineFlash } from "./fix/line-flash";
+import { IssueChip } from "./fix/line-help";
 import { LineDescription, LineTip, useLineLint } from "./lint-notes";
+import { RowKeys, RowMenu } from "./row-menu";
 import { useTouchLayout } from "./touch";
 import { editLines, getResume, useBulletIssues, useIsLinted } from "./use-editor";
 
@@ -216,12 +216,13 @@ export const BulletRow = memo(function BulletRow({
       {t.fix}
     </Button>
   );
+  const label = fmt(t.named, { position });
   const tools = {
-    position,
+    label,
     canMoveUp: index > 0,
     canMoveDown: index < count - 1,
     hidden,
-    deleteId: bulletDeleteId(bullet.id),
+    triggerId: bulletDeleteId(bullet.id),
     onMove: (delta: -1 | 1) => edit((bullets) => moveItem(bullets, bullet.id, delta)),
     onToggleHidden: () =>
       edit((bullets) => patchItem(bullets, bullet.id, (line) => setHidden(line, !hidden))),
@@ -286,7 +287,9 @@ export const BulletRow = memo(function BulletRow({
           {fixInChipRow ? fixButton : null}
         </div>
         {fine ? null : (
-          <LineMenu {...tools} className="col-start-2 row-start-1 ml-1 sm:col-start-3" />
+          <div className="col-start-2 row-start-1 ml-1 flex sm:col-start-3">
+            <RowMenu {...tools} removeLabel={t.deleteShort} />
+          </div>
         )}
       </div>
       {hidden ? (
@@ -302,7 +305,13 @@ export const BulletRow = memo(function BulletRow({
           <div className="flex flex-col gap-1 pt-2 pb-1">
             <div className="flex items-center gap-1">
               {fixBelow ? fixButton : null}
-              {fine ? <LineTools {...tools} className={cn(flagged && SHOWN_ON_FOCUS)} /> : null}
+              {fine ? (
+                <div className={cn("flex flex-1 justify-end", flagged && SHOWN_ON_FOCUS)}>
+                  <div className="-mr-2 flex items-center">
+                    <RowKeys {...tools} removeLabel={fmt(t.delete, { label })} />
+                  </div>
+                </div>
+              ) : null}
             </div>
             {lint && fine ? (
               <div className={cn(flagged && SHOWN_ON_FOCUS)}>

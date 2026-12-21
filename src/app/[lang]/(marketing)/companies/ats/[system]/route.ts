@@ -1,6 +1,6 @@
 import { builtAssets } from "@/lean/assets";
 import { systemCompaniesFor } from "@/lean/pages/company-directory";
-import { systemCompanies } from "@/features/jobs/lib/feed/company-page-read";
+import { systemCompanies } from "@/features/jobs/lib/companies/company-page-read";
 
 // The companies that hire through one hiring system (Greenhouse, Workday...) as lean HTML
 // (src/lean/pages/company-directory.tsx), linked from that system's ATS guide and from the companies hub. Rendered

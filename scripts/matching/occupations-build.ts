@@ -2,11 +2,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import JSZip from "jszip";
-import { TECH_NAMES } from "@/features/jobs/lib/feed/occupations/tech";
-import { GENERIC_WORDS, titleKey } from "@/features/jobs/lib/feed/occupations/title";
-import type { OccupationData } from "@/features/jobs/lib/feed/occupations/data-types";
+import { TECH_NAMES } from "@/features/jobs/lib/job-titles/tech";
+import { GENERIC_WORDS, titleKey } from "@/features/jobs/lib/job-titles/title";
+import type { OccupationData } from "@/features/jobs/lib/job-titles/data-types";
 
-const OUT = path.join(process.cwd(), "src/features/jobs/lib/feed/occupations/data.json");
+const OUT = path.join(process.cwd(), "src/data/job-titles/occupations.json");
 
 function flag(name: string): string {
   const index = process.argv.indexOf(name);

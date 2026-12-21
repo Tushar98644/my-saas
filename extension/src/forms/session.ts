@@ -52,7 +52,7 @@ export type FillReport = {
   steps: number;
 };
 
-export type Draft = {
+type Draft = {
   key: string;
   question: string;
   text: string;

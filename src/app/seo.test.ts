@@ -185,12 +185,8 @@ const LEAN_TEMPLATES: Record<string, [hub: string, page: string]> = {
 function pageFileFor(path: string): string | undefined {
   const parts = path.split("/").filter(Boolean);
   const candidates = [
-    join(APP, "[lang]", "(site)", ...parts, "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts, "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[system]", "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[competitor]", "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[role]", "page.tsx"),
-    join(APP, "[lang]", "(marketing)", ...parts.slice(0, -1), "[slug]", "page.tsx"),
+    join(APP, "[lang]", "(site)", ...parts, "view.tsx"),
+    join(APP, "[lang]", "(marketing)", ...parts, "view.tsx"),
   ];
   const lean = LEAN_TEMPLATES[parts[0] ?? ""];
   if (lean && isLeanPath(path)) {

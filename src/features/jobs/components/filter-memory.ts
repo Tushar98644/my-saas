@@ -9,7 +9,7 @@ import {
   type NearKm,
   type PlaceChoice,
   type WorkMode,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 
 export type FilterMemory = {
   q: string;
@@ -180,7 +180,7 @@ export function searchedOrNarrowed(filters: JobFilters): boolean {
 }
 
 // One removable chip per filter that narrows the list; remote-only shows in the Looking for line instead.
-export type FilterChipId =
+type FilterChipId =
   | "place"
   | "country"
   | "distance"
@@ -212,17 +212,3 @@ export function filterChips(filters: JobFilters, country: string | null = null):
   if (filters.eligibleOnly) chips.push({ id: "eligible", clear: { eligibleOnly: false } });
   return chips;
 }
-
-export const CLEARED: Omit<FilterMemory, "resumeId"> = {
-  q: "",
-  postedWithin: null,
-  eligibleOnly: false,
-  workMode: null,
-  hiring: false,
-  startup: false,
-  nearCity: null,
-  area: null,
-  nearKm: null,
-  country: null,
-  moved: null,
-};

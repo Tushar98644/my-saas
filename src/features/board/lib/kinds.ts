@@ -1,4 +1,4 @@
-import { ROLE_FAMILIES, ROLE_LABELS } from "@/features/jobs/lib/feed/types";
+import { ROLE_FAMILIES, ROLE_LABELS } from "@/features/jobs/lib/types";
 
 // The board's kinds of work: the matcher's office kinds (ROLE_FAMILIES), and the rest of working life, which only the
 // board names. A job's kind is read from its occupation (kind-of.ts); this file is safe for the browser.

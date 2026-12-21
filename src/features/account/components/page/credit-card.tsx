@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Coins } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
 import { LazyAddCreditDialog } from "@/features/account/components/lazy-dialogs";
 import type { Me } from "@/features/account/components/use-me";
 import { Alert } from "@/components/ui/alert";
@@ -11,7 +11,7 @@ import { SiteButton } from "@/components/site/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PLANS, type Feature } from "@/config/plans";
-import { centsIn, usdIn } from "@/features/account/components/local-prices";
+import { centsIn, usdIn } from "@/features/account/components/upgrade/local-prices";
 import { creditBuys, TOPUP_LIMITS } from "@/config/topup";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -29,7 +29,7 @@ type CreditWords = Messages["account"]["credit"];
 const BUYS_SHOWN: readonly Feature[] = ["tailor", "letter", "fix"];
 
 // "$1 = 3 tailored versions, 10 letters or 40 line fixes", as config/topup's buysSentence.
-export function buysLine(words: CreditWords, format: Format, usd: number): string {
+function buysLine(words: CreditWords, format: Format, usd: number): string {
   const parts = BUYS_SHOWN.filter((feature) => creditBuys(usd * 100, feature) > 0).map((feature) =>
     format.plural(words.labels[feature], creditBuys(usd * 100, feature)),
   );

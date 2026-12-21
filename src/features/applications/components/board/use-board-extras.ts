@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useMe } from "@/features/account/components/use-me";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { api } from "@/lib/api/client";
 import type { SavedPost } from "@/features/extension/lib/types";
-import type { SavedJob } from "@/features/jobs/lib/feed/types";
+import type { SavedJob } from "@/features/jobs/lib/types";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
-import { JOB_MATCHES, SAVED_JOBS, SAVED_POSTS } from "@/lib/queries/keys";
+import { JOB_MATCHES, SAVED_JOB_IDS, SAVED_JOBS, SAVED_POSTS } from "@/lib/queries/keys";
+import { forgetMatches } from "@/lib/queries/matches-memory";
 import { savedJobsQuery, savedPostsQuery, writingsQuery } from "@/lib/queries/options";
 import type { Writing } from "@/features/letters/lib/schema";
 
@@ -21,8 +22,7 @@ const NO_POSTS: SavedPost[] = [];
 const NO_WRITINGS: Writing[] = [];
 
 export function useBoardExtras(): BoardExtras {
-  const { user } = useMe();
-  const userId = user?.id ?? "";
+  const userId = useSessionUserId() ?? "";
   const client = useAppQueryClient();
   const saved = useQuery({ ...savedJobsQuery(userId), enabled: userId !== "" }, client);
   const written = useQuery({ ...writingsQuery(userId), enabled: userId !== "" }, client);
@@ -35,7 +35,9 @@ export function useBoardExtras(): BoardExtras {
 }
 
 export function forgetSavedJobs(): void {
-  void getQueryClient().invalidateQueries({ queryKey: SAVED_JOBS });
+  const client = getQueryClient();
+  void client.invalidateQueries({ queryKey: SAVED_JOBS });
+  void client.invalidateQueries({ queryKey: SAVED_JOB_IDS });
 }
 
 export const restoreSavedJobs = forgetSavedJobs;
@@ -46,13 +48,14 @@ export function hideSavedJob(jobId: string): void {
   );
 }
 
-// Matches marks saved jobs too, so its lists are read again.
+// Matches marks saved jobs too, so its lists are read again and the one kept for a reload goes.
 export async function removeSavedJob(jobId: string): Promise<void> {
   try {
     await api.unsaveJob(jobId);
   } finally {
     restoreSavedJobs();
     void getQueryClient().invalidateQueries({ queryKey: JOB_MATCHES });
+    forgetMatches();
   }
 }
 

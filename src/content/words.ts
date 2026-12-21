@@ -1,20 +1,3 @@
-// The words of an English content object (written `as const`), in its shape, minus the keys that never change.
-export type Words<T, Fixed extends PropertyKey = never> = T extends string
-  ? string
-  : T extends readonly unknown[]
-    ? { readonly [I in keyof T]: Words<T[I], Fixed> }
-    : T extends object
-      ? {
-          readonly [
-            K in keyof T as K extends Fixed
-              ? never
-              : NonNullable<T[K]> extends string | object
-                ? K
-                : never
-          ]: Words<T[K], Fixed>;
-        }
-      : never;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -35,4 +18,22 @@ export function withWords<T>(english: T, words: unknown): T {
     ) as T;
   }
   return english;
+}
+
+// Fills {name} and {name:argument} in every text of a data file; one without a value stays as written.
+export function fillWords<T>(
+  words: T,
+  values: Readonly<Record<string, string | ((argument: string) => string)>>,
+): T {
+  if (typeof words === "string") {
+    return words.replace(/\{(\w+)(?::([^}]+))?\}/g, (whole, name: string, argument = "") => {
+      const value = values[name] ?? whole;
+      return typeof value === "string" ? value : value(argument);
+    }) as T;
+  }
+  if (Array.isArray(words)) return words.map((item) => fillWords(item, values)) as T;
+  if (!isRecord(words)) return words;
+  return Object.fromEntries(
+    Object.entries(words).map(([key, value]) => [key, fillWords(value, values)]),
+  ) as T;
 }

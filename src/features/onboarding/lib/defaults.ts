@@ -1,8 +1,8 @@
 import type { z } from "zod";
 import type { WorkProfile, WorkRegion } from "@/features/eligibility/lib/profile";
-import { lookingForOf } from "@/features/jobs/lib/feed/looking-for";
-import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
-import type { LookingForChoice } from "@/features/jobs/lib/feed/types";
+import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
+import { matchProfileOf } from "@/features/jobs/lib/match/profile";
+import type { LookingForChoice } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { DAY_MS } from "@/lib/time";
 import { lookingForSet, newestUpload, type DefaultsDue } from "./checklist";

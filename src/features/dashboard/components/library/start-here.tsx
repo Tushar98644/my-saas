@@ -1,7 +1,7 @@
 "use client";
 
 import { picture } from "@/lib/assets/pictures";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { useMessages } from "@/i18n/client";
 import type { StudioActions } from "../use-studio-actions";
 import { ProTag } from "./looks";
@@ -9,7 +9,7 @@ import { ResumeDrop } from "./resume-drop";
 
 const TITLE = "text-[24px] leading-[1.2] text-(--ink)";
 
-// Its picture from the Tools page (scripts/assets/drawings/tool-icons.mjs), so each step looks like the tool it opens.
+// Its picture from the Tools page, so each step looks like the tool it opens.
 const NEXT = [
   { id: "read", art: "resume-checker" },
   { id: "fix", art: "line-checker" },
@@ -58,7 +58,7 @@ export function StartHere({ actions, hasSample }: { actions: StudioActions; hasS
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
                 <img
-                  src={picture(`/board/tools/${art}.webp`)}
+                  src={picture(`/board/tools/${art}.avif`)}
                   width={320}
                   height={368}
                   alt=""

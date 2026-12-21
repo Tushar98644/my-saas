@@ -10,28 +10,30 @@ example, a fake S3 that checks every signature, the 5 GB guard, and the same ans
 ## Buckets and files
 
 Each export first deletes every run's files but the live one's (`prune.ts`), then writes its own run under
-`v/<day>/<run>/`, so R2 holds two runs at most; both buckets also delete everything under `v/` after 3 days. The run's files
+`v/<day>/<run>/`, so R2 holds two runs at most. The one before goes hours later, when nobody reads it any more
+(`scripts/jobs/jobs-prune.ts`, in `company-details.yml`); both buckets also delete everything under `v/` after 3 days. The run's files
 (immutable, a year's cache) go up first, then `latest.json` (60 s cache) in the public bucket, last, so a reader never sees half
 a run.
 
-| File                        | Bucket  | What                                                                                                                                                                                                                                                                                                                      |
-| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latest.json`               | public  | `{version, at, builtAt, jobs}`: which run to read                                                                                                                                                                                                                                                                         |
-| `meta.br`                   | public  | counts, skills (id, weight), boards (no link patterns), companies, visa facts of the companies with jobs, word file list, boards with posts                                                                                                                                                                               |
-| `scan.br`                   | public  | every job's hot fields as typed arrays in id order: id, board, posted, facts, occ, city, group, url hash, company/places/location dictionary indexes, skills, pay range (min, max, currency and period code; `src/features/jobs/lib/feed/pay.ts`). The match scan, the map, counts, the post checker and hiring signals run over it |
-| `cards/b<0..255>.bin`       | public  | 32 card shards after each other (lengths in meta's `bundles.cards`), read by byte range: each job's cold fields (packs.ts `coldOf`) by `id % 8192`, with its history (`hp`, `hf`); no link, no board job id, no post                                                                                                      |
-| `words/b<n>.bin`            | public  | word files after each other, about 256 KB a bundle (places in meta's `bundles.words`): the search postings (`job_words`) by a word's first two characters (hex), the remote list `_r`, id maps `_m<k>`                                                                                                                    |
-| `links/b<0..7>.bin`         | private | 32 link shards after each other (lengths in meta's `bundles.links`): each job's board id (`ext`) and whole apply link                                                                                                                                                                                                     |
-| `posts/b<0..7>.bin`         | private | the same for the post shards: feed posts (Brotli)                                                                                                                                                                                                                                                                         |
-| `templates.br`              | private | boards' link patterns (a pattern plus a board id is a link)                                                                                                                                                                                                                                                               |
-| `company-pages/b<0..7>.bin` | private | the same for the company page shards (their lists hold links); read by the deploy's build                                                                                                                                                                                                                                 |
-| `pages.br`                  | private | the startup hub, every facet, the hiring report and the company list, worked out by the export; a job posted in more places counts once, as on the board (`foldedIds`)                                                                                                                                                    |
+| File                        | Bucket  | What                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `latest.json`               | public  | `{version, at, builtAt, jobs}`: which run to read                                                                                                                                                                                                                                                                                    |
+| `meta.br`                   | public  | counts, skills (id, weight), boards (no link patterns), companies, visa facts of the companies with jobs, word file list, boards with posts                                                                                                                                                                                          |
+| `scan.br`                   | public  | every job's hot fields as typed arrays in id order: id, board, posted, facts, occ, city, group, url hash, company/places/location dictionary indexes, skills, pay range (min, max, currency and period code; `src/features/jobs/lib/facts/pay.ts`). The match scan, the map, counts, the post checker and hiring signals run over it |
+| `cards/b<0..63>.bin`        | public  | 128 card shards after each other (lengths in meta's `bundles.cards`), read by byte range: each job's cold fields (packs.ts `coldOf`) by `id % 8192`, with its history (`hp`, `hf`); no link, no board job id, no post                                                                                                                |
+| `words/b<n>.bin`            | public  | word files after each other, about 1 MB a bundle (places in meta's `bundles.words`): the search postings (`job_words`) by a word's first two characters (hex), the remote list `_r`, id maps `_m<k>`                                                                                                                                 |
+| `links/b<0..1>.bin`         | private | 128 link shards after each other (lengths in meta's `bundles.links`): each job's board id (`ext`) and whole apply link                                                                                                                                                                                                               |
+| `posts/b<0..1>.bin`         | private | the same for the post shards: feed posts (Brotli)                                                                                                                                                                                                                                                                                    |
+| `templates.br`              | private | boards' link patterns (a pattern plus a board id is a link)                                                                                                                                                                                                                                                                          |
+| `company-pages/b<0..1>.bin` | private | the same for the company page shards (their lists hold links); read by the deploy's build                                                                                                                                                                                                                                            |
+| `pages.br`                  | private | the startup hub, every facet, the hiring report and the company list, worked out by the export; a job posted in more places counts once, as on the board (`foldedIds`)                                                                                                                                                               |
 
-A run without a kind's lengths in `bundles` (before 2026-12-22) has one `<shard>.br` file a shard, and the reader still
-reads those.
+`bundles.per` says how many shards a file holds; a run without it (before 2026-12-22) holds 32, and one without a kind's
+lengths has one `<shard>.br` file a shard. The reader still reads both. Cards leave out the pack's own keys (`dedupes`,
+`hashes`): nobody reads them here, and they were a tenth of the files.
 
 Links, board ids and posts are never in a public file (a test checks it). The server reads them with the read-only
-key and the paywall (`src/features/jobs/lib/feed/paywall.ts`, the links route, `api/jobs/[id]`) strips them for guests and Free
+key and the paywall (`src/features/jobs/lib/match/paywall.ts`, the links route, `api/jobs/[id]`) strips them for guests and Free
 exactly as before. Without the read key, rows come without links and posts, and the private pages file can't be
 read (those pages keep their last good copy).
 
@@ -50,8 +52,13 @@ read (those pages keep their last good copy).
 
 Reads use `node:http(s)` with kept-alive sockets, not `fetch`, so Next never keeps a file in its data cache (ISR
 writes) or turns a static page dynamic. A warm instance keeps the run's meta and scan, 600 card shards, all link
-shards and 200 post shards; `latest.json` is asked again after a minute. When a run first serves in production the
-app stamps `job_files_state.served_at`.
+shards and 200 post shards; `latest.json` is asked again after a minute. A scan is opened while it still downloads.
+The daily run's Page cache step (`/api/cron/jobs-cache`) makes production read the new run and stamp
+`job_files_state.served_at`, once a run.
+
+The board's API answers are kept by the CDN until the next run is due (`untilNextRun` in
+`src/features/board/lib/http.ts`; "last 24 hours" for an hour), then asked again every 15 minutes. The first lines of
+a post (`/api/board/[id]/post`) read the job's own card, link and post, never the scan.
 
 ## Local dev
 
@@ -68,8 +75,14 @@ database instead: a PGlite folder (`$RUNNER_TEMP/job-db`) that every job step op
 (`src/db/job-db.ts`; `src/db/local.ts` applies any new migration to it on open, as a deploy does). Code:
 `scripts/db/job-db.ts`, `src/features/jobs/lib/db` (state, archive, bootstrap). Tests: `src/features/jobs/lib/db/job-db.test.ts`.
 
-Run order with it on: **Job database** (restore, or bootstrap) → Jobs (visa registers refresh inside it when due) →
-Title vectors (job DB rounds, then `--app` rounds) → Match index → Company pages → Job files → **Save job database**.
+Run order with it on: **Job database** (restore, or bootstrap) → Jobs (visa registers refresh inside it when due; the
+new titles are embedded beside it) → Title vectors (what still waits, in one go, then the `--app` titles) → Match index →
+Company pages → **Files**. Files runs its parts side by side (`.github/scripts/part.sh`: each with its own limit, its
+name on its log lines and its result in the summary): the company page files (`--from-cache`, no database) beside the
+job files; then, once those are written, the job database's save beside the job list pages, and after the lists the
+ready answers (two processes need most of the runner's memory; one tries again when they fail). Only one
+process may open the database, so the save waits for the export; the answers and lists read the new job files. If Files
+ends before its save, a step of its own saves the database.
 The job steps get an empty `DATABASE_URL`, so they can reach only `JOB_DB_DIR`; when the restore failed they stop
 with an error rather than write to Supabase. `company-pages.yml` refuses to run (use Daily with `full`).
 
@@ -87,7 +100,7 @@ and a plain one never shrinks the files: 1,771 MB on disk held 300 MB of jobs, 2
 2 archives of storage. Supabase then sees only: people's chosen titles (`title-vectors-ci.ts share|waiting|save|prune
 --app`) and the `job_files_state` marker (`APP_DATABASE_URL`).
 
-With `JOB_DB_DIR` set the caps are sized for 2 million jobs (`STORE_LIMITS` in `store.ts`: 10,000 a board, 2.2M
+With `JOB_DB_DIR` set the caps are sized for 2 million jobs (`STORE_LIMITS` in `store.ts`: 20,000 a board, 2.2M
 jobs, 900 MB job database; `HISTORY_MAX_ROWS` 2M keys); without it they stay at Supabase's (1,000, 550K, 175 MB,
 150K). R2 is then the limit: 2 archives plus two runs of job files under 5 GB.
 
@@ -111,8 +124,7 @@ scripts/jobs/jobs-export.ts --dir /tmp/files`, and `bun scripts/db/job-db.ts sav
 Content stats (`scripts/jobs/content-stats.ts`) read `JOB_DB_DIR` when it is set (`content-stats.yml` restores a
 read-only copy when `JOB_DB_IN_CI` is 1). For a copy on a laptop:
 `R2_ACCOUNT_ID=… R2_READ_ACCESS_KEY_ID=… R2_READ_SECRET_ACCESS_KEY=… bun scripts/db/job-db.ts restore --dir /tmp/jobdb`,
-then run a script with `JOB_DB_DIR=/tmp/jobdb`. `noteYearsAsked` does nothing
-in files mode. The searched Matches path still reads every match's card.
+then run a script with `JOB_DB_DIR=/tmp/jobdb`. The searched Matches path still reads every match's card.
 
 ## Region scans
 
@@ -143,28 +155,29 @@ place lists.
 
 ## Board ids (2026-12-19)
 
-A job's id is its board times 2^38 plus 38 bits of hash (`src/features/jobs/lib/feed/codes.ts`). Boards 1 to 32,767 keep the positive ids they always had; boards 32,768 to 65,534 (`MAX_BOARD_ID`) take negative ids (`-1 - ((board - 32,768) * 2^38 + hash)`), so every id stays a safe JS integer and no old id, public id or file changes. `boardOfId` and `BOARD_OF_ID_SQL` read the board back either way. The public id is 72 bits of hex, negative ids as two's complement (they start with `f`). In the files the scan's `board` column is a Uint16Array (fits 65,535), `id` a Float64Array, word `#m` rows signed BigInt64, and card, link and post shards are taken as a non-negative remainder (`layout.ts`), so files written before keep reading. The database columns went from smallint to integer in `20261219020000_wide_board_ids.sql`; 26,005 boards were in use when it was written.
+A job's id is its board times 2^38 plus 38 bits of hash (`src/features/jobs/lib/store/codes.ts`). Boards 1 to 32,767 keep the positive ids they always had; boards 32,768 to 65,534 (`MAX_BOARD_ID`) take negative ids (`-1 - ((board - 32,768) * 2^38 + hash)`), so every id stays a safe JS integer and no old id, public id or file changes. `boardOfId` and `BOARD_OF_ID_SQL` read the board back either way. The public id is 72 bits of hex, negative ids as two's complement (they start with `f`). In the files the scan's `board` column is a Uint16Array (fits 65,535), `id` a Float64Array, word `#m` rows signed BigInt64, and card, link and post shards are taken as a non-negative remainder (`layout.ts`), so files written before keep reading. The database columns went from smallint to integer in `20261219020000_wide_board_ids.sql`; 26,005 boards were in use when it was written.
 
 ## Collectors (the job read as a matrix, `JOB_DB_IN_CI` only)
 
 At 1.5 to 2 million jobs one Jobs step can't read every board inside GitHub's 6 hours at each host's pace, so with
-`JOB_DB_IN_CI=1` the Daily workflow splits the read (`src/features/jobs/lib/feed/collect.ts`, `scripts/jobs/jobs-ingest-ci.ts
+`JOB_DB_IN_CI=1` the Daily workflow splits the read (`src/features/jobs/lib/read/collect.ts`, `scripts/jobs/jobs-ingest-ci.ts
 --collect N` and `--merge DIR`). Without it the workflow is one job, as before.
 
-1. **Collect 1–6** (side by side, `timeout-minutes` 210, the read stops itself at `collect_minutes`, 170): each
-   restores a read-only copy of the job database, reads its own due boards (`collectorOf`), and appends one JSON
-   line a read to `collector-N.jsonl`, uploaded as the artifact `collect-N` (1 day). A post the copy already holds
-   with the same hash goes without its text, so the file carries the list plus the new and changed posts; a board's
-   shared lines (`boilerplate`) go with it. Nothing is written to R2 or Supabase.
+1. **Collect 1–6** (side by side, the read stops itself at `collect_minutes`, 100): each restores a read-only copy of
+   the job database, reads its own due boards (`collectorOf`), and appends one JSON line a read to `collector-N.jsonl`,
+   uploaded as the artifact `collect-N` (1 day). A post the copy already holds with the same hash is a line of the list;
+   a new or changed one goes as what saving needs of it (`normalizeJob`'s facts, words and title key, a feed's post
+   packed), never its text: working that out was two thirds of the merge's time, and the text most of the file.
+   Nothing is written to R2 or Supabase.
 
-   | Collector | Boards                                                                                                                                | Pace                                       | Workers |
-   | --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------- |
-   | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash)                                                     | 3 s, one host                              | 2       |
-   | 2         | Greenhouse, Ashby, Lever (and its EU instance), Gem, Pinpoint, Jobvite                                                                | each service its own                       | 8       |
-   | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho, JobScore, Manatal, HireHive                                 | 1 s a service (JazzHR 0.5 s)               | 12      |
-   | 4         | Workday `wd1` and the small shards                                                                                                    | 1.5 s a shard, one request at a time       | 16      |
-   | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                                                                        | 1.5 s a shard                              | 16      |
-   | 6         | The feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV and others), SAP SuccessFactors and Phenom sites, HRMOS | each its own (a career site and HRMOS 1 s) | 10      |
+   | Collector | Boards                                                                                                                                            | Pace                                       | Workers |
+   | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------- |
+   | 1         | Workable, half its boards a day (`workableHalf`: alternating by the token's hash)                                                                 | 3 s, one host                              | 2       |
+   | 2         | Greenhouse, Ashby, Lever (and its EU instance), Gem, Pinpoint, Jobvite                                                                            | each service its own                       | 8       |
+   | 3         | Recruitee, Personio, Teamtailor, Homerun, JazzHR (every other day), Zoho, JobScore, Manatal, HireHive, softgarden, EasyCruit, PageUp              | 1 s a service (JazzHR 0.5 s, PageUp 1.5 s) | 15      |
+   | 4         | Workday `wd1` and the small shards                                                                                                                | 1.5 s a shard, one request at a time       | 16      |
+   | 5         | Workday `wd5`, `wd3`, `wd12`, `wd103`, `wd108`                                                                                                    | 1.5 s a shard                              | 16      |
+   | 6         | The feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV and others), SAP SuccessFactors, Phenom and Talentsoft sites, HRMOS | each its own (a career site and HRMOS 1 s) | 10      |
 
 2. **Daily** (after all of them, whatever they did): restores the job database, downloads every `collect-*`
    artifact, and the Jobs step saves each line through `saveJobs`, `boardFailed` and `dueAgain` (`applyCollected`),
@@ -174,12 +187,16 @@ At 1.5 to 2 million jobs one Jobs step can't read every board inside GitHub's 6 
 
 Workday with the CI job database (`workday.ts`): 5,000 jobs a site (100 on Supabase); a day read lists only the newest
 jobs (pages until one holds nothing new, at most 10) and a full read falls on each site's own weekday
-(`fullReadDay`), so closed jobs close within a week; a site not read yet is read in full. A list entry adds a job
+(`fullReadDay`), or on the next read after it: a site is read every other day, and one missed on its day used to wait
+another week. A job closes after two full reads without it, so within about two weeks; a site not read yet is read in full. A list entry adds a job
 (title, place, date, link) without its post (`STORE_LIMITS.listOnlyRows`, stored with `listedOnlyHash` so a later
 read fetches the post); each shard may read 1,500 posts a run (`postsPerShard`) and the rest wait, or are read live
 when someone opens the job. One request at a time per shard (`pacer(…, shardPace)`), robots.txt once a run per
 host, and a shard that answers with a Cloudflare challenge or a 429 stops for the run (`isShardStop`), its sites
 left due; a tenant's own 403 fails only that site.
+
+A site of any other system whose newest job is over 45 days old, or that lists none, is read every third day
+(`quietBoards`): its closings are still found within a week, and the host's time goes to the sites that change.
 
 ### Size at 1.5 million jobs (estimate, 2026-12-18)
 
@@ -248,7 +265,7 @@ Locally: `JOB_FILES_DIR=.jobs-data bun scripts/jobs/company-facts.ts --dir .jobs
 ## Finished company pages
 
 A company page worth having is a finished HTML file in the public bucket, so a visit runs no function. Code:
-`src/features/jobs/lib/files/company-html.ts`, `scripts/jobs/company-html.ts` (the daily workflow's "Company page files" step, on when
+`src/features/jobs/lib/files/company-html.ts`, `scripts/jobs/company-html.ts` (the daily workflow's `company_html` part of Files, on when
 the repository variable `COMPANY_HTML` is 1), the rewrites in `next.config.ts` (on when `COMPANY_PAGES_URL` is set on
 Vercel, e.g. `https://data.ottosensei.com/pages`; read at build time, so it takes a deploy).
 
@@ -291,7 +308,7 @@ Nobody is shown a job posted more than 90 days ago (`FRESH_FOR_MS`), so from 91 
 `/jobs/remote/canada`, `/jobs/visa-sponsorship`, `/jobs/internships`, `/jobs/entry-level`, `/jobs/part-time`), all linked
 from `/jobs`. Finished HTML files in the public bucket like the company pages, in English only. Code: `src/features/jobs/lib/lists/`
 (what they are about and which ones exist), `src/lean/pages/job-list.tsx` (the page), `src/features/jobs/lib/files/job-lists.ts` and
-`scripts/jobs/job-lists.ts` (the writer: the daily workflow's "Job list pages" step, on with `COMPANY_HTML`, or Actions >
+`scripts/jobs/job-lists.ts` (the writer: the daily workflow's `job_lists` part of Files, on with `COMPANY_HTML`, or Actions >
 Company pages), the rewrites in `next.config.ts` (on with `COMPANY_PAGES_URL`).
 
 - Each list is one search of the board: the same filters, the same jobs and counts. Nothing is worked out twice.
@@ -309,21 +326,25 @@ Company pages), the rewrites in `next.config.ts` (on with `COMPANY_PAGES_URL`).
 
 What the site's common questions answer, worked out on GitHub after each run, so the browser reads a file and no
 function runs. Code: `src/features/board/lib/ready.ts` (names and rules both sides share), `src/features/jobs/lib/files/ready-answers.ts`
-and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's "Ready answers" step, on when the repository variable
-`READY_ANSWERS` is 1, or Actions > Company pages), `src/features/board/components/ask.ts` (the reader).
+and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's `ready_answers` part of Files, on when the repository variable
+`READY_ANSWERS` is 1, or Actions > Company pages), `src/features/board/components/data/ask.ts` (the reader).
 
 - In the run's own folder, `v/<run>/answers/`. The browser reads `answers.json` first (once, then every five minutes),
   which names the newest run whose answers are all written. Between a run's job files and its answers, or when the
   answers step fails, it keeps the run before's, so those minutes never fall on the server.
-- `<board|salaries>/<n>.json` (256 and 64 files, about ten answers each) and `<companies|places>/<hash>.json`: the same
+- `<board|salaries>/<n>.json` (512 and 64 files, about ten answers each) and `<companies|places>/<hash>.json`: the same
   answer the API gives, under the question itself. Every single filter, the pairs people pick most, the most common job
   titles and places, and the first pages.
-- `company/<shard>.json`: each company's own summary, 512 files.
-- `company-jobs/<n>.json`: what `/company/<slug>` opens with, each company's first page of jobs, 1,024 files.
+- `company/<n>.json`: what `/company/<slug>` opens with, each company's summary and its first page of jobs, 1,024 files.
+- `city/<n>.json`: what `/map/<city>` opens with, the city's first page of jobs and the cities around it, 150 files.
+- `answers.json` says how many files of each kind a run has (`sizes`), so a reader finds the right file in a run written
+  before or after a change (`OLD_SIZES`: a company's jobs had files of their own).
+- The files are Brotli'd (`content-encoding: br`): about a sixth of the space.
 - `suggest.json`: the names with the most jobs for the search boxes, with their counts, matched in the browser.
 - The browser asks the API when a file is missing, over 36 hours old (12 for "last 24 hours") or slower than 1.5
   seconds (4 for a company's page), so switching the writer off only makes the site slower.
-- The writer reads each of the 256 card files once and works on 16 files at once.
+- The writer keeps the cards' titles and places in memory, reads each card file once, and can share the work between
+  processes (`--processes`, two in Daily); the first writes `answers.json` when the others are done.
 - Companies with a logo lead: within a day in job lists (`logosFirst` in `search.ts`, so a newer day still comes first),
   and on the companies page by jobs or by newest. A new logo moves its company up with the next run's answers.
 
@@ -332,9 +353,20 @@ and `scripts/jobs/ready-answers.ts` (the writer: the daily workflow's "Ready ans
 1M writes (class A) and 10M reads (class B) a month. `src/lib/r2/budget.ts` counts every write of every workflow over
 the last 31 days (notes in the private bucket, `usage/<day>/`) and refuses a run that would pass 800,000; the job
 database's own save is never refused. Small files are packed together for this (cards, words, links, posts, company
-page shards, short answers): a run is about 360 files and 2,000 ready answers, plus at most 1,500 company pages and about
-850 job list pages (a list of 1,000 jobs or more daily, the others every fourth day): about 4,800 a day. One file a
-card shard, a word file and an answer was 16,000 writes a run. Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
+page shards, short answers). A normal day, against a limit of 5,000:
+
+| What                                                                   | Writes          |
+| ---------------------------------------------------------------------- | --------------- |
+| Job files                                                              | about 100       |
+| Ready answers                                                          | about 1,940     |
+| Company pages (`PAGES_A_DAY`), the files they link to and the manifest | up to 1,510     |
+| Job list pages (1,000 jobs or more daily, the others every fourth day) | about 850       |
+| Job database, usage notes, lists of what the buckets hold              | about 120       |
+| Company details (its own workflow): its 192 files, and each new logo   | about 200       |
+| **In all**                                                             | **about 4,720** |
+
+One file a card shard, a word file and an answer was 16,000 writes a run.
+Reads are kept down by the CDN in front of the public bucket (Cache-Control on every file).
 
 ## Switch-on order (owner)
 
@@ -343,8 +375,8 @@ card shard, a word file and an answer was 16,000 writes a run. Reads are kept do
 2. Vercel env above (`JOBS_FROM_FILES` off for now); GitHub secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
    `R2_SECRET_ACCESS_KEY`; repository variable `JOB_FILES_EXPORT=1`.
 3. Run Daily once; check `latest.json` and the Job files step's size line.
-4. `JOBS_FROM_FILES=1` on Vercel, deploy; check Matches, the map, a job, search, MCP, startup jobs, company pages; open
-   one job page so `job_files_state.served_at` is stamped. Rollback: unset it.
+4. `JOBS_FROM_FILES=1` on Vercel, deploy; check Matches, the map, a job, search, MCP, startup jobs, company pages; run
+   Daily's Page cache step so `job_files_state.served_at` is stamped. Rollback: unset it.
 5. Repository variable `JOB_DB_IN_CI=1`, then Actions > Daily > Run workflow with **bootstrap_job_db** ticked. Check
    the Job database step (rows and MB read) and Save job database (archive size, times). Rollback: unset
    `JOB_DB_IN_CI` (Supabase's job tables are still there, one day behind; run Daily with `full`).

@@ -137,13 +137,13 @@ const TEXT_PROPS = [
 ] as const;
 
 // react-pdf doesn't pass a view's text styles to its text, so the glyph copies the box's.
-export function glyphStyle(box: PdfStyle): PdfStyle {
+function glyphStyle(box: PdfStyle): PdfStyle {
   const style: Record<string, unknown> = {};
   for (const key of TEXT_PROPS) if (box[key] !== undefined) style[key] = box[key];
   return style as PdfStyle;
 }
 
-export function markStyle(theme: TemplateTheme, shape: "square" | "circle"): PdfStyle {
+function markStyle(theme: TemplateTheme, shape: "square" | "circle"): PdfStyle {
   const mark = theme.styles.bulletMark;
   const color = typeof mark.color === "string" ? mark.color : "#1a1a1a";
   const size = typeof mark.width === "number" ? mark.width : 3.5;
@@ -217,7 +217,7 @@ function entryListBlocks(
   return entries.flatMap((entry, index) => entryBlocks(entry, kind, index === 0, theme));
 }
 
-export function spaced(style: PdfStyle, index: number): PdfStyle {
+function spaced(style: PdfStyle, index: number): PdfStyle {
   return index > 0 ? style : { ...style, marginTop: 0 };
 }
 
@@ -271,31 +271,15 @@ function SectionTitle({ title, theme }: { title: string; theme: TemplateTheme })
       <Runs runs={headingRuns(title, theme)} theme={theme} />
     </Line>
   );
-  switch (theme.headingRule) {
-    case "after":
-      return (
-        <View style={styles.sectionTitleRow}>
-          {text}
-          <View style={styles.sectionTitleRule} />
-        </View>
-      );
-    case "below":
-      return (
-        <View>
-          {text}
-          <View style={styles.sectionTitleRule} />
-        </View>
-      );
-    case "above":
-      return (
-        <View>
-          <View style={styles.sectionTitleRule} />
-          {text}
-        </View>
-      );
-    default:
-      return text;
-  }
+  const rule = <View style={styles.sectionTitleRule} />;
+  if (theme.headingRule === "none") return text;
+  return (
+    <View style={theme.headingRule === "after" ? styles.sectionTitleRow : undefined}>
+      {theme.headingRule === "above" ? rule : null}
+      {text}
+      {theme.headingRule === "above" ? null : rule}
+    </View>
+  );
 }
 
 function Section({

@@ -1,0 +1,224 @@
+{
+  "privacy": {
+    "pasted": "Pasted text is checked in your browser and never leaves it.",
+    "uploaded": "The check runs in your browser. Nothing is stored."
+  },
+  "sample": {
+    "try": "Try with a sample",
+    "putBack": "Put back my text",
+    "clear": "Clear the sample"
+  },
+  "submit": "Check the match",
+  "failed": {
+    "title": "The check didn't load",
+    "body": "Check your connection, then try again."
+  },
+  "stale": {
+    "title": "You've changed the text since this check",
+    "body": "Check the match again to update it."
+  },
+  "pasteText": "Paste text",
+  "resume": {
+    "title": "Your resume",
+    "tabs": "How to add your resume",
+    "upload": "Upload a file",
+    "label": "Resume text",
+    "placeholder": "Paste your resume here",
+    "hint": "Copy it from your file or your profile, headings and all.",
+    "problems": {
+      "reading": "Wait a moment while Otto reads your file.",
+      "noFile": "Choose your resume file, or paste the text instead.",
+      "empty": "Paste your resume first.",
+      "short": "That's a bit short. Paste your whole resume.",
+      "long": "That's longer than a resume. Paste just your resume."
+    }
+  },
+  "upload": {
+    "label": "Upload your resume, a PDF or Word file",
+    "reading": "Reading {name}…",
+    "read": "Read {words} words. Choose another file to swap it.",
+    "drop": "Drop your resume here, or choose a file",
+    "formats": "PDF or Word (.docx), up to {size}",
+    "kept": "Your file is read on our server for its text, then thrown away. We don't store it.",
+    "failed": "Something went wrong reading that file. Try again, or paste the text instead.",
+    "pictureOnly": "That file is only a picture, so hiring software sees a blank page. Paste your resume text instead."
+  },
+  "post": {
+    "title": "The job post",
+    "tabs": "How to add the job post",
+    "link": "Paste a link",
+    "label": "Job post text",
+    "placeholder": "Paste the job post here, or its link",
+    "hint": "Paste all of it: duties, requirements and nice-to-haves.",
+    "problems": {
+      "empty": "Paste the job post first.",
+      "short": "That's a bit short. Paste the whole job post, not just the title.",
+      "long": "That's over {max} characters. Cut the company intro or the benefits."
+    }
+  },
+  "link": {
+    "label": "Job link",
+    "hint": "Paste the link and Otto reads it at once. Works with most job sites, but not LinkedIn or Indeed.",
+    "reading": "Otto is reading the job post…",
+    "readingStatus": "Otto is reading the job post.",
+    "readStatus": "Read the job: {title}.",
+    "untitledStatus": "untitled",
+    "from": "From the link",
+    "untitled": "Untitled job",
+    "seeText": "See the text Otto read",
+    "pasteInstead": "Paste the job text instead",
+    "system": "This job uses {name}.",
+    "guide": "Read the {name} guide",
+    "newTab": "(opens in a new tab)",
+    "problems": {
+      "empty": "Paste the link to the job post first.",
+      "notLink": "That doesn't look like a link. Copy it from your browser's address bar.",
+      "tooLong": "That link is too long. Copy the address of the job post itself.",
+      "offline": "You seem to be offline. Check your connection, or paste the job text instead.",
+      "failed": "Otto couldn't read that link just now. Paste the job text instead."
+    }
+  },
+  "result": {
+    "places": {
+      "at": "{title} at {company}",
+      "line": "{place}, line {number}",
+      "experience": "Experience",
+      "project": "Project",
+      "education": "Education",
+      "jobTitle": "Job title",
+      "certifications": "Certifications",
+      "summary": "Summary",
+      "skills": "Skills",
+      "skillsGroup": "Skills: {label}",
+      "headline": "Headline",
+      "tools": "{name}, tools",
+      "projects": "Projects",
+      "top": "Top of your resume"
+    },
+    "eyebrow": "Free word check",
+    "headline": {
+      "one": "Found {found} of {count} skill the post names",
+      "other": "Found {found} of {count} skills the post names"
+    },
+    "none": "No skills or tools Otto knows in this post",
+    "noneBody": "Otto looks for the skills, tools, licences and languages he knows, and this post names none of them. Paste the whole post, with its requirements, and check again.",
+    "body": "Otto looked for each skill, tool and licence the post names, word for word, the way keyword filters do.",
+    "count": "{label}: {found} of {total} found",
+    "listed": {
+      "one": "One only appears in a list, such as your skills. Recruiters look for a line that says where you used it.",
+      "other": "{count} only appear in a list, such as your skills. Recruiters look for a line that says where you used them."
+    },
+    "groups": {
+      "must": "Must-haves",
+      "nice": "Nice-to-haves",
+      "alsoNamed": "Also named in the post",
+      "all": "Skills the post names"
+    },
+    "status": {
+      "shown": "In a line",
+      "listed": "Listed, not shown",
+      "missing": "Not found"
+    },
+    "missingHint": "If you've used it, add a line that says where and what you did. Use the post's own words.",
+    "asks": {
+      "label": "Also in the post",
+      "title": "The post also asks for",
+      "note": "The score reads plain asks like “5+ years” or “Bachelor's degree”. Check these lines against your dates and education too."
+    }
+  },
+  "score": {
+    "title": "Match score",
+    "outOf": "/100",
+    "label": "Match score: {score} out of 100. {band}",
+    "bands": {
+      "strong": "Strong match",
+      "close": "Close: fix the list below",
+      "gaps": "Big gaps"
+    },
+    "how": "{got} of {max} points from the parts that apply, scaled to 100.",
+    "howTitle": "How the score is worked out",
+    "part": "Part",
+    "points": "Points",
+    "notScored": "Not scored",
+    "parts": {
+      "must": "Must-have skills",
+      "all": "Skills the post names",
+      "shown": "Skills shown in your work",
+      "nice": "Nice-to-haves and other skills",
+      "title": "Job title",
+      "experience": "Years and degree",
+      "file": "File hiring software can read",
+      "place": "Location and work type"
+    },
+    "notes": {
+      "skills": "{found} of {total} found",
+      "noMust": "The post marks no skill as a must-have",
+      "shown": "{shown} of {found} found skills are in a line about your work, not only in a list",
+      "noneFound": "No skills found yet, so none to show",
+      "noNice": "The post marks no skill as a nice-to-have",
+      "titleFull": "“{post}” matches “{mine}” in your resume",
+      "titlePartial": "“{mine}” in your resume is close to “{post}”",
+      "titleNone": "No title in your resume is like “{post}”",
+      "noPostTitle": "Couldn't find the job's title in the post",
+      "noResumeTitle": "Couldn't find job titles in your resume",
+      "years": "Asks for {ask}; your dated jobs add up to about {have}",
+      "noDates": "Asks for {ask}; couldn't count yours, as your jobs have no dates",
+      "degreeMet": "Asks for {ask}; your resume shows {have}",
+      "degreeMissing": "Asks for {ask}; none found in your resume",
+      "degreeEquivalent": "Asks for {ask} or equivalent experience, so it isn't scored",
+      "degreeUnclear": "Asks for {ask}; couldn't tell your degree's level",
+      "notAsked": "The post doesn't ask for years or a degree",
+      "file": "{passed} of {total} file checks passed",
+      "pasted": "No file was checked, so it's left out",
+      "remote": "The post is remote and names no place",
+      "place": "The post says “{post}”; your resume says “{mine}”",
+      "noPlace": "The post or your resume doesn't say where"
+    },
+    "years": {
+      "one": "{count} year",
+      "other": "{count} years"
+    },
+    "degrees": {
+      "any": "a degree",
+      "associate": "an associate degree",
+      "bachelor": "a bachelor's degree",
+      "master": "a master's degree",
+      "doctorate": "a doctorate"
+    },
+    "fixesTitle": "Raise your score",
+    "fixesNote": "Make only the changes that are true. Each number is what the score would gain.",
+    "fixes": {
+      "add": "Add {skill} to a line about your work, if you've used it",
+      "show": "Show {skill} in a line about your work, not only in a list",
+      "title": "Use “{title}” in your headline, if it fits your work",
+      "degree": "Add your degree under Education, if you have {level}",
+      "place": "If you can work in “{place}”, say so at the top"
+    },
+    "gain": "+{points}",
+    "gainLabel": {
+      "one": "adds {count} point",
+      "other": "adds {count} points"
+    },
+    "noFixes": "Nothing left that Otto can check would raise it."
+  },
+  "otto": {
+    "none": "I couldn't find skills or tools I know in this post. A post that lists its requirements works better.",
+    "all": {
+      "one": "Your resume names the one skill this post names.",
+      "other": "Your resume names all {count} skills this post names."
+    },
+    "mustLeft": {
+      "one": "{count} of the post's {total} must-haves isn't in your resume yet. Start there.",
+      "other": "{count} of the post's {total} must-haves aren't in your resume yet. Start there."
+    },
+    "some": {
+      "one": "Your resume names {found} of the {count} skill this post names. Here's where.",
+      "other": "Your resume names {found} of the {count} skills this post names. Here's where."
+    }
+  },
+  "extension": {
+    "title": "Check any job post as you read it",
+    "body": "The Chrome extension shows your match on a job post while you browse, and Fill with Otto fills in the application.",
+    "cta": "Add Otto to Chrome"
+  }
+}

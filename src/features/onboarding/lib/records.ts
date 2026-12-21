@@ -1,12 +1,19 @@
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
-import { getDb } from "@/db/client";
+import { getDb, type Tx } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { userSettings } from "@/db/schema";
-import { readSharedSettings } from "@/features/account/lib/settings";
+import { part, selecting, together, type FieldRow } from "@/db/together";
+import {
+  readSharedSettings,
+  saveSettings,
+  SETTINGS_VERSION,
+  settingsUnchanged,
+} from "@/features/account/lib/settings";
+import type { AccountId } from "@/features/auth/lib/session";
 import { toStored, WORK_COLUMNS, type StoredWorkProfile } from "@/features/eligibility/lib/records";
 import { emptyWorkProfile, type WorkRegion } from "@/features/eligibility/lib/profile";
-import { NO_CHOICE } from "@/features/jobs/lib/feed/types";
+import { NO_CHOICE } from "@/features/jobs/lib/types";
 import type { Locale } from "@/i18n/config";
 import { fillDefaults } from "./defaults";
 import { NO_SETUP, type AccountSetup, type AccountSetupChange } from "./types";
@@ -57,25 +64,16 @@ export async function saveAccountSetup(
   change: AccountSetupChange,
   now = Date.now(),
 ): Promise<SaveAccountSetupResult> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<SaveAccountSetupResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const set = {
-      ...(change.step === undefined ? {} : { setupStepAt: now, setupStepOutcome: change.step }),
-      ...(change.checklist === undefined
-        ? {}
-        : { checklistHiddenAt: change.checklist === "hidden" ? now : null }),
-      ...(change.guess === undefined ? {} : NO_GUESS),
-      updatedAt: now,
-    };
-    const [row] = await tx
-      .insert(userSettings)
-      .values({ userId, ...set })
-      .onConflictDoUpdate({ target: userSettings.userId, set })
-      .returning(SETUP_COLUMNS);
-    if (!row) throw new Error("account setup upsert returned no row");
-    return { status: "saved", setup: toSetup(row) };
-  });
+  const set = {
+    ...(change.step === undefined ? {} : { setupStepAt: now, setupStepOutcome: change.step }),
+    ...(change.checklist === undefined
+      ? {}
+      : { checklistHiddenAt: change.checklist === "hidden" ? now : null }),
+    ...(change.guess === undefined ? {} : NO_GUESS),
+    updatedAt: now,
+  };
+  const row = await saveSettings(userId, set, SETUP_COLUMNS);
+  return row ? { status: "saved", setup: toSetup(row) } : { status: "no_user" };
 }
 
 type RightColumns = Pick<
@@ -93,76 +91,96 @@ const HOME_RIGHT: Record<WorkRegion, Partial<RightColumns>> = {
 export type SaveSetupDefaultsResult =
   { status: "saved"; setup: AccountSetup; work: StoredWorkProfile } | { status: "no_user" };
 
+const DEFAULTS_COLUMNS = {
+  ...SETUP_COLUMNS,
+  ...WORK_COLUMNS,
+  locale: userSettings.locale,
+  version: SETTINGS_VERSION,
+};
+
+type DefaultsRow = FieldRow<typeof DEFAULTS_COLUMNS>;
+
+// The row saveSetupDefaults works from, for the statement that reads the account.
+export const defaultsPart = (id: AccountId) =>
+  part(DEFAULTS_COLUMNS, (row) =>
+    selecting.select(row).from(userSettings).where(eq(userSettings.userId, id)).limit(1),
+  );
+
 // locale: the language the app is shown in, when it was chosen. An account with none saved keeps it, for its emails.
+// `known` is the row as this request read it; if another request changed it since, the account's lock decides.
 export async function saveSetupDefaults(
   userId: string,
   body: z.output<typeof SetupDefaultsSchema>,
   locale: Locale | null = null,
   now = Date.now(),
+  known?: DefaultsRow | null,
 ): Promise<SaveSetupDefaultsResult> {
+  const saved = known === undefined ? null : await fillFrom(known, { userId, body, locale, now });
+  if (saved) return saved;
   const db = await getDb();
   return db.transaction(async (tx): Promise<SaveSetupDefaultsResult> => {
     if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const [row] = await tx
-      .select({ setup: SETUP_COLUMNS, work: WORK_COLUMNS, locale: userSettings.locale })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1);
-    const setupRow = row?.setup;
-    const workRow = row?.work;
-    let work: StoredWorkProfile = workRow
-      ? toStored(workRow)
-      : { profile: emptyWorkProfile(), updatedAt: null, lookingFor: NO_CHOICE };
-    const setup = setupRow ? toSetup(setupRow) : NO_SETUP;
-    const fill = fillDefaults(
-      { ...work, defaultsAt: setup.defaultsAt, lookingForAt: setup.lookingForAt },
-      body,
-    );
+    const { row } = await together(tx, { row: defaultsPart(userId) });
+    const written = await fillFrom(row[0] ?? null, { userId, body, locale, now, tx });
+    if (!written) throw new Error("setup defaults upsert returned no row");
+    return written;
+  });
+}
 
-    const values = {
-      ...(fill.country === null ? {} : { country: fill.country }),
-      ...(fill.timeZone === null ? {} : { timeZone: fill.timeZone }),
-      ...(fill.region === null ? {} : HOME_RIGHT[fill.region]),
-      ...(fill.lookingFor === null
-        ? {}
-        : {
-            targetTitle: fill.lookingFor.role?.title ?? null,
-            targetFamily: fill.lookingFor.role?.family ?? null,
-            targetOccupation: fill.lookingFor.role?.occupation ?? null,
-            targetLevel: fill.lookingFor.level,
-          }),
-    };
-    if (Object.keys(values).length > 0) {
-      const stamped = { ...values, workUpdatedAt: now, updatedAt: now };
-      const [row] = await tx
-        .insert(userSettings)
-        .values({ userId, ...stamped })
-        .onConflictDoUpdate({ target: userSettings.userId, set: stamped })
-        .returning(WORK_COLUMNS);
-      if (!row) throw new Error("work profile upsert returned no row");
-      work = toStored(row);
-    }
+type Fill = {
+  userId: string;
+  body: z.output<typeof SetupDefaultsSchema>;
+  locale: Locale | null;
+  now: number;
+  tx?: Tx;
+};
 
-    if (!fill.placeRan && !fill.lookingForRan) return { status: "saved", setup, work };
-    const set = {
+// Null when the row isn't the one read any more, or the account is gone.
+async function fillFrom(
+  row: DefaultsRow | null,
+  { userId, body, locale, now, tx }: Fill,
+): Promise<Extract<SaveSetupDefaultsResult, { status: "saved" }> | null> {
+  const work: StoredWorkProfile = row
+    ? toStored(row)
+    : { profile: emptyWorkProfile(), updatedAt: null, lookingFor: NO_CHOICE };
+  const setup = setupOf(row);
+  const fill = fillDefaults(
+    { ...work, defaultsAt: setup.defaultsAt, lookingForAt: setup.lookingForAt },
+    body,
+  );
+  const found = {
+    ...(fill.country === null ? {} : { country: fill.country }),
+    ...(fill.timeZone === null ? {} : { timeZone: fill.timeZone }),
+    ...(fill.region === null ? {} : HOME_RIGHT[fill.region]),
+    ...(fill.lookingFor === null
+      ? {}
+      : {
+          targetTitle: fill.lookingFor.role?.title ?? null,
+          targetFamily: fill.lookingFor.role?.family ?? null,
+          targetOccupation: fill.lookingFor.role?.occupation ?? null,
+          targetLevel: fill.lookingFor.level,
+        }),
+  };
+  const ran = fill.placeRan || fill.lookingForRan;
+  if (Object.keys(found).length === 0 && !ran) return { status: "saved", setup, work };
+  const saved = await saveSettings(
+    userId,
+    {
+      ...(Object.keys(found).length === 0 ? {} : { ...found, workUpdatedAt: now }),
       ...(fill.placeRan ? { setupDefaultsAt: now } : {}),
       ...(fill.lookingForRan ? { setupLookingForAt: now } : {}),
-      ...(fill.guess
+      ...(ran && fill.guess
         ? {
             countryGuess: fill.guess.country,
             countryGuessFrom: fill.guess.from,
             regionGuess: fill.guess.region,
           }
         : {}),
-      ...(locale && !row?.locale ? { locale } : {}),
+      ...(ran && locale && !row?.locale ? { locale } : {}),
       updatedAt: now,
-    };
-    const [saved] = await tx
-      .insert(userSettings)
-      .values({ userId, ...set })
-      .onConflictDoUpdate({ target: userSettings.userId, set })
-      .returning(SETUP_COLUMNS);
-    if (!saved) throw new Error("account setup upsert returned no row");
-    return { status: "saved", setup: toSetup(saved), work };
-  });
+    },
+    { ...SETUP_COLUMNS, ...WORK_COLUMNS },
+    { onlyIf: settingsUnchanged(row?.version ?? null), db: tx },
+  );
+  return saved && { status: "saved", setup: toSetup(saved), work: toStored(saved) };
 }

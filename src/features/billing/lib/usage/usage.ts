@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   aiTokenBudget,
   FEATURES,
@@ -21,7 +21,7 @@ import { DAY_MS, MINUTE_MS } from "@/lib/time";
 const CYCLE_PREFIX = "cycle:";
 export const TRIAL_PERIOD_KEY = "trial";
 export const AI_TOKENS = "ai_tokens";
-const COUNTED = [...FEATURES, AI_TOKENS];
+export const COUNTED = [...FEATURES, AI_TOKENS];
 const RENEWAL_SLACK_MS = DAY_MS;
 
 export type ResolvedPeriod = UsagePeriod & { key: string; startsAt: number | null };
@@ -213,21 +213,17 @@ export function publicPeriod({ kind, resetsAt, renews }: ResolvedPeriod): UsageP
 
 export type CountRow = { feature: string; count: number; bonus: number };
 
-const counted = (key: string) => and(inArray(usage.feature, COUNTED), eq(usage.period, key));
-
-// The rows getUsageState counts, for a caller that reads them with the account's other rows.
-export const countedNow = (user: SessionUser, now: number) =>
-  counted(resolvePeriod(user, now, { quiet: true }).key);
-
-function periodCounts(db: Db, userId: string, key: string) {
+export function periodCounts(db: Db, userId: string, key: string) {
   return db
     .select({ feature: usage.feature, count: usage.count, bonus: usage.bonus })
     .from(usage)
-    .where(and(eq(usage.subject, userId), counted(key)));
+    .where(
+      and(eq(usage.subject, userId), inArray(usage.feature, COUNTED), eq(usage.period, key)),
+    );
 }
 
 // Invite extras add to what the plan includes, Free's fixes too; a feature it leaves out stays shut.
-function toSnapshot(limits: Record<Feature, number>, rows: CountRow[]): UsageSnapshot {
+export function snapshotOf(limits: Record<Feature, number>, rows: CountRow[]): UsageSnapshot {
   const entry = (feature: Feature): Usage => {
     const row = rows.find((candidate) => candidate.feature === feature);
     const limit = limits[feature] > 0 ? limits[feature] + (row?.bonus ?? 0) : 0;
@@ -243,95 +239,22 @@ function toBudget(user: SessionUser, kind: AllowancePeriod, rows: CountRow[]): U
   return { used: Math.min(used, limit), limit };
 }
 
-export async function getUsageState(
-  user: SessionUser,
-  now = Date.now(),
-  known?: CountRow[],
-): Promise<{ usage: UsageSnapshot; period: UsagePeriod; aiBudget: Usage | null }> {
+export type UsageState = { usage: UsageSnapshot; period: UsagePeriod; aiBudget: Usage | null };
+
+export function usageStateOf(user: SessionUser, now: number, counts: CountRow[]): UsageState {
   const period = resolvePeriod(user, now);
-  const rows = known ?? (await periodCounts(await getDb(), user.id, period.key));
   return {
-    usage: toSnapshot(planLimits(user.plan, period.kind), rows),
+    usage: snapshotOf(planLimits(user.plan, period.kind), counts),
     period: publicPeriod(period),
-    aiBudget: toBudget(user, period.kind, rows),
+    aiBudget: toBudget(user, period.kind, counts),
   };
+}
+
+export async function getUsageState(user: SessionUser, now = Date.now()): Promise<UsageState> {
+  const { key } = resolvePeriod(user, now, { quiet: true });
+  return usageStateOf(user, now, await periodCounts(await getDb(), user.id, key));
 }
 
 export async function getUsage(user: SessionUser, now = Date.now()): Promise<UsageSnapshot> {
   return (await getUsageState(user, now)).usage;
-}
-
-// Updates only below the limit, so concurrent requests can't both take the last unit.
-export async function consumeUsage(
-  user: SessionUser,
-  feature: Feature,
-  now = Date.now(),
-): Promise<{ allowed: boolean; usage: UsageSnapshot; period: UsagePeriod }> {
-  const db = await getDb();
-  const period = resolvePeriod(user, now);
-  const limits = planLimits(user.plan, period.kind);
-  const limit = limits[feature];
-  // The other counts are read beside the take; the taken row's own count comes back with it.
-  const [taken, rows] = await Promise.all([
-    limit > 0 ? takeUnit(db, user.id, feature, period.key, limit) : null,
-    periodCounts(db, user.id, period.key),
-  ]);
-  const counts = taken ? [...rows.filter((row) => row.feature !== feature), taken] : rows;
-  return {
-    allowed: taken !== null,
-    usage: toSnapshot(limits, counts),
-    period: publicPeriod(period),
-  };
-}
-
-// consumeUsage's take alone, for a caller already holding the user's lock in its transaction.
-export async function takeAllowanceUnit(
-  db: Db,
-  user: SessionUser,
-  feature: Feature,
-  now: number,
-): Promise<boolean> {
-  const period = resolvePeriod(user, now, { quiet: true });
-  const limit = planLimits(user.plan, period.kind)[feature];
-  return limit > 0 && (await takeUnit(db, user.id, feature, period.key, limit)) !== null;
-}
-
-async function takeUnit(
-  db: Db,
-  userId: string,
-  feature: Feature,
-  key: string,
-  limit: number,
-): Promise<CountRow | null> {
-  const [taken] = await db
-    .insert(usage)
-    .values({ subject: userId, feature, period: key, count: 1 })
-    .onConflictDoUpdate({
-      target: [usage.subject, usage.feature, usage.period],
-      set: { count: sql`${usage.count} + 1` },
-      setWhere: sql`${usage.count} < ${limit} + ${usage.bonus}`,
-    })
-    .returning({ feature: usage.feature, count: usage.count, bonus: usage.bonus });
-  return taken ?? null;
-}
-
-// Pass consumeUsage()'s now, so a refund just after a reset lands in the charged period.
-export async function refundUsage(
-  user: SessionUser,
-  feature: Feature,
-  now = Date.now(),
-): Promise<void> {
-  const db = await getDb();
-  const { key } = resolvePeriod(user, now);
-  await db
-    .update(usage)
-    .set({ count: sql`${usage.count} - 1` })
-    .where(
-      and(
-        eq(usage.subject, user.id),
-        eq(usage.feature, feature),
-        eq(usage.period, key),
-        gt(usage.count, 0),
-      ),
-    );
 }

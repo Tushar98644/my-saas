@@ -18,7 +18,7 @@ export type HubLetter = {
   onCopy: boolean;
 };
 
-export function hubTally(
+function hubTally(
   letters: readonly HubLetter[],
   { hub }: ApplicationsMessages,
   format: Format,

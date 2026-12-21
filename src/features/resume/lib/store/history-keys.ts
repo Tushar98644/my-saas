@@ -29,7 +29,7 @@ const NON_TEXT_INPUTS = new Set([
   "submit",
 ]);
 
-export function isTextField(target: FocusLike | null): boolean {
+function isTextField(target: FocusLike | null): boolean {
   if (!target) return false;
   if (target.isContentEditable) return true;
   const tag = target.tagName.toLowerCase();

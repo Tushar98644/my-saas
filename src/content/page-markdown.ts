@@ -18,7 +18,7 @@ function pageStarts(lines: readonly string[]): Start[] {
 }
 
 // The page's own path: "/" for the home page, "/blog/slug" for an article.
-export function pathOf(url: string, base: string): string | null {
+function pathOf(url: string, base: string): string | null {
   const origin = base.replace(/\/+$/, "");
   if (/[#?]/.test(url)) return null;
   if (url === origin) return "/";
@@ -26,9 +26,6 @@ export function pathOf(url: string, base: string): string | null {
 }
 
 // The file a path is served from: /index.md for the home page, /<path>.md for the others.
-export function markdownPath(path: string): string {
-  return path === "/" ? "/index.md" : `${path}.md`;
-}
 
 export function pageMarkdown(fullText: string, base: string): Map<string, string> {
   const lines = fullText.split("\n");

@@ -1,7 +1,7 @@
 import type { FillContact } from "@/features/extension/lib/types";
 import type { Question } from "./scan";
 
-export type ContactField = keyof FillContact;
+type ContactField = keyof FillContact;
 export type WorkField =
   | "company"
   | "title"

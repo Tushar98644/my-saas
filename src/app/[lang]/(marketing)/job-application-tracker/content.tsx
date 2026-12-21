@@ -1,6 +1,6 @@
 import { applicationLimit } from "@/config/plans";
 import type { Format } from "@/i18n/intl";
-import en from "@/i18n/messages/en/product";
+import en from "@/data/texts/en/product.json";
 import {
   AFTER_INTERVIEW_BUSINESS_DAYS,
   FOLLOW_UP_DAYS,

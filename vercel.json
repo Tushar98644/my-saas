@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["iad1"],
-  "buildCommand": "bun run build && bun scripts/db/migrate.ts --deploy"
+  "buildCommand": "bunx bun@1.4.4 run build && bun scripts/db/migrate.ts --deploy"
 }

@@ -1,5 +1,5 @@
 import { ANON_LIMITS, IP_LIMITS } from "@/config/plans";
-import { limitNetworkThenDevice, type LimitScope } from "@/lib/api/limits";
+import { limitNetworkThenDevice, type LimitScope, type ReadBeside } from "@/lib/api/limits";
 import { fail } from "@/lib/api/respond";
 import { log } from "@/lib/log";
 import { retryAfterHeader, waitLong, type RateLimitResult } from "@/lib/limits/rate-limit";
@@ -12,13 +12,13 @@ const DAILY_LIMITS: Record<UploadKind, { ip: number; device: number }> = {
   check: { ip: IP_LIMITS.checksPerDay, device: ANON_LIMITS.checksPerDay },
 };
 
-export async function limitUploads(req: Request, kind: UploadKind): Promise<Response | null> {
-  const hit = await limitNetworkThenDevice(req, {
-    key: kind,
-    logAs: kind,
-    ...DAILY_LIMITS[kind],
-    windowMs: DAY_MS,
-  });
+export async function limitUploads(
+  req: Request,
+  kind: UploadKind,
+  beside?: ReadBeside,
+): Promise<Response | null> {
+  const limits = { key: kind, logAs: kind, ...DAILY_LIMITS[kind], windowMs: DAY_MS };
+  const hit = await limitNetworkThenDevice(req, limits, beside);
   return hit && tooMany(kind, hit.scope, hit.result);
 }
 

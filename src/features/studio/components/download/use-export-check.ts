@@ -23,7 +23,7 @@ export type ExportCheck = {
 // Waits out quick format and color flips, so only the PDF someone settles on is sent.
 const AUTO_CHECK_PAUSE_MS = 2_000;
 // Checks have a daily per-device limit, so a long run of small changes stops checking on its own.
-export const MAX_AUTO_CHECKS = 3;
+const MAX_AUTO_CHECKS = 3;
 
 function errorMessage(error: unknown, fallback: string, errors: OttoLines["errors"]): string {
   if (isApiError(error, "rate_limited")) return errors.rateLimited;
@@ -39,7 +39,7 @@ function useOriginalReport(resume: Resume): RecruiterReport | null {
   return own ?? base;
 }
 
-export function shouldAutoCheck(state: {
+function shouldAutoCheck(state: {
   fileKey: string | null;
   fresh: boolean;
   checking: boolean;

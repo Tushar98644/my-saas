@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { errorMessage } from "@/features/account/components/errors";
-import { roomForApplication } from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
-import { rememberJobOrigin, type JobOrigin } from "@/features/tailor/components/job-origin";
+import { loggedToast } from "@/features/applications/components/undo";
+import { failToast } from "@/features/account/components/fail-toast";
+import { roomForApplication } from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
+import { rememberJobOrigin, type JobOrigin } from "@/features/tailor/components/job/job-origin";
 import { queueJobForTailor, type QueuedJob } from "@/features/tailor/components/session";
 import { toast } from "@/components/ui/toast";
-import { undoToast } from "@/components/ui/undo-toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { api } from "@/lib/api/client";
@@ -17,9 +17,8 @@ import type {
   MatchActionInput,
   MatchedJob,
 } from "@/lib/api/types";
-import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/feed/types";
+import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
-import { commitDelete, hideApplication } from "@/features/applications/components/use-applications";
 import { forgetSavedJobs } from "@/features/applications/components/board/use-board-extras";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import type { StudioActions } from "@/features/dashboard/components/use-studio-actions";
@@ -151,11 +150,7 @@ export function useJobActions({
       startTailor(post.job, post.text, post.posting ?? undefined, from);
     } catch (error) {
       setBusy(null);
-      toast({
-        title: t.cantOpen,
-        description: errorMessage(error),
-        variant: "error",
-      });
+      failToast(t.cantOpen, error);
     }
   }
 
@@ -194,11 +189,7 @@ export function useJobActions({
         show(res.saved, res.savedCount);
       } catch (error) {
         if (before) patch(() => before, mark(job.saved, before.savedCount));
-        toast({
-          title: save ? t.cantSave : t.cantRemove,
-          description: errorMessage(error),
-          variant: "error",
-        });
+        failToast(save ? t.cantSave : t.cantRemove, error);
       } finally {
         forgetSavedJobs();
       }
@@ -214,28 +205,14 @@ export function useJobActions({
       const application = await logJobApplied(job, sent);
       note(job, "applied");
       if (userId) answerAppliedPrompt(userId, job.id, "yes");
-      undoToast({
+      loggedToast(application, {
         title: fmt(t.markedAt, { company: application.company }),
-        description:
-          application.followUpAt === null
-            ? undefined
-            : fmt(t.remind, {
-                day: formatDay(format, application.followUpAt, application.followUpAt),
-              }),
-        onUndo: () => {
-          hideApplication(application);
-          commitDelete(application, { keepalive: false }).catch((error: unknown) =>
-            toast({
-              title: t.cantUndo,
-              description: errorMessage(error),
-              variant: "error",
-            }),
-          );
-        },
+        remind: (at) => fmt(t.remind, { day: formatDay(format, at, at) }),
+        cantUndo: t.cantUndo,
       });
       return "logged";
     } catch (error) {
-      toast({ title: t.cantLog, description: errorMessage(error), variant: "error" });
+      failToast(t.cantLog, error);
       return "failed";
     } finally {
       setBusy(null);

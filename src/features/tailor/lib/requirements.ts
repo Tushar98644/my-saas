@@ -1,5 +1,5 @@
 import { fmt } from "@/i18n/format";
-import studioTailorEn from "@/i18n/messages/en/studio-tailor";
+import studioTailorEn from "@/data/texts/en/studio-tailor.json";
 import type { Translation } from "@/i18n/types";
 import { clip, clipWords, oneLine } from "@/lib/ai/text";
 import type { RequirementImportance, RequirementSource, TailorRequirement } from "@/lib/ai/types";
@@ -37,9 +37,9 @@ export type RawRequirement = {
   ask: string;
 };
 
-export type ProofStatus = "proven" | "listed" | "missing";
+type ProofStatus = "proven" | "listed" | "missing";
 
-export type ProofLine = {
+type ProofLine = {
   place: string;
   text: string;
   bulletId: string | null;
@@ -51,16 +51,16 @@ export type Proof = {
   via: "term" | "quote" | "added" | null;
 };
 
-export type RequirementStatus = ProofStatus | "declined";
+type RequirementStatus = ProofStatus | "declined";
 
 export type RequirementRow = TailorRequirement & { status: RequirementStatus; proof: Proof };
 
-export type ProvenCount = { proven: number; total: number };
+type ProvenCount = { proven: number; total: number };
 export type ScreenerCounts = { must: ProvenCount; nice: ProvenCount };
 
 export type ScreenerHeadlineWords = Translation<typeof studioTailorEn.reasons.headline>;
 
-export const ENGLISH_PLACES: ResumePlaces = studioTailorEn.reasons.places;
+const ENGLISH_PLACES: ResumePlaces = studioTailorEn.reasons.places;
 
 export type ScreenerOptions = {
   declined?: ReadonlySet<string>;
@@ -172,11 +172,7 @@ function joined(parts: readonly string[], separator: string): string {
     .join(separator);
 }
 
-export function entryLabel(
-  title: string,
-  company: string,
-  places: ResumePlaces = ENGLISH_PLACES,
-): string {
+function entryLabel(title: string, company: string, places: ResumePlaces = ENGLISH_PLACES): string {
   const [first = "", second] = [title, company].map((part) => part.trim()).filter(Boolean);
   return second ? fmt(places.at, { title: first, company: second }) : first;
 }

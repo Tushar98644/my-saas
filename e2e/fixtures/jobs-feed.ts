@@ -6,7 +6,7 @@ import type {
   SavedJob,
   SavedJobResponse,
   SavedJobsResponse,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -143,7 +143,7 @@ export async function fakeJobFeed(page: Page, ids: readonly string[] = []): Prom
     const shown = (real.locked ? listed.slice(0, FREE_JOB_MATCHES) : listed).map((job, index) => ({
       ...job,
       id: ids[index] ?? job.id,
-      // The server empties the link on Free (src/features/jobs/lib/feed/paywall.ts).
+      // The server empties the link on Free (src/features/jobs/lib/match/paywall.ts).
       url: real.locked ? "" : job.url,
       saved: saved.has(job.id),
     }));

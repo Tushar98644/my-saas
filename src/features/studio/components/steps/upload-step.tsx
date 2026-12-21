@@ -8,9 +8,9 @@ import {
   useOwnResumeCount,
   useProTools,
   useTryProLabel,
-} from "@/features/account/components/pro-tools";
+} from "@/features/account/components/upgrade/pro-tools";
 import { signedInUserId } from "@/features/account/components/use-me";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { expectFirstMatches } from "@/features/onboarding/components/setup/first-matches";
 import { openFormat } from "@/features/resume/components/formats/apply-format";
 import {
@@ -36,7 +36,7 @@ import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { useResumeList, useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { noteReadByRules, noteReadWell } from "../import-notes";
 import { uploadFailed } from "../otto";
-import { jobWaiting } from "@/features/tailor/components/queued-job";
+import { jobWaiting } from "@/features/tailor/components/job/queued-job";
 import { clearGuidedDraft, guidedDraftLoader, guidedDraftRequested } from "../upload/guided-start";
 import { clearHandedUpload, handedUpload, UPLOAD_ACCEPT } from "../upload/upload-handoff";
 import type { LocalImportError } from "../upload/local-import";

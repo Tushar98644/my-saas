@@ -19,7 +19,7 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 
 **Icons** stand on their own, with no tinted square behind them.
 
-**Drawings.** Each main page has a coloured pen drawing beside its title: solid colours under ink lines that wander a little. Phones leave it out. They are decoration, so they say nothing the page doesn't. The pictures are in `public/board`, made by the scripts in `scripts/assets/drawings` (`pen.mjs` is the pen). Change the script and run it again; don't edit the picture.
+**Drawings.** Each main page has a coloured pen drawing beside its title: solid colours under ink lines that wander a little. Phones leave it out. They are decoration, so they say nothing the page doesn't. The pictures are in `public/board`. The scripts that drew them are in git history (`scripts/assets/drawings`, until 2026-12-21; `pen.mjs` is the pen): bring one back to redraw or add a picture, don't edit the picture.
 
 **Navigation.** One bar (`features/board/components/site-nav.tsx`) on the board and in the app: My jobs and Resumes when signed in, then Companies, Salaries, Map and Free tools. Account, recently deleted and feedback are in the person's menu. There is no sidebar.
 
@@ -220,7 +220,6 @@ Rules every format keeps:
 - **Look settings** still apply: Sans swaps every family for Carlito (Calibri widths), Serif for Tinos (Times widths); the accent recolors only what the format colors (`accentSlots`); Compact spacing takes 10% off. A bullet or separator the chosen font lacks is drawn (■ as a square) or swapped (" \| ").
 - **Hiring software**: letter spacing ≤ 0.8pt (wider reads back as "S U M M A R Y"), no icons, no justified text (word gaps can split words on extraction), every heading on a line of its own. `features/resume/components/pdf/formats.test.tsx` reads each format back with pdf.js in every look and checks order, accents ("Boğaziçi Łódź Nguyễn Ångström Øre"), junk glyphs and spaced letters.
 - **Word**: same fonts by name (Calibri, Times New Roman and Palatino Linotype for the stand-ins with matching widths; CMU Serif, Roboto, Source Sans 3 and Charis as named, with a font table so Word substitutes a serif for a serif), small caps, rules as paragraph borders, Modern's trailing rule as a tab leader, ■ and ○ bullets from Arial.
-- Previews: `bun scripts/assets/render-format-previews.tsx` redraws `public/formats/*.png` (Jordan Ellis sample, Letter).
 
 ### Library (`dashboard/resumes-page.tsx`, `library-toolbar.tsx`, `library.ts`)
 

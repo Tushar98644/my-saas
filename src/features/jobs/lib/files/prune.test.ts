@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pruneRuns, runOfKey } from "./prune";
+import { pruneRuns, runBefore, runOfKey } from "./prune";
 
 describe("pruning old job file runs", () => {
   it("reads a file's run from its key", () => {
@@ -7,6 +7,13 @@ describe("pruning old job file runs", () => {
     expect(runOfKey("v/2026-12-20/123-1")).toBeNull();
     expect(runOfKey("pages/company/en/acme.html")).toBeNull();
     expect(runOfKey("latest.json")).toBeNull();
+  });
+
+  it("tells a run from one still being written after it", () => {
+    expect(runBefore("2026-12-19/900-1", "2026-12-20/1000-1")).toBe(true);
+    expect(runBefore("2026-12-20/900-1", "2026-12-20/1000-1")).toBe(true);
+    expect(runBefore("2026-12-20/1000-2", "2026-12-20/1000-1")).toBe(false);
+    expect(runBefore("2026-12-21/1001-1", "2026-12-20/1000-1")).toBe(false);
   });
 
   it("deletes every run but the live one and the answers of before, and nothing else", async () => {
@@ -26,7 +33,7 @@ describe("pruning old job file runs", () => {
         [...files].filter(([key]) => key.startsWith(prefix)).map(([key, size]) => ({ key, size })),
       delete: async (key: string) => void files.delete(key),
     };
-    const gone = await pruneRuns(store, new Set(["2026-12-20/3-1"]), 2);
+    const gone = await pruneRuns(store, (run) => run !== "2026-12-20/3-1", 2);
     expect(gone).toEqual({
       files: 5,
       bytes: 45,

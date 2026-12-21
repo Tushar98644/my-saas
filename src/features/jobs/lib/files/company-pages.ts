@@ -1,4 +1,4 @@
-import { decodeJson, SHARDS } from "@/features/jobs/lib/feed/company-page-files";
+import { decodeJson, SHARDS } from "@/features/jobs/lib/companies/company-page-files";
 import { jobFilesOn, LIVE_PAGES } from "./layout";
 import { jobRun, privateObject, privateShard } from "./read";
 

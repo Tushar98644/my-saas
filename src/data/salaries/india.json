@@ -1,0 +1,395 @@
+{
+  "sources": [
+    {
+      "text": "Income-tax Act, 2025 (sections 19, 156, 202), Gazette of India",
+      "href": "https://egazette.gov.in/WriteReadData/2025/265620.pdf"
+    },
+    {
+      "text": "Finance Bill, 2026: 4% cess and old regime rates for tax year 2026-27",
+      "href": "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf"
+    },
+    {
+      "text": "Income Tax Department: slabs, rebate and surcharge",
+      "href": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    },
+    {
+      "text": "EPFO: rates of contribution",
+      "href": "https://www.epfindia.gov.in/site_docs/PDFs/MiscPDFs/ContributionRate.pdf"
+    },
+    {
+      "text": "PIB: EPF wage ceiling raised to ₹25,000 from 17 September 2026",
+      "href": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2313829"
+    }
+  ],
+  "common": {
+    "eyebrow": "Free tool, India",
+    "updated": "Rules for 2026, checked {checked}.",
+    "empty": "Enter the amounts to see the result.",
+    "result": "Result",
+    "faqTitle": "Questions",
+    "linksTitle": "More India calculators",
+    "lpa": "12 LPA in hand salary",
+    "hub": "Salary to hourly calculator",
+    "sourcesTitle": "Sources"
+  },
+  "gratuity": {
+    "slug": "gratuity-calculator",
+    "link": "Gratuity calculator",
+    "title": "Gratuity calculator 2026: formula, ₹20 lakh limit, tax free",
+    "description": "Free gratuity calculator for India: 15/26 × last basic + DA × years, 5 year rule, 1 year for fixed term, ₹20 lakh cap and the tax-free amount for 2026.",
+    "answer": "Gratuity is 15 days' wages (basic + DA ÷ 26 × 15) for each year of service, a part year over six months counted as a year, after five years (one on a fixed-term contract), up to ₹20 lakh. ₹60,000 a month for 20 years 7 months gives ₹7,26,923, all tax free.",
+    "h1": "Gratuity calculator",
+    "lead": "Gratuity is 15 days' wages for every year of service: last basic pay + DA ÷ 26 × 15 × years, a part year over six months counted as a full year. It is due after five years of continuous service (one year on a fixed-term contract), up to {cap}, and that much is tax free.",
+    "form": {
+      "fields": {
+        "w": "Last basic + DA a month (₹)",
+        "y": "Years of service",
+        "m": "And months",
+        "c": "Your job",
+        "r": "Gratuity paid, if known (₹)"
+      },
+      "options": {
+        "c": {
+          "covered": "Employer with 10+ staff",
+          "fixed": "Fixed-term contract",
+          "other": "Employer not covered"
+        }
+      }
+    },
+    "rows": {
+      "years": "Years counted",
+      "gratuity": "Gratuity",
+      "taxFree": "Tax free",
+      "taxable": "Taxable"
+    },
+    "exampleTitle": "Example: {wage} a month for {years} years and {months} months",
+    "exampleSteps": [
+      "Years counted: {years} years and {months} months is {counted} years, because the last {months} months are more than six.",
+      "One year's gratuity: {wage} ÷ 26 × 15 = {yearly}.",
+      "Gratuity: {yearly} × {counted} = {gratuity}, below the {cap} cap, so all of it is tax free.",
+      "Employer not covered by the law: the tax-free part is half a month's average pay for each completed year, {wage} ÷ 2 × {years} = {otherFree}."
+    ],
+    "rulesTitle": "Gratuity rules in 2026",
+    "rulesHead": ["Your job", "Due after", "Gratuity", "Tax free"],
+    "rules": [
+      [
+        "Employer with 10 or more employees (Code on Social Security)",
+        "5 years of continuous service",
+        "Last basic + DA ÷ 26 × 15 × years, a part year over 6 months counted",
+        "The amount the law gives, up to {cap}"
+      ],
+      ["Fixed-term contract there", "1 year", "The same, pro rata", "The same"],
+      ["Death or disablement", "Any length of service", "The same", "The same"],
+      [
+        "Employer not covered",
+        "The employer's own policy",
+        "The employer's own policy",
+        "The least of: gratuity paid, {taxCap}, and half a month's average basic + DA of the last 10 months × completed years"
+      ],
+      ["Central or State Government", "Service rules", "Service rules", "All of it"]
+    ],
+    "faq": [
+      {
+        "question": "Can I get gratuity after 4 years and 7 months?",
+        "answer": "Not by right. Section 53 of the Code on Social Security asks for five years of continuous service; rounding a part year over six months up only counts once you qualify. Section 54 counts a year in which you actually worked 240 days, and whether that tops up a fifth year is disputed, so ask your employer. The five years are not needed when the job ends by death or disablement, and a fixed-term contract needs one year."
+      },
+      {
+        "question": "What is the maximum gratuity?",
+        "answer": "{cap}, the ceiling notified in March 2018 under the Payment of Gratuity Act and kept by the Code on Social Security (section 164). An employer may pay more by agreement (section 53(5)); anything above the amount the law gives is taxed as salary."
+      },
+      {
+        "question": "Is gratuity taxable?",
+        "answer": "Under the law's formula, no: the Income-tax Act, 2025 deducts it from salary up to the formula amount and {cap} (section 19, the old section 10(10)). If your employer is not covered, the tax-free part is the least of the gratuity, {taxCap} for your whole working life, and half a month's average pay for each completed year. A government employee's gratuity is tax free in full."
+      },
+      {
+        "question": "What counts as wages for gratuity?",
+        "answer": "Basic pay, dearness allowance and retaining allowance. Under the Code on Social Security, if the allowances left out (HRA, conveyance, overtime, commission and the like) are more than half of your pay, the part above half is added back to wages (section 2(88)), so a low basic no longer shrinks your gratuity."
+      },
+      {
+        "question": "Is gratuity part of my CTC?",
+        "answer": "Many employers put it in the CTC at about 4.81% of basic pay a year (15 ÷ 26 ÷ 12), and pay it only when you leave after qualifying. The in hand salary pages leave it out of the CTC."
+      }
+    ],
+    "sources": [
+      {
+        "text": "Code on Social Security, 2020: sections 2(88), 53, 54 and 164, India Code",
+        "href": "https://www.indiacode.nic.in/handle/123456789/16823"
+      },
+      {
+        "text": "PIB: labour codes in force from 21 November 2025, fixed-term gratuity after one year",
+        "href": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2192524"
+      },
+      {
+        "text": "PRS: Social Security (Central) Rules, 2026 (G.S.R. 344(E), 8 May 2026)",
+        "href": "https://prsindia.org/billtrack/the-social-security-central-rules-2026"
+      },
+      {
+        "text": "Income-tax Act, 2025: section 19 (gratuity and leave encashment) and section 536, Gazette of India",
+        "href": "https://egazette.gov.in/WriteReadData/2025/265620.pdf"
+      },
+      {
+        "text": "Income Tax Department: the ₹20 lakh gratuity limit (S.O. 1420(E) and S.O. 1213(E))",
+        "href": "https://www.incometaxindia.gov.in/w/what-is-the-effective-date-of-enhancement-of-limit-of-gratuity-from-rs-10-lakh-to-20-lakh-for-purpose-of-tax-exemption-computation-under-section-10-10-ii-"
+      }
+    ]
+  },
+  "hike": {
+    "slug": "salary-hike-calculator",
+    "link": "Salary hike calculator",
+    "title": "Salary hike calculator: new CTC, % hike and in hand pay",
+    "description": "Free salary hike calculator for India: enter your CTC and hike % to see the new CTC and in hand pay a month, or old and new CTC to get the hike %.",
+    "answer": "New CTC = current CTC × (1 + hike % ÷ 100); hike % = (new − old) ÷ old × 100. A 10% hike on 12 LPA is ₹13,20,000, ₹10,000 a month more on paper and ₹9,220 a month more in hand (FY 2026-27, new regime).",
+    "h1": "Salary hike calculator",
+    "lead": "Enter your CTC and hike % to see your new CTC and how much more you take home each month, or your old and new CTC to get the hike %. New CTC = CTC × (1 + hike ÷ 100). In hand pay is for FY 2026-27, new tax regime.",
+    "form": {
+      "fields": {
+        "a": "Current salary (₹ or lakhs)",
+        "p": "Salary is",
+        "h": "Hike %",
+        "n": "Or new salary (gives the %)"
+      },
+      "options": { "p": { "year": "CTC a year", "month": "A month" } }
+    },
+    "rows": {
+      "to": "New salary",
+      "percent": "Hike",
+      "raise": "Raise",
+      "other": "Raise a month (or a year)",
+      "handFrom": "In hand a month now",
+      "handTo": "In hand a month after",
+      "handRise": "More in hand a month"
+    },
+    "exampleTitle": "Example: a 10% hike on 12 LPA",
+    "exampleSteps": [
+      "New CTC: {from} × 1.10 = {to}, a raise of {raise} a year, {other} a month.",
+      "In hand: {handFrom} a month now, {handTo} after, {handRise} more: income tax goes from {taxBefore} to {taxAfter} a year, as taxable income passes the ₹12 lakh rebate limit.",
+      "The other way round: from 12 LPA to 15 LPA is ({next} − {from}) ÷ {from} × 100 = {percent}%."
+    ],
+    "rulesTitle": "Salary hike formulas",
+    "rulesHead": ["You know", "Formula", "Example"],
+    "rules": [
+      ["CTC and hike %", "New CTC = CTC × (1 + hike ÷ 100)", "{from} + 10% = {to}"],
+      ["Old and new CTC", "Hike % = (new − old) ÷ old × 100", "12 LPA to 15 LPA = {percent}%"],
+      ["A month's pay", "The same, on the month", "₹50,000 + 8% = ₹54,000"],
+      [
+        "New in hand pay",
+        "New CTC less employer EPF, your EPF, professional tax and income tax",
+        "{handTo} a month on {to}"
+      ]
+    ],
+    "faq": [
+      {
+        "question": "How do I work out my hike percentage?",
+        "answer": "Take the new CTC less the old, divide by the old and multiply by 100: from {from} to {next} is {gap} ÷ {from} × 100 = {percent}%. Or type both salaries in the calculator."
+      },
+      {
+        "question": "Why does my in hand pay rise less than my CTC?",
+        "answer": "Income tax takes a share of every rupee of the raise, at your top slab plus 4% cess, and your EPF and the employer's come out of CTC first if they are on your full basic. A 10% hike on 12 LPA adds {other} a month to CTC but {handRise} in hand."
+      },
+      {
+        "question": "Is the hike on CTC or on fixed pay?",
+        "answer": "Check your letter: a hike on fixed pay leaves out variable pay and bonuses, so the CTC rises by less. Enter the amount your letter uses, a year's CTC or a month's pay."
+      }
+    ]
+  },
+  "leave": {
+    "slug": "leave-encashment-calculator",
+    "link": "Leave encashment calculator",
+    "title": "Leave encashment calculator 2026: formula, ₹25 lakh limit",
+    "description": "Free leave encashment calculator for India: basic + DA ÷ 30 × days of leave, and the tax-free amount on retirement or resignation, up to ₹25 lakh.",
+    "answer": "Leave encashment is basic + DA ÷ 30 × days of earned leave. On leaving, a non-government employee's is tax free up to the least of the payment, leave at credit (30 days a year at most), ten months' pay and ₹25 lakh. ₹30,000 a month and 320 days give ₹3,20,000, ₹3,00,000 of it tax free.",
+    "h1": "Leave encashment calculator",
+    "lead": "Leave encashment is your basic pay + DA ÷ 30 × the days of earned leave you cash in. When you leave a private job, it is tax free up to the least of the payment, your leave at credit (at most 30 days a year of service), ten months' pay and {taxCap}.",
+    "form": {
+      "fields": {
+        "w": "Basic + DA a month (₹)",
+        "d": "Days of earned leave",
+        "y": "Completed years of service",
+        "v": "A day's pay is a month's",
+        "e": "Employer",
+        "t": "Cashed in"
+      },
+      "options": {
+        "v": { "30": "÷ 30 (calendar days)", "26": "÷ 26 (working days)" },
+        "e": { "private": "Private or PSU", "government": "Central or State Government" },
+        "t": { "leaving": "On retirement or leaving", "service": "While still in the job" }
+      }
+    },
+    "rows": {
+      "day": "A day's pay",
+      "payout": "Leave encashment",
+      "taxFree": "Tax free",
+      "taxable": "Taxable"
+    },
+    "exampleTitle": "Example: {days} days on {wage} a month, after {years} years",
+    "exampleSteps": [
+      "A day's pay: {wage} ÷ 30 = {day}.",
+      "Leave encashment: {day} × {days} days = {payout}.",
+      "Tax free on leaving: the least of {payout} paid, {payout} for {days} days at credit (below {credit}, 30 days × {years} years), {tenMonths} for ten months' pay and {taxCap}: {taxFree}. The other {taxable} is taxed as salary.",
+      "An employer who divides by 26 pays {day26} a day, {payout26} in all; the tax-free part stays {taxFree26}."
+    ],
+    "rulesTitle": "Leave encashment tax rules in 2026",
+    "rulesHead": ["When and who", "Tax free"],
+    "rules": [
+      [
+        "On retirement or leaving, private or PSU employee",
+        "The least of: the payment; leave at credit (at most 30 days a year of service) × average basic + DA a day; 10 months' average basic + DA; {taxCap} for your whole working life"
+      ],
+      ["On retirement, Central or State Government employee", "All of it"],
+      ["While still in the job, anyone", "None: taxed as salary"],
+      ["Left before 1 April 2023", "The limit was {oldTaxCap} instead of {taxCap}"]
+    ],
+    "faq": [
+      {
+        "question": "Why divide by 30 and not 26?",
+        "answer": "The central government's leave rules (CCS (Leave) Rules, rule 39) pay pay + DA ÷ 30 a day, and many company policies do the same, counting every day of the month. Some employers divide by 26 working days, which pays more a day. Pick what your leave policy says; the tax-free limit here always uses 30."
+      },
+      {
+        "question": "Is leave encashment on resignation tax free?",
+        "answer": "Yes, within the same limits: the Income-tax Act covers leave cashed in at retirement \"whether on superannuation or otherwise\", and the Income Tax Department reads that to include resignation. Leave cashed in while you stay in the job is taxed in full."
+      },
+      {
+        "question": "What is the ₹25 lakh limit?",
+        "answer": "CBDT Notification 31/2023 raised the tax-free limit for non-government employees from {oldTaxCap}, fixed in 2002, to {taxCap} from 1 April 2023. It is for your whole working life: tax-free leave encashment from earlier jobs counts against it. The Income-tax Act, 2025 keeps it (sections 19 and 536)."
+      },
+      {
+        "question": "What salary is used for leave encashment?",
+        "answer": "Basic pay and dearness allowance, without HRA or other allowances. For the tax limits the Act uses the average of the last ten months; this calculator takes the pay you enter as that average."
+      }
+    ],
+    "sources": [
+      {
+        "text": "Income-tax Act, 2025: section 19 (gratuity and leave encashment) and section 536, Gazette of India",
+        "href": "https://egazette.gov.in/WriteReadData/2025/265620.pdf"
+      },
+      {
+        "text": "PIB: tax-free leave encashment raised to ₹25 lakh (Notification 31/2023)",
+        "href": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1927265"
+      },
+      {
+        "text": "DoPT: CCS (Leave) Rules, 1972, rule 39 (pay + DA ÷ 30)",
+        "href": "https://documents.doptcirculars.nic.in/D2/D02est/updatedccsleaverulesN9ExV.pdf"
+      }
+    ]
+  },
+  "inHand": {
+    "checked": "Rules for FY {taxYear} (tax year {taxYear}), checked {checked}.",
+    "basis": "Basic pay at {share} of CTC, EPF at 12% of basic up to the {ceiling} monthly wage ceiling, {professionalTax} professional tax a year, employer EPF inside the CTC, no gratuity or bonus in it.",
+    "oldNote": "The old regime here claims only your EPF under section 123 (the old 80C): no HRA, home loan or other savings. With those, it can come out ahead.",
+    "sources": "Sources",
+    "how": "How it is worked out",
+    "questions": "Questions",
+    "page": {
+      "title": "{name} in hand salary: {month} a month",
+      "description": "{name} in hand salary is {month} a month in FY {taxYear}, new tax regime. See EPF, professional tax and income tax line by line, and the old regime.",
+      "answer": "{month} a month in hand, from a CTC of {ctc} a year, under the new tax regime for FY {taxYear}.",
+      "eyebrow": "In hand salary, India",
+      "h1": "{name} in hand salary",
+      "fullPf": "{basis} EPF on your full basic instead: {fullMonth} a month.",
+      "breakdown": "Breakdown, new regime",
+      "rows": {
+        "ctc": "CTC a year",
+        "basic": "Basic pay ({share} of CTC)",
+        "employerPf": "Employer EPF (inside CTC)",
+        "gross": "Gross salary",
+        "employeePf": "Your EPF (12%)",
+        "professionalTax": "Professional tax",
+        "standard": "Standard deduction",
+        "taxable": "Taxable income",
+        "slabTax": "Tax on the slabs",
+        "rebate": "Rebate (section 156)",
+        "cess": "Cess (4%)",
+        "tax": "Income tax a year",
+        "year": "In hand a year",
+        "month": "In hand a month"
+      },
+      "relief": "Marginal relief (section 156)",
+      "regimes": "New or old regime",
+      "regimesHead": ["{name}", "New", "Old"],
+      "regimesRows": [
+        ["Taxable income", "{taxable}", "{oldTaxable}"],
+        ["Income tax a year", "{tax}", "{oldTax}"],
+        ["In hand a month", "{month}", "{oldMonth}"]
+      ],
+      "steps": [
+        "Basic pay: {share} of {ctc} is {basic} a year, {basicMonth} a month.",
+        "EPF: 12% of basic, counted up to the {ceiling} monthly wage ceiling, is {pfMonth} a month from you and the same from your employer. The employer's share is inside your CTC, so your gross salary is {gross}.",
+        "Taxable income: gross salary less the {standard} standard deduction is {taxable}. The new regime allows no deduction for EPF or professional tax.",
+        "Income tax: the slabs give {slabTax}, the section 156 rebate takes off {rebate}, and 4% cess on the rest makes {tax}.",
+        "In hand: gross salary less your EPF, {professionalTax} professional tax and income tax is {year} a year, {month} a month."
+      ],
+      "ownCtc": "Work out your own CTC in the in hand salary calculator",
+      "faq": {
+        "before": {
+          "question": "How much is {name} a month before deductions?",
+          "answer": "{ctcMonth} a month: {ctc} divided by 12. Your payslip shows less, because the employer's EPF is part of the CTC, and your EPF, professional tax and income tax come off."
+        },
+        "tax": {
+          "question": "Do I pay income tax on {name}?",
+          "answer": "Yes: {tax} a year ({taxMonth} a month) under the new regime, 4% cess included, on a taxable income of {taxable}."
+        },
+        "noTax": {
+          "question": "Do I pay income tax on {name}?",
+          "answer": "No, not under the new regime. Taxable income is {taxable}, and the section 156 rebate (the old 87A) cancels all tax up to {rebateLimit} of taxable income."
+        },
+        "newWins": {
+          "question": "Is the old tax regime better for {name}?",
+          "answer": "Not with EPF alone: the old regime leaves {oldMonth} a month, {gap} less than the new one. It can come out ahead only with large deductions such as HRA or a home loan."
+        },
+        "oldWins": {
+          "question": "Is the old tax regime better for {name}?",
+          "answer": "Here it is: the old regime leaves {oldMonth} a month, {gap} more than the new one."
+        },
+        "fullPf": {
+          "question": "What if my employer takes EPF on my full basic?",
+          "answer": "Then you pay {fullPfMonth} a month into EPF instead of {pfMonth}, and keep {fullMonth} a month in hand. The extra EPF is still yours, saved in your EPF account."
+        }
+      },
+      "nearby": "Nearby amounts",
+      "all": "All amounts and the calculator"
+    },
+    "hub": {
+      "title": "In hand salary calculator India (FY {taxYear})",
+      "description": "Free in hand salary calculator for India: enter your CTC to see your monthly take home pay after EPF, professional tax and income tax, FY {taxYear}.",
+      "link": "In hand salary calculator (India)",
+      "linksTitle": "India: in hand salary, gratuity, hike and leave",
+      "eyebrow": "Free tool, India",
+      "h1": "In hand salary calculator",
+      "lead": "Enter your CTC to see your monthly in hand salary after EPF, professional tax and income tax, under the new and old tax regime for FY {taxYear}.",
+      "ctc": "CTC a year (₹ or lakhs)",
+      "pf": "EPF on",
+      "pfCeiling": "{ceiling} ceiling",
+      "pfBasic": "Full basic",
+      "pt": "Professional tax a year",
+      "result": "Your in hand salary",
+      "empty": "Enter your CTC to see your in hand salary.",
+      "tooHigh": "Enter a CTC up to ₹50,00,000 and professional tax up to {professionalTax}.",
+      "note": "New regime unless marked old. The old regime claims only your EPF.",
+      "rows": "In hand a month|Old regime, a month|In hand a year|Income tax a year|Your EPF a year|Gross salary",
+      "table": "In hand salary by CTC",
+      "tableHead": ["CTC", "New regime", "Old regime", "EPF on full basic"],
+      "assumptions": [
+        "Basic pay is {share} of CTC. The labour codes in force since 21 November 2025 count at least half of pay as wages for EPF.",
+        "EPF is 12% of basic from you and 12% from your employer, counted up to the {ceiling} monthly wage ceiling (raised from ₹15,000 on 17 September 2026), or on your full basic if you pick that. The employer's share is inside the CTC.",
+        "Professional tax is a state tax of at most {professionalTax} a year. Some states charge less or none: set yours in the calculator.",
+        "New regime (the default): {standard} standard deduction, slabs from nil up to ₹4,00,000 to 30% above ₹24,00,000, a rebate that cancels all tax up to {rebateLimit} of taxable income with marginal relief just above, and 4% cess.",
+        "Old regime: {oldStandard} standard deduction, professional tax and your EPF (up to {savingsMax} under section 123) deducted, slabs from nil up to ₹2,50,000 to 30% above ₹10,00,000, a rebate up to {oldRebateMax} up to {oldRebateLimit}, and 4% cess. No HRA or other savings.",
+        "No gratuity, bonus or insurance inside the CTC, and no other income. Up to a CTC of ₹50,00,000, where a surcharge never applies."
+      ],
+      "faq": [
+        {
+          "question": "What is in hand salary?",
+          "answer": "The money paid into your bank account each month: your CTC less the employer's EPF, your own EPF, professional tax and income tax (TDS)."
+        },
+        {
+          "question": "How much salary is tax free in FY 2026-27?",
+          "answer": "Under the new regime, up to {freeSalary} of salary a year after the employer's EPF: {rebateLimit} of taxable income covered by the rebate plus the {standard} standard deduction."
+        },
+        {
+          "question": "Which tax regime should I pick?",
+          "answer": "The new regime is the default and leaves more in hand unless you claim large deductions such as HRA or a home loan. {oldNote}"
+        }
+      ]
+    }
+  }
+}

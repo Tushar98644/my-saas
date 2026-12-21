@@ -1,6 +1,6 @@
 import type { Db } from "@/db/client";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
-import { FACTS_SHIFT } from "@/features/jobs/lib/feed/packs";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import { boardJobOf, type BoardJob } from "./board";
 import { boardData, type BoardCard } from "./data";
 import { titleKey } from "./display";

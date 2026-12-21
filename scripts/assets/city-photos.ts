@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 //   bun scripts/assets/city-photos.ts [how many of the largest cities] [file with more GeoNames ids]
 
 const AGENT = { "User-Agent": "city-photos/1.0" };
-const OUT = "src/features/jobs/lib/geo/city-photos.json";
+const OUT = "src/data/places/city-photos.json";
 const [largest = "1500", more] = process.argv.slice(2);
 // Pictures of something other than the place, from space, and collages (unreadable at the size of a list).
 const NOT_A_VIEW =
@@ -48,16 +48,17 @@ async function json<T>(url: string, tries = 3): Promise<T> {
   return (await res.json()) as T;
 }
 
-const rows = (JSON.parse(readFileSync("src/features/jobs/lib/geo/cities.json", "utf8")) as { rows: string }).rows.split("\n");
+const rows = (
+  JSON.parse(readFileSync("src/data/places/cities.json", "utf8")) as { rows: string }
+).rows.split("\n");
 // The cities asked for by id come first.
 const ids = new Set<string>(Object.keys(PICKED));
-if (more) for (const id of readFileSync(more, "utf8").split(/\s+/)) if (/^\d+$/.test(id)) ids.add(id);
+if (more)
+  for (const id of readFileSync(more, "utf8").split(/\s+/)) if (/^\d+$/.test(id)) ids.add(id);
 for (const row of rows.slice(0, Number(largest))) ids.add(row.split("|")[0]!);
 
 type Sparql = { results: { bindings: { g: { value: string }; img: { value: string } }[] } };
-const files = new Map<string, string[]>(
-  Object.entries(PICKED).map(([id, file]) => [id, [file]]),
-);
+const files = new Map<string, string[]>(Object.entries(PICKED).map(([id, file]) => [id, [file]]));
 // Photos found before stay; only the other cities are asked about.
 const had = new Map(
   (existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { rows: string }).rows : "")
@@ -67,14 +68,20 @@ const had = new Map(
 );
 const all = [...ids].filter((id) => !had.has(id));
 for (let at = 0; at < all.length; at += 250) {
-  const values = all.slice(at, at + 250).map((id) => `"${id}"`).join(" ");
+  const values = all
+    .slice(at, at + 250)
+    .map((id) => `"${id}"`)
+    .join(" ");
   // Its picture, else a view from the air, a panorama or one by night.
   const query = `SELECT ?g ?img WHERE { VALUES ?g { ${values} } ?c wdt:P1566 ?g; wdt:P18|wdt:P8592|wdt:P4291|wdt:P3451 ?img. }`;
   const { results } = await json<Sparql>(
     `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
   );
   for (const { g, img } of results.bindings) {
-    const file = decodeURIComponent(img.value.split("/Special:FilePath/")[1] ?? "").replace(/ /g, "_");
+    const file = decodeURIComponent(img.value.split("/Special:FilePath/")[1] ?? "").replace(
+      / /g,
+      "_",
+    );
     if (file && !NOT_A_VIEW.test(file)) files.set(g.value, [...(files.get(g.value) ?? []), file]);
   }
   await pause(2000);
@@ -83,21 +90,35 @@ console.log(`${files.size} of ${ids.size} cities have a picture that looks like 
 
 type Meta = { value?: string };
 type Info = { width: number; height: number; mime: string; extmetadata?: Record<string, Meta> };
-type Pages = { query?: { normalized?: { from: string; to: string }[]; pages?: Record<string, { title: string; imageinfo?: Info[] }> } };
+type Pages = {
+  query?: {
+    normalized?: { from: string; to: string }[];
+    pages?: Record<string, { title: string; imageinfo?: Info[] }>;
+  };
+};
 const info = new Map<string, Info>();
 const names = [...new Set([...files.values()].flat())];
 for (let at = 0; at < names.length; at += 50) {
-  const titles = names.slice(at, at + 50).map((name) => `File:${name}`).join("|");
+  const titles = names
+    .slice(at, at + 50)
+    .map((name) => `File:${name}`)
+    .join("|");
   const { query } = await json<Pages>(
     `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=size|mime|extmetadata&iiextmetadatafilter=Artist|LicenseShortName&titles=${encodeURIComponent(titles)}`,
   );
   for (const page of Object.values(query?.pages ?? {}))
-    if (page.imageinfo?.[0]) info.set(page.title.replace(/^File:/, "").replace(/ /g, "_"), page.imageinfo[0]);
+    if (page.imageinfo?.[0])
+      info.set(page.title.replace(/^File:/, "").replace(/ /g, "_"), page.imageinfo[0]);
   await pause(5000);
 }
 
 const plain = (html = "") =>
-  html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/gi, " ").replace(/[|\s]+/g, " ").trim();
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/[|\s]+/g, " ")
+    .trim();
 // A row for a photo that fits, or why it doesn't.
 function rowOf(id: string, file: string, it: Info | undefined): { row: string } | { bad: string } {
   if (!it) return { bad: "not on Commons" };

@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { localizer, type Localize, type PageKey } from "@/i18n/pages";
 import { keptAmount } from "@/features/salaries/lib/kept-amounts";
-import KEPT_COMPANIES from "./kept-companies.json";
+import KEPT_COMPANIES from "../data/kept-companies.json";
 
 // Which pages of the two big sets, companies and salary amounts, are worth having. A company's page is in English; a
 // translation, or an amount, that nobody was ever shown has none (owner decision 2026-12-20). Links, hreflang, the
@@ -9,8 +9,8 @@ import KEPT_COMPANIES from "./kept-companies.json";
 
 // A company gets a page once it has this many open jobs, and loses it under the second number, so one that goes back
 // and forth by a job or two keeps its address. One on the kept list has its page while it has any open job.
-export const JOBS_FOR_A_PAGE = 5;
-export const JOBS_TO_KEEP_IT = 3;
+const JOBS_FOR_A_PAGE = 5;
+const JOBS_TO_KEEP_IT = 3;
 
 // kept-companies.json: slugs by first letter, each with the languages it is also kept in ("acme:ep").
 const FLAGS: Partial<Record<Locale, string>> = { es: "e", "pt-BR": "p", fr: "f", de: "d" };

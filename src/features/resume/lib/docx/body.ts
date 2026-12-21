@@ -73,7 +73,7 @@ function runsXml(
     .join("");
 }
 
-export function header(model: PdfModel, look: DocxLook, links: Hyperlinks): string[] {
+function header(model: PdfModel, look: DocxLook, links: Hyperlinks): string[] {
   const { theme } = look;
   const out: string[] = [];
   const name = nameRuns(model, theme);

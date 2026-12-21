@@ -15,7 +15,7 @@ export type FitLine = {
   offTarget: boolean;
 };
 
-export const MAX_FIT_LINES = 32;
+const MAX_FIT_LINES = 32;
 
 const SEVERITY_WEIGHT = { high: 3, low: 1 } as const;
 

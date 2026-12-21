@@ -38,15 +38,15 @@ import {
   UMA_DAY_2026,
 } from "./mx-net";
 
-export const AGUINALDO_DAYS = 15;
-export const VACATION_PREMIUM = 0.25;
-export const SALARY_MONTH_DAYS = 30;
-export const SENIORITY_DAYS = 12;
-export const SENIORITY_CAP_MINIMUMS = 2;
-export const SENIORITY_RESIGN_YEARS = 15;
-export const INDEMNITY_DAYS = 90;
-export const INDEMNITY_YEAR_DAYS = 20;
-export const EXEMPT_UMA = { aguinaldo: 30, premium: 15, separation: 90 } as const;
+const AGUINALDO_DAYS = 15;
+const VACATION_PREMIUM = 0.25;
+const SALARY_MONTH_DAYS = 30;
+const SENIORITY_DAYS = 12;
+const SENIORITY_CAP_MINIMUMS = 2;
+const SENIORITY_RESIGN_YEARS = 15;
+const INDEMNITY_DAYS = 90;
+const INDEMNITY_YEAR_DAYS = 20;
+const EXEMPT_UMA = { aguinaldo: 30, premium: 15, separation: 90 } as const;
 
 // The exempt amounts in 2026: $3,519.30, $1,759.65 and $10,557.90 a year of service.
 export const AGUINALDO_EXEMPT_2026 = cents(EXEMPT_UMA.aguinaldo * UMA_DAY_2026);
@@ -71,7 +71,7 @@ export function tariff2026(income: number): number {
 }
 
 // The art. 174 RLISR withholding on a yearly payment's taxed part, with the tariff on the ordinary monthly salary.
-export function isrArt174(taxed: number, monthly: number): number {
+function isrArt174(taxed: number, monthly: number): number {
   if (taxed <= 0) return 0;
   const month = (taxed / 365) * MONTH_DAYS;
   const extra = tariff2026(monthly + month) - tariff2026(monthly);
@@ -79,7 +79,7 @@ export function isrArt174(taxed: number, monthly: number): number {
 }
 
 // The same payment added to the month's salary instead (art. 96, the tariff alone).
-export function isrArt96(taxed: number, monthly: number): number {
+function isrArt96(taxed: number, monthly: number): number {
   if (taxed <= 0) return 0;
   return cents(tariff2026(monthly + taxed) - tariff2026(monthly));
 }
@@ -196,7 +196,7 @@ export const FINIQUITO_EXAMPLE: FiniquitoInput = {
 export const AGUINALDO_EXAMPLE = 12_000;
 
 // An ISO date as UTC milliseconds, or null.
-export function parseIsoDate(value: string): number | null {
+function parseIsoDate(value: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];

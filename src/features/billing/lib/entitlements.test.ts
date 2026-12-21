@@ -4,7 +4,8 @@ import { PLANS } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { users, type UserRow } from "@/db/schema";
 import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
-import { addMonths, consumeUsage, getUsage } from "@/features/billing/lib/usage/usage";
+import { consumeUsage } from "@/features/billing/lib/usage/testing";
+import { addMonths, getUsage } from "@/features/billing/lib/usage/usage";
 import { toSessionUser } from "@/features/auth/lib/users";
 import {
   applySubscriptionState,

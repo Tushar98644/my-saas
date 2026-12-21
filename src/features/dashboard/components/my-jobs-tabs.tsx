@@ -58,10 +58,11 @@ export function MyJobsHeader({ current }: { current: "matches" | "applications" 
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
       <img
         className="mr-3 w-44 flex-none self-end max-[861px]:hidden"
-        src={picture("/board/my-jobs.webp")}
-        width={920}
-        height={723}
+        src={picture("/board/my-jobs.avif")}
+        width={352}
+        height={277}
         alt=""
+        loading="lazy"
         decoding="async"
       />
     </header>

@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/i18n/client";
 import { api } from "@/lib/api/client";
-import type { MatchedJob } from "@/features/jobs/lib/feed/types";
+import type { MatchedJob } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { placeOnly } from "./view";
 

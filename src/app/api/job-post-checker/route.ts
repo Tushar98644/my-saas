@@ -9,13 +9,13 @@ import {
   readingOf,
   readPost,
   similarPool,
-} from "@/features/jobs/lib/feed/post-check";
+} from "@/features/jobs/lib/facts/post-check";
 import {
   POST_CHECK_LIMITS,
   type JobPostCheckResponse,
-} from "@/features/jobs/lib/feed/post-check-types";
-import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
-import type { Level, RoleFamily } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/facts/post-check-types";
+import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
+import type { Level, RoleFamily } from "@/features/jobs/lib/types";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";

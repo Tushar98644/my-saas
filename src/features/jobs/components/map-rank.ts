@@ -1,6 +1,6 @@
 import { cityKeyOf } from "@/components/globe/globe-config";
 import { companyKey } from "@/components/ui/company-mark";
-import type { MapPin } from "@/features/jobs/lib/feed/types";
+import type { MapPin } from "@/features/jobs/lib/types";
 
 // What the map needs of each job in the list beside it.
 export type MapJob = {
@@ -12,7 +12,7 @@ export type MapJob = {
 };
 
 // Numbered badges for the list's first cities; more would crowd the globe.
-export const RANKED = 10;
+const RANKED = 10;
 
 export type RankedCity = { key: string; pin: MapPin; rank: number; jobIds: string[] };
 

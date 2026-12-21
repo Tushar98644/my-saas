@@ -88,13 +88,14 @@ export function ResumesPage({ examples }: { examples?: ExampleLinks }) {
             </div>
           ) : null}
         </PageHeader>
-        {/* eslint-disable-next-line @next/next/no-img-element -- scripts/assets/drawings/resumes.mjs, already the right size */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}
         <img
           className="-mt-2 mr-3 w-[215px] max-[860px]:hidden"
-          src={picture("/board/resumes.webp")}
-          width={920}
-          height={699}
+          src={picture("/board/resumes.avif")}
+          width={430}
+          height={327}
           alt=""
+          loading="lazy"
           decoding="async"
         />
       </div>

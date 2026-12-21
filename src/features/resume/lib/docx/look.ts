@@ -7,7 +7,7 @@ import {
 } from "@/features/resume/lib/pdf/fonts";
 import type { PdfPageSize } from "@/features/resume/lib/pdf/page-size";
 
-export const PAGE_POINTS: Record<PdfPageSize, { width: number; height: number }> = {
+const PAGE_POINTS: Record<PdfPageSize, { width: number; height: number }> = {
   LETTER: { width: 612, height: 792 },
   A4: { width: 595.3, height: 841.9 },
 };
@@ -70,7 +70,7 @@ export function wordFont(family: PdfFontName, light = false): string {
   return (light && LIGHT_FACES[family]) || PDF_FONT_FAMILIES[family].word;
 }
 
-export type RuleLook = { color: string; width: number };
+type RuleLook = { color: string; width: number };
 
 export type DocxLook = {
   theme: TemplateTheme;

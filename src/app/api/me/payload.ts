@@ -1,13 +1,18 @@
-import type { FrameRows } from "@/app/[lang]/dashboard/account-rows";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import { users } from "@/db/schema";
+import { part, selecting, together } from "@/db/together";
 import type { MeResponse } from "@/lib/api/types";
 import { authMode } from "@/features/auth/lib/session";
 import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { billingMode, trialAvailableFor } from "@/features/billing/lib";
-import { creditOf, creditState } from "@/features/billing/lib/credit";
+import { creditOf } from "@/features/billing/lib/credit";
 import { isDodoId } from "@/features/billing/lib/dodo-status";
 import { getBillingRecord, type BillingRecord } from "@/features/billing/lib/entitlements";
 import { billingOffer, creditOffered, trialOffered } from "@/features/billing/lib/intervals";
-import { getUsageState } from "@/features/billing/lib/usage/usage";
+import { emailFingerprint } from "@/features/billing/lib/trial";
+import { meterReads, metersOf, type MeterRows } from "@/features/billing/lib/usage/meter-rows";
+import { usageStateOf } from "@/features/billing/lib/usage/usage";
 
 export type MePayload = Omit<MeResponse, "ok">;
 
@@ -20,32 +25,37 @@ function billingHold(record: BillingRecord | null) {
   };
 }
 
-const sum = (topups: { cents: number | null }[]) =>
-  topups.reduce((total, { cents }) => total + (cents ?? 0), 0);
+async function readMeters(user: SessionUser, now = Date.now()): Promise<MeterRows> {
+  const rows = await together(await getDb(), {
+    account: part({ creditCents: users.creditCents }, (row) =>
+      selecting.select(row).from(users).where(eq(users.id, user.id)),
+    ),
+    ...meterReads(user.id, now, emailFingerprint(user.email)),
+  });
+  const creditCents = rows.account[0]?.creditCents ?? 0;
+  return metersOf({ user, creditCents, now, rows });
+}
 
-// GET /api/me's answer; the dashboard layout hands the same one to the browser with the page, from rows it `known`.
+// GET /api/me's answer; the dashboard layout hands the same one to the browser with the page, from the rows it `known`.
 export async function mePayload(
   user: SessionUser | null,
   billing?: AccountBilling,
-  known?: FrameRows,
+  known?: MeterRows,
 ): Promise<MePayload> {
   const mode = billingMode();
-  const [state, trial, record, credit] = user
+  const meters = user && (known ?? (await readMeters(user)));
+  const trials = meters?.trials;
+  const [trial, record] = user
     ? await Promise.all([
-        getUsageState(user, known?.now, known?.usage),
-        trialAvailableFor(user, billing),
-        mode !== "dodo"
-          ? null
-          : billing
-            ? { plan: user.plan, ...billing }
-            : getBillingRecord(user.id),
-        !creditOffered()
-          ? null
-          : known
-            ? creditOf(user, known.creditCents, sum(known.billing))
-            : creditState(user),
+        trialAvailableFor(user, billing && { ...billing, trials }),
+        mode === "dodo" ? getBillingRecord(user, billing) : null,
       ])
-    : [null, trialOffered(), null, null];
+    : [trialOffered(), null];
+  const state = user && meters ? usageStateOf(user, meters.now, meters.counts) : null;
+  const credit =
+    user && meters && creditOffered()
+      ? creditOf(user, meters.creditCents, meters.topups, meters.now)
+      : null;
   return {
     user,
     usage: state?.usage ?? null,

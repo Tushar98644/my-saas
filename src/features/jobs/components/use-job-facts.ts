@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fmt } from "@/i18n/format";
-import { moneyText } from "@/features/board/components/format";
+import { moneyText } from "@/features/board/components/ui/format";
 import { request } from "@/lib/api/account";
 // Types only: the module itself reads the job board and stays on the server.
 import type { JobFacts, JobFactsResponse } from "@/features/board/lib/facts";

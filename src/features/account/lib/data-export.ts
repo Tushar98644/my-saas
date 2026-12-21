@@ -2,11 +2,20 @@ import { and, asc, eq, getTableColumns } from "drizzle-orm";
 import JSZip from "jszip";
 import { BRAND } from "@/config/brand";
 import { getDb } from "@/db/client";
-import { applications, feedback, resumes, savedPosts, userSettings, writings } from "@/db/schema";
-import { creditExport } from "@/features/billing/lib/credit";
+import {
+  applications,
+  feedback,
+  resumes,
+  savedPosts,
+  users,
+  userSettings,
+  writings,
+} from "@/db/schema";
+import { part, selecting, together } from "@/db/together";
+import { creditExport, ledgerPart } from "@/features/billing/lib/credit";
 import { STATUS_NAMES } from "@/features/applications/lib/status";
 import { EXTENSION_LIMITS } from "@/features/extension/lib/types";
-import { savedCandidates } from "@/features/jobs/lib/feed/records";
+import { candidatesOf, savedJobsPart } from "@/features/jobs/lib/read/records";
 import { MAX_APPLICATIONS_PER_USER, MAX_RESUMES_PER_USER } from "@/config/plans";
 import { WRITING_LIMITS } from "@/features/letters/lib/schema";
 
@@ -50,103 +59,121 @@ function csvCell(value: string | number | null): string {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export async function buildDataExport(userId: string, now = Date.now()): Promise<JSZip> {
-  const db = await getDb();
-  const creditFile = creditExport(userId);
-  const [resumeRows, writingRows, applicationRows, postRows, settingsRows] = await Promise.all([
-    db
-      .select({ id: resumes.id, data: resumes.data, updatedAt: resumes.updatedAt })
+// Everything the ZIP holds, in one statement.
+const exportReads = (userId: string) => ({
+  account: part({ creditCents: users.creditCents }, (row) =>
+    selecting.select(row).from(users).where(eq(users.id, userId)),
+  ),
+  ledger: ledgerPart(userId),
+  resumes: part({ data: resumes.data }, (row) =>
+    selecting
+      .select(row)
       .from(resumes)
       .where(eq(resumes.userId, userId))
       .orderBy(asc(resumes.createdAt))
       .limit(MAX_RESUMES_PER_USER),
-    db
-      .select({
-        company: writings.company,
-        role: writings.role,
-        jobUrl: writings.jobUrl,
-        body: writings.body,
-        createdAt: writings.createdAt,
-      })
-      .from(writings)
-      .where(and(eq(writings.userId, userId), eq(writings.demo, false)))
-      .orderBy(asc(writings.createdAt))
-      .limit(WRITING_LIMITS.perUser),
-    db
-      .select({
-        company: applications.company,
-        role: applications.role,
-        jobUrl: applications.jobUrl,
-        status: applications.status,
-        appliedAt: applications.appliedAt,
-        interviewAt: applications.interviewAt,
-        interviewTime: applications.interviewTime,
-        interviewZone: applications.interviewZone,
-        followUpAt: applications.followUpAt,
-        resumeTitle: applications.resumeTitle,
-        notes: applications.notes,
-        statusHistory: applications.statusHistory,
-        prep: applications.prep,
-      })
-      .from(applications)
-      .where(eq(applications.userId, userId))
-      .orderBy(asc(applications.appliedAt))
-      .limit(MAX_APPLICATIONS_PER_USER),
-    db
-      .select({
-        title: savedPosts.title,
-        company: savedPosts.company,
-        location: savedPosts.location,
-        url: savedPosts.url,
-        savedAt: savedPosts.savedAt,
-        post: savedPosts.post,
-      })
-      .from(savedPosts)
-      .where(eq(savedPosts.userId, userId))
-      .orderBy(asc(savedPosts.savedAt))
-      .limit(EXTENSION_LIMITS.savedPosts),
-    db
-      .select({
-        answers: userSettings.applyAnswers,
-        updatedAt: userSettings.applyAnswersAt,
-        settings: SETTINGS_COLUMNS,
-      })
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1),
-  ]);
-  const [savedJobRows, feedbackRows] = await Promise.all([
-    // An open job as it is now, a closed one as it was when saved.
-    savedCandidates(db, userId).then((rows) =>
-      rows
-        .map(({ title, company, location, url, savedAt }) => ({
-          title,
-          company,
-          location,
-          url,
-          savedAt,
-        }))
-        .reverse(),
-    ),
-    db
-      .select({
-        kind: feedback.kind,
-        message: feedback.message,
-        pagePath: feedback.pagePath,
-        createdAt: feedback.createdAt,
-      })
-      .from(feedback)
-      .where(eq(feedback.userId, userId))
-      .orderBy(asc(feedback.createdAt))
-      .limit(FEEDBACK_EXPORT_LIMIT),
-  ]);
-  const settingsRow = settingsRows[0] ?? null;
-  const answers =
-    settingsRow?.answers == null
-      ? null
-      : { answers: settingsRow.answers, updatedAt: settingsRow.updatedAt };
-  const settings = settingsRow?.settings ?? null;
-  const credit = await creditFile;
+  ),
+  letters: part(
+    {
+      company: writings.company,
+      role: writings.role,
+      jobUrl: writings.jobUrl,
+      body: writings.body,
+      createdAt: writings.createdAt,
+    },
+    (row) =>
+      selecting
+        .select(row)
+        .from(writings)
+        .where(and(eq(writings.userId, userId), eq(writings.demo, false)))
+        .orderBy(asc(writings.createdAt))
+        .limit(WRITING_LIMITS.perUser),
+  ),
+  tracked: part(
+    {
+      company: applications.company,
+      role: applications.role,
+      jobUrl: applications.jobUrl,
+      status: applications.status,
+      appliedAt: applications.appliedAt,
+      interviewAt: applications.interviewAt,
+      interviewTime: applications.interviewTime,
+      interviewZone: applications.interviewZone,
+      followUpAt: applications.followUpAt,
+      resumeTitle: applications.resumeTitle,
+      notes: applications.notes,
+      statusHistory: applications.statusHistory,
+      prep: applications.prep,
+    },
+    (row) =>
+      selecting
+        .select(row)
+        .from(applications)
+        .where(eq(applications.userId, userId))
+        .orderBy(asc(applications.appliedAt))
+        .limit(MAX_APPLICATIONS_PER_USER),
+  ),
+  posts: part(
+    {
+      title: savedPosts.title,
+      company: savedPosts.company,
+      location: savedPosts.location,
+      url: savedPosts.url,
+      savedAt: savedPosts.savedAt,
+      post: savedPosts.post,
+    },
+    (row) =>
+      selecting
+        .select(row)
+        .from(savedPosts)
+        .where(eq(savedPosts.userId, userId))
+        .orderBy(asc(savedPosts.savedAt))
+        .limit(EXTENSION_LIMITS.savedPosts),
+  ),
+  answers: part(
+    { answers: userSettings.applyAnswers, updatedAt: userSettings.applyAnswersAt },
+    (row) => selecting.select(row).from(userSettings).where(eq(userSettings.userId, userId)),
+  ),
+  settings: part(SETTINGS_COLUMNS, (row) =>
+    selecting.select(row).from(userSettings).where(eq(userSettings.userId, userId)),
+  ),
+  savedJobs: savedJobsPart(userId),
+  feedback: part(
+    {
+      kind: feedback.kind,
+      message: feedback.message,
+      pagePath: feedback.pagePath,
+      createdAt: feedback.createdAt,
+    },
+    (row) =>
+      selecting
+        .select(row)
+        .from(feedback)
+        .where(eq(feedback.userId, userId))
+        .orderBy(asc(feedback.createdAt))
+        .limit(FEEDBACK_EXPORT_LIMIT),
+  ),
+});
+
+export async function buildDataExport(userId: string, now = Date.now()): Promise<JSZip> {
+  const db = await getDb();
+  const read = await together(db, exportReads(userId));
+  const { resumes: resumeRows, letters: writingRows, tracked: applicationRows } = read;
+  const { posts: postRows, feedback: feedbackRows } = read;
+  // An open job as it is now, a closed one as it was when saved.
+  const savedJobRows = (await candidatesOf(db, read.savedJobs))
+    .map(({ title, company, location, url, savedAt }) => ({
+      title,
+      company,
+      location,
+      url,
+      savedAt,
+    }))
+    .reverse();
+  const [given] = read.answers;
+  const answers = given?.answers == null ? null : given;
+  const settings = read.settings[0] ?? null;
+  const credit = creditExport(read.account[0]?.creditCents ?? 0, read.ledger);
 
   const zip = new JSZip();
   zip.file(

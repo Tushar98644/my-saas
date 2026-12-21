@@ -8,7 +8,7 @@ import { mentions, sameName } from "./names";
 // refresh under the same rules as its pages, or the one it put on its hiring page (hiring-page.ts), else the logo its
 // own job page names for it (schema.org JobPosting), kept as one small square picture. None of them, no logo.
 
-export const LOGO_SIZE = 112;
+const LOGO_SIZE = 112;
 const MIN_SIDE = 32;
 // Smaller than this, a picture is drawn with room around it instead of stretched over the whole tile.
 const FULL_SIDE = 48;

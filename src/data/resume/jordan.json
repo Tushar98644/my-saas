@@ -1,0 +1,268 @@
+{
+  "id": "resume-jordan-v2",
+  "version": 1,
+  "title": "Jordan Ellis",
+  "basics": {
+    "name": "Jordan Ellis",
+    "headline": "Full-stack engineer",
+    "email": "hello@jordanellis.dev",
+    "phone": "",
+    "location": "Lisbon, Portugal",
+    "links": [
+      {
+        "id": "l1",
+        "label": "GitHub",
+        "url": "https://github.com/jordanellis"
+      },
+      {
+        "id": "l2",
+        "label": "LinkedIn",
+        "url": "https://linkedin.com/in/jordan-ellis"
+      },
+      {
+        "id": "l3",
+        "label": "X",
+        "url": "https://x.com/jordanbuilds"
+      },
+      {
+        "id": "l4",
+        "label": "Website",
+        "url": "https://jordanellis.dev"
+      }
+    ]
+  },
+  "summary": "I build fast, calm software for teams that move money and data, from the Postgres schema to the last pixel. Seven years shipping product end to end. Today I'm a senior engineer at Ledgerly, where 1.4 million payouts a month run on a pipeline I rebuilt.\n\nOpen to senior full-stack roles from January 2027.",
+  "experience": [
+    {
+      "id": "e1",
+      "company": "Ledgerly",
+      "title": "Senior Software Engineer",
+      "location": "Lisbon · Remote",
+      "startDate": "Mar 2023",
+      "endDate": "Present",
+      "bullets": [
+        {
+          "id": "e1b1",
+          "text": "Rebuilt the payouts pipeline on Postgres and SQS; failed payouts fell 72% at 1.4M payouts a month."
+        },
+        {
+          "id": "e1b2",
+          "text": "Cut dashboard p95 load from 3.1s to 0.9s with streamed rendering and batched queries."
+        },
+        {
+          "id": "e1b3",
+          "text": "Mentor four engineers and run the team's RFC process."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "company": "Tripwise",
+      "title": "Software Engineer",
+      "location": "Berlin",
+      "startDate": "Jun 2020",
+      "endDate": "Feb 2023",
+      "bullets": [
+        {
+          "id": "e2b1",
+          "text": "Shipped an offline-first itinerary editor used by 300K people a month (React, IndexedDB, CRDT sync)."
+        },
+        {
+          "id": "e2b2",
+          "text": "Merged six services behind one GraphQL gateway shared by web and mobile."
+        },
+        {
+          "id": "e2b3",
+          "text": "Raised booking conversion 11% with an A/B-tested checkout."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "company": "Northwind Studio",
+      "title": "Frontend Developer",
+      "location": "Manchester, UK",
+      "startDate": "Aug 2018",
+      "endDate": "May 2020",
+      "bullets": [
+        {
+          "id": "e3b1",
+          "text": "Built 20+ client sites on a shared component library; every one scored 95+ on Lighthouse."
+        },
+        {
+          "id": "e3b2",
+          "text": "Introduced visual regression tests that caught 40+ layout bugs before launch."
+        }
+      ]
+    },
+    {
+      "id": "e4",
+      "company": "Brightline",
+      "title": "Software Engineering Intern",
+      "location": "Leeds, UK",
+      "startDate": "Jun 2017",
+      "endDate": "Sep 2017",
+      "bullets": [
+        {
+          "id": "e4b1",
+          "text": "Built the usage-alerts service that warned 18,000 households about spikes in their energy use."
+        },
+        {
+          "id": "e4b2",
+          "text": "Moved the nightly meter import from cron scripts to a queue; it went from 3 hours to 25 minutes."
+        }
+      ]
+    },
+    {
+      "id": "e5",
+      "company": "Paperplane Coffee",
+      "title": "Web Developer (part-time)",
+      "location": "Manchester, UK",
+      "startDate": "Sep 2016",
+      "endDate": "May 2018",
+      "bullets": [
+        {
+          "id": "e5b1",
+          "text": "Built and ran the roastery's online shop while at university; coffee subscriptions grew from 0 to 900."
+        },
+        {
+          "id": "e5b2",
+          "text": "Printed shipping labels straight from new orders, saving six hours a week."
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "ed1",
+      "school": "University of Manchester",
+      "degree": "BSc",
+      "field": "Computer Science, First-class honours",
+      "location": "Manchester",
+      "startDate": "2015",
+      "endDate": "2018",
+      "bullets": [
+        {
+          "id": "ed1b1",
+          "text": "Dissertation: offline editing that syncs without conflicts, built on CRDTs."
+        },
+        {
+          "id": "ed1b2",
+          "text": "Ran the computing society's weekly build night for two years."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "tally",
+      "name": "Tally",
+      "link": "https://github.com/jordanellis/tally",
+      "bullets": [
+        {
+          "id": "p1b1",
+          "text": "Privacy-first product analytics you can self-host in one command. 600+ sites, 38 contributors."
+        }
+      ]
+    },
+    {
+      "id": "shiftboard",
+      "name": "Shiftboard",
+      "link": "https://shiftboard.app",
+      "bullets": [
+        {
+          "id": "p2b1",
+          "text": "Rota planning for small restaurants, with swaps staff can do from their phone. 140 paying venues, $3.1K MRR."
+        }
+      ]
+    },
+    {
+      "id": "pgsnap",
+      "name": "pgsnap",
+      "link": "https://github.com/jordanellis/pgsnap",
+      "bullets": [
+        {
+          "id": "p3b1",
+          "text": "Snapshot and branch Postgres databases for tests in seconds. Used in CI at 300+ teams."
+        }
+      ]
+    },
+    {
+      "id": "platform9",
+      "name": "Platform 9",
+      "link": "https://github.com/jordanellis/platform9",
+      "bullets": [
+        {
+          "id": "p4b1",
+          "text": "Live Lisbon metro departures that still work underground. 12K monthly users."
+        }
+      ]
+    },
+    {
+      "id": "tab",
+      "name": "Tab",
+      "link": "https://github.com/jordanellis/tab",
+      "bullets": [
+        {
+          "id": "p5b1",
+          "text": "Snap a restaurant receipt, tap who had what, and everyone gets a payment link. Won Best Fintech Hack at Lisbon Hack Week."
+        }
+      ]
+    },
+    {
+      "id": "quayside",
+      "name": "Quayside",
+      "link": "https://github.com/jordanellis/quayside",
+      "bullets": [
+        {
+          "id": "p6b1",
+          "text": "Open-source status pages and uptime checks for small teams. 900+ status pages hosted."
+        }
+      ]
+    },
+    {
+      "id": "inkwell",
+      "name": "Inkwell",
+      "link": "https://github.com/jordanellis/inkwell",
+      "bullets": [
+        {
+          "id": "p7b1",
+          "text": "A markdown-first blog engine that builds 400 posts to plain HTML in 0.6 seconds."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "s1",
+      "label": "Languages",
+      "items": ["TypeScript", "SQL", "Go", "Python"]
+    },
+    {
+      "id": "s2",
+      "label": "Frontend",
+      "items": ["React", "Next.js", "CSS / Tailwind", "React Native"]
+    },
+    {
+      "id": "s3",
+      "label": "Backend",
+      "items": ["Node.js", "PostgreSQL", "GraphQL", "Redis", "Kafka"]
+    },
+    {
+      "id": "s4",
+      "label": "Infra",
+      "items": ["AWS", "Docker", "Terraform", "GitHub Actions"]
+    },
+    {
+      "id": "s5",
+      "label": "Practices",
+      "items": ["Testing", "Accessibility", "Observability", "Technical writing"]
+    }
+  ],
+  "certifications": [],
+  "sectionOrder": ["summary", "experience", "projects", "education", "skills", "certifications"],
+  "source": "scratch",
+  "tailor": null,
+  "template": "classic",
+  "extras": []
+}

@@ -577,14 +577,16 @@ test.describe("when something goes wrong", () => {
   test("a job opened again asks the server nothing again", async ({ page }) => {
     await open(page, "/");
     const asked: string[] = [];
-    page.on("request", (request) => {
-      const { pathname } = new URL(request.url());
-      if (/^\/api\/board\/.+\/(post|more)$/.test(pathname)) asked.push(pathname);
-    });
+    let answered = 0;
+    const ofJob = (request: { url(): string }) =>
+      /^\/api\/board\/.+\/(post|more)$/.test(new URL(request.url()).pathname);
+    page.on("request", (request) => ofJob(request) && asked.push(request.url()));
+    page.on("requestfinished", (request) => ofJob(request) && answered++);
     const names = results(page).getByRole("heading", { level: 3 }).getByRole("button");
+    // A job left before its answer came is asked again, so each is waited for.
     for (const at of [0, 1]) {
       await names.nth(at).click();
-      await expect.poll(() => asked.length).toBe(2 * (at + 1));
+      await expect.poll(() => answered).toBe(2 * (at + 1));
     }
     await names.nth(0).click();
     await page.waitForTimeout(1_500);

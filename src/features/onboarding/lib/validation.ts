@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isCountryCode } from "@/features/eligibility/lib/places";
 import { isTimeZone } from "@/features/eligibility/lib/profile";
-import { LookingForChoiceSchema } from "@/features/jobs/lib/feed/validation";
+import { LookingForChoiceSchema } from "@/features/jobs/lib/read/validation";
 import { COUNTRY_SOURCES, SETUP_STEP_OUTCOMES } from "./types";
 
 export const AccountSetupChangeSchema = z

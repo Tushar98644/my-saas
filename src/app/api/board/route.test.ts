@@ -6,9 +6,9 @@ import { getDb } from "@/db/client";
 import { companyVisa } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { resetBoardData } from "@/features/board/lib/data";
-import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
-import type { RawJob } from "@/features/jobs/lib/feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
+import type { RawJob } from "@/features/jobs/lib/read/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { exportJobFiles } from "@/features/jobs/lib/files/export";
 import { resetJobFiles } from "@/features/jobs/lib/files/read";
 import { localSink } from "@/features/jobs/lib/files/sink";
@@ -390,7 +390,9 @@ describe("GET /api/board", () => {
 
     const res = await getSalaries(new Request("http://localhost/api/board/salaries"));
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("s-maxage=900");
+    // Made just now, so kept until the next day's run.
+    const kept = /s-maxage=(\d+)/.exec(res.headers.get("cache-control") ?? "")?.[1];
+    expect(Number(kept)).toBeGreaterThan(86_000);
     const text = await res.text();
     expect(JSON.parse(text)).toMatchObject({
       n: 1,

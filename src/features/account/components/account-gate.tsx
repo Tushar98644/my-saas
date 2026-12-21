@@ -21,7 +21,7 @@ import {
   type PendingAction,
 } from "./pending-action";
 import { refreshMe, useMe } from "./use-me";
-import { useSignInWords } from "./use-sign-in-words";
+import { useSignInWords } from "./sign-in/use-sign-in-words";
 
 export type AccountGate = {
   // Google reloads the page, so `action` is kept for useResumeAfterSignIn to run once the user is back.

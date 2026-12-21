@@ -6,11 +6,11 @@ import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { readJson } from "@/lib/http";
 import { uiLocaleOf } from "@/i18n/request";
-import { GUEST_JOBS_LIMITS, guestJobs } from "@/features/jobs/lib/feed/guest";
-import { jobLangsFor } from "@/features/jobs/lib/feed/job-langs";
-import type { GuestJobsResponse } from "@/features/jobs/lib/feed/types";
-import { GuestJobsRequestSchema } from "@/features/jobs/lib/feed/validation";
-import { lockJobs } from "@/features/jobs/lib/feed/paywall";
+import { GUEST_JOBS_LIMITS, guestJobs } from "@/features/jobs/lib/match/guest";
+import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
+import type { GuestJobsResponse } from "@/features/jobs/lib/types";
+import { GuestJobsRequestSchema } from "@/features/jobs/lib/read/validation";
+import { lockJobs } from "@/features/jobs/lib/match/paywall";
 import { log } from "@/lib/log";
 import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
@@ -55,7 +55,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
       copy: { words: await loadMessages(locale, "matchReasons"), locale },
     });
     log.info("jobs.guest_shown", { jobs: result.jobs.length, widened: result.widened });
-    // Signed out: no apply links (src/features/jobs/lib/feed/paywall.ts).
+    // Signed out: no apply links (src/features/jobs/lib/match/paywall.ts).
     const response: Omit<GuestJobsResponse, "ok"> = { ...result, jobs: lockJobs(result.jobs) };
     return ok(response, { headers: NO_STORE });
   } catch (error) {

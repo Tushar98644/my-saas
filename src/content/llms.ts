@@ -63,7 +63,7 @@ import { MX_NET_SLUG, MX_NET_WORDS } from "@/features/salaries/lib/mx-net-words"
 import { IN_LABOUR_META, inLabourPath, lpaMeta, lpaPath } from "@/features/salaries/lib/in-copy";
 import { IN_LABOUR_KINDS } from "@/features/salaries/lib/in-labour";
 import { IN_LPAS } from "@/features/salaries/lib/in-tax";
-import boardMeta from "@/i18n/messages/en/board-meta";
+import boardMeta from "@/data/texts/en/board-meta.json";
 import { BOARD_PATHS, hubAnchor, OTTO_JOBS_MCP_PATH, SEO_PATHS } from "./paths";
 
 export type Link = { title: string; path: string; note: string };
@@ -94,7 +94,7 @@ export const LEGAL_LINKS: readonly Link[] = [
 ];
 
 // The tracker page, named as its related link names it.
-export function toolLinks(): Link[] {
+function toolLinks(): Link[] {
   return [
     { title: RELATED.tracker.title, path: TRACKER_PAGE.path, note: TRACKER_PAGE.description },
   ];

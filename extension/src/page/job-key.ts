@@ -33,7 +33,7 @@ function redirectTarget(url: URL): URL | null {
   return null;
 }
 
-export function jobKey(input: string, depth = 0): string | null {
+function jobKey(input: string, depth = 0): string | null {
   const url = parse(input);
   if (!url) return null;
   const back = depth === 0 ? redirectTarget(url) : null;

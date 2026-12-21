@@ -3,8 +3,8 @@
 // jobs pages' look: the newest jobs, who is hiring, what it pays, and the lists next to this one. In English only.
 // Written to R2 by src/features/jobs/lib/files/job-lists.ts; the output depends only on the arguments.
 import { picture } from "@/lib/assets/pictures";
-import { LEVEL_LABEL, moneyText, payText, titleText } from "@/features/board/components/format";
-import { logoLetter } from "@/features/board/components/logo-letter";
+import { LEVEL_LABEL, moneyText, payText, titleText } from "@/features/board/components/ui/format";
+import { logoLetter } from "@/features/board/components/ui/logo-letter";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { fmt } from "@/i18n/fmt";
@@ -12,7 +12,7 @@ import { formatFor } from "@/i18n/intl";
 import { loadMessages, type Messages } from "@/i18n/messages";
 import type { BoardJob, BoardResponse } from "@/features/board/lib/board";
 import { appUrl } from "@/lib/env";
-import { SENIORITIES } from "@/features/jobs/lib/feed/types";
+import { SENIORITIES } from "@/features/jobs/lib/types";
 import {
   byPlaceWorth,
   jobListPath,
@@ -38,7 +38,7 @@ const LIST_ROUTE = "/jobs/[subject]/[place]";
 // A card of links holds this many at most: the best places and the biggest lists first.
 const LINKS = 12;
 const HUB_CITIES = 24;
-const IMAGE = picture("/board/map.webp");
+const IMAGE = picture("/board/map.avif");
 
 const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
 const LONG_DAY: Intl.DateTimeFormatOptions = {
@@ -54,7 +54,7 @@ const format = formatFor(LOCALE);
 const count = (n: number) => format.number(n);
 
 // "1,200+" for 1,234, so a title stays true while the day's jobs come and go.
-export function aboutCount(n: number): string {
+function aboutCount(n: number): string {
   const step = n >= 1_000 ? 100 : n >= 100 ? 10 : 1;
   return step === 1 ? count(n) : `${count(Math.floor(n / step) * step)}+`;
 }
@@ -145,7 +145,7 @@ const Resume = ({ ctx }: { ctx: GuideContext }): Html => (
 );
 
 // The lists next to this one, all of them pages that exist.
-export function nextTo(list: JobList, lists: readonly JobList[]) {
+function nextTo(list: JobList, lists: readonly JobList[]) {
   const same = lists.filter(
     (other) =>
       other.path !== list.path &&
@@ -210,12 +210,7 @@ function sentenceOf(names: readonly string[]): string {
 }
 
 // The page's numbers in a few plain sentences, so someone (or an assistant) asking gets the answer in one place.
-export function inShort(
-  t: Words["short"],
-  list: JobList,
-  data: BoardResponse,
-  now: number,
-): string {
+function inShort(t: Words["short"], list: JobList, data: BoardResponse, now: number): string {
   const week = data.facets.posted["7d"];
   const top = data.topCompanies.slice(0, 3).map(({ name }) => name);
   const pay = usualPay(data);

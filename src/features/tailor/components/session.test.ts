@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TailorResult } from "@/lib/ai/types";
 import { emptyResume } from "@/features/resume/lib/schema";
-import { jobWaiting } from "./queued-job";
+import { jobWaiting } from "./job/queued-job";
 import {
   clearQueuedJob,
   EMPTY_DRAFT,

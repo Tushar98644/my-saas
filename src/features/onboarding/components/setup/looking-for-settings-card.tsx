@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
 import { LookingForCard } from "@/features/jobs/components/looking-for-card";
 import { defaultResumeId } from "@/features/jobs/components/view";
 import {
@@ -14,11 +14,10 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
-import { lookingForOf } from "@/features/jobs/lib/feed/looking-for";
-import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
-import type { LookingForChoice, MatchProfile } from "@/features/jobs/lib/feed/types";
+import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
+import { matchProfileOf } from "@/features/jobs/lib/match/profile";
+import type { LookingForChoice, MatchProfile } from "@/features/jobs/lib/types";
 import { ownResumes } from "@/features/onboarding/lib/checklist";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";
 import { DAY_MS } from "@/lib/time";
@@ -51,7 +50,7 @@ export function LookingForSettingsCard() {
     try {
       await saveLookingForChoice(userId, next);
     } catch (error) {
-      toast({ title: account.saveFailed, description: errorMessage(error), variant: "error" });
+      failToast(account.saveFailed, error);
     } finally {
       setSaving(false);
     }

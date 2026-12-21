@@ -6,9 +6,9 @@ import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import { BOARD_PATHS, useBoardHref } from "../links";
+import { BOARD_PATHS, useBoardHref } from "../ui/links";
 import { startTour } from "../tour/tour";
-import { useBoardWords } from "../words";
+import { useBoardWords } from "../ui/words";
 
 export function OttoNote({
   pending,
@@ -27,8 +27,8 @@ export function OttoNote({
   onFit?: () => void;
 }) {
   const linkTo = useBoardHref();
-  const { t: words, n } = useBoardWords();
-  const t = words.note;
+  const { n } = useBoardWords();
+  const t = useMessages("boardHome").note;
   const frame = useMessages("boardFrame");
   const [title, text] = !signedIn
     ? [t.newTitle, t.newText]
@@ -65,9 +65,7 @@ export function OttoNote({
           <a
             className="flex h-9.5 flex-[1_0_auto] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-[13.5px] font-medium whitespace-nowrap text-neutral-950 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] transition-[background-color,box-shadow] duration-150 first:bg-(--noteGo) first:font-semibold first:text-white first:shadow-none hover:shadow-[inset_0_0_0_1px_var(--color-neutral-950)] first:hover:bg-neutral-950"
             href={
-              signedIn
-                ? ROUTES.dashboard
-                : linkTo(BOARD_PATHS.signIn, false, { next: ROUTES.dashboard })
+              signedIn ? ROUTES.dashboard : linkTo(BOARD_PATHS.signIn, { next: ROUTES.dashboard })
             }
           >
             {frame.nav.addResume}

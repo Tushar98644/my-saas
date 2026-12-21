@@ -3,13 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
-import type en from "@/i18n/messages/en/job-post-checker";
+import type en from "@/data/texts/en/job-post-checker.json";
 import {
   POST_CHECK_LIMITS,
   type JobPostCheckResponse,
   type SkillShare,
   type YearsComparison,
-} from "@/features/jobs/lib/feed/post-check-types";
+} from "@/features/jobs/lib/facts/post-check-types";
 
 export type PostCheckerWords = Pick<typeof en, "tool" | "families" | "levels">;
 type ResultWords = PostCheckerWords["tool"]["result"];

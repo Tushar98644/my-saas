@@ -8,8 +8,8 @@ import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { workProfileOf } from "@/features/eligibility/lib/records";
 import { toSavedPost } from "@/features/extension/lib/posts";
-import { lockJobs, seesFullJobs } from "@/features/jobs/lib/feed/paywall";
-import { listSavedJobs } from "@/features/jobs/lib/feed/records";
+import { lockJobs, seesFullJobs } from "@/features/jobs/lib/match/paywall";
+import { listSavedJobs } from "@/features/jobs/lib/read/records";
 import { toWriting } from "@/features/letters/lib/records";
 import { setupOf } from "@/features/onboarding/lib/records";
 import type { ApiSeeds, NextApplications, ResumeVersions } from "@/lib/api/seeds";
@@ -24,7 +24,7 @@ const LIST_PAGES: readonly string[] = [
   ROUTES.dashboardJobs,
 ];
 
-function versionsOf({ resumes, settings }: FrameRows): ResumeVersions {
+function versionsOf({ resumes, settings: [settings] }: FrameRows): ResumeVersions {
   const deletedIds = Object.entries(settings?.deletedResumes ?? {})
     .sort(([a, at], [b, bt]) => bt - at || (a < b ? 1 : -1))
     .slice(0, MAX_DELETED_IDS_LISTED)
@@ -50,16 +50,14 @@ async function savedJobsOf(user: SessionUser, { savedJobs }: ListRows) {
 export function dashboardSeeds(
   user: SessionUser,
   path: string | null,
-  frame: Promise<FrameRows | undefined>,
+  frame: FrameRows,
 ): ApiSeeds {
   const pathname = (path ?? "").split(/[?#]/, 1)[0] ?? "";
-  const from = <Rows>(rows: Promise<Rows | undefined>, answer: (rows: Rows) => unknown) =>
-    rows.then((found) => (found ? answer(found) : null)).catch(() => null);
-
+  const [settings = null] = frame.settings;
   const seeds: ApiSeeds = {
-    workProfile: from(frame, ({ settings }) => ({ ok: true, ...workProfileOf(settings) })),
-    accountSetup: from(frame, ({ settings }) => ({ ok: true, setup: setupOf(settings) })),
-    resumeVersions: from(frame, versionsOf),
+    workProfile: Promise.resolve({ ok: true, ...workProfileOf(settings) }),
+    accountSetup: Promise.resolve({ ok: true, setup: setupOf(settings) }),
+    resumeVersions: Promise.resolve(versionsOf(frame)),
   };
   const tracker = pathname === ROUTES.dashboardApplications;
   if (
@@ -72,19 +70,21 @@ export function dashboardSeeds(
   const saved = tracker || hasProTools(user.plan);
   const lists = listRows(user, { saved, tracker });
   lists.catch((error: unknown) => log.warn("dashboard.lists_failed", {}, error));
-  seeds.applications = from(lists, ({ applications }) => ({
+  const from = (answer: (rows: ListRows) => unknown) =>
+    lists.then((rows) => (rows ? answer(rows) : null)).catch(() => null);
+  seeds.applications = from(({ applications }) => ({
     ok: true,
     ...pageOf(applications, APPLICATION_LIMITS.pageSize),
   }));
-  seeds.applicationsNext = from(lists, nextApplications);
-  if (saved) seeds.savedJobs = from(lists, (rows) => savedJobsOf(user, rows));
+  seeds.applicationsNext = from(nextApplications);
+  if (saved) seeds.savedJobs = from((rows) => savedJobsOf(user, rows));
   if (tracker) {
-    seeds.writings = from(lists, ({ writings, letters }) => ({
+    seeds.writings = from(({ writings, letters }) => ({
       ok: true,
       writings: writings.map(toWriting),
       total: letters,
     }));
-    seeds.savedPosts = from(lists, ({ savedPosts }) => ({
+    seeds.savedPosts = from(({ savedPosts }) => ({
       ok: true,
       posts: savedPosts.map(toSavedPost),
     }));

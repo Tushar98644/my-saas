@@ -48,7 +48,7 @@ function patchSources(name: PdfFontName) {
   }
 }
 
-export function registerPdfFonts(): void {
+function registerPdfFonts(): void {
   if (registered) return;
   const root = defaultRoot();
   for (const name of PDF_FONT_NAMES) {

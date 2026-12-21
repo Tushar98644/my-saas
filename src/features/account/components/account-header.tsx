@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 // The account's initial on a mint disc: the sidebar's account row, the phone bar and the menus' header.
-export function AccountAvatar({ email, className }: { email: string; className?: string }) {
+function AccountAvatar({ email, className }: { email: string; className?: string }) {
   return (
     <span
       aria-hidden

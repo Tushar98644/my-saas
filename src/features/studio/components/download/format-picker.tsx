@@ -5,8 +5,8 @@ import {
   unlockProTool,
   useProTools,
   useTryProLabel,
-} from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+} from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { ResumeThumbnail } from "@/features/dashboard/components/resume-thumbnail";
 import { Button } from "@/components/ui/button";
 import { ProMark } from "@/components/ui/pro-mark";

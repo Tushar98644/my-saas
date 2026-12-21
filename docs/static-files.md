@@ -12,7 +12,7 @@ production can load them from the public R2 bucket's CDN (`data.ottosensei.com`)
     `picture()` (`src/lib/assets/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
 - **Small drawings:** a page that lists many loads one picture of them all (`<ToolDrawing>`). After adding or redrawing
   one, run `node scripts/assets/drawings/tool-sets.mjs`.
-- **Stays on the site:** `flags.svg` (a browser draws an SVG symbol from no other site), the tab icon, the home screen icon and the PDF fonts.
+- **Stays on the site:** `flags.svg` and `flags-local.svg` (a browser draws an SVG symbol from no other site), the tab icon, the home screen icon and the PDF fonts.
 - **Safe to deploy:** the upload runs before Vercel puts the deployment live. If a file can't be uploaded, or the CDN
   doesn't serve it the way a page needs, the build fails and the old deployment stays.
 - **Never overwritten:** names carry a hash of what they hold. Only new files are written, kept by browsers for a year.

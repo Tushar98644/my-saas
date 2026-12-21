@@ -1,13 +1,13 @@
 "use client";
 
-import { BOARD_PATHS } from "@/features/board/components/site-nav";
+import { BOARD_PATHS } from "@/features/board/components/ui/site-nav";
 import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { HOME_CARD, HOME_LINK, HomeSection } from "./section";
 import type { HomeMatches } from "./use-home-matches";
 
 // Free sees five matches a day, so the page never shows more than anyone can open.
-export const HOME_MATCHES = 5;
+const HOME_MATCHES = 5;
 
 const NOTE = "px-6 py-[22px] text-[15px] leading-[1.55] text-(--ink-2)";
 const ROW = "not-first:border-t not-first:border-(--line)";

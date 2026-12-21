@@ -8,10 +8,9 @@ import { UPLOAD_ACCEPT } from "@/features/studio/components/upload/upload-handof
 import { UPLOAD_LIMITS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
-import type { ApiClientError } from "@/lib/api/client";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
+import { checkResumeFile } from "./check-file";
 
 export type UploadState =
   | { status: "idle" }
@@ -19,27 +18,7 @@ export type UploadState =
   | { status: "read"; file: File; text: string; words: number; report?: RecruiterReport }
   | { status: "failed"; message: string };
 
-export type FileCheck =
-  | { ok: true; report: RecruiterReport }
-  | { ok: false; code: ApiClientError["code"] | null; message: string | null };
-
-// The check route reads the file the way hiring software does and keeps nothing; it's rate-limited per device.
-export async function checkResumeFile(file: File): Promise<FileCheck> {
-  const { api, isApiError } = await import("@/lib/api/client");
-  try {
-    const { report } = await api.checkFile(file, file.name);
-    return { ok: true, report };
-  } catch (error) {
-    return isApiError(error)
-      ? { ok: false, code: error.code, message: error.message }
-      : { ok: false, code: null, message: null };
-  }
-}
-
-export async function readResumeFile(
-  file: File,
-  t: MatchCheckMessages = matchCheckEn,
-): Promise<UploadState> {
+export async function readResumeFile(file: File, t: MatchCheckMessages): Promise<UploadState> {
   const checked = await checkResumeFile(file);
   if (!checked.ok) return { status: "failed", message: checked.message ?? t.upload.failed };
   const text = checked.report.readText.trim();
@@ -52,7 +31,7 @@ export type ResumeUploadProps = {
   invalid: boolean;
   onFile: (file: File) => void;
   onReject: (message: string) => void;
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
   format?: Format;
 };
 
@@ -61,7 +40,7 @@ export function ResumeUpload({
   invalid,
   onFile,
   onReject,
-  t = matchCheckEn,
+  t,
   format = formatFor("en"),
 }: ResumeUploadProps) {
   const reading = state.status === "reading";

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { TEXT_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { MatchCheck } from "@/features/match-check/lib/check";
 import type { FileFixWords } from "@/features/match-check/lib/facts";
@@ -49,11 +48,11 @@ const loadSample = () => import("./sample");
 // The page passes its language's words and locale from the server; the browser gets no other messages.
 // `fileFixes`: the file checks' fixes in the reader's language, for the score's list of changes.
 export function JobMatchTool({
-  t = matchCheckEn,
+  t,
   locale = DEFAULT_LOCALE,
   fileFixes,
 }: {
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
   locale?: Locale;
   fileFixes?: FileFixWords;
 }) {

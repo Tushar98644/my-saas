@@ -17,7 +17,7 @@ export type SyncApi = {
   deleteResume: (id: string) => Promise<EmptyOk>;
 };
 
-export type SyncStoreState = {
+type SyncStoreState = {
   resumes: Record<string, Resume>;
   activeId: string | null;
   mergeFromCloud: (
@@ -33,7 +33,7 @@ export type DeletedElsewhere = {
   wasActive: boolean;
 };
 
-export type SyncStore = {
+type SyncStore = {
   getState: () => SyncStoreState;
   subscribe: (listener: (state: SyncStoreState, prev: SyncStoreState) => void) => () => void;
 };

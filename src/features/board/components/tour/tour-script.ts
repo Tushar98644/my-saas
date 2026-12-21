@@ -1,7 +1,7 @@
 import type { Messages } from "@/i18n/messages";
 import type { OttoPose } from "@/components/mascot/otto";
 import { sampleFit } from "./sample-resume";
-import type { BoardJob } from "../types";
+import type { BoardJob } from "../data/types";
 
 export type Chapter = "intro" | "search" | "filter" | "fit" | "job" | "tailor" | "apply" | "track";
 
@@ -46,7 +46,7 @@ function fullness(job: BoardJob): number {
 
 // The job the tour opens: the fullest one in the list, the best fit of equals, so the first job a visitor sees open has
 // no gaps. Null for an empty list.
-export function tourJob(jobs: readonly BoardJob[]): BoardJob | null {
+function tourJob(jobs: readonly BoardJob[]): BoardJob | null {
   return jobs.reduce<BoardJob | null>((best, job) => {
     if (!best) return job;
     const more = fullness(job) - fullness(best) || sampleFit(job) - sampleFit(best);
@@ -55,7 +55,7 @@ export function tourJob(jobs: readonly BoardJob[]): BoardJob | null {
 }
 
 // About 45 seconds. Every click lands on a real control and every list is the real board's answer.
-export async function playTour(d: Director, t: Messages["board"]["tour"]): Promise<void> {
+export async function playTour(d: Director, t: Messages["boardHome"]["tour"]): Promise<void> {
   const b = () => d.board();
   await d.scrollTo("#board-top", 200);
 

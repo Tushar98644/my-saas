@@ -8,10 +8,10 @@ type Load = () => Promise<readonly BlogArticle[]>;
 // A language publishes /<lang>/blog and an article under it only once it is here; this file holds no article words,
 // so src/i18n/publish.ts can read it on every page without loading any.
 export const BLOG_TRANSLATIONS = {
-  es: () => read("es", import("./es.json")),
-  fr: () => read("fr", import("./fr.json")),
-  "pt-BR": () => read("pt-BR", import("./pt-BR.json")),
-  de: () => read("de", import("./de.json")),
+  es: () => read("es", import("@/data/blog/es.json")),
+  fr: () => read("fr", import("@/data/blog/fr.json")),
+  "pt-BR": () => read("pt-BR", import("@/data/blog/pt-BR.json")),
+  de: () => read("de", import("@/data/blog/de.json")),
 } as const satisfies Partial<Record<Translated, Load>>;
 
 async function read(locale: Translated, file: Promise<{ default: unknown }>) {

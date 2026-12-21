@@ -3,7 +3,7 @@ const SECOND = 1_000;
 export type TailorStageKey = "reading" | "comparing" | "writing" | "still";
 
 // Timed by the clock, since one AI call does all of it and reports nothing on the way.
-export const TAILOR_STAGES = [
+const TAILOR_STAGES = [
   { from: 0, key: "reading" },
   { from: 8 * SECOND, key: "comparing" },
   { from: 20 * SECOND, key: "writing" },

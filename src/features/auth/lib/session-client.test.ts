@@ -76,7 +76,7 @@ describe("getCurrentUser with the real Supabase client", () => {
     cookieJar.set(SESSION_COOKIE, sessionCookie(user, Date.now() + 60 * 60 * 1000));
     const fetch = supabaseAuth(user);
     const warn = vi.spyOn(console, "warn");
-    const reads = vi.spyOn(await getDb(), "select");
+    const reads = vi.spyOn(await getDb(), "execute");
 
     await expect(getCurrentUser()).resolves.toMatchObject({
       id: user.id,

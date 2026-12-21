@@ -3,8 +3,8 @@ import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import { cleanTitle, isTitleTaken, resumeTitle } from "@/features/resume/lib/ops";
 import { newId, type Resume } from "@/features/resume/lib/schema";
 
-export const HISTORY_LIMIT = 100;
-export const MERGE_WINDOW_MS = 800;
+const HISTORY_LIMIT = 100;
+const MERGE_WINDOW_MS = 800;
 
 export const EDIT_LABELS = {
   fix: "Otto fixed a line",
@@ -21,7 +21,7 @@ export type EditOptions = {
   label?: string;
 };
 
-export type HistoryStep = {
+type HistoryStep = {
   resume: Resume;
   label?: string;
 };
@@ -159,7 +159,7 @@ export function suggestVersionName(
 
 export const TRASH_DAYS = 30;
 export const TRASH_KEEP_MS = TRASH_DAYS * 24 * 60 * 60 * 1000;
-export const TRASH_LIMIT = 30;
+const TRASH_LIMIT = 30;
 
 export type TrashedResume = {
   resume: Resume;

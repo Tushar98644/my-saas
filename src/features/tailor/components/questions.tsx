@@ -9,10 +9,10 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import type { RequirementRow } from "@/features/tailor/lib/requirements";
-import { AddLineForm } from "./add-line-form";
+import { AddLineForm } from "./results/add-line-form";
 import type { LineTarget, RequirementChoice } from "./apply";
-import { asksAbout, nameOf } from "./requirement-names";
-import type { Writing } from "./use-writing";
+import { asksAbout, nameOf } from "./results/requirement-names";
+import type { Writing } from "./letter/use-writing";
 
 const QUESTION =
   "mt-0.5 font-sans text-[18px] leading-[26px] font-semibold text-(--ink) outline-none";

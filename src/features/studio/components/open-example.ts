@@ -1,4 +1,4 @@
-import { roomForResume } from "@/features/account/components/pro-tools";
+import { roomForResume } from "@/features/account/components/upgrade/pro-tools";
 import type { Locale } from "@/i18n/config";
 import { track } from "@/lib/analytics/client";
 import { exampleResume } from "@/content/examples";

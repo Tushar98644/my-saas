@@ -5,7 +5,7 @@ import { extrasOf, type Bullet, type Resume } from "./schema";
 const lines = (bullets: readonly Bullet[]) => bullets.map((bullet) => bullet.text);
 
 // The words a person wrote themselves; names, companies, links and skill items say little about the language.
-export function resumeProse(resume: Resume): string {
+function resumeProse(resume: Resume): string {
   return [
     resume.basics.headline,
     resume.summary,
@@ -26,7 +26,7 @@ export function resumeProse(resume: Resume): string {
     .join("\n");
 }
 
-export function detectResumeLang(resume: Resume): Detection {
+function detectResumeLang(resume: Resume): Detection {
   return detectLanguage(resumeProse(resume));
 }
 

@@ -5,7 +5,7 @@ import { studentValues } from "@/content/pages";
 import { examplePath } from "@/content/paths";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import en from "@/i18n/messages/en/students";
+import en from "@/data/texts/en/students.json";
 import type { Localize } from "@/i18n/pages";
 
 // Also printed in llms-full.txt.

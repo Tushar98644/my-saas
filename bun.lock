@@ -21,11 +21,12 @@
         "next": "16.4.5",
         "postgres": "3.4.9",
         "posthog-node": "^6.10.2",
+        "preact": "10.29.8",
+        "preact-render-to-string": "6.8.4",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "resend": "^6.37.0",
         "sharp": "^0.35.5",
-        "tailwind-merge": "^3.7.0",
         "unpdf": "^2.1.0",
         "web-vitals": "6.2.3",
         "zod": "^4.6.7",
@@ -35,6 +36,7 @@
         "@electric-sql/pglite": "0.5.15",
         "@playwright/test": "1.65.1",
         "@tailwindcss/node": "^4.3.5",
+        "@tailwindcss/oxide": "^4.3.5",
         "@tailwindcss/postcss": "^4.3.5",
         "@tanstack/eslint-plugin-query": "5.107.1",
         "@types/node": "^24.19.2",
@@ -48,6 +50,7 @@
         "pdf-lib": "^1.17.1",
         "prettier": "^3.9.10",
         "prettier-plugin-tailwindcss": "^0.8.1",
+        "tailwind-merge": "^3.7.0",
         "tailwindcss": "^4.3.5",
         "typescript": "6.0.3",
         "vitest": "^5.1.0",
@@ -1192,6 +1195,10 @@
     "posthog-node": ["posthog-node@6.10.2", "", { "dependencies": { "@posthog/core": "^1.73.7" }, "peerDependencies": { "@opentelemetry/api": "^1.2.0", "@react-email/render": "^2.1.0", "rxjs": "^7.0.0" }, "optionalPeers": ["@opentelemetry/api", "@react-email/render", "rxjs"] }, "sha512-Ly6kToorJBXIFAqOWP3px2DW5OqZYGS2HlwakACx9fvxATboyFEzhyk4E+qQXl1eljoUIg44XlX/dTQ98S309A=="],
 
     "potpack": ["potpack@2.1.0", "", {}, "sha512-pcaShQc1Shq0y+E7GqJqvZj8DTthWV1KeHGdi0Z6IAin2Oi3JnLCOfwnCo84qc+HAp52wT9nK9H7FAJp5a44GQ=="],
+
+    "preact": ["preact@10.29.8", "", { "peerDependencies": { "preact-render-to-string": ">=5" }, "optionalPeers": ["preact-render-to-string"] }, "sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q=="],
+
+    "preact-render-to-string": ["preact-render-to-string@6.8.4", "", { "peerDependencies": { "preact": ">=10 || >= 11.0.0-0" } }, "sha512-OsrJuD6MuGhgmrwdqjPU4iJaCLcgLLz9XUBVZmrjzqTgdLZ1dzlCOue+i2L4Tv9gSSw9rhTff5Zgu5lTfP4iZA=="],
 
     "prelude-ls": ["prelude-ls@1.2.1", "", {}, "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g=="],
 

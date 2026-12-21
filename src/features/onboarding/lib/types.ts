@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { WorkProfile, WorkRegion } from "@/features/eligibility/lib/profile";
-import type { LookingForChoice } from "@/features/jobs/lib/feed/types";
+import type { LookingForChoice } from "@/features/jobs/lib/types";
 import type { AccountSetupChangeSchema, SetupDefaultsSchema } from "./validation";
 
 export const SETUP_STEP_OUTCOMES = ["saved", "skipped"] as const;

@@ -13,7 +13,7 @@ import {
   signInOnTrial,
 } from "@/features/auth/lib/test-helpers";
 import { recordTrialHistory } from "@/features/billing/lib/trial";
-import { consumeUsage } from "@/features/billing/lib/usage/usage";
+import { consumeUsage } from "@/features/billing/lib/usage/testing";
 import { GET } from "./route";
 import { trialSwitch } from "@/features/billing/lib/intervals";
 

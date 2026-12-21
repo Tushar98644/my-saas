@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { roomForCopyOf } from "@/features/account/components/pro-tools";
+import { roomForCopyOf } from "@/features/account/components/upgrade/pro-tools";
 import { useNow } from "@/features/studio/components/use-now";
 import { Lazy, lazyComponent, useOpenedOnce } from "@/components/ui/lazy";
 import { toast } from "@/components/ui/toast";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
 import { EXTENSION_CONNECTION } from "@/lib/queries/keys";
 import { extensionConnectionQuery } from "@/lib/queries/options";

@@ -2,9 +2,9 @@ import type { Messages } from "@/i18n/messages";
 import { lintSummary } from "@/features/resume/lib/lint/bullets";
 import type { LintIssue } from "@/features/resume/lib/lint/types";
 import { extrasOf, sectionTitleOf, type Bullet, type Resume } from "@/features/resume/lib/schema";
-import { sectionDisplayOrder } from "./sections";
+import { sectionDisplayOrder } from "./sections/sections";
 
-export type OutlineEntry = { id: string; label: string; needWork: number };
+type OutlineEntry = { id: string; label: string; needWork: number };
 
 export type OutlineSection = {
   key: string;
@@ -100,7 +100,7 @@ export function fixOutline(
   return sections;
 }
 
-export const READING_LINE_PX = 160;
+const READING_LINE_PX = 160;
 
 // Near the bottom the last sections can never reach the reading line, so it slides down to meet them.
 export function readingLine(viewportPx: number, leftToScrollPx: number): number {

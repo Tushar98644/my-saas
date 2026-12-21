@@ -1,15 +1,11 @@
 import { CONTENT_LANGS, type ContentLang } from "@/i18n/languages";
 import type { LintIssueId } from "../types";
-import { de } from "./de";
-import { en } from "./en";
-import { es } from "./es";
-import { fr } from "./fr";
-import { pt } from "./pt";
+import { LINT_LANGUAGES } from "./packs";
 import type { LintLanguage } from "./types";
 
 export type { LintLanguage } from "./types";
 
-export const LINT_LANGUAGES: Record<ContentLang, LintLanguage> = { en, es, pt, fr, de };
+export { LINT_LANGUAGES };
 
 export function lintLanguage(lang: ContentLang = "en"): LintLanguage {
   return LINT_LANGUAGES[lang];
@@ -19,7 +15,7 @@ const EVERY: readonly ContentLang[] = CONTENT_LANGS;
 const ENGLISH: readonly ContentLang[] = ["en"];
 
 // The languages each check runs for: length, numbers, repeats and full stops read any language; word checks need a pack.
-export const CHECK_LANGS: Record<LintIssueId, readonly ContentLang[]> = {
+const CHECK_LANGS: Record<LintIssueId, readonly ContentLang[]> = {
   "too-long": EVERY,
   "too-short": EVERY,
   duplicate: EVERY,

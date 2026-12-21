@@ -3,8 +3,8 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { trackJobSaved } from "@/lib/analytics/retention";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { saveJob, savedCount, unsaveJob } from "@/features/jobs/lib/feed/records";
-import { SAVED_JOBS_LIMIT, type SavedJobResponse } from "@/features/jobs/lib/feed/types";
+import { saveJob, unsaveJob } from "@/features/jobs/lib/read/records";
+import { SAVED_JOBS_LIMIT, type SavedJobResponse } from "@/features/jobs/lib/types";
 import { requireProTool } from "../../../pro-tools";
 
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ export const PUT = userRoute(
     const id = await jobId(context);
     if (!id) return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
     const db = await getDb();
-    const result = await saveJob(db, user.id, id);
+    const { status: result, savedCount } = await saveJob(db, user.id, id);
     if (result === "no_user") return fail("unauthorized", SIGN_IN, 401, NO_STORE);
     if (result === "not_found")
       return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
@@ -46,10 +46,7 @@ export const PUT = userRoute(
       );
     }
     if (result === "saved") trackJobSaved(user.id, "jobs");
-    const response: Omit<SavedJobResponse, "ok"> = {
-      saved: true,
-      savedCount: await savedCount(db, user.id),
-    };
+    const response: Omit<SavedJobResponse, "ok"> = { saved: true, savedCount };
     return ok(response, { headers: NO_STORE });
   },
 );
@@ -58,11 +55,9 @@ export const DELETE = userRoute(
   { signIn: SIGN_IN, name: "jobs.unsave", failed: "Couldn't remove that job. Please try again." },
   async (user, _req: Request, context: Context) => {
     const id = await jobId(context);
-    const db = await getDb();
-    if (id) await unsaveJob(db, user.id, id);
     const response: Omit<SavedJobResponse, "ok"> = {
       saved: false,
-      savedCount: await savedCount(db, user.id),
+      savedCount: await unsaveJob(await getDb(), user.id, id),
     };
     return ok(response, { headers: NO_STORE });
   },

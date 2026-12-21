@@ -11,7 +11,7 @@ import path from "node:path";
 process.env.JOBS_FROM_FILES = "1";
 
 const { LEAN_ASSET_MANIFEST } = await import("@/lean/assets");
-const { decodeJson } = await import("@/features/jobs/lib/feed/company-page-files");
+const { decodeJson } = await import("@/features/jobs/lib/companies/company-page-files");
 const { exportJobLists, jobFilesSource, LISTS_MANIFEST } =
   await import("@/features/jobs/lib/files/job-lists");
 const { bucketName, LIVE_PAGES } = await import("@/features/jobs/lib/files/layout");

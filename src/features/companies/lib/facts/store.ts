@@ -13,7 +13,7 @@ import type { CompanyAbout, FactsRecord, Founder, Removals } from "./types";
 //   private  state/company-facts/<shard>.br  slug -> FactsRecord (sources and dates; never served)
 //   private  company-facts/removals.json     Removals, edited by hand, never in the repository
 
-export const FACT_SHARDS = 64;
+const FACT_SHARDS = 64;
 export const REMOVALS_KEY = "company-facts/removals.json";
 export const factKeys = {
   about: (shard: number) => `company-facts/${shard}.br`,

@@ -10,7 +10,7 @@ import type { Founder } from "./types";
 
 const MAX_FOUNDERS = 6;
 const MAX_MENTIONS = 200;
-export const MAX_PAGES = 3;
+const MAX_PAGES = 3;
 
 type Node = Record<string, unknown>;
 const isNode = (value: unknown): value is Node => typeof value === "object" && value !== null;

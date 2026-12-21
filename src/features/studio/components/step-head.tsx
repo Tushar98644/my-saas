@@ -75,7 +75,7 @@ export function StepHead({ art, paint, className, ...words }: StepHeadProps) {
       <OttoWords {...words} />
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
       <img
-        src={picture(`/board/tools/${art}.webp`)}
+        src={picture(`/board/tools/${art}.avif`)}
         width={320}
         height={368}
         alt=""

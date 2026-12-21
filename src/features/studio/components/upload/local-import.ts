@@ -14,7 +14,7 @@ import { LOCAL_IMPORT_ACCEPT, type LocalImportKind } from "./local-import-kinds"
 
 export type { LocalImportKind };
 
-export const LOCAL_IMPORTS: Record<LocalImportKind, { accept: string; maxBytes: number }> = {
+const LOCAL_IMPORTS: Record<LocalImportKind, { accept: string; maxBytes: number }> = {
   linkedin: { accept: LOCAL_IMPORT_ACCEPT.linkedin, maxBytes: LINKEDIN_MAX_ZIP_BYTES },
   jsonresume: { accept: LOCAL_IMPORT_ACCEPT.jsonresume, maxBytes: JSON_RESUME_MAX_BYTES },
 };

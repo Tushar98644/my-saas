@@ -12,12 +12,12 @@ import { boardNav } from "./board-links";
 // The public nav's and footer's links and words as data, with no React: the App Router frame (site-nav.tsx,
 // site-footer.tsx) and the lean pages' shell (src/lean/shell.tsx) both draw from here, so they cannot drift.
 
-export type SiteLink = { href: string; label: string };
+type SiteLink = { href: string; label: string };
 
 const SHOW_SUPPORT_EMAIL = !BRAND.supportEmail.toLowerCase().endsWith("@example.com");
 
 // A link only to a page published in this language; mail and outside links always stay.
-export function keepPublished(
+function keepPublished(
   href: Localize,
   published: ReadonlySet<PageKey>,
   link: SiteLink,
@@ -55,10 +55,10 @@ export async function siteNavData(locale: Locale): Promise<SiteNavData> {
   };
 }
 
-export type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
+type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
 
 // The footer's columns: the job board first, then the tools, the guides, the company and the legal pages.
-export async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
+async function siteFooterColumns(locale: Locale): Promise<SiteFooterColumn[]> {
   const [site, words, published] = await Promise.all([
     loadMessages(locale, "site"),
     loadMessages(locale, "homeClose"),

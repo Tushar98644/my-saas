@@ -1,7 +1,7 @@
 "use client";
 
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Building2, MapPin } from "lucide-react";
-import { useEffect, useState } from "react";
 import { errorMessage } from "@/features/account/components/errors";
 import { useNow } from "@/features/studio/components/use-now";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { api } from "@/lib/api/client";
-import type { CompanyJobsResponse } from "@/lib/api/types";
+import { useAppQueryClient } from "@/lib/queries/client";
 import { cn } from "@/lib/utils";
 import { useRegionName } from "./near-filter";
 import { linkedInCompanyUrl } from "./company-links";
@@ -22,7 +22,7 @@ export type CompanyPanelProps = {
   onClose: () => void;
 };
 
-type Loaded = { name: string; data: CompanyJobsResponse } | { name: string; error: unknown };
+const COMPANY_STALE_MS = 5 * 60_000;
 
 const LINK =
   "inline-flex items-center gap-1 rounded-md text-sm font-medium text-ink underline decoration-border-strong underline-offset-4 hover:decoration-ink";
@@ -33,23 +33,14 @@ export function CompanyPanel({ name, onClose }: CompanyPanelProps) {
   const format = useFormat();
   const regionName = useRegionName();
   const now = useNow();
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (!name) return;
-    const controller = new AbortController();
-    api
-      .companyJobs(name, controller.signal)
-      .then((data) => setLoaded({ name, data }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoaded({ name, error });
-      });
-    return () => controller.abort();
-  }, [name, attempt]);
-
-  const current = loaded?.name === name ? loaded : null;
-  const data = current && "data" in current ? current.data : null;
+  const { data, error, isPending, refetch } = useQuery(
+    {
+      queryKey: ["company-jobs", name],
+      queryFn: name ? ({ signal }) => api.companyJobs(name, signal) : skipToken,
+      staleTime: COMPANY_STALE_MS,
+    },
+    useAppQueryClient(),
+  );
   const company = data?.company ?? null;
   const shown = name ?? "";
   const onsite = company ? company.roles - company.remote - company.hybrid : 0;
@@ -115,19 +106,19 @@ export function CompanyPanel({ name, onClose }: CompanyPanelProps) {
           ) : null}
         </div>
 
-        {current === null ? (
+        {isPending ? (
           <p className="flex items-center gap-2 py-4 text-sm text-muted">
             <Spinner className="size-4" /> {t.company.loading}
           </p>
-        ) : "error" in current ? (
+        ) : data === undefined ? (
           <div className="flex flex-col items-start gap-2 py-2">
             <p className="text-sm text-ink">{t.company.failed}</p>
-            <p className="text-sm text-muted">{errorMessage(current.error)}</p>
-            <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            <p className="text-sm text-muted">{errorMessage(error)}</p>
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               {t.company.tryAgain}
             </Button>
           </div>
-        ) : data ? (
+        ) : (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold text-ink">
               {t.company.jobs}
@@ -166,7 +157,7 @@ export function CompanyPanel({ name, onClose }: CompanyPanelProps) {
               ))}
             </ul>
           </section>
-        ) : null}
+        )}
       </div>
     </Dialog>
   );

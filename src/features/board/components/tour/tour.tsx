@@ -5,8 +5,8 @@ import { Otto } from "@/components/mascot/otto";
 import { Lazy, lazyComponent } from "@/components/ui/lazy";
 import { markTourSeen, welcomesNow } from "./tour-seen";
 import type { TourBoard } from "./tour-script";
-import { btn } from "../ui";
-import { useBoardWords } from "../words";
+import { btn } from "../ui/ui";
+import { useMessages } from "@/i18n/client";
 
 // The tour itself comes when someone starts it: most visits never do.
 const director = lazyComponent(() => import("./otto-director").then((m) => m.OttoDirector));
@@ -43,7 +43,7 @@ export function Tour({ board }: { board: TourBoard }) {
     const { search } = window.location;
     const asked = new URLSearchParams(search).get("tour") === "1";
     if (!asked && !welcomesNow(search)) return;
-    const timer = window.setTimeout(asked ? start : () => setWelcome(true), 900);
+    const timer = window.setTimeout(asked ? start : () => setWelcome(true), asked ? 900 : 0);
     return () => window.clearTimeout(timer);
   }, [ready, start]);
 
@@ -71,7 +71,7 @@ export function Tour({ board }: { board: TourBoard }) {
 }
 
 function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () => void }) {
-  const t = useBoardWords().t.tour;
+  const t = useMessages("boardHome").tour;
   return (
     <div
       className="fixed inset-0 z-80 grid animate-[board-fade_0.4s_ease-out_backwards] place-items-center bg-[rgb(247_247_251/0.82)] max-sm:items-end max-sm:justify-items-center max-sm:pb-[max(16px,env(safe-area-inset-bottom))]"

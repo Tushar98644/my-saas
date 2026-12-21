@@ -10,23 +10,18 @@ import {
   Plus,
   WandSparkles,
 } from "lucide-react";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { Menu } from "@/components/ui/menu";
 import { useMessages } from "@/i18n/client";
 import type { StudioActions } from "./use-studio-actions";
 
-export type NewResumeMenuProps = {
-  actions: StudioActions;
-  align?: "start" | "end";
-};
-
-export function NewResumeMenu({ actions, align = "start" }: NewResumeMenuProps) {
+export function NewResumeMenu({ actions }: { actions: StudioActions }) {
   const { newResume: t } = useMessages("dashboard");
   const draftsNeedPro = useProTools() === false;
   return (
     <Menu
       label={t.label}
-      align={align}
+      align="start"
       triggerClassName="inline-flex h-[46px] items-center gap-[9px] rounded-full bg-neutral-950 px-[18px] text-[15px] font-medium text-white hover:bg-neutral-800"
       trigger={
         <>

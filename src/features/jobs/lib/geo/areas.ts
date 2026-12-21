@@ -1,9 +1,9 @@
 import "server-only";
 import { AREA_CODES, AREA_NAMES } from "./area-names";
 import { cityKey } from "./cities";
-import data from "./areas.json";
+import data from "@/data/places/areas.json";
 
-// GeoNames' first-level regions (states, provinces, nations) that a listed city is in (CC BY 4.0), the most people first (scripts/assets/geo-areas.ts).
+// GeoNames' first-level regions (states, provinces, nations) that a listed city is in (CC BY 4.0), the most people first.
 export type Area = { country: string; admin: string; name: string };
 
 type Row = { area: Area; ascii: string; keys: string[]; codes: string[] };

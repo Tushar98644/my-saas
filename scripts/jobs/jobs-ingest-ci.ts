@@ -16,7 +16,7 @@ if (!bun) {
 bun.plugin({
   name: "ci-job-transport",
   setup(build) {
-    build.onLoad({ filter: /\/src\/lib\/jobs\/transport\.ts$/ }, () => ({
+    build.onLoad({ filter: /\/jobs\/lib\/posting\/transport\.ts$/ }, () => ({
       contents: readFileSync(new URL("./dev-transport.mjs", import.meta.url), "utf8"),
       loader: "js",
     }));
@@ -24,13 +24,13 @@ bun.plugin({
 });
 
 const { closeJobDb, jobDbConfigured, openJobDb } = await import("@/db/job-db");
-const { ingestConnections, runJobsIngest } = await import("@/features/jobs/lib/feed/ingest");
-const { jobStats } = await import("@/features/jobs/lib/feed/records");
-const { STORE_LIMITS } = await import("@/features/jobs/lib/feed/store");
-const { egressLine } = await import("@/features/jobs/lib/feed/egress");
+const { ingestConnections, runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
+const { jobStats } = await import("@/features/jobs/lib/read/records");
+const { STORE_LIMITS } = await import("@/features/jobs/lib/store/store");
+const { egressLine } = await import("@/features/jobs/lib/store/egress");
 const { applyCollected, collectFiles, collects, COLLECTORS, endRecord, fileSink } =
-  await import("@/features/jobs/lib/feed/collect");
-const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/features/jobs/lib/feed/seeds");
+  await import("@/features/jobs/lib/read/collect");
+const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/features/jobs/lib/read/seeds");
 
 function flag(name: string): string | null {
   const index = process.argv.indexOf(name);

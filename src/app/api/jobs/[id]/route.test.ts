@@ -7,14 +7,14 @@ import {
   setPlan,
   signInAs as signInFree,
 } from "@/features/auth/lib/test-helpers";
-import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
-import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
+import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
 import { GREENHOUSE_JOB } from "@/features/jobs/lib/posting/test-fixtures";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 import { GET } from "./route";
 
-// Pro reads the whole post (src/features/jobs/lib/feed/paywall.ts); "Free and signed-out" below covers the rest.
+// Pro reads the whole post (src/features/jobs/lib/match/paywall.ts); "Free and signed-out" below covers the rest.
 const signInAs = async (email?: string) => setPlan(await signInFree(email), "pro");
 
 vi.mock(
@@ -29,7 +29,7 @@ vi.mock(
   async () => (await import("@/features/jobs/lib/posting/test-network")).transportMock,
 );
 // unstable_cache needs Next's server: this keeps what it keeps, every answer and never a throw.
-vi.mock("@/features/jobs/lib/feed/public-cache", () => ({
+vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
   cachedForDay: <Args extends unknown[], Result>(
     _name: string,
     load: (...args: Args) => Promise<Result>,

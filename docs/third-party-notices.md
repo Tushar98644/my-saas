@@ -115,16 +115,17 @@ The latin subsets of Inter 4.001 and EB Garamond 1.003, as Google Fonts serves t
 Latin subsets in `src/lean/fonts/`, all SIL OFL 1.1. The job board and the signed-in pages load the same
 families from Google Fonts through `next/font`.
 
-| Family           | File                                                                                               | Copyright                               | Source                                                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
-| Geist 1.800      | `geist-latin.woff2`                                                                                | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
-| Geist Mono 1.701 | `geist-mono-latin.woff2`                                                                           | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
-| Newsreader 1.003 | `newsreader-title-latin.woff2`, cut down to one weight and size by `scripts/assets/title-font.mjs` | (c) 2020 The Newsreader Project Authors | [productiontype/Newsreader](https://github.com/productiontype/Newsreader) |
+| Family           | File                                                                       | Copyright                               | Source                                                                    |
+| ---------------- | -------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- |
+| Geist 1.800      | `geist-*.woff2`, cut down to weights 400 to 700, a file a group of letters | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
+| Geist Mono 1.701 | `geist-mono-latin.woff2`                                                   | (c) 2024 The Geist Project Authors      | [vercel/geist-font](https://github.com/vercel/geist-font)                 |
+| Newsreader 1.003 | `newsreader-title-latin.woff2`, cut down to one weight and size            | (c) 2020 The Newsreader Project Authors | [productiontype/Newsreader](https://github.com/productiontype/Newsreader) |
+| Kalam 2.001      | `kalam-latin.woff2`                                                        | (c) 2014 Indian Type Foundry            | [itfoundry/kalam](https://github.com/itfoundry/kalam)                     |
 
 ## Occupation data
 
 The Jobs tab reads every job title (and the titles on a resume) as an occupation, using a lookup
-built by `scripts/matching/occupations-build.ts` into `src/features/jobs/lib/feed/occupations/data.json`. It ships
+built by `scripts/matching/occupations-build.ts` into `src/data/job-titles/occupations.json`. It ships
 only in server code; the browser sees an occupation's name, never the lookup.
 
 | Data                                                                                                    | Version                  | Owner                                                                         | Licence                                                                                    | Source                                                                                                |
@@ -164,7 +165,7 @@ What Otto changed (both licences ask for changes to be marked):
 
 Job titles are compared by meaning with JobBERT-v2. The model runs only in the daily title vectors workflow
 on GitHub's runner (`scripts/matching/title-vectors.py`), never in the app. The app ships two things derived
-from it: `src/features/jobs/lib/feed/occupations/vectors.json` (one vector per occupation, made from the
+from it: `src/data/job-titles/vectors.json` (one vector per occupation, made from the
 occupation names above) and `scripts/matching/title-vectors.basis` (the fixed 256-dimension basis the stored
 vectors use).
 
@@ -176,7 +177,7 @@ vectors use).
 ## City data
 
 The Jobs tab reads the city each job names, and measures distances between cities, with a table
-built by `scripts/assets/geo-cities.ts` into `src/features/jobs/lib/geo/cities.json` from GeoNames' `cities15000.zip`
+kept in `src/data/places/cities.json` from GeoNames' `cities15000.zip`
 (every place of 15,000 people or more). It ships only in server code; the browser gets a city's
 name, country and rounded position in the answers that need one.
 
@@ -192,7 +193,7 @@ position are kept (alternate names, time zones and the rest are dropped); positi
 two decimal places (about 1 km); places are ordered by population. English and local names job posts
 use that GeoNames files under another ("Bangalore", "Cologne", "NYC") are added in
 `src/features/jobs/lib/geo/geocode.ts`. The Jobs filter's states and regions come from `admin1CodesASCII.txt`,
-built by `scripts/assets/geo-areas.ts` into `src/features/jobs/lib/geo/areas.json`: only regions a listed city is in, with
+kept in `src/data/places/areas.json`: only regions a listed city is in, with
 their code, name and ASCII name, ordered by the people in their cities.
 
 **Not used: the Y Combinator company list.** The public list at
@@ -203,7 +204,7 @@ copying it isn't allowed, and Y Combinator's terms forbid copying its site conte
 
 ## Job board lists
 
-`scripts/sources/discover-more-boards.ts` finds employers' public job boards to read (docs/job-sources.md,
+`scripts/sources/discover-boards.ts` finds employers' public job boards to read (docs/job-sources.md,
 "More boards"). Only each board's system, token and company name are used to ask that board's own
 API; no job, count or other field from these lists is shown or stored.
 
@@ -237,7 +238,7 @@ changed: people's names kept in separate fields, e-mail addresses and phone numb
 the text, and Taiwan's city names are written in English.
 
 Credit on each job: "via Arbetsförmedlingen" and "via Úřad práce ČR" (`SOURCE_INFO` in
-`src/features/jobs/lib/feed/sources.ts`). Neither licence asks for one; it is shown so a job always names its source. What
+`src/features/jobs/lib/read/sources.ts`). Neither licence asks for one; it is shown so a job always names its source. What
 Otto changed: the Czech register's contact people, e-mail addresses and phone numbers are never read or kept, and
 its region codes are written as English region names.
 
@@ -253,19 +254,19 @@ The Jobs tab's map loads only when someone opens it.
 The map shows the attribution the style carries ("OpenFreeMap © OpenMapTiles Data from
 OpenStreetMap") in its corner, as the ODbL and OpenFreeMap ask.
 
-The Map page (`/map`, `src/features/board/components/city-map.tsx`) uses the same two, on a globe, and loads them only there.
-From far out it draws its own countries, and the country list shows flags. Both files are made by
-`bun scripts/assets/map-files.ts <countries-50m.json> <icons.json>`:
+The Map page (`/map`, `src/features/board/components/map/city-map.tsx`) uses the same two, on a globe, and loads them only there.
+From far out it draws its own countries, and the country list shows flags. They are made from:
 
-- `public/board/world.json`: country shapes from Natural Earth (public domain), by way of `world-atlas` 2.0.2 (ISC).
-- `public/board/flags.svg`: flags from `@iconify-json/circle-flags` 1.2.15 (MIT, HatScripts).
+- `public/board/world.json`: country shapes from Natural Earth (public domain), by way of `world-atlas` 2.0.2 (ISC). `globe.json`, the map as the page opens, is cut from it (`scripts/assets/globe.mjs`).
+- `public/board/flags.svg`: flags from `@iconify-json/circle-flags` 1.2.15 (MIT, HatScripts). `flags-local.svg` has four of them for the Free tools page.
 
 ### City photos
 
-`src/features/jobs/lib/geo/city-photos.json` (`scripts/assets/city-photos.ts`) names one photo per city on Wikimedia Commons, matched by
+`src/data/places/city-photos.json` (`scripts/assets/city-photos.ts`) names one photo per city on Wikimedia Commons, matched by
 GeoNames id through Wikidata (CC0), or chosen by eye for the few cities listed in the script. Only free licences (CC0, CC BY, CC BY-SA, public domain, FAL) are kept, each with its photographer and licence.
 
-- **Where they load from:** the visitor's browser gets them from `upload.wikimedia.org`, at widths Commons already
-  makes (250, 500, 960), so they use none of our own bandwidth.
+- **Where they load from:** our own small copies, cropped and saved again as AVIF (`public/board/cities`, made by
+  `scripts/assets/city-pictures.ts` for the cities on the map; `saved` in the list names them). Any other city's comes
+  from `upload.wikimedia.org`, at widths Commons already makes (120, 330, 500).
 - **Credit:** the large photo of a city shows "Photo: <author>, <licence>" with a link to its page on Commons; the list
   of cities says where the photos come from.

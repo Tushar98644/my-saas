@@ -2,43 +2,27 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { billingLog, users } from "@/db/schema";
-import { getCurrentUser } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
+import { cookieJar, resetDb, signInRow } from "@/features/auth/lib/test-helpers";
 import { verifyBillingId } from "@/features/billing/lib/billing-sign";
 import { createCheckout, createTopupCheckout, isTopupPayment } from "@/features/billing/lib/dodo";
 import { dodoId, installFakeDodo } from "@/features/billing/lib/dodo-testing";
 import { resetEnvForTests } from "@/lib/env";
 import { rateLimit } from "@/lib/limits/rate-limit";
+import { HOUR_MS } from "@/lib/time";
 import { toSessionUser } from "@/features/auth/lib/users";
 import { GET as creditGet } from "./credit/route";
 import { GET as returnGet } from "./return/route";
 import { POST as topup } from "./topup/route";
 
-const session = vi.hoisted(() => ({
-  billing: { planStatus: null, billingCustomerId: null, billingSubscriptionId: null } as {
-    planStatus: string | null;
-    billingCustomerId: string | null;
-    billingSubscriptionId: string | null;
-  },
-}));
-
-// The top-up route reads the whole account; the credit route only the user.
-vi.mock("@/features/auth/lib/session", () => {
-  const getCurrentUser = vi.fn();
-  const getCurrentAccount = vi.fn(async () => {
-    const user = await getCurrentUser();
-    return user ? { user, github: null, billing: session.billing } : null;
-  });
-  return { getCurrentUser, getCurrentAccount };
-});
-vi.mock("@/lib/limits/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/limits/rate-limit")>()),
-  rateLimit: vi.fn(),
-}));
-
-const currentUser = vi.mocked(getCurrentUser);
-const limiter = vi.mocked(rateLimit);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock(
+  "@/features/auth/lib/supabase/server",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseServerMock,
+);
 
 const APP_URL = "https://otto.example";
 const SIGNING_SECRET = "billing_signing_secret_for_topup_tests";
@@ -71,16 +55,9 @@ async function signIn(overrides: Partial<typeof users.$inferInsert> = {}): Promi
     updatedAt: 1,
     ...overrides,
   };
-  await insertUserRow(row);
+  await signInRow(row);
   const [stored] = await (await getDb()).select().from(users).where(eq(users.id, row.id));
-  const user = toSessionUser(stored!);
-  session.billing = {
-    planStatus: stored!.planStatus,
-    billingCustomerId: stored!.billingCustomerId,
-    billingSubscriptionId: stored!.billingSubscriptionId,
-  };
-  currentUser.mockResolvedValue(user);
-  return user;
+  return toSessionUser(stored!);
 }
 
 function topupRequest(body: unknown, headers: Record<string, string> = {}): Request {
@@ -103,10 +80,7 @@ async function balanceOf(userId: string): Promise<number> {
 
 beforeEach(async () => {
   useEnv({ NEXT_PUBLIC_APP_URL: APP_URL, ...DODO_UNSET, DODO_TOPUP_PRODUCT_ID: TOPUP });
-  currentUser.mockReset();
-  currentUser.mockResolvedValue(null);
-  limiter.mockReset();
-  limiter.mockResolvedValue({ allowed: true, remaining: 19, retryAfterMs: 0 });
+  cookieJar.clear();
   await resetDb();
 });
 
@@ -143,8 +117,8 @@ describe("POST /api/billing/topup", () => {
   });
 
   it("limits how often one account can ask for links", async () => {
-    await signIn();
-    limiter.mockResolvedValue({ allowed: false, remaining: 0, retryAfterMs: 60_000 });
+    const user = await signIn();
+    for (let i = 0; i < 20; i++) await rateLimit(`billing:user:${user.id}`, 20, HOUR_MS);
     expect((await topup(topupRequest({ usd: 10 }))).status).toBe(429);
   });
 
@@ -240,7 +214,7 @@ describe("POST /api/billing/topup", () => {
 
 describe("GET /api/billing/credit", () => {
   it("shows the balance and history, and nothing while credit is off", async () => {
-    const user = await signIn();
+    await signIn();
     await topup(topupRequest({ usd: 5 }));
     const res = await creditGet();
     expect(await res.json()).toMatchObject({
@@ -248,10 +222,9 @@ describe("GET /api/billing/credit", () => {
       credit: { balanceCents: 500, usable: true },
       activity: [{ kind: "added", cents: 500 }],
     });
-    expect(limiter).toHaveBeenCalledWith(`credit:user:${user.id}`, 60, 60 * 60 * 1000);
     useEnv({ DODO_TOPUP_PRODUCT_ID: undefined });
     expect((await creditGet()).status).toBe(404);
-    currentUser.mockResolvedValue(null);
+    cookieJar.clear();
     expect((await creditGet()).status).toBe(401);
   });
 });

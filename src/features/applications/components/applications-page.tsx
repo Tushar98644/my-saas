@@ -3,13 +3,14 @@
 import { Columns3, List, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { errorMessage } from "@/features/account/components/errors";
+import { deleteWithUndo } from "@/features/applications/components/undo";
+import { failToast } from "@/features/account/components/fail-toast";
 import {
   roomForApplication,
   useProTools,
   useTryProLabel,
-} from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+} from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { ROUTES } from "@/components/site/routes";
 import { CONNECT_PATH } from "@/features/extension/lib/links";
@@ -20,8 +21,6 @@ import { applicationLimit } from "@/config/plans";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
-import { undoToast } from "@/components/ui/undo-toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Application } from "@/features/applications/lib/schema";
@@ -49,13 +48,7 @@ import {
 } from "./board/board";
 import { stagePaint } from "./board/stage-paint";
 import { useBoardExtras } from "./board/use-board-extras";
-import {
-  changeApplication,
-  commitDelete,
-  hideApplication,
-  restoreApplication,
-  useApplications,
-} from "./use-applications";
+import { changeApplication, useApplications } from "./use-applications";
 import {
   applicationAnchor,
   filterApplications,
@@ -158,30 +151,12 @@ export function ApplicationsPage({ stage }: { stage?: BoardColumn } = {}) {
     setAnnouncement(`${application.company}: ${t.statuses[next]}`);
     changeApplication(application, { status: next }).catch((error: unknown) => {
       setAnnouncement("");
-      toast({
-        title: t.page.cantChange,
-        description: errorMessage(error),
-        variant: "error",
-      });
+      failToast(t.page.cantChange, error);
     });
   }
 
   function remove(target: Application) {
-    hideApplication(target);
-    undoToast({
-      title: t.page.deleted,
-      description: target.company,
-      onUndo: () => restoreApplication(target),
-      onCommit: (options) => {
-        commitDelete(target, options).catch((error: unknown) =>
-          toast({
-            title: t.page.cantDelete,
-            description: errorMessage(error),
-            variant: "error",
-          }),
-        );
-      },
-    });
+    deleteWithUndo(target, { title: t.page.deleted, cantDelete: t.page.cantDelete });
   }
 
   return (

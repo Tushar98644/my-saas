@@ -23,7 +23,7 @@ export type LanguageTable = {
   sections: readonly string[];
 };
 
-export function languageTable({ unpublished }: LanguageLinks): LanguageTable {
+function languageTable({ unpublished }: LanguageLinks): LanguageTable {
   return {
     languages: ENABLED_LOCALES.map((locale) => ({
       locale,

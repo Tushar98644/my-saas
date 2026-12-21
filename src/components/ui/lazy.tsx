@@ -33,6 +33,29 @@ export function whenIdle(run: () => void): () => void {
   return () => window.clearTimeout(timer);
 }
 
+// Runs at the first sign of a person on the page (a move, a touch, a key, a scroll), at once from then on: what only
+// they can ask for isn't part of a page's first load.
+const SIGNS = ["pointermove", "pointerdown", "keydown", "wheel", "scroll"] as const;
+let used = false;
+const waiting = new Set<() => void>();
+const onSign = () => {
+  used = true;
+  for (const sign of SIGNS) window.removeEventListener(sign, onSign, true);
+  for (const run of waiting) run();
+  waiting.clear();
+};
+export function whenUsed(run: () => void): () => void {
+  if (used) {
+    run();
+    return () => {};
+  }
+  if (!waiting.size)
+    for (const sign of SIGNS)
+      window.addEventListener(sign, onSign, { capture: true, passive: true });
+  waiting.add(run);
+  return () => void waiting.delete(run);
+}
+
 export function useOpenedOnce(open: boolean): boolean {
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
@@ -51,7 +74,7 @@ function useLoadWhen<T>(
       load();
       return;
     }
-    return whenIdle(load);
+    return whenUsed(load);
   }, [loader, wanted]);
 
   // A failed download is tried again on the next click or key press, not only after a reload.
@@ -68,7 +91,7 @@ function useLoadWhen<T>(
   }, [loader, wanted, status]);
 }
 
-// Loads at once when wanted, else when the browser is idle; null until the code is in.
+// Loads at once when wanted, else once the page is used; null until the code is in.
 export function useLazy<T>(loader: StepLoader<T>, wanted: boolean): T | null {
   const state = useSyncExternalStore(loader.subscribe, loader.getState, loader.getState);
   useLoadWhen(loader, wanted, state.status);

@@ -2,8 +2,8 @@
 
 import { ChevronDown, Gauge } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
-import { nearestLimit } from "@/features/account/components/near-limit";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
+import { nearestLimit } from "@/features/account/components/upgrade/near-limit";
 import type { Me } from "@/features/account/components/use-me";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { useOtto } from "@/components/mascot/use-otto";
@@ -41,7 +41,7 @@ function resetDay(format: Format, period: UsagePeriod | null): string | null {
   return period ? shortDay(format, period.resetsAt) : null;
 }
 
-export function usageWindow(words: UsageWords, format: Format, period: UsagePeriod | null): string {
+function usageWindow(words: UsageWords, format: Format, period: UsagePeriod | null): string {
   const day = resetDay(format, period);
   if (period?.kind === "trial") return day ? fmt(words.trialEnds, { day }) : words.trial;
   return day ? fmt(words.monthResets, { day }) : words.month;

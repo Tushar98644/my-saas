@@ -1,6 +1,6 @@
 import { monthIndex } from "./dates";
 
-export type ToolRelease = {
+type ToolRelease = {
   name: string;
   aliases?: readonly string[];
   year: number;
@@ -15,7 +15,7 @@ const AI_CONTEXT =
 const FRONT_END_CONTEXT =
   /\b(?:JavaScript|TypeScript|front[- ]?end|components?|SPA|single-page|Nuxt|Vuex|Pinia|React|Angular|HTML|CSS|web app)\b/i;
 
-export const TOOL_RELEASES: readonly ToolRelease[] = [
+const TOOL_RELEASES: readonly ToolRelease[] = [
   { name: "Ansible", year: 2012, month: 2 },
   { name: "AWS Lambda", year: 2014, month: 11 },
   { name: "BigQuery", year: 2010, month: 5 },

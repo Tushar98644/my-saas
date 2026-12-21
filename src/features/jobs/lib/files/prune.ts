@@ -1,4 +1,5 @@
-import type { R2Object } from "@/lib/r2/client";
+import type { R2Client, R2Object } from "@/lib/r2/client";
+import { bucketName, LATEST, type Latest } from "./layout";
 
 // The run a job file belongs to: v/<day>/<run>/... (layout.ts versionOf), else null.
 export function runOfKey(key: string): string | null {
@@ -11,17 +12,21 @@ export type RunStore = {
   delete(key: string): Promise<void>;
 };
 
-// Deletes one bucket's job files of every run but `keep` (the live one), `parallel` at a time. An export runs it
-// before it uploads (scripts/jobs/jobs-export.ts), so R2 holds the live run and the new one, never a day of dead runs, and
-// the 5 GB guard counts what stays. Deletes are free on R2; the list is one call a thousand files.
+// Whether a run began before another: by day, then by GitHub's own rising run number.
+export const runBefore = (run: string, other: string) =>
+  run.localeCompare(other, "en", { numeric: true }) < 0;
+
+// Deletes one bucket's job files of every run `old` says, `parallel` at a time. An export runs it
+// before it uploads (scripts/jobs/jobs-export.ts), so the 5 GB guard counts what stays, and company-details.yml again a
+// few hours later (scripts/jobs/jobs-prune.ts), so R2 holds two runs only while people still read the old one. Deletes are free on R2; the list is one call a thousand files.
 export async function pruneRuns(
   store: RunStore,
-  keep: ReadonlySet<string>,
-  parallel = 16,
+  old: (run: string) => boolean,
+  parallel = 48,
 ): Promise<{ files: number; bytes: number; runs: string[] }> {
   const dead = (await store.list("v/")).filter((item) => {
     const run = runOfKey(item.key);
-    return run !== null && !keep.has(run);
+    return run !== null && old(run);
   });
   // Ready answers lay outside v/ until 2026-12-20: nothing reads those.
   dead.push(...(await store.list("answers/")));
@@ -35,4 +40,31 @@ export async function pruneRuns(
     bytes: dead.reduce((sum, item) => sum + item.size, 0),
     runs: [...new Set(dead.flatMap((item) => runOfKey(item.key) ?? []))].sort(),
   };
+}
+
+// The live run, what latest.json names; null when it can't be read.
+export async function liveRun(client: Pick<R2Client, "get">): Promise<Latest | null> {
+  const bytes = await client.get(bucketName("public"), LATEST).catch(() => null);
+  return bytes ? (JSON.parse(bytes.toString("utf8")) as Latest) : null;
+}
+
+// Both buckets, one line each.
+export async function pruneBuckets(
+  client: Pick<R2Client, "list" | "delete">,
+  old: (run: string) => boolean,
+  log: (line: string) => void,
+): Promise<void> {
+  for (const kind of ["public", "private"] as const) {
+    const bucket = bucketName(kind);
+    const gone = await pruneRuns(
+      {
+        list: (prefix) => client.list(bucket, prefix),
+        delete: (key) => client.delete(bucket, key),
+      },
+      old,
+    );
+    log(
+      `${kind}: ${gone.files} files of ${gone.runs.length} old runs deleted (${(gone.bytes / 1024 ** 2).toFixed(1)} MB).`,
+    );
+  }
 }

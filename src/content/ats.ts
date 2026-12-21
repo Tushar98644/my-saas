@@ -1,9 +1,10 @@
+import DATA from "@/data/ats/en.json";
 import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import { fmt } from "@/i18n/format";
-import ENGLISH from "@/i18n/messages/en/ats";
+import ENGLISH from "@/data/texts/en/ats.json";
 import type { PluralForms, Translation } from "@/i18n/types";
-import { HIRING_SYSTEMS, type SystemNotes } from "@/features/jobs/lib/ats/systems";
+import { HIRING_SYSTEMS } from "@/features/jobs/lib/ats/systems";
 import type {
   HiringNote,
   HiringSystem,
@@ -12,81 +13,28 @@ import type {
 } from "@/features/jobs/lib/ats/types";
 import { joinList } from "@/features/resume/lib/lint/i18n";
 import { SEO_LIMITS } from "@/lib/seo/limits";
-import { withWords, type Words } from "./words";
+import { withWords } from "./words";
 
-export type GuideIntro = {
+type GuideIntro = {
   what: string;
   spot: string;
 };
 
 // Plain descriptions only: every claim about how a system behaves lives in a sourced note.
-const INTROS: Record<HiringSystemId, GuideIntro> = {
-  greenhouse: {
-    what: "Greenhouse is hiring software (an applicant tracking system, or ATS) that employers use to post jobs, collect applications and review applicants.",
-    spot: "The form is often on boards.greenhouse.io or job-boards.greenhouse.io, or the link carries gh_jid= and a number.",
-  },
-  lever: {
-    what: "Lever is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
-    spot: "The job is often on jobs.lever.co.",
-  },
-  ashby: {
-    what: "Ashby is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
-    spot: "The job is often on jobs.ashbyhq.com, or the link carries ashby_jid=.",
-  },
-  workday: {
-    what: "Workday is HR software. Employers that use its recruiting tools take job applications through Workday.",
-    spot: "The form is often on an address ending in myworkdayjobs.com or myworkdaysite.com.",
-  },
-  icims: {
-    what: "iCIMS is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
-    spot: "The form is often on an address ending in icims.com.",
-  },
-  taleo: {
-    what: "Taleo is Oracle's hiring software (an applicant tracking system, or ATS) for posting jobs and screening applicants.",
-    spot: "The form is often on an address ending in taleo.net.",
-  },
-  successfactors: {
-    what: "SAP SuccessFactors is SAP's HR software. Its recruiting part takes job applications and screens applicants.",
-    spot: "The form is often on an address like career4.successfactors.com, or one ending in jobs2web.com.",
-  },
-  smartrecruiters: {
-    what: "SmartRecruiters is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. Its AI is called Winston.",
-    spot: "The job is often on jobs.smartrecruiters.com or careers.smartrecruiters.com.",
-  },
-  workable: {
-    what: "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
-    spot: "The form is often on apply.workable.com.",
-  },
-  bamboohr: {
-    what: "BambooHR is HR software for companies, with a hiring tool for posting jobs and reviewing applicants.",
-    spot: "The form is often on an address ending in bamboohr.com.",
-  },
-  jobvite: {
-    what: "Jobvite is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
-    spot: "The job is often on jobs.jobvite.com.",
-  },
-  recruitee: {
-    what: "Recruitee is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
-    spot: "The form is often on an address ending in recruitee.com.",
-  },
-  teamtailor: {
-    what: "Teamtailor is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. Its AI helper is called Co-pilot.",
-    spot: "The form is often on an address ending in teamtailor.com.",
-  },
-};
+const INTROS: Record<HiringSystemId, GuideIntro> = DATA.intros;
 
-export const TOPIC_ORDER: readonly NoteTopic[] = ["file", "search", "screening", "ai", "review"];
+const TOPIC_ORDER: readonly NoteTopic[] = ["file", "search", "screening", "ai", "review"];
 
-export type AtsMessages = Translation<typeof ENGLISH>;
+type AtsMessages = Translation<typeof ENGLISH>;
 
-// The words around the notes in a page's language: English by default, else the ats namespace (src/i18n/messages).
+// The words around the notes in a page's language: English by default, else the ats namespace.
 export type GuideWords = { locale: Locale; t: AtsMessages };
 
 const IN_ENGLISH: GuideWords = { locale: "en", t: ENGLISH };
 
-export const TOPIC_TITLES: Record<NoteTopic, string> = ENGLISH.topics.titles;
+const TOPIC_TITLES: Record<NoteTopic, string> = ENGLISH.topics.titles;
 
-export type GuideSection = { topic: NoteTopic; title: string; notes: readonly HiringNote[] };
+type GuideSection = { topic: NoteTopic; title: string; notes: readonly HiringNote[] };
 // byTopic: the label already names the topics, because another source on the page shares its name.
 export type GuideSource = { label: string; url: string; topics: NoteTopic[]; byTopic?: boolean };
 
@@ -99,38 +47,16 @@ export function isAtsId(value: string): value is HiringSystemId {
 }
 
 // Each tip restates advice that the sourced notes in features/jobs/lib/ats/systems.ts give for several systems.
-export const GENERAL_ADVICE = [
-  {
-    title: "Send real text, not a picture of it",
-    text: "Upload a PDF or Word file made from text. A scan or a photo of a page may not read properly.",
-  },
-  {
-    title: "Keep one column",
-    text: "Put your contact details in the main text, not in a header, footer, table or text box.",
-  },
-  {
-    title: "Use the job post's words for skills you have",
-    text: "Some searches only match exact words. Write a short form both ways once, like “Kubernetes (K8s)”.",
-  },
-  {
-    title: "Use clear job titles",
-    text: "Some AI, like SmartRecruiters' Winston, guesses your skills from your job titles.",
-  },
-  {
-    title: "Answer screening questions truthfully, the same way every time",
-    text: "Many systems let employers turn applicants down automatically on some answers.",
-  },
-  {
-    title: "Check what the form fills in",
-    text: "When a form fills its fields from your resume, read every one before you submit.",
-  },
-] as const satisfies readonly { title: string; text: string }[];
+export const GENERAL_ADVICE: readonly { title: string; text: string }[] = DATA.general;
 
 // The guides in another language: each system's introduction, every sourced note, the general advice and a card's screening tip.
 export type AtsTranslation = {
-  intros: { readonly [K in HiringSystemId]: GuideIntro };
-  notes: { readonly [K in HiringSystemId]: Words<SystemNotes[K], "topic" | "url"> };
-  general: Words<typeof GENERAL_ADVICE>;
+  intros: Record<HiringSystemId, GuideIntro>;
+  notes: Record<
+    HiringSystemId,
+    readonly { fact: string; todo: string; source: { label: string } }[]
+  >;
+  general: readonly { title: string; text: string }[];
   // "Answer screening questions truthfully, and the same way every time.", for a card whose tip says "Answer these".
   screeningTip: string;
 };
@@ -218,7 +144,7 @@ export function readsFiles(guide: AtsGuide): boolean {
 }
 
 // A guide with a single sourced note stays out of search until Otto has more to say on it.
-export const MIN_INDEXED_NOTES = 2;
+const MIN_INDEXED_NOTES = 2;
 
 export function isIndexed(guide: Pick<HiringSystem, "notes">): boolean {
   return guide.notes.length >= MIN_INDEXED_NOTES;

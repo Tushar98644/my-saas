@@ -3,7 +3,7 @@ import { applicationForm } from "../page/detect";
 import { all, oneLine, type PageNode } from "../page/dom";
 
 // The application forms Fill with Otto knows by site. LinkedIn's and Naukri's own Easy Apply are never among them.
-export const FORM_PLATFORMS = ["greenhouse", "lever", "ashby", "workday"] as const;
+const FORM_PLATFORMS = ["greenhouse", "lever", "ashby", "workday"] as const;
 // "generic": any other site's application form that detect.ts finds (a resume upload, name and email).
 export type FormPlatform = (typeof FORM_PLATFORMS)[number] | "generic";
 

@@ -1,0 +1,88 @@
+{
+  "h1": "Jobs by city",
+  "label": "Map of open jobs by city",
+  "open": {
+    "one": "<b>{count}</b> open job in {cities}",
+    "other": "<b>{count}</b> open jobs in {cities}"
+  },
+  "openFor": {
+    "one": "<b>{count}</b> open {title} job in {cities}",
+    "other": "<b>{count}</b> open {title} jobs in {cities}"
+  },
+  "jobs": {
+    "one": "{count} job",
+    "other": "{count} jobs"
+  },
+  "companies": {
+    "one": "{count} company",
+    "other": "{count} companies"
+  },
+  "cities": {
+    "one": "{count} city",
+    "other": "{count} cities"
+  },
+  "at": "{jobs} at {companies}",
+  "new": "{count} new",
+  "usually": "Usually {pay}",
+  "usualPay": "Usual pay {pay}",
+  "mostly": "Mostly {kinds}",
+  "job": "Job title",
+  "jobHint": "Any job, like nurse",
+  "place": "City or country",
+  "filters": "Filters on the map",
+  "newWeek": "New this week",
+  "places": "Places",
+  "allCities": "All cities",
+  "remove": "Remove {filter}",
+  "list": "List",
+  "citiesTab": "Cities",
+  "countriesTab": "Countries",
+  "sort": "Sort",
+  "sortJobs": "Most jobs",
+  "sortCompanies": "Most companies",
+  "sortWeek": "Most new this week",
+  "sortPay": "Best usual pay",
+  "more": "Show more cities",
+  "failed": "The map's jobs didn't load. Reload the page to try again.",
+  "noPlace": "No place by that name is on this map today.",
+  "noJob": "No city has a job like this today.",
+  "every": "Show every city",
+  "credit": "City data from GeoNames (CC BY 4.0). Photos from Wikimedia Commons: open a city to see who took its photo.",
+  "show": {
+    "one": "Show {count} job on the map",
+    "other": "Show {count} jobs on the map"
+  },
+  "showAny": "Show jobs on the map",
+  "closer": "Zoom in",
+  "further": "Zoom out",
+  "noMap": "The map can't be shown here. Every city is in the list.",
+  "goTo": "Go to a part of the world",
+  "world": "Show the whole world",
+  "part": {
+    "northAmerica": "North America",
+    "latinAmerica": "Latin America",
+    "europe": "Europe",
+    "africa": "Africa",
+    "middleEast": "Middle East",
+    "asia": "Asia",
+    "oceania": "Oceania"
+  },
+  "photo": "Photo: {by}, {licence}",
+  "openJobs": {
+    "one": "open job",
+    "other": "open jobs"
+  },
+  "hiring": {
+    "one": "company hiring",
+    "other": "companies hiring"
+  },
+  "week": "new this week",
+  "remote": "can be remote",
+  "pay": "usual pay a year",
+  "seeAround": "See {count} jobs in and around {city}",
+  "seeAll": "See all {city} jobs",
+  "whoHires": "Who is hiring",
+  "everyCompany": "See every company here",
+  "newest": "Newest jobs",
+  "nearby": "Nearby"
+}

@@ -2,12 +2,12 @@ import { DEFAULT_LOCALE, localeFromSegment, localeSegment, type Locale } from ".
 import type { Namespace } from "./messages";
 
 // The header and footer around every public page.
-export const FRAME_NAMESPACES = ["common", "site"] as const satisfies readonly Namespace[];
+const FRAME_NAMESPACES = ["common", "site"] as const satisfies readonly Namespace[];
 
 // Each public page (and the pages under it) with the namespaces it reads; src/i18n/publish.ts publishes it in a locale once all are translated.
-export const PAGE_NAMESPACES = {
+const PAGE_NAMESPACES = {
   // The job board's pages (src/app/[lang]/(site)).
-  "/": ["boardMeta", "boardFrame", "board"],
+  "/": ["boardMeta", "boardFrame", "board", "boardHome"],
   "/pricing": ["boardMeta", "boardFrame", "board", "boardPricing"],
   "/job-match": ["jobMatch", "matchCheck"],
   "/free-tools": ["boardFrame", "board", "boardTools", "freeTools"],

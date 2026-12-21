@@ -10,6 +10,7 @@ import { getDb, type Db, type Tx } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { billingLog, users, type UserRow } from "@/db/schema";
 import { normalizeEmail } from "@/features/auth/lib/policy";
+import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { carryUsageOver, type PeriodAccount } from "@/features/billing/lib/usage/usage";
 import { isUserId } from "@/features/auth/lib/users";
 import { eventKey, eventRow, replacementKey, replacementRow } from "./log";
@@ -379,22 +380,17 @@ async function hasEnded(db: Db, subscriptionId: string): Promise<boolean> {
   return row !== undefined;
 }
 
-export async function getBillingCustomerId(userId: string): Promise<string | null> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ customerId: users.billingCustomerId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  return row?.customerId ?? null;
-}
-
 export type BillingRecord = Pick<
   UserRow,
   "plan" | "planStatus" | "billingCustomerId" | "billingSubscriptionId"
 >;
 
-export async function getBillingRecord(userId: string): Promise<BillingRecord | null> {
+// known: the row's billing fields as the session read them in this request, so the row isn't read again.
+export async function getBillingRecord(
+  { id: userId, plan }: Pick<SessionUser, "id" | "plan">,
+  known?: AccountBilling,
+): Promise<BillingRecord | null> {
+  if (known) return { plan, ...known };
   const db = await getDb();
   const [row] = await db
     .select({

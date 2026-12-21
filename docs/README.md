@@ -21,6 +21,7 @@ Every document about the project lives in this folder. The repo root keeps only 
 | [static-files.md](static-files.md)                                   | The app's scripts, styles, fonts and pictures from the same R2 bucket                                                                    |
 | [matching.md](matching.md)                                           | How Otto picks and orders openings for a resume: role gate, title vectors, weights, scores                                               |
 | [page-weight/architecture.md](page-weight/architecture.md)           | The lean pages: prebuilt HTML without React, and how they are served                                                                     |
+| [light-pages.md](light-pages.md)                                     | The public app pages: written in React, sent with Preact, under 200 KB each                                                              |
 | [mcp.md](mcp.md)                                                     | Otto Jobs, the public MCP server that lets Claude and ChatGPT search open jobs; [mcp/server.json](mcp/server.json) is its registry entry |
 | [i18n.md](i18n.md)                                                   | Serving Otto in Spanish, Portuguese, French and German: decisions, phases, guardrails                                                    |
 | [blog.md](blog.md)                                                   | The English-only blog: where articles live, how to add one, writing rules and SEO                                                        |

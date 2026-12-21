@@ -1,0 +1,115 @@
+{
+  "alert": {
+    "title": "What job are you looking for?",
+    "savedTitle": "Your job alert is saved",
+    "off": "Job emails are switched off right now, so nothing is sent yet.",
+    "needsResume": "The email is matched to your resume, so it can only come once you have added one.",
+    "weekly": "New jobs that match come in one email a week. A week with none has no email.",
+    "weeklyTo": "New jobs that match come in one email a week to {email}. A week with none has no email.",
+    "done": "Done",
+    "intro": "New jobs that match, in one email a week. Stop any time.",
+    "introOff": "Job emails are switched off right now. You can save your choices, but nothing is sent yet.",
+    "introResume": "It is matched to your resume, so you need one in Otto to get it.",
+    "role": "Role",
+    "roleHint": "Job title, like nurse or data analyst",
+    "location": "Location",
+    "anywhere": "Anywhere",
+    "remote": "Remote only",
+    "regions": "Regions",
+    "group": {
+      "north_america": "North America",
+      "latam": "Latin America",
+      "europe": "Europe",
+      "eu": "EU",
+      "emea": "Europe, Middle East and Africa",
+      "apac": "Asia-Pacific",
+      "anz": "Australia and New Zealand"
+    },
+    "countries": "Countries",
+    "level": "Level",
+    "anyLevel": "Any level",
+    "needRole": "Type a job title first.",
+    "failed": "That didn't save. Try again.",
+    "saving": "Saving…",
+    "signIn": "Sign in to start",
+    "save": "Save job alert",
+    "start": "Start job alert",
+    "stop": "Stop alert",
+    "later": "Not now",
+    "goesTo": "Goes to {email}.",
+    "lastStep": "Signing in is the last step. Your choices are kept."
+  },
+  "note": {
+    "label": "Otto's tip",
+    "newTitle": "New here?",
+    "newText": "Search for the job you want. Or add your resume, and I'll put the closest jobs first.",
+    "resumeTitle": "Let's find your jobs",
+    "resumeText": "Add your resume, and I'll put the jobs closest to it first.",
+    "fitTitle": "These are closest to you",
+    "fitText": "Open one to see why it fits. A few good ones a day is plenty.",
+    "todayTitle": "{count} new today",
+    "startTitle": "Not sure where to start?",
+    "startText": "You don't have to read them all. I can put the ones closest to your resume first.",
+    "closest": "Show my closest jobs",
+    "tour": "Show me around"
+  },
+  "tour": {
+    "hello": "Hi, I'm Otto.",
+    "intro": "I'll show you around the board in under a minute. Sit back, you don't need to touch anything.",
+    "start": "Show me around",
+    "skip": "I'll look around myself",
+    "label": "Otto's tour",
+    "welcome": "Welcome",
+    "step": "Step {step} of {steps}",
+    "paused": "Paused",
+    "pause": "Pause the tour",
+    "play": "Play the tour again",
+    "close": "Close the tour",
+    "search": "Search",
+    "filter": "Filter",
+    "fit": "Fit",
+    "job": "Job",
+    "tailor": "Tailor",
+    "apply": "Apply",
+    "track": "Track",
+    "say1": "Every job here is real, read from company career pages. Let's find you one.",
+    "say2": "Search any job, anywhere. Let's try product designer.",
+    "say3": "Each filter shows how many jobs it leaves, so you never land on an empty page.",
+    "say4": "Add a resume and every job gets a fit score. Watch the best ones rise to the top.",
+    "say5": "Open one to see why it fits, and which skills you're missing.",
+    "say6": "The apply link is on Pro. Reading the job is free.",
+    "say7": "Otto rewrites your resume for this job, in red pen, so you see every change.",
+    "say8": "How do you apply? Not from here. You apply on the company's own site.",
+    "say9": "The Otto Chrome extension fills their form for you. You check it and press submit.",
+    "say10": "Then Otto tracks it for you, from applied to offer.",
+    "say11": "Your turn. What job are you looking for?"
+  },
+  "browse": {
+    "title": "Browse every open job",
+    "lede": "Pick one, and the list above shows only those jobs.",
+    "kinds": "By kind of work",
+    "countries": "By country",
+    "ways": "By level and type",
+    "startups": "Startup jobs",
+    "allStartups": "See all startup jobs",
+    "questions": "Questions",
+    "faq": {
+      "from": {
+        "q": "Where do the jobs come from?",
+        "a": "From companies' own career pages and from public job boards. Otto reads them again every day."
+      },
+      "age": {
+        "q": "How old can a job be?",
+        "a": "{days} days at most. A job leaves the list when the company closes it, or {days} days after it was posted."
+      },
+      "free": {
+        "q": "Is Otto Sensei free?",
+        "a": "Searching every job is free, for as long as you like. You see the title, company, place, pay and first lines, and a free account opens every full description. Pro opens the apply link, tailors your resume and fills in the forms."
+      },
+      "fit": {
+        "q": "How does Otto find the jobs that fit me?",
+        "a": "Add your resume. Otto compares it with every open job, puts the closest first and says why each one fits. Free shows your {count} closest each day."
+      }
+    }
+  }
+}

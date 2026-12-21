@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, skipToken, useQuery, type Query } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { markMatchesSeen } from "@/features/onboarding/components/setup/matches-seen";
 import { useNow } from "@/features/studio/components/use-now";
@@ -8,9 +8,9 @@ import { api } from "@/lib/api/client";
 import type { JobMatchesRequestBody, JobMatchesResponse } from "@/lib/api/types";
 import { deviceTimeZone } from "@/features/eligibility/lib/options";
 import { isProfileStarted, type WorkProfile } from "@/features/eligibility/lib/profile";
-import { lookingForOf } from "@/features/jobs/lib/feed/looking-for";
-import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
-import type { JobFilters, LookingForChoice } from "@/features/jobs/lib/feed/types";
+import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
+import { matchProfileOf } from "@/features/jobs/lib/match/profile";
+import type { JobFilters, LookingForChoice } from "@/features/jobs/lib/types";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
 import { JOB_MATCHES, queryKeys } from "@/lib/queries/keys";
 import { rememberShownMatches } from "@/lib/queries/matches-memory";
@@ -21,9 +21,7 @@ import { memoryFilters, NO_MEMORY, type FilterMemory, type Point } from "./filte
 
 // Only the resume's skills, titles and years are sent (matchProfileOf).
 
-export type JobView = "matches" | "saved";
-
-export type JobMatchesState =
+type JobMatchesState =
   | { status: "idle" }
   | { status: "loading"; previous: JobMatchesResponse | null }
   | { status: "ready"; data: JobMatchesResponse }
@@ -41,7 +39,7 @@ function marked(data: JobMatchesResponse, mark: SavedMark): JobMatchesResponse {
   };
 }
 
-export function patchJobMatches(
+function patchJobMatches(
   queryKey: readonly unknown[],
   change: (data: JobMatchesResponse) => JobMatchesResponse,
   mark: SavedMark,
@@ -49,17 +47,9 @@ export function patchJobMatches(
   const client = getQueryClient();
   const cache = client.getQueryCache();
   const target = cache.find({ queryKey, exact: true });
-  const savedList = (query: Query) =>
-    query !== target && (query.queryKey[2] as { view?: unknown } | undefined)?.view === "saved";
-  // A Saved list gains or loses the job, so it loads again; a Matches list only flips its flag.
-  client.removeQueries({
-    queryKey: JOB_MATCHES,
-    predicate: (query) => savedList(query) && query.getObserversCount() === 0,
-  });
-  void client.invalidateQueries({ queryKey: JOB_MATCHES, predicate: savedList });
   for (const query of cache.findAll({ queryKey: JOB_MATCHES })) {
     const data = query.state.data as JobMatchesResponse | undefined;
-    if (query === target || savedList(query) || !data) continue;
+    if (query === target || !data) continue;
     client.setQueryData(query.queryKey, marked(data, mark), {
       updatedAt: query.state.dataUpdatedAt,
     });
@@ -76,7 +66,7 @@ export async function prefetchedMatches(body: JobMatchesRequestBody): Promise<Jo
   return data;
 }
 
-export function noteShown(data: JobMatchesResponse): void {
+function noteShown(data: JobMatchesResponse): void {
   const { requestId, resumeHash } = data;
   if (!requestId || !resumeHash || !unseen.delete(requestId) || data.jobs.length === 0) return;
   void api
@@ -96,9 +86,9 @@ export function noteShown(data: JobMatchesResponse): void {
 }
 
 function matchesBody(
-  request: Omit<JobMatchesRequestBody, "deviceTimeZone">,
+  request: Omit<JobMatchesRequestBody, "deviceTimeZone" | "view">,
 ): JobMatchesRequestBody {
-  return { ...request, deviceTimeZone: deviceTimeZone() };
+  return { ...request, view: "matches", deviceTimeZone: deviceTimeZone() };
 }
 
 export function pageFilters(
@@ -122,7 +112,6 @@ export function openingMatchesRequest(
   if (!resume) return null;
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
   return matchesBody({
-    view: "matches",
     profile,
     filters: pageFilters(memory, work.profile),
     page: 1,
@@ -133,7 +122,6 @@ export function openingMatchesRequest(
 export function useJobMatches({
   userId,
   resume,
-  view,
   filters,
   page,
   choice,
@@ -141,7 +129,6 @@ export function useJobMatches({
 }: {
   userId: string | null;
   resume: Resume | null;
-  view: JobView;
   filters: JobFilters;
   page: number;
   choice: LookingForChoice;
@@ -160,9 +147,8 @@ export function useJobMatches({
     [profile, workProfile, choice],
   );
   const body = useMemo(
-    () =>
-      profile && lookingFor ? matchesBody({ view, profile, filters, page, lookingFor }) : null,
-    [profile, view, filters, page, lookingFor],
+    () => (profile && lookingFor ? matchesBody({ profile, filters, page, lookingFor }) : null),
+    [profile, filters, page, lookingFor],
   );
   const queryKey = useMemo(
     () => (userId && body ? queryKeys.jobMatches(userId, body, workProfile) : null),
@@ -200,8 +186,8 @@ export function useJobMatches({
     if (!shown) return;
     noteShown(shown);
     if (queryKey) rememberShownMatches(queryKey, shown, shownAt);
-    if (userId && view === "matches") markMatchesSeen(userId);
-  }, [shown, queryKey, shownAt, userId, view]);
+    if (userId) markMatchesSeen(userId);
+  }, [shown, queryKey, shownAt, userId]);
 
   return { state, retry, patch, profile, lookingFor, body };
 }

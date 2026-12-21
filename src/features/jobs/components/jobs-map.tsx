@@ -14,7 +14,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { api } from "@/lib/api/client";
 import type { JobMatchesRequestBody } from "@/lib/api/types";
-import type { MapPin } from "@/features/jobs/lib/feed/types";
+import type { MapPin } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { cn } from "@/lib/utils";
 import { locate } from "./geolocate";

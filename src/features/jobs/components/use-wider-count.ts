@@ -3,7 +3,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { WorkProfile } from "@/features/eligibility/lib/profile";
-import type { JobMatchesRequestBody } from "@/features/jobs/lib/feed/types";
+import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { queryKeys } from "@/lib/queries/keys";
 

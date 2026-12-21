@@ -118,7 +118,7 @@ export const PDF_FONT_FAMILIES: Record<PdfFontName, PdfFontFamily> = {
 
 export const PDF_FONT_NAMES = Object.keys(PDF_FONT_FAMILIES) as PdfFontName[];
 
-export function isPdfFont(value: unknown): value is PdfFontName {
+function isPdfFont(value: unknown): value is PdfFontName {
   return typeof value === "string" && value in PDF_FONT_FAMILIES;
 }
 

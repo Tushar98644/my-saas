@@ -5,7 +5,7 @@ import { useEffect } from "react";
 type LoadLenis = () => Promise<typeof import("lenis")>;
 
 // Lenis leaves touch scrolling native, so phones get CSS smooth anchors instead of its per-frame loop.
-export function startSmoothScroll(load: LoadLenis = () => import("lenis")): () => void {
+function startSmoothScroll(load: LoadLenis = () => import("lenis")): () => void {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
   if (window.matchMedia("(pointer: coarse)").matches) {
     const root = document.documentElement;

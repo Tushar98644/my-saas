@@ -5,7 +5,7 @@ import type { StudioStep } from "@/features/resume/lib/store/resume-store";
 
 export type StudioStopId = "read-text" | "fix-with-otto" | "tailor" | "download";
 
-export const MAX_TIPS = 3;
+const MAX_TIPS = 3;
 
 export type StudioTourPlan = {
   stops: StudioStopId[];

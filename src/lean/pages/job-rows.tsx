@@ -10,9 +10,9 @@ import { fmt } from "@/i18n/fmt";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import type { Localize } from "@/i18n/pages";
-import { linkRequired } from "@/features/jobs/lib/feed/paywall";
-import type { ListedJob } from "@/features/jobs/lib/feed/public-pages";
-import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+import { linkRequired } from "@/features/jobs/lib/match/paywall";
+import type { ListedJob } from "@/features/jobs/lib/companies/public-pages";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { Fragment, type Html } from "../jsx-runtime";
 
 export type JobWords = Messages["jobPages"];
@@ -28,7 +28,7 @@ const DATE: Intl.DateTimeFormatOptions = {
   timeZone: "UTC",
 };
 
-// The paywall (src/features/jobs/lib/feed/paywall.ts): these pages are one cached copy for everyone, so a title links its post
+// The paywall (src/features/jobs/lib/match/paywall.ts): these pages are one cached copy for everyone, so a title links its post
 // only where the source's terms ask for that link; the rest print the title with the job's id (data-j), and a.ts
 // asks /api/jobs/links for a signed-in Pro member's links.
 function Title({ job }: { job: ListedJob }): Html {
@@ -43,15 +43,7 @@ function Title({ job }: { job: ListedJob }): Html {
 
 // "Searching is free. Pro members get every apply link…", with the way to the pricing page; a.ts takes it away
 // once a Pro member's links are in.
-export function UnlockLine({
-  t,
-  format,
-  href,
-}: {
-  t: JobWords;
-  format: Format;
-  href: Localize;
-}): Html {
+function UnlockLine({ t, format, href }: { t: JobWords; format: Format; href: Localize }): Html {
   const price = format.currency(PRO_FROM_USD, "USD", { trailingZeroDisplay: "stripIfInteger" });
   return (
     <p class="jp">

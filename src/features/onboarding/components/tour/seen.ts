@@ -1,9 +1,6 @@
-import { browserStorage } from "@/lib/browser-storage";
 import type { TourName } from "./tours";
 
 export type TourStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-const TOURS: readonly TourName[] = ["studio"];
 
 const keyOf = (name: TourName) => `otto.tour.${name}`;
 
@@ -20,16 +17,6 @@ export function markTourSeen(storage: TourStorage | null, name: TourName, now = 
   try {
     storage?.setItem(keyOf(name), now.toISOString());
   } catch {}
-}
-
-export function forgetTours(storage: TourStorage | null = browserStorage()): void {
-  for (const name of TOURS) {
-    try {
-      storage?.removeItem(keyOf(name));
-    } catch {
-      return;
-    }
-  }
 }
 
 export function replayRequested(search: string): boolean {

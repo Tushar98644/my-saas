@@ -1,0 +1,285 @@
+{
+  "empty": "Nothing to download yet",
+  "previewLabel": "PDF preview",
+  "previewTitle": "Preview of your resume PDF",
+  "quoted": "“{text}”",
+  "otto": {
+    "ready": "Your PDF is ready. Free, like always.",
+    "checking": "Checking your new PDF the way hiring software would.",
+    "puttingTogether": "Putting your PDF together. One moment.",
+    "noProblems": "No problems. Hiring software can read every line.",
+    "problemsLeft": {
+      "one": "{count} problem left. The list shows how to fix it.",
+      "other": "{count} problems left. The list shows how to fix them."
+    },
+    "cleanThrough": "No problems before, none now. Clean all the way through.",
+    "before": {
+      "one": "Before: {count} problem.",
+      "other": "Before: {count} problems."
+    },
+    "afterNone": "{before} After: none. Hiring software can read every line.",
+    "afterBetter": "{before} After: {after}. Better, with a little left to fix.",
+    "afterSame": "{before} After: {after}. Let's look at what's left."
+  },
+  "design": {
+    "title": "Design",
+    "description": "Saved with this resume. Hiring software reads every choice the same way.",
+    "changedLook": "Changed the look",
+    "color": "Color",
+    "colorHint": "Colors the headings and lines. Everything else stays black.",
+    "formatColor": "The format's own",
+    "accents": {
+      "ink": "Ink",
+      "forest": "Forest",
+      "navy": "Navy",
+      "burgundy": "Burgundy",
+      "slate": "Slate"
+    },
+    "font": "Font",
+    "fonts": {
+      "sans": "Sans",
+      "serif": "Serif"
+    },
+    "spacing": "Spacing",
+    "densities": {
+      "normal": "Normal",
+      "compact": "Compact"
+    },
+    "pageSize": "Page size",
+    "pageSizeHint": "Letter for the US and Canada, A4 almost everywhere else.",
+    "letter": "Letter"
+  },
+  "format": {
+    "legend": "Format",
+    "clean": "Every format reads cleanly in hiring software.",
+    "proFormat": "{format} is a Pro format, so your download comes out in {fallback}.",
+    "putsHigher": "{format} puts {sections} higher up.",
+    "moveIt": "Move it up",
+    "moveThem": "Move them up"
+  },
+  "pdf": {
+    "pill": "Updating",
+    "title": "Your PDF",
+    "notMade": "Not made yet.",
+    "puttingTogether": "Putting it together.",
+    "characters": "A few characters look different",
+    "charactersNote": "The PDF fonts can't show {chars}, so they were swapped for close matches or left out. Check that your name and links still look right.",
+    "charactersMore": "The PDF fonts can't show {chars} and a few more, so they were swapped for close matches or left out. Check that your name and links still look right.",
+    "failed": "Your PDF didn't come out",
+    "failedNote": "Something went wrong while making it. Your resume is safe in this browser.",
+    "tryAgain": "Try again",
+    "download": "Download PDF, free",
+    "updating": "Updating your PDF",
+    "making": "Making your PDF",
+    "more": "More ways to save or share"
+  },
+  "menu": {
+    "word": "Download Word",
+    "wordBuilding": "Making your Word file",
+    "wordHint": "Opens in Word or Google Docs",
+    "copyText": "Copy plain text",
+    "copyTextHint": "For application forms",
+    "preview": "Preview",
+    "previewHint": "Opens the PDF in a new tab",
+    "previewWaiting": "Once your PDF is ready"
+  },
+  "plainText": {
+    "see": "See the plain text",
+    "label": "Your resume as plain text",
+    "copied": "Copied",
+    "copiedNote": "Paste it into any application form.",
+    "failed": "Couldn't copy",
+    "failedNote": "Open “See the plain text” under the download button and copy it from there."
+  },
+  "word": {
+    "failed": "Your Word file didn't come out",
+    "failedNote": "Try again, or download the PDF instead."
+  },
+  "fit": {
+    "title": "Fit to one page",
+    "checking": "Checking the length.",
+    "fits": "It fits on one page now.",
+    "runsTo": "It runs to {pages} pages.",
+    "failed": "I couldn't try that just now. Your resume is unchanged.",
+    "nothing": "Nothing else is safe to hide: each entry keeps its first line, and lines the job asks for stay. Shorten the summary, or hide a section in Fix lines.",
+    "hidingFits": {
+      "one": "Hiding {count} line fits it on one page. Hidden lines stay in your resume, so you can show them again.",
+      "other": "Hiding {count} lines fits it on one page. Hidden lines stay in your resume, so you can show them again."
+    },
+    "evenAll": "Even hiding all {count} of these leaves more than one page. Pick what to hide, or shorten the summary.",
+    "hide": {
+      "one": "Hide {count} line",
+      "other": "Hide {count} lines"
+    },
+    "notNow": "Not now",
+    "hidden": {
+      "one": "{count} line hidden. They're still in your resume.",
+      "other": "{count} lines hidden. They're still in your resume."
+    },
+    "showAgain": "Show them again",
+    "findMore": "Find more lines",
+    "undoTighten": "Undo tighter spacing",
+    "tightenFirst": "First, tighter spacing: about 10% less room, same text and type size.",
+    "tighten": "Tighten spacing",
+    "notEnough": "Tighter spacing wasn't quite enough. Otto can pick the weakest lines to hide.",
+    "canPick": "Otto can pick the weakest lines to hide. You choose before anything changes.",
+    "finding": "Finding lines",
+    "find": "Find lines to hide",
+    "offTarget": "Nothing the job asks for",
+    "later": "Later in the list",
+    "offerTighten": "It runs just onto page 2. Tighter spacing fits it on one page, with every word kept.",
+    "offerHide": {
+      "one": "It runs just onto page 2. Hiding {count} weak line fits it on one page. Hidden lines stay in your resume.",
+      "other": "It runs just onto page 2. Hiding {count} weak lines fits it on one page. Hidden lines stay in your resume."
+    },
+    "updating": "Updating your PDF.",
+    "stillOver": "Still a little over one page.",
+    "onePageTighter": "On one page now, with tighter spacing.",
+    "onePageHidden": {
+      "one": "On one page now. {count} line hidden, still in your resume.",
+      "other": "On one page now. {count} lines hidden, still in your resume."
+    },
+    "undo": "Undo",
+    "history": {
+      "tightened": "Tightened the spacing",
+      "spacingBack": "Put the spacing back",
+      "hid": "Hid lines to fit one page",
+      "showed": "Showed hidden lines"
+    }
+  },
+  "send": {
+    "title": "Before you send it",
+    "software": "What hiring software reads",
+    "recruiter": "What a recruiter might notice",
+    "allClear": "Dates, tool names, company names and blanks all check out.",
+    "toLook": {
+      "one": "{count} thing to look at before you send it.",
+      "other": "{count} things to look at before you send it."
+    },
+    "fix": "Fix it",
+    "correct": "This is correct",
+    "showMore": "Show {count} more",
+    "showOk": {
+      "one": "Show {count} item marked correct",
+      "other": "Show {count} items marked correct"
+    }
+  },
+  "sendItems": {
+    "places": {
+      "name": "Your name",
+      "headline": "Headline",
+      "email": "Email",
+      "phone": "Phone",
+      "location": "Location",
+      "links": "Links",
+      "summary": "Summary",
+      "at": "{title} at {company}",
+      "aJob": "A job",
+      "aProject": "A project",
+      "aSchool": "A school",
+      "skills": "Skills",
+      "aCertification": "A certification",
+      "extra": "Extra section",
+      "letter": "Cover letter"
+    },
+    "blank": {
+      "title": "Blank left in",
+      "message": "“{blank}” looks like a blank to fill in. Put in the real detail, or take it out."
+    },
+    "company": {
+      "title": "Another company's name",
+      "message": "Mentions {name}, but this copy is for {company}."
+    },
+    "backwards": {
+      "title": "Dates run backwards",
+      "message": "{dates} ends before it starts. One of the dates may be a typo."
+    },
+    "future": {
+      "title": "Date in the future",
+      "job": "{date} hasn't happened yet. If the job is still going, use \"Present\".",
+      "certification": "{date} hasn't happened yet. If you're still working toward it, say \"Expected\"."
+    },
+    "overlap": {
+      "title": "Dates overlap",
+      "message": "Overlaps {place} by {span}. Fine for a side job; otherwise check the dates."
+    },
+    "tool": {
+      "title": "Named before it existed",
+      "job": "{tool} came out in {released}, after this job ended ({dates}).",
+      "course": "{tool} came out in {released}, after this course ended ({dates})."
+    },
+    "copied": {
+      "title": "Copied from the job post",
+      "message": "{count} words in a row match the job post. Say it in your own words."
+    },
+    "months": {
+      "one": "{count} month",
+      "other": "{count} months"
+    },
+    "years": {
+      "one": "{count} year",
+      "other": "{count} years"
+    },
+    "yearsAndMonths": "{years} and {months}"
+  },
+  "check": {
+    "checking": "Checking your PDF.",
+    "checkedProblems": {
+      "one": "Checked: {count} problem for hiring software.",
+      "other": "Checked: {count} problems for hiring software."
+    },
+    "checkedClean": "Checked: hiring software reads every line.",
+    "failed": "I couldn't check your PDF just now. Try again in a minute.",
+    "tryAgain": "Try again",
+    "reading": "Reading your PDF the way hiring software does.",
+    "soon": "I'll read your PDF as soon as it's made.",
+    "see": "See how hiring software reads this version.",
+    "check": "Check this PDF",
+    "before": "Before",
+    "after": "After",
+    "problem": "problem",
+    "problems": "problems",
+    "problemsIn": {
+      "one": "{count} problem for hiring software in this PDF.",
+      "other": "{count} problems for hiring software in this PDF."
+    },
+    "worthALook": {
+      "one": "Hiring software reads every line. {count} thing worth a look.",
+      "other": "Hiring software reads every line. {count} things worth a look."
+    },
+    "allPassed": "Hiring software reads every line. All {count} checks passed."
+  },
+  "letter": {
+    "title": "Cover letter",
+    "description": "Saved with this copy, in the same format as the resume.",
+    "download": "Download letter",
+    "copy": "Copy",
+    "see": "See the letter",
+    "failed": "Your PDF didn't come out",
+    "failedNote": "Try again, or copy the letter instead."
+  },
+  "next": {
+    "title": "Next: a job to send it to",
+    "description": "Tailor it to one job post, or see open jobs that fit this resume.",
+    "tailor": "Tailor to a job",
+    "jobs": "See matching jobs"
+  },
+  "apply": {
+    "label": "Apply for this job",
+    "ready": "Your resume is ready",
+    "hint": "Saves your resume and opens the job at {company}.",
+    "hintPlain": "Saves your resume and opens the job's page.",
+    "write": "Write it",
+    "more": "Design, Word file and checks",
+    "go": "Download and apply",
+    "apply": "Apply",
+    "asked": "Did you apply to {company}?",
+    "askedPlain": "Did you apply to this job?",
+    "yes": "Yes, I applied",
+    "notYet": "Not yet",
+    "again": "Open the job again",
+    "done": "Applied to {company}. It's saved in your applications.",
+    "next": "Next job",
+    "see": "See the application"
+  }
+}

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import { createUser, resetDb, setPlan } from "@/features/auth/lib/test-helpers";
-import type { MatchedJob } from "@/features/jobs/lib/feed/types";
+import type { MatchedJob } from "@/features/jobs/lib/types";
 import { resetEnvForTests } from "@/lib/env";
 import { stopEmails } from "@/features/notifications/lib/choices";
 import type { EmailMessage, EmailSender } from "@/features/notifications/lib/email";

@@ -91,7 +91,8 @@ export function headTags({
   );
   const twitter = meta.twitter as { card?: string } | null | undefined;
   const robots = meta.robots;
-  const noindex = typeof robots === "object" && robots !== null && robots.index === false;
+  const rules = typeof robots === "object" && robots !== null ? robots : {};
+  const noindex = rules.index === false;
   const detection = meta.formatDetection;
   const theme = themeColor(viewport);
   return (
@@ -101,7 +102,12 @@ export function headTags({
       {theme ? <meta name="theme-color" content={theme} /> : null}
       <title>{titleOf(meta)}</title>
       {description ? <meta name="description" content={description} /> : null}
-      {noindex ? <meta name="robots" content="noindex, follow" /> : null}
+      {noindex ? (
+        <meta
+          name="robots"
+          content={rules.follow === false ? "noindex, nofollow" : "noindex, follow"}
+        />
+      ) : null}
       {canonical ? <link rel="canonical" href={abs(canonical as Url)} /> : null}
       {languages.map(([lang, href]) => (
         <link rel="alternate" hreflang={lang} href={href} />

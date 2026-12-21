@@ -3,8 +3,8 @@
 // where the visitor first came from (signup-source.ts), a company page's job row actions and its alert form's script.
 // It does what the App Router frame's islands do (site-nav-menu.tsx, language-hint.tsx, analytics.tsx,
 // signup-source-tracker.tsx, src/proxy.ts keepPromoCode) with no React.
-import { loginHref } from "@/features/account/components/next-path";
-import { SESSION_HINT_COOKIE } from "@/features/account/components/session-hint";
+import { loginHref } from "@/features/account/components/sign-in/next-path";
+import { SESSION_HINT_COOKIE } from "@/features/account/components/sign-in/session-hint";
 import { ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, matchLocale } from "@/i18n/config";
 import { analyticsEnabled, setPageRoute, track, trackPageView } from "@/lib/analytics/client";
@@ -72,7 +72,7 @@ function menu(): void {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
-// Signed in (the otto_si hint, src/features/account/components/session-hint.ts): Dashboard instead of Sign in and the CTA.
+// Signed in (the otto_si hint, src/features/account/components/sign-in/session-hint.ts): Dashboard instead of Sign in and the CTA.
 function signedInSwap(): void {
   if (readCookie(SESSION_HINT_COOKIE) === null) return;
   for (const link of document.querySelectorAll<HTMLAnchorElement>("#mn > div > a")) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { useWorkProfile } from "@/features/eligibility/components/use-work-profile";
 import { defaultsDue, ownResumes } from "@/features/onboarding/lib/checklist";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";

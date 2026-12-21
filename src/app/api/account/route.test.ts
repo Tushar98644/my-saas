@@ -21,7 +21,7 @@ import {
 } from "@/features/billing/lib/dodo-webhook-testing";
 import { resetEnvForTests } from "@/lib/env";
 import type { Resume } from "@/features/resume/lib/schema";
-import { consumeUsage } from "@/features/billing/lib/usage/usage";
+import { consumeUsage } from "@/features/billing/lib/usage/testing";
 import { toSessionUser } from "@/features/auth/lib/users";
 import { DELETE } from "./route";
 

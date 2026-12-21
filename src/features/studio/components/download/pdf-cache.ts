@@ -12,7 +12,7 @@ export type RenderedPdf = { blob: Blob; pages: number };
 const MAX_FILES = 8;
 const files = new Map<string, Promise<RenderedPdf>>();
 
-export function pdfContentKey(resume: Resume, pageSize: PdfPageSize): string {
+function pdfContentKey(resume: Resume, pageSize: PdfPageSize): string {
   return `${pageSize}:${templateOf(resume)}:${JSON.stringify({ ...resume, updatedAt: 0 })}`;
 }
 
@@ -48,8 +48,4 @@ export function preparePdf(resume: Resume, pageSize: PdfPageSize): () => void {
   }
   const handle = window.setTimeout(run, 0);
   return () => window.clearTimeout(handle);
-}
-
-export function clearPdfCacheForTests(): void {
-  files.clear();
 }

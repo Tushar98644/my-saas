@@ -1,5 +1,5 @@
 import { fmt } from "@/i18n/format";
-import type ENGLISH from "@/i18n/messages/en/ats";
+import type ENGLISH from "@/data/texts/en/ats.json";
 import type { Translation } from "@/i18n/types";
 import { hiringSystemOf } from "@/features/jobs/lib/ats/detect";
 import type { HiringSystemId } from "@/features/jobs/lib/ats/types";

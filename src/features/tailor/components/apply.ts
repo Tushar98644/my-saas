@@ -42,7 +42,7 @@ export type ReorderPlan = {
 
 export type LineTarget = { id: string; section: "experience" | "projects"; label: string };
 
-export function tailorTerms(result: TailorResult): string[] {
+function tailorTerms(result: TailorResult): string[] {
   return result.keywords
     .map((keyword) => keyword.term.trim().slice(0, MAX_TERM_CHARS))
     .filter(Boolean)

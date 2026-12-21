@@ -5,16 +5,16 @@ import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { queryKeys } from "@/lib/queries/keys";
+import { JOB_MATCHES, queryKeys } from "@/lib/queries/keys";
 import { savedJobsQuery } from "@/lib/queries/options";
-import { postQuery } from "../queries";
-import { useViewer } from "../use-viewer";
-import { useBoardWords } from "../words";
+import { postQuery } from "../data/queries";
+import { useViewer } from "../search/use-viewer";
+import { useBoardWords } from "../ui/words";
 
 // The ids of the saved jobs, for the bookmarks: the dashboard's own list, asked for once between them.
-export const savedIdsQuery = (userId: string) =>
+const savedIdsQuery = (userId: string) =>
   queryOptions({
-    queryKey: ["saved-job-ids", userId] as const,
+    queryKey: queryKeys.savedJobIds(userId),
     queryFn: async ({ client }): Promise<ReadonlySet<string>> => {
       const jobs = await client.fetchQuery(savedJobsQuery(userId));
       return new Set(jobs.map((job) => job.id));
@@ -52,7 +52,7 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
       },
       onError: (_, on) => {
         mark(!on);
-        toast({ title: t.alert.failed, variant: "error" });
+        toast({ title: t.notSaved, variant: "error" });
       },
       onSettled: () => {
         // The list itself is read again when it is next opened.
@@ -60,6 +60,12 @@ export function useSavedJob(jobId: string): { saved: boolean; toggle: () => void
           queryKey: queryKeys.savedJobs(userId),
           refetchType: "none",
         });
+        // The Jobs tab opens on the list it showed last, whose bookmarks are now old.
+        void client.invalidateQueries({ queryKey: JOB_MATCHES, refetchType: "none" });
+        void import("@/lib/queries/matches-memory").then(
+          (memory) => memory.forgetMatches(),
+          () => {},
+        );
         // Pressed before the ids were there: they are read now.
         if (!client.getQueryData(queryKey)) void client.invalidateQueries({ queryKey });
       },

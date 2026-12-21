@@ -11,7 +11,7 @@ import {
   PERSONIO_FEED,
   RECRUITEE_OFFERS,
   WORKABLE_ACCOUNT,
-} from "@/features/jobs/lib/feed/test-fixtures";
+} from "@/features/jobs/lib/test-fixtures";
 import { JobReadError } from "./errors";
 import { ASHBY_BOARD, ASHBY_JOB_ID, GREENHOUSE_JOB, LEVER_POSTING } from "./test-fixtures";
 

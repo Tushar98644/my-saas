@@ -23,16 +23,12 @@ export type ResumePdf = {
 
 const EDIT_PAUSE_MS = 600;
 
-export function pdfKey(resume: Resume, pageSize: PdfPageSize): string {
+function pdfKey(resume: Resume, pageSize: PdfPageSize): string {
   return `${resume.id}:${resume.updatedAt}:${pageSize}:${templateOf(resume)}`;
 }
 
 // The same cached file keeps its URL, so the preview doesn't load it again.
-export function pdfFileFor(
-  shown: PdfFile | null,
-  { blob, pages }: RenderedPdf,
-  key: string,
-): PdfFile {
+function pdfFileFor(shown: PdfFile | null, { blob, pages }: RenderedPdf, key: string): PdfFile {
   if (shown?.blob === blob) return { ...shown, key, pages };
   return { blob, key, pages, url: URL.createObjectURL(blob) };
 }

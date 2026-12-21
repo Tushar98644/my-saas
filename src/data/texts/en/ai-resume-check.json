@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "title": "Does my resume sound like AI? Free check",
+    "description": "Paste your resume to find the words and habits readers link to AI writing, like delve, leverage and tacked-on results, and see why each one stands out."
+  },
+  "toolName": "{brand} AI-sounding resume check",
+  "eyebrow": "Free, no sign-in",
+  "title": "Does your resume",
+  "titleEm": "sound like AI?",
+  "intro": "Paste your resume and Otto marks the words and habits that make a recruiter think a chatbot wrote it, with a plain reason for each. It runs in your browser.",
+  "tool": {
+    "label": "Your resume text",
+    "placeholder": "Paste your resume, or just the lines you're unsure about:\nSpearheaded a robust, cutting-edge migration, ensuring seamless delivery",
+    "hint": "Up to {max} characters. Plain text is fine.",
+    "privacy": "Checked in your browser. Your text never leaves it.",
+    "submit": "Check my resume",
+    "sample": {
+      "try": "Try an example",
+      "clear": "Clear"
+    },
+    "empty": "Paste some text to check.",
+    "result": {
+      "title": "What Otto found",
+      "summary": {
+        "one": "{count} thing to look at.",
+        "other": "{count} things to look at."
+      },
+      "clean": "None of the usual AI words or habits. That doesn't prove who wrote it, only that these signs aren't there.",
+      "line": "Line {number}",
+      "lines": "Lines {numbers}",
+      "words": {
+        "title": "Words AI uses a lot",
+        "why": "Each is fine once. Together they read like a chatbot's résumé voice. Swap them for the plain verb and the actual thing you did.",
+        "count": "{count}×"
+      },
+      "tails": {
+        "title": "Results tacked on after a comma",
+        "why": "Lines that end in \", ensuring…\" or \", driving…\" add a vague result instead of a real one. Say what changed, and by how much, or cut the tail."
+      },
+      "dashes": {
+        "title": "Lots of long dashes",
+        "why": "{count} em dashes. Chatbots lean on them, and few people type them in a resume. Use a comma, a full stop or a new line instead."
+      }
+    },
+    "sampleText": "Spearheaded a robust, cutting-edge migration to the cloud, ensuring seamless delivery\nLeveraged data-driven insights to foster a culture of innovation — driving pivotal growth\nCut monthly cloud costs by 30% by moving batch jobs to spot instances"
+  },
+  "faqTitle": "About the check",
+  "faq": {
+    "detector": {
+      "question": "Is this an AI detector?",
+      "answer": "No. No tool can tell for sure who wrote a resume, and detectors that give a percentage often get it wrong. Otto shows the words and habits that make people suspect AI, so you can decide what to change."
+    },
+    "words": {
+      "question": "Which words does it look for?",
+      "answer": "Words chatbots use far more than people do, like delve, leverage, spearhead, robust, seamless, pivotal and foster, and lines that end in a vague result after a comma. It also counts long dashes."
+    },
+    "bad": {
+      "question": "Is it wrong to use AI on my resume?",
+      "answer": "No. Many people do. The trouble is generic wording that hides what you actually did. Keep the facts, numbers and names that are yours, and write them in your own words."
+    },
+    "fix": {
+      "question": "How do I make it sound like me?",
+      "answer": "Use the plain verb (led, built, cut, wrote), name the thing you worked on, and give one real number or result. Read it out loud: if you wouldn't say it, rewrite it."
+    },
+    "languages": {
+      "question": "Which languages does it read?",
+      "answer": "The language of this page. English, Spanish, Portuguese, French and German each have their own word list."
+    },
+    "stored": {
+      "question": "Is my resume stored?",
+      "answer": "No. The check runs in your browser, and your text never leaves it. You don't need an account."
+    }
+  },
+  "closing": {
+    "otto": "Otto the otter, reading a resume",
+    "title": "Ready to apply? Otto finds jobs that fit your resume.",
+    "cta": "See jobs that fit your resume",
+    "note": "Otto finds jobs that fit your resume every day."
+  }
+}

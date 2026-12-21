@@ -31,14 +31,15 @@ function keepInView(target: HTMLElement) {
   observer.observe(document.body);
 }
 
-function scrollToSection(id: string) {
+function scrollToSection(id: string): boolean {
   const target = document.getElementById(id);
-  if (!target) return;
+  if (!target) return false;
   const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
   keepInView(target);
+  return true;
 }
 
 export function useAccountTab(): [AccountTab, (tab: AccountTab) => void] {
@@ -82,8 +83,13 @@ export function useAccountTab(): [AccountTab, (tab: AccountTab) => void] {
 
   useEffect(() => {
     if (!scrollTo) return;
-    const timer = window.setTimeout(() => scrollToSection(scrollTo.id), 0);
-    return () => window.clearTimeout(timer);
+    // A tab whose code is still loading has no sections yet.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      if (scrollToSection(scrollTo.id) || tries > 50) window.clearInterval(timer);
+    }, 50);
+    return () => window.clearInterval(timer);
   }, [scrollTo]);
 
   const select = useCallback((next: AccountTab) => {

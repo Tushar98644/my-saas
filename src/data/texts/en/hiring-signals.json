@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "title": "Hiring signals: which companies are hiring for a role",
+    "description": "See which companies posted openings for a role or skill in the last {days} days, from employers' own career sites. Free in Claude and ChatGPT through {connector}."
+  },
+  "eyebrow": "For founders who sell to companies",
+  "title": "See who's hiring",
+  "titleEm": "for a role or skill",
+  "intro": "Hiring for a role can be a sign that a company needs tools for that team. Type a role or a skill and see which companies posted matching openings in the last {days} days, how many, and where their careers page is.",
+  "example": {
+    "title": "A live example",
+    "intro": "The {rows} companies with the most matching openings for three searches, from employers' career sites that {brand} reads. This page updates once a day.",
+    "query": "Search: “{query}”",
+    "company": "Company",
+    "roles": "Openings, last {days} days",
+    "titles": "Example roles",
+    "careers": "Careers page",
+    "careersLink": "{company} careers page",
+    "via": "via {source}",
+    "more": {
+      "one": "and {count} more company",
+      "other": "and {count} more companies"
+    },
+    "none": "No company posted a matching opening in the last {days} days.",
+    "unavailable": "The live example isn't available right now. Try again later.",
+    "note": "Counts cover only openings on employers' own career sites that {brand} reads, such as Greenhouse, Lever, Ashby and Workday. A company may have more openings elsewhere."
+  },
+  "how": {
+    "title": "What it shows",
+    "items": {
+      "count": {
+        "title": "How many openings",
+        "text": "Matching openings each company first posted in the last {days} days. An opening listed in several cities counts once."
+      },
+      "titles": {
+        "title": "A few example roles",
+        "text": "Up to {titles} job titles per company, newest first, so you can see what kind of role it is."
+      },
+      "link": {
+        "title": "Where to look",
+        "text": "A link to the company's own careers page, with the hiring software it uses. No job descriptions are copied."
+      }
+    }
+  },
+  "use": {
+    "title": "Use it in Claude or ChatGPT",
+    "intro": "Hiring signals is the {tool} tool in {connector}, the free connector from {brand}. It needs no account and no sign-in.",
+    "url": "Connector address",
+    "claude": "In Claude, open Settings, then Connectors, then Add custom connector. Paste the address and leave authentication empty.",
+    "chatgpt": "In ChatGPT, open Plugins, then add a custom MCP server. Paste the address and choose no authentication.",
+    "code": "In Claude Code, run:",
+    "ask": "Then ask, for example:",
+    "prompt": "Which companies are hiring Rust engineers right now? Use {tool}.",
+    "limit": "It returns up to {companies} companies per question."
+  },
+  "waitlist": {
+    "title": "Want more than a list?",
+    "intro": "We may build a fuller version. It isn't built yet. Tell us which parts you would use and we'll email you if we build it.",
+    "pick": "Which parts would you use?",
+    "features": {
+      "filters": "Filters by place, level and remote work",
+      "alerts": "Alerts when a company starts hiring for your roles",
+      "csv": "Export the list as a CSV file"
+    },
+    "email": "Work email",
+    "emailHint": "We only use it to tell you about hiring signals.",
+    "note": "What do you sell, or which roles do you track?",
+    "noteHint": "Optional.",
+    "submit": "Join the waitlist",
+    "done": "You're on the list. We'll email you if we build it.",
+    "invalidEmail": "Enter an email address, such as name@company.com.",
+    "failed": "Couldn't send that. Try again in a minute.",
+    "privacy": "We keep your email with your note. Read the <link>privacy policy</link>."
+  }
+}

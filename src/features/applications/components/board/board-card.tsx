@@ -22,7 +22,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Logo } from "@/features/board/components/logo";
+import { Logo } from "@/features/board/components/ui/logo";
 import { ROUTES } from "@/components/site/routes";
 import { buttonClasses } from "@/components/ui/button";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
@@ -115,6 +115,10 @@ export function BoardCardView({
     onFocused();
   }, [focusHandle, onFocused]);
 
+  const trash = (label: string, action: CardAction): MenuEntry[] => [
+    "separator",
+    { label, icon: Trash2, tone: "danger", onSelect: () => onAction(card, action) },
+  ];
   const menu: MenuEntry[] = [
     ...(next
       ? [
@@ -137,38 +141,12 @@ export function BoardCardView({
             : { kind: "status", status },
         ),
     })),
-    ...(card.kind === "application"
-      ? [
-          "separator" as const,
-          {
-            label: words.delete,
-            icon: Trash2,
-            tone: "danger" as const,
-            onSelect: () => onAction(card, { kind: "delete" }),
-          },
-        ]
-      : []),
+    ...(card.kind === "application" ? trash(words.delete, { kind: "delete" }) : []),
     ...(card.kind === "to_apply" && card.item.job
-      ? [
-          "separator" as const,
-          {
-            label: words.removePost,
-            icon: Trash2,
-            tone: "danger" as const,
-            onSelect: () => onAction(card, { kind: "unsave", jobId: card.item.job?.id ?? "" }),
-          },
-        ]
+      ? trash(words.removePost, { kind: "unsave", jobId: card.item.job.id })
       : []),
     ...(card.kind === "to_apply" && card.item.postId
-      ? [
-          "separator" as const,
-          {
-            label: words.removePost,
-            icon: Trash2,
-            tone: "danger" as const,
-            onSelect: () => onAction(card, { kind: "remove-post", postId: card.item.postId ?? "" }),
-          },
-        ]
+      ? trash(words.removePost, { kind: "remove-post", postId: card.item.postId })
       : []),
   ];
 

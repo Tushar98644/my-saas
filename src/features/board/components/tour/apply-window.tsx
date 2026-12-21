@@ -3,27 +3,27 @@
 import { picture } from "@/lib/assets/pictures";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { fmt } from "@/i18n/fmt";
+import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
-import { Logo } from "../logo";
+import { Logo } from "../ui/logo";
 import { SAMPLE_RESUME } from "./sample-resume";
-import type { BoardJob } from "../types";
-import { useBoardWords } from "../words";
+import type { BoardJob } from "../data/types";
 
 type Field = { label: string; value: string; tall?: boolean };
 
 // How applying works: the job opens on the company's own site, and the Otto extension fills that page.
 // Nothing is sent from Otto; the visitor presses the company's own Submit button.
 export function ApplyWindow({
+  t,
   job,
   onClose,
   inline = false,
 }: {
+  t: Messages["board"]["sample"];
   job: BoardJob;
   onClose?: () => void;
   inline?: boolean;
 }) {
-  const { t: words } = useBoardWords();
-  const t = words.sample;
   const { company } = job;
   const fields = useMemo<Field[]>(() => {
     const slug = company
@@ -105,7 +105,7 @@ export function ApplyWindow({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="rounded-sm"
-              src={picture("/brand/otto-sensei-icon-512.png")}
+              src={picture("/brand/otto-sensei-icon-66.webp")}
               alt=""
               width={18}
               height={18}
@@ -172,7 +172,7 @@ export function ApplyWindow({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="rounded-md"
-              src={picture("/brand/otto-sensei-icon-512.png")}
+              src={picture("/brand/otto-sensei-icon-66.webp")}
               alt=""
               width={22}
               height={22}

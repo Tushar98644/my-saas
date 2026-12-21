@@ -3,6 +3,11 @@
 //   bun scripts/jobs/ready-answers.ts              to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and the
 //                                             read names R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY)
 //   bun scripts/jobs/ready-answers.ts --dir <out>  to a folder; JOB_FILES_DIR=.jobs-data reads a local run
+//   bun scripts/jobs/ready-answers.ts --processes 3  the work split between so many processes (up to 3 GB each at 1M jobs)
+import { fork, type ChildProcess } from "node:child_process";
+import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
+import type { NameCounts } from "@/features/board/lib/suggest";
+
 process.env.JOBS_FROM_FILES = "1";
 
 const { exportReadyAnswers } = await import("@/features/jobs/lib/files/ready-answers");
@@ -10,23 +15,104 @@ const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
+const option = (name: string) => {
+  const at = process.argv.indexOf(name);
+  return at > 0 ? process.argv[at + 1] : undefined;
+};
+
+function target() {
+  const dir = option("--dir");
+  if (dir) return localSink(dir);
+  const config = r2ConfigFromEnv("write");
+  if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
+  return r2Sink(new R2Client(config, { usageBucket: bucketName("private") }));
+}
+
+type Done = { answers: number; companies: number; bytes: number };
+type FromHelper = { counts: NameCounts } | { done: Done };
+
+// The next message of a kind from a process; it fails when the process ends without one.
+function next<K extends string>(from: ChildProcess | NodeJS.Process, kind: K): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const onMessage = (message: unknown) => {
+      if (!(message && typeof message === "object" && kind in message)) return;
+      from.off("message", onMessage);
+      from.off("exit", onExit);
+      resolve((message as Record<K, unknown>)[kind]);
+    };
+    const onExit = (code: number | null) =>
+      reject(new Error(`a helper process ended early (${code})`));
+    from.on("message", onMessage);
+    from.on("exit", onExit);
+  });
+}
+
+// This process and `of` - 1 helpers, each with its own copy of the run, each writing its share of the files.
+async function together(of: number, now: number): Promise<Done> {
+  const args = process.argv.slice(2);
+  const helpers = Array.from({ length: of - 1 }, (_, i) =>
+    fork(process.argv[1]!, [...args, "--helper", String(i + 1), "--now", String(now)]),
+  );
+  // Listened for from the start: a helper may be done before this process asks.
+  const counted = Promise.all(helpers.map((helper) => next(helper, "counts")));
+  const finished = Promise.all(helpers.map((helper) => next(helper, "done")));
+  counted.catch(() => undefined);
+  finished.catch(() => undefined);
+  try {
+    const total = await exportReadyAnswers(target(), {
+      now,
+      log: (line) => console.log(`ready answers: ${line}`),
+      part: {
+        at: 0,
+        of,
+        async exchange(mine) {
+          const all = [mine, ...((await counted) as NameCounts[])];
+          for (const helper of helpers) helper.send({ names: all });
+          return all;
+        },
+        others: async () => void (await finished),
+      },
+    });
+    for (const done of (await finished) as Done[])
+      for (const key of ["answers", "companies", "bytes"] as const) total[key] += done[key];
+    return total;
+  } finally {
+    for (const helper of helpers) helper.kill();
+  }
+}
+
+async function help(at: number, of: number, now: number): Promise<void> {
+  const send = (message: FromHelper) =>
+    new Promise<void>((resolve) => process.send!(message, undefined, undefined, () => resolve()));
+  const names = next(process, "names") as Promise<NameCounts[]>;
+  names.catch(() => undefined);
+  const part: AnswersPart = {
+    at,
+    of,
+    async exchange(mine) {
+      await send({ counts: mine });
+      return names;
+    },
+    others: async () => {},
+  };
+  await send({ done: await exportReadyAnswers(target(), { now, part }) });
+}
+
 async function main() {
   const started = Date.now();
-  const at = process.argv.indexOf("--dir");
-  const dir = at > 0 ? process.argv[at + 1] : undefined;
-  let sink;
-  if (dir) sink = localSink(dir);
-  else {
-    const config = r2ConfigFromEnv("write");
-    if (!config) throw new Error("set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY");
-    sink = r2Sink(new R2Client(config, { usageBucket: bucketName("private") }));
+  const of = Number(option("--processes") ?? 1);
+  if (!(Number.isInteger(of) && of >= 1 && of <= 8))
+    throw new Error("--processes takes a number from 1 to 8");
+  const helper = Number(option("--helper") ?? 0);
+  if (helper > 0) {
+    await help(helper, of, Number(option("--now")));
+    process.exit(0);
   }
-  const stats = await exportReadyAnswers(sink, {
-    log: (line) => console.log(`ready answers: ${line}`),
-  });
+  const stats = await together(of, started);
   console.log(
     `ready answers: ${stats.answers} answers, ${stats.companies} companies, ` +
-      `${(stats.bytes / 1024 ** 2).toFixed(1)} MB in ${Math.round((Date.now() - started) / 1000)}s.`,
+      `${(stats.bytes / 1024 ** 2).toFixed(1)} MB in ${Math.round((Date.now() - started) / 1000)}s` +
+      `${of > 1 ? ` by ${of} processes` : ""}.`,
   );
   process.exit(0);
 }
@@ -36,5 +122,3 @@ main().catch((error: unknown) => {
   console.error(`::error::ready answers: ${message.slice(0, 300)}`);
   process.exit(1);
 });
-
-export {};

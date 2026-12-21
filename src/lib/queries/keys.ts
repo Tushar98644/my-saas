@@ -5,6 +5,8 @@ import type { WorkProfile } from "@/features/eligibility/lib/profile";
 
 export const APPLICATIONS = ["applications"] as const;
 export const SAVED_JOBS = ["saved-jobs"] as const;
+// The board's bookmarks: the same jobs as ids. Not under SAVED_JOBS, whose changes expect a list of jobs.
+export const SAVED_JOB_IDS = ["saved-job-ids"] as const;
 export const SAVED_POSTS = ["saved-posts"] as const;
 export const WRITINGS = ["writings"] as const;
 export const WORK_PROFILE = ["work-profile"] as const;
@@ -16,6 +18,7 @@ export const EXTENSION_CONNECTION = ["extension-connection"] as const;
 export const queryKeys = {
   applications: (userId: string) => [...APPLICATIONS, userId] as const,
   savedJobs: (userId: string) => [...SAVED_JOBS, userId] as const,
+  savedJobIds: (userId: string) => [...SAVED_JOB_IDS, userId] as const,
   savedPosts: (userId: string) => [...SAVED_POSTS, userId] as const,
   writings: (userId: string) => [...WRITINGS, userId] as const,
   workProfile: (userId: string) => [...WORK_PROFILE, userId] as const,

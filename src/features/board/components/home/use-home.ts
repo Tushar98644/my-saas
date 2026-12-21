@@ -3,21 +3,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
 import { toast } from "@/components/ui/toast";
-import type { LookingForChoice, SavedJob } from "@/features/jobs/lib/feed/types";
+import type { LookingForChoice, SavedJob } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { savedJobsQuery } from "@/lib/queries/options";
-import { takeFromAddress } from "../address";
+import { takeFromAddress } from "../search/address";
 import { takeAlert } from "./alert-choice";
-import { filterChips, filterPills, NOT_PILLS } from "../filters";
+import { filterChips, filterPills, NOT_PILLS } from "../search/filter-chips";
 import { sampleFit } from "../tour/sample-resume";
-import { useNarrow } from "../sheet";
-import type { BoardJob, BoardQuery, BoardResponse } from "../types";
-import { useBoard } from "../use-board";
-import { useBest, useFit } from "../use-fit";
+import { useNarrow } from "../ui/sheet";
+import type { BoardJob, BoardQuery, BoardResponse } from "../data/types";
+import { useBoard } from "../search/use-board";
+import { useBest, useFit } from "../search/use-fit";
 import { useListJob } from "./use-list-job";
-import { useViewer } from "../use-viewer";
-import { useSlow } from "../waiting";
-import { useBoardWords } from "../words";
+import { useViewer } from "../search/use-viewer";
+import { useSlow } from "../ui/waiting";
+import { useBoardWords } from "../ui/words";
 
 // A saved job in the board's row shape.
 const savedRow = (job: SavedJob): BoardJob => ({
@@ -39,12 +39,8 @@ const savedRow = (job: SavedJob): BoardJob => ({
 });
 
 // Everything the home page knows: the search, saved jobs, "Best fit" and the open job. The parts only draw it.
-export function useHome(
-  initial: BoardResponse | null,
-  fixture: boolean,
-  list: RefObject<HTMLDivElement | null>,
-) {
-  const board = useBoard(initial, fixture, undefined, { correct: true, address: true });
+export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivElement | null>) {
+  const board = useBoard(initial, undefined, { correct: true, address: true });
   const { state, setQuery, setExact, draft } = board;
   // The tour's sample resume is on: cards show its fit and sort by it.
   const [sample, setSample] = useState(false);
@@ -112,7 +108,7 @@ export function useHome(
   }, []);
   const { query, data, applied } = state;
   const pageIds = useMemo(() => (data?.jobs ?? []).map((j) => j.id), [data]);
-  const fit = useFit(pageIds, fixture || sample ? null : userId);
+  const fit = useFit(pageIds, sample ? null : userId);
   const byFit = fitSort && fit.hasResume === true && !sample;
   const best = useBest(userId, applied, !state.loading);
 
@@ -132,7 +128,7 @@ export function useHome(
     const all = data?.jobs ?? [];
     return sample ? [...all].sort((a, b) => sampleFit(b) - sampleFit(a)) : all;
   }, [data, sample, savedJobs, byFit, bestData]);
-  const open = useListJob({ list, board, jobs, fixture, narrow, onFailed: loadFailed });
+  const open = useListJob({ list, board, jobs, narrow, onFailed: loadFailed });
   const realFit = (id: string) =>
     bestData?.fits.find((f) => f.id === id) ?? fit.fits.get(id) ?? null;
   const fitOf = (job: BoardJob) => (sample ? sampleFit(job) : (realFit(job.id)?.score ?? null));
@@ -192,7 +188,6 @@ export function useHome(
     !!viewer.user && !!searched && !savedJobs && !bestList && total >= 10 && alertNo !== searched;
 
   return {
-    fixture,
     narrow,
     viewer,
     state,

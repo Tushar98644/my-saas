@@ -1,10 +1,10 @@
 import { intlLocale, type Locale } from "@/i18n/config";
 import { fmt, selectPlural } from "@/i18n/format";
-import type lint from "@/i18n/messages/en/lint";
+import type lint from "@/data/texts/en/lint.json";
 import type { Translation } from "@/i18n/types";
 import type { LintIssue } from "./types";
 
-// The lint namespace as the UI reads it (src/i18n/messages/<locale>/lint.ts).
+// The lint namespace as the UI reads it (src/data/texts/<locale>).
 export type LintMessages = Translation<typeof lint>;
 
 const QUOTED: ReadonlySet<string> = new Set(["phrase", "word", "past"]);

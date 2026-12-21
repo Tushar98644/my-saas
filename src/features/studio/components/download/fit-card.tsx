@@ -5,22 +5,15 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { designOf, withDesign } from "@/features/resume/lib/pdf/design";
-import {
-  fitCandidates,
-  hideLines,
-  planFit,
-  showLines,
-  type FitLine,
-  type FitPlan,
-} from "@/features/resume/lib/pdf/fit";
+import { designOf } from "@/features/resume/lib/pdf/design";
+import { fitCandidates, planFit, type FitLine, type FitPlan } from "@/features/resume/lib/pdf/fit";
 import type { PdfPageSize } from "@/features/resume/lib/pdf/page-size";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
-import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { countText } from "../count";
+import { useFitEdits } from "./fit-offer";
 import { renderPdfCached } from "./pdf-cache";
 import type { ResumePdf } from "./use-resume-pdf";
 
@@ -89,7 +82,7 @@ export type FitCardProps = {
 };
 
 export function FitCard({ resume, pdf, pageSize, standDown }: FitCardProps) {
-  const updateResume = useStudioStore((s) => s.updateResume);
+  const edits = useFitEdits(resume);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const download = useMessages("studioDownload");
   const t = download.fit;
@@ -120,9 +113,7 @@ export function FitCard({ resume, pdf, pageSize, standDown }: FitCardProps) {
   if (fits && !active) return null;
 
   function tighten() {
-    updateResume(resume.id, (r) => withDesign(r, { density: "compact" }), {
-      label: t.history.tightened,
-    });
+    edits.tighten();
     setPhase({ kind: "tightened" });
   }
 
@@ -166,22 +157,18 @@ export function FitCard({ resume, pdf, pageSize, standDown }: FitCardProps) {
   function hide() {
     if (phase.kind !== "review" || phase.picked.size === 0) return;
     const ids = [...phase.picked];
-    updateResume(resume.id, (r) => hideLines(r, new Set(ids)), { label: t.history.hid });
+    edits.hide(ids);
     setPhase({ kind: "hidden", ids });
   }
 
   function undoTighten() {
-    updateResume(resume.id, (r) => withDesign(r, { density: undefined }), {
-      label: t.history.spacingBack,
-    });
+    edits.loosen();
     setPhase({ kind: "idle" });
   }
 
   function undoHide() {
     if (phase.kind !== "hidden") return;
-    updateResume(resume.id, (r) => showLines(r, new Set(phase.ids)), {
-      label: t.history.showed,
-    });
+    edits.show(phase.ids);
     setPhase({ kind: "idle" });
   }
 

@@ -4,10 +4,10 @@ import { companyVisa, jobBoards, packedJobs } from "@/db/schema";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 import { loadLogos } from "@/features/companies/lib/facts/logos";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { readDocs, readIds, type PackJob } from "@/features/jobs/lib/feed/packs";
-import { publicConditions } from "@/features/jobs/lib/feed/public-pages";
-import { rowsOf, skillNames } from "@/features/jobs/lib/feed/records";
-import { companyKey, type VisaFacts } from "@/features/jobs/lib/feed/visa";
+import { readDocs, readIds, type PackJob } from "@/features/jobs/lib/store/packs";
+import { publicConditions } from "@/features/jobs/lib/companies/public-pages";
+import { rowsOf, skillNames } from "@/features/jobs/lib/read/records";
+import { companyKey, type VisaFacts } from "@/features/jobs/lib/facts/visa";
 import { HOUR_MS } from "@/lib/time";
 
 // What the public board reads, from the job files (JOBS_FROM_FILES=1: the whole scan, meta, word postings, cards
@@ -46,10 +46,16 @@ export async function boardData(db: Db): Promise<BoardData> {
   return data;
 }
 
+// When the jobs shown were made; null without job files. Reads the run's small meta file, never the whole scan.
+export async function jobsMadeAt(): Promise<number | null> {
+  if (!jobFilesOn()) return null;
+  return (await (await import("@/features/jobs/lib/files/read")).jobRun()).meta.at;
+}
+
 // ---- Job files.
 
 async function fileBoardData(): Promise<BoardData> {
-  const { fileJobsByIds, jobFiles, postingsFor, specialDocs } =
+  const { fileCards, jobFiles, postingsFor, specialDocs } =
     await import("@/features/jobs/lib/files/read");
   const run = await jobFiles();
   return {
@@ -69,20 +75,7 @@ async function fileBoardData(): Promise<BoardData> {
       const bytes = await specialDocs(run, `_m${chunk}`);
       return bytes ? readIds(bytes) : [];
     },
-    async cards(ids) {
-      const jobs = await fileJobsByIds(ids, { withLinks: false });
-      return new Map(
-        jobs.map((job) => [
-          job.id,
-          {
-            title: job.title,
-            location: job.location,
-            posts: job.history.posts,
-            first: job.history.first,
-          },
-        ]),
-      );
-    },
+    cards: fileCards,
   };
 }
 
@@ -231,7 +224,7 @@ async function loadFromDb(db: Db, now: number): Promise<BoardData> {
       return row ? readIds(row.docs) : [];
     },
     async cards(ids) {
-      const { jobsByIds } = await import("@/features/jobs/lib/feed/packs");
+      const { jobsByIds } = await import("@/features/jobs/lib/store/packs");
       const jobs = await jobsByIds(db, ids);
       return new Map(jobs.map((job) => [job.id, { title: job.title, location: job.location }]));
     },

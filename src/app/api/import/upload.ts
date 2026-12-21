@@ -1,4 +1,5 @@
 import { UPLOAD_LIMITS } from "@/config/plans";
+import type { ReadBeside } from "@/lib/api/limits";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import { rejectCrossSite } from "@/features/auth/lib/route-guards";
@@ -43,6 +44,7 @@ export type CheckedUpload = {
 export async function checkUpload(
   req: Request,
   kind: UploadKind,
+  beside?: ReadBeside,
 ): Promise<CheckedUpload | Response> {
   const startedAt = Date.now();
   // Multipart needs no preflight, so another site could otherwise spend our parsing and AI.
@@ -53,7 +55,7 @@ export async function checkUpload(
   }
   const file = await readUpload(req);
   if (file instanceof Response) return file;
-  const limited = await limitUploads(req, kind);
+  const limited = await limitUploads(req, kind, beside);
   if (limited) return limited;
 
   let extraction: Extraction;

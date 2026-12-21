@@ -64,7 +64,7 @@ const num = (value: number) =>
 const pct = (rate: number) => `${num(rate * 100)}%`;
 
 // The sentences under each result. {placeholders} are filled from the result.
-export const LABOR_NOTES = {
+const LABOR_NOTES = {
   exit: {
     s: "Dispensa sem justa causa: você saca o FGTS com a multa de 40% e pode pedir o seguro-desemprego.",
     p: "Pedido de demissão: não há multa do FGTS, saque do saldo nem seguro-desemprego.",

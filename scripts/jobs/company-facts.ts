@@ -32,7 +32,7 @@ const { refreshCompanies } = await import("@/features/companies/lib/facts/refres
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/features/companies/lib/facts/store");
 const { COUNTRY_CODES } = await import("@/features/eligibility/lib/places");
-const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/features/jobs/lib/feed/types");
+const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/features/jobs/lib/types");
 const { unbrotli } = await import("@/features/jobs/lib/files/format");
 const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { r2Sink } = await import("@/features/jobs/lib/files/sink");

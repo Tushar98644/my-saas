@@ -54,6 +54,16 @@ jobs:
           MINUTES: ${{ inputs.minutes || '180' }}
           ONLY: ${{ inputs.without_logo && '--without-logo' || '' }}
         run: bun scripts/jobs/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES" $ONLY
+      # The run before today's is read by nobody by now (docs/job-files.md "Two runs at most").
+      - name: Old job files
+        if: ${{ always() }}
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bun scripts/jobs/jobs-prune.ts
       # The board's finished pages are rendered again with the new logos (/api/cron/jobs-cache).
       - name: Page cache
         if: ${{ always() }}

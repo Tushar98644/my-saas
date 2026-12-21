@@ -4,15 +4,15 @@ import { isPublicAddress } from "@/features/jobs/lib/posting/address";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { sendPinned, type ResolvedAddress } from "@/features/jobs/lib/posting/transport";
 import { toFetchableUrl } from "@/features/jobs/lib/posting/url";
-import { robotsAllows } from "@/features/jobs/lib/feed/robots";
+import { robotsAllows } from "@/features/jobs/lib/read/robots";
 
 // Reads public pages politely, for the company refresh only (never for a visit): every hop, redirects included, is
 // checked against its own host's robots.txt, resolves to public addresses only and waits its turn (one request a
 // second per host). Addresses are pinned (jobs/transport.ts), so a second DNS answer can't reach our network.
 
-export const AGENT = "CompanyFactsBot";
+const AGENT = "CompanyFactsBot";
 const USER_AGENT = `${AGENT}/1.0`;
-export const LIMITS = {
+const LIMITS = {
   paceMs: 1_000,
   timeoutMs: 10_000,
   maxBytes: 2 * 1024 * 1024,

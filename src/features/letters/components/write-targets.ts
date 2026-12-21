@@ -8,7 +8,7 @@ import {
   copyJobId,
 } from "@/features/applications/lib/thread";
 import { savedJobText, savedJobUrl } from "@/features/applications/lib/saved-job";
-import type { SavedJob } from "@/features/jobs/lib/feed/types";
+import type { SavedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 
 // Kept in step with the writing routes' shortest job post.

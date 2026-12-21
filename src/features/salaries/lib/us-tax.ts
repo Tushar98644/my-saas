@@ -18,7 +18,7 @@ export const US_TAX_YEAR = 2026;
 export const US_STANDARD_DEDUCTION = 16_100;
 
 // Each rate applies to taxable income above `from`, up to the next bracket's `from`.
-export const US_SINGLE_BRACKETS: readonly { from: number; rate: number }[] = [
+const US_SINGLE_BRACKETS: readonly { from: number; rate: number }[] = [
   { from: 0, rate: 0.1 },
   { from: 12_400, rate: 0.12 },
   { from: 50_400, rate: 0.22 },

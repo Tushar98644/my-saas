@@ -1,9 +1,9 @@
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { localizedPath, pageKey } from "@/i18n/pages";
 import { publishedLocales } from "@/i18n/publish";
-import { isListedSystem, lettersOf } from "@/features/jobs/lib/feed/company-directory";
-import type { CompanyEntry, StartupSlice } from "@/features/jobs/lib/feed/public-pages";
-import { indexable, startupFacets } from "@/features/jobs/lib/feed/public-pages-load";
+import { isListedSystem, lettersOf } from "@/features/jobs/lib/companies/company-directory";
+import type { CompanyEntry, StartupSlice } from "@/features/jobs/lib/companies/public-pages";
+import { indexable, startupFacets } from "@/features/jobs/lib/companies/public-pages-load";
 import {
   SEO_PATHS,
   companyLetterPath,

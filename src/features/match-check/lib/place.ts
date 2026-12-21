@@ -6,9 +6,9 @@ import {
   type Place,
   type PlaceGroup,
 } from "@/features/eligibility/lib/places";
-import { jobPlaceTokens } from "@/features/jobs/lib/feed/job-places";
+import { jobPlaceTokens } from "@/features/jobs/lib/facts/job-places";
 
-export type WorkType = "remote" | "hybrid" | "onsite";
+type WorkType = "remote" | "hybrid" | "onsite";
 
 export type PostPlace = { type: WorkType | null; places: string[]; text: string | null };
 export type ResumePlace = { places: string[]; text: string };

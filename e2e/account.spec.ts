@@ -298,14 +298,8 @@ test.describe("deleting an account", () => {
     expect((await page.request.get("/api/resumes")).status()).toBe(401);
     await context.clearCookies();
 
-    const listed = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api/resumes" &&
-        response.request().method() !== "PUT",
-      COMPILE,
-    );
     await signInWithForm(page, user.email);
-    expect((await listed).ok()).toBe(true);
+    await expect(page.getByLabel("Upload your resume, a PDF or Word file")).toBeAttached(COMPILE);
     const again = await signedInUser(page);
     expect(again?.email).toBe(user.email);
     expect(again?.id).not.toBe(user.id);

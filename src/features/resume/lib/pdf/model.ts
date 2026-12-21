@@ -22,9 +22,9 @@ import { emailLink, plainText, webLink, type LineCleaner, type PdfLink } from ".
 import { toPdfLine, toPdfParagraphs, toUnicodeLine, toUnicodeParagraphs } from "./text";
 import { companyKey, visibleResume } from "./visible";
 
-export type PdfBullet = { id: string; text: string };
+type PdfBullet = { id: string; text: string };
 
-export type PdfCompany = {
+type PdfCompany = {
   name: string;
   detail: PdfLink | null;
   first: boolean;
@@ -43,7 +43,7 @@ export type PdfEntry = {
   note?: string;
 };
 
-export type PdfSkillLine = { id: string; label: string; items: string };
+type PdfSkillLine = { id: string; label: string; items: string };
 
 export type PdfSection =
   | { key: "summary"; title: string; paragraphs: string[] }
@@ -62,7 +62,7 @@ export type PdfExtraSection = {
   entries: PdfEntry[];
 };
 
-export type PdfContact = {
+type PdfContact = {
   email: PdfLink | null;
   phone: PdfLink | null;
   location: PdfLink | null;

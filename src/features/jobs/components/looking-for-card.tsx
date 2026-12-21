@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { fmt } from "@/i18n/format";
 import { CONTENT_LANGS, type ContentLang } from "@/i18n/languages";
-import { JOB_LANGUAGES_LIVE } from "@/features/jobs/lib/feed/job-langs";
+import { JOB_LANGUAGES_LIVE } from "@/features/jobs/lib/match/job-langs";
 import {
   ENGLISH_JOBS_SHARED,
   familyWords,
@@ -14,8 +14,8 @@ import {
   roleName,
   type JobsSharedWords,
   type RegionName,
-} from "@/features/jobs/lib/feed/looking-for";
-import { familyOfOccupation } from "@/features/jobs/lib/feed/roles";
+} from "@/features/jobs/lib/match/looking-for";
+import { familyOfOccupation } from "@/features/jobs/lib/match/roles";
 import {
   LOOKING_FOR_LIMITS,
   PLACE_GROUPS,
@@ -25,7 +25,7 @@ import {
   type LookingForChoice,
   type OccupationOption,
   type PlaceChoice,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import { OccupationSearch } from "./occupation-search";
 
 export type LookingForCardProps = {

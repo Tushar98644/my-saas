@@ -1,25 +1,41 @@
-import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
-import type { Cold } from "@/features/jobs/lib/feed/packs";
+import { promisify } from "node:util";
+import { brotliCompress, brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
+import type { Cold } from "@/features/jobs/lib/store/packs";
 import type { Bundled } from "./layout";
 
 // The job files' byte formats (docs/job-files.md).
 
+const bytesOf = (bytes: Uint8Array | string) =>
+  typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
+const brotliOptions = (input: Uint8Array, quality: number, text: boolean) => ({
+  params: {
+    [constants.BROTLI_PARAM_QUALITY]: quality,
+    [constants.BROTLI_PARAM_MODE]: text
+      ? constants.BROTLI_MODE_TEXT
+      : constants.BROTLI_MODE_GENERIC,
+    [constants.BROTLI_PARAM_SIZE_HINT]: input.byteLength,
+  },
+});
 export function brotli(bytes: Uint8Array | string, quality = 9, text = false): Buffer {
-  const input = typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes;
-  return brotliCompressSync(input, {
-    params: {
-      [constants.BROTLI_PARAM_QUALITY]: quality,
-      [constants.BROTLI_PARAM_MODE]: text
-        ? constants.BROTLI_MODE_TEXT
-        : constants.BROTLI_MODE_GENERIC,
-      [constants.BROTLI_PARAM_SIZE_HINT]: input.byteLength,
-    },
-  });
+  const input = bytesOf(bytes);
+  return brotliCompressSync(input, brotliOptions(input, quality, text));
+}
+// The same off the main thread, so a script that writes thousands of files uses every core.
+const compress = promisify(brotliCompress);
+export function brotliAside(
+  bytes: Uint8Array | string,
+  quality = 9,
+  text = false,
+): Promise<Buffer> {
+  const input = bytesOf(bytes);
+  return compress(input, brotliOptions(input, quality, text));
 }
 export const unbrotli = (bytes: Uint8Array): Buffer => brotliDecompressSync(bytes);
 
 export const jsonFile = (value: unknown, quality = 9) =>
   brotli(JSON.stringify(value), quality, true);
+export const jsonFileAside = (value: unknown, quality = 9) =>
+  brotliAside(JSON.stringify(value), quality, true);
 export const readJsonFile = <T>(bytes: Uint8Array): T =>
   JSON.parse(unbrotli(bytes).toString("utf8")) as T;
 
@@ -115,7 +131,11 @@ const columnOf = (data: ScanData, name: (typeof COLUMNS)[number][0]) =>
 const MAGIC = 0x314a534f; // "OSJ1"
 
 // u32 magic, u32 header length, header JSON ({n, dicts, lengths}), then each column 8-byte aligned; all Brotli'd.
-export function encodeScan(data: ScanData, quality = 9): Buffer {
+export const encodeScan = (data: ScanData, quality = 9): Buffer => brotli(scanBytes(data), quality);
+export const encodeScanAside = (data: ScanData, quality = 9): Promise<Buffer> =>
+  brotliAside(scanBytes(data), quality);
+
+function scanBytes(data: ScanData): Buffer {
   const header = Buffer.from(
     JSON.stringify({
       n: data.n,
@@ -137,14 +157,15 @@ export function encodeScan(data: ScanData, quality = 9): Buffer {
     out.set(new Uint8Array(column.buffer, column.byteOffset, column.byteLength), at);
     at += align(column.byteLength);
   }
-  return brotli(out, quality);
+  return out;
 }
 
-export function decodeScan(file: Uint8Array): ScanData {
-  const raw = unbrotli(file);
-  // A fresh, aligned buffer: typed arrays need their offsets aligned to their element size.
-  const buffer = new ArrayBuffer(raw.byteLength);
-  new Uint8Array(buffer).set(raw);
+export const decodeScan = (file: Uint8Array): ScanData => scanFrom(unbrotli(file));
+
+// The scan in an opened (decompressed) file. Its columns look into those bytes, copied only when they don't start at
+// 0: typed arrays need their offsets aligned to their element size.
+export function scanFrom(raw: Buffer): ScanData {
+  const buffer = (raw.byteOffset === 0 ? raw.buffer : new Uint8Array(raw).buffer) as ArrayBuffer;
   const view = new DataView(buffer);
   if (view.getUint32(0, true) !== MAGIC) throw new Error("Not a job scan file");
   const headerLength = view.getUint32(4, true);
@@ -171,6 +192,7 @@ export function decodeScan(file: Uint8Array): ScanData {
 
 // ---- Cards: the jobs of one shard (layout.ts cardShard) as packs.ts's columnar cold object, without links,
 // board ids (ext) or posts, plus each job's history (history.ts: posts and first sighting, minutes).
+// dedupes and hashes are empty: no reader needs them, and they were a tenth of the cards (until 2026-12-22).
 export type CardShard = {
   ids: number[];
   dedupes: number[];
@@ -208,10 +230,11 @@ export type MetaFile = {
   bundles?: Bundles;
 };
 
-// Where each small file lies in the files that hold many of them: a kind's shard lengths in shard order (layout.ts
-// SHARDS_IN_FILE to a file), and each word file's [bundle, first byte, length]. Runs before 2026-12-22 bundle only
-// the cards and words.
+// Where each small file lies in the files that hold many of them: a kind's shard lengths in shard order (`per` to a
+// file, OLD_SHARDS_IN_FILE when it doesn't say), and each word file's [bundle, first byte, length]. Runs before
+// 2026-12-22 bundle only the cards and words.
 export type Bundles = {
+  per?: number;
   cards: number[];
   words: Record<string, [number, number, number]>;
 } & Partial<Record<Bundled, number[]>>;

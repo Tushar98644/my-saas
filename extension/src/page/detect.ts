@@ -25,7 +25,7 @@ export type Detected =
 type Ats = { host: RegExp; job: RegExp };
 
 // Hiring systems' own job pages: the host, and what a single job's address looks like there.
-export const ATS_PAGES: readonly Ats[] = [
+const ATS_PAGES: readonly Ats[] = [
   // An embed names its job ("token=123"); one without (Airbnb's "validityToken") is a form the page around it describes.
   {
     host: /(?:^|\.)greenhouse\.io$/,

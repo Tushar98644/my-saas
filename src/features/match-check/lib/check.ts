@@ -1,5 +1,5 @@
 import { fmt } from "@/i18n/format";
-import matchCheckEn from "@/i18n/messages/en/match-check";
+import matchCheckEn from "@/data/texts/en/match-check.json";
 import type { Translation } from "@/i18n/types";
 import type { TailorRequirement } from "@/lib/ai/types";
 import { extraSectionTitle, visibleResume } from "@/features/resume/lib/ops";
@@ -12,7 +12,7 @@ import { matchScore, type MatchScore } from "./score";
 
 export type MatchStatus = "shown" | "listed" | "missing";
 
-export type MatchWhere = { place: string; text: string };
+type MatchWhere = { place: string; text: string };
 
 export type MatchRow = {
   id: string;
@@ -104,7 +104,7 @@ export function summarize(
 // Where a skill shows, in the reader's words.
 export type MatchPlaces = Translation<typeof matchCheckEn.result.places>;
 
-export const ENGLISH_MATCH_PLACES: MatchPlaces = matchCheckEn.result.places;
+const ENGLISH_MATCH_PLACES: MatchPlaces = matchCheckEn.result.places;
 
 function extraLines(resume: Resume, places: MatchPlaces): MatchLine[] {
   const lines: MatchLine[] = [];

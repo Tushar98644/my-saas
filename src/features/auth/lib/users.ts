@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns, sql } from "drizzle-orm";
 import { asInterval, asPlan } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { applications, resumes, usage, users, type UserRow } from "@/db/schema";
+import { users, type UserRow } from "@/db/schema";
 import { captureServerEvent } from "@/lib/analytics/server";
 import {
   readSignupSource,
@@ -28,19 +28,19 @@ export async function findUserById(id: string): Promise<UserRow | null> {
 
 export type AuthIdentity = { id: string; email: string };
 
-// `known` is this id's row (or null for none) when the caller has already read it.
+// `known` is this id's row (or null for none) when the caller has already read it; without it one upsert finds,
+// moves or makes the row.
 export async function ensureUser(
   identity: AuthIdentity,
   now = Date.now(),
   known?: UserRow | null,
 ): Promise<UserRow> {
   const email = normalizeEmail(identity.email);
-  const existing = known === undefined ? await findUserById(identity.id) : known;
-  if (existing?.email === email) return existing;
+  if (known?.email === email) return known;
   // Only a new row takes the signup source; an existing one keeps what it had (the conflict sets email only).
-  const source = existing ? null : await readSignupSource();
+  const source = known ? null : await readSignupSource();
   const db = await getDb();
-  const [row] = await db
+  const [saved] = await db
     .insert(users)
     .values({
       id: identity.id,
@@ -50,10 +50,18 @@ export async function ensureUser(
       createdAt: now,
       updatedAt: now,
     })
-    .onConflictDoUpdate({ target: users.id, set: { email, updatedAt: now } })
-    .returning();
-  if (!row) throw new Error("ensureUser: upsert returned no row");
-  if (!existing && row.createdAt === now) {
+    .onConflictDoUpdate({
+      target: users.id,
+      set: {
+        email,
+        updatedAt: sql`case when ${users.email} = ${email} then ${users.updatedAt} else ${now}::bigint end`,
+      },
+    })
+    // A row the insert made has no xmax; one the conflict updated does.
+    .returning({ ...getTableColumns(users), created: sql<boolean>`(xmax = 0)` });
+  if (!saved) throw new Error("ensureUser: upsert returned no row");
+  const { created, ...row } = saved;
+  if (created) {
     const fields = signupSourceFields(source);
     captureServerEvent(row.id, "signed_up", fields);
     log.info("user.signed_up", { ...fields, sourced: source !== null });
@@ -61,16 +69,12 @@ export async function ensureUser(
   return row;
 }
 
-// Billing and the auth user aren't touched here: DELETE /api/account handles both, in order.
+// Everything the account owns goes with its row (on delete cascade), in one statement. Billing and the auth user
+// aren't touched here: DELETE /api/account handles both, in order.
 export async function deleteUserData(userId: string): Promise<void> {
   if (!isUserId(userId)) return;
   const db = await getDb();
-  await db.transaction(async (tx) => {
-    await tx.delete(resumes).where(eq(resumes.userId, userId));
-    await tx.delete(applications).where(eq(applications.userId, userId));
-    await tx.delete(usage).where(eq(usage.subject, userId));
-    await tx.delete(users).where(eq(users.id, userId));
-  });
+  await db.delete(users).where(eq(users.id, userId));
 }
 
 export function toSessionUser(row: UserRow): SessionUser {

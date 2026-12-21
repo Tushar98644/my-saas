@@ -7,7 +7,6 @@ import { Field } from "@/components/ui/field";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import type { ResumeMode } from "./inputs";
 import { ResumeUpload, type UploadState } from "./resume-upload";
@@ -24,7 +23,7 @@ export type ResumeCardProps = {
   onFile: (file: File) => void;
   onReject: (message: string) => void;
   onFocus: () => void;
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
   format?: Format;
 };
 
@@ -40,7 +39,7 @@ export function ResumeCard({
   onFile,
   onReject,
   onFocus,
-  t = matchCheckEn,
+  t,
   format,
 }: ResumeCardProps) {
   return (

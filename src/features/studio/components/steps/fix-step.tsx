@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { Otto } from "@/components/mascot/otto";
-import { FixIntro } from "@/features/studio/components/editor/fix-intro";
-import { FixOutline } from "@/features/studio/components/editor/fix-outline";
-import { FixSummary } from "@/features/studio/components/editor/fix-summary";
+import { FixIntro } from "@/features/studio/components/editor/fix/fix-intro";
+import { FixOutline } from "@/features/studio/components/editor/fix/fix-outline";
+import { FixSummary } from "@/features/studio/components/editor/fix/fix-summary";
 import { ResumeEditor } from "@/features/studio/components/editor/resume-editor";
 import { bulletInputId } from "@/features/studio/components/editor/focus";
 import { StepActions } from "@/features/studio/components/editor/step-actions";

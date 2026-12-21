@@ -1,19 +1,20 @@
 import "server-only";
-import data from "./city-photos.json";
+import data from "@/data/places/city-photos.json";
 
-// A photo of a city, by its GeoNames id: free-licence pictures on Wikimedia Commons (scripts/assets/city-photos.ts).
-// Browsers load them from Commons, so they cost our own hosting nothing.
+// A photo of a city, by its GeoNames id: free-licence pictures on Wikimedia Commons (scripts/assets/city-photos.ts), from
+// our own small copy where there is one (scripts/assets/city-pictures.ts), else from Commons.
 export type CityPhoto = {
-  // For a list (250px wide) and for a cover (960px wide, or 500 for a small photo).
+  // On Commons 250px wide, or our own copy without its ending; photoAt (board/components/map/map-files.ts) makes the
+  // address of the size wanted.
   small: string;
-  large: string;
-  // The photo's own page, its author and its licence: shown beside the large one.
+  // The photo's own page, its author and its licence: shown beside it on the city's page.
   page: string;
   by: string;
   licence: string;
 };
 
 let byId: Map<number, string> | null = null;
+const saved = new Set(data.saved.split(" "));
 
 export function cityPhoto(id: number): CityPhoto | null {
   byId ??= new Map(
@@ -27,20 +28,12 @@ export function cityPhoto(id: number): CityPhoto | null {
   );
   const row = byId.get(id);
   if (!row) return null;
-  const [file, folder, by, licence, widest] = row.split("|") as [
-    string,
-    string,
-    string,
-    string,
-    string?,
-  ];
+  const [file, folder, by, licence] = row.split("|") as [string, string, string, string];
   const name = encodeURIComponent(file);
-  // Commons makes its thumbnails at a few set widths; 250, 500 and 960 are three of them.
-  const thumb = (width: number) =>
-    `https://upload.wikimedia.org/wikipedia/commons/thumb/${folder[0]}/${folder}/${name}/${width}px-${name}`;
   return {
-    small: thumb(250),
-    large: thumb(widest === "500" ? 500 : 960),
+    small: saved.has(String(id))
+      ? `/board/cities/${id}`
+      : `https://upload.wikimedia.org/wikipedia/commons/thumb/${folder[0]}/${folder}/${name}/250px-${name}`,
     page: `https://commons.wikimedia.org/wiki/File:${name}`,
     by,
     licence,

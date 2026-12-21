@@ -15,9 +15,9 @@ import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
 import { appUrl } from "@/lib/env";
 import { countryName } from "@/features/eligibility/lib/places";
-import { indexable, startupFacets } from "@/features/jobs/lib/feed/public-pages-load";
-import { FAMILY_SLUGS, type StartupSlice } from "@/features/jobs/lib/feed/public-pages";
-import type { ROLE_FAMILIES } from "@/features/jobs/lib/feed/types";
+import { indexable, startupFacets } from "@/features/jobs/lib/companies/public-pages-load";
+import { FAMILY_SLUGS, type StartupSlice } from "@/features/jobs/lib/companies/public-pages";
+import type { ROLE_FAMILIES } from "@/features/jobs/lib/types";
 import {
   cityLabel,
   type DatedReport,
@@ -54,7 +54,7 @@ type Words = Messages["hiringReport"];
 type JobWords = Messages["jobPages"];
 
 // The App Router route this page replaced, as routeTemplate() names it for analytics.
-export function hiringReportRoute(locale: Locale): string {
+function hiringReportRoute(locale: Locale): string {
   return locale === "en" ? PATH : `/[lang]${PATH}`;
 }
 
@@ -386,7 +386,7 @@ function ReportBody({
 
 // The report; with no read (only during `next build`, keptRead) it shows its empty state. The hub's read gives
 // the city pages that exist today, so each city row can link its startup jobs.
-export async function renderHiringReport(
+async function renderHiringReport(
   locale: Locale,
   report: DatedReport | null,
   hub: StartupSlice | null,

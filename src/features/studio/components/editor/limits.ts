@@ -38,7 +38,7 @@ export const BULLET_LIMITS: Readonly<Record<BulletSection, number>> = {
   extras: 20,
 };
 
-export const UNCAPPED_TEXT = 10_000;
+const UNCAPPED_TEXT = 10_000;
 
 function cap(schema: ZodString): number {
   return schema.maxLength ?? UNCAPPED_TEXT;

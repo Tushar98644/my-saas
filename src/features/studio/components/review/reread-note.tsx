@@ -2,7 +2,7 @@
 
 import { Info } from "lucide-react";
 import { useState } from "react";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";

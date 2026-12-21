@@ -1,14 +1,15 @@
-import { userRoute } from "@/features/auth/lib/user-route";
+import { accountRoute } from "@/features/auth/lib/user-route";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { BillingError } from "@/features/billing/lib";
 import { billingHistory } from "@/features/billing/lib/history";
 import type { BillingHistoryResponse } from "@/features/billing/lib/history-types";
-import { limitReads } from "../read-limit";
+import { readLimit } from "../read-limit";
+import { tooManyTries } from "../shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = userRoute(
+export const GET = accountRoute(
   {
     signIn: "Sign in to see your billing.",
     name: "billing.history",
@@ -22,11 +23,11 @@ export const GET = userRoute(
             NO_STORE,
           )
         : null,
+    limit: () => readLimit("history"),
+    tooMany: tooManyTries,
   },
-  async (user) => {
-    const limited = await limitReads("history", user.id);
-    if (limited) return limited;
-    const history = await billingHistory(user);
+  async ({ user, billing, now }) => {
+    const history = await billingHistory(user, now, billing);
     return ok({ history } satisfies Omit<BillingHistoryResponse, "ok">, { headers: NO_STORE });
   },
 );

@@ -1,0 +1,319 @@
+{
+  "cancel": "Cancel",
+  "stages": {
+    "reading": "Otto is reading the job post.",
+    "comparing": "Otto is comparing it with your resume.",
+    "writing": "Otto is writing your tailored lines.",
+    "still": "Still writing. Long posts take a little longer."
+  },
+  "otto": {
+    "intro": "Paste a job link. I'll show what it asks for and what you already have.",
+    "working": "Glasses on. This takes up to a minute. You can leave this step, I'll keep going.",
+    "cancelled": "Stopped. It may still count as 1 tailored version, since I had already started.",
+    "screener": {
+      "noRequirements": "I couldn't find clear requirements in this post. A fuller post works better.",
+      "niceOnly": "This post names no must-haves. Your resume shows {shown} of {total} nice-to-haves.",
+      "oneProven": "Your resume proves the one must-have. Screeners check exactly that.",
+      "allProven": "Your resume proves all {total} must-haves. Screeners check them one by one.",
+      "noneProven": "I can't find proof of the {total} must-haves yet. Let's go through them.",
+      "someProven": {
+        "one": "Your resume proves {proven} of {total} must-haves. Let's look at the one left.",
+        "other": "Your resume proves {proven} of {total} must-haves. Let's look at the other {count}."
+      }
+    }
+  },
+  "free": {
+    "otto": "Here's each skill this post names, and where your resume shows it.",
+    "usage": "Without an account, you see which skills the post names and where you show them. A free account gets {count} tailored versions a month.",
+    "title": "Let Otto tailor it",
+    "missing": "Lines for what's missing",
+    "used": {
+      "one": "You've used your {count} free tailored version this month.",
+      "other": "You've used your {count} free tailored versions this month."
+    },
+    "account": {
+      "one": "A free account gets {count} tailored version a month.",
+      "other": "A free account gets {count} tailored versions a month."
+    },
+    "signIn": "Sign in"
+  },
+  "left": "{left} of {limit} tailored versions left {period}.",
+  "pastedPost": "The job post you pasted",
+  "empty": "Add a resume first",
+  "bar": {
+    "label": "The job you're tailoring for",
+    "change": "Change job",
+    "back": "Back to the job"
+  },
+  "backToResults": "Back to the results",
+  "questions": {
+    "count": "Question {n} of {total}",
+    "listed": "You list {name}. Where did you use it?",
+    "postSays": "The post says: {text}",
+    "yes": "Yes, add it",
+    "add": "Add a line",
+    "no": "No",
+    "skip": "Skip",
+    "done": "That's all I needed",
+    "doneNote": "Your resume is ready to use.",
+    "skipped": {
+      "one": "You skipped {count} question.",
+      "other": "You skipped {count} questions."
+    },
+    "again": "Answer them",
+    "nothing": "Your resume already shows what this job asks for",
+    "unclear": "This post doesn't say what it asks for"
+  },
+  "fit": {
+    "title": "How well it fits",
+    "must": {
+      "one": "This job has {count} must-have. Your work proves {proven}.",
+      "other": "This job has {count} must-haves. Your work proves {proven}."
+    },
+    "nice": {
+      "one": "This job has {count} nice-to-have. Your work proves {proven}.",
+      "other": "This job has {count} nice-to-haves. Your work proves {proven}."
+    },
+    "skills": {
+      "one": "This job names {count} skill. Your work proves {proven}.",
+      "other": "This job names {count} skills. Your work proves {proven}."
+    },
+    "on": "Proven",
+    "listed": "Only named",
+    "off": "Missing",
+    "notes": {
+      "on": "A line in your work shows it",
+      "listed": "In your skills list, with no line about it",
+      "off": "Not on your resume"
+    },
+    "extra": "Good to have",
+    "more": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    }
+  },
+  "copy": {
+    "title": "Your resume for this job",
+    "bestFirst": "Best lines first",
+    "summary": "New summary",
+    "see": "See it",
+    "hide": "Hide",
+    "use": "Use this resume",
+    "note": "Your original stays the same.",
+    "ready": "Your resume is ready",
+    "open": "Continue to apply",
+    "another": "Make another"
+  },
+  "savedJobFailed": "Couldn't open that saved job",
+  "errors": {
+    "signedOut": "You've been signed out. Sign in again to keep going.",
+    "refused": "I can't work with that post. Try pasting just the job description.",
+    "badPost": "That post didn't go through. Check it's the full job post, then try again."
+  },
+  "row": {
+    "newLine": "Your new line, for the tailored copy",
+    "removeLine": "Remove line",
+    "showLine": "Show line",
+    "unproven": "This line goes into the tailored copy, but it doesn't name {name}, so a screener won't count it.",
+    "staysOff": "It stays off your resume.",
+    "changeAnswer": "Change answer"
+  },
+  "addLine": {
+    "where": "Where did you do it?",
+    "what": "What did you do?",
+    "whatHint": "A few words is enough. Otto adds nothing you didn't say.",
+    "whatFirst": "Say where and what you did first. A few words is enough.",
+    "placeholder": "Mentored two new hires in their first month",
+    "placeholderWith": "Set up our staging servers with {name}",
+    "noTarget": "Add a job or a project in Fix lines first, then come back to add this line.",
+    "write": "Write the line",
+    "useMine": "Use my words",
+    "cancel": "Cancel",
+    "usesFix": "Writing the line uses 1 line fix.",
+    "newLine": "Your new line",
+    "newLineHint": "Goes into the tailored copy, under {place}.",
+    "brackets": "Fill in or delete the [brackets] first.",
+    "nameIt": "Name {name} in the line, so a screener can find it.",
+    "claimsMore": "Otto wrote “{verb}”, which claims more than you said. Change it if it isn't right.",
+    "droppedHelp": "You said you helped; this line reads as if you did it alone. Add it back if that's fairer.",
+    "add": "Add this line",
+    "back": "Back"
+  },
+  "results": {
+    "label": "Tailoring results",
+    "gone": "That resume is gone",
+    "goneNote": "Pick another one and try again.",
+    "tips": "Tips for this job",
+    "tipCount": {
+      "one": "{count} tip",
+      "other": "{count} tips"
+    }
+  },
+  "changes": {
+    "skills": {
+      "one": "Adds {count} skill to your Skills section",
+      "other": "Adds {count} skills to your Skills section"
+    },
+    "none": "No changes picked. Your lines stay as they are."
+  },
+  "recent": {
+    "title": "Recent jobs",
+    "saved": "Saved:",
+    "tailored": "Tailored before:",
+    "failed": "Couldn't open that job",
+    "failedNote": "Try again in a moment."
+  },
+  "system": {
+    "uses": "This job uses {system}",
+    "howItReads": "how it reads you",
+    "notes": {
+      "one": "{count} note on {system}",
+      "other": "{count} notes on {system}"
+    },
+    "questions": "Questions on this form that can be set to reject you automatically",
+    "required": "Required",
+    "yesNo": "Yes or no",
+    "choices": "{count} choices",
+    "answerTruthfully": "I can't tell which ones this employer uses. Answer them truthfully, and the same way every time."
+  },
+  "kit": {
+    "title": "Cover letter",
+    "letterWritten": "Cover letter written"
+  },
+  "letter": {
+    "title": "Cover letter",
+    "words": "{count} words",
+    "about": "About 200 words: the role, your closest facts, and why this job. Only from your resume.",
+    "check": "Check before you send it",
+    "copy": "Copy",
+    "download": "Download PDF",
+    "rewrite": "Write a new one",
+    "write": "Write a cover letter",
+    "pdfFailed": "Your PDF didn't come out",
+    "pdfFailedNote": "Try again, or copy the letter instead."
+  },
+  "answers": {
+    "title": "Answer an application question",
+    "question": "The question",
+    "hint": "From your resume and this job. Check every sentence before you paste it: Otto never submits anything.",
+    "placeholder": "Why do you want to work here?",
+    "whole": "Paste the whole question from the form, such as “Why do you want to work here?”",
+    "draft": "Draft an answer",
+    "remove": "Remove this answer",
+    "copy": "Copy",
+    "words": "{count} words"
+  },
+  "reasons": {
+    "places": {
+      "at": "{title} at {company}",
+      "line": "{place}, line {number}",
+      "experience": "Experience",
+      "project": "Project",
+      "education": "Education",
+      "jobTitle": "Job title",
+      "certifications": "Certifications",
+      "summary": "Summary",
+      "skills": "Skills",
+      "skillsGroup": "Skills: {label}",
+      "headline": "Headline"
+    },
+    "problems": {
+      "duty": "reads like a job description",
+      "no-result": "doesn't say what changed",
+      "weak-start": "starts weak",
+      "stock-phrase": "leans on a stock phrase",
+      "first-person": "says I or we",
+      "tense": "is in present tense for a job you've left"
+    },
+    "years": {
+      "one": " The post asks for {asked}+ years; your job dates add up to about {count} year.",
+      "other": " The post asks for {asked}+ years; your job dates add up to about {count} years."
+    },
+    "spelled": " The post says \"{term}\" and your line says it another way. Some systems match exact words only, so use \"{term}\" once too.",
+    "added": "Your new line shows it. It goes into the tailored copy.",
+    "onlyIn": "Only in {where}. Show it in a line about what you did, too.",
+    "onlyInPlaces": {
+      "jobTitle": "a job title",
+      "certifications": "your certifications",
+      "education": "your education",
+      "summary": "your summary"
+    },
+    "shownOutside": "Shown {where}, not in a job.",
+    "outsidePlaces": {
+      "project": "in your project {name}",
+      "education": "under your education",
+      "other": "in {name}"
+    },
+    "atWork": " If you used it at work, say so in that job.",
+    "shownWithProblem": "Shown at {where}, but that line {problem}.",
+    "shownAt": "Shown in a line at {where}.",
+    "declined": "You said you don't have it.",
+    "otherForm": "Your resume says \"{written}\"; the post says \"{asked}\". Keyword searches find only the form typed, so write both once: \"{both}\".",
+    "listed": "Only in your {list}. No job line shows you using it, and screeners look for it in what you did.",
+    "lists": {
+      "headline": "headline",
+      "skills": "Skills list",
+      "group": "Skills list ({group})"
+    },
+    "missingMust": "The post asks for this, and nothing in your resume says it yet.",
+    "missingNice": "A plus for this job. Nothing in your resume says it yet.",
+    "lineNote": "Shows {names} ({kind}). {next}",
+    "lineKinds": {
+      "must": "a must-have",
+      "nice": "a nice-to-have"
+    },
+    "keepNearTop": "Keep it near the top.",
+    "fixFirst": {
+      "missing": {
+        "one": "{count} must-have isn't on your resume: {names}",
+        "other": "{count} must-haves aren't on your resume: {names}"
+      },
+      "missingReason": "If you have done it, say where. If not, say no, and nothing is added.",
+      "listed": {
+        "one": "{count} must-have is only in your Skills list: {names}",
+        "other": "{count} must-haves are only in your Skills list: {names}"
+      },
+      "listedReason": "Screeners look for it in a line about what you did. Show where you used it.",
+      "spelled": "The post says \"{asked}\"; your resume says \"{written}\"",
+      "spelledReason": "Keyword searches find only the form typed. Write both once: \"{both}\".",
+      "weak": {
+        "one": "{count} line that shows a must-have reads weakly",
+        "other": "{count} lines that show must-haves read weakly"
+      },
+      "title": "Your headline doesn't name this job",
+      "noSummary": "No summary at the top",
+      "summary": "Your summary doesn't speak to this job"
+    },
+    "headline": {
+      "must": "Must-haves proven: {proven} of {total}",
+      "nice": "Nice-to-haves: {proven} of {total}",
+      "join": " · "
+    },
+    "title": {
+      "headline": "Your headline matches the post's title, \"{title}\".",
+      "latest": "Your latest job title matches the post's title, \"{title}\".",
+      "missing": "The post's title is \"{title}\". If it fits you, put it under your name. Recruiters search by job title.",
+      "differs": "The post's title is \"{title}\"; your headline says \"{headline}\". If the job fits you, use its title in your headline or summary. Never change a past job's title."
+    },
+    "summary": {
+      "missing": "You have no summary. Two lines at the top that name this job and your closest match help a reader who skims.",
+      "names": "Your summary names {what}.",
+      "theTitle": "the job title",
+      "differs": "Your summary doesn't name this job or its must-haves.",
+      "suggest": " You show {names} in your lines; say it up top too."
+    },
+    "targets": {
+      "aJob": "A job",
+      "project": "Project: {name}",
+      "untitled": "untitled"
+    },
+    "asks": {
+      "used": "Have you used {term}?",
+      "experience": "Do you have experience with {phrase}?"
+    }
+  },
+  "skip": {
+    "note": "No job in mind? Download it as it is.",
+    "action": "Skip to download"
+  }
+}

@@ -85,14 +85,14 @@ describe("proxy", () => {
   it("does nothing while Supabase isn't configured", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     resetEnvForTests();
-    const res = await proxy(visit("/studio", `${COOKIE}=token`));
+    const res = await proxy(visit("/dashboard", `${COOKIE}=token`));
     expect(res.headers.get("location")).toBeNull();
     expect(supabase.created).toBe(0);
   });
 
   it("passes a refreshed session to this request and to the browser, never to a shared cache", async () => {
     supabase.refreshTo = "fresh";
-    const res = await proxy(visit("/studio", `${COOKIE}=stale`));
+    const res = await proxy(visit("/dashboard/jobs", `${COOKIE}=stale`));
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get(COOKIE)).toMatchObject({ value: "fresh", httpOnly: true });
     expect(res.headers.get("cache-control")).toContain("no-store");
@@ -166,15 +166,10 @@ describe("proxy", () => {
     );
   });
 
-  it("keeps a refreshed session on /login's heading page", async () => {
-    supabase.refreshTo = "fresh";
-    const res = await proxy(visit("/login?next=%2Fdashboard%2Fjobs", `${COOKIE}=stale`));
-    expect(res.headers.get("x-middleware-rewrite")).toBe(
-      "https://otto.test/en/login/jobs?next=%2Fdashboard%2Fjobs",
-    );
-    expect(res.cookies.get(COOKIE)?.value).toBe("fresh");
-    expect(res.headers.get("cache-control")).toContain("no-store");
-    expect(res.headers.get("x-middleware-request-cookie")).toContain(`${COOKIE}=fresh`);
+  it("never waits for Supabase before a page that is a kept file, signed in or not", async () => {
+    for (const path of ["/login?next=%2Fdashboard%2Fjobs", "/studio", "/account", "/?code=REDDIT"])
+      await proxy(visit(path, `${COOKIE}=stale`));
+    expect(supabase.created).toBe(0);
   });
 
   it("keeps a ?code= link's launch code for checkout, on the same address", async () => {
@@ -187,23 +182,30 @@ describe("proxy", () => {
     expect((await proxy(visit("/pricing"))).cookies.get("otto_promo")).toBeUndefined();
   });
 
-  it("runs on pages, but not on assets or API routes, which never need it", () => {
+  it("runs on the app and sign-in, not on kept pages, assets, API routes or unknown addresses", () => {
     const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
     for (const url of [
       "/dashboard",
       "/dashboard/jobs",
       "/dashboard/applications",
       "/studio?step=fix",
-      "/auth/callback",
-      "/s/abc123def456",
-      "/apiary",
-      "/terms/old",
+      "/account?upgrade=1",
+      "/login?next=%2Fstudio",
+      "/extension/connect",
+      "/de/dashboard/jobs",
+      "/en/login",
+      "/dashboard/jobs.rsc",
       "/resume-checker?code=REDDIT",
-      "/guides/jobs-board.mp4",
     ]) {
       expect(runsOn(url), url).toBe(true);
     }
     for (const url of [
+      "/auth/callback?code=x",
+      "/guides/jobs-board.mp4",
+      "/dashboardish",
+      "/apiary",
+      "/terms/old",
+      "/wp-login.php",
       "/api/me",
       "/api/resumes/abc",
       "/api/notifications",
@@ -415,18 +417,16 @@ describe("proxy", () => {
 
     it("skips their page loads in every language, and every request for a detail page", () => {
       for (const url of urls) expect(runsOn(url), url).toBe(false);
-      for (const url of ["/companies/acme.rsc", "/es/startup-jobs/remote.rsc"]) {
-        expect(runsOn(url), url).toBe(false);
-      }
-      // Next matches every matcher with .rsc and .segments suffixes too, so in-app navigations to an
-      // index page still run it, as they did before these pages skipped it.
+      // In-app navigations to them too: Vercel's rewrites carry the .rsc and .segments endings along.
       for (const url of [
+        "/companies/acme.rsc",
+        "/es/startup-jobs/remote.rsc",
         "/companies.rsc",
         "/es/startup-jobs.rsc",
         "/companies.segments/_tree.segment.rsc",
         "/pricing.rsc",
       ]) {
-        expect(runsOn(url), url).toBe(true);
+        expect(runsOn(url), url).toBe(false);
       }
     });
 
@@ -491,7 +491,11 @@ describe("proxy", () => {
       });
     });
 
-    it("still runs on look-alike pages and unknown or uppercase prefixes other than /EN, which it sends to the English 404", () => {
+    it("sends look-alike pages, unknown prefixes and bots' guesses to the 404 with no run, and no real address", async () => {
+      const rewrites = await nextConfig.rewrites?.();
+      const after = Array.isArray(rewrites) ? [] : (rewrites?.afterFiles ?? []);
+      const target = (path: string) =>
+        after.find((rule) => getPathMatch(rule.source, { strict: true })(path))?.destination;
       for (const url of [
         "/companies-hiring",
         "/mapx",
@@ -499,10 +503,29 @@ describe("proxy", () => {
         "/startup-hiring-reports",
         "/hiring-signals-x",
         "/xx/companies",
-        "/ES/companies",
-        "/es/dashboard",
+        "/english",
+        "/apiary",
+        "/wp-login.php",
+        "/ads.txt",
+        "/wp-content/uploads/x.png",
       ]) {
-        expect(runsOn(url), url).toBe(true);
+        expect(runsOn(url), url).toBe(false);
+        expect(target(url), url).toBe("/en/not-found");
+      }
+      // Everything with a dynamic route behind it: the languages, the API and the markdown copies.
+      for (const url of [
+        "/en",
+        "/en/map/london",
+        "/pt-br/companies/acme",
+        "/es.rsc",
+        "/es.segments/_tree.segment.rsc",
+        "/es/dashboard/applications/1",
+        "/api/board/abc/post",
+        "/md/pricing",
+        "/_next/static/chunks/app.js",
+        "/_vercel/insights/view",
+      ]) {
+        expect(target(url), url).not.toBe("/en/not-found");
       }
     });
 

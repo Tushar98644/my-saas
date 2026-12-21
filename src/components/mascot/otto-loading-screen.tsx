@@ -7,7 +7,7 @@ import { createLoadingScreen, type LoadingScreenState } from "./loading-screen";
 
 const screen = createLoadingScreen();
 const HIDDEN: LoadingScreenState = { phase: "hidden", detail: null };
-export const LOADING_SCREEN_TITLE = "Please wait, we're setting things up";
+const LOADING_SCREEN_TITLE = "Please wait, we're setting things up";
 
 export function loadingScreenUp(): boolean {
   return screen.getState().phase !== "hidden";
@@ -40,7 +40,7 @@ export function LoadingScreenHost({ children }: { children: ReactNode }) {
 }
 
 // The status region stays mounted: readers only announce text added to a known live region.
-export function LoadingScreenView({ phase, detail }: LoadingScreenState) {
+function LoadingScreenView({ phase, detail }: LoadingScreenState) {
   const otto = useLoadedOtto();
   const hidden = phase === "hidden";
   const leaving = phase === "leaving";

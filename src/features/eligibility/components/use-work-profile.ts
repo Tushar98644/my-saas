@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { useMe } from "@/features/account/components/use-me";
 import { api } from "@/lib/api/client";
 import type { WorkProfile } from "@/features/eligibility/lib/profile";
-import { NO_CHOICE, type LookingForChoice } from "@/features/jobs/lib/feed/types";
+import { NO_CHOICE, type LookingForChoice } from "@/features/jobs/lib/types";
 import { getQueryClient, useAppQueryClient } from "@/lib/queries/client";
 import { queryKeys } from "@/lib/queries/keys";
 import { workProfileQuery, type WorkProfileData } from "@/lib/queries/options";

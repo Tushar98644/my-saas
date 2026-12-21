@@ -10,24 +10,25 @@ import { ICON_ACTION_CLASSES } from "./move-buttons";
 
 export const DIMMED_CLASSES = "[&_:is(input,textarea)]:text-muted";
 
-export function HiddenChip({ className }: { className?: string }) {
+export function HiddenChip() {
   const t = useMessages("studioEditor").hidden;
   return (
-    <Badge variant="neutral" className={className}>
+    <Badge variant="neutral">
       <EyeOff className="text-subtle" />
       {t.chip}
     </Badge>
   );
 }
 
-export type HideToggleProps = {
+export function HideToggle({
+  label,
+  hidden,
+  onToggle,
+}: {
   label: string;
   hidden: boolean;
   onToggle: () => void;
-  className?: string;
-};
-
-export function HideToggle({ label, hidden, onToggle, className }: HideToggleProps) {
+}) {
   const t = useMessages("studioEditor").hidden;
   return (
     <Button
@@ -36,7 +37,7 @@ export function HideToggle({ label, hidden, onToggle, className }: HideTogglePro
       aria-label={fmt(t.toggle, { label })}
       aria-pressed={hidden}
       onClick={onToggle}
-      className={cn(ICON_ACTION_CLASSES, "aria-pressed:bg-ink/8 aria-pressed:text-ink", className)}
+      className={cn(ICON_ACTION_CLASSES, "aria-pressed:bg-ink/8 aria-pressed:text-ink")}
     >
       <EyeOff />
     </Button>

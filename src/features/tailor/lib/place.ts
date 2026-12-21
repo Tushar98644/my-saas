@@ -1,5 +1,5 @@
 import { fmt } from "@/i18n/format";
-import type studioTailorEn from "@/i18n/messages/en/studio-tailor";
+import type studioTailorEn from "@/data/texts/en/studio-tailor.json";
 import type { Translation } from "@/i18n/types";
 import type { BulletRef } from "@/features/resume/lib/ops";
 

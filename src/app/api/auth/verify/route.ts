@@ -4,7 +4,7 @@ import { AuthError, normalizeEmail, verifyLoginCode } from "@/features/auth/lib/
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { rateLimitsAtOnce, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 import { withApiLocale } from "@/lib/api/localize";
 
@@ -22,16 +22,13 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   if (!body.ok) return fail("bad_request", "Enter the 6-digit code from the email.", 400);
 
   try {
-    const [byIp, byEmail] = await Promise.all([
-      rateLimit(`verify:ip:${clientIp(req)}`, VERIFY_PER_IP_PER_HOUR, HOUR_MS),
-      rateLimit(
-        `verify:email:${normalizeEmail(body.data.email)}`,
-        VERIFY_PER_EMAIL_PER_HOUR,
-        HOUR_MS,
-      ),
+    const address = normalizeEmail(body.data.email);
+    const limits = await rateLimitsAtOnce([
+      { key: `verify:ip:${clientIp(req)}`, max: VERIFY_PER_IP_PER_HOUR, windowMs: HOUR_MS },
+      { key: `verify:email:${address}`, max: VERIFY_PER_EMAIL_PER_HOUR, windowMs: HOUR_MS },
     ]);
-    if (!byIp.allowed || !byEmail.allowed) {
-      const retryAfterMs = Math.max(byIp.retryAfterMs, byEmail.retryAfterMs);
+    if (limits.some((limit) => !limit.allowed)) {
+      const retryAfterMs = Math.max(...limits.map((limit) => limit.retryAfterMs));
       return fail(
         "rate_limited",
         `Too many tries. Try again in ${waitText(retryAfterMs)}.`,

@@ -1,5 +1,6 @@
 // The daily workflow's title vector and match index steps, on GitHub's runner straight against the
-// database, so Vercel spends none of its daily CPU on them (src/features/jobs/lib/feed/title-vectors-ci.ts):
+// database, so Vercel spends none of its daily CPU on them (src/features/jobs/lib/match/title-vectors-ci.ts):
+//   bun scripts/matching/title-vectors-ci.ts collected DIR OUT.json          the collectors' new jobs' titles with no code yet
 //   bun scripts/matching/title-vectors-ci.ts waiting OUT.json [--limit N]   the titles still waiting, as {"keys": [...]}
 //   bun scripts/matching/title-vectors-ci.ts save VECTORS.json               what scripts/matching/title-vectors.py embed wrote
 //   bun scripts/matching/title-vectors-ci.ts rebuild                         the match index and counts
@@ -11,12 +12,12 @@ import postgres from "postgres";
 import { schema, type Db } from "@/db/client";
 import { appPoolOptions, connectionTarget } from "@/db/connection";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
-import { codedTitles, shareTitles } from "@/features/jobs/lib/feed/title-vectors";
+import { codedTitles, shareTitles } from "@/features/jobs/lib/match/title-vectors";
 import {
   parseTitleVectorsStep,
   runTitleVectorsStep,
   TITLE_VECTORS_USAGE,
-} from "@/features/jobs/lib/feed/title-vectors-ci";
+} from "@/features/jobs/lib/match/title-vectors-ci";
 
 // The app's own pool size, so the rebuild runs as it did inside the site.
 const CONNECTIONS = 5;

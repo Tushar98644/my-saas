@@ -1,4 +1,5 @@
-import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
+import { accountRoute, bodyOf, userRoute } from "@/features/auth/lib/user-route";
+import { planIncludes } from "@/config/plans";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { log } from "@/lib/log";
 import { createWriting, listWritings } from "@/features/letters/lib/records";
@@ -9,7 +10,7 @@ import {
 } from "@/features/letters/lib/schema";
 import { CreateWritingSchema } from "@/features/letters/lib/validation";
 import { requirePlanFeature } from "../metered-free";
-import { INVALID, SIGN_IN, writeLimited } from "./shared";
+import { INVALID, SIGN_IN, tooMany, WRITES } from "./shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,13 +29,18 @@ export const GET = userRoute(
   },
 );
 
-export const POST = userRoute(
-  { signIn: SIGN_IN, name: "writings.create", failed: "Couldn't save that. Please try again." },
-  async (user, req: Request) => {
+export const POST = accountRoute(
+  {
+    signIn: SIGN_IN,
+    name: "writings.create",
+    failed: "Couldn't save that. Please try again.",
+    limit: () => WRITES,
+    counted: (plan) => planIncludes(plan, "letter"),
+    tooMany,
+  },
+  async ({ user }, req: Request) => {
     const locked = requirePlanFeature(user, "letter");
     if (locked) return locked;
-    const limited = await writeLimited(user.id);
-    if (limited) return limited;
     const data = await bodyOf(req, CreateWritingSchema, INVALID);
     const result = await createWriting(user.id, data);
     if (result.status === "no_user") return fail("unauthorized", SIGN_IN, 401);

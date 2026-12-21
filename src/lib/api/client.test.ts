@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header";
 import { emptyResume } from "@/features/resume/lib/schema";
 import { api, ApiClientError, isApiError, isBudgetReached } from "./client";
 import { REQUEST_ID_HEADER, RESUME_HEADER } from "./request-id";

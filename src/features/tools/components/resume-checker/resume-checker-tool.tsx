@@ -8,7 +8,7 @@ import {
   RecruiterReportView,
   ReportCounts,
 } from "@/features/resume/components/checks/recruiter-report";
-import { checkResumeFile } from "@/features/match-check/components/resume-upload";
+import { checkResumeFile } from "@/features/match-check/components/check-file";
 import { ROUTES } from "@/components/site/routes";
 import { SiteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
@@ -37,11 +37,13 @@ const loadOpener = () => import("@/features/match-check/components/open-studio")
 
 // Mounts only once a Free account with a resume already saved hands over another one.
 const UpgradeHost = dynamic(() =>
-  import("@/features/account/components/upgrade-prompt").then((module) => module.UpgradePromptHost),
+  import("@/features/account/components/upgrade/upgrade-prompt").then(
+    (module) => module.UpgradePromptHost,
+  ),
 );
 
 // The server words its errors in the reader's language; a dropped connection gets the page's own line.
-export async function checkResume(file: File, t: CheckerWords): Promise<CheckerState> {
+async function checkResume(file: File, t: CheckerWords): Promise<CheckerState> {
   const checked = await checkResumeFile(file);
   if (checked.ok) return { status: "report", file, report: checked.report };
   if (checked.code === "rate_limited") return { status: "limited", message: checked.message };
@@ -84,7 +86,7 @@ export function ResumeCheckerTool({ t }: { t: CheckerWords }) {
   );
 }
 
-export type ResumeCheckerViewProps = {
+type ResumeCheckerViewProps = {
   state: CheckerState;
   t: CheckerWords;
   onFile: (file: File) => void;
@@ -93,7 +95,7 @@ export type ResumeCheckerViewProps = {
   reportRef?: Ref<HTMLDivElement>;
 };
 
-export function ResumeCheckerView({
+function ResumeCheckerView({
   state,
   t,
   onFile,

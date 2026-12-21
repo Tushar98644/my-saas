@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { useMessages } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { isProTemplate, TEMPLATE_LIST } from "@/features/resume/lib/pdf/templates";

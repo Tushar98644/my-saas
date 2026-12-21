@@ -2,11 +2,10 @@
 
 import { Download, FolderDown } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
 import { SiteButton } from "@/components/site/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { downloadFile } from "./download-file";
 
@@ -21,11 +20,7 @@ export function YourDataCard() {
     try {
       await downloadFile(DATA_EXPORT_PATH, "my-data.zip");
     } catch (error) {
-      toast({
-        title: words.failed,
-        description: errorMessage(error),
-        variant: "error",
-      });
+      failToast(words.failed, error);
     } finally {
       setPending(false);
     }

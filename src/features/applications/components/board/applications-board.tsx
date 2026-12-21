@@ -3,11 +3,10 @@
 import { ChevronDown, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
-import { errorMessage } from "@/features/account/components/errors";
-import { roomForApplication } from "@/features/account/components/pro-tools";
+import { failToast } from "@/features/account/components/fail-toast";
+import { roomForApplication } from "@/features/account/components/upgrade/pro-tools";
 import { ROUTES } from "@/components/site/routes";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { undoToast } from "@/components/ui/undo-toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -22,13 +21,8 @@ import { payLine, useJobFacts } from "@/features/jobs/components/use-job-facts";
 import { defaultResumeId, placeOnly } from "@/features/jobs/components/view";
 import { sentLine } from "../copy";
 import { useStudioActions } from "@/features/dashboard/components/use-studio-actions";
-import {
-  addApplication,
-  changeApplication,
-  commitDelete,
-  hideApplication,
-  restoreApplication,
-} from "../use-applications";
+import { deleteWithUndo, loggedToast } from "../undo";
+import { addApplication, changeApplication } from "../use-applications";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import {
   BOARD_COLUMNS,
@@ -186,18 +180,8 @@ export function ApplicationsBoard({
   }
 
   function remove(application: Application) {
-    hideApplication(application);
+    deleteWithUndo(application, { title: board.deleted, cantDelete: board.cantDelete });
     drag.announce(fmt(board.deletedSr, { name: application.company }));
-    undoToast({
-      title: board.deleted,
-      description: application.company,
-      onUndo: () => restoreApplication(application),
-      onCommit: (options) => {
-        commitDelete(application, options).catch((error: unknown) =>
-          toast({ title: board.cantDelete, description: errorMessage(error), variant: "error" }),
-        );
-      },
-    });
   }
 
   async function create(
@@ -225,26 +209,16 @@ export function ApplicationsBoard({
         fmt(board.movedSr, { name: application.company, status: t.statuses[answer.status] }),
       );
       if (mode === "keyboard") setFocusKey(`application:${application.id}`);
-      undoToast({
+      loggedToast(application, {
         title:
           answer.status === "applied"
             ? fmt(board.markedAt, { company: application.company })
             : fmt(board.moved, { name: application.company, status: t.statuses[answer.status] }),
-        description:
-          application.followUpAt === null
-            ? undefined
-            : fmt(board.remind, {
-                day: formatDay(format, application.followUpAt, application.followUpAt),
-              }),
-        onUndo: () => {
-          hideApplication(application);
-          commitDelete(application, { keepalive: false }).catch((error: unknown) =>
-            toast({ title: board.cantUndo, description: errorMessage(error), variant: "error" }),
-          );
-        },
+        remind: (at) => fmt(board.remind, { day: formatDay(format, at, at) }),
+        cantUndo: board.cantUndo,
       });
     } catch (error) {
-      toast({ title: board.cantLog, description: errorMessage(error), variant: "error" });
+      failToast(board.cantLog, error);
     } finally {
       setBusyKey(null);
     }
@@ -261,7 +235,7 @@ export function ApplicationsBoard({
         : {}),
     }).catch((error: unknown) => {
       drag.announce(fmt(board.backIn, { name, status: t.statuses[application.status] }));
-      toast({ title: board.cantMove, description: errorMessage(error), variant: "error" });
+      failToast(board.cantMove, error);
     });
   }
 
@@ -306,10 +280,14 @@ export function ApplicationsBoard({
         if (card.kind === "application") remove(card.application);
         return;
       case "remove-post":
-        removePost(card, action.postId);
+        if (card.kind !== "to_apply") return;
+        hideSavedPost(action.postId);
+        removeSaved(card, restoreSavedPosts, (options) => removeSavedPost(action.postId, options));
         return;
       case "unsave":
-        unsave(card, action.jobId);
+        if (card.kind !== "to_apply") return;
+        hideSavedJob(action.jobId);
+        removeSaved(card, restoreSavedJobs, () => removeSavedJob(action.jobId));
         return;
       case "open-copy":
         actions.open(action.copyId, "download");
@@ -317,38 +295,19 @@ export function ApplicationsBoard({
     }
   }
 
-  function unsave(card: BoardCard, jobId: string) {
-    const name = card.kind === "to_apply" ? card.item.company || card.item.role : "";
-    hideSavedJob(jobId);
+  function removeSaved(
+    { item }: Extract<BoardCard, { kind: "to_apply" }>,
+    restore: () => void,
+    commit: (options: { keepalive: boolean }) => Promise<unknown>,
+  ) {
+    const name = item.company || item.role;
     drag.announce(fmt(board.removedSr, { name: name || board.theJob }));
     undoToast({
       title: board.removed,
       description: name || undefined,
-      onUndo: restoreSavedJobs,
-      onCommit: () => {
-        removeSavedJob(jobId).catch((error: unknown) =>
-          toast({ title: board.cantRemove, description: errorMessage(error), variant: "error" }),
-        );
-      },
-    });
-  }
-
-  function removePost(card: BoardCard, postId: string) {
-    const name = card.kind === "to_apply" ? card.item.company || card.item.role : "";
-    hideSavedPost(postId);
-    drag.announce(fmt(board.removedSr, { name: name || board.theJob }));
-    undoToast({
-      title: board.removed,
-      description: name || undefined,
-      onUndo: restoreSavedPosts,
+      onUndo: restore,
       onCommit: (options) => {
-        removeSavedPost(postId, options).catch((error: unknown) =>
-          toast({
-            title: board.cantRemove,
-            description: errorMessage(error),
-            variant: "error",
-          }),
-        );
+        commit(options).catch((error: unknown) => failToast(board.cantRemove, error));
       },
     });
   }

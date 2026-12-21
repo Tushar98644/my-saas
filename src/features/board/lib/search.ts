@@ -21,21 +21,21 @@ import {
   FLAG,
   packOccupation,
   toMinutes,
-} from "@/features/jobs/lib/feed/codes";
-import { readTitle } from "@/features/jobs/lib/feed/occupations";
-import { queryWords } from "@/features/jobs/lib/feed/records";
-import { isRegionName } from "@/features/jobs/lib/feed/job-city";
-import { FACTS_SHIFT, FRESH_FOR_MS, HOT_HYBRID } from "@/features/jobs/lib/feed/packs";
-import { currencyOfCode, currencyPart } from "@/features/jobs/lib/feed/pay";
-import { companySlug } from "@/features/jobs/lib/feed/public-pages";
-import { HIDDEN_SOURCE } from "@/features/jobs/lib/feed/public-search";
+} from "@/features/jobs/lib/store/codes";
+import { readTitle } from "@/features/jobs/lib/job-titles";
+import { queryWords } from "@/features/jobs/lib/read/records";
+import { isRegionName } from "@/features/jobs/lib/facts/job-city";
+import { FACTS_SHIFT, FRESH_FOR_MS, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
+import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
+import { companySlug } from "@/features/jobs/lib/companies/public-pages";
+import { HIDDEN_SOURCE } from "@/features/jobs/lib/companies/public-search";
 import {
   EMPLOYMENT_TYPES,
   SENIORITIES,
   type EmploymentType,
   type Seniority,
-} from "@/features/jobs/lib/feed/types";
-import { companyKey, sponsorRegions } from "@/features/jobs/lib/feed/visa";
+} from "@/features/jobs/lib/types";
+import { companyKey, sponsorRegions } from "@/features/jobs/lib/facts/visa";
 import {
   REGIONS,
   regionOfCountry,

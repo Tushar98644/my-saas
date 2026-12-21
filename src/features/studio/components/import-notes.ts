@@ -10,7 +10,7 @@ type ReadByRules = Exclude<ReadBy, "ai">;
 const useNotes = create<Record<string, ReadByRules | undefined>>(() => ({}));
 let rereadable: { resumeId: string; file: File } | null = null;
 
-export function readBy(resumeId: string): ReadBy {
+function readBy(resumeId: string): ReadBy {
   return useNotes.getState()[resumeId] ?? "ai";
 }
 

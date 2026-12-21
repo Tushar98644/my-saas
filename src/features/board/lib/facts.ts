@@ -1,7 +1,7 @@
 import type { Db } from "@/db/client";
 import { logoOf } from "@/features/companies/lib/facts/logos";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
-import { companySlug } from "@/features/jobs/lib/feed/public-pages";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import { boardJobOf, type BoardJob } from "./board";
 import { boardData } from "./data";
 import { preparedFor } from "./search";

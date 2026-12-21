@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { companyAlerts } from "@/db/schema";
+import { insertFrom, together } from "@/db/together";
 import { DEFAULT_LOCALE, isEnabledLocale, type Locale } from "@/i18n/config";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
@@ -32,7 +33,7 @@ export function isAlertEmail(value: string): boolean {
   return email.length <= COMPANY_ALERTS.emailChars && EMAIL.test(email);
 }
 
-export const isAlertToken = (value: string): boolean => TOKEN.test(value);
+const isAlertToken = (value: string): boolean => TOKEN.test(value);
 
 export const alertLocale = (value: string): Locale =>
   isEnabledLocale(value) ? value : DEFAULT_LOCALE;
@@ -45,36 +46,32 @@ export type RequestOutcome =
   { kind: "confirm"; token: string } | { kind: "confirmed" } | { kind: "full" };
 
 export async function requestAlert(db: Db, input: AlertRequest): Promise<RequestOutcome> {
+  const { company, locale, now } = input;
   const email = normalEmail(input.email);
-  const [existing] = await db
-    .select({ token: companyAlerts.token, confirmedAt: companyAlerts.confirmedAt })
-    .from(companyAlerts)
-    .where(and(eq(companyAlerts.email, email), eq(companyAlerts.company, input.company)))
-    .limit(1);
-  if (existing?.confirmedAt != null) return { kind: "confirmed" };
-  if (!existing) {
-    const [row] = await db
-      .select({ n: count() })
-      .from(companyAlerts)
-      .where(eq(companyAlerts.email, email));
-    if ((row?.n ?? 0) >= COMPANY_ALERTS.perEmail) return { kind: "full" };
-  }
-  // A second request before confirming keeps the first token, so either email's link works.
-  const [saved] = await db
-    .insert(companyAlerts)
-    .values({
-      email,
-      company: input.company,
-      locale: input.locale,
-      token: randomBytes(24).toString("base64url"),
-      createdAt: input.now,
-    })
-    .onConflictDoUpdate({
-      target: [companyAlerts.email, companyAlerts.company],
-      set: { locale: input.locale },
-    })
-    .returning({ token: companyAlerts.token, confirmedAt: companyAlerts.confirmedAt });
-  if (!saved) throw new Error("company alert: the insert returned no row");
+  const theirs = eq(companyAlerts.email, email);
+  const { saved: rows } = await together(db, {
+    saved: insertFrom(companyAlerts, {
+      values: {
+        email,
+        company,
+        locale,
+        token: randomBytes(24).toString("base64url"),
+        createdAt: now,
+      },
+      from: sql`where exists (select from ${companyAlerts} where ${and(theirs, eq(companyAlerts.company, company))})
+        or (select count(*) from ${companyAlerts} where ${theirs}) < ${COMPANY_ALERTS.perEmail}`,
+      // A second request before confirming keeps the first token, so either email's link works.
+      conflict: {
+        on: [companyAlerts.email, companyAlerts.company],
+        set: {
+          locale: sql`case when ${companyAlerts.confirmedAt} is null then excluded.locale else ${companyAlerts.locale} end`,
+        },
+      },
+      returning: { token: companyAlerts.token, confirmedAt: companyAlerts.confirmedAt },
+    }),
+  });
+  const [saved] = rows;
+  if (!saved) return { kind: "full" };
   return saved.confirmedAt != null
     ? { kind: "confirmed" }
     : { kind: "confirm", token: saved.token };
@@ -112,14 +109,16 @@ export async function confirmAlert(db: Db, token: string, now: number): Promise<
 // Unsubscribing from any of an address's emails stops them all: every row of the address is deleted.
 export async function stopAlerts(db: Db, token: string): Promise<{ locale: Locale } | null> {
   if (!isAlertToken(token)) return null;
-  const [row] = await db
-    .select({ email: companyAlerts.email, locale: companyAlerts.locale })
+  const address = db
+    .select({ email: companyAlerts.email })
     .from(companyAlerts)
-    .where(eq(companyAlerts.token, token))
-    .limit(1);
-  if (!row) return null;
-  await db.delete(companyAlerts).where(eq(companyAlerts.email, row.email));
-  return { locale: alertLocale(row.locale) };
+    .where(eq(companyAlerts.token, token));
+  const gone = await db
+    .delete(companyAlerts)
+    .where(inArray(companyAlerts.email, address))
+    .returning({ token: companyAlerts.token, locale: companyAlerts.locale });
+  const row = gone.find((alert) => alert.token === token);
+  return row ? { locale: alertLocale(row.locale) } : null;
 }
 
 // Sign-ups never confirmed within pendingDays: their address is deleted.

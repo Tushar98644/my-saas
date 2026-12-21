@@ -1,21 +1,20 @@
-import { userRoute } from "@/features/auth/lib/user-route";
+import { accountRoute } from "@/features/auth/lib/user-route";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { readFullPost, readsLive } from "@/features/jobs/lib/feed/full-post";
-import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
-import { lockJob, seesFullJobs } from "@/features/jobs/lib/feed/paywall";
-import { jobById, keptJob, noteYearsAsked } from "@/features/jobs/lib/feed/records";
-import type { JobPostResponse } from "@/features/jobs/lib/feed/types";
-import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { readFullPost, readsLive } from "@/features/jobs/lib/read/full-post";
+import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
+import { lockJob, seesFullJobs } from "@/features/jobs/lib/match/paywall";
+import { jobById, keptJob } from "@/features/jobs/lib/read/records";
+import type { JobPostResponse } from "@/features/jobs/lib/types";
+import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const JobIdSchema = z.uuid();
-const OPENS_PER_HOUR = 120;
+const OPENS = { key: "jobs-post:user:", max: 120, windowMs: HOUR_MS };
 const MISS_KEPT_MS = 15 * MINUTE_MS;
 const MAX_MISSES = 1_000;
 
@@ -62,10 +61,6 @@ const dailyPost = cachedForDay("jobs-full-post-v2", async (id: string) => {
     throw new BoardMissed({ job: rest, text: description, posting: null });
   }
   const { text, posting } = await readFullPost({ ...rest, description });
-  if (posting)
-    await noteYearsAsked(await getDb(), id, text).catch((error: unknown) =>
-      log.warn("jobs.years_not_noted", {}, error),
-    );
   const post = { job: rest, text, posting };
   if (!posting && live) {
     noteMiss(id, now);
@@ -89,32 +84,28 @@ async function readPost(id: string, userId: string): Promise<Post | null> {
   return { job, text: description, posting: null };
 }
 
-// Free: the job and its whole description, without its link or the read post (src/features/jobs/lib/feed/paywall.ts).
+// Free: the job and its whole description, without its link or the read post (src/features/jobs/lib/match/paywall.ts).
 function forPlan(post: Post, full: boolean): Post {
   return full ? post : { job: lockJob(post.job), text: post.text, posting: null };
 }
 
-export const GET = userRoute(
+export const GET = accountRoute(
   {
     signIn: "Sign in to tailor your resume to this job.",
     name: "jobs.read",
     failed: "Couldn't open that job. Please try again.",
-  },
-  async (user, _req: Request, context: { params: Promise<{ id: string }> }) => {
-    const id = JobIdSchema.safeParse((await context.params).id);
-    // Together: the post is the slow part, and almost nobody is over the limit.
-    const [limit, post] = await Promise.all([
-      rateLimit(`jobs-post:user:${user.id}`, OPENS_PER_HOUR, HOUR_MS),
-      id.success ? readPost(id.data, user.id) : null,
-    ]);
-    if (!limit.allowed) {
-      return fail(
+    limit: () => OPENS,
+    tooMany: ({ retryAfterMs }) =>
+      fail(
         "rate_limited",
-        `You've opened a lot of jobs this hour. Try again in ${waitText(limit.retryAfterMs)}.`,
+        `You've opened a lot of jobs this hour. Try again in ${waitText(retryAfterMs)}.`,
         429,
-        { ...NO_STORE, ...retryAfterHeader(limit.retryAfterMs) },
-      );
-    }
+        { ...NO_STORE, ...retryAfterHeader(retryAfterMs) },
+      ),
+  },
+  async ({ user }, _req: Request, context: { params: Promise<{ id: string }> }) => {
+    const id = JobIdSchema.safeParse((await context.params).id);
+    const post = id.success ? await readPost(id.data, user.id) : null;
     if (!post) return fail("not_found", "That job isn't here any more.", 404, NO_STORE);
     return ok(forPlan(post, seesFullJobs(user)), { headers: NO_STORE });
   },

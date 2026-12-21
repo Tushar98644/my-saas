@@ -6,7 +6,7 @@ import {
   keptRead,
   loadHiringReport,
   loadStartupHub,
-} from "@/features/jobs/lib/feed/public-pages-load";
+} from "@/features/jobs/lib/companies/public-pages-load";
 import { SEO_PATHS } from "@/content/paths";
 
 // The startup hiring report as lean HTML (src/lean/pages/hiring-report.tsx), one ISR entry per address. Kept a day:

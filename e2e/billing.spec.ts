@@ -225,8 +225,7 @@ test.describe("Pro on the job board", () => {
         url.searchParams.has("job") &&
         !url.searchParams.has("pro"),
     );
-    // next dev closes the reopened sheet (see the pricing page's test), so the link is pressed again.
-    await panel.getByRole("button", { name: "Get the apply link" }).click();
+    // The sheet is open again, as it was before signing in.
     await expect(proSheet(page).getByRole("radio", { name: /^1 week/ })).toBeChecked();
     await proSheet(page).getByRole("button", { name: "Get Pro for 1 week" }).click();
     await expect(

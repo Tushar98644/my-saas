@@ -1,30 +1,34 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Icon } from "../icons";
-import { Sheet } from "../sheet";
-import { useBoardWords } from "../words";
+import type { ComponentProps, ReactNode } from "react";
+import { Lazy, lazyComponent, useLazy } from "@/components/ui/lazy";
+import { Icon } from "../ui/icons";
+import { Sheet, useNarrow } from "../ui/sheet";
+import { useBoardWords } from "../ui/words";
+import type { JobPanel } from "./job-panel";
+
+// An open job; its code comes once the page is used, so it is there by the click.
+const jobPanel = lazyComponent(() => import("./job-panel").then((m) => m.JobPanel));
+
+export const LazyJobPanel = (props: ComponentProps<typeof JobPanel>) => (
+  <Lazy loader={jobPanel} wanted props={props} />
+);
 
 // An open job on a phone: the whole screen, with one clear way back to the list.
 export function JobSheet({
-  open,
-  title,
+  job,
   onClose,
-  onPrevious,
-  onNext,
   children,
 }: {
-  open: boolean;
-  title: string;
+  job: { title: string } | null;
   onClose: () => void;
-  // The jobs before and after it in the list; null at an end, left out when there is no list.
-  onPrevious?: (() => void) | null;
-  onNext?: (() => void) | null;
   children: ReactNode;
 }) {
   const { t } = useBoardWords();
+  useLazy(jobPanel, false);
+  if (!useNarrow()) return null;
   return (
-    <Sheet open={open} onClose={onClose} label={title} kind="full">
+    <Sheet open={!!job} onClose={onClose} label={job?.title ?? t.jobs.job} kind="full">
       <div className="b-job-sheet flex h-full flex-col">
         <div className="flex h-14 flex-none items-center border-b border-rule px-2">
           <button
@@ -35,27 +39,6 @@ export function JobSheet({
             <Icon name="back" size={18} />
             {t.jobs.backToJobs}
           </button>
-          {onPrevious === undefined ? null : (
-            <div className="ml-auto flex gap-0.5">
-              <button
-                className="inline-flex min-h-9.5 cursor-pointer items-center gap-1 rounded-[10px] px-2.5 text-[13.5px] font-medium whitespace-nowrap text-neutral-950 hover:not-disabled:bg-[#eef2f8] disabled:cursor-default disabled:text-[#8a8f99] max-sm:min-h-11"
-                type="button"
-                disabled={!onPrevious}
-                onClick={() => onPrevious?.()}
-              >
-                {t.jobs.previous}
-              </button>
-              <button
-                className="inline-flex min-h-9.5 cursor-pointer items-center gap-1 rounded-[10px] px-2.5 text-[13.5px] font-medium whitespace-nowrap text-neutral-950 hover:not-disabled:bg-[#eef2f8] disabled:cursor-default disabled:text-[#8a8f99] max-sm:min-h-11"
-                type="button"
-                disabled={!onNext}
-                onClick={() => onNext?.()}
-              >
-                {t.jobs.next}
-                <Icon name="next" size={17} />
-              </button>
-            </div>
-          )}
         </div>
         {children}
       </div>

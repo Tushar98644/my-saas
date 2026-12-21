@@ -16,7 +16,7 @@ if (!bun) {
 bun.plugin({
   name: "dev-job-transport",
   setup(build) {
-    build.onLoad({ filter: /\/src\/lib\/jobs\/transport\.ts$/ }, () => ({
+    build.onLoad({ filter: /\/jobs\/lib\/posting\/transport\.ts$/ }, () => ({
       contents: readFileSync(new URL("./dev-transport.mjs", import.meta.url), "utf8"),
       loader: "js",
     }));
@@ -24,8 +24,8 @@ bun.plugin({
 });
 
 const { openLocalDb } = await import("@/db/local");
-const { runJobsIngest } = await import("@/features/jobs/lib/feed/ingest");
-const { jobStats } = await import("@/features/jobs/lib/feed/records");
+const { runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
+const { jobStats } = await import("@/features/jobs/lib/read/records");
 
 function flag(name: string): string | null {
   const index = process.argv.indexOf(name);

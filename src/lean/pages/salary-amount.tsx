@@ -29,52 +29,53 @@ import { ES_NET_SLUG, ES_NET_WORDS } from "@/features/salaries/lib/es-net-words"
 import { CLT_WORDS, PAGAS_WORDS } from "@/features/salaries/lib/local-words";
 import { SEO_PATHS } from "@/content/paths";
 import type { LeanAssets } from "../assets";
-import { AMOUNT_ROUTE, PayFields, type PayHref, Questions, renderPayPage } from "./salary-parts";
 import { Fragment } from "../jsx-runtime";
 import { FrNetTable } from "./salary-fr-net";
+import {
+  AMOUNT_ROUTE,
+  Card,
+  each,
+  LinkLine,
+  LinkList,
+  Pairs,
+  PayFields,
+  PayHead,
+  Questions,
+  renderPayPage,
+  Result,
+  Ruled,
+  Table,
+  type Pair,
+} from "./salary-parts";
 import { PaySourceLine } from "./salary-source";
 import { UsLinks, UsTakeHome, usTaxAnswer } from "./salary-us";
+import { SALARY_WEEK_SLUG, weekCell } from "./salary-week";
 
 // Brazil's table of the CLT's hourly pay on each legal week (src/features/salaries/lib/clt.ts), today's rule marked: an hour's
 // pay by the month, a month's or a year's by the hour, with overtime at the constitution's 50% minimum.
 function CltTable({ item, month, today }: { item: PayAmount; month: number; today: CltWeek }) {
   const hourPage = item.period === "hour";
-  const words = CLT_WORDS;
+  const w = CLT_WORDS;
+  const cells = ({ divisor }: CltWeek) => {
+    if (hourPage) return [money(cltMonth(item.amount, divisor), "pt-BR", false)];
+    const hour = cltHour(month, divisor);
+    return [money(hour, "pt-BR", true), money(hour * 1.5, "pt-BR", true)];
+  };
   return (
     <section class="f g1">
       <div>
-        <h2>{words.title}</h2>
-        <p>{hourPage ? words.introHour : words.intro}</p>
-        <p>
-          <a href="jornada-42-horas">{words.guide}</a>
-        </p>
+        <h2>{w.title}</h2>
+        <p>{hourPage ? w.introHour : w.intro}</p>
+        <LinkLine link={[SALARY_WEEK_SLUG, w.guide]} />
       </div>
-      <table>
-        <tr>
-          <th>{words.week}</th>
-          <th>{words.divisor}</th>
-          <th>{hourPage ? words.month : words.hour}</th>
-          {hourPage ? null : <th>{words.overtime}</th>}
-        </tr>
-        {CLT_WEEKS.map((week) => {
-          const hour = hourPage ? item.amount : cltHour(month, week.divisor);
-          return (
-            <tr>
-              <td>
-                {words.weeks[week.hours]}
-                {week === today ? <small>{words.now}</small> : null}
-              </td>
-              <td>{String(week.divisor)}</td>
-              <td>
-                {hourPage
-                  ? money(cltMonth(item.amount, week.divisor), "pt-BR", false)
-                  : money(hour, "pt-BR", true)}
-              </td>
-              {hourPage ? null : <td>{money(hour * 1.5, "pt-BR", true)}</td>}
-            </tr>
-          );
-        })}
-      </table>
+      <Table
+        head={[w.week, w.divisor, ...(hourPage ? [w.month] : [w.hour, w.overtime])]}
+        rows={CLT_WEEKS.map((week) => [
+          weekCell(week, today),
+          String(week.divisor),
+          ...cells(week),
+        ])}
+      />
     </section>
   );
 }
@@ -87,74 +88,45 @@ function NetSection({
 }: {
   words: { title: string; intro: string; calc: string };
   slug: string;
-  rows: readonly (readonly [label: string, value: string])[];
+  rows: readonly Pair[];
 }) {
   return (
     <section class="f g1">
       <div>
         <h2>{words.title}</h2>
         <p>{words.intro}</p>
-        <p>
-          <a href={slug}>{words.calc}</a>
-        </p>
+        <LinkLine link={[slug, words.calc]} />
       </div>
-      <dl class="pl">
-        {rows.map(([label, value]) => (
-          <Fragment>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </Fragment>
-        ))}
-      </dl>
+      <Pairs rows={rows} />
     </section>
   );
 }
 
 // Brazil's month pages: the salário líquido with no dependents (src/features/salaries/lib/br-net.ts).
-function brNetSection(gross: number) {
-  const pay = brNet2026({ gross });
+function BrNetSection({ gross }: { gross: number }) {
+  const { inss, irrf, net } = brNet2026({ gross });
   const { amount, rows } = BR_NET_WORDS;
-  const brl = (value: number) => money(value, "pt-BR", true);
-  return (
-    <NetSection
-      words={amount}
-      slug={BR_NET_SLUG}
-      rows={[
-        [rows.gross, brl(pay.gross)],
-        [rows.inss, brl(pay.inss)],
-        [rows.irrf, brl(pay.irrf.tax)],
-        [rows.net, brl(pay.net)],
-      ]}
-    />
-  );
+  const pay = each((value) => money(value, "pt-BR", true), { gross, inss, irrf: irrf.tax, net });
+  const keys = ["gross", "inss", "irrf", "net"] as const;
+  return <NetSection words={amount} slug={BR_NET_SLUG} rows={keys.map((k) => [rows[k], pay[k]])} />;
 }
 
 // Spain's year pages: the sueldo neto with no children (src/features/salaries/lib/es-net.ts).
-function esNetSection(gross: number) {
-  const pay = esNet2026({ gross });
+function EsNetSection({ gross }: { gross: number }) {
+  const { ss, irpf, net, month14 } = esNet2026({ gross });
   const { amount, rows } = ES_NET_WORDS;
-  const eur = (value: number) => money(value, "es", true);
-  return (
-    <NetSection
-      words={amount}
-      slug={ES_NET_SLUG}
-      rows={[
-        [rows.ss, eur(pay.ss)],
-        [rows.irpf, eur(pay.irpf.tax)],
-        [rows.net, eur(pay.net)],
-        [rows.month14, eur(pay.month14)],
-      ]}
-    />
-  );
+  const pay = each((value) => money(value, "es", true), { ss, irpf: irpf.tax, net, month14 });
+  const keys = ["ss", "irpf", "net", "month14"] as const;
+  return <NetSection words={amount} slug={ES_NET_SLUG} rows={keys.map((k) => [rows[k], pay[k]])} />;
 }
 
 export async function renderSalaryAmount(
   locale: Locale,
   item: PayAmount,
   assets: LeanAssets,
-  // The day the page is built for: Brazil's legal week, and so its answer, changes on set days.
-  on: Date = new Date(),
 ): Promise<string> {
+  // Brazil's legal week, and so its answer, changes on set days: the page is for the day it is built.
+  const on = new Date();
   const path = payAmountPath(item.slug);
   const t = await loadMessages(locale, "salaryCalculator");
   // A month's page is in its own language alone (src/features/salaries/lib/amounts.ts payAmountsFor).
@@ -205,106 +177,19 @@ export async function renderSalaryAmount(
   ];
   const tool = t.tool;
 
-  const main = (href: PayHref) => (
+  const hoursHead = byMonth ? amount.hoursMonth : hourPage ? amount.hoursHour : amount.hoursYear;
+  const periods = PAY_PERIODS.map((period) => (
     <Fragment>
-      <header class="h">
-        <p>{t.eyebrow}</p>
-        <h1>{meta.question}</h1>
-        <p>{meta.answer}</p>
-        <p>{amount.basis}</p>
-        <PaySourceLine locale={locale} item={item} />
-      </header>
-      <div class="w">
-        {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
-        {locale === "fr" && item.period === "month" ? <FrNetTable item={item} /> : null}
-        {locale === "pt-BR" && item.period === "month" ? brNetSection(item.amount) : null}
-        {locale === "es" && item.period === "year" ? esNetSection(item.amount) : null}
-        <section class="f g1">
-          <div>
-            <h2>{amount.periodsTitle}</h2>
-            <dl class="pl">
-              {PAY_PERIODS.map((period) => (
-                <Fragment>
-                  <dt>{tool.result.rows[period]}</dt>
-                  <dd>{money(pay[period], locale, period === "hour")}</dd>
-                  {period === "month" && locale === "es" ? (
-                    <Fragment>
-                      <dt data-p>{PAGAS_WORDS.row}</dt>
-                      <dd>{money(pay.year / 14, locale, false)}</dd>
-                    </Fragment>
-                  ) : null}
-                </Fragment>
-              ))}
-            </dl>
-          </div>
-          <div>
-            <h2>{amount.hoursTitle}</h2>
-            <table>
-              <tr>
-                <th>{amount.hoursHead}</th>
-                <th>
-                  {byMonth ? amount.hoursMonth : hourPage ? amount.hoursHour : amount.hoursYear}
-                </th>
-              </tr>
-              {WEEKLY_HOURS.map((hours) => (
-                <tr>
-                  <td>{payNumber(hours, locale)}</td>
-                  <td>{byMonth ? money(payAt(hours).month, locale, false) : atHours(hours)}</td>
-                </tr>
-              ))}
-            </table>
-          </div>
-        </section>
-        {us ? <UsTakeHome gross={pay.year} /> : null}
-        <hr />
-        <div class="k">
-          <div>
-            <form
-              data-e={tool.empty}
-              data-i={tool.invalid}
-              data-n={tool.result.note}
-              data-c={figures.clt ? CLT_WORDS.calc.rows : undefined}
-              data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
-            >
-              <h2>{amount.calcTitle}</h2>
-              <PayFields
-                tool={tool}
-                locale={locale}
-                item={item}
-                hoursPerWeek={schedule.hoursPerWeek}
-                clt={figures.clt}
-              />
-              <section aria-live="polite">
-                <h2>{tool.result.title}</h2>
-                <output></output>
-              </section>
-            </form>
-          </div>
-        </div>
-        <hr />
-        <Questions title={t.faqTitle} items={faq} />
-        <hr />
-        <section class="f n">
-          <h2>{amount.nearbyTitle}</h2>
-          {us ? (
-            <UsLinks item={item} amount={amount} />
-          ) : (
-            <ul>
-              {nearbyAmounts(item, 3, locale).map((other) => (
-                <li>
-                  <a href={other.slug}>{amountLabel(amount, other, locale)}</a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p>
-            <a href={href(SEO_PATHS.salaryCalculator)}>{amount.back}</a>
-          </p>
-        </section>
-        <hr />
-      </div>
+      <dt>{tool.result.rows[period]}</dt>
+      <dd>{money(pay[period], locale, period === "hour")}</dd>
+      {period === "month" && locale === "es" ? (
+        <Fragment>
+          <dt data-p>{PAGAS_WORDS.row}</dt>
+          <dd>{money(pay.year / 14, locale, false)}</dd>
+        </Fragment>
+      ) : null}
     </Fragment>
-  );
+  ));
 
   return renderPayPage({
     locale,
@@ -314,6 +199,76 @@ export async function renderSalaryAmount(
     meta: { title: meta.title, description: meta.description, absoluteTitle: meta.absoluteTitle },
     assets,
     scripts: [assets.calc],
-    main,
+    main: (href) => (
+      <Fragment>
+        <PayHead eyebrow={t.eyebrow} title={meta.question} lead={meta.answer} basis={amount.basis}>
+          <PaySourceLine locale={locale} item={item} />
+        </PayHead>
+        <div class="w">
+          {figures.clt ? <CltTable item={item} month={figures.month} today={figures.clt} /> : null}
+          {locale === "fr" && item.period === "month" ? <FrNetTable item={item} /> : null}
+          {locale === "pt-BR" && item.period === "month" ? (
+            <BrNetSection gross={item.amount} />
+          ) : null}
+          {locale === "es" && item.period === "year" ? <EsNetSection gross={item.amount} /> : null}
+          <section class="f g1">
+            <div>
+              <h2>{amount.periodsTitle}</h2>
+              <dl class="pl">{periods}</dl>
+            </div>
+            <div>
+              <h2>{amount.hoursTitle}</h2>
+              <Table
+                head={[amount.hoursHead, hoursHead]}
+                rows={WEEKLY_HOURS.map((hours) => [
+                  payNumber(hours, locale),
+                  byMonth ? money(payAt(hours).month, locale, false) : atHours(hours),
+                ])}
+              />
+            </div>
+          </section>
+          {us ? <UsTakeHome gross={pay.year} /> : null}
+          <hr />
+          <Ruled
+            parts={[
+              <Card>
+                <form
+                  data-e={tool.empty}
+                  data-i={tool.invalid}
+                  data-n={tool.result.note}
+                  data-c={figures.clt ? CLT_WORDS.calc.rows : undefined}
+                  data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
+                >
+                  <h2>{amount.calcTitle}</h2>
+                  <PayFields
+                    tool={tool}
+                    locale={locale}
+                    item={item}
+                    hoursPerWeek={schedule.hoursPerWeek}
+                    clt={figures.clt}
+                  />
+                  <Result title={tool.result.title} />
+                </form>
+              </Card>,
+              <Questions title={t.faqTitle} items={faq} />,
+              <section class="f n">
+                <h2>{amount.nearbyTitle}</h2>
+                {us ? (
+                  <UsLinks item={item} amount={amount} />
+                ) : (
+                  <LinkList
+                    links={nearbyAmounts(item, 3, locale).map((other) => [
+                      other.slug,
+                      amountLabel(amount, other, locale),
+                    ])}
+                  />
+                )}
+                <LinkLine link={[href(SEO_PATHS.salaryCalculator), amount.back]} />
+              </section>,
+            ]}
+          />
+        </div>
+      </Fragment>
+    ),
   });
 }

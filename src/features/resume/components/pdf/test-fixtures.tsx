@@ -1,9 +1,4 @@
-import { renderToBuffer } from "@react-pdf/renderer";
-import { extractText, getDocumentProxy } from "unpdf";
-import { expect } from "vitest";
-import type { PdfPageSize } from "@/features/resume/lib/pdf/page-size";
-import { emptyResume, type Resume, type TemplateId } from "@/features/resume/lib/schema";
-import { ResumePdf } from "./resume-pdf";
+import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 
 export function sampleResume(): Resume {
   const resume = emptyResume(0);
@@ -112,68 +107,6 @@ export function sampleResume(): Resume {
       },
     ],
   };
-}
-
-export async function render(
-  resume: Resume,
-  pageSize?: PdfPageSize,
-  template?: TemplateId,
-): Promise<Uint8Array> {
-  return new Uint8Array(
-    await renderToBuffer(<ResumePdf resume={resume} pageSize={pageSize} template={template} />),
-  );
-}
-
-export async function open(bytes: Uint8Array) {
-  // pdf.js may detach the buffer it reads, so it gets a copy.
-  return getDocumentProxy(bytes.slice());
-}
-
-export async function readPages(bytes: Uint8Array): Promise<string[]> {
-  const pdf = await open(bytes);
-  try {
-    const { text } = await extractText(pdf, { mergePages: false });
-    return text;
-  } finally {
-    await pdf.loadingTask.destroy();
-  }
-}
-
-export async function readText(bytes: Uint8Array): Promise<string> {
-  return (await readPages(bytes)).join("\n");
-}
-
-export function longResume(padding: number): Resume {
-  const resume = sampleResume();
-  const extra = Array.from({ length: padding }, (_, i) => `Extra summary line ${i + 1}.`);
-  resume.summary = [resume.summary, ...extra].join("\n");
-  resume.experience = Array.from({ length: 9 }, (_, job) => ({
-    id: `job-${job}`,
-    title: `Role ${job + 1}`,
-    company: `Company ${job + 1}`,
-    location: "Remote",
-    startDate: `Jan ${2010 + job}`,
-    endDate: `Dec ${2010 + job}`,
-    bullets: Array.from({ length: 3 + (job % 3) }, (_, line) => ({
-      id: `job-${job}-${line}`,
-      text:
-        line % 2 === 0
-          ? "Shipped a billing service that cut failed payments by 18% across 40 markets."
-          : "Rebuilt the onboarding flow with the design team, which raised week-one retention from 41% to 55% and cut support tickets about setup by a third over two quarters.",
-    })),
-  }));
-  return resume;
-}
-
-export const flatten = (text: string) => text.replace(/\s+/g, " ");
-
-export function expectInOrder(text: string, parts: string[]) {
-  let from = 0;
-  for (const part of parts) {
-    const at = text.indexOf(part, from);
-    expect(at, `"${part}" should appear after position ${from}`).toBeGreaterThanOrEqual(0);
-    from = at + part.length;
-  }
 }
 
 export function richResume(): Resume {

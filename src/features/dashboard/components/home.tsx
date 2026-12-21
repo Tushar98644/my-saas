@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { EmailUpdatesCard } from "@/features/notifications/components/email-updates";
-import { BOARD_PATHS } from "@/features/board/components/site-nav";
+import { BOARD_PATHS } from "@/features/board/components/ui/site-nav";
 import { useMessages } from "@/i18n/client";
 import { ownResumes } from "@/features/onboarding/lib/checklist";
 import { useResumeList } from "@/features/resume/lib/store/resume-store";

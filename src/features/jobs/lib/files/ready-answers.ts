@@ -7,7 +7,8 @@ import {
   type CompanyDetail,
 } from "@/features/board/lib/companies";
 import { boardData } from "@/features/board/lib/data";
-import { boardPlaces } from "@/features/board/lib/places";
+import { citiesAround } from "@/features/board/lib/near";
+import { boardPlaces, type PlaceCity } from "@/features/board/lib/places";
 import {
   COMPANY_SIZES,
   parseBoardQuery,
@@ -16,26 +17,27 @@ import {
   parseSalariesQuery,
 } from "@/features/board/lib/query";
 import {
-  COMPANY_JOB_FILES,
-  COMPANY_SHARDS,
+  cityJobs,
   companyJobs,
-  companyFile,
-  companyShard,
   maybeReady,
   NEWEST_ANSWERS,
   ofRun,
   READY_PAGES,
   readyFile,
   readyKey,
+  READY_SIZES,
   SUGGEST_FILE,
+  type NewestAnswers,
   type ReadyAnswers,
+  type ReadyCities,
   type ReadyCompanies,
   type ReadyName,
 } from "@/features/board/lib/ready";
 import { salariesPage } from "@/features/board/lib/salaries";
 import { preparedFor } from "@/features/board/lib/search";
-import { suggestFile } from "@/features/board/lib/suggest";
+import { countNames, suggestFileOf, type NameCounts } from "@/features/board/lib/suggest";
 import type { SuggestFile } from "@/features/board/lib/suggest-match";
+import { brotliAside } from "./format";
 import { POINTER_CACHE } from "./layout";
 import { jobRun, keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
@@ -52,6 +54,7 @@ const PLACES = 200;
 const TOP_COUNTRIES = 12;
 // Questions answered at once: most of an answer is waiting for its jobs' files.
 const AT_ONCE = 16;
+const QUALITY = 9;
 
 export type ReadyStats = { answers: number; companies: number; bytes: number };
 
@@ -139,8 +142,6 @@ export function commonQuestions(
       ...where,
       ...times(role, [...rest, ...country.slice(0, TOP_COUNTRIES)], join),
       ...times(country.slice(0, TOP_COUNTRIES), [...posted, ...level, ...workplace], join),
-      // A city's panel on the map.
-      ...times(where, ["companies=1"], join),
     ],
     companies: [
       "",
@@ -162,13 +163,35 @@ export function commonQuestions(
   return lists;
 }
 
+// One of several processes that write one run's answers, each its share: every `of`th file and name from `at`.
+export type AnswersPart = {
+  at: number;
+  of: number;
+  // Every process's counts of the names, once each has worked out its own.
+  exchange: (mine: NameCounts) => Promise<readonly NameCounts[]>;
+  // The first process only: settles once the others have written their files.
+  others: () => Promise<void>;
+};
+const ALONE: AnswersPart = {
+  at: 0,
+  of: 1,
+  exchange: async (mine) => [mine],
+  others: async () => {},
+};
+
 export async function exportReadyAnswers(
   sink: FileSink,
   {
     now = Date.now(),
     held,
     log = () => {},
-  }: { now?: number; held?: number; log?: (line: string) => void } = {},
+    part = ALONE,
+  }: {
+    now?: number;
+    held?: number;
+    log?: (line: string) => void;
+    part?: AnswersPart;
+  } = {},
 ): Promise<ReadyStats> {
   keepEveryCard();
   const { version } = await jobRun();
@@ -181,87 +204,97 @@ export async function exportReadyAnswers(
     log(`${what} in ${((performance.now() - since) / 1000).toFixed(1)}s`);
     since = performance.now();
   };
-  const names = await suggestFile(data, prep, now, held);
+  const counts = await part.exchange(await countNames(data, prep, now, held, part));
+  const names = suggestFileOf(data, prep, counts, held);
   done("names");
   const questions = commonQuestions(base.facets, names);
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
   let waiting: Promise<void>[] = [];
-  const put = async (file: string, value: unknown) => {
-    const bytes = Buffer.from(JSON.stringify(value));
+  // Brotli'd here once, not by the CDN for every reader: a sixth of the space and of the upload. Every browser takes
+  // it, and only browsers read these.
+  const send = async (file: string, text: string) => {
+    const bytes = await brotliAside(text, QUALITY, true);
     stats.bytes += bytes.length;
-    waiting.push(
-      sink.put("public", ofRun(version, file), bytes, { type: "application/json", cache: CACHE }),
-    );
-    // The sink uploads 16 at once; a longer queue would only hold their bytes in memory.
-    if (waiting.length >= 64) {
+    await sink.put("public", ofRun(version, file), bytes, {
+      type: "application/json",
+      cache: CACHE,
+      encoding: "br",
+    });
+  };
+  const put = async (file: string, value: unknown) => {
+    waiting.push(send(file, JSON.stringify(value)));
+    // The sink uploads 32 at once; a longer queue would only hold their bytes in memory.
+    if (waiting.length >= 32) {
       const batch = waiting;
       waiting = [];
       await Promise.all(batch);
     }
   };
 
-  // About 25 KB an answer, before any is made.
-  const planned = Object.values(questions).reduce((sum, list) => sum + list.length, 0);
-  const asking = Object.keys(questions) as ReadyName[];
-  const files = new Set(asking.flatMap((name) => questions[name].map((of) => readyFile(name, of))));
-  await sink.begin(planned * 25_000, files.size + COMPANY_SHARDS + COMPANY_JOB_FILES + 2);
-  await put(SUGGEST_FILE, names);
-  for (const name of asking) {
-    const shared = new Map<string, string[]>();
-    for (const asked of questions[name]) {
-      const file = readyFile(name, asked);
-      (shared.get(file) ?? shared.set(file, []).get(file)!).push(asked);
-    }
-    await eachAtOnce([...shared], async ([file, list]) => {
-      const answers: ReadyAnswers<unknown> = { at: data.updatedAt, answers: {} };
-      for (const asked of list)
-        answers.answers[readyKey(name, asked)] = await ANSWER[name](
-          new URLSearchParams(asked),
-          now,
-        );
-      await put(file, answers);
-      stats.answers += list.length;
-    });
-    done(`${questions[name].length} ${name} answers`);
-  }
-
-  const shards = Array.from({ length: COMPANY_SHARDS }, (): string[] => []);
+  // Every file with what goes in it, in one order for every process; each writes its own share.
+  type Task = {
+    file: string;
+    name: ReadyName;
+    asked: string[];
+    companies: string[];
+    cities: PlaceCity[];
+  };
+  const tasks = new Map<string, Task>();
+  const want = (name: ReadyName, asked: string, company?: string) => {
+    const file = readyFile(name, asked);
+    const task = tasks.get(file) ?? { file, name, asked: [], companies: [], cities: [] };
+    tasks.set(file, task);
+    task.asked.push(asked);
+    if (company) task.companies.push(company);
+    return task;
+  };
+  for (const name of Object.keys(questions) as ReadyName[])
+    for (const asked of questions[name]) want(name, asked);
   const index = companyIndexFor(prep, now);
   for (const [at, slug] of prep.slugs.entries())
-    if (index.jobs[at]! > 0) shards[companyShard(slug)]!.push(slug);
-  for (const [shard, slugs] of shards.entries()) {
-    const details = await Promise.all(slugs.map((slug) => boardCompany(noDb, slug, now)));
-    const file: ReadyCompanies<CompanyDetail> = { at: data.updatedAt, companies: {} };
-    for (const detail of details) if (detail) file.companies[detail.slug] = detail;
-    stats.companies += Object.keys(file.companies).length;
-    await put(companyFile(shard), file);
-  }
-  done(`${stats.companies} companies`);
-
-  const jobFiles = new Map<string, string[]>();
-  for (const [at, slug] of prep.slugs.entries()) {
-    if (!(index.jobs[at]! > 0)) continue;
-    const file = readyFile("board", companyJobs(slug));
-    (jobFiles.get(file) ?? jobFiles.set(file, []).get(file)!).push(companyJobs(slug));
-  }
-  await eachAtOnce([...jobFiles], async ([file, list]) => {
-    const answers: ReadyAnswers<unknown> = { at: data.updatedAt, answers: {} };
-    for (const asked of list)
-      answers.answers[readyKey("board", asked)] = await ANSWER.board(
-        new URLSearchParams(asked),
-        now,
+    if (index.jobs[at]! > 0) want("board", companyJobs(slug), slug);
+  const { cities } = (await ANSWER.places(new URLSearchParams(), now)) as { cities: PlaceCity[] };
+  for (const city of cities) want("board", cityJobs(city.where)).cities.push(city);
+  const answering = [...tasks.values()].filter((_, i) => i % part.of === part.at);
+  // About 20 KB a file, before any is made.
+  const files = answering.length + 2;
+  await sink.begin(files * 20_000, files);
+  if (part.at === 0) await put(SUGGEST_FILE, names);
+  await eachAtOnce(answering, async ({ file, name, asked: list, companies, cities: here }) => {
+    const made: ReadyAnswers<unknown> &
+      Partial<ReadyCompanies<CompanyDetail> & ReadyCities<PlaceCity>> = {
+      at: data.updatedAt,
+      answers: {},
+    };
+    if (here.length)
+      made.cities = Object.fromEntries(
+        here.map((city) => [
+          city.where.toLowerCase(),
+          [city, ...citiesAround(cities, city).cities],
+        ]),
       );
-    await put(file, answers);
+    for (const asked of list)
+      made.answers[readyKey(name, asked)] = await ANSWER[name](new URLSearchParams(asked), now);
+    if (companies.length) made.companies = {};
+    for (const detail of await Promise.all(companies.map((one) => boardCompany(noDb, one, now))))
+      if (detail) made.companies![detail.slug] = detail;
+    stats.companies += Object.keys(made.companies ?? {}).length;
+    stats.answers += list.length;
+    await put(file, made);
   });
   await Promise.all(waiting);
-  done(`${jobFiles.size} files of companies' jobs`);
+  done(`${stats.answers} answers and ${stats.companies} companies in ${answering.length} files`);
 
   // Last, so the browser never looks for an answer that isn't there yet.
-  await sink.put("public", NEWEST_ANSWERS, Buffer.from(JSON.stringify({ version, at: now })), {
-    type: "application/json",
-    cache: POINTER_CACHE,
-  });
+  if (part.at === 0) {
+    await part.others();
+    const newest: NewestAnswers = { version, at: now, sizes: READY_SIZES };
+    await sink.put("public", NEWEST_ANSWERS, Buffer.from(JSON.stringify(newest)), {
+      type: "application/json",
+      cache: POINTER_CACHE,
+    });
+  }
   return stats;
 }
 

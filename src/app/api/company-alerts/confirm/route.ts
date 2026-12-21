@@ -4,7 +4,7 @@ import { fmt } from "@/i18n/format";
 import { ANONYMOUS_ID, captureServerEvent } from "@/lib/analytics/server";
 import { alertPage, CONFIRM_PATH, pageWords } from "@/features/companies/lib/alerts/emails";
 import { alertByToken, confirmAlert } from "@/features/companies/lib/alerts/records";
-import { companyPage } from "@/features/jobs/lib/feed/company-page-read";
+import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
 import { log } from "@/lib/log";
 
 export const runtime = "nodejs";

@@ -5,18 +5,19 @@ import { PenLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { deleteWithUndo } from "@/features/applications/components/undo";
+import { failToast } from "@/features/account/components/fail-toast";
 import { errorMessage } from "@/features/account/components/errors";
-import { useProTools } from "@/features/account/components/pro-tools";
-import { useSessionUserId } from "@/features/account/components/session-user";
-import { openFeaturePrompt } from "@/features/account/components/upgrade-prompt";
-import { Logo } from "@/features/board/components/logo";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
+import { openFeaturePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
+import { Logo } from "@/features/board/components/ui/logo";
 import { ROUTES } from "@/components/site/routes";
 import { useNow } from "@/features/studio/components/use-now";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import { undoToast } from "@/components/ui/undo-toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { isApiError } from "@/lib/api/client";
@@ -25,7 +26,7 @@ import { applicationThreadQuery } from "@/lib/queries/options";
 import type { Application } from "@/features/applications/lib/schema";
 import { followsUp } from "@/features/applications/lib/follow-up";
 import { nextStep, type ApplicationStatus } from "@/features/applications/lib/status";
-import { copyLetter } from "@/features/applications/lib/thread";
+import { applicationHref, copyLetter } from "@/features/applications/lib/thread";
 import { savedJobText } from "@/features/applications/lib/saved-job";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { useResumeList, useStudioHydrated } from "@/features/resume/lib/store/resume-store";
@@ -37,13 +38,7 @@ import { useStudioActions } from "@/features/dashboard/components/use-studio-act
 import type { ApplicationDialogTarget } from "../application-dialog";
 import { FollowUpChip } from "../follow-up-chip";
 import { StatusMenu } from "../status-menu";
-import {
-  changeApplication,
-  commitDelete,
-  hideApplication,
-  restoreApplication,
-  useApplications,
-} from "../use-applications";
+import { changeApplication, useApplications } from "../use-applications";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import { sentLine } from "../copy";
 import { useStatusMenuCopy } from "../use-status-copy";
@@ -95,7 +90,7 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
 
   function setStatus(target: Application, status: ApplicationStatus) {
     changeApplication(target, { status }).then(reload, (error: unknown) =>
-      toast({ title: hub.cantChange, description: errorMessage(error), variant: "error" }),
+      failToast(hub.cantChange, error),
     );
   }
 
@@ -108,21 +103,12 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
   }
 
   function remove(target: Application) {
-    hideApplication(target);
-    router.push(ROUTES.dashboardApplications);
-    undoToast({
+    deleteWithUndo(target, {
       title: hub.deleted,
-      description: target.company,
-      onUndo: () => {
-        restoreApplication(target);
-        router.push(`${ROUTES.dashboardApplications}/${encodeURIComponent(target.id)}`);
-      },
-      onCommit: (options) => {
-        commitDelete(target, options).catch((error: unknown) =>
-          toast({ title: hub.cantDelete, description: errorMessage(error), variant: "error" }),
-        );
-      },
+      cantDelete: hub.cantDelete,
+      onUndo: () => router.push(applicationHref(target.id)),
     });
+    router.push(ROUTES.dashboardApplications);
   }
 
   const next = application ? nextStep(application.status) : null;

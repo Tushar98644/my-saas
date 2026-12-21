@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mapParams } from "@/features/board/components/use-places";
-import { EMPTY_QUERY, queryParams } from "@/features/board/components/types";
-import { companiesFrom, companiesParams } from "@/features/board/components/use-companies";
+import { mapParams } from "@/features/board/components/map/use-places";
+import { EMPTY_QUERY, queryParams } from "@/features/board/components/data/types";
+import {
+  companiesFrom,
+  companiesParams,
+} from "@/features/board/components/companies/use-companies";
 import { commonQuestions } from "@/features/jobs/lib/files/ready-answers";
 import type { BoardFacets } from "./search";
 import {
@@ -10,7 +13,18 @@ import {
   parsePlacesQuery,
   parseSalariesQuery,
 } from "./query";
-import { maybeReady, readyFile, stillFresh, type ReadyName } from "./ready";
+import {
+  cityFile,
+  cityJobs,
+  companyFile,
+  companyShard,
+  maybeReady,
+  OLD_SIZES,
+  READY_SIZES,
+  readyFile,
+  stillFresh,
+  type ReadyName,
+} from "./ready";
 import {
   countedSuggestions,
   packKeys,
@@ -103,7 +117,6 @@ describe("ready answers", () => {
       "q=software+engineer",
       "q=c%2B%2B+developer",
       "where=berlin%2C+germany",
-      "companies=1&where=berlin%2C+germany",
     ])
       expect(questions.board).toContain(asked);
     expect(questions.board).not.toContain("role=data");
@@ -115,8 +128,18 @@ describe("ready answers", () => {
     const filesOf = (name: ReadyName) => questions[name].map((asked) => readyFile(name, asked));
     for (const name of ["companies", "places"] as const)
       expect(new Set(filesOf(name)).size).toBe(questions[name].length);
-    expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(256);
+    expect(new Set(filesOf("board")).size).toBeLessThanOrEqual(READY_SIZES.board);
     expect(readyFile("board", "role=sales")).toMatch(/^board\/\d+\.json$/);
+    // A company's jobs lie with its summary; a run from before 2026-12-22 has them in files of their own.
+    expect(readyFile("board", "company=acme")).toBe(companyFile(companyShard("acme")));
+    expect(readyFile("board", "company=acme", OLD_SIZES)).toMatch(/^company-jobs\/\d+\.json$/);
+    // So do a city's, with the cities around it.
+    expect(readyFile("board", cityJobs("Berlin, Germany"))).toBe(
+      cityFile("berlin, germany", READY_SIZES.cities),
+    );
+    expect(readyFile("board", cityJobs("Berlin, Germany"), OLD_SIZES)).toMatch(
+      /^board\/\d+\.json$/,
+    );
   });
 
   it("are looked for only where one may exist", () => {

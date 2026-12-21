@@ -8,7 +8,7 @@ type Tree = { readonly [key: string]: unknown };
 const isTree = (value: unknown): value is Tree =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export function isPluralForms(value: unknown): value is Readonly<Record<string, string>> {
+function isPluralForms(value: unknown): value is Readonly<Record<string, string>> {
   if (!isTree(value) || !("other" in value)) return false;
   return Object.entries(value).every(
     ([key, form]) =>

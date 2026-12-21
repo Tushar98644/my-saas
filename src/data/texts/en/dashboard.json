@@ -1,0 +1,355 @@
+{
+  "meta": {
+    "title": "Dashboard",
+    "titleTemplate": "%s · Dashboard",
+    "resumes": "Resumes",
+    "jobs": "Jobs",
+    "applications": "Applications",
+    "application": "Application",
+    "trash": "Recently deleted",
+    "account": "Account"
+  },
+  "nav": {
+    "home": "Home",
+    "resumes": "Resumes",
+    "jobs": "Jobs",
+    "applications": "Applications",
+    "trash": "Recently deleted",
+    "account": "Account"
+  },
+  "shell": {
+    "nav": "Dashboard",
+    "morePages": "More pages",
+    "more": "More",
+    "loadingResumes": "Loading your resumes"
+  },
+  "myJobs": {
+    "title": "My jobs",
+    "matches": "Matches",
+    "lead": "Jobs that match your resume, and every one you apply to.",
+    "applications": "Applications",
+    "stages": {
+      "to_apply": "Saved",
+      "applied": "Applied",
+      "interview": "Interview",
+      "offer": "Offer"
+    }
+  },
+  "plan": {
+    "daysLeft": {
+      "one": "{count} day left",
+      "other": "{count} days left"
+    },
+    "endsToday": "Trial ends today",
+    "tryFor": "Try {plan} for {price}",
+    "upgradeTo": "Upgrade to {plan}",
+    "manage": "Manage"
+  },
+  "errors": {
+    "generic": "Something went wrong on my end. Mind trying that again?",
+    "offline": "You seem to be offline. Your work is saved in this browser.",
+    "pageTitle": "This page didn't load",
+    "savedHere": "Your work is saved in this browser.",
+    "reference": "Error reference: {digest}",
+    "tryAgain": "Try again",
+    "worriedOtto": "Otto the otter, looking worried",
+    "cantOpenStudio": "Couldn't open the studio",
+    "cantUseFile": "Couldn't use that file",
+    "cantImport": "Couldn't import that file",
+    "tryLater": "Try again in a moment."
+  },
+  "newResume": {
+    "label": "New resume",
+    "uploadLabel": "Upload a file",
+    "uploadDetail": "PDF or Word. See what hiring software reads.",
+    "guidedLabel": "Build with Otto",
+    "guidedDetail": "No resume yet? Answer a few questions for a first draft.",
+    "linkedinLabel": "Import from LinkedIn",
+    "linkedinDetail": "The ZIP from LinkedIn's data export. Stays on your device.",
+    "jsonLabel": "Import a JSON Resume",
+    "jsonDetail": "A resume.json from jsonresume.org or another tool.",
+    "scratchLabel": "Start from scratch",
+    "scratchDetail": "A blank page with the usual sections.",
+    "sampleLabel": "Try a sample",
+    "sampleDetail": "A filled-in resume to see how Otto works."
+  },
+  "drop": {
+    "title": "Drop your resume here",
+    "hint": "PDF or Word, up to {size}. Otto opens it in the studio.",
+    "notFile": "That wasn't a file. Drop a PDF or Word file.",
+    "oneFile": "Drop one file at a time.",
+    "oldWord": "That's an older Word file (.doc). Save it as .docx or PDF, then try again.",
+    "picture": "That's a picture, and Otto reads text. Choose the PDF or Word file instead.",
+    "wrongType": "Otto can't read that kind of file. Choose a PDF or a Word file (.docx)."
+  },
+  "rename": {
+    "title": "Rename resume",
+    "description": "Only you see this name. The PDF keeps your own name at the top.",
+    "empty": "Give it a name, like “Design roles 2026”.",
+    "taken": "You already have a resume called “{name}”. Pick another name.",
+    "name": "Name",
+    "cancel": "Cancel",
+    "save": "Save name"
+  },
+  "pages": {
+    "account": "Account"
+  },
+  "home": {
+    "emailUpdates": {
+      "title": "Email me new matches each week",
+      "body": "New matches every Monday, and a rare tip, like when hiring picks up in January. Stop any time.",
+      "yes": "Yes, email me",
+      "notNow": "Not now",
+      "on": "Done. New matches come by email on Mondays.",
+      "off": "Okay, no emails.",
+      "change": "Change it in your account settings",
+      "failed": "Couldn't save that"
+    },
+    "welcome": "Welcome",
+    "welcomeBack": "Welcome back",
+    "first": "Add your resume and Otto finds jobs that fit it, every day.",
+    "returning": "Your new matches, your resume and where each application stands.",
+    "moreToDo": "More to do",
+    "hideSetup": "Hide the setup steps",
+    "nextStep": "Your next step",
+    "topMatches": "Today's top matches",
+    "yourResume": "Your resume",
+    "allResumes": "All resumes",
+    "browse": "Look at jobs first"
+  },
+  "upload": {
+    "label": "Upload your resume, a PDF or Word file"
+  },
+  "steps": {
+    "interviewWith": "Your {company} interview",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "due": "Due",
+    "followUpWith": "Follow up with {company}",
+    "interviewed": "interviewed {day}",
+    "applied": "applied {day}",
+    "openApplication": "Open the application",
+    "followUpOn": {
+      "one": "Follow up on {count} application",
+      "other": "Follow up on {count} applications"
+    },
+    "twoNames": "{first} and {second}",
+    "moreNames": "{names} and {count} more",
+    "openApplications": "Open Applications",
+    "fixLines": {
+      "one": "Fix {count} line in {title}",
+      "other": "Fix {count} lines in {title}"
+    },
+    "fixDetail": "The editor opens on the first one.",
+    "fixFirst": "Fix the first line",
+    "continueFor": "Continue tailoring for {company}",
+    "continueTailoring": "Continue tailoring",
+    "suggestionsWaiting": "Otto's suggestions are waiting for you.",
+    "postStillThere": "The job post you pasted is still there.",
+    "ready": "Ready",
+    "continue": "Continue",
+    "matchesDetail": "Jobs that fit your resume. Otto adds new ones every day.",
+    "newToday": "{count} new today",
+    "seeMatchesCta": "See matches",
+    "setUp": "Set it up",
+    "lookingTitle": "Pick the role and place you want",
+    "lookingDetail": "Role, level and place. Jobs puts the closest matches first.",
+    "matchesTitle": "See your matches",
+    "extensionTitle": "Install the Chrome extension",
+    "extensionDetail": "See your match on any job post, then let Fill with Otto fill the application."
+  },
+  "matches": {
+    "seeAll": "See all matches",
+    "list": "Your newest job matches",
+    "loading": "Finding jobs that fit your resume",
+    "failed": "Couldn't load your matches right now.",
+    "tryAgain": "Try again",
+    "none": "No matches yet. Otto checks new jobs every day, so look again tomorrow.",
+    "open": "Open Jobs to see the jobs that fit your resume."
+  },
+  "extension": {
+    "add": "Add to Chrome",
+    "connect": "Connect it"
+  },
+  "board": {
+    "tab": "Applications"
+  },
+  "start": {
+    "dropTitle": "Drop your resume here",
+    "touchTitle": "Add your resume",
+    "choose": "Choose a file",
+    "types": "PDF or Word (.docx), up to {size}",
+    "opening": "Opening your resume",
+    "nextTitle": "What happens next",
+    "next": {
+      "read": {
+        "title": "Otto reads your resume",
+        "text": "You see the text that hiring software gets from your file."
+      },
+      "fix": {
+        "title": "You see what to fix",
+        "text": "Weak lines are marked, and each one says why."
+      },
+      "jobs": {
+        "title": "You get jobs that fit",
+        "text": "Otto compares your resume with open jobs and shows the closest ones."
+      }
+    },
+    "otherTitle": "No file to hand?",
+    "sampleAgain": "Open your sample",
+    "looksTitle": "Start from a template",
+    "looksText": "Pick a look and fill in your own words. You can change it at any time.",
+    "looks": {
+      "classic": "Any kind of job",
+      "modern": "Tech and startups",
+      "compact": "Finance and long careers",
+      "executive": "Senior roles",
+      "developer": "Software engineers",
+      "minimal": "A calm, simple page"
+    },
+    "useLook": "Start a resume in the {name} format",
+    "checkTitle": "What a good resume has",
+    "checks": {
+      "contact": {
+        "title": "Your email and phone near the top",
+        "text": "Typed on the page itself, not in a picture or the page header."
+      },
+      "sections": {
+        "title": "Plain section names",
+        "text": "Experience, Education and Skills are easy to find for people and software."
+      },
+      "results": {
+        "title": "Lines that say what you did",
+        "text": "Start with a verb, then give the result: “Cut support replies from two days to one.”"
+      },
+      "dates": {
+        "title": "Dates on every job",
+        "text": "Month and year, written the same way each time."
+      },
+      "layout": {
+        "title": "One column of text",
+        "text": "Tables and text boxes can come out in the wrong order."
+      }
+    },
+    "examplesTitle": "Read one for your job",
+    "examplesText": "Full example resumes with made-up people, to see how good lines are written.",
+    "examplesAll": "See all {count} examples"
+  },
+  "library": {
+    "title": "Resumes",
+    "yours": "Your resumes",
+    "shownOf": {
+      "one": "{count} resume shown of {total}",
+      "other": "{count} resumes shown of {total}"
+    },
+    "noMatch": "I couldn't find a resume with “{query}” in its name or companies.",
+    "nothingYet": "Nothing here yet.",
+    "showAll": "Show all resumes",
+    "loading": "Loading your resumes",
+    "show": "Show",
+    "filters": {
+      "all": "All",
+      "import": "Uploaded",
+      "tailored": "Tailored",
+      "sample": "Samples",
+      "scratch": "From scratch"
+    },
+    "sources": {
+      "import": "Uploaded",
+      "tailored": "Tailored",
+      "sample": "Sample",
+      "scratch": "From scratch"
+    },
+    "sorts": {
+      "edited": "Last edited",
+      "name": "Name"
+    },
+    "sortLabel": "Sort resumes",
+    "sortBy": "Sort by {sort}. Change order",
+    "searchPlaceholder": "Search by name or company",
+    "searchLabel": "Search resumes",
+    "clearSearch": "Clear search",
+    "copyMade": "Copy made",
+    "lead": "Add the resume you have, or start a new one. Every version you make stays here.",
+    "savedCount": {
+      "one": "{count} resume, saved in this browser and backed up to your account.",
+      "other": "{count} resumes, saved in this browser and backed up to your account."
+    },
+    "looksTitle": "See it in another look",
+    "looksText": "Your own words from “{title}” in each format. Pick one to open it.",
+    "lookNow": "In use now",
+    "useLook": "Open “{title}” in the {name} format"
+  },
+  "card": {
+    "edited": "Edited {time}",
+    "justNow": "just now",
+    "open": "Open",
+    "madeFrom": "Made from",
+    "actionsFor": "Actions for {title}",
+    "moreActionsFor": "More actions for {title}",
+    "tailor": "Tailor to a job",
+    "download": "Download PDF",
+    "exportJson": "Export JSON",
+    "rename": "Rename",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "coverLetter": "Cover letter",
+    "fileProblems": {
+      "one": "{count} file problem",
+      "other": "{count} file problems"
+    },
+    "fileWarnings": {
+      "one": "{count} file warning",
+      "other": "{count} file warnings"
+    },
+    "fileClean": "File reads cleanly",
+    "linesToImprove": {
+      "one": "{count} line to improve",
+      "other": "{count} lines to improve"
+    },
+    "linesGood": "Lines look good",
+    "roleAt": "{role} at {company}",
+    "empty": "This page is still empty",
+    "allGood": "Nothing to fix right now",
+    "seeFile": "See what to fix",
+    "fixLine": "Fix the first one",
+    "fillIn": "Fill it in",
+    "tailoredList": "Tailored to a job",
+    "showAll": "Show all {count}"
+  },
+  "trash": {
+    "back": "Resumes",
+    "title": "Recently deleted",
+    "intro": "Deleted resumes stay in this browser for {days} days, or until you sign out. They're removed from your account backup. Restoring one brings it back as a new copy.",
+    "empty": "Empty trash",
+    "loading": "Loading deleted resumes",
+    "none": "No deleted resumes right now.",
+    "list": "Deleted resumes",
+    "restored": "Resume restored",
+    "deletedForGood": "Deleted for good",
+    "emptied": "Recently deleted is empty",
+    "forgetTitle": "Delete forever?",
+    "forgetBody": "“{title}” and its saved versions will be gone for good. This can't be undone.",
+    "keepIt": "Keep it",
+    "deleteForever": "Delete forever",
+    "emptyTitle": "Empty Recently deleted?",
+    "emptyBody": {
+      "one": "{count} resume will be gone for good. This can't be undone.",
+      "other": "{count} resumes will be gone for good. This can't be undone."
+    },
+    "keepThem": "Keep them",
+    "deleted": "Deleted {time}",
+    "daysLeft": {
+      "one": "{count} day left",
+      "other": "{count} days left"
+    },
+    "restore": "Restore",
+    "restoreLabel": "Restore {title}",
+    "forgetLabel": "Delete forever: {title}",
+    "link": "Recently deleted",
+    "kept": {
+      "one": "{count} resume, kept in this browser for {days} days",
+      "other": "{count} resumes, kept in this browser for {days} days"
+    }
+  }
+}

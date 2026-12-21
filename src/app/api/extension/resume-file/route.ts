@@ -1,5 +1,6 @@
 import { fail } from "@/lib/api/respond";
-import { readResume } from "@/features/extension/lib/fill";
+import type { AccountId, SignedIn } from "@/features/auth/lib/session";
+import { resumeOf, resumePart } from "@/features/extension/lib/fill";
 import { extensionPreflight, extensionRoute, fillRequired } from "@/features/extension/lib/route";
 import { ResumeIdSchema } from "@/features/extension/lib/validation";
 import { log } from "@/lib/log";
@@ -17,13 +18,15 @@ const LIMIT = { name: "resume_file", limit: 60, windowMs: HOUR_MS };
 
 // The resume's PDF for a form's file field, drawn by the same renderer and template as a download from Otto.
 export async function GET(req: Request): Promise<Response> {
-  return extensionRoute(req, LIMIT, async ({ user }, headers) => {
+  const params = new URL(req.url).searchParams;
+  const asked = ResumeIdSchema.safeParse(params.get("id"));
+  const reads = (id: AccountId) => ({ resume: resumePart(id, asked.data) });
+  type Asking = SignedIn<ReturnType<typeof reads>>;
+  const draw = async ({ user, rows }: Asking, headers: Record<string, string>) => {
     const blocked = fillRequired(user, headers);
     if (blocked) return blocked;
-    const params = new URL(req.url).searchParams;
-    const id = ResumeIdSchema.safeParse(params.get("id"));
     const size = params.get("size");
-    const resume = id.success ? await readResume(user.id, id.data) : null;
+    const resume = resumeOf(rows.resume);
     if (!resume)
       return fail("not_found", "That resume isn't in your account any more.", 404, headers);
     const started = Date.now();
@@ -40,7 +43,8 @@ export async function GET(req: Request): Promise<Response> {
         "Content-Disposition": `attachment; filename="${name.replace(/[^\w.-]+/g, "-")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       },
     });
-  });
+  };
+  return extensionRoute(req, LIMIT, draw, { reads });
 }
 
 export function OPTIONS(req: Request): Response {

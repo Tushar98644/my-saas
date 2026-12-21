@@ -12,10 +12,10 @@ import {
   requestAlert,
 } from "@/features/companies/lib/alerts/records";
 import { clientIp, getDeviceId, readJson } from "@/lib/http";
-import { companyPage } from "@/features/jobs/lib/feed/company-page-read";
+import { companyPage } from "@/features/jobs/lib/companies/company-page-read";
 import { log } from "@/lib/log";
 import { emailSender, mailPostalAddress } from "@/features/notifications/lib/email";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { rateLimitsInTurn, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
@@ -35,9 +35,9 @@ const Body = z.object({
 
 // A confirmation per address a day keeps the form from mailing one inbox over and over.
 const LIMITS = [
-  { key: "device", limit: 5, windowMs: HOUR_MS },
-  { key: "ip", limit: 20, windowMs: DAY_MS },
-  { key: "email", limit: 3, windowMs: DAY_MS },
+  { by: "device", max: 5, windowMs: HOUR_MS },
+  { by: "ip", max: 20, windowMs: DAY_MS },
+  { by: "email", max: 3, windowMs: DAY_MS },
 ] as const;
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
@@ -55,17 +55,17 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     }
     const email = normalEmail(body.data.email);
     const subjects = { device: await getDeviceId(), ip: clientIp(req), email };
-    for (const { key, limit, windowMs } of LIMITS) {
-      const result = await rateLimit(`company-alert:${key}:${subjects[key]}`, limit, windowMs);
-      if (!result.allowed) {
-        log.info("company_alerts.rate_limited", { by: key });
-        return fail(
-          "rate_limited",
-          `That's a lot at once. Try again in ${waitText(result.retryAfterMs)}.`,
-          429,
-          { ...NO_STORE, ...retryAfterHeader(result.retryAfterMs) },
-        );
-      }
+    const refused = await rateLimitsInTurn(
+      LIMITS.map(({ by, ...limit }) => ({ key: `company-alert:${by}:${subjects[by]}`, ...limit })),
+    );
+    if (refused) {
+      log.info("company_alerts.rate_limited", { by: LIMITS[refused.index]?.by });
+      return fail(
+        "rate_limited",
+        `That's a lot at once. Try again in ${waitText(refused.result.retryAfterMs)}.`,
+        429,
+        { ...NO_STORE, ...retryAfterHeader(refused.result.retryAfterMs) },
+      );
     }
     const sender = emailSender();
     const postalAddress = mailPostalAddress();

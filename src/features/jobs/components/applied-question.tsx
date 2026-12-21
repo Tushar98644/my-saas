@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import type { AskedAppliedAnswer } from "@/features/jobs/lib/feed/types";
+import type { AskedAppliedAnswer } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { promptAnnouncement, stripLine, type OpenedJob } from "./applied-prompt";
 

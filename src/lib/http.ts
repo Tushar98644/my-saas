@@ -45,18 +45,26 @@ export async function readJson<S extends z.ZodType>(
 
 // For per-device limits. Only in route handlers and server actions, where cookies can be set.
 export async function getDeviceId(): Promise<string> {
+  const { id, keep } = await deviceId();
+  keep();
+  return id;
+}
+
+// The id alone, and `keep` to store a new one: a request refused for its network leaves no cookie.
+export async function deviceId(): Promise<{ id: string; keep: () => void }> {
   const store = await cookies();
   const existing = store.get(DEVICE_COOKIE)?.value;
-  if (existing && UUID.test(existing)) return existing;
+  if (existing && UUID.test(existing)) return { id: existing, keep: () => {} };
   const id = crypto.randomUUID();
-  store.set(DEVICE_COOKIE, id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isProduction(),
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  });
-  return id;
+  const keep = () =>
+    void store.set(DEVICE_COOKIE, id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProduction(),
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  return { id, keep };
 }
 
 export type BodyRead =

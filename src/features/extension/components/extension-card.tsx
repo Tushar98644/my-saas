@@ -2,7 +2,7 @@
 
 import { Puzzle, Unplug } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
 import { errorMessage } from "@/features/account/components/errors";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,7 @@ type ExtensionWords = Messages["account"]["extension"];
 
 const DAY = { month: "short", day: "numeric", year: "numeric" } as const;
 
-export function connectionLine(
+function connectionLine(
   words: ExtensionWords,
   format: Format,
   { connectedAt, browsers }: ExtensionConnection,

@@ -3,6 +3,7 @@
 import { CircleQuestionMark, CreditCard, LogOut, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { failToast } from "@/features/account/components/fail-toast";
 import { trialLeft } from "@/features/dashboard/components/plan-slip";
 import { LazyFeedbackDialog } from "@/features/feedback/components/lazy-feedback-dialog";
 import { accountSectionHref } from "@/features/onboarding/components/setup/links";
@@ -16,15 +17,14 @@ import { fmt } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { AccountHeader } from "./account-header";
-import { errorMessage } from "./errors";
 import { patchMe, refreshMe, type Me } from "./use-me";
-import { useSignedOutNote } from "./use-sign-in-words";
+import { useSignedOutNote } from "./sign-in/use-sign-in-words";
 
 type Copy = Messages["accountMenu"];
 
 const SETTINGS_HREF = `${ROUTES.dashboardAccount}?tab=preferences`;
 
-export function planLine(user: SessionUser, t: Copy): string {
+function planLine(user: SessionUser, t: Copy): string {
   if (user.plan === "free") return t.freePlan;
   return fmt(isTrialing(user) ? t.trialPlan : t.plan, { plan: PLANS[user.plan].name });
 }
@@ -70,7 +70,7 @@ export function AccountMenuButton({
     const signedOut = await import("@/features/resume/lib/sync/use-cloud-sync")
       .then((m) => m.signOutAndRelease(user.id))
       .catch((error: unknown) => {
-        toast({ title: t.signOutFailed, description: errorMessage(error), variant: "error" });
+        failToast(t.signOutFailed, error);
         return null;
       });
     setSigningOut(false);

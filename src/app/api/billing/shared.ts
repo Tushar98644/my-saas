@@ -1,5 +1,6 @@
 import { BRAND } from "@/config/brand";
 import { centsText, TOPUP_LIMITS } from "@/config/topup";
+import type { AccountLimit } from "@/features/auth/lib/session";
 import { fail } from "@/lib/api/respond";
 import type { ApiErrorCode } from "@/lib/api/types";
 import {
@@ -8,7 +9,7 @@ import {
   type BillingRefusalReason,
 } from "@/features/billing/lib";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 type Failure = { code: ApiErrorCode; status: number; message: string };
@@ -133,15 +134,15 @@ export function billingFailure(error: unknown, action: Action): Response {
 }
 
 // Each link is a call to the payment provider: one account mustn't use up the rate limit all customers share.
-const LINKS_PER_HOUR = 20;
+export const linkLimits = async (): Promise<AccountLimit[]> => [
+  { key: "billing:user:", max: 20, windowMs: HOUR_MS },
+];
 
-export async function limitBillingLinks(userId: string): Promise<Response | null> {
-  const result = await rateLimit(`billing:user:${userId}`, LINKS_PER_HOUR, HOUR_MS);
-  if (result.allowed) return null;
+export function tooManyTries({ retryAfterMs }: RateLimitResult): Response {
   return fail(
     "rate_limited",
-    `Too many tries. Try again in ${waitText(result.retryAfterMs)}.`,
+    `Too many tries. Try again in ${waitText(retryAfterMs)}.`,
     429,
-    retryAfterHeader(result.retryAfterMs),
+    retryAfterHeader(retryAfterMs),
   );
 }

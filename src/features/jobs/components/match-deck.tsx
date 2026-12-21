@@ -18,8 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
-import { Logo } from "@/features/board/components/logo";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
+import { Logo } from "@/features/board/components/ui/logo";
 import { Otto } from "@/components/mascot/otto";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
@@ -28,11 +28,7 @@ import { fmt } from "@/i18n/format";
 import type { JobLike, JobLikeKind } from "@/lib/api/types";
 import { applicationHref } from "@/features/applications/lib/thread";
 import type { JobFacts } from "@/features/board/lib/facts";
-import {
-  NOT_FIT_REASONS,
-  type MatchedJob,
-  type NotFitReason,
-} from "@/features/jobs/lib/feed/types";
+import { NOT_FIT_REASONS, type MatchedJob, type NotFitReason } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { StatusIcon } from "@/features/applications/components/status-menu";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";

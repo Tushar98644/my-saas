@@ -15,7 +15,7 @@ import {
   countClaimWith,
   JOB_COUNTS_FALLBACK,
   type JobCounts,
-} from "@/features/jobs/lib/feed/counts";
+} from "@/features/jobs/lib/companies/counts";
 import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { joinList, type PricingMessages } from "./price-copy";
@@ -36,7 +36,7 @@ function periodOf(plan: PlanId, period: AllowancePeriod): AllowancePeriod {
 
 const QUOTA: readonly Feature[] = ["tailor", "letter", "fix"];
 
-export function quotaLine(
+function quotaLine(
   t: PlanCopyMessages,
   format: Format,
   plan: PlanId,
@@ -77,7 +77,7 @@ function freeOutcomes(t: PlanCopyMessages, format: Format): string[] {
   ];
 }
 
-export function proTools(
+function proTools(
   t: PlanCopyMessages,
   format: Format,
   jobs: JobCounts = JOB_COUNTS_FALLBACK,

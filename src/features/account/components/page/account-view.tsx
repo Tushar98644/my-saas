@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { LazyUpgradeDialog } from "@/features/account/components/lazy-dialogs";
-import { useBillingRedirect } from "@/features/account/components/use-billing-redirect";
+import { useBillingRedirect } from "@/features/account/components/upgrade/use-billing-redirect";
 import { useMe } from "@/features/account/components/use-me";
 import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";
 import { useScrollToSection } from "@/features/onboarding/components/setup/use-scroll-to-section";

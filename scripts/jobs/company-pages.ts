@@ -1,4 +1,4 @@
-// Builds the public company pages into 256 shards (src/features/jobs/lib/feed/company-pages.ts, company_page_shards), which each
+// Builds the public company pages into 256 shards (src/features/jobs/lib/companies/company-pages.ts, company_page_shards), which each
 // deploy copies into its own files (scripts/site-build/company-pages-files.ts). Run by the daily workflow after the job read
 // and the match index; .github/workflows/company-pages.yml runs it alone. Add --full to read every company again.
 // COMPANY_PAGES_CACHE names a folder kept between runs (the workflows restore it with actions/cache): the stored
@@ -10,8 +10,8 @@ import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
 import {
   buildCompanyPages,
   COMPANY_PAGE_REFRESH_DAYS,
-} from "@/features/jobs/lib/feed/company-pages";
-import { egressLine } from "@/features/jobs/lib/feed/egress";
+} from "@/features/jobs/lib/companies/company-pages";
+import { egressLine } from "@/features/jobs/lib/store/egress";
 
 // One more connection than the build reads at once, for the writes.
 const CONNECTIONS = 9;

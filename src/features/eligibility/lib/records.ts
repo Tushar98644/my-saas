@@ -1,9 +1,13 @@
-import { getDb } from "@/db/client";
 import type { RowOf } from "@/db/columns";
-import { lockUser } from "@/db/locks";
 import { userSettings } from "@/db/schema";
-import { readSharedSettings, type SharedSettingsRow } from "@/features/account/lib/settings";
-import { NO_CHOICE, type LookingForChoice, type PlaceChoice } from "@/features/jobs/lib/feed/types";
+import type { Parts } from "@/db/together";
+import {
+  readSharedSettings,
+  saveSettings,
+  type SharedSettingsRow,
+} from "@/features/account/lib/settings";
+import { chosenTitlePart, titleVectorKey } from "@/features/jobs/lib/match/title-vectors";
+import { NO_CHOICE, type LookingForChoice, type PlaceChoice } from "@/features/jobs/lib/types";
 import { emptyWorkProfile, type WorkProfile } from "./profile";
 
 // The work profile's columns of user_settings, with its own saved time (null: never saved).
@@ -80,28 +84,20 @@ export async function saveLookingFor(
   choice: LookingForChoice,
   now = Date.now(),
 ): Promise<SaveWorkProfileResult> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<SaveWorkProfileResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const values = {
-      targetTitle: choice.role?.title ?? null,
-      targetFamily: choice.role?.family ?? null,
-      targetOccupation: choice.role?.occupation ?? null,
-      targetLevel: choice.level,
-      targetPlace: choice.place,
-      remoteOnly: choice.remote,
-      ...(choice.langs === undefined ? {} : { jobLangs: choice.langs }),
-      workUpdatedAt: now,
-      updatedAt: now,
-    };
-    const [row] = await tx
-      .insert(userSettings)
-      .values({ userId, ...values })
-      .onConflictDoUpdate({ target: userSettings.userId, set: values })
-      .returning(WORK_COLUMNS);
-    if (!row) throw new Error("work profile upsert returned no row");
-    return { status: "saved", stored: toStored(row) };
-  });
+  // A role typed in is embedded once by the next title vectors run, then matched by its own vector.
+  const title = choice.role?.title ? titleVectorKey(choice.role.title) : "";
+  const values = {
+    targetTitle: choice.role?.title ?? null,
+    targetFamily: choice.role?.family ?? null,
+    targetOccupation: choice.role?.occupation ?? null,
+    targetLevel: choice.level,
+    targetPlace: choice.place,
+    remoteOnly: choice.remote,
+    ...(choice.langs === undefined ? {} : { jobLangs: choice.langs }),
+    workUpdatedAt: now,
+    updatedAt: now,
+  };
+  return saveWork(userId, values, title ? { title: chosenTitlePart(title, now) } : {});
 }
 
 export async function saveWorkProfile(
@@ -109,28 +105,26 @@ export async function saveWorkProfile(
   profile: WorkProfile,
   now = Date.now(),
 ): Promise<SaveWorkProfileResult> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<SaveWorkProfileResult> => {
-    if (!(await lockUser(tx, userId))) return { status: "no_user" };
-    const values = {
-      country: profile.country,
-      timeZone: profile.timeZone,
-      workUs: profile.rights.us,
-      workUk: profile.rights.uk,
-      workEu: profile.rights.eu,
-      workCa: profile.rights.ca,
-      fullTime: profile.fullTime,
-      contract: profile.contract,
-      ...(profile.remoteOnly === undefined ? {} : { remoteOnly: profile.remoteOnly }),
-      workUpdatedAt: now,
-      updatedAt: now,
-    };
-    const [row] = await tx
-      .insert(userSettings)
-      .values({ userId, ...values })
-      .onConflictDoUpdate({ target: userSettings.userId, set: values })
-      .returning(WORK_COLUMNS);
-    if (!row) throw new Error("work profile upsert returned no row");
-    return { status: "saved", stored: toStored(row) };
+  return saveWork(userId, {
+    country: profile.country,
+    timeZone: profile.timeZone,
+    workUs: profile.rights.us,
+    workUk: profile.rights.uk,
+    workEu: profile.rights.eu,
+    workCa: profile.rights.ca,
+    fullTime: profile.fullTime,
+    contract: profile.contract,
+    ...(profile.remoteOnly === undefined ? {} : { remoteOnly: profile.remoteOnly }),
+    workUpdatedAt: now,
+    updatedAt: now,
   });
+}
+
+async function saveWork(
+  userId: string,
+  values: Parameters<typeof saveSettings>[1],
+  also: Parts = {},
+): Promise<SaveWorkProfileResult> {
+  const row = await saveSettings(userId, values, WORK_COLUMNS, { also });
+  return row ? { status: "saved", stored: toStored(row) } : { status: "no_user" };
 }

@@ -21,7 +21,7 @@ export function localeCookieOptions() {
 }
 
 // Their language comes from the cookie, never the URL, so an address works for everyone.
-export const APP_SECTIONS = [
+const APP_SECTIONS = [
   "/dashboard",
   "/studio",
   "/account",

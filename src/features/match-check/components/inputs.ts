@@ -2,7 +2,6 @@ import type { TailorDraft } from "@/features/tailor/components/session";
 import { TEXT_LIMITS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import { normalizeJobUrl } from "@/features/applications/lib/schema";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import type { LinkRead } from "./job-link";
@@ -12,13 +11,13 @@ export type ResumeMode = "paste" | "upload";
 export type JobMode = "paste" | "link";
 
 const MIN_RESUME_CHARS = 100;
-export const MIN_POST_CHARS = 80;
+const MIN_POST_CHARS = 80;
 
 export function resumeProblem(
   mode: ResumeMode,
   text: string,
   upload: UploadState,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
 ): string | null {
   const problems = t.resume.problems;
   if (mode === "upload") {
@@ -34,7 +33,7 @@ export function resumeProblem(
 
 export function postProblem(
   text: string,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = formatFor("en"),
 ): string | null {
   const problems = t.post.problems;
@@ -64,11 +63,7 @@ export function jobLinkParam(value: string | null): string | null {
   return (value && normalizeJobUrl(value)) || null;
 }
 
-export function privacyNote(
-  mode: ResumeMode,
-  jobMode: JobMode,
-  t: MatchCheckMessages = matchCheckEn,
-): string {
+export function privacyNote(mode: ResumeMode, jobMode: JobMode, t: MatchCheckMessages): string {
   return mode === "paste" && jobMode === "paste" ? t.privacy.pasted : t.privacy.uploaded;
 }
 

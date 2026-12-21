@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { useFormat, useMessages } from "@/i18n/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { savedJobsQuery, savedPostsQuery } from "@/lib/queries/options";

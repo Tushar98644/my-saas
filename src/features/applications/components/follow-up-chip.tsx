@@ -1,10 +1,9 @@
 "use client";
 
 import { BellRing, Check, Clock, X } from "lucide-react";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { undoToast } from "@/components/ui/undo-toast";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -37,22 +36,12 @@ export function FollowUpChip({
           description: name,
           onUndo: () => {
             changeApplication(saved, { followUpAt: previous }).catch((error: unknown) =>
-              toast({
-                title: t.cantUndo,
-                description: errorMessage(error),
-                variant: "error",
-              }),
+              failToast(t.cantUndo, error),
             );
           },
         });
       })
-      .catch((error: unknown) =>
-        toast({
-          title: t.cantChange,
-          description: errorMessage(error),
-          variant: "error",
-        }),
-      );
+      .catch((error: unknown) => failToast(t.cantChange, error));
   }
 
   if (state === "due") {

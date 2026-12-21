@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import type { PayAmount } from "@/features/salaries/lib/amounts";
 
-export type PaySource = { checked: string; name: string; href?: string };
+type PaySource = { checked: string; name: string; href?: string };
 
 // US take-home: src/features/salaries/lib/us-tax.ts, checked 2026-12-14. France: src/features/salaries/lib/fr-net.ts, checked 2026-12-14.
 // Brazil's net line and Spain's sueldo neto: the calculators' own "updated" dates and first tax source. Brazil's
@@ -44,7 +44,7 @@ const WORDS: Partial<Record<Locale, { updated: string; source: string }>> = {
 };
 
 // The table behind a page's figures; null on a page that only converts pay (no tax, no legal week).
-export function paySourceFor(locale: Locale, item: PayAmount): PaySource | null {
+function paySourceFor(locale: Locale, item: PayAmount): PaySource | null {
   if (locale === "en") return US;
   if (locale === "fr") return item.period === "month" ? FR : null;
   if (locale === "pt-BR") return item.period === "month" ? BR_NET : BR_CLT;

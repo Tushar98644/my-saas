@@ -1,5 +1,5 @@
 import type { Format } from "@/i18n/intl";
-import type studioDownloadEn from "@/i18n/messages/en/studio-download";
+import type studioDownloadEn from "@/data/texts/en/studio-download.json";
 import type { Translation } from "@/i18n/types";
 import type { Basics, SectionKey } from "@/features/resume/lib/schema";
 

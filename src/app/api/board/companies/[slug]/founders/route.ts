@@ -1,8 +1,8 @@
 import { getCurrentUser } from "@/features/auth/lib/session";
 import { boardFounders } from "@/features/board/lib/companies";
 import { boardAnswer } from "@/features/board/lib/http";
-import { seesFullJobs } from "@/features/jobs/lib/feed/paywall";
-import { isSlug } from "@/features/jobs/lib/feed/public-pages";
+import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
+import { isSlug } from "@/features/jobs/lib/companies/public-pages";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 

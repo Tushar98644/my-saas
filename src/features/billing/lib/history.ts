@@ -12,7 +12,7 @@ import {
   type BillingInterval,
   type PaidPlanId,
 } from "@/config/plans";
-import type { SessionUser } from "@/features/auth/lib/types";
+import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import {
@@ -202,12 +202,16 @@ async function ownSubscription(
   }
 }
 
-export async function billingHistory(user: SessionUser, now = Date.now()): Promise<BillingHistory> {
+export async function billingHistory(
+  user: SessionUser,
+  now = Date.now(),
+  billing?: AccountBilling,
+): Promise<BillingHistory> {
   const mode = billingMode();
   if (mode === "disabled") return EMPTY_HISTORY;
   if (mode === "mock")
     return withMockTopups(mockHistory(user, now), await creditPurchases(user.id));
-  const record = await getBillingRecord(user.id);
+  const record = await getBillingRecord(user, billing);
   const customerId = record?.billingCustomerId;
   if (!record || !isDodoId("cus", customerId)) return EMPTY_HISTORY;
   const [payments, subscription] = await Promise.all([
@@ -251,6 +255,7 @@ export async function invoiceFor(
   user: SessionUser,
   paymentId: string,
   now = Date.now(),
+  billing?: AccountBilling,
 ): Promise<Invoice | null> {
   if (!isDodoId("pay", paymentId)) return null;
   const mode = billingMode();
@@ -259,7 +264,7 @@ export async function invoiceFor(
     const history = withMockTopups(mockHistory(user, now), await creditPurchases(user.id));
     return mockInvoice(user, history, paymentId);
   }
-  const record = await getBillingRecord(user.id);
+  const record = await getBillingRecord(user, billing);
   const customerId = record?.billingCustomerId;
   if (!isDodoId("cus", customerId)) return null;
   let payment: DodoPayment;

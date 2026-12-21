@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Otto } from "./otto";
 import type { OttoPose } from "./otto-poses";
 
-export type OttoTask = keyof Messages["app"]["working"];
+type OttoTask = keyof Messages["app"]["working"];
 
 const TASK_POSE: Record<OttoTask, OttoPose> = {
   import: "read",
@@ -20,9 +20,9 @@ const TASK_POSE: Record<OttoTask, OttoPose> = {
   draft: "think",
 };
 
-export const OTTO_WORKING_DELAY_MS = 400;
+const OTTO_WORKING_DELAY_MS = 400;
 
-export function revealAfter(delayMs: number, reveal: () => void): () => void {
+function revealAfter(delayMs: number, reveal: () => void): () => void {
   const timer = setTimeout(reveal, delayMs);
   return () => clearTimeout(timer);
 }

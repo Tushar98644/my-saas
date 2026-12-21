@@ -2,7 +2,7 @@
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { api, isApiError } from "@/lib/api/client";
 import type { Application, CreateApplicationBody, UpdateApplicationBody } from "@/lib/api/types";
 import { firstFollowUpAt, FOLLOW_UP_DAYS } from "@/features/applications/lib/follow-up";

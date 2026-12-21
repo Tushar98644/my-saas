@@ -42,7 +42,7 @@ export function sitesOf({ domain, home }: Pick<Wanted, "domain" | "home">): stri
   );
 }
 
-export const itemsQuery = (
+const itemsQuery = (
   wanted: readonly Wanted[],
 ) => `${PREFIXES}SELECT DISTINCT ?item ?site ?k ?v WHERE {
   VALUES ?site { ${wanted
@@ -55,7 +55,7 @@ export const itemsQuery = (
   UNION { ?item wdt:P576 ?v . BIND("ended" AS ?k) }
 }`;
 
-export const factsQuery = (
+const factsQuery = (
   items: readonly string[],
 ) => `${PREFIXES}SELECT DISTINCT ?item ?k ?v ?x ?y ?z WHERE {
   VALUES ?item { ${items.map((item) => `wd:${item}`).join(" ")} }
@@ -93,7 +93,7 @@ const LANGUAGES: Record<string, readonly string[]> = {
 };
 
 // "REGION STOCKHOLM" as "Region Stockholm" and "Region stockholm" too: registers write names in capitals.
-export function namesAsWritten(name: string): string[] {
+function namesAsWritten(name: string): string[] {
   const text = name.replace(/["\\\s]+/g, " ").trim();
   if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return [text];
   const lower = text.toLowerCase();

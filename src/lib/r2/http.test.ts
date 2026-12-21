@@ -1,6 +1,7 @@
 // @vitest-environment node
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { brotliCompressSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { httpRead } from "./http";
 
@@ -24,6 +25,21 @@ describe("httpRead", () => {
     const { url, asked } = await answering([503, 0, 200]);
     expect((await httpRead(url)).status).toBe(200);
     expect(asked.times).toBe(3);
+  });
+  it("opens a Brotli file as it arrives, and never gives one that was cut off", async () => {
+    const whole = Buffer.from("a job ".repeat(300_000));
+    const packed = brotliCompressSync(whole);
+    let cut = true;
+    server = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-length": packed.byteLength });
+      if (!cut) return void res.end(packed);
+      cut = false;
+      res.write(packed.subarray(0, 20), () => res.destroy());
+    });
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/scan.br`;
+    expect((await httpRead(url, { unbrotli: true })).body.equals(whole)).toBe(true);
+    expect((await httpRead(url)).body.equals(packed)).toBe(true);
   });
   it("gives the last answer after three tries, and a missing file at once", async () => {
     const busy = await answering([503]);

@@ -1,11 +1,18 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, count, desc, eq, gt, inArray, lte, max, min } from "drizzle-orm";
+import { and, count, eq, getTableColumns, gt, inArray, lte, max, min, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
 import { extensionTokens, users } from "@/db/schema";
+import { insertFrom, part, selecting, together, type Parts } from "@/db/together";
+import {
+  accountOf,
+  readAccount,
+  SIGNED_IN_ID,
+  type AccountLimit,
+  type Ask,
+  type SignedIn,
+} from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { DAY_MS } from "@/lib/time";
-import { toSessionUser } from "@/features/auth/lib/users";
 import { EXTENSION_LIMITS, EXTENSION_TOKEN_PREFIX, type ExtensionConnection } from "./types";
 
 const LIFETIME_MS = EXTENSION_LIMITS.tokenDays * DAY_MS;
@@ -22,32 +29,24 @@ export async function issueExtensionToken(
   userId: string,
   now = Date.now(),
 ): Promise<IssuedToken | null> {
-  const db = await getDb();
-  return db.transaction(async (tx) => {
-    if (!(await lockUser(tx, userId))) return null;
-    const rows = await tx
-      .select({ id: extensionTokens.id })
-      .from(extensionTokens)
-      .where(eq(extensionTokens.userId, userId))
-      .orderBy(desc(extensionTokens.createdAt), desc(extensionTokens.id));
-    const oldest = rows.slice(EXTENSION_LIMITS.tokensPerUser - 1).map((row) => row.id);
-    if (oldest.length > 0) {
-      await tx
-        .delete(extensionTokens)
-        .where(and(eq(extensionTokens.userId, userId), inArray(extensionTokens.id, oldest)));
-    }
-    const token = `${EXTENSION_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
-    const expiresAt = now + LIFETIME_MS;
-    await tx.insert(extensionTokens).values({
-      id: randomUUID(),
-      userId,
-      tokenHash: hashToken(token),
-      createdAt: now,
-      lastUsedAt: now,
-      expiresAt,
-    });
-    return { token, expiresAt };
+  const token = `${EXTENSION_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+  const expiresAt = now + LIFETIME_MS;
+  const room = sql`public.trim_extension_tokens(${userId}::uuid, ${EXTENSION_LIMITS.tokensPerUser - 1}::integer)`;
+  const { issued } = await together(await getDb(), {
+    issued: insertFrom(extensionTokens, {
+      values: {
+        id: randomUUID(),
+        userId,
+        tokenHash: hashToken(token),
+        createdAt: now,
+        lastUsedAt: now,
+        expiresAt,
+      },
+      from: sql`from ${room} as account(found) where account.found`,
+      returning: { id: extensionTokens.id },
+    }),
   });
+  return issued.length > 0 ? { token, expiresAt } : null;
 }
 
 export type TokenAuth = { tokenId: string; user: SessionUser };
@@ -59,28 +58,48 @@ export function bearerToken(req: Request): string | null {
   return token.startsWith(EXTENSION_TOKEN_PREFIX) && token.length <= MAX_TOKEN_CHARS ? token : null;
 }
 
-// Sliding expiry: a browser that keeps using Otto stays connected; one left alone for 90 days doesn't.
-export async function verifyExtensionToken(
+// Sliding expiry: a browser that keeps using Otto stays connected; one left alone for 90 days doesn't. The account
+// comes with whatever else the route asks for, and its limits are counted, all in the statement that checks the token.
+export async function verifyExtensionToken<P extends Parts = Record<never, never>>(
   token: string,
   now = Date.now(),
-): Promise<TokenAuth | null> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ token: extensionTokens, user: users })
-    .from(extensionTokens)
-    .innerJoin(users, eq(users.id, extensionTokens.userId))
-    .where(
-      and(eq(extensionTokens.tokenHash, hashToken(token)), eq(extensionTokens.scope, "extension")),
-    )
-    .limit(1);
-  if (!row || row.token.expiresAt <= now) return null;
-  if (now - row.token.lastUsedAt >= EXTENSION_LIMITS.slideAfterMs) {
-    await db
-      .update(extensionTokens)
-      .set({ lastUsedAt: now, expiresAt: now + LIFETIME_MS })
-      .where(eq(extensionTokens.id, row.token.id));
-  }
-  return { tokenId: row.token.id, user: toSessionUser(row.user) };
+  { limits = [], reads }: { limits?: readonly AccountLimit[]; reads?: Ask<P>["reads"] } = {},
+): Promise<(TokenAuth & Omit<SignedIn<P>, "user">) | null> {
+  const live = and(
+    eq(extensionTokens.tokenHash, hashToken(token)),
+    eq(extensionTokens.scope, "extension"),
+    gt(extensionTokens.expiresAt, now),
+  );
+  const who = part(getTableColumns(users), (row) =>
+    selecting
+      .select(row)
+      .from(extensionTokens)
+      .innerJoin(users, eq(users.id, extensionTokens.userId))
+      .where(live)
+      .limit(1),
+  );
+  const { row, rows, refused, also } = await readAccount(
+    who,
+    SIGNED_IN_ID,
+    { reads },
+    limits,
+    now,
+    {
+      token: part({ id: extensionTokens.id }, (columns) =>
+        selecting.select(columns).from(extensionTokens).where(live).limit(1),
+      ),
+      slid: part(
+        { id: extensionTokens.id },
+        ({ id }) =>
+          sql`update ${extensionTokens} set last_used_at = ${now}, expires_at = ${now + LIFETIME_MS} where ${and(
+            live,
+            lte(extensionTokens.lastUsedAt, now - EXTENSION_LIMITS.slideAfterMs),
+          )} returning ${id}`,
+      ),
+    },
+  );
+  const tokenId = also.token[0]?.id;
+  return row && tokenId ? { ...accountOf(row), tokenId, rows, refused, now } : null;
 }
 
 export async function revokeExtensionToken(userId: string, tokenId: string): Promise<void> {

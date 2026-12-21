@@ -36,7 +36,7 @@ export type FeatureContent = {
   faq: readonly FaqItem[];
 };
 
-export type FeatureAction = { href: string; label: string };
+type FeatureAction = { href: string; label: string };
 
 export type FeaturePageProps = {
   frame: ToolFrame;

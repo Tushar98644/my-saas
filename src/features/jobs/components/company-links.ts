@@ -7,7 +7,7 @@ const TRAILING_ASIDE = /\s*\([^()]*\)$/;
 const DOTTED_SUFFIX = /(?<![\p{L}\p{N}.])(?:\p{L}\.){2,}$/u;
 
 // "Acme, Inc." finds fewer results than "Acme", since profiles rarely carry the legal name.
-export function searchName(company: string): string {
+function searchName(company: string): string {
   let name = company.trim();
   for (;;) {
     const next = name

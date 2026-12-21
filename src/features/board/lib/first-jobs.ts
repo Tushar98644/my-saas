@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
-import { cachedForDay } from "@/features/jobs/lib/feed/public-cache";
-import { keptRead } from "@/features/jobs/lib/feed/public-pages-load";
+import { cachedForRun } from "@/features/jobs/lib/companies/public-cache";
+import { keptRead } from "@/features/jobs/lib/companies/public-pages-load";
 import { log } from "@/lib/log";
 import { boardPage, type BoardResponse } from "./board";
 import { boardCompanies, type CompaniesResponse } from "./companies";
@@ -14,25 +14,25 @@ import {
 import { salariesPage, type SalariesResponse } from "./salaries";
 
 // One read for the home page in every language, dropped by the daily job run.
-const newestJobs = cachedForDay("board.first_jobs", async (): Promise<BoardResponse> => {
+const newestJobs = cachedForRun("board.first_jobs", async (): Promise<BoardResponse> => {
   const parsed = parseBoardQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardPage(await getDb(), parsed.query);
 });
 
-const firstOnes = cachedForDay("board.first_companies", async (): Promise<CompaniesResponse> => {
+const firstOnes = cachedForRun("board.first_companies", async (): Promise<CompaniesResponse> => {
   const parsed = parseCompaniesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardCompanies(await getDb(), parsed.query);
 });
 
-const firstPay = cachedForDay("board.first_salaries", async (): Promise<SalariesResponse> => {
+const firstPay = cachedForRun("board.first_salaries", async (): Promise<SalariesResponse> => {
   const parsed = parseSalariesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return salariesPage(await getDb(), parsed.query);
 });
 
-const firstMap = cachedForDay("board.first_places", async (): Promise<PlacesResponse> => {
+const firstMap = cachedForRun("board.first_places", async (): Promise<PlacesResponse> => {
   const parsed = parsePlacesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardPlaces(await getDb(), parsed.query);

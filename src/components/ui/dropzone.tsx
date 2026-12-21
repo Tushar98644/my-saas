@@ -65,7 +65,7 @@ export function Dropzone({
       return;
     }
     // /job-match has no provider: the English words come with the first file.
-    void import("@/i18n/messages/en/ui").then(({ default: ui }) => check(picked, ui));
+    void import("@/data/texts/en/ui.json").then(({ default: ui }) => check(picked, ui));
   }
 
   function check(files: File[], words: Messages["ui"]) {

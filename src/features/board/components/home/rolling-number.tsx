@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { nf } from "../format";
+import { nf } from "../ui/format";
 
 // A count that runs from its last value to the new one, so a filter visibly changes the numbers. The first number
 // shows at once: a count climbing from 0 would say wrong numbers for a second.

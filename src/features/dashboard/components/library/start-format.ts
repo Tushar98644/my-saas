@@ -1,6 +1,6 @@
 "use client";
 
-import { roomForResume } from "@/features/account/components/pro-tools";
+import { roomForResume } from "@/features/account/components/upgrade/pro-tools";
 import { TEMPLATE_INFO, orderByHint, withTemplate } from "@/features/resume/lib/pdf/templates";
 import { emptyResume, type TemplateId } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";

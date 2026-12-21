@@ -6,22 +6,22 @@ import { PLANS, PRO_FROM_USD } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import { titleText } from "../format";
+import { titleText } from "../ui/format";
 import { FullPost } from "./full-post";
-import { LockIcon } from "../icons";
+import { LockIcon } from "../ui/icons";
 import { JobCompany } from "./job-company";
 import { JobMore } from "./job-more";
 import { FitBadge, FitRing, FIT_SHOWN, fitLevel, PILL, SaveButton } from "./job-row";
-import { BOARD_PATHS, tailorHref, useBoardHref } from "../links";
-import { Logo } from "../logo";
-import { openProSheet, PRO_FROM_PERIOD } from "../pro-sheet";
+import { BOARD_PATHS, tailorHref, useBoardHref } from "../ui/links";
+import { Logo } from "../ui/logo";
+import { openProSheet, PRO_FROM_PERIOD } from "../pro/pro-sheet";
 import { matchedSkills, SAMPLE_RESUME, sampleFit } from "../tour/sample-resume";
-import { CloseIcon } from "../sheet";
-import type { BoardFit, BoardJob } from "../types";
-import { btn } from "../ui";
+import { CloseIcon } from "../ui/sheet";
+import type { BoardFit, BoardJob } from "../data/types";
+import { btn } from "../ui/ui";
 import { useApplyLink } from "./use-saved";
-import { useViewer } from "../use-viewer";
-import { useBoardWords, USUAL_NEAR, type BoardWords } from "../words";
+import { useViewer } from "../search/use-viewer";
+import { useBoardWords, USUAL_NEAR, type BoardWords } from "../ui/words";
 
 // Only for someone who asks how applying works.
 const applyWindow = lazyComponent(() => import("../tour/apply-window").then((m) => m.ApplyWindow));
@@ -231,12 +231,12 @@ function JobTab({
           <FullPost
             key={job.id}
             id={job.id}
-            signInHref={linkTo(BOARD_PATHS.signIn, false, {
-              next: linkTo(BOARD_PATHS.jobs, false, { job: job.id }),
+            signInHref={linkTo(BOARD_PATHS.signIn, {
+              next: linkTo(BOARD_PATHS.jobs, { job: job.id }),
             })}
           />
           <JobCompany job={job} />
-          <JobMore job={job} fixture={false} onOpen={onOpenJob} />
+          <JobMore job={job} onOpen={onOpenJob} />
         </>
       )}
     </>
@@ -465,7 +465,11 @@ export function JobPanel({
         </div>
       </aside>
       {applying ? (
-        <Lazy loader={applyWindow} wanted props={{ job, onClose: () => show("apply") }} />
+        <Lazy
+          loader={applyWindow}
+          wanted
+          props={{ t: words.t.sample, job, onClose: () => show("apply") }}
+        />
       ) : null}
     </>
   );

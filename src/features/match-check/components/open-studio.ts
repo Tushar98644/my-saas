@@ -1,4 +1,4 @@
-import { roomForResume } from "@/features/account/components/pro-tools";
+import { roomForResume } from "@/features/account/components/upgrade/pro-tools";
 import { CHAR_LIMITS } from "@/features/studio/components/editor/limits";
 import { setTailorDraft, type TailorDraft } from "@/features/tailor/components/session";
 import { openSample } from "@/features/studio/components/upload/sample-start";

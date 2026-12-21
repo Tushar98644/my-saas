@@ -1,10 +1,10 @@
 import "server-only";
-import data from "./cities.json";
+import data from "@/data/places/cities.json";
 import { cityKey } from "./city-key";
 
 export { cityKey };
 
-// GeoNames' cities of 15,000 people or more (CC BY 4.0), the most people first (scripts/assets/geo-cities.ts).
+// GeoNames' cities of 15,000 people or more (CC BY 4.0), the most people first.
 export type City = {
   id: number;
   name: string;

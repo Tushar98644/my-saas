@@ -11,7 +11,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/i18n/format";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import { isJobLink, isPostText, type JobMode } from "./inputs";
 import type { HiringSystemLink } from "./job-link";
@@ -138,7 +137,7 @@ export type JobPostCardProps = {
   onFocus: () => void;
   onShowText: () => void;
   onPasteLink: (link: string) => void;
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
 };
 
 export function JobPostCard({
@@ -154,7 +153,7 @@ export function JobPostCard({
   onFocus,
   onShowText,
   onPasteLink,
-  t = matchCheckEn,
+  t,
 }: JobPostCardProps) {
   return (
     <Card>

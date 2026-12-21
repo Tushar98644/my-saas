@@ -15,7 +15,7 @@ import {
 import { SITE_READERS } from "./sites";
 
 // "form": an application form's own title and words, standing in until the job's post is found.
-export type PostSource = "jsonld" | "page" | "readable" | "selection" | "form";
+type PostSource = "jsonld" | "page" | "readable" | "selection" | "form";
 
 export type JobPost = {
   site: JobSite;
@@ -36,7 +36,7 @@ export type SiteReader = {
   pageFirst?: boolean;
 };
 
-export function readJsonLd(root: PageNode): PostFields | null {
+function readJsonLd(root: PageNode): PostFields | null {
   const blocks = all(root, 'script[type="application/ld+json"]').map(
     (node) => node.textContent ?? "",
   );
@@ -64,7 +64,7 @@ const SKIP = new Set([
 const BLOCKS = new Set(["P", "LI", "UL", "OL", "H2", "H3", "H4", "BLOCKQUOTE", "TABLE", "PRE"]);
 
 // The element whose own paragraphs and lists hold the most text: usually the post itself.
-export function largestBlock(root: PageNode): PageNode | null {
+function largestBlock(root: PageNode): PageNode | null {
   let best: PageNode | null = null;
   let bestScore = 0;
   const visit = (node: PageNode, depth: number) => {

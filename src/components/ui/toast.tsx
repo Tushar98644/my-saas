@@ -7,9 +7,9 @@ import { OttoMark } from "@/components/site/otto-mark";
 import { buttonClasses } from "./button";
 import { getTopModalHost, subscribeModalHosts } from "./modal-stack";
 
-export type ToastVariant = "default" | "success" | "error";
+type ToastVariant = "default" | "success" | "error";
 
-export type ToastCloseReason = "action" | "closed";
+type ToastCloseReason = "action" | "closed";
 
 export type ToastOptions = {
   title: string;

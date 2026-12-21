@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { Button } from "@/components/ui/button";
 import { PLANS } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
@@ -34,7 +34,7 @@ export function useChosenFormat(): ChosenFormat {
 
 type ChosenWords = Messages["formats"]["chosen"];
 
-export function chosenFormatLines(
+function chosenFormatLines(
   format: TemplateId,
   pro: boolean | null,
   t: ChosenWords,

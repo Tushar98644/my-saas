@@ -18,6 +18,7 @@ import {
   LIST_ROUTES,
   SALARY_AMOUNT_ROUTE,
   SALARY_AMOUNT_SLUG,
+  TOOL_PAGES,
 } from "./src/lean/paths";
 import { picturesUrl } from "./src/lib/assets/pictures-version";
 import { staticFilesUrl } from "./src/lib/assets/static-files-url";
@@ -67,7 +68,7 @@ function removedPageRedirects() {
   return [...app, ...marketing, ...portfolios];
 }
 
-// Mostly read by crawlers, so src/proxy.ts skips their page loads (each run there is billed CPU) and the rules below
+// Mostly read by crawlers, so src/proxy.ts skips them (each run there is billed CPU) and the rules below
 // do its work on the CDN: English is served at the unprefixed address from /en, and /en/* moves there for good (308).
 // A promo link (?code=) still goes through the proxy, which keeps the code in a cookie, so these rules skip it.
 // The bare page gets its own rule: Vercel turns an empty :path* into a trailing slash (/en/companies -> /companies/),
@@ -84,27 +85,7 @@ const PROXY_FREE_PATHS = [
 ]
   .flatMap((page) => [page, `${page}/:path+`])
   // The tool, about and legal pages: one prebuilt page each, with nothing below them.
-  .concat([
-    "/about",
-    "/acceptable-use",
-    "/does-my-resume-sound-like-ai",
-    "/interview-thank-you-email",
-    "/is-this-job-a-scam",
-    "/job-application-tracker",
-    "/job-match",
-    "/job-post-checker",
-    "/notice-period-calculator",
-    "/privacy",
-    "/refunds",
-    "/resignation-letter-generator",
-    "/resume-builder",
-    "/resume-bullet-checker",
-    "/resume-checker",
-    "/resume-templates",
-    "/students",
-    "/terms",
-    "/two-weeks-notice-letter",
-  ]);
+  .concat(TOOL_PAGES.map((page) => `/${page}`));
 // The home page has no name to move, so it has rules of its own. /company/<slug> is one static page for every company
 // (src/app/[lang]/(site)/company): the browser reads which one from the address.
 const COMPANY_VIEW = "/company/:slug([a-z0-9-]+)";
@@ -150,6 +131,14 @@ const JOB_LIST_REWRITES = COMPANY_PAGES_URL
 const COMPANY_ASSET_REWRITES = COMPANY_PAGES_URL
   ? [{ source: `/${LEAN_ASSET_DIR}/:file`, destination: `${COMPANY_PAGES_URL}/assets/:file` }]
   : [];
+
+// An address that is no page, file or live language ("/wp-login.php", "/xx/pricing") would fill [lang]: a function run
+// and a new ISR entry for each one a bot tries. After the files are checked, all of them go to one address nothing
+// answers, which is the static 404 (src/app/global-not-found.tsx). Only [lang], api and md have dynamic routes.
+const UNKNOWN_REWRITES = [
+  // The dot: a language's own home as Vercel names its navigation files ("/es.rsc", "/es.segments/…").
+  { source: `/:unknown((?!(?:en|${LANGS}|api|md)(?:[/.]|$)|_).+)`, destination: "/en/not-found" },
+];
 
 // Lean pages (docs/page-weight/architecture.md): prebuilt HTML in public/_l/p, written by scripts/site-build/lean-build.ts
 // before the build. The rewrites keep their addresses; src/proxy.ts never runs for them (a ?code= is kept by
@@ -286,6 +275,7 @@ const nextConfig: NextConfig = {
       { source: "/brand/:file*", headers: assetCache },
       { source: "/brands/:file*", headers: assetCache },
       { source: "/formats/:file*", headers: assetCache },
+      { source: "/fonts/:file*", headers: assetCache },
       { source: "/icon.svg", headers: assetCache },
       // Lean assets carry their content hash in their names.
       {
@@ -309,6 +299,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The resume format pictures under the names Google's picture search knows.
+      {
+        source: "/formats/:file([\\w-]+).webp",
+        destination: "/formats/:file.avif",
+        permanent: true,
+      },
       // The old public jobs pages became the startup jobs hub.
       ...(COMPANY_PAGES_URL
         ? [
@@ -387,7 +383,7 @@ const nextConfig: NextConfig = {
         ...JOB_LIST_REWRITES,
         ...PROXY_FREE_PATHS.map((path) => ({ source: path, destination: `/en${path}` })),
       ],
-      afterFiles: COMPANY_ASSET_REWRITES,
+      afterFiles: [...COMPANY_ASSET_REWRITES, ...UNKNOWN_REWRITES],
       fallback: [],
     };
   },

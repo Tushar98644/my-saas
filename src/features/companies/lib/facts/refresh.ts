@@ -41,7 +41,7 @@ import {
 export type Company = { slug: string; name: string; jobs: number };
 // A company's own page on a hiring system (a job source) and its id there.
 export type Hiring = { source: string; token: string };
-export type Posting = {
+type Posting = {
   // The job's public page on the company's own hiring page; null for a job from a shared job board.
   page: string | null;
   // What the stored post says, and the company's id on its hiring system.
@@ -56,7 +56,7 @@ export type Posting = {
 };
 export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<Page> };
 
-export const SAVE_EVERY = 120;
+const SAVE_EVERY = 120;
 // Most wait for their turn at the same few hiring systems (fetch.ts: one request a second a host).
 const WORKERS = 12;
 // Groups read side by side: a slow site holds up only its own group. Each website still waits its turn.
@@ -71,7 +71,7 @@ const LOOK_AGAIN = 1;
 // Failed reads in a row before a company's last good record is let go.
 const MAX_MISSES = 3;
 // Companies with no open job for this long are forgotten, people included.
-export const FORGET_MS = 60 * 24 * 60 * 60 * 1_000;
+const FORGET_MS = 60 * 24 * 60 * 60 * 1_000;
 
 type SiteRead = {
   domain: string | null;
@@ -92,7 +92,7 @@ const temporary = (error: unknown) =>
 
 // The company's own website, and its logo: a square one on its hiring page, else the website's icon, else a long one
 // on its hiring page, else the one its job page gives.
-export async function readSite(
+async function readSite(
   company: Company,
   posting: Posting,
   known: string | undefined,
@@ -239,7 +239,7 @@ function writtenSummary(name: string, about: CompanyAbout): string | undefined {
   return parts.length === 2 ? `${name} ${parts.join(" and ")}.` : undefined;
 }
 
-export function recordOf(
+function recordOf(
   company: Company,
   site: SiteRead,
   wikidata: WikidataMatch | undefined,
@@ -308,7 +308,7 @@ export function recordOf(
   };
 }
 
-export const wikidataAsk =
+const wikidataAsk =
   (fetcher: Fetcher): Ask =>
   async (query) =>
     JSON.parse(

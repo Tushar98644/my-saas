@@ -10,7 +10,7 @@ const READ_LINE_PX = 128;
 // A short last section may never reach the read line, so the pick holds while the jump's own scroll lands.
 const JUMP_HOLD_MS = 600;
 
-export function pickReading(
+function pickReading(
   tops: readonly { id: string; top: number }[],
   { atEnd }: { atEnd: boolean },
 ): string | null {

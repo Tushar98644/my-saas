@@ -13,10 +13,10 @@ import {
   type SectionKey,
 } from "@/features/resume/lib/schema";
 import { useStudioStore, type EditOptions } from "@/features/resume/lib/store/resume-store";
-import { extraCount } from "./extras";
-import { weakLines } from "./fix-queue";
+import { extraCount } from "./sections/extras";
+import { weakLines } from "./fix/fix-queue";
 import { extraNeedsWork, lintOf, NO_ISSUES, sectionNeedsWork } from "./lint-cache";
-import { includeSection, isBulletSection, sectionCount } from "./sections";
+import { includeSection, isBulletSection, sectionCount } from "./sections/sections";
 
 type StudioSnapshot = ReturnType<typeof useStudioStore.getState>;
 type ListKey = "experience" | "education" | "projects" | "skills" | "certifications";

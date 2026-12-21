@@ -81,7 +81,7 @@ function jobList(input: MatchesEmailInput): EmailBlock {
       title: clip(job.title),
       detail: [clip(job.company), remote, place].filter(Boolean).join(" · "),
       tailor: tailorUrl(input.jobsUrl, job.id),
-      // Apply links are for Pro (src/features/jobs/lib/feed/paywall.ts): Free's email links Otto only.
+      // Apply links are for Pro (src/features/jobs/lib/match/paywall.ts): Free's email links Otto only.
       post: input.free ? "" : job.url,
     };
   });

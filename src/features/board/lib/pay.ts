@@ -1,14 +1,14 @@
-import { FACTS_SHIFT } from "@/features/jobs/lib/feed/packs";
+import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import {
   currencyOfCode,
   currencyPart,
   isOteCode,
   PER_YEAR,
   periodOfCode,
-} from "@/features/jobs/lib/feed/pay";
+} from "@/features/jobs/lib/facts/pay";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 
-// Pay over the scan's pay columns (job-feed/pay.ts): one currency at a time, never converted. A yearly figure is a
+// Pay over the scan's pay columns (jobs/lib/facts/pay.ts): one currency at a time, never converted. A yearly figure is a
 // range's midpoint times 12 months, 52 weeks, 260 days or 2,080 hours.
 
 // ote: on-target earnings (base plus commission), shown as such and left out of medians.

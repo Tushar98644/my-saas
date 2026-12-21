@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { useMe } from "@/features/account/components/use-me";
 import { api } from "@/lib/api/client";
 import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";

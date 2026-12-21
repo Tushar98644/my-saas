@@ -1,9 +1,9 @@
 import type { Locale } from "@/i18n/config";
 import { fmt, selectPlural } from "@/i18n/format";
-import lintEn from "@/i18n/messages/en/lint";
-import studioTailorEn from "@/i18n/messages/en/studio-tailor";
+import lintEn from "@/data/texts/en/lint.json";
+import studioTailorEn from "@/data/texts/en/studio-tailor.json";
 import type { Translation } from "@/i18n/types";
-import { yearsOfExperience } from "@/features/jobs/lib/feed/profile";
+import { yearsOfExperience } from "@/features/jobs/lib/match/profile";
 import { issueText, joinList, type LintMessages } from "@/features/resume/lib/lint/i18n";
 import type { LintIssue, LintIssueId, ResumeLint } from "@/features/resume/lib/lint/types";
 import { listBullets, resumeToText, type BulletRef } from "@/features/resume/lib/ops";
@@ -15,7 +15,7 @@ import type { RequirementRow } from "./requirements";
 import type { SummaryCheck, TitleCheck } from "./title-checks";
 import { foldCase, textTokens } from "./tokens";
 
-export type ReasonTone = "pass" | "warn" | "neutral";
+type ReasonTone = "pass" | "warn" | "neutral";
 
 export type RowReason = {
   text: string;
@@ -258,15 +258,15 @@ export function jobLines(
   return { lines, unrelated };
 }
 
-export type FixFirstAction =
+type FixFirstAction =
   | { kind: "row"; rowId: string }
   | { kind: "line"; bulletId: string }
   | { kind: "section"; id: string };
 
 export type FixFirst = { key: string; title: string; reason: string; action: FixFirstAction };
 
-export const MAX_FIX_FIRST = 3;
-export const TITLE_SECTION_ID = "tailor-title-summary";
+const MAX_FIX_FIRST = 3;
+const TITLE_SECTION_ID = "tailor-title-summary";
 
 export function tailorFixFirst(input: {
   rows: readonly RequirementRow[];

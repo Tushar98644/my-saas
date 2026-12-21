@@ -2,9 +2,9 @@
 
 import { LogOut, UserRound } from "lucide-react";
 import { useState } from "react";
-import { CardMark } from "@/features/account/components/card-mark";
-import { useSignedOutNote } from "@/features/account/components/use-sign-in-words";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
+import { CardMark } from "@/features/account/components/upgrade/card-mark";
+import { useSignedOutNote } from "@/features/account/components/sign-in/use-sign-in-words";
 import { patchMe, refreshMe } from "@/features/account/components/use-me";
 import { SiteButton } from "@/components/site/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import type { Messages } from "@/i18n/messages";
 import type { AuthMode, SessionUser } from "@/features/auth/lib/types";
 import { signOutAndRelease } from "@/features/resume/lib/sync/use-cloud-sync";
 
-export function signInMethod(words: Messages["account"]["profile"], mode: AuthMode): string {
+function signInMethod(words: Messages["account"]["profile"], mode: AuthMode): string {
   return mode === "supabase" ? words.google : words.code;
 }
 
@@ -27,7 +27,7 @@ export function ProfileCard({ user, authMode }: { user: SessionUser; authMode: A
     setSigningOut(true);
     const signedOut = await signOutAndRelease(user.id).catch((error: unknown) => {
       setSigningOut(false);
-      toast({ title: words.signOutFailed, description: errorMessage(error), variant: "error" });
+      failToast(words.signOutFailed, error);
       return null;
     });
     if (!signedOut) return;

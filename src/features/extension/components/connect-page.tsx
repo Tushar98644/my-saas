@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { errorMessage } from "@/features/account/components/errors";
-import { loginHref } from "@/features/account/components/next-path";
+import { loginHref } from "@/features/account/components/sign-in/next-path";
 import { useMe } from "@/features/account/components/use-me";
 import { Otto } from "@/components/mascot/otto";
 import { SiteButton, siteButton } from "@/components/site/button";

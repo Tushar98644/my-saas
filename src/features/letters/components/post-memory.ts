@@ -28,9 +28,7 @@ function load(): Kept {
   return memory;
 }
 
-export function postKey(
-  target: Pick<WriteTarget, "applicationId" | "jobId" | "url" | "value">,
-): string {
+function postKey(target: Pick<WriteTarget, "applicationId" | "jobId" | "url" | "value">): string {
   if (target.applicationId) return `application:${target.applicationId}`;
   if (target.jobId) return `job:${target.jobId}`;
   const link = target.url ? normalizeJobUrl(target.url) : null;

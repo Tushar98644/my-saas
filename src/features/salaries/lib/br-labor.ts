@@ -95,9 +95,9 @@ export type Exit = "s" | "p" | "j" | "a";
 // i: indenizado (paid, not worked), t: trabalhado (or waived), n: not given by the employee who resigned.
 export type Notice = "i" | "t" | "n";
 
-export const FGTS_FINE = { s: 0.4, a: 0.2, p: 0, j: 0 } as const;
+const FGTS_FINE = { s: 0.4, a: 0.2, p: 0, j: 0 } as const;
 // The share of the FGTS balance the worker may withdraw on leaving (art. 20 of Lei 8.036; 80% in an acordo).
-export const FGTS_WITHDRAW = { s: 1, a: 0.8, p: 0, j: 0 } as const;
+const FGTS_WITHDRAW = { s: 1, a: 0.8, p: 0, j: 0 } as const;
 
 export type RescisaoInput = {
   salary: number;
@@ -213,7 +213,7 @@ export function rescisao2026(input: RescisaoInput): Rescisao {
 // ---- Férias ----
 
 // The days a worker may sell (abono pecuniário): a third of a 30-day period (art. 143).
-export const ABONO_DAYS = 10;
+const ABONO_DAYS = 10;
 
 export type FeriasInput = {
   salary: number;
@@ -260,7 +260,7 @@ export function ferias2026(input: FeriasInput): Ferias {
 
 // The night hour of 52 minutes and 30 seconds (art. 73 § 1º): 7 clock hours from 22h to 5h pay as 8.
 export const NIGHT_HOUR = 60 / 52.5;
-export const NIGHT_RATE = 0.2;
+const NIGHT_RATE = 0.2;
 
 export type HoraExtraInput = {
   salary: number;
@@ -304,9 +304,9 @@ export function horaExtra2026(input: HoraExtraInput): HoraExtra {
 
 // ---- FGTS ----
 
-export const FGTS_RATE = { clt: 0.08, apprentice: 0.02 } as const;
+const FGTS_RATE = { clt: 0.08, apprentice: 0.02 } as const;
 // 3% a year credited monthly (Lei 8.036 art. 13): (1,03)^(1/12) − 1, Caixa's 0,2466% a month.
-export const FGTS_MONTHLY_INTEREST = 1.03 ** (1 / 12) - 1;
+const FGTS_MONTHLY_INTEREST = 1.03 ** (1 / 12) - 1;
 
 // Saque-aniversário (Lei 8.036 art. 20-D, annex): the band's share of the balance plus its fixed part.
 export const SAQUE_ANIVERSARIO = [

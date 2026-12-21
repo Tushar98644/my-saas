@@ -3,12 +3,12 @@
 // /es/…/calculadora-aguinaldo-mexico) as plain HTML: the Ley Federal del Trabajo's amounts and the ISR withheld in
 // 2026 (src/features/salaries/lib/mx-labor.ts), a worked example, the rules and sources. Spanish only, in pesos, written to
 // public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-labor.ts runs both forms.
-import { fmt } from "@/i18n/fmt";
+import { SEO_PATHS } from "@/content/paths";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
 import {
   AGUINALDO_EXAMPLE,
   AGUINALDO_EXEMPT_2026,
-  FINIQUITO_EXAMPLE,
+  FINIQUITO_EXAMPLE as EXAMPLE,
   mxAguinaldo2026,
   mxFiniquito2026,
   PREMIUM_EXEMPT_2026,
@@ -17,7 +17,6 @@ import {
   tariff2026,
   vacationDays,
   type FiniquitoInput,
-  type MxFiniquito,
 } from "@/features/salaries/lib/mx-labor";
 import {
   MX_AGUINALDO_SLUG,
@@ -34,559 +33,234 @@ import {
   UMA_DAY_2026,
 } from "@/features/salaries/lib/mx-net";
 import { MX_NET_SLUG } from "@/features/salaries/lib/mx-net-words";
-import { SEO_PATHS } from "@/content/paths";
+import { fmt } from "@/i18n/fmt";
 import type { LeanAssets } from "../assets";
-import { Links, mxn, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
-import { Fragment } from "../jsx-runtime";
+import {
+  each,
+  Halves,
+  mxn,
+  mxnWhole,
+  percentIn,
+  renderCalculator,
+  WideTable,
+} from "./salary-parts";
 
-const LOCALE = "es";
-export const SALARY_MX_FINIQUITO_PATH = payAmountPath(MX_FINIQUITO_SLUG);
-export const SALARY_MX_AGUINALDO_PATH = payAmountPath(MX_AGUINALDO_SLUG);
+const AGUINALDO_SALARIES = [10_000, 12_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000, 80_000];
 
-const HALF_YEAR = 182;
-const AGUINALDO_SALARIES = [
-  MINIMUM_WAGE_MONTH_2026,
-  10_000,
-  12_000,
-  15_000,
-  20_000,
-  25_000,
-  30_000,
-  40_000,
-  50_000,
-  80_000,
-];
-const FINIQUITO_ROWS = [
-  "salary",
-  "aguinaldo",
-  "vacation",
-  "premium",
-  "seniority",
-  "indemnity",
-  "twenty",
-  "gross",
-  "tax",
-  "imss",
-  "net",
-] as const;
-const AGUINALDO_ROWS = ["daily", "gross", "exempt", "taxed", "isr", "net"] as const;
-
-const decimal = (value: number, digits: number) =>
-  new Intl.NumberFormat("es-MX", { maximumFractionDigits: digits }).format(value);
 const isoDay = (iso: string) => iso.split("-").reverse().join("/");
 
-// A finiquito's amounts by result row, for the page and its script.
-export function finiquitoAmounts(
-  pay: MxFiniquito,
-): Record<(typeof FINIQUITO_ROWS)[number], number> {
-  return { ...pay.items, gross: pay.gross, tax: pay.tax, imss: pay.imss, net: pay.net };
-}
-
-// The sentence under the finiquito: seniority, the daily salaries and the year's vacation, and why a resignation
-// has no prima de antigüedad.
-export function finiquitoNote(pay: MxFiniquito, reason: FiniquitoInput["reason"]): string {
-  const notes = MX_FINIQUITO_WORDS.notes;
-  const line = fmt(notes.years, {
-    years: pay.years,
-    yearDays: pay.yearDays,
-    daily: mxn(pay.daily),
-    integrated: mxn(pay.integrated),
-    vacationDays: pay.vacationDays,
-  });
-  return reason === "renuncia" && !pay.seniorityApplies ? `${line} ${notes.noSeniority}` : line;
-}
-
-function finiquitoExample() {
-  const pay = mxFiniquito2026(FINIQUITO_EXAMPLE);
-  const resign = mxFiniquito2026({ ...FINIQUITO_EXAMPLE, reason: "renuncia" });
-  if (!pay || !resign) throw new Error("finiquito example: invalid dates");
-  return { pay, resign };
-}
-
-function finiquitoValues() {
-  const { pay, resign } = finiquitoExample();
-  return {
-    monthly: mxn(FINIQUITO_EXAMPLE.monthly, false),
-    start: isoDay(FINIQUITO_EXAMPLE.start),
-    end: isoDay(FINIQUITO_EXAMPLE.end),
-    pending: FINIQUITO_EXAMPLE.pending ?? 0,
-    daily: mxn(pay.daily),
-    integrated: mxn(pay.integrated),
-    vacationDays: pay.vacationDays,
-    yearDays: pay.yearDays,
-    aguinaldoShare: pay.aguinaldoShare,
-    exact: decimal(pay.exact, 4),
-    exemptYears: pay.exemptYears,
-    seniorityBase: mxn(pay.seniorityBase),
-    cap: mxn(SENIORITY_CAP_2026),
-    salary: mxn(pay.items.salary),
-    aguinaldo: mxn(pay.items.aguinaldo),
-    vacation: mxn(pay.items.vacation),
-    premium: mxn(pay.items.premium),
-    seniority: mxn(pay.items.seniority),
-    indemnity: mxn(pay.items.indemnity),
-    twenty: mxn(pay.items.twenty),
-    exemptAguinaldo: mxn(pay.exempt.aguinaldo),
-    exemptPremium: mxn(pay.exempt.premium),
-    exemptSeparation: mxn(pay.exempt.separation),
-    tax: mxn(pay.tax),
-    imss: mxn(pay.imss),
-    gross: mxn(pay.gross),
-    net: mxn(pay.net),
-    resignGross: mxn(resign.gross),
-    resignNet: mxn(resign.net),
-    uma: mxn(UMA_DAY_2026),
-    minimumDay: mxn(MINIMUM_WAGE_DAY_2026),
-    exemptAguinaldoMax: mxn(AGUINALDO_EXEMPT_2026),
-    exemptPremiumMax: mxn(PREMIUM_EXEMPT_2026),
-    exemptSeparationMax: mxn(SEPARATION_EXEMPT_2026),
-  };
-}
-
-function aguinaldoValues() {
-  const pay = mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE });
-  const half = mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE, worked: HALF_YEAR });
-  const month = (pay.taxed / 365) * MONTH_DAYS;
-  const extra = tariff2026(AGUINALDO_EXAMPLE + month) - tariff2026(AGUINALDO_EXAMPLE);
-  return {
-    monthly: mxn(AGUINALDO_EXAMPLE, false),
-    daily: mxn(pay.daily),
-    gross: mxn(pay.gross),
-    exempt: mxn(AGUINALDO_EXEMPT_2026),
-    taxed: mxn(pay.taxed),
-    month: mxn(month),
-    extra: mxn(extra),
-    rate: `${decimal((extra / month) * 100, 2)}%`,
-    isr: mxn(pay.isr),
-    isr96: mxn(pay.isr96),
-    net: mxn(pay.net),
-    halfGross: mxn(half.gross),
-    halfNet: mxn(half.net),
-    umaDay: mxn(UMA_DAY_2026),
-    uma: mxn(UMA_DAY_2026),
-  };
-}
-
-export function salaryMxFiniquitoMeta(): { title: string; description: string } {
-  const w = MX_FINIQUITO_WORDS;
-  const { pay } = finiquitoExample();
-  return {
-    title: w.title,
-    description: fmt(w.description, {
-      monthly: mxn(FINIQUITO_EXAMPLE.monthly, false),
-      net: mxn(pay.net, false),
-    }),
-  };
-}
-
-export function salaryMxAguinaldoMeta(): { title: string; description: string } {
-  const w = MX_AGUINALDO_WORDS;
-  const pay = mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE });
-  return {
-    title: w.title,
-    description: fmt(w.description, { monthly: mxn(AGUINALDO_EXAMPLE, false), net: mxn(pay.net) }),
-  };
-}
-
-// The aguinaldo's note: the art. 96 comparison, or why nothing is withheld, and the deadline.
-export function aguinaldoNote(pay: ReturnType<typeof mxAguinaldo2026>): string {
-  const w = MX_AGUINALDO_WORDS;
-  const line =
-    pay.isr > 0
-      ? fmt(w.notes.isr96, { isr96: mxn(pay.isr96) })
-      : fmt(w.notes.free, { exempt: mxn(AGUINALDO_EXEMPT_2026) });
-  return `${line} ${w.deadline}`;
+function finiquito(input: Partial<FiniquitoInput>) {
+  const pay = mxFiniquito2026({ ...EXAMPLE, ...input });
+  if (!pay) throw new Error("finiquito example: invalid dates");
+  const { items, gross, tax, imss, net } = pay;
+  return { ...pay, amounts: each(mxn, { ...items, gross, tax, imss, net }) };
 }
 
 // The other calculator of the two, then the sueldo neto calculator and the hub.
-const linksTo = (href: PayHref, other: { path: string; text: string }) =>
+const linksTo = (slug: string, text: string) =>
   [
-    other,
-    { path: payAmountPath(MX_NET_SLUG), text: MX_LABOR_LINKS.net },
-    { path: SEO_PATHS.salaryCalculator, text: MX_LABOR_LINKS.hub },
-  ].map((link) => ({ href: href(link.path), text: link.text }));
+    [payAmountPath(slug), text],
+    [payAmountPath(MX_NET_SLUG), MX_LABOR_LINKS.net],
+    [SEO_PATHS.salaryCalculator, MX_LABOR_LINKS.hub],
+  ] as const;
 
-export async function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
+export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
   const w = MX_FINIQUITO_WORDS;
-  const values = finiquitoValues();
+  const { form, notes, isrRows, isrUma } = w;
+  const pay = finiquito({});
+  const resign = finiquito({ reason: "renuncia" });
   // The form opens without the 20 días por año: the law gives them only in some dismissals (art. 49-52), so the
   // reader adds them; the worked example below still shows them (owner's call, 2026-12-16).
-  const pay = mxFiniquito2026({ ...FINIQUITO_EXAMPLE, twenty: false });
-  if (!pay) throw new Error("finiquito example: invalid dates");
-  const amounts = finiquitoAmounts(pay);
-  const example = FINIQUITO_EXAMPLE;
-  return renderPayPage({
-    locale: LOCALE,
-    path: SALARY_MX_FINIQUITO_PATH,
-    meta: { ...salaryMxFiniquitoMeta(), absoluteTitle: true },
+  const shown = finiquito({ twenty: false });
+  const { years, yearDays, vacationDays: days, aguinaldoShare, exemptYears } = pay;
+  const exempt = each(mxn, {
+    aguinaldo: AGUINALDO_EXEMPT_2026,
+    premium: PREMIUM_EXEMPT_2026,
+    separation: SEPARATION_EXEMPT_2026,
+  });
+  const values = {
+    ...pay.amounts,
+    ...each(mxn, {
+      daily: pay.daily,
+      integrated: pay.integrated,
+      seniorityBase: pay.seniorityBase,
+      cap: SENIORITY_CAP_2026,
+      exemptAguinaldo: pay.exempt.aguinaldo,
+      exemptPremium: pay.exempt.premium,
+      exemptSeparation: pay.exempt.separation,
+      resignGross: resign.gross,
+      resignNet: resign.net,
+      uma: UMA_DAY_2026,
+      minimumDay: MINIMUM_WAGE_DAY_2026,
+    }),
+    ...{ years, yearDays, vacationDays: days, aguinaldoShare, exemptYears },
+    monthly: mxnWhole(EXAMPLE.monthly),
+    start: isoDay(EXAMPLE.start),
+    end: isoDay(EXAMPLE.end),
+    pending: EXAMPLE.pending ?? 0,
+    exact: new Intl.NumberFormat("es-MX", { maximumFractionDigits: 4 }).format(pay.exact),
+    exemptAguinaldoMax: exempt.aguinaldo,
+    exemptPremiumMax: exempt.premium,
+    exemptSeparationMax: exempt.separation,
+  };
+  const int = (name: string, label: string, value: number, min: number, max: number) =>
+    ({ name, label, type: "int", value: String(value), min, max }) as const;
+
+  return renderCalculator({
+    locale: "es",
+    path: payAmountPath(MX_FINIQUITO_SLUG),
     assets,
-    scripts: [assets.scripts.mxLabor],
-    main: (href) => (
-      <Fragment>
-        <header class="h">
-          <p>{w.eyebrow}</p>
-          <h1>{w.h1}</h1>
-          <p>{fmt(w.lead, values)}</p>
-          <p>{fmt(w.updated, values)}</p>
-        </header>
-        <div class="w">
-          <div class="k">
-            <div>
-              <form
-                id="fq"
-                data-e={w.form.empty}
-                data-y={w.notes.years}
-                data-n={w.notes.noSeniority}
-              >
-                <h2>{w.form.title}</h2>
-                <div class="g3">
-                  <label>
-                    {w.form.monthly}
-                    <input
-                      name="m"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      value={example.monthly.toLocaleString("es-MX")}
-                    />
-                  </label>
-                  <label>
-                    {w.form.start}
-                    <input name="s" type="date" value={example.start} />
-                  </label>
-                  <label>
-                    {w.form.end}
-                    <input name="e" type="date" value={example.end} />
-                  </label>
-                </div>
-                <div class="g3">
-                  <label>
-                    {w.form.reason}
-                    <select name="r">
-                      <option value="renuncia">{w.form.reasons.renuncia}</option>
-                      <option value="despido" selected>
-                        {w.form.reasons.despido}
-                      </option>
-                      <option value="justificado">{w.form.reasons.justificado}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {w.form.twenty}
-                    <select name="t">
-                      <option value="0" selected>
-                        {w.form.twentyOptions.no}
-                      </option>
-                      <option value="1">{w.form.twentyOptions.yes}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {w.form.pending}
-                    <input
-                      name="p"
-                      type="number"
-                      inputmode="numeric"
-                      min="0"
-                      max="60"
-                      value={String(example.pending ?? 0)}
-                    />
-                  </label>
-                </div>
-                <div class="g3">
-                  <label>
-                    {w.form.pendingVacation}
-                    <input name="v" type="number" inputmode="numeric" min="0" max="200" value="0" />
-                  </label>
-                  <label>
-                    {w.form.aguinaldoDays}
-                    <input
-                      name="a"
-                      type="number"
-                      inputmode="numeric"
-                      min="15"
-                      max="90"
-                      value="15"
-                    />
-                  </label>
-                  <label>
-                    {w.form.premium}
-                    <input
-                      name="q"
-                      type="number"
-                      inputmode="numeric"
-                      min="25"
-                      max="200"
-                      value="25"
-                    />
-                  </label>
-                </div>
-                <section aria-live="polite">
-                  <h2>{w.form.result}</h2>
-                  <output>
-                    <dl>
-                      {FINIQUITO_ROWS.map((row) => (
-                        <div>
-                          <dt>{w.rows[row]}</dt>
-                          <dd data-k={row}>{mxn(amounts[row])}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p>{finiquitoNote(pay, example.reason)}</p>
-                  </output>
-                </section>
-              </form>
-            </div>
-          </div>
-          <hr />
-          <Steps
-            title={fmt(w.exampleTitle, values)}
-            intro={fmt(w.exampleIntro, values)}
-            items={w.exampleSteps}
-            values={values}
-          />
-          <hr />
-          <section class="f g1 gw">
-            <div>
-              <h2>{w.rulesTitle}</h2>
-              <p>{w.rulesIntro}</p>
-            </div>
-            <table>
-              <tr>
-                <th>{w.rulesHead.item}</th>
-                <th>{w.rulesHead.resign}</th>
-                <th>{w.rulesHead.fired}</th>
-                <th>{w.rulesHead.law}</th>
-              </tr>
-              {w.rules.map((rule) => (
-                <tr>
-                  <td>{rule.item}</td>
-                  <td>{rule.resign}</td>
-                  <td>{rule.fired}</td>
-                  <td>{rule.law}</td>
-                </tr>
-              ))}
-            </table>
-          </section>
-          <hr />
-          <section class="f g1">
-            <div>
-              <h2>{w.vacationTitle}</h2>
-              <p>{w.vacationIntro}</p>
-              <table>
-                <tr>
-                  <th>{w.vacationHead.years}</th>
-                  <th>{w.vacationHead.days}</th>
-                </tr>
-                {w.vacationRows.map((row) => (
-                  <tr>
-                    <td>{row.years}</td>
-                    <td>{vacationDays(row.year)}</td>
-                  </tr>
-                ))}
-              </table>
-            </div>
-            <div>
-              <h2>{w.isrTitle}</h2>
-              <p>{fmt(w.isrIntro, values)}</p>
-              <table>
-                <tr>
-                  <th>{w.isrHead.item}</th>
-                  <th>{w.isrHead.exempt}</th>
-                  <th>{w.isrHead.amount}</th>
-                </tr>
-                <tr>
-                  <td>{w.isrRows.aguinaldo}</td>
-                  <td>{w.isrUma.aguinaldo}</td>
-                  <td>{mxn(AGUINALDO_EXEMPT_2026)}</td>
-                </tr>
-                <tr>
-                  <td>{w.isrRows.premium}</td>
-                  <td>{w.isrUma.premium}</td>
-                  <td>{mxn(PREMIUM_EXEMPT_2026)}</td>
-                </tr>
-                <tr>
-                  <td>{w.isrRows.separation}</td>
-                  <td>{w.isrUma.separation}</td>
-                  <td>{fmt(w.isrYear, { amount: mxn(SEPARATION_EXEMPT_2026) })}</td>
-                </tr>
-              </table>
-              <p>{w.isrMethod}</p>
-              <p>{w.limits}</p>
-            </div>
-          </section>
-          <hr />
-          <Questions title={w.faqTitle} items={w.faq} values={values} />
-          <hr />
-          <Links
-            title={w.linksTitle}
-            links={linksTo(href, {
-              path: SALARY_MX_AGUINALDO_PATH,
-              text: MX_LABOR_LINKS.aguinaldo,
-            })}
-            sourcesTitle={w.sourcesTitle}
-            sources={Object.values(MX_LABOR_SOURCES)}
-          />
-          <hr />
-        </div>
-      </Fragment>
-    ),
+    script: assets.scripts.mxLabor,
+    words: { ...w, sources: Object.values(MX_LABOR_SOURCES) },
+    values,
+    metaValues: each(mxnWhole, { monthly: EXAMPLE.monthly, net: pay.net }),
+    form: {
+      id: "fq",
+      says: { e: form.empty, y: notes.years, n: notes.noSeniority },
+      title: form.title,
+      fields: [
+        { name: "m", label: form.monthly, value: EXAMPLE.monthly.toLocaleString("es-MX") },
+        { name: "s", label: form.start, type: "date", value: EXAMPLE.start },
+        { name: "e", label: form.end, type: "date", value: EXAMPLE.end },
+        {
+          name: "r",
+          label: form.reason,
+          type: "select",
+          value: EXAMPLE.reason,
+          options: Object.entries(form.reasons),
+        },
+        {
+          name: "t",
+          label: form.twenty,
+          type: "select",
+          value: "0",
+          options: [
+            ["0", form.twentyOptions.no],
+            ["1", form.twentyOptions.yes],
+          ],
+        },
+        int("p", form.pending, EXAMPLE.pending ?? 0, 0, 60),
+        int("v", form.pendingVacation, 0, 0, 200),
+        int("a", form.aguinaldoDays, 15, 15, 90),
+        int("q", form.premium, 25, 25, 200),
+      ],
+      result: form.result,
+      labels: w.rows,
+      rows: shown.amounts,
+      note: fmt(notes.years, values),
+    },
+    sections: () => [
+      <WideTable
+        title={w.rulesTitle}
+        intro={w.rulesIntro}
+        head={w.rulesHead}
+        rows={w.rules.map(({ item, resign, fired, law }) => [item, resign, fired, law])}
+      />,
+      <Halves
+        halves={[
+          {
+            title: w.vacationTitle,
+            text: w.vacationIntro,
+            table: {
+              head: w.vacationHead,
+              rows: w.vacationRows.map((row) => [row.years, vacationDays(row.year)]),
+            },
+          },
+          {
+            title: w.isrTitle,
+            text: fmt(w.isrIntro, values),
+            table: {
+              head: w.isrHead,
+              rows: [
+                [isrRows.aguinaldo, isrUma.aguinaldo, exempt.aguinaldo],
+                [isrRows.premium, isrUma.premium, exempt.premium],
+                [
+                  isrRows.separation,
+                  isrUma.separation,
+                  fmt(w.isrYear, { amount: exempt.separation }),
+                ],
+              ],
+            },
+            notes: [w.isrMethod, w.limits],
+          },
+        ]}
+      />,
+    ],
+    links: linksTo(MX_AGUINALDO_SLUG, MX_LABOR_LINKS.aguinaldo),
   });
 }
 
-export async function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
+export function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
   const w = MX_AGUINALDO_WORDS;
-  const values = aguinaldoValues();
-  const pay = mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE });
-  const amounts: Record<(typeof AGUINALDO_ROWS)[number], number> = {
-    daily: pay.daily,
-    gross: pay.gross,
-    exempt: pay.exempt,
-    taxed: pay.taxed,
-    isr: pay.isr,
-    net: pay.net,
+  const { form } = w;
+  const { lft, lisr, rlisr, uma, minimum, profedet } = MX_LABOR_SOURCES;
+  const { daily, gross, exempt, taxed, isr, isr96, net } = mxAguinaldo2026({
+    monthly: AGUINALDO_EXAMPLE,
+  });
+  const half = mxAguinaldo2026({ monthly: AGUINALDO_EXAMPLE, worked: 182 });
+  const month = (taxed / 365) * MONTH_DAYS;
+  const extra = tariff2026(AGUINALDO_EXAMPLE + month) - tariff2026(AGUINALDO_EXAMPLE);
+  const amounts = each(mxn, { daily, gross, exempt, taxed, isr, net });
+  const values = {
+    ...amounts,
+    ...each(mxn, {
+      exempt: AGUINALDO_EXEMPT_2026,
+      month,
+      extra,
+      isr96,
+      halfGross: half.gross,
+      halfNet: half.net,
+      umaDay: UMA_DAY_2026,
+      uma: UMA_DAY_2026,
+    }),
+    monthly: mxnWhole(AGUINALDO_EXAMPLE),
+    rate: percentIn("es-MX", 2)(extra / month),
   };
-  const s = MX_LABOR_SOURCES;
-  return renderPayPage({
-    locale: LOCALE,
-    path: SALARY_MX_AGUINALDO_PATH,
-    meta: { ...salaryMxAguinaldoMeta(), absoluteTitle: true },
+
+  return renderCalculator({
+    locale: "es",
+    path: payAmountPath(MX_AGUINALDO_SLUG),
     assets,
-    scripts: [assets.scripts.mxLabor],
-    main: (href) => (
-      <Fragment>
-        <header class="h">
-          <p>{w.eyebrow}</p>
-          <h1>{w.h1}</h1>
-          <p>{fmt(w.lead, values)}</p>
-          <p>{fmt(w.updated, values)}</p>
-        </header>
-        <div class="w">
-          <div class="k">
-            <div>
-              <form
-                id="ag"
-                data-e={w.form.empty}
-                data-i={w.notes.isr96}
-                data-f={fmt(w.notes.free, values)}
-                data-d={w.deadline}
-              >
-                <h2>{w.form.title}</h2>
-                <div class="g3">
-                  <label>
-                    {w.form.monthly}
-                    <input
-                      name="m"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      value={AGUINALDO_EXAMPLE.toLocaleString("es-MX")}
-                    />
-                  </label>
-                  <label>
-                    {w.form.days}
-                    <input
-                      name="d"
-                      type="number"
-                      inputmode="numeric"
-                      min="15"
-                      max="90"
-                      value="15"
-                    />
-                  </label>
-                  <label>
-                    {w.form.worked}
-                    <input
-                      name="w"
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      max="365"
-                      value="365"
-                    />
-                  </label>
-                </div>
-                <section aria-live="polite">
-                  <h2>{w.form.result}</h2>
-                  <output>
-                    <dl>
-                      {AGUINALDO_ROWS.map((row) => (
-                        <div>
-                          <dt>{w.rows[row]}</dt>
-                          <dd data-k={row}>{mxn(amounts[row])}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p>{aguinaldoNote(pay)}</p>
-                  </output>
-                </section>
-              </form>
-            </div>
-          </div>
-          <hr />
-          <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
-          <hr />
-          <section class="f g1 gw">
-            <div>
-              <h2>{w.tableTitle}</h2>
-              <p>{w.tableIntro}</p>
-            </div>
-            <table>
-              <tr>
-                <th>{w.tableHead.monthly}</th>
-                <th>{w.tableHead.gross}</th>
-                <th>{w.tableHead.isr}</th>
-                <th>{w.tableHead.net}</th>
-              </tr>
-              {AGUINALDO_SALARIES.map((salary) => {
-                const row = mxAguinaldo2026({ monthly: salary });
-                return (
-                  <tr>
-                    <td>
-                      {salary === MINIMUM_WAGE_MONTH_2026
-                        ? fmt(w.minimum, { salary: mxn(salary) })
-                        : mxn(salary, false)}
-                    </td>
-                    <td>{mxn(row.gross)}</td>
-                    <td>{mxn(row.isr)}</td>
-                    <td>{mxn(row.net)}</td>
-                  </tr>
-                );
-              })}
-            </table>
-          </section>
-          <hr />
-          <section class="f g1 gw">
-            <div>
-              <h2>{w.rulesTitle}</h2>
-              <p>{w.isrMethod}</p>
-            </div>
-            <table>
-              <tr>
-                <th>{w.rulesHead.item}</th>
-                <th>{w.rulesHead.value}</th>
-                <th>{w.rulesHead.law}</th>
-              </tr>
-              {w.rules.map((rule) => (
-                <tr>
-                  <td>{rule.item}</td>
-                  <td>{fmt(rule.value, values)}</td>
-                  <td>{rule.law}</td>
-                </tr>
-              ))}
-            </table>
-          </section>
-          <hr />
-          <Questions title={w.faqTitle} items={w.faq} values={values} />
-          <hr />
-          <Links
-            title={w.linksTitle}
-            links={linksTo(href, {
-              path: SALARY_MX_FINIQUITO_PATH,
-              text: MX_LABOR_LINKS.finiquito,
-            })}
-            sourcesTitle={w.sourcesTitle}
-            sources={[s.lft, s.lisr, s.rlisr, s.uma, s.minimum, s.profedet]}
-          />
-          <hr />
-        </div>
-      </Fragment>
-    ),
+    script: assets.scripts.mxLabor,
+    words: { ...w, sources: [lft, lisr, rlisr, uma, minimum, profedet] },
+    values,
+    form: {
+      id: "ag",
+      says: { e: form.empty, i: w.notes.isr96, f: fmt(w.notes.free, values), d: w.deadline },
+      title: form.title,
+      fields: [
+        { name: "m", label: form.monthly, value: AGUINALDO_EXAMPLE.toLocaleString("es-MX") },
+        { name: "d", label: form.days, type: "int", min: 15, max: 90, value: "15" },
+        { name: "w", label: form.worked, type: "int", min: 1, max: 365, value: "365" },
+      ],
+      result: form.result,
+      labels: w.rows,
+      rows: amounts,
+      // The art. 96 comparison, or why nothing is withheld, and the deadline.
+      note: `${fmt(isr > 0 ? w.notes.isr96 : w.notes.free, values)} ${w.deadline}`,
+    },
+    sections: () => [
+      <WideTable
+        title={w.tableTitle}
+        intro={w.tableIntro}
+        head={w.tableHead}
+        rows={[MINIMUM_WAGE_MONTH_2026, ...AGUINALDO_SALARIES].map((monthly) => {
+          const row = mxAguinaldo2026({ monthly });
+          return [
+            monthly === MINIMUM_WAGE_MONTH_2026
+              ? fmt(w.minimum, { salary: mxn(monthly) })
+              : mxnWhole(monthly),
+            ...[row.gross, row.isr, row.net].map(mxn),
+          ];
+        })}
+      />,
+      <WideTable
+        title={w.rulesTitle}
+        intro={w.isrMethod}
+        head={w.rulesHead}
+        rows={w.rules.map(({ item, value, law }) => [item, fmt(value, values), law])}
+      />,
+    ],
+    links: linksTo(MX_FINIQUITO_SLUG, MX_LABOR_LINKS.finiquito),
   });
 }

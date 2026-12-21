@@ -2,13 +2,13 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
-import { getCurrentUser } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
+import { cookieJar, resetDb, signInRow } from "@/features/auth/lib/test-helpers";
 import { signBillingId } from "@/features/billing/lib/billing-sign";
 import { dodoId, installFakeDodo, type FakeDodo } from "@/features/billing/lib/dodo-testing";
 import { resetEnvForTests } from "@/lib/env";
 import { rateLimit } from "@/lib/limits/rate-limit";
+import { HOUR_MS } from "@/lib/time";
 import { toSessionUser } from "@/features/auth/lib/users";
 import { POST as checkout } from "./checkout/route";
 import { POST as portal } from "./portal/route";
@@ -22,14 +22,14 @@ afterEach(() => {
   trialSwitch.on = false;
 });
 
-vi.mock("@/features/auth/lib/session", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/lib/limits/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/limits/rate-limit")>()),
-  rateLimit: vi.fn(),
-}));
-
-const currentUser = vi.mocked(getCurrentUser);
-const limiter = vi.mocked(rateLimit);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock(
+  "@/features/auth/lib/supabase/server",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseServerMock,
+);
 
 const APP_URL = "https://otto.example";
 const SIGNING_SECRET = "billing_signing_secret_for_route_tests";
@@ -81,10 +81,8 @@ async function signIn(overrides: Partial<typeof users.$inferInsert> = {}): Promi
     updatedAt: 1,
     ...overrides,
   };
-  await insertUserRow(row);
-  const user: SessionUser = toSessionUser((await reload(row.id))!);
-  currentUser.mockResolvedValue(user);
-  return user;
+  await signInRow(row);
+  return toSessionUser((await reload(row.id))!);
 }
 
 function checkoutRequest(body?: unknown): Request {
@@ -104,10 +102,7 @@ async function reload(id: string): Promise<UserRow | undefined> {
 
 beforeEach(async () => {
   useEnv({ NEXT_PUBLIC_APP_URL: APP_URL, ...DODO_UNSET });
-  currentUser.mockReset();
-  currentUser.mockResolvedValue(null);
-  limiter.mockReset();
-  limiter.mockResolvedValue({ allowed: true, remaining: 19, retryAfterMs: 0 });
+  cookieJar.clear();
   await resetDb();
 });
 
@@ -128,7 +123,6 @@ describe("POST /api/billing/checkout", () => {
       ok: true,
       url: "/account?checkout=success&plan=pro&trial=1",
     });
-    expect(limiter).toHaveBeenCalledWith(`billing:user:${user.id}`, 20, 60 * 60 * 1000);
     expect(await reload(user.id)).toMatchObject({ plan: "pro", planStatus: "mock_trialing" });
   });
 
@@ -144,15 +138,18 @@ describe("POST /api/billing/checkout", () => {
   });
 
   it("limits how often one user can ask for links", async () => {
-    await signIn();
-    limiter.mockResolvedValue({ allowed: false, remaining: 0, retryAfterMs: 120_000 });
+    const user = await signIn();
+    for (let i = 0; i < 20; i++) await rateLimit(`billing:user:${user.id}`, 20, HOUR_MS);
     const res = await checkout(checkoutRequest());
 
     expect(res.status).toBe(429);
-    expect(res.headers.get("Retry-After")).toBe("120");
+    expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(await res.json()).toEqual({
       ok: false,
-      error: { code: "rate_limited", message: "Too many tries. Try again in 2 minutes." },
+      error: {
+        code: "rate_limited",
+        message: expect.stringMatching(/^Too many tries\. Try again in \d+ minutes?\.$/),
+      },
     });
   });
 
@@ -238,7 +235,6 @@ describe("POST /api/billing/checkout with Dodo", () => {
       },
       customization: { theme: "light" },
     });
-    expect(limiter).toHaveBeenCalledWith(`billing:user:${user.id}`, 20, 60 * 60 * 1000);
     expect((await reload(user.id))?.plan).toBe("free");
   });
 
@@ -298,7 +294,7 @@ describe("POST /api/billing/portal with Dodo", () => {
     });
 
   it("returns a fresh Dodo portal link for the stored customer, within the link limit", async () => {
-    const user = await subscriber();
+    await subscriber();
     const res = await portal();
 
     expect(res.status).toBe(200);
@@ -309,6 +305,5 @@ describe("POST /api/billing/portal with Dodo", () => {
       return_url: `${APP_URL}/account`,
       send_email: "false",
     });
-    expect(limiter).toHaveBeenCalledWith(`billing:user:${user.id}`, 20, 60 * 60 * 1000);
   });
 });

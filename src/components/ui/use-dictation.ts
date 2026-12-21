@@ -40,7 +40,7 @@ export function useVoiceSupported(): boolean {
   return useSyncExternalStore(subscribe, browserSupports, serverSupports);
 }
 
-export function reportVoiceProblem(problem: VoiceProblem, words?: VoiceProblemWords): void {
+function reportVoiceProblem(problem: VoiceProblem, words?: VoiceProblemWords): void {
   toast({ ...voiceProblemCopy(problem, words), variant: "error" });
 }
 

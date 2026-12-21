@@ -1,18 +1,18 @@
-import type { JobOrigin } from "@/features/tailor/components/job-origin";
+import type { JobOrigin } from "@/features/tailor/components/job/job-origin";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type { Application } from "@/features/applications/lib/schema";
 import { applicationForJob, copyForJob } from "@/features/applications/lib/thread";
 import { countryName } from "@/features/eligibility/lib/places";
-import type { RegionName } from "@/features/jobs/lib/feed/looking-for";
-import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+import type { RegionName } from "@/features/jobs/lib/match/looking-for";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import type {
   AreaOption,
   CityLabel,
   FeedJob,
   JobHistory,
   JobMatch,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { DAY_MS } from "@/lib/time";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
@@ -181,7 +181,7 @@ export function areaLabel(area: Pick<AreaOption, "name" | "country">, regionName
   return `${area.name}, ${(regionName ?? countryName)(area.country)}`;
 }
 
-// "27,000+": a round figure that stays true as the count moves, like features/jobs/lib/feed/counts.
+// "27,000+": a round figure that stays true as the count moves, like features/jobs/lib/companies/counts.
 function countClaim(n: number, format: Format): string {
   if (!Number.isFinite(n) || n < 100) return format.number(n);
   const step = n >= 1_000 ? 1_000 : 100;

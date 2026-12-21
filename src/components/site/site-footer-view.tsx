@@ -5,10 +5,10 @@ import { PageLink } from "@/components/site/page-link";
 import { BRAND } from "@/config/brand";
 import type { SiteLink } from "./brand";
 
-export type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
+type SiteFooterColumn = { id: string; title: string; links: SiteLink[] };
 
 // The kit's classes, joined on the server so its class map stays out of this island.
-export type SiteFooterClasses = { foot: string; wrap: string };
+type SiteFooterClasses = { foot: string; wrap: string };
 
 export type SiteFooterViewProps = {
   // Drawn by the server (site-footer.tsx), so the image helper stays out of this island.

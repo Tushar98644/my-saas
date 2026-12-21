@@ -17,7 +17,8 @@ import { resetEnvForTests } from "@/lib/env";
 import { AI_TOKENS, getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 import { claimAiRead } from "./import/ai-reads";
-import { takeAccountUnit } from "./metered-free";
+import { runPaid, takeAccountUnit } from "./metered-free";
+import { payerFor } from "@/features/billing/lib/usage/testing";
 
 vi.mock(
   "next/headers",
@@ -145,10 +146,11 @@ describe("other metered work", () => {
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
     await spendAllowance(user, "draft", PLANS.pro.limits.draft);
     await setBalance(user, 100);
-    const unit = await takeAccountUnit(user, "draft", NOW);
+    const payer = await payerFor(user, NOW);
+    const unit = await takeAccountUnit(payer, "draft");
     if (unit instanceof Response) throw new Error("refused");
     expect(unit.credit).toEqual({ cents: DRAFT, balanceCents: 100 - DRAFT });
-    await unit.giveBack();
+    await runPaid(payer, "draft", unit, async () => ({ usedAI: false }));
     expect(await balanceOf(user)).toBe(100);
   });
 
@@ -158,11 +160,11 @@ describe("other metered work", () => {
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
     await spendAllowance(user, "import", PLANS.pro.limits.import);
     await setBalance(user, 100);
-    expect(await claimAiRead(user, NOW)).toMatchObject({ useAI: false, limited: true });
+    const payer = await payerFor(user, NOW);
+    expect(await claimAiRead(payer)).toEqual({ unit: null, limited: true });
     expect(await balanceOf(user)).toBe(100);
-    const asked = await claimAiRead(user, NOW, { credit: true });
-    expect(asked).toMatchObject({
-      useAI: true,
+    const asked = await claimAiRead(payer, { credit: true });
+    expect(asked.unit).toMatchObject({
       credit: { cents: IMPORT, balanceCents: 100 - IMPORT },
     });
   });

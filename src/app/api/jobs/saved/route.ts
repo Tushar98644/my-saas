@@ -2,8 +2,8 @@ import { userRoute } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
 import { NO_STORE, ok } from "@/lib/api/respond";
 import type { SavedJobsResponse } from "@/lib/api/types";
-import { lockJobs, seesFullJobs } from "@/features/jobs/lib/feed/paywall";
-import { listSavedJobs } from "@/features/jobs/lib/feed/records";
+import { lockJobs, seesFullJobs } from "@/features/jobs/lib/match/paywall";
+import { listSavedJobs } from "@/features/jobs/lib/read/records";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

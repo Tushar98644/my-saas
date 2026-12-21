@@ -63,7 +63,7 @@ export function NextStep({
       <div className="grid grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-7 py-[22px] pr-[30px] pl-[26px] max-sm:grid-cols-[72px_minmax(0,1fr)] max-sm:gap-x-4 max-sm:gap-y-3.5 max-sm:px-[18px] max-sm:py-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- the Tools page's drawings, already the right size */}
         <img
-          src={picture(`/board/tools/${view.art}.webp`)}
+          src={picture(`/board/tools/${view.art}.avif`)}
           width={320}
           height={368}
           alt=""

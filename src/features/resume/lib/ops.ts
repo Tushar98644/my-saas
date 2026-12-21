@@ -26,7 +26,7 @@ export type BulletRef = {
 
 type Hideable = { hidden?: boolean };
 
-export function isHidden(item: Hideable): boolean {
+function isHidden(item: Hideable): boolean {
   return item.hidden === true;
 }
 

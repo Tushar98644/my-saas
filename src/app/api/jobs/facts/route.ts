@@ -2,7 +2,7 @@ import { userRoute } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { FACTS_MAX, jobFacts } from "@/features/board/lib/facts";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { limitPerMinute } from "@/lib/api/limits";
 
 export const runtime = "nodejs";

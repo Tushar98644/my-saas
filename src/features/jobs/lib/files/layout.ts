@@ -1,13 +1,15 @@
 // Where the job files live (docs/job-files.md): every day's files under v/<day>/<run>/, which both buckets delete
 // after 3 days, and one small pointer, latest.json, outside it. Public (otto-jobs, served at JOBS_DATA_URL): the scan,
 // the cards, the search words and meta. Private (otto-jobs-private, read only by the server with the read key):
-// apply links and feed posts, which only Pro may see (src/features/jobs/lib/feed/paywall.ts).
+// apply links and feed posts, which only Pro may see (src/features/jobs/lib/match/paywall.ts).
 
 export const CARD_SHARDS = 8_192;
-// Shards are stored 32 to a file (and the word files in files of about 256 KB), read by byte range: R2's free plan
-// counts every file written, and one file a shard was 12,000 writes a run.
-export const SHARDS_IN_FILE = 32;
-export const WORDS_IN_FILE = 256 * 1024;
+// Shards are stored 128 to a file (and the word files in files of about 1 MB), read by byte range: R2's free plan
+// counts every file written, and one file a shard was 12,000 writes a run. A run says its own number (format.ts
+// Bundles.per); those that don't have 32.
+export const SHARDS_IN_FILE = 128;
+export const OLD_SHARDS_IN_FILE = 32;
+export const WORDS_IN_FILE = 1024 * 1024;
 export const LINK_SHARDS = 256;
 export const POST_SHARDS = 256;
 

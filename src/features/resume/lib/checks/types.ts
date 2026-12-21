@@ -1,4 +1,4 @@
-import type fileChecks from "@/i18n/messages/en/file-checks";
+import type fileChecks from "@/data/texts/en/file-checks.json";
 import type { FileKind } from "@/features/resume/lib/parse/types";
 import type { SectionKey } from "@/features/resume/lib/schema";
 

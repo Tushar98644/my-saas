@@ -5,6 +5,7 @@
 //   bun scripts/jobs/company-html.ts                to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)
 //   bun scripts/jobs/company-html.ts --dir <folder> to a folder, with public/ and private/ in it
 //   bun scripts/jobs/company-html.ts --from-files   the companies of the newest job files, not of the job database
+//   bun scripts/jobs/company-html.ts --from-cache   the companies in COMPANY_PAGES_CACHE alone, with no database
 //   bun scripts/jobs/company-html.ts --pages <n>    at most n pages this run (PAGES_A_DAY without it)
 //
 // Reads the shards from the job database (POSTGRES_URL or DATABASE_URL, or JOB_DB_DIR) through COMPANY_PAGES_CACHE,
@@ -14,10 +15,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
 import { LEAN_ASSET_MANIFEST, type LeanAssets } from "@/lean/assets";
-import { decodeJson } from "@/features/jobs/lib/feed/company-page-files";
-import { loadShards, type ShardPages } from "@/features/jobs/lib/feed/company-page-shards";
-import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
-import { egressLine } from "@/features/jobs/lib/feed/egress";
+import { decodeJson } from "@/features/jobs/lib/companies/company-page-files";
+import {
+  cachedShardPages,
+  loadShards,
+  type ShardPages,
+} from "@/features/jobs/lib/companies/company-page-shards";
+import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
+import { egressLine } from "@/features/jobs/lib/store/egress";
 import { exportCompanyHtml, MANIFEST, shownPages } from "@/features/jobs/lib/files/company-html";
 import { companyPagesFromFiles } from "@/features/jobs/lib/files/company-pages";
 import { bucketName } from "@/features/jobs/lib/files/layout";
@@ -34,9 +39,14 @@ async function shardPages(): Promise<ShardPages[]> {
     return (await companyPagesFromFiles()).map(({ data }) =>
       decodeJson<ShardPages>(Buffer.from(data, "base64")),
     );
+  const cacheDir = process.env.COMPANY_PAGES_CACHE?.trim() || null;
+  if (process.argv.includes("--from-cache")) {
+    if (!cacheDir) throw new Error("--from-cache needs COMPANY_PAGES_CACHE");
+    return cachedShardPages(cacheDir);
+  }
   if (!jobDbConfigured()) throw new Error("set POSTGRES_URL or JOB_DB_DIR");
   const shards = await loadShards(await openJobDb(2), {
-    cacheDir: process.env.COMPANY_PAGES_CACHE?.trim() || null,
+    cacheDir,
   });
   await closeJobDb();
   return [...shards.values()].map(({ pages }) => pages);

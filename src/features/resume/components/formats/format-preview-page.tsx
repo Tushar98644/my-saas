@@ -15,7 +15,7 @@ export const ownPageLoader = lazyComponent(() =>
   import("./format-own-page").then((module) => module.OwnPage),
 );
 
-export type SamplePageWords = ImageWords & { softOnly: string };
+type SamplePageWords = ImageWords & { softOnly: string };
 
 export type SamplePageProps = {
   info: TemplateInfo;

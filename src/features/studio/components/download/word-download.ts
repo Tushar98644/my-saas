@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { unlockProTool } from "@/features/account/components/pro-tools";
+import { unlockProTool } from "@/features/account/components/upgrade/pro-tools";
 import { downloadBlob } from "@/features/tailor/components/jump";
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";

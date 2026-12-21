@@ -1,11 +1,11 @@
 import { BRAND } from "@/config/brand";
 import { DEFAULT_LOCALE, isEnabledLocale, isLocale, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
-import de from "@/i18n/messages/de/emails.json";
-import en from "@/i18n/messages/en/emails";
-import es from "@/i18n/messages/es/emails.json";
-import fr from "@/i18n/messages/fr/emails.json";
-import ptBR from "@/i18n/messages/pt-BR/emails.json";
+import de from "@/data/texts/de/emails.json";
+import en from "@/data/texts/en/emails.json";
+import es from "@/data/texts/es/emails.json";
+import fr from "@/data/texts/fr/emails.json";
+import ptBR from "@/data/texts/pt-BR/emails.json";
 import { internalPath } from "@/i18n/routing";
 
 // Emails and bell notes are written by crons and scripts, outside any page, so their words load here directly.

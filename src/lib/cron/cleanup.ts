@@ -4,7 +4,7 @@ import { getDb } from "@/db/client";
 import { billingLog, matchCache, matchEvents, meteredCalls, rateLimits, usage } from "@/db/schema";
 import { retryPendingReplacements } from "@/features/billing/lib/replacements";
 import { deleteExpiredExtensionTokens } from "@/features/extension/lib/tokens";
-import { MATCH_CACHE_MAX_AGE_MS } from "@/features/jobs/lib/feed/match-cache";
+import { MATCH_CACHE_MAX_AGE_MS } from "@/features/jobs/lib/match/match-cache";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import { cycleKey, monthKey } from "@/features/billing/lib/usage/usage";

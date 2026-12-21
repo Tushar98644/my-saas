@@ -289,4 +289,4 @@ export type {
   MatchedJob,
   SavedJobResponse,
   SavedJobsResponse,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";

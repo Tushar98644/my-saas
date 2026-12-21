@@ -21,7 +21,7 @@ export type FormatStore = StudioResumes & {
   setStep: (step: StudioStep) => void;
 };
 
-export function formatTarget(
+function formatTarget(
   { activeId, order, resumes }: StudioResumes,
   picked: string | null = null,
 ): Resume | null {

@@ -1,5 +1,5 @@
-import { MAP_DOCS } from "@/features/jobs/lib/feed/packs";
-import { queryWords } from "@/features/jobs/lib/feed/records";
+import { MAP_DOCS } from "@/features/jobs/lib/store/packs";
+import { queryWords } from "@/features/jobs/lib/read/records";
 import type { BoardData } from "./data";
 
 // ---- q: the search postings' docs, as scan rows.

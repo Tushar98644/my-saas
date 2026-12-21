@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { JobPosting } from "@/lib/api/types";
-import { parsePersonio, parseWorkable, recruiteeJob } from "@/features/jobs/lib/feed/parsers";
+import { parsePersonio, parseWorkable, recruiteeJob } from "@/features/jobs/lib/read/parsers";
 import { JobReadError } from "./errors";
 import { safeFetch } from "./fetch";
 import { decodeEntities, htmlToText, scanPage } from "./html";

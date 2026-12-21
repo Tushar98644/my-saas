@@ -48,7 +48,7 @@ function blocks(unit: ParsedUnit): boolean {
   return unit.time !== null || unit.citizenship || unit.authorization || unit.noSponsor;
 }
 
-export function encodeFacts(post: ParsedPost): string {
+function encodeFacts(post: ParsedPost): string {
   const parts: string[] = [];
   if (post.locationPlaces.length > 0) parts.push(`P${placesText(post.locationPlaces)}`);
   const flags = Object.entries(FLAGS)
@@ -85,7 +85,7 @@ const NO_UNIT: Omit<ParsedUnit, "time"> = {
   contract: false,
 };
 
-export function decodeFacts(text: string): ParsedPost {
+function decodeFacts(text: string): ParsedPost {
   const post: ParsedPost = {
     locationPlaces: [],
     sponsorOffered: false,

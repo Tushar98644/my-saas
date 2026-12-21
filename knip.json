@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "scripts/**/*.{ts,tsx,mjs}",
+    "src/app/**/view.tsx",
+    "src/lean/app/{client,server,fonts.css}*",
+    "src/lean/app/shims/*.ts",
     "e2e/offline.ts",
     "e2e/seed.ts",
     "extension/scripts/*.ts",

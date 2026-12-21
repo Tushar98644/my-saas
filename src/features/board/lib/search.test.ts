@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FLAG, toMinutes } from "@/features/jobs/lib/feed/codes";
-import { FACTS_SHIFT, HOT_HYBRID } from "@/features/jobs/lib/feed/packs";
-import { payCodeOf, type Pay } from "@/features/jobs/lib/feed/pay";
+import { FLAG, toMinutes } from "@/features/jobs/lib/store/codes";
+import { FACTS_SHIFT, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
+import { payCodeOf, type Pay } from "@/features/jobs/lib/facts/pay";
 import {
   EMPLOYMENT_TYPES,
   SENIORITIES,
   type EmploymentType,
   type Seniority,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 import { DAY_MS } from "@/lib/time";
 import { boardHistory, boardJobOf, foldedRows, groupRepeats } from "./board";

@@ -1,27 +1,24 @@
-import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, desc, eq, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { applications, jobBoards, writings } from "@/db/schema";
+import { part, selecting } from "@/db/together";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { listingId, listingIdOf, publicJobId } from "@/features/jobs/lib/feed/codes";
-import { jobIdsByUrl } from "@/features/jobs/lib/feed/packs";
-import { listingRows, snapshotOf } from "@/features/jobs/lib/feed/records";
-import type { JobSnapshot } from "@/features/jobs/lib/feed/types";
+import { listingId, listingIdOf, publicJobId } from "@/features/jobs/lib/store/codes";
+import { jobIdsByUrl } from "@/features/jobs/lib/store/packs";
+import { listingRows, snapshotOf } from "@/features/jobs/lib/read/records";
+import type { JobSnapshot } from "@/features/jobs/lib/types";
 
 type Executor = Db | Tx;
 
 export type JobFacts = { jobUrl: string; company: string; role: string };
 
-function sameJob(
-  left: { url: AnyPgColumn; company: AnyPgColumn; role: AnyPgColumn },
-  right: JobFacts,
-): SQL {
-  const byName = right.company
-    ? sql`(lower(${left.company}) = lower(${right.company}) and lower(${left.role}) = lower(${right.role}))`
-    : null;
-  if (!right.jobUrl) return byName ?? sql`false`;
-  if (!byName) return eq(left.url, right.jobUrl);
-  return or(eq(left.url, right.jobUrl), and(eq(left.url, ""), byName))!;
+type FactColumns = { [K in keyof JobFacts]: SQLWrapper };
+
+// The same link; or the same company and role when one of the two has no link. An empty fact matches nothing.
+function sameJob(left: FactColumns, right: FactColumns): SQL {
+  const byLink = sql`(${right.jobUrl} <> '' and ${left.jobUrl} = ${right.jobUrl})`;
+  const byName = sql`(${right.company} <> '' and lower(${left.company}) = lower(${right.company}) and lower(${left.role}) = lower(${right.role}))`;
+  return sql`(${byLink} or (${byName} and (${right.jobUrl} = '' or ${left.jobUrl} = '')))`;
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -78,53 +75,37 @@ export async function linkedJob(
     : null;
 }
 
-export async function linkWritings(
-  db: Executor,
-  userId: string,
-  applicationId: string,
-  job: JobFacts,
-): Promise<void> {
-  await db
-    .update(writings)
-    .set({ applicationId })
-    .where(
-      and(
-        eq(writings.userId, userId),
-        isNull(writings.applicationId),
-        sameJob({ url: writings.jobUrl, company: writings.company, role: writings.role }, job),
-      ),
-    );
-}
+// Letters written for a job join the application another part of the statement, named `application`, saved for it;
+// `when` picks the row.
+export const linkWritings = (userId: string, application: string, when = sql`true`) =>
+  part({ id: writings.id }, ({ id }) => {
+    const saved = (column: string) => sql`${sql.identifier(application)}.${sql.identifier(column)}`;
+    const facts = { jobUrl: saved("jobUrl"), company: saved("company"), role: saved("role") };
+    return sql`update ${writings} set application_id = ${saved("id")} from ${sql.identifier(application)} where ${and(
+      eq(writings.userId, userId),
+      isNull(writings.applicationId),
+      sameJob(writings, facts),
+      when,
+    )} returning ${id}`;
+  });
 
-export async function applicationForWriting(
-  db: Executor,
+// The application a new letter belongs to: the one it names, else the newest for the same job.
+export function applicationForWriting(
   userId: string,
   applicationId: string | null,
   job: JobFacts,
-): Promise<string | null> {
-  const own = eq(applications.userId, userId);
-  if (applicationId) {
-    const [row] = await db
-      .select({ id: applications.id })
-      .from(applications)
-      .where(and(own, eq(applications.id, applicationId)))
-      .limit(1);
-    if (row) return row.id;
-  }
-  if (!job.jobUrl && !job.company) return null;
-  const [row] = await db
+): SQL {
+  const facts = {
+    jobUrl: sql`${job.jobUrl}::text`,
+    company: sql`${job.company}::text`,
+    role: sql`${job.role}::text`,
+  };
+  const named = sql`${applications.id} is not distinct from ${applicationId}::uuid`;
+  const found = selecting
     .select({ id: applications.id })
     .from(applications)
-    .where(
-      and(
-        own,
-        sameJob(
-          { url: applications.jobUrl, company: applications.company, role: applications.role },
-          job,
-        ),
-      ),
-    )
-    .orderBy(desc(applications.appliedAt), desc(applications.id))
+    .where(and(eq(applications.userId, userId), or(named, sameJob(applications, facts))))
+    .orderBy(desc(named), desc(applications.appliedAt), desc(applications.id))
     .limit(1);
-  return row?.id ?? null;
+  return sql`${found}`;
 }

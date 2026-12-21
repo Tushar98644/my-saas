@@ -1,7 +1,7 @@
 import { countryName } from "@/features/eligibility/lib/places";
 import { citiesNamed, cityKey } from "@/features/jobs/lib/geo/cities";
 import { areaNamed, cityNameOf } from "@/features/jobs/lib/geo/geocode";
-import { searchWords } from "@/features/jobs/lib/feed/search-words";
+import { searchWords } from "@/features/jobs/lib/match/search-words";
 import type { BoardQuery } from "./query";
 import { citiesOf, countryCodeOf, placeLabel, type Prepared } from "./search";
 import { suggestIndexFor, type SuggestIndex } from "./suggest-index";

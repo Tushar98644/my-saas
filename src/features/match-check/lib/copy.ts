@@ -1,7 +1,7 @@
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
-import type { MatchCheck, MatchCount, MatchStatus } from "./check";
+import type matchCheckEn from "@/data/texts/en/match-check.json";
+import type { MatchCheck, MatchCount } from "./check";
 
 export type MatchCheckMessages = typeof matchCheckEn;
 
@@ -9,7 +9,7 @@ const english = () => formatFor("en");
 
 export function matchHeadline(
   { found, total }: Pick<MatchCheck, "found" | "total">,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string {
   if (total === 0) return t.result.none;
@@ -19,7 +19,7 @@ export function matchHeadline(
 export function countLine(
   label: string,
   { found, total }: MatchCount,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string | null {
   if (total === 0) return null;
@@ -32,7 +32,7 @@ export function countLine(
 
 export function listedNote(
   listed: number,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string | null {
   if (listed === 0) return null;
@@ -41,7 +41,7 @@ export function listedNote(
 
 export function matchOtto(
   check: Pick<MatchCheck, "found" | "total" | "must">,
-  t: MatchCheckMessages = matchCheckEn,
+  t: MatchCheckMessages,
   format: Format = english(),
 ): string {
   const { found, total, must } = check;
@@ -54,5 +54,3 @@ export function matchOtto(
   }
   return format.plural(t.otto.some, total, { found: format.number(found) });
 }
-
-export const STATUS_LABELS: Record<MatchStatus, string> = matchCheckEn.result.status;

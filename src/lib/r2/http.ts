@@ -1,5 +1,6 @@
 import http from "node:http";
 import https from "node:https";
+import { createBrotliDecompress } from "node:zlib";
 
 // Plain node:http(s) with kept-alive sockets, not fetch: Next patches fetch (its data cache would keep every file
 // read as an ISR write, and a no-store read would make a static page dynamic), and these reads are cached in memory
@@ -11,6 +12,8 @@ export type HttpInit = {
   headers?: Record<string, string>;
   body?: Uint8Array;
   timeoutMs?: number;
+  // A Brotli file: its body is opened while it still arrives, so a large one costs the longer of the two, not both.
+  unbrotli?: boolean;
 };
 
 const agents = {
@@ -36,8 +39,11 @@ export function httpRequest(url: string | URL, init: HttpInit = {}): Promise<Htt
       },
       (res) => {
         const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => chunks.push(chunk));
-        res.on("end", () =>
+        const open = init.unbrotli === true && res.statusCode === 200;
+        const body = open ? res.pipe(createBrotliDecompress({ chunkSize: 1024 ** 2 })) : res;
+        if (open) body.on("error", reject);
+        body.on("data", (chunk: Buffer) => chunks.push(chunk));
+        body.on("end", () =>
           resolve({
             status: res.statusCode ?? 0,
             headers: res.headers,

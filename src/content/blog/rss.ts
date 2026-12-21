@@ -11,16 +11,16 @@ const XML_ESCAPES: Record<string, string> = {
   "'": "&apos;",
 };
 
-export function escapeXml(text: string): string {
+function escapeXml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => XML_ESCAPES[char] ?? char);
 }
 
 // RSS wants RFC 822 dates; a calendar day is read as midnight UTC.
-export function rssDate(day: string): string {
+function rssDate(day: string): string {
   return new Date(`${day}T00:00:00Z`).toUTCString();
 }
 
-export const BLOG_FEED_TITLE = `${BRAND.name} blog`;
+const BLOG_FEED_TITLE = `${BRAND.name} blog`;
 
 // The blog as RSS 2.0, newest article first.
 export function blogRss(base: string): string {

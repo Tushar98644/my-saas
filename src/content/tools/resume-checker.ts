@@ -1,12 +1,12 @@
 import { formatBytes } from "@/components/ui/file-check";
 import { ANON_LIMITS, UPLOAD_LIMITS } from "@/config/plans";
 import { type Format } from "@/i18n/intl";
-import en from "@/i18n/messages/en/resume-checker";
+import en from "@/data/texts/en/resume-checker.json";
 import type { CheckId, CheckResultKey } from "@/features/resume/lib/checks/types";
 import type { SeoPage } from "../pages";
 import { PRODUCT_PAGES_UPDATED } from "../paths";
 
-export const RESUME_CHECKER_PATH = "/resume-checker";
+const RESUME_CHECKER_PATH = "/resume-checker";
 
 export const RESUME_CHECKER_PAGE: SeoPage = {
   path: RESUME_CHECKER_PATH,

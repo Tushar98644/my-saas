@@ -8,7 +8,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type AlertVariant = "info" | "success" | "warn" | "error";
+type AlertVariant = "info" | "success" | "warn" | "error";
 
 const STYLES: Record<AlertVariant, { box: string; icon: string; Icon: LucideIcon }> = {
   info: { box: "bg-surface-muted text-ink", icon: "text-muted", Icon: Info },

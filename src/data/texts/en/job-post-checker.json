@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Free job post checker: compare with similar open jobs",
+    "description": "Paste a job post to see how its years of experience and skills compare with similar open jobs at the same level. Counts from live posts. Free, no sign-in."
+  },
+  "toolName": "{brand} job post checker",
+  "eyebrow": "Free, for people hiring",
+  "title": "How does your job post",
+  "titleEm": "compare?",
+  "intro": "See how many years similar open posts ask for, and which skills they name that yours doesn't. Counts from live posts, not advice.",
+  "faqTitle": "How the checker works",
+  "faq": {
+    "compared": {
+      "question": "What does the checker compare?",
+      "answer": "The minimum years of experience your post asks for and the skills it names, against open posts for the same kind of role at the same level. Otto reads your title for the role family and level the same way he reads every post he collects, and you can change both."
+    },
+    "similar": {
+      "question": "Which posts count as similar?",
+      "answer": "Open posts from the last {days} days with the same role family and level. A job posted in several cities counts once, and general applications such as “join our talent pool” don't count."
+    },
+    "sample": {
+      "question": "Why does it say there aren't enough similar posts?",
+      "answer": "Below {min} similar posts, a share or a median says more about chance than about the market, so Otto shows no numbers at all. Try a nearby level or another role family."
+    },
+    "years": {
+      "question": "How are years of experience read?",
+      "answer": "From phrases such as “3+ years of experience” or “5 ans d'expérience”, taking the smallest number a post asks for. Many posts name none, so “None or 1 year” holds both."
+    },
+    "skills": {
+      "question": "Which skills does it show?",
+      "answer": "Up to {top} skills, tools and certifications named most often in similar posts, each with the share of posts that name it, split into those your post names and those it doesn't."
+    },
+    "stored": {
+      "question": "Is my post stored or shared?",
+      "answer": "No. Your post is read on our server to find its years and skills, then thrown away. The results are counts across many posts: no other job's text, company or link is shown."
+    },
+    "advice": {
+      "question": "Should my post match what others ask for?",
+      "answer": "Not by itself. These numbers show what similar posts ask for, not what your role needs or who will apply. Use them to spot an ask that's unusual, then decide for your role."
+    }
+  },
+  "families": {
+    "engineering": "Engineering",
+    "data": "Data and AI",
+    "design": "Design",
+    "product": "Product",
+    "marketing": "Marketing",
+    "sales": "Sales",
+    "support": "Customer support",
+    "operations": "Operations",
+    "people": "People and recruiting",
+    "finance": "Finance",
+    "legal": "Legal"
+  },
+  "levels": {
+    "entry": "Entry level",
+    "mid": "Mid level",
+    "senior": "Senior",
+    "lead": "Lead and above"
+  },
+  "tool": {
+    "privacy": "Your post is read on our server and then thrown away.",
+    "jobTitle": {
+      "label": "Job title",
+      "placeholder": "Senior backend engineer",
+      "missing": "Add the job title, such as “Product designer”."
+    },
+    "post": {
+      "label": "Job post or requirements",
+      "hint": "Optional. Paste the whole post or just what it asks for."
+    },
+    "family": {
+      "label": "Role family",
+      "read": "Read it from the title"
+    },
+    "level": {
+      "label": "Level",
+      "read": "Read it from the title"
+    },
+    "submit": "Compare with open posts",
+    "errors": {
+      "busy": "That's a lot of checks at once. Try again in a little while.",
+      "invalid": "Check the title and the post, then try again.",
+      "failed": "Couldn't compare your post just now. Try again in a minute."
+    },
+    "noFamily": {
+      "title": "Otto couldn't tell the kind of role",
+      "body": "Pick a role family above and compare again."
+    },
+    "notEnough": {
+      "title": "Not enough similar posts",
+      "body": "Fewer than {min} open posts match this role family and level, too few for fair numbers. Try a nearby level or another role family."
+    },
+    "result": {
+      "family": "Role family",
+      "level": "Level",
+      "similar": {
+        "one": "{count} similar open post",
+        "other": "{count} similar open posts"
+      },
+      "years": {
+        "title": "Years of experience",
+        "asked": {
+          "one": "Your post asks for at least {count} year of experience.",
+          "other": "Your post asks for at least {count} years of experience."
+        },
+        "none": "Your post doesn't name a minimum number of years.",
+        "atLeast": "{share} of similar posts ask for as many years or more.",
+        "naming": "{share} of similar posts name a minimum.",
+        "median": {
+          "one": "Among those, the median ask is {count} year.",
+          "other": "Among those, the median ask is {count} years."
+        },
+        "noMedian": "Too few of them name a minimum to give a median.",
+        "buckets": {
+          "upToOne": "None or 1 year",
+          "two": "2 years",
+          "threeToFour": "3 to 4 years",
+          "fivePlus": "5 years or more"
+        }
+      },
+      "skills": {
+        "title": "Common skills",
+        "intro": "Named most often in similar posts, with the share of posts naming each.",
+        "missing": "Not in your post",
+        "named": "Also in your post",
+        "allNamed": "Your post names every common skill here.",
+        "none": "No skill comes up often enough in these posts to call it common.",
+        "share": "{name}, in {share} of posts"
+      },
+      "source": "From open posts Otto read in the last {days} days. Counts only: no job's text, company or link."
+    }
+  }
+}

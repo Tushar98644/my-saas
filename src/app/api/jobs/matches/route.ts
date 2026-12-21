@@ -1,38 +1,53 @@
-import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
+import type { z } from "zod";
+import { accountRoute, bodyIfFits, bodyOf } from "@/features/auth/lib/user-route";
 import { hasProTools } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { trackJobsViewed } from "@/lib/analytics/retention";
 import { loadMessages } from "@/i18n/messages";
 import { afterResponse, type Write } from "@/lib/api/after-response";
 import { NO_STORE, ok } from "@/lib/api/respond";
-import { readWorkProfile } from "@/features/eligibility/lib/records";
+import { settingsPart } from "@/features/account/lib/settings";
+import type { AccountId } from "@/features/auth/lib/session";
+import { workProfileOf } from "@/features/eligibility/lib/records";
 import { uiLocaleOf } from "@/i18n/request";
-import { logImpressions, shownJobs } from "@/features/jobs/lib/feed/events";
-import { freeMatchesLeft } from "@/features/jobs/lib/feed/free-matches";
-import { jobLangsFor } from "@/features/jobs/lib/feed/job-langs";
-import { pinsForJobs } from "@/features/jobs/lib/feed/map";
-import { lockJobs } from "@/features/jobs/lib/feed/paywall";
-import { readStoredCounts } from "@/features/jobs/lib/feed/match-index";
-import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
-import { profileHash, rankJobs } from "@/features/jobs/lib/feed/rank";
-import { DEFAULT_FILTERS, type JobMatchesResponse } from "@/features/jobs/lib/feed/types";
-import { JobMatchesRequestSchema } from "@/features/jobs/lib/feed/validation";
+import { freeMatchesLeft } from "@/features/jobs/lib/match/free-matches";
+import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
+import { rankingReads, savedViewReads, titleReads } from "@/features/jobs/lib/match/known";
+import { pinsForJobs } from "@/features/jobs/lib/match/map";
+import { lockJobs } from "@/features/jobs/lib/match/paywall";
+import { readStoredCounts } from "@/features/jobs/lib/match/match-index";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header";
+import { profileHash, rankJobs } from "@/features/jobs/lib/match/rank";
+import { personTitles } from "@/features/jobs/lib/match/semantic";
+import { DEFAULT_FILTERS, JOB_PAGE_SIZE, type JobMatchesResponse } from "@/features/jobs/lib/types";
+import { JobMatchesRequestSchema } from "@/features/jobs/lib/read/validation";
 import { limitPerMinute } from "@/lib/api/limits";
-import { log } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 60;
 
+const titlesOf = (data: z.output<typeof JobMatchesRequestSchema> | null): string[] =>
+  data ? personTitles({ title: data.lookingFor?.title ?? "" }, data.profile) : [];
+
 // The body holds skills, titles and years read in the browser, never the resume.
-export const POST = userRoute(
+export const POST = accountRoute(
   {
     signIn: "Sign in to see jobs that match your resume.",
     name: "jobs.match",
     failed: "Couldn't load jobs right now. Please try again.",
+    readsFor: async (req: Request) => {
+      const asked = await bodyIfFits(req, JobMatchesRequestSchema);
+      const titles = titlesOf(asked);
+      return (id: AccountId) => ({
+        settings: settingsPart(id),
+        ...(asked?.view === "saved" ? savedViewReads(id) : rankingReads(id)),
+        ...titleReads(titles).parts,
+      });
+    },
   },
-  async (user, req: Request) => {
+  async ({ user, rows }, req: Request) => {
     const db = await getDb();
     const free = !hasProTools(user.plan);
     const limited = limitPerMinute(`jobs:user:${user.id}`, PER_MINUTE);
@@ -42,60 +57,53 @@ export const POST = userRoute(
       JobMatchesRequestSchema,
       "Those filters didn't work. Reset them and try again.",
     );
-    const [work, counts] = await Promise.all([
-      free ? null : readWorkProfile(user.id),
-      readStoredCounts(db),
-    ]);
     const now = Date.now();
+    const view = free ? "matches" : data.view;
+    titleReads(titlesOf(data)).note(rows.titles);
+    const counts = await readStoredCounts(db);
     const lookingFor = data.lookingFor;
     const locale = uiLocaleOf(req);
     const copy = { words: await loadMessages(locale, "matchReasons"), locale };
     const writes: Write[] = [];
     // Free sees 5 cards a day: a job passed today still counts, so passing never shows more.
-    const day = free ? freeMatchesLeft(db, user.id, data.deviceTimeZone, now) : null;
-    // Read beside the ranking; a failure is thrown below, where it is waited for.
-    day?.catch(() => undefined);
+    const day = free ? freeMatchesLeft(rows.passes, data.deviceTimeZone, now) : null;
+    const ids =
+      view === "matches"
+        ? { requestId: crypto.randomUUID(), resumeHash: profileHash(data.profile) }
+        : null;
+    // A hover prefetch may never be shown: the Jobs tab logs it when it is (/api/jobs/events).
+    const seen = ids && req.headers.get(JOBS_PREFETCH_HEADER) !== "1" ? ids : null;
     const ranked = await rankJobs(db, {
       userId: user.id,
-      view: free ? "matches" : data.view,
+      view,
       profile: data.profile,
       filters: free ? { ...DEFAULT_FILTERS, remote: lookingFor?.remote ?? false } : data.filters,
       page: free ? 1 : data.page,
-      workProfile: work?.profile ?? null,
+      workProfile: free ? null : workProfileOf(rows.settings[0] ?? null).profile,
       lookingFor,
       deviceTimeZone: data.deviceTimeZone,
       now,
       free,
       cache: true,
       counts,
+      known: rows,
+      ...(seen && { log: { ...seen, limit: day?.left ?? JOB_PAGE_SIZE } }),
       defer: (write) => writes.push(write),
       langs: jobLangsFor(lookingFor?.langs, locale),
       copy,
     });
-    const { left, passedToday } = (await day) ?? { left: ranked.jobs.length, passedToday: 0 };
-    const shown = ranked.jobs.slice(0, left);
-    const ids =
-      free || data.view === "matches"
-        ? { requestId: crypto.randomUUID(), resumeHash: profileHash(data.profile) }
-        : null;
-    // A hover prefetch may never be shown: the Jobs tab logs it when it is (/api/jobs/events).
-    if (ids && req.headers.get(JOBS_PREFETCH_HEADER) !== "1") {
-      // The funnel's last step: matches the person was shown, the first page only.
-      if (free || data.page === 1) {
-        trackJobsViewed(user.id, { jobs: shown.length, locked: free });
-      }
-      const context = { userId: user.id, variant: ranked.variant, now, ...ids };
-      writes.push(() =>
-        logImpressions(db, context, shownJobs(shown)).catch((error: unknown) =>
-          log.error("jobs.impressions_failed", error),
-        ),
-      );
+    const shown = ranked.jobs.slice(0, day?.left);
+    // The funnel's last step: matches the person was shown, the first page only.
+    if (seen && (free || data.page === 1)) {
+      trackJobsViewed(user.id, { jobs: shown.length, locked: free });
     }
     const result: Omit<JobMatchesResponse, "ok"> = {
       ...ranked,
-      // Free sees each job without its apply link (src/features/jobs/lib/feed/paywall.ts).
+      // Free sees each job without its apply link (src/features/jobs/lib/match/paywall.ts).
       jobs: free ? lockJobs(shown) : shown,
-      ...(free ? { locked: true, pins: pinsForJobs(shown), passedToday } : {}),
+      ...(free
+        ? { locked: true, pins: pinsForJobs(shown), passedToday: day?.passedToday ?? 0 }
+        : {}),
       requestId: ids?.requestId ?? null,
       resumeHash: ids?.resumeHash ?? null,
     };

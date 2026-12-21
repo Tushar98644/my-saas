@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { jobFromAddress, setJobInAddress, setSearchInAddress } from "../address";
-import { jobQuery } from "../queries";
-import type { BoardJob } from "../types";
-import type { useBoard } from "../use-board";
+import { jobFromAddress, setJobInAddress, setSearchInAddress } from "../search/address";
+import { jobQuery } from "../data/queries";
+import type { BoardJob } from "../data/types";
+import type { useBoard } from "../search/use-board";
 
 // Where the list was when the person left the page; used once, when Back or a reload brings them here again.
 const SPOT_KEY = "board-spot";
@@ -21,14 +21,12 @@ export function useListJob({
   list,
   board: { state, open },
   jobs,
-  fixture,
   narrow,
   onFailed,
 }: {
   list: RefObject<HTMLDivElement | null>;
   board: Pick<ReturnType<typeof useBoard>, "state" | "open">;
   jobs: BoardJob[];
-  fixture: boolean;
   narrow: boolean;
   onFailed: () => void;
 }) {
@@ -38,10 +36,7 @@ export function useListJob({
   const listed =
     jobs.find((j) => j.id === openId) ?? data?.related?.jobs.find((j) => j.id === openId) ?? null;
   // A job from the address, or a similar one, that is not on this page of results is read on its own.
-  const lone = useQuery(
-    { ...jobQuery(openId ?? "", fixture), enabled: openId !== null && !listed },
-    client,
-  );
+  const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: openId !== null && !listed }, client);
   const openJob = listed ?? (openId ? (lone.data ?? null) : null);
 
   // Opening or closing a job makes the rows shorter or taller: the row the person is on stays where it was.
@@ -125,7 +120,7 @@ export function useListJob({
 
   // A similar job may not be in the list, so the job itself comes along.
   const openOther = (job: BoardJob) => {
-    client.setQueryData(jobQuery(job.id, fixture).queryKey, job);
+    client.setQueryData(jobQuery(job.id).queryKey, job);
     openOne(job.id);
   };
 
@@ -156,7 +151,7 @@ export function useListJob({
     const close = () => {
       if (live && openRef.current === loneId) openOne(null);
     };
-    client.ensureQueryData(jobQuery(loneId, fixture)).then(
+    client.ensureQueryData(jobQuery(loneId)).then(
       (job) => {
         if (!job) close();
       },
@@ -168,7 +163,7 @@ export function useListJob({
     return () => {
       live = false;
     };
-  }, [loneId, fixture, client, onFailed, openOne]);
+  }, [loneId, client, onFailed, openOne]);
 
   // Up and Down move between jobs (and swap the open one), Enter opens, Escape goes back to the list.
   const onListKey = (event: React.KeyboardEvent) => {

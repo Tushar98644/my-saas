@@ -8,7 +8,7 @@ import type { HubToolId } from "@/content/free-tools";
 type OtherToolId = "inHand" | "resumeBuilder" | "applicationTracker";
 export type ToolPageId = HubToolId | OtherToolId;
 
-// Each tool's drawing in public/board/tools (scripts/assets/drawings/tool-icons.mjs).
+// Each tool's drawing in public/board/tools.
 export const TOOL_ART: Record<ToolPageId, string> = {
   resumeChecker: "resume-checker",
   bulletChecker: "line-checker",
@@ -28,7 +28,7 @@ export const TOOL_ART: Record<ToolPageId, string> = {
   resumeBuilder: "resume-builder",
   applicationTracker: "application-tracker",
 };
-export const artSrc = (art: string) => picture(`/board/tools/${art}.webp`);
+export const artSrc = (art: string) => picture(`/board/tools/${art}.avif`);
 // Every drawing's own size.
 export const ART_WIDTH = 320;
 export const ART_HEIGHT = 368;

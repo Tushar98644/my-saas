@@ -6,12 +6,12 @@ import {
   DEFAULT_NEXT_PATH,
   safeNextPath,
   withPageHash,
-} from "@/features/account/components/next-path";
-import { SignInForm } from "@/features/account/components/sign-in-form";
-import { SignInFormSkeleton } from "@/features/account/components/sign-in-form-skeleton";
-import type { LegalLinks } from "@/features/account/components/sign-in-terms";
+} from "@/features/account/components/sign-in/next-path";
+import { SignInForm } from "@/features/account/components/sign-in/sign-in-form";
+import { SignInFormSkeleton } from "@/features/account/components/sign-in/sign-in-form-skeleton";
+import type { LegalLinks } from "@/features/account/components/sign-in/sign-in-terms";
 import { useMe } from "@/features/account/components/use-me";
-import type { SignInWords } from "@/features/account/components/use-sign-in-words";
+import type { SignInWords } from "@/features/account/components/sign-in/use-sign-in-words";
 import { OttoLoadingScreen } from "@/components/mascot/otto-loading-screen";
 
 const ALREADY_SIGNED_IN_PATH = DEFAULT_NEXT_PATH;

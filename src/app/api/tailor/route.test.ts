@@ -16,7 +16,8 @@ import {
 import type { SessionUser } from "@/features/auth/lib/types";
 import { resetEnvForTests } from "@/lib/env";
 import { createSampleResume } from "@/features/resume/lib/sample";
-import { consumeUsage, getUsage, monthKey } from "@/features/billing/lib/usage/usage";
+import { consumeUsage } from "@/features/billing/lib/usage/testing";
+import { getUsage, monthKey } from "@/features/billing/lib/usage/usage";
 
 import { POST } from "./route";
 

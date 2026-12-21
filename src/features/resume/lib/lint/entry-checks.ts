@@ -1,6 +1,6 @@
 import type { LintIssue, LintIssueId, LintSeverity } from "./types";
 
-export type EntryCheckId =
+type EntryCheckId =
   | "result"
   | "start"
   | "voice"

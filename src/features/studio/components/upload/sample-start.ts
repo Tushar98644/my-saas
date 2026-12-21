@@ -1,11 +1,11 @@
 "use client";
 
-import type { Library } from "@/features/account/components/pro-tools";
+import type { Library } from "@/features/account/components/upgrade/pro-tools";
 import { createSampleResume } from "@/features/resume/lib/sample";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 
-export function latestSampleId({ resumes, order }: Library): string | null {
+function latestSampleId({ resumes, order }: Library): string | null {
   let latest: Resume | null = null;
   for (const id of order) {
     const resume = resumes[id];

@@ -3,10 +3,10 @@ import type { TemplateId } from "@/features/resume/lib/schema";
 
 export const FORMAT_IMAGE_WIDTH = 1200;
 export const FORMAT_IMAGE_HEIGHT = 1553;
-const WIDTHS = [400, 600, 800, 1200] as const;
+const WIDTHS = [400, 600, 800] as const;
 const FALLBACK_WIDTH = 800;
 // Bump after scripts/assets/render-format-previews.tsx redraws the files: browsers keep them a week.
-const VERSION = 1;
+const VERSION = 3;
 
 // Each picture gets three tries: the file, the same file past any cache, then a smaller file.
 const TRIES = 3;
@@ -23,7 +23,7 @@ export function tryAgain(tried: ImageTry): ImageTry {
   return { attempt: 0, round: tried.round + 1 };
 }
 
-export function gaveUp(tried: ImageTry): boolean {
+function gaveUp(tried: ImageTry): boolean {
   return tried.attempt >= TRIES;
 }
 
@@ -34,9 +34,10 @@ function retryTag({ attempt, round }: ImageTry): number {
 }
 
 export function formatImageSrc(id: TemplateId, width: number, retry = 0): string {
-  return picture(`/formats/${id}-${width}.webp?v=${VERSION}${retry ? `&retry=${retry}` : ""}`);
+  return picture(`/formats/${id}-${width}.avif?v=${VERSION}${retry ? `&retry=${retry}` : ""}`);
 }
 
+// Not the dialog's 1200: a phone with three dots a pixel would take it for a card 280 px wide.
 function srcSetOf(id: TemplateId, retry: number): string {
   return WIDTHS.map((width) => `${formatImageSrc(id, width, retry)} ${width}w`).join(", ");
 }

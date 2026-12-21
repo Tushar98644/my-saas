@@ -18,7 +18,7 @@ import { ottoHead } from "./otto";
 export type Mode = "mini" | "card" | "panel" | "answers";
 export type Busy = "save" | null;
 
-export type MatchView = {
+type MatchView = {
   kind: "match";
   post: JobPost;
   match: BadgeMatch;
@@ -50,17 +50,17 @@ const MAX_SEGMENTS = 14;
 const ORDER = { missing: 0, listed: 1, shown: 2 } as const;
 
 // The app's labels for these, in the extension's own words (the English ones match the app's).
-export const STATUS_WORDS: Record<MatchStatus, MessageKey> = {
+const STATUS_WORDS: Record<MatchStatus, MessageKey> = {
   shown: "statusShown",
   listed: "statusListed",
   missing: "statusMissing",
 };
-export const VERDICT_WORDS: Record<EligibilityVerdict, MessageKey> = {
+const VERDICT_WORDS: Record<EligibilityVerdict, MessageKey> = {
   ok: "verdictOk",
   check: "verdictCheck",
   blocked: "verdictBlocked",
 };
-export const RULE_WORDS: Record<EligibilityRule, MessageKey> = {
+const RULE_WORDS: Record<EligibilityRule, MessageKey> = {
   location: "ruleLocation",
   authorization: "ruleAuthorization",
   sponsorship: "ruleSponsorship",
@@ -68,7 +68,7 @@ export const RULE_WORDS: Record<EligibilityRule, MessageKey> = {
   work_type: "ruleWorkType",
 };
 
-export function esc(value: string): string {
+function esc(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -252,7 +252,7 @@ function simpleCard(
   </section>`;
 }
 
-export function miniTone(view: View): EligibilityTone {
+function miniTone(view: View): EligibilityTone {
   return view.kind === "match" ? view.match.eligibility.tone : "none";
 }
 

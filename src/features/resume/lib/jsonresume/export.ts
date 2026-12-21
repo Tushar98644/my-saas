@@ -1,7 +1,7 @@
 import { extrasOf, type ExtraItem, type Resume } from "@/features/resume/lib/schema";
 import { isPresent, toIsoDate } from "./dates";
 
-export const JSON_RESUME_SCHEMA_URL =
+const JSON_RESUME_SCHEMA_URL =
   "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };

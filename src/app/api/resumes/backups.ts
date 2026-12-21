@@ -1,9 +1,9 @@
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
 import { resumes, userSettings } from "@/db/schema";
+import { insertFrom, part, resultRows, together } from "@/db/together";
 import { log } from "@/lib/log";
 import { type Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
@@ -28,16 +28,11 @@ export type SaveStatus =
 
 export type BackupList = { resumes: Resume[]; deletedIds: string[]; unchanged: string[] };
 
-// postgres.js returns the rows; PGlite (dev and tests) wraps them.
-function rowsOf<T>(result: unknown): T[] {
-  return (Array.isArray(result) ? result : (result as { rows: T[] }).rows) as T[];
-}
-
 // One statement is one snapshot: a delete landing mid-request can't list a resume as live and deleted.
 export async function listBackups(userId: string, known: KnownResumes = {}): Promise<BackupList> {
   const db = await getDb();
   // A resume at the version in `known` comes back as its id alone, so its data is never read.
-  const rows = rowsOf<{ kind: string; id: string; data: unknown }>(
+  const rows = resultRows<{ kind: string; id: string; data: unknown }>(
     await db.execute(sql`
       select kind, id, data, n from (
         select 'resume' as kind, r.id,
@@ -74,7 +69,14 @@ export async function listBackups(userId: string, known: KnownResumes = {}): Pro
   return { resumes: list, deletedIds, unchanged };
 }
 
-// Under the account's row lock, so concurrent saves can't pass the limits or slip past a delete; only a new copy counts, so one past planLimit still saves what it has.
+type Slot = "sample" | "tailored" | "own";
+
+const NO_WRITE = { created: false, firstOwn: false };
+
+// One statement: the next few words of a copy that is there already, and of the same kind, replace it with no lock,
+// since no limit applies. Any other save is checked under the account's row lock (public.resume_room), so concurrent
+// saves can't pass the limits or slip past a delete; only a new copy counts, so one past planLimit still saves what
+// it has.
 export async function saveBackup(
   userId: string,
   resume: Resume,
@@ -85,81 +87,75 @@ export async function saveBackup(
 ): Promise<{ status: SaveStatus; bytes: number; created: boolean; firstOwn: boolean }> {
   const data = JSON.stringify(resume, storableText);
   const bytes = Buffer.byteLength(data, "utf8");
-  if (bytes > MAX_RESUME_BYTES)
-    return { status: "too_large", bytes, created: false, firstOwn: false };
+  if (bytes > MAX_RESUME_BYTES) return { status: "too_large", bytes, ...NO_WRITE };
 
-  const db = await getDb();
-  let created = false;
-  let ownBefore = -1;
-  const status = await db.transaction(async (tx): Promise<SaveStatus> => {
-    if (!(await lockUser(tx, userId))) return "no_user";
-    // After the lock, in its own statement: one taken with it would read from before the wait.
-    const [checks] = rowsOf<{
-      buried: boolean;
-      stored: number | null;
-      storedSource: string | null;
-      total: number;
-    }>(
-      await tx.execute(sql`
-        select
-          coalesce((select s.deleted_resumes ? ${resume.id} from ${userSettings} s where s.user_id = ${userId}), false) as buried,
-          (select r.updated_at::float8 from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as stored,
-          (select r.data->>'source' from ${resumes} r where r.user_id = ${userId} and r.id = ${resume.id}) as "storedSource",
-          (select count(*)::int from ${resumes} r where r.user_id = ${userId}) as total
-      `),
-    );
-    if (checks?.buried) return "deleted";
-    const stored = checks?.stored ?? null;
-    // The same copy sent twice (a retry, or again as the page closed) is already saved.
-    if (stored === resume.updatedAt) return "saved";
-    const total = checks?.total ?? 0;
-    if (stored === null && total >= MAX_RESUMES_PER_USER) return "limit_reached";
-    // Samples get a count of their own, so one never takes Free's slot, and so do Free's tailored copies,
-    // which only the ceiling above bounds; a copy changing kind counts as new.
-    const slotOf = (source: string | null | undefined) =>
-      source === "sample" ? "sample" : tailoredApart && source === "tailored" ? "tailored" : "own";
-    const slot = slotOf(resume.source);
-    // Only a new copy counts, or one changing kind: counting opens every resume the account has, and most saves are
-    // the next few words of one that is there already.
-    if (stored === null || slotOf(checks?.storedSource) !== slot) {
-      const [kinds] = rowsOf<{ samples: number; tailored: number }>(
-        await tx.execute(sql`
-          select
-            count(*) filter (where r.data->>'source' = 'sample')::int as samples,
-            count(*) filter (where r.data->>'source' = 'tailored')::int as tailored
-          from ${resumes} r where r.user_id = ${userId}
-        `),
-      );
-      const samples = kinds?.samples ?? 0;
-      const tailored = kinds?.tailored ?? 0;
-      // Own resumes before this one: not samples and not tailored copies, whatever the plan.
-      ownBefore = total - samples - tailored;
-      const apart = samples + (tailoredApart ? tailored : 0);
-      if (slot === "sample" && samples >= planLimit) return "plan_limit";
-      if (slot === "own" && total - apart >= planLimit) return "plan_limit";
-    }
-    const newer = sql`excluded.updated_at >= ${resumes.updatedAt}`;
-    const written = await tx
-      .insert(resumes)
-      .values({
-        userId,
-        id: resume.id,
-        data: sql`${data}::jsonb`,
-        createdAt: now,
-        updatedAt: resume.updatedAt,
-      })
-      .onConflictDoUpdate({
-        target: [resumes.userId, resumes.id],
+  const { id, source, updatedAt } = resume;
+  const newer = sql`excluded.updated_at >= ${resumes.updatedAt}`;
+  // Samples get a count of their own, so one never takes Free's slot, and so do Free's tailored copies, which only
+  // the ceiling bounds.
+  const slot: Slot =
+    source === "sample" ? "sample" : tailoredApart && source === "tailored" ? "tailored" : "own";
+  const full = {
+    sample: sql`samples >= ${planLimit}`,
+    tailored: sql`false`,
+    own: sql`total - samples - ${tailoredApart ? sql`tailored` : sql`0`} >= ${planLimit}`,
+  }[slot];
+  const storedSlot = sql`case when stored_kind = 'sample' then 'sample' when ${tailoredApart} and stored_kind = 'tailored' then 'tailored' else 'own' end`;
+
+  const { replaced, checked, written } = await together(await getDb(), {
+    replaced: part(
+      { id: resumes.id },
+      (columns) =>
+        sql`update ${resumes} set data = ${data}::jsonb, updated_at = ${updatedAt} where ${and(
+          eq(resumes.userId, userId),
+          eq(resumes.id, id),
+          base === undefined ? sql`false` : eq(resumes.updatedAt, base),
+          lt(resumes.updatedAt, updatedAt),
+          sql`${resumes.data}->>'source' = ${source}`,
+        )} returning ${columns.id}`,
+    ),
+    checked: part(
+      {
+        refused: sql<SaveStatus | null>`refused`,
+        isNew: sql<boolean>`is_new`,
+        // Own resumes before this one: not samples and not tailored copies, whatever the plan.
+        ownBefore: sql<number | null>`own_before`,
+      },
+      () => sql`select case
+          when buried then 'deleted'
+          -- The same copy sent twice (a retry, or again as the page closed) is already saved.
+          when stored = ${updatedAt} then 'saved'
+          when stored is null and total >= ${MAX_RESUMES_PER_USER} then 'limit_reached'
+          -- A copy changing kind counts as new.
+          when (stored is null or ${storedSlot} <> ${slot}) and ${full} then 'plan_limit'
+        end, stored is null, total - samples - tailored
+        from (select ${userId}::uuid as account where not exists (select from "replaced")) unreplaced,
+          public.resume_room(unreplaced.account, ${id}::text, ${source}::text)`,
+    ),
+    written: insertFrom(resumes, {
+      values: { userId, id, data: sql`${data}::jsonb`, createdAt: now, updatedAt },
+      from: sql`from "checked" where "refused" is null`,
+      conflict: {
+        on: [resumes.userId, resumes.id],
         set: { data: sql`excluded.data`, updatedAt: sql`excluded.updated_at` },
         // With a base, only the copy the edit was made on is replaced, never one it didn't see.
-        setWhere: base === undefined ? newer : sql`${newer} and ${resumes.updatedAt} = ${base}`,
-      })
-      .returning({ id: resumes.id });
-    created = stored === null && written.length > 0;
-    return written.length > 0 ? "saved" : "stale";
+        where: base === undefined ? newer : sql`${newer} and ${resumes.updatedAt} = ${base}`,
+      },
+      returning: { id: resumes.id },
+    }),
   });
-  const own = resume.source !== "sample" && resume.source !== "tailored" && resume.tailor === null;
-  return { status, bytes, created, firstOwn: created && own && ownBefore === 0 };
+  if (replaced.length > 0) return { status: "saved", bytes, ...NO_WRITE };
+  const [check] = checked;
+  if (!check) return { status: "no_user", bytes, ...NO_WRITE };
+  if (check.refused) return { status: check.refused, bytes, ...NO_WRITE };
+  if (written.length === 0) return { status: "stale", bytes, ...NO_WRITE };
+  const own = source !== "sample" && source !== "tailored" && resume.tailor === null;
+  return {
+    status: "saved",
+    bytes,
+    created: check.isNew,
+    firstOwn: check.isNew && own && check.ownBefore === 0,
+  };
 }
 
 // Tombstones past their age or past the newest MAX_TOMBSTONES_PER_USER go whenever the map is written.
@@ -172,29 +168,21 @@ function prunedTombstones(map: SQL, now: number): SQL {
   ) kept)`;
 }
 
-// One transaction under the row lock, so no device can restore it in between.
+// Deleted under the account's row lock with its tombstone in the same statement, so no device can restore it in
+// between.
 export async function deleteBackup(userId: string, id: string, now = Date.now()): Promise<void> {
-  const db = await getDb();
-  await db.transaction(async (tx) => {
-    if (!(await lockUser(tx, userId))) return;
-    const deleted = await tx
-      .delete(resumes)
-      .where(and(eq(resumes.userId, userId), eq(resumes.id, id)))
-      .returning({ id: resumes.id });
-    if (deleted.length === 0) return;
-    const buried = { [id]: now };
-    await tx
-      .insert(userSettings)
-      .values({ userId, deletedResumes: buried, updatedAt: now })
-      .onConflictDoUpdate({
-        target: userSettings.userId,
-        set: {
-          deletedResumes: prunedTombstones(
-            sql`coalesce(${userSettings.deletedResumes}, '{}') || ${JSON.stringify(buried)}::jsonb`,
-            now,
-          ),
-        },
-      });
+  const buried = { [id]: now };
+  const merged = sql`coalesce(${userSettings.deletedResumes}, '{}') || ${JSON.stringify(buried)}::jsonb`;
+  await together(await getDb(), {
+    tombstone: insertFrom(userSettings, {
+      values: { userId, deletedResumes: buried, updatedAt: now },
+      from: sql`from public.drop_resume(${userId}::uuid, ${id}::text) as resume(dropped) where resume.dropped`,
+      conflict: {
+        on: [userSettings.userId],
+        set: { deletedResumes: prunedTombstones(merged, now) },
+      },
+      returning: { userId: userSettings.userId },
+    }),
   });
 }
 

@@ -1,14 +1,14 @@
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
-import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/feed/types";
+import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/types";
 import { DAY_MS } from "@/lib/time";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
 
-export const ASK_FOR_MS = 7 * DAY_MS;
-export const MAX_NOT_YET = 2;
+const ASK_FOR_MS = 7 * DAY_MS;
+const MAX_NOT_YET = 2;
 // 90 days outlives a job post, so "never again" still holds when it's opened later.
-export const KEEP_MS = 90 * DAY_MS;
-export const MAX_OPENED_JOBS = 200;
+const KEEP_MS = 90 * DAY_MS;
+const MAX_OPENED_JOBS = 200;
 
 export type OpenedJob = {
   jobId: string;
@@ -23,7 +23,7 @@ export type OpenedJob = {
 
 export type OpenedJobRef = Pick<FeedJob, "id" | "company" | "title" | "url">;
 
-export function pruneOpenedJobs(list: readonly OpenedJob[], now: number): readonly OpenedJob[] {
+function pruneOpenedJobs(list: readonly OpenedJob[], now: number): readonly OpenedJob[] {
   return list
     .filter((entry) => {
       const age = now - entry.openedAt;

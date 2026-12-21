@@ -6,7 +6,7 @@ import { fmt } from "@/i18n/format";
 import type { JobLike } from "@/lib/api/types";
 import type { Application } from "@/features/applications/lib/schema";
 import { readJsonItem, writeItem } from "@/lib/browser-storage";
-import type { LearnedSkips, MatchedJob, NotFitReason } from "@/features/jobs/lib/feed/types";
+import type { LearnedSkips, MatchedJob, NotFitReason } from "@/features/jobs/lib/types";
 import { keepLikes, readLikes } from "@/features/jobs/lib/job-likes";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
 import { placeParts } from "./view";
@@ -47,18 +47,18 @@ type DeckKey = Pick<
 >;
 
 // How far a card is dragged before letting go sends it.
-export const THRESHOLD = 110;
+const THRESHOLD = 110;
 // A drag shorter than this is a tap, so links on the card still work.
 const SLOP = 8;
 export const LEAVE_MS = 200;
 const PICKS_KEPT = 100;
 
 // Free can't save jobs (a Pro tool), so a right swipe on Free is kept in this browser as a pick.
-export const picksKey = (userId: string) => `otto-deck-picks-v1:${userId}`;
+const picksKey = (userId: string) => `otto-deck-picks-v1:${userId}`;
 // The "It's a fit" moment shows once, on the first strong match kept; after that the picks' own Tailor buttons do.
 const fitSeenKey = (userId: string) => `otto-deck-fit-seen-v1:${userId}`;
 
-export function readPicks(userId: string): string[] {
+function readPicks(userId: string): string[] {
   const parsed = readJsonItem(picksKey(userId));
   return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
 }

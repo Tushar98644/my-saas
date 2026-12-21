@@ -1,0 +1,17 @@
+{
+  "title": "Take-home pay after federal tax",
+  "intro": "An estimate for a single filer with the {deduction} standard deduction in tax year {year}. It takes off federal income tax, Social Security and Medicare. State and local tax are not taken off.",
+  "states": "States with no tax on wages: {states}.",
+  "gross": "Pay before tax",
+  "incomeTax": "Federal income tax",
+  "socialSecurity": "Social Security (6.2%)",
+  "socialSecurityCapped": "Social Security (6.2% of the first {wageBase})",
+  "medicare": "Medicare (1.45%)",
+  "medicareExtra": "Medicare (1.45%, and 0.9% over {extraOver})",
+  "takeHome": "Take-home a year",
+  "month": "Take-home a month",
+  "biweek": "Take-home every two weeks",
+  "faq": "For a single filer in {year}, federal tax leaves about {net} a year, or {month} a month, before state tax.",
+  "otherWay": "The other way round:",
+  "common": "Common amounts"
+}

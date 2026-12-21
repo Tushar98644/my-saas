@@ -6,22 +6,22 @@ import { ROUTES } from "@/components/site/routes";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import { CLEAR_FILTERS } from "../filters";
-import { BellIcon, BookmarkIcon, LockIcon } from "../icons";
+import { CLEAR_FILTERS } from "../search/filter-chips";
+import { BellIcon, BookmarkIcon, LockIcon } from "../ui/icons";
 import { JobRow } from "../job/job-row";
 import { OttoNote } from "./otto-note";
-import { Pages } from "../pages";
-import { openProSheet } from "../pro-sheet";
+import { Pages } from "../search/pages";
+import { openProSheet } from "../pro/pro-sheet";
 import { RollingNumber } from "./rolling-number";
-import { CloseIcon } from "../sheet";
-import { BOARD_PATHS, useBoardHref } from "../links";
-import type { BoardJob, BoardResponse } from "../types";
-import { btn, LIST_CARD, CHIP, EmptyState } from "../ui";
+import { CloseIcon } from "../ui/sheet";
+import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import type { BoardJob, BoardResponse } from "../data/types";
+import { btn, LIST_CARD, CHIP, EmptyState } from "../ui/ui";
 import { useFlip } from "./use-flip";
 import type { Home } from "./use-home";
 import { useSavedCount } from "../job/use-saved";
-import { ListWaiting } from "../waiting";
-import { useBoardWords } from "../words";
+import { ListWaiting } from "../ui/waiting";
+import { useBoardWords } from "../ui/words";
 
 const NOTE = "border-b border-rule px-5 py-2 text-[12.5px] text-soft max-sm:px-(--edge)";
 const TOOL =
@@ -63,11 +63,7 @@ function FitAsk({ onClose, signedIn }: { onClose: () => void; signedIn: boolean 
       <p>{rich(t.jobs.ask)}</p>
       <a
         className={btn("ink", "md", "mt-3")}
-        href={
-          signedIn
-            ? ROUTES.dashboard
-            : linkTo(BOARD_PATHS.signIn, false, { next: ROUTES.dashboard })
-        }
+        href={signedIn ? ROUTES.dashboard : linkTo(BOARD_PATHS.signIn, { next: ROUTES.dashboard })}
       >
         {addResume}
       </a>
@@ -353,7 +349,7 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
   const { state, best, saved, fit, open, jobs, chips, searched, viewer, waiting, search } = home;
   const { data, openId } = state;
   const compact = !!open.openJob && !home.narrow;
-  const companyHref = (slug: string) => linkTo(`${BOARD_PATHS.company}/${slug}`, home.fixture);
+  const companyHref = (slug: string) => linkTo(`${BOARD_PATHS.company}/${slug}`);
   // The search's own list, not saved jobs or the best matches.
   const plain = !saved.jobs && !best.list;
   const ranked = best.data?.search;

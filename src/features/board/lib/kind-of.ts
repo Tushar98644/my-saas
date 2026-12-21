@@ -1,5 +1,5 @@
-import { unpackOccupation } from "@/features/jobs/lib/feed/codes";
-import { narrowestFamily } from "@/features/jobs/lib/feed/roles";
+import { unpackOccupation } from "@/features/jobs/lib/store/codes";
+import { narrowestFamily } from "@/features/jobs/lib/match/roles";
 import { kindCode, type WorkKind } from "./kinds";
 
 // Which kind of work a job is, from its occupation (an O*NET code) and the kind of role its title named.

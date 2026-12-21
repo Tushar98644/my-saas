@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-export type BadgeVariant = "neutral" | "ink" | "pass" | "warn" | "fail";
+type BadgeVariant = "neutral" | "ink" | "pass" | "warn" | "fail";
 
 const VARIANTS: Record<BadgeVariant, string> = {
   neutral: "bg-surface-muted text-muted",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "@/features/eligibility/lib/places";
-import { acceptedPlaces } from "@/features/jobs/lib/feed/looking-for";
-import { PLACE_GROUPS } from "@/features/jobs/lib/feed/types";
+import { acceptedPlaces } from "@/features/jobs/lib/match/looking-for";
+import { PLACE_GROUPS } from "@/features/jobs/lib/types";
 import { decodeScan, encodeScan, type ScanData } from "./format";
 import {
   mergeScans,

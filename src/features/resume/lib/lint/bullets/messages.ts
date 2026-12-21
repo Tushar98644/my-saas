@@ -4,13 +4,12 @@ import type { Span } from "./tokens";
 
 const MAX_LISTED_PHRASES = 3;
 
-export const NO_RESULT_MESSAGE =
+const NO_RESULT_MESSAGE =
   "What changed because of this? Add the result, and how much if you know it.";
-export const NO_NUMBER_MESSAGE = "How many, how much, or how fast? Add a number if you know it.";
-export const NO_METHOD_MESSAGE = "Say how you did it: what did you build, change or run?";
-export const TOO_SHORT_MESSAGE =
-  "This line is too short to show much. Add what you did and what changed.";
-export const DUPLICATE_MESSAGE =
+const NO_NUMBER_MESSAGE = "How many, how much, or how fast? Add a number if you know it.";
+const NO_METHOD_MESSAGE = "Say how you did it: what did you build, change or run?";
+const TOO_SHORT_MESSAGE = "This line is too short to show much. Add what you did and what changed.";
+const DUPLICATE_MESSAGE =
   "This line repeats another one. Keep one, or make each say something new.";
 
 export const NO_RESULT: LintMessage = { text: NO_RESULT_MESSAGE, id: "noResult", params: {} };

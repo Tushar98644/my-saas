@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import data from "./cities.json";
+import data from "@/data/places/cities.json";
 import type { City } from "./cities";
 
 // A fresh copy of the module each time, so no earlier test has built its tables yet.

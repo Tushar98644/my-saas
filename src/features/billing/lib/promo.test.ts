@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { promoLine } from "@/features/billing/components/promo-line";
 import { formatFor } from "@/i18n/intl";
-import en from "@/i18n/messages/en/promo";
+import en from "@/data/texts/en/promo.json";
 import { resetEnvForTests } from "@/lib/env";
 import { createCheckout, getDiscountByCode } from "./dodo";
 import { dodoId, installFakeDodo, type FakeDodo } from "./dodo-testing";

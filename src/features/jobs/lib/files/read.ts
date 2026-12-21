@@ -1,13 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { boardOfId } from "@/features/jobs/lib/feed/codes";
-import { jobsOfCold, type PackJob } from "@/features/jobs/lib/feed/packs";
+import { boardOfId } from "@/features/jobs/lib/store/codes";
+import { jobsOfCold, type PackJob } from "@/features/jobs/lib/store/packs";
 import { log } from "@/lib/log";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 import { httpRead } from "@/lib/r2/http";
 import {
-  decodeScan,
   readJsonFile,
+  scanFrom,
   unbrotli,
   unpackEntries,
   type CardShard,
@@ -25,7 +25,7 @@ import {
   linkShard,
   paths,
   postShard,
-  SHARDS_IN_FILE,
+  OLD_SHARDS_IN_FILE,
   wordFile,
   type Bundled,
   type Latest,
@@ -39,6 +39,8 @@ export type FilePart = { from: number; length: number };
 export type FileSource = {
   // With a part, only those bytes of the file.
   pub(key: string, part?: FilePart): Promise<Buffer | null>;
+  // A whole public Brotli file, opened as it arrives; without it, read whole and then opened.
+  opened?(key: string): Promise<Buffer | null>;
   // With a part, those bytes or the whole file. Null when this server has no read key: links, board ids and posts
   // then stay empty.
   priv: ((key: string, part?: FilePart) => Promise<Buffer | null>) | null;
@@ -74,6 +76,12 @@ export function sourceFromEnv(): FileSource {
   const config = r2ConfigFromEnv("read");
   const client = config ? new R2Client(config) : null;
   return {
+    async opened(key) {
+      const reply = await httpRead(`${base}/${key}`, { unbrotli: true });
+      if (reply.status === 404) return null;
+      if (reply.status !== 200) throw new Error(`Job file ${key}: ${reply.status}`);
+      return reply.body;
+    },
     async pub(key, part) {
       const range = part ? `bytes=${part.from}-${part.from + part.length - 1}` : "";
       // The CDN may hold yesterday's pointer for a minute, and the workflow's next step reads it within seconds of the
@@ -180,9 +188,24 @@ type Loaded = {
 };
 let current: Loaded | null = null;
 
-async function readLatest(now: number): Promise<Latest> {
+// Asked once, however many readers wait for it.
+let asking: Promise<Latest> | null = null;
+function readLatest(now: number): Promise<Latest> {
   // A script on GitHub reads one run's files from start to end.
-  if (pointer && (onGitHub() || now - pointer.at < POINTER_MS)) return pointer.latest;
+  if (pointer && (onGitHub() || now - pointer.at < POINTER_MS))
+    return Promise.resolve(pointer.latest);
+  if (asking) return asking;
+  const asked = askLatest(now).finally(() => {
+    if (asking === asked) asking = null;
+  });
+  asking = asked;
+  return asked;
+}
+
+// Which run is the newest, from the pointer alone.
+export const newestVersion = async (): Promise<string> => (await readLatest(Date.now())).version;
+
+async function askLatest(now: number): Promise<Latest> {
   try {
     const bytes = await src().pub(LATEST);
     if (!bytes) throw new Error("No latest.json: the job files were never exported");
@@ -274,9 +297,12 @@ function withScan(run: JobRun, scan: ScanData): JobFiles {
 
 async function readScan(key: string, what: Record<string, unknown>): Promise<ScanData> {
   const started = performance.now();
-  const bytes = await src().pub(key);
+  const files = src();
+  const bytes = files.opened
+    ? await files.opened(key)
+    : await files.pub(key).then((file) => file && unbrotli(file));
   if (!bytes) throw new Error(`Job file ${key} is missing`);
-  const scan = decodeScan(bytes);
+  const scan = scanFrom(bytes);
   log.info("job_files.loaded", {
     ...what,
     jobs: scan.n,
@@ -312,9 +338,8 @@ export async function jobRun(now = Date.now(), whole = false): Promise<JobRun> {
   if (whole) void wholeOf(current);
   try {
     const loaded = await run;
-    if (process.env.NODE_ENV === "production" && !process.env.JOB_FILES_DIR?.trim())
-      void stampServed(version);
     cards.clear();
+    texts.clear();
     links.clear();
     posts.clear();
     words.clear();
@@ -392,10 +417,14 @@ export async function regionFiles(
   return value;
 }
 
-// The first production read of a run stamps job_files_state.served_at, which the drop of the job tables waits for
-// (scripts/db/jobs-cutover.ts). One cheap update per instance and run; a failure only logs.
-async function stampServed(version: string): Promise<void> {
+// Production's first read of a run stamps job_files_state.served_at, which the drop of the job tables waits for
+// (scripts/db/jobs-cutover.ts). Once a run, from the daily run's call after its export (api/cron/jobs-cache): on every
+// server's first read it was a database connection for answers that need none. A failure only logs.
+export async function stampServed(): Promise<void> {
+  if (process.env.NODE_ENV !== "production" || process.env.JOB_FILES_DIR?.trim()) return;
+  let version = "";
   try {
+    ({ version } = await jobRun());
     const [{ getDb }, { jobFilesState }, { and, eq, isNull }] = await Promise.all([
       import("@/db/client"),
       import("@/db/schema"),
@@ -416,15 +445,20 @@ async function stampServed(version: string): Promise<void> {
 
 type Card = { job: PackJob; hp: number; hf: number };
 const cards = new Lru<Map<number, Card>>(600);
+const texts = new Lru<TextShard>(1_500);
 const links = new Lru<Map<number, [string, string]>>(400);
 const posts = new Lru<Map<number, Uint8Array>>(200);
 const words = new Lru<Map<string, Uint8Array> | Uint8Array>(300);
 
 // A shard's place in the file that holds it with its neighbours.
-function spotOf(sizes: readonly number[], shard: number): { file: number; part: FilePart } {
-  const file = Math.floor(shard / SHARDS_IN_FILE);
+function spotOf(
+  sizes: readonly number[],
+  shard: number,
+  per = OLD_SHARDS_IN_FILE,
+): { file: number; part: FilePart } {
+  const file = Math.floor(shard / per);
   const part = { from: 0, length: sizes[shard]! };
-  for (let before = file * SHARDS_IN_FILE; before < shard; before++) part.from += sizes[before]!;
+  for (let before = file * per; before < shard; before++) part.from += sizes[before]!;
   return { file, part };
 }
 
@@ -438,7 +472,7 @@ export async function privateShard(
   if (!read) return null;
   const sizes = meta.bundles?.[kind];
   if (!sizes) return read(paths.shard(version, kind, shard));
-  const { file, part } = spotOf(sizes, shard);
+  const { file, part } = spotOf(sizes, shard, meta.bundles?.per);
   if (part.length === 0) return null;
   const bytes = await read(paths.bundle(version, kind, file), part);
   // A store may answer a range with the whole file.
@@ -447,11 +481,11 @@ export async function privateShard(
 
 // A card shard's bytes, from the file that holds it with its neighbours.
 let everyCard = false;
-const cardFiles = new Lru<Buffer | null>(CARD_SHARDS / SHARDS_IN_FILE);
+const cardFiles = new Lru<Buffer | null>(CARD_SHARDS / OLD_SHARDS_IN_FILE);
 async function cardBytes({ version, meta }: JobRun, shard: number): Promise<Buffer | null> {
   const sizes = meta.bundles?.cards;
   if (!sizes) return src().pub(paths.card(version, shard));
-  const { file, part } = spotOf(sizes, shard);
+  const { file, part } = spotOf(sizes, shard, meta.bundles?.per);
   const key = paths.bundle(version, "cards", file);
   if (!everyCard) return src().pub(key, part);
   const whole = await cardFiles.get(key, () => src().pub(key));
@@ -473,11 +507,52 @@ function cardShardOf(run: JobRun, shard: number) {
   );
 }
 
-// For a script that reads nearly every job (ready-answers.ts): each card file is read once and whole. All of them take
-// about 2 KB of memory a job, too much for a server.
+// What a list says of a job, from its card: a fraction of the work and memory of the whole job (fileJobsByIds), which
+// is what the board's every page reads.
+export type CardText = { title: string; location: string; posts: number; first: number };
+type TextShard = { row: Map<number, number>; title: string[]; location: string[] } & Pick<
+  CardShard,
+  "hp" | "hf"
+>;
+function textShardOf(run: JobRun, shard: number): Promise<TextShard> {
+  return texts.get(`${run.version}:${shard}`, () =>
+    limited(async () => {
+      const bytes = await cardBytes(run, shard);
+      if (!bytes) return { row: new Map(), title: [], location: [], hp: [], hf: [] };
+      const { ids, cold, hp, hf } = readJsonFile<CardShard>(bytes);
+      const row = new Map(ids.map((id, i) => [id, i]));
+      return { row, title: cold.title, location: cold.location, hp, hf };
+    }),
+  );
+}
+export async function fileCards(ids: readonly number[]): Promise<Map<number, CardText>> {
+  const run = await jobRun();
+  const byShard = new Map<number, number[]>();
+  for (const id of ids) {
+    const shard = cardShard(id);
+    const list = byShard.get(shard);
+    if (list) list.push(id);
+    else byShard.set(shard, [id]);
+  }
+  const out = new Map<number, CardText>();
+  await Promise.all(
+    [...byShard].map(async ([shard, wanted]) => {
+      const { row, title, location, hp, hf } = await textShardOf(run, shard);
+      for (const id of wanted) {
+        const i = row.get(id);
+        if (i !== undefined)
+          out.set(id, { title: title[i]!, location: location[i]!, posts: hp[i]!, first: hf[i]! });
+      }
+    }),
+  );
+  return out;
+}
+
+// For a script that reads nearly every job (ready-answers.ts): each card file is read once and whole, and what a list
+// says of every job is kept, about 200 bytes a job: too much for a server.
 export function keepEveryCard(): void {
   everyCard = true;
-  cards.max = CARD_SHARDS;
+  texts.max = CARD_SHARDS;
 }
 
 let warnedNoKey = false;
@@ -641,10 +716,12 @@ export const readPagesFile = <T>(bytes: Uint8Array): T => readJsonFile<T>(bytes)
 export function resetJobFiles(next: FileSource | null = null): void {
   source = next;
   pointer = null;
+  asking = null;
   current = null;
   everyCard = false;
   cardFiles.clear();
   cards.clear();
+  texts.clear();
   links.clear();
   posts.clear();
   words.clear();

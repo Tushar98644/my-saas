@@ -1,15 +1,14 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { errorMessage } from "@/features/account/components/errors";
+import { failToast } from "@/features/account/components/fail-toast";
 import { useMe } from "@/features/account/components/use-me";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
-import { centsIn } from "@/features/account/components/local-prices";
+import { centsIn } from "@/features/account/components/upgrade/local-prices";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
@@ -45,11 +44,7 @@ export function DeleteAccountDialog({ open, onOpenChange, isPro }: DeleteAccount
       await api.deleteAccount();
     } catch (error) {
       setDeleting(false);
-      toast({
-        title: words.failed,
-        description: errorMessage(error),
-        variant: "error",
-      });
+      failToast(words.failed, error);
       return;
     }
     clearLocalStudio();

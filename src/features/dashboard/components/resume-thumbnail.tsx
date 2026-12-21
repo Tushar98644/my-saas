@@ -25,9 +25,8 @@ import { templateOf } from "@/features/resume/lib/pdf/templates";
 import { visibleResume } from "@/features/resume/lib/ops";
 import type { Resume, TemplateId } from "@/features/resume/lib/schema";
 import { cn } from "@/lib/utils";
-import { standInPage } from "./stand-in";
 
-export function pdfStyleToCss(style: PdfStyle | undefined): CSSProperties {
+function pdfStyleToCss(style: PdfStyle | undefined): CSSProperties {
   if (!style) return {};
   const {
     paddingHorizontal,
@@ -263,7 +262,6 @@ function SectionTitle({ title, theme }: Styled & { title: string }) {
 export type ResumePageProps = {
   resume: Resume;
   template?: TemplateId;
-  standIn?: boolean;
   className?: string;
 };
 
@@ -277,11 +275,10 @@ export function ownPage(resume: Resume): { model: PdfModel; blank: boolean } {
 export const ResumeThumbnail = memo(function ResumeThumbnail({
   resume,
   template,
-  standIn = false,
   className,
 }: ResumePageProps) {
   const theme = themeFor(resume, template);
-  const { model, blank } = standIn ? standInPage(resume) : ownPage(resume);
+  const { model, blank } = ownPage(resume);
 
   return (
     <div

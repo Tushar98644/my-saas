@@ -2,9 +2,9 @@ import { openLocalDb } from "@/db/local";
 import { exportJobFiles } from "@/features/jobs/lib/files/export";
 import { buildPages } from "@/features/jobs/lib/files/pages";
 import { localSink } from "@/features/jobs/lib/files/sink";
-import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
-import type { RawJob } from "@/features/jobs/lib/feed/parsers";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
+import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
+import type { RawJob } from "@/features/jobs/lib/read/parsers";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { BOARD_COMPANIES, BOARD_JOBS } from "./fixtures/board-jobs";
 
 // Puts the job board's sample jobs in the e2e database, through the app's own save, and writes the job files the

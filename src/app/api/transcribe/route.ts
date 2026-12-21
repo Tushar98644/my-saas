@@ -9,7 +9,7 @@ import { AIError, type AIErrorCode } from "@/lib/ai/types";
 import { fail, ok } from "@/lib/api/respond";
 import type { ApiErrorCode, TranscribeResponse } from "@/lib/api/types";
 import { rejectCrossSite } from "@/features/auth/lib/route-guards";
-import { getCurrentUser } from "@/features/auth/lib/session";
+import { signedIn } from "@/features/auth/lib/session";
 import { aiEnabled } from "@/lib/env";
 import { isContentLang, type ContentLang } from "@/i18n/languages";
 import { readBody } from "@/lib/http";
@@ -55,11 +55,14 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     // Multipart needs no preflight, so another site could otherwise spend our speech-to-text.
     const crossSite = rejectCrossSite(req);
     if (crossSite) return crossSite;
-    const user = await getCurrentUser();
-    if (!user) return fail("unauthorized", SIGN_IN, 401);
+    const { calls: max, windowMs } = TRANSCRIBE_LIMITS.burst;
+    const account = await signedIn({
+      limits: async () => (aiEnabled() ? [{ key: "transcribe:user:", max, windowMs }] : []),
+    });
+    if (!account) return fail("unauthorized", SIGN_IN, 401);
     if (!aiEnabled()) return fail("ai_unavailable", FAILED, 502);
-    const tooFast = await limitBurst(user.id);
-    if (tooFast) return tooFast;
+    const { user, refused } = account;
+    if (refused) return tooFast(refused.result.retryAfterMs);
 
     const clip = await readClip(req);
     if (clip instanceof Response) return clip;
@@ -101,14 +104,11 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
 
 const dayKey = (userId: string) => `transcribe:day:user:${userId}`;
 
-async function limitBurst(userId: string): Promise<Response | null> {
-  const { burst } = TRANSCRIBE_LIMITS;
-  const short = await rateLimit(`transcribe:user:${userId}`, burst.calls, burst.windowMs);
-  if (short.allowed) return null;
+function tooFast(retryAfterMs: number): Response {
   log.warn("transcribe.burst_limited");
   return tooMany(
-    `That's a lot of voice typing at once. Try again in ${waitLong(short.retryAfterMs)}.`,
-    short.retryAfterMs,
+    `That's a lot of voice typing at once. Try again in ${waitLong(retryAfterMs)}.`,
+    retryAfterMs,
   );
 }
 
@@ -130,14 +130,12 @@ async function giveClipBack(
   code: AIErrorCode,
   countedAt: number,
 ): Promise<boolean> {
+  const key = `transcribe:give_back:user:${userId}`;
+  const cap = { key, max: CAPPED_GIVE_BACKS_PER_DAY, windowMs: DAY_MS };
+  const { windowMs } = TRANSCRIBE_LIMITS.daily;
   try {
-    if (!FREE_GIVE_BACKS.has(code)) {
-      const key = `transcribe:give_back:user:${userId}`;
-      const cap = await rateLimit(key, CAPPED_GIVE_BACKS_PER_DAY, DAY_MS, countedAt);
-      if (!cap.allowed) return false;
-    }
-    await giveBackRateLimit(dayKey(userId), TRANSCRIBE_LIMITS.daily.windowMs, countedAt);
-    return true;
+    const capped = FREE_GIVE_BACKS.has(code) ? undefined : cap;
+    return await giveBackRateLimit(dayKey(userId), windowMs, countedAt, capped);
   } catch (error) {
     log.warn("transcribe.give_back_failed", {}, error);
     return false;

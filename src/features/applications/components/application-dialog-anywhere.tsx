@@ -9,14 +9,14 @@ import { ApplicationDialog, type ApplicationDialogProps } from "./application-di
 type Words = Messages["applications"];
 
 const LOAD: Record<Locale, () => Promise<{ default: unknown }>> = {
-  en: () => import("@/i18n/messages/en/applications"),
-  es: () => import("@/i18n/messages/es/applications.json"),
-  "pt-BR": () => import("@/i18n/messages/pt-BR/applications.json"),
-  fr: () => import("@/i18n/messages/fr/applications.json"),
-  de: () => import("@/i18n/messages/de/applications.json"),
+  en: () => import("@/data/texts/en/applications.json"),
+  es: () => import("@/data/texts/es/applications.json"),
+  "pt-BR": () => import("@/data/texts/pt-BR/applications.json"),
+  fr: () => import("@/data/texts/fr/applications.json"),
+  de: () => import("@/data/texts/de/applications.json"),
 };
 
-export async function applicationsWords(locale: Locale): Promise<Words> {
+async function applicationsWords(locale: Locale): Promise<Words> {
   return (await LOAD[locale]()).default as Words;
 }
 

@@ -1,0 +1,82 @@
+{
+  "intros": {
+    "greenhouse": {
+      "what": "Greenhouse is hiring software (an applicant tracking system, or ATS) that employers use to post jobs, collect applications and review applicants.",
+      "spot": "The form is often on boards.greenhouse.io or job-boards.greenhouse.io, or the link carries gh_jid= and a number."
+    },
+    "lever": {
+      "what": "Lever is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "spot": "The job is often on jobs.lever.co."
+    },
+    "ashby": {
+      "what": "Ashby is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "spot": "The job is often on jobs.ashbyhq.com, or the link carries ashby_jid=."
+    },
+    "workday": {
+      "what": "Workday is HR software. Employers that use its recruiting tools take job applications through Workday.",
+      "spot": "The form is often on an address ending in myworkdayjobs.com or myworkdaysite.com."
+    },
+    "icims": {
+      "what": "iCIMS is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "spot": "The form is often on an address ending in icims.com."
+    },
+    "taleo": {
+      "what": "Taleo is Oracle's hiring software (an applicant tracking system, or ATS) for posting jobs and screening applicants.",
+      "spot": "The form is often on an address ending in taleo.net."
+    },
+    "successfactors": {
+      "what": "SAP SuccessFactors is SAP's HR software. Its recruiting part takes job applications and screens applicants.",
+      "spot": "The form is often on an address like career4.successfactors.com, or one ending in jobs2web.com."
+    },
+    "smartrecruiters": {
+      "what": "SmartRecruiters is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants. Its AI is called Winston.",
+      "spot": "The job is often on jobs.smartrecruiters.com or careers.smartrecruiters.com."
+    },
+    "workable": {
+      "what": "Workable is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "spot": "The form is often on apply.workable.com."
+    },
+    "bamboohr": {
+      "what": "BambooHR is HR software for companies, with a hiring tool for posting jobs and reviewing applicants.",
+      "spot": "The form is often on an address ending in bamboohr.com."
+    },
+    "jobvite": {
+      "what": "Jobvite is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants.",
+      "spot": "The job is often on jobs.jobvite.com."
+    },
+    "recruitee": {
+      "what": "Recruitee is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and screen applicants.",
+      "spot": "The form is often on an address ending in recruitee.com."
+    },
+    "teamtailor": {
+      "what": "Teamtailor is hiring software (an applicant tracking system, or ATS) that employers use to post jobs and review applicants. Its AI helper is called Co-pilot.",
+      "spot": "The form is often on an address ending in teamtailor.com."
+    }
+  },
+  "general": [
+    {
+      "title": "Send real text, not a picture of it",
+      "text": "Upload a PDF or Word file made from text. A scan or a photo of a page may not read properly."
+    },
+    {
+      "title": "Keep one column",
+      "text": "Put your contact details in the main text, not in a header, footer, table or text box."
+    },
+    {
+      "title": "Use the job post's words for skills you have",
+      "text": "Some searches only match exact words. Write a short form both ways once, like “Kubernetes (K8s)”."
+    },
+    {
+      "title": "Use clear job titles",
+      "text": "Some AI, like SmartRecruiters' Winston, guesses your skills from your job titles."
+    },
+    {
+      "title": "Answer screening questions truthfully, the same way every time",
+      "text": "Many systems let employers turn applicants down automatically on some answers."
+    },
+    {
+      "title": "Check what the form fills in",
+      "text": "When a form fills its fields from your resume, read every one before you submit."
+    }
+  ]
+}

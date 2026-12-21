@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const DEMO_NOTE = "Demo mode: these are sample suggestions. Add an AI key for real ones.";
+const DEMO_NOTE = "Demo mode: these are sample suggestions. Add an AI key for real ones.";
 
 // The studio passes its own words; other pages read English.
 export function DemoNote({ className, text = DEMO_NOTE }: { className?: string; text?: string }) {

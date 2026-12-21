@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useProTools } from "@/features/account/components/pro-tools";
+import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import type { OttoLines } from "@/components/mascot/lines";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -28,7 +28,7 @@ import {
 } from "@/features/studio/components/download/use-export-check";
 import { usePageSize } from "@/features/studio/components/download/use-page-size";
 import { useResumePdf, type ResumePdf } from "@/features/studio/components/download/use-resume-pdf";
-import { JobBar } from "@/features/tailor/components/job-bar";
+import { JobBar } from "@/features/tailor/components/job/job-bar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { copyJobId } from "@/features/applications/lib/thread";
@@ -116,7 +116,7 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
                 pageSize={pageSize}
                 preview={!inline}
               />
-              <LetterRow resume={resume} pageSize={pageSize} />
+              <LetterRow resume={resume} />
               <button
                 type="button"
                 aria-expanded={tools}
@@ -157,7 +157,7 @@ function DownloadWorkspace({ resume }: { resume: Resume }) {
           {tools ? (
             <>
               <SendCheckCard resume={resume} check={check} pdfReady={pdfReady} />
-              <LetterCard resume={printed} pageSize={pageSize} />
+              <LetterCard resume={printed} />
             </>
           ) : null}
           {tailor ? null : <FindAJobCard />}

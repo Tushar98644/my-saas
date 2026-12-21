@@ -58,7 +58,7 @@ const MONTHS = [
   "December",
 ];
 
-export function norm(text: string): string {
+function norm(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFKD")
@@ -123,7 +123,7 @@ const DEGREE_LEVELS: [RegExp, string[]][] = [
   [/\bhigh school|\bsecondary|\b12th\b|\bhsc\b|\bged\b/i, ["high school", "secondary"]],
 ];
 
-export function degreeChoices(degree: string): string[] {
+function degreeChoices(degree: string): string[] {
   const found = DEGREE_LEVELS.find(([pattern]) => pattern.test(degree));
   return [degree, ...(found ? found[1] : [])].filter(Boolean);
 }
@@ -314,7 +314,7 @@ function countryWord(text: string, code: string): boolean {
 }
 
 // Whether the country the person lives in is the one (or among the ones) a question names; null when Otto can't tell.
-export function locatedIn(label: string, home: string): boolean | null {
+function locatedIn(label: string, home: string): boolean | null {
   const code = home.toUpperCase();
   if (!code) return null;
   const places = findPlaces(label);
@@ -398,11 +398,7 @@ function customWant(question: Question, saved: string): Want {
     : { kind: "choice", values: [saved] };
 }
 
-export function planField(
-  question: Question,
-  fill: FillProfile,
-  post: PostContext | null,
-): Planned {
+function planField(question: Question, fill: FillProfile, post: PostContext | null): Planned {
   const target = classify(question);
   const fillWith = (want: Want | null): Planned | null =>
     want ? { status: "fill", question, target, want } : null;

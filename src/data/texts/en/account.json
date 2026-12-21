@@ -1,0 +1,325 @@
+{
+  "meta": {
+    "title": "Account"
+  },
+  "heading": "Your account",
+  "skeleton": {
+    "loading": "Loading your account…",
+    "stillLoading": "Still loading?",
+    "reload": "Reload the page"
+  },
+  "tryAgain": "Try again",
+  "checkConnection": "Check your connection, then try again.",
+  "saveFailed": "Couldn't save that",
+  "copied": "Copied",
+  "view": {
+    "loadFailed": "Couldn't load your account",
+    "settingUp": "Setting up your {plan} plan",
+    "settingUpNew": "Setting up your new plan",
+    "checkout": "Taking you to checkout for {plan}",
+    "signIn": "Sign in"
+  },
+  "arrival": {
+    "thanks": "Thanks for upgrading!",
+    "thanksDetail": "Your upgrade can take a minute to appear.",
+    "cancelled": "Checkout cancelled",
+    "nothingCharged": "Nothing was charged.",
+    "credit": "Thanks! Your credit is on its way.",
+    "creditDetail": "It can take a minute to show here.",
+    "goBack": "Go back",
+    "testMode": "Test mode: you're back on Free."
+  },
+  "tabs": {
+    "label": "Account",
+    "plan": "Plan & billing",
+    "preferences": "Preferences",
+    "profile": "Profile",
+    "about": {
+      "plan": "Your plan, usage and payments",
+      "preferences": "Job search and emails",
+      "profile": "Your details and data"
+    }
+  },
+  "plan": {
+    "eyebrow": "Your plan",
+    "srTitle": "Your plan: ",
+    "pills": {
+      "current": "Current plan",
+      "failed": "Payment failed",
+      "ends": "Ends {day}",
+      "trialLeft": "Trial · {left}",
+      "trial": "Trial",
+      "active": "Active",
+      "setToEnd": "Set to end"
+    },
+    "endsToday": "ends today",
+    "daysLeft": {
+      "one": "{count} day left",
+      "other": "{count} days left"
+    },
+    "per": {
+      "week": "/week",
+      "month": "/month",
+      "3month": "/3 months"
+    },
+    "nothingMore": "Nothing more to pay",
+    "from": "from {day}",
+    "until": "until {day}",
+    "renews": "renews {day}",
+    "heldTitle": "Your last payment didn't go through",
+    "heldDetail": "You're on Free for now. Update your card to get your plan back.",
+    "held": "{title}. {detail}",
+    "free": "Free has {fixes} line fixes and {tailors} tailored versions a month.",
+    "tryPro": "Try {pro}: {trial}",
+    "trialSentence": {
+      "month": "{price} for {days} days, then {plan} a month."
+    },
+    "trialEnding": "Your trial ends on {day} and {name} won't start, so you won't pay anything more.",
+    "trialStarts": {
+      "week": "You paid {trial} for the trial. On {day} {name} starts at {price} a week. We remind you the day before.",
+      "month": "You paid {trial} for the trial. On {day} {name} starts at {price} a month. We remind you the day before.",
+      "3month": "You paid {trial} for the trial. On {day} {name} starts at {price} every 3 months. We remind you the day before."
+    },
+    "endsOn": "Your plan ends on {day}, and your account moves to Free then. You won't be charged again.",
+    "setToEnd": "Your plan is set to end, and your account moves to Free then. You won't be charged again.",
+    "renewsOn": {
+      "week": "Your plan renews on {day} at {price} a week. Cancel anytime before then.",
+      "month": "Your plan renews on {day} at {price} a month. Cancel anytime before then.",
+      "3month": "Your plan renews on {day} at {price} every 3 months. Cancel anytime before then."
+    },
+    "renewsEach": {
+      "week": "Your plan renews every week at {price}. Cancel anytime.",
+      "month": "Your plan renews each month at {price} a month. Cancel anytime.",
+      "3month": "Your plan renews every 3 months at {price}. Cancel anytime."
+    },
+    "longer": "Pay every 3 months instead: {price} for 3 months.",
+    "longerSaves": "Pay every 3 months instead: {price}, {saved} less than paying monthly.",
+    "how": {
+      "trial": "A plan can't change length partway through. Cancel your trial, then pick 3 months on the pricing page once it ends.",
+      "trialBefore": "A plan can't change length partway through. Cancel your trial before {day}, then pick 3 months on the pricing page once it ends.",
+      "paid": "A plan can't change length partway through. Cancel, then pick 3 months on the pricing page once your current period ends.",
+      "paidBefore": "A plan can't change length partway through. Cancel before {day}, then pick 3 months on the pricing page once your current period ends."
+    },
+    "updateCard": "Update card",
+    "howToSwitch": "How to switch",
+    "testMode": "Test mode",
+    "testModeLine": "Cancelling or updating your card switches you back to Free.",
+    "compare": "Compare plans",
+    "tryFor": "Try {plan} for {price}",
+    "upgradeTo": "Upgrade to {plan}",
+    "resumeTrial": "Resume trial",
+    "resumePlan": "Resume plan",
+    "change": "Change plan",
+    "cancelTrial": "Cancel trial",
+    "cancelPlan": "Cancel plan"
+  },
+  "usage": {
+    "title": "Usage",
+    "meters": {
+      "tailor": "Tailored versions",
+      "letter": "Letters and answers",
+      "fix": "Line fixes",
+      "import": "AI resume reads",
+      "draft": "Build with Otto drafts"
+    },
+    "trialEnds": "This trial · ends {day}",
+    "trial": "This trial",
+    "monthResets": "This month · resets {day}",
+    "month": "This month",
+    "allUsed": "All used for now.",
+    "allUsedTrial": "All used. More once the trial ends on {day}.",
+    "allUsedOn": "All used. More on {day}.",
+    "used": "{used} of {limit} used",
+    "of": "of {limit}",
+    "proOnly": "Letters, AI resume reads and more tailoring come with {pro}.",
+    "hideRest": "Hide other limits",
+    "showRest": "Show all limits",
+    "basicReader": "Uploads past the AI reads still work, read by the basic reader."
+  },
+  "credit": {
+    "title": "Credit",
+    "neverExpires": "Never expires",
+    "about": {
+      "one": "about {count} tailored version",
+      "other": "about {count} tailored versions"
+    },
+    "none": "No credit yet",
+    "usable": "Used only once this month's allowance runs out.",
+    "waits": "Credit works on {pro}, once any trial has ended. Your balance waits until then.",
+    "add": "Add credit",
+    "buys": "{price} = {list}",
+    "or": "{list} or {last}",
+    "from": "{buys}. From {min}, in whole dollars.",
+    "hideHistory": "Hide credit history",
+    "showHistory": "Show credit history",
+    "historyFailed": "Couldn't load your credit history",
+    "nothing": "Nothing yet.",
+    "added": "Credit added",
+    "takenBack": "Credit taken back after a refund",
+    "aiHelp": "AI help",
+    "labels": {
+      "tailor": {
+        "one": "{count} tailored version",
+        "other": "{count} tailored versions"
+      },
+      "letter": {
+        "one": "{count} letter",
+        "other": "{count} letters"
+      },
+      "fix": {
+        "one": "{count} line fix",
+        "other": "{count} line fixes"
+      },
+      "import": {
+        "one": "{count} AI resume read",
+        "other": "{count} AI resume reads"
+      },
+      "draft": {
+        "one": "{count} Build with Otto draft",
+        "other": "{count} Build with Otto drafts"
+      }
+    }
+  },
+  "payment": {
+    "title": "Payment method",
+    "ending": "{brand} ending in {last4}",
+    "expires": "Expires {date}",
+    "lastCard": "The card of your last payment",
+    "keptBy": "Your card is kept by Dodo Payments.",
+    "merchant": "Billed by Dodo Payments, our merchant of record. Charges show as DODOPAY on your statement."
+  },
+  "history": {
+    "title": "Billing history",
+    "loadFailed": "Couldn't load your payments",
+    "none": "No payments yet.",
+    "date": "Date",
+    "item": "Item",
+    "amount": "Amount",
+    "status": "Status",
+    "invoice": "Invoice",
+    "plusTax": "plus any tax",
+    "invoiceFailed": "Couldn't download that invoice",
+    "download": "Download the invoice for {item}, {date}",
+    "statuses": {
+      "paid": "Paid",
+      "processing": "Processing",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "upcoming": "Upcoming"
+    }
+  },
+  "status": {
+    "pickUp": "Pick up where you left off",
+    "dashboard": "Go to your dashboard",
+    "stillShowing": "Still showing {plan}?",
+    "checkAgain": "Check again",
+    "slowFree": "Payments can take a few minutes to reach us. Check again soon, or email <link>{email}</link>.",
+    "slowPaid": "Payments can take a few minutes to reach us, so check again soon. If your card was declined, you stay on {plan}: update your card below and try again, or email <link>{email}</link>.",
+    "finishing": "Finishing your upgrade",
+    "finishingDetail": "Your upgrade can take a minute to appear. This page checks again on its own."
+  },
+  "preferences": {
+    "jobSearch": "Job search",
+    "jobSearchIntro": "Where you can work and what you're looking for, so Jobs shows the right posts first."
+  },
+  "work": {
+    "title": "Where you can work",
+    "intro": "Where you live, your time zone and your visa needs. Jobs flags posts that say they can't hire you, and can hide them. Only you can see this.",
+    "loadFailed": "Couldn't load your work profile"
+  },
+  "lookingFor": {
+    "title": "Looking for",
+    "intro": "The role, level and place Jobs puts first. Guessed from your resume until you pick.",
+    "loadFailed": "Couldn't load what you're looking for",
+    "change": "Tap a part to change it. Saves as you go.",
+    "pick": "Tap a part to pick a role and level. Saves as you go."
+  },
+  "emailUpdates": {
+    "label": "Email me new matches each week",
+    "hint": "New matches on Mondays and rare tips, like the January push. Stop any time, here or from any email.",
+    "on": "Match emails are on.",
+    "off": "Match emails are off."
+  },
+  "profile": {
+    "title": "Email and sign-in",
+    "google": "You sign in with Google or a 6-digit code sent to this email. No password.",
+    "code": "You sign in with a 6-digit code sent to this email. No password.",
+    "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign you out",
+    "signedOut": "You're signed out."
+  },
+  "data": {
+    "title": "Your data",
+    "intro": "One ZIP file with the resumes saved to your account, your letters, answers and messages, and the jobs you track.",
+    "download": "Download my data",
+    "failed": "Couldn't download your data"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "intro": "Deletes your account and everything saved with it. You can't undo it.",
+    "alsoCancels": "This also cancels your plan.",
+    "downloadFirst": "Download your data first if you want to keep it.",
+    "failed": "Couldn't delete your account",
+    "dialogTitle": "Delete your account?",
+    "dialogIntro": "This deletes your account, the resumes backed up to it, and your usage history. You can't undo it.",
+    "cancel": "Cancel",
+    "cancelsPlan": "This also cancels your plan",
+    "endsNow": "Your paid plan ends right away, and you won't be charged again.",
+    "credit": "Your {credit} of credit is removed with it and can't be used again.",
+    "browser": "Resumes saved in this browser are cleared too.",
+    "word": "DELETE",
+    "type": "Type <b>{word}</b> to confirm"
+  },
+  "extension": {
+    "title": "Chrome extension",
+    "connected": "Connected since {date}. It checks job posts against your resume on the page, and saves them to your board.",
+    "connectedIn": "Connected in {count} browsers since {date}. It checks job posts against your resume on the page, and saves them to your board.",
+    "pitch": "See how your resume matches any job post, save jobs to your board and fill applications in a click.",
+    "disconnected": "Otto for Chrome is disconnected",
+    "everyBrowser": "Every browser it was in.",
+    "disconnectFailed": "Couldn't disconnect it",
+    "disconnect": "Disconnect",
+    "soon": "Coming soon",
+    "soonStore": "Coming soon to the Chrome Web Store.",
+    "add": "Add to Chrome",
+    "connect": {
+      "meta": "Connect the Otto extension",
+      "title": "Connect the Otto extension",
+      "doneTitle": "Otto is on your job hunt",
+      "intro": "One tap links the extension to your account, so the badge can check posts against your resume.",
+      "doneIntro": "Open any job post. Otto's badge shows how your resume matches, and whether you can take the job, before you read a word.",
+      "checkingAccount": "Checking your account",
+      "looking": "Looking for the extension",
+      "connecting": "Connecting",
+      "missing": "The Otto extension isn't in this browser yet",
+      "added": "I've added it",
+      "missingStore": "Add the extension to Chrome, then come back to this tab. If you just added it, reload this page.",
+      "missingSoon": "Otto for Chrome is coming soon to the Chrome Web Store. If you already have it, reload this page.",
+      "failed": "That didn't connect",
+      "tryAgain": "Try again",
+      "connectedAs": "Connected as {email}",
+      "steps": {
+        "open": {
+          "title": "Open a job post",
+          "text": "Otto's badge shows your match by itself."
+        },
+        "fill": {
+          "title": "Start the application",
+          "text": "Press Fill with Otto (Pro). Your details and resume go in."
+        },
+        "send": {
+          "title": "Check and send",
+          "text": "Read every answer, then press Submit yourself."
+        }
+      },
+      "allSites": {
+        "title": "Let Otto open by itself on every job site",
+        "text": "One click in a small Otto window. Then Otto shows up on job posts on any site, and stays quiet everywhere else.",
+        "button": "Turn it on",
+        "on": "Otto opens by itself on every job site."
+      },
+      "matches": "See your job matches",
+      "close": "Close this tab"
+    }
+  }
+}

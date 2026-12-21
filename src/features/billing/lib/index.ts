@@ -26,7 +26,6 @@ import {
 import { internalStatus, isDodoId } from "./dodo-status";
 import {
   chargeableSubscriptionId,
-  getBillingCustomerId,
   getBillingRecord,
   markSubscriptionCancelled,
   type BillingRecord,
@@ -44,7 +43,7 @@ import {
 import { mockCancel, mockSubscribe } from "./mock";
 import { billingMode } from "./mode";
 import { lookupPromo, promoCovers } from "./promo";
-import { isTrialEligible } from "./trial";
+import { isTrialEligible, type KnownBilling } from "./trial";
 import { processWebhook } from "./webhook";
 
 export type { BillingMode } from "./types";
@@ -65,7 +64,7 @@ export function planChangeRoute(status: string): PlanChangeRoute {
 
 export async function trialAvailableFor(
   user: SessionUser,
-  known?: AccountBilling,
+  known?: KnownBilling,
 ): Promise<boolean> {
   return trialOffered() && (await isTrialEligible(user, undefined, known));
 }
@@ -76,6 +75,7 @@ export async function createCheckoutUrl(
   interval: BillingInterval = "month",
   next: string | null = null,
   promoCode: string | null = null,
+  billing?: KnownBilling,
 ): Promise<string> {
   const mode = billingMode();
   if (mode === "disabled") throw new BillingError("unavailable", "Billing is not configured");
@@ -88,12 +88,12 @@ export async function createCheckoutUrl(
   }
   if (isPaidPlan(user.plan) && !isTrialing(user)) refuseChangeNotOffered(user, plan, interval);
   const trial =
-    plan === PRO_TRIAL.plan && interval === PRO_TRIAL.interval && (await trialAvailableFor(user));
+    plan === PRO_TRIAL.plan && interval === PRO_TRIAL.interval && (await trialAvailableFor(user, billing));
   if (mode === "mock") {
     await mockSubscribe(user.id, plan, interval, { trial });
     return upgradedPath(plan, trial, next);
   }
-  const record = await getBillingRecord(user.id);
+  const record = await getBillingRecord(user, billing);
   const existing = await existingSubscription(user, record);
   if (existing) {
     const target = productId(plan, interval);
@@ -182,10 +182,7 @@ export async function createTopupUrl(
   }
   const started = await startTopup(user.id, usd * 100, now);
   if (!started.ok) throw creditFull(started.roomCents);
-  // The session already read the customer id; only a caller without it reads the row again.
-  const customerId = billing
-    ? billing.billingCustomerId
-    : ((await getBillingRecord(user.id))?.billingCustomerId ?? null);
+  const customerId = (await getBillingRecord(user, billing))?.billingCustomerId ?? null;
   try {
     const { url, sessionId } = await createTopupCheckout({
       userId: user.id,
@@ -280,7 +277,7 @@ async function ourLiveSubscriptions(
     }));
 }
 
-export async function createPortalUrl(user: SessionUser): Promise<string> {
+export async function createPortalUrl(user: SessionUser, billing?: AccountBilling): Promise<string> {
   const mode = billingMode();
   if (mode === "disabled") throw new BillingError("unavailable", "Billing is not configured");
   if (mode === "mock") {
@@ -288,7 +285,7 @@ export async function createPortalUrl(user: SessionUser): Promise<string> {
       throw new BillingError("no_subscription", "User never subscribed");
     return "/account?portal=mock";
   }
-  const customerId = await getBillingCustomerId(user.id);
+  const customerId = (await getBillingRecord(user, billing))?.billingCustomerId;
   if (!isDodoId("cus", customerId)) {
     throw new BillingError("no_subscription", "User has no Dodo customer");
   }
@@ -301,8 +298,9 @@ export type DeletionCancelResult = "none" | "cancelled" | "already_ended";
 export async function cancelSubscriptionForDeletion(
   user: SessionUser,
   now = Date.now(),
+  billing?: AccountBilling,
 ): Promise<DeletionCancelResult> {
-  const record = await getBillingRecord(user.id);
+  const record = await getBillingRecord(user, billing);
   if (!record) return "none";
   if (billingMode() === "mock") {
     return record.plan !== "free" && (await mockCancel(user.id, now)) ? "cancelled" : "none";

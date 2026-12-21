@@ -22,7 +22,7 @@ export function uploadFailed(otto: Otto, reason: string): string {
     : otto.upload.failedBlank;
 }
 
-export function reviewSummary(otto: Otto, format: Format, counts: CheckCounts): string {
+function reviewSummary(otto: Otto, format: Format, counts: CheckCounts): string {
   const t = otto.review;
   const fail = whole(counts.fail);
   const warn = whole(counts.warn);

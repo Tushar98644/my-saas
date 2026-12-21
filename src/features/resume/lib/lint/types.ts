@@ -18,8 +18,8 @@ export type LintIssueId =
 
 export type LintSeverity = "high" | "low";
 
-// Keys of the lint namespace's issues messages (src/i18n/messages/en/lint.ts).
-export type LintMessageId =
+// Keys of the lint namespace's issues messages (src/data/texts/en/lint.json).
+type LintMessageId =
   | "stock"
   | "weakStart"
   | "duty"
@@ -43,7 +43,7 @@ export type LintMessageId =
   | "noneMost"
   | "noneFirst";
 
-export type LintParams = Readonly<Record<string, string | number | readonly string[]>>;
+type LintParams = Readonly<Record<string, string | number | readonly string[]>>;
 
 export type LintMessage = { text: string; id: LintMessageId; params: LintParams };
 

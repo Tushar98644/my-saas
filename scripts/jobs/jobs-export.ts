@@ -12,7 +12,6 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import type { Latest } from "@/features/jobs/lib/files/layout";
 
 // The export reads the database, never the files it writes.
 delete process.env.JOBS_FROM_FILES;
@@ -22,11 +21,11 @@ const { closeJobDb, jobDbConfigured, jobDbDir, openJobDb } = await import("@/db/
 const { appPoolOptions, connectionTarget } = await import("@/db/connection");
 const { exportJobFiles } = await import("@/features/jobs/lib/files/export");
 const { buildPages } = await import("@/features/jobs/lib/files/pages");
-const { bucketName, LATEST } = await import("@/features/jobs/lib/files/layout");
+const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
-const { pruneRuns } = await import("@/features/jobs/lib/files/prune");
+const { liveRun, pruneBuckets } = await import("@/features/jobs/lib/files/prune");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
-const { egressLine } = await import("@/features/jobs/lib/feed/egress");
+const { egressLine } = await import("@/features/jobs/lib/store/egress");
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(name);
@@ -65,23 +64,13 @@ async function main() {
     const client = new R2Client(config, { usageBucket: bucketName("private") });
     // Every run's files but the live one's go first (prune.ts), so the guard counts what stays and R2 never holds
     // more than the live run and this one. With no latest.json nothing is deleted.
-    const live = await client
-      .get(bucketName("public"), LATEST)
-      .then((bytes) => (bytes ? (JSON.parse(bytes.toString("utf8")) as Latest).version : null))
-      .catch(() => null);
+    const live = await liveRun(client);
     if (live)
-      for (const kind of ["public", "private"] as const) {
-        const gone = await pruneRuns(
-          {
-            list: (prefix) => client.list(bucketName(kind), prefix),
-            delete: (key) => client.delete(bucketName(kind), key),
-          },
-          new Set([live]),
-        );
-        console.log(
-          `job files: ${kind}: ${gone.files} files of ${gone.runs.length} old runs deleted (${(gone.bytes / 1024 ** 2).toFixed(1)} MB), ${live} kept.`,
-        );
-      }
+      await pruneBuckets(
+        client,
+        (run) => run !== live.version,
+        (line) => console.log(`job files: ${live.version} is live; ${line}`),
+      );
     sink = r2Sink(client);
   }
   const now = Date.now();

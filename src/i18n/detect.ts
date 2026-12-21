@@ -2,7 +2,7 @@ import { CONTENT_LANGS, DEFAULT_CONTENT_LANG, type ContentLang } from "./languag
 
 // Dependency-free: common words, word endings and accents, scored per language.
 
-export type DetectedLang = ContentLang | "unknown";
+type DetectedLang = ContentLang | "unknown";
 export type Detection = { lang: DetectedLang; confidence: number };
 
 type Scores = Record<ContentLang, number>;
@@ -145,7 +145,7 @@ function add(scores: Scores, weights: Partial<Scores> | undefined, times = 1): v
 type Word = { lower: string; text: string };
 
 // French elisions split off ("l'équipe" is "l'" and "équipe"); English contractions stay whole.
-export function detectionWords(text: string): Word[] {
+function detectionWords(text: string): Word[] {
   const words: Word[] = [];
   for (const [match] of text.replaceAll("’", "'").matchAll(WORD)) {
     const lower = match.toLowerCase();

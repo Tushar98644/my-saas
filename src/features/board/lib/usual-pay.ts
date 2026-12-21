@@ -1,7 +1,7 @@
-import { unpackOccupation } from "@/features/jobs/lib/feed/codes";
-import { occupationOf } from "@/features/jobs/lib/feed/occupations";
-import { FACTS_SHIFT } from "@/features/jobs/lib/feed/packs";
-import { currencyPart, isOteCode } from "@/features/jobs/lib/feed/pay";
+import { unpackOccupation } from "@/features/jobs/lib/store/codes";
+import { occupationOf } from "@/features/jobs/lib/job-titles";
+import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
+import { currencyPart, isOteCode } from "@/features/jobs/lib/facts/pay";
 import { plainRole } from "./display";
 import { median, yearlyMid } from "./pay";
 import { oldestShown, type Prepared } from "./search";

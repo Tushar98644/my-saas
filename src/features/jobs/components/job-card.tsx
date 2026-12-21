@@ -13,10 +13,9 @@ import type { Application } from "@/features/applications/lib/schema";
 import { applicationHref } from "@/features/applications/lib/thread";
 import {
   type AskedAppliedAnswer,
-  type JobMatch,
   type MatchedJob,
   type NotFitReason,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { StatusIcon } from "@/features/applications/components/status-menu";
 import { midSentence } from "@/features/dashboard/components/i18n";
@@ -63,71 +62,10 @@ const STAGGERED = 6;
 
 const META_PART = "min-w-0";
 
-// The home page's match pill (hero MatchPill), with a small ring for how close the fit is.
-const PILL =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg pr-2.5 pl-2 text-xs/none font-medium whitespace-nowrap";
-const PILL_TONE = {
-  strong: "bg-pass-soft text-pass-ink",
-  good: "bg-(--surface-3) text-ink",
-  stretch: "bg-(--surface-3) text-muted",
-} as const;
-
 // The row's actions: the site's buttons a step smaller, so they sit on one line beside the map.
 const ROW_BUTTON = "h-8 px-2.5 text-[length:var(--text-13,0.8125rem)]";
 
-// How much of the ring each match fills.
-const FILL = { strong: 1, good: 0.7, stretch: 0.35 } as const;
-
-function FitRing({ fill, strong }: { fill: number; strong: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 shrink-0 -rotate-90">
-      <circle
-        cx={8}
-        cy={8}
-        r={6}
-        fill="none"
-        strokeWidth={2.25}
-        className={strong ? "stroke-(--accent-line)" : "stroke-(--line-2)"}
-      />
-      {fill > 0 ? (
-        <circle
-          cx={8}
-          cy={8}
-          r={6}
-          fill="none"
-          strokeWidth={2.25}
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray="1 1"
-          strokeDashoffset={1 - fill}
-          className={fill < FILL.good ? "stroke-(--ink-3)" : "stroke-accent"}
-        />
-      ) : null}
-    </svg>
-  );
-}
-
-export function MatchBadge({ match }: { match: JobMatch }) {
-  const { card } = useMessages("jobs");
-  const label = match.label;
-  if (label === null) {
-    return (
-      <span className={cn(PILL, "bg-(--surface-3) text-subtle")}>
-        <FitRing fill={0} strong={false} />
-        {card.noOverlap}
-      </span>
-    );
-  }
-  const words = { strong: card.strong, good: card.good, stretch: card.stretch }[label];
-  return (
-    <span className={cn(PILL, PILL_TONE[label])}>
-      <FitRing fill={FILL[label]} strong={label === "strong"} />
-      {words}
-    </span>
-  );
-}
-
-export function SkillChips({
+function SkillChips({
   label,
   items,
   max,

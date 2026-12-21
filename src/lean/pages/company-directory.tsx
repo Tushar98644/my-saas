@@ -2,7 +2,7 @@
 // The A to Z company directory (/companies/a-z/<letter>) and each hiring system's companies (/companies/ats/<system>)
 // as plain HTML: links to every company page, so search engines find them by links and not only by the sitemap.
 // Printed by the route handlers beside the company route (src/app/[lang]/(marketing)/companies/a-z and /ats), from
-// one light read each (src/features/jobs/lib/feed/company-directory.ts). The output depends only on the list and the
+// one light read each (src/features/jobs/lib/companies/company-directory.ts). The output depends only on the list and the
 // language, so the same list prints the same bytes.
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
@@ -22,8 +22,8 @@ import {
   type DirectoryCompany,
   type ListedSystem,
   type SystemCompanies,
-} from "@/features/jobs/lib/feed/company-directory";
-import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+} from "@/features/jobs/lib/companies/company-directory";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { breadcrumbJsonLd } from "@/content/json-ld";
 import {
   SEO_PATHS,
@@ -43,7 +43,7 @@ import { Intro, Section, Tallies, jobRelated } from "./list-parts";
 import { renderNotFound } from "./not-found";
 
 // The App Router routes these pages would have, as routeTemplate() names them for analytics.
-export function letterRoute(locale: Locale): string {
+function letterRoute(locale: Locale): string {
   const route = "/companies/a-z/[letter]";
   return locale === "en" ? route : `/[lang]${route}`;
 }
@@ -58,7 +58,7 @@ const letterLabel = (letter: string, t: JobWords): string =>
 
 // The letters as one line of links, the page's own one marked. Given the letters that have a company, it shows
 // only those, so it never links a page with no company (noindex).
-export function LetterLinks({
+function LetterLinks({
   t,
   href,
   letters,
@@ -172,7 +172,7 @@ async function renderPage(parts: PageParts, assets: LeanAssets): Promise<string>
 
 // One letter's page: every company with an open job whose name starts with it. With none it is still a page, but
 // kept out of search (no link points to it: the hub and the letter line link only letters with companies).
-export async function renderLetter(
+async function renderLetter(
   locale: Locale,
   letter: string,
   companies: readonly DirectoryCompany[],
@@ -214,7 +214,7 @@ export async function renderLetter(
 }
 
 // A hiring system's companies, the most open jobs first, up to the read's limit; every company is in the directory.
-export async function renderSystemCompanies(
+async function renderSystemCompanies(
   locale: Locale,
   system: ListedSystem,
   list: SystemCompanies,

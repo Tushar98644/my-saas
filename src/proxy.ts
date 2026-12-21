@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginVariant } from "@/features/account/components/login-heading";
-import { loginHref } from "@/features/account/components/next-path";
+import { loginVariant } from "@/features/account/components/sign-in/login-heading";
+import { loginHref } from "@/features/account/components/sign-in/next-path";
 import { ROUTES } from "@/components/site/routes";
 import {
   internalPath,
@@ -13,11 +13,7 @@ import { DEV_SESSION_COOKIE, devAuthActive } from "@/features/auth/lib/dev-mode"
 import { keepPromoCode } from "@/features/billing/lib/promo-code";
 import { isWithin, requestedPathWithin, setRequestPath } from "@/lib/request-path";
 import { isAuthCookie } from "@/features/auth/lib/supabase/cookies";
-import {
-  rewriteKeepingSession,
-  updateSession,
-  type SessionUpdate,
-} from "@/features/auth/lib/supabase/proxy";
+import { rewriteKeepingSession, updateSession } from "@/features/auth/lib/supabase/proxy";
 
 export const DASHBOARD_PATH = "/dashboard";
 
@@ -34,12 +30,16 @@ async function routeRequest(request: NextRequest) {
   // The dashboard layout sends a signed-out visitor to sign in, then back to this exact page.
   setRequestPath(request.headers, request.nextUrl);
   const dev = devAuthActive();
-  if (isWithin(pathname, DASHBOARD_PATH) && !hasSessionCookie(request, dev)) {
+  const app = isWithin(pathname, DASHBOARD_PATH);
+  if (app && !hasSessionCookie(request, dev)) {
     // No cookie to clear, so sign-in comes at once instead of after the dashboard and /api/auth/expired.
     const next = requestedPathWithin(`${pathname}${request.nextUrl.search}`, DASHBOARD_PATH);
     return NextResponse.redirect(new URL(loginHref(next), request.url));
   }
-  const { response } = dev ? devSession(request) : await updateSession(request);
+  // Only the dashboard is rendered for the person asking. The other pages are kept files, and the first API call they
+  // make refreshes the session, so no visitor waits for Supabase before one of them.
+  const response =
+    app && !dev ? (await updateSession(request)).response : NextResponse.next({ request });
   if (route.action === "pass") return response;
   // /login is static; a next that names why it asks gets that heading's own static page, at the same address.
   const variant =
@@ -71,27 +71,15 @@ function hasSessionCookie(request: NextRequest, dev: boolean): boolean {
     .some(({ name }) => isAuthCookie(name) && !name.includes("-code-verifier"));
 }
 
-function devSession(request: NextRequest): SessionUpdate {
-  return {
-    response: NextResponse.next({ request }),
-    signedIn: Boolean(request.cookies.get(DEV_SESSION_COOKIE)?.value),
-  };
-}
-
-// API routes refresh the session themselves; refreshing here too would double it.
-// The home page, the job board's other pages, and the company and startup job pages are the same file for everyone, and
-// each run here is billed CPU, so their page loads, and every request for a detail page, skip this file:
-// next.config.ts does its work for them on the CDN (English from /en, /en/* moves for good). Next also matches each
-// matcher with .rsc and .segments suffixes, so in-app navigations to an index page (/companies.rsc) still come here.
-// A promo link (?code=, PROMO_PARAM) still comes here, which keeps the code in a cookie.
-// Lean pages (src/lean/paths.ts: the salary hub and amounts) and their files under /_l/ never come here: they are static
-// files behind next.config.ts rewrites, and their own script keeps a ?code= (src/lean/client/a.ts).
-// So do the startup hiring report (and its CSV) and hiring signals (ISR route handlers, src/lean/paths.ts LIST_ROUTES).
-// And the tool, about and legal pages (next.config.ts PROXY_FREE_PATHS).
-// And the guide pages (resume examples, blog, comparisons, ATS guides: files like the salary pages, GUIDE_ROUTES).
+// Only the pages that need a run at all: the signed-in app and sign-in (their language comes from a cookie, their
+// heading from ?next=, and /dashboard's session is refreshed here). Every other page is the same file for everyone and
+// each run here is billed CPU, so next.config.ts does this file's work for them on the CDN: English from /en, /en/*
+// moves for good, and an address that is no page goes to the 404. API routes refresh the session themselves.
+// A promo link (?code=, PROMO_PARAM) to a page still comes here, which keeps the code in a cookie; the lean pages keep it
+// with their own script (src/lean/client/a.ts). Next also matches each matcher with .rsc and .segments suffixes.
 export const config = {
   matcher: [
-    "/((?!$|(?:en|es|pt-br|fr|de)$|_next/static|_next/image|favicon\\.ico|icon|apple-icon|opengraph-image|robots\\.txt|sitemap\\.xml|api/|_l/|board/|(?:(?:en|es|pt-br|fr|de)/)?(?:companies|company|startup-jobs|jobs|map|salaries|chrome-extension|free-tools|pricing)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?salary-to-hourly-calculator(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:startup-hiring-report|hiring-signals)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:resume-examples|blog|compare|ats)(?:/|$)|(?:(?:en|es|pt-br|fr|de)/)?(?:about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)$|md/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|md|woff2?|ttf|otf)$).*)",
+    "/:lang(en|es|pt-br|fr|de)?/:page(dashboard|studio|account|extension|login)/:path*",
     {
       source:
         "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing|about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)/:path*",

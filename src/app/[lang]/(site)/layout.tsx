@@ -1,8 +1,9 @@
-import { Geist, Kalam } from "next/font/google";
+import { Kalam } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import { LanguageHintLoader } from "@/components/site/language-hint-loader";
 import { languageHints } from "@/components/site/language-hints";
 import { languageLinks } from "@/components/site/language-links";
+import { geist } from "@/components/site/text-font";
 import { newsreader } from "@/components/site/title-font";
 import { SiteFooter } from "@/components/site/site-footer";
 import "@/components/site/site.css";
@@ -11,7 +12,6 @@ import { getLocale, MessagesFor } from "@/i18n/server";
 
 // The job board's pages. Each is a static file, the same for every visitor: the browser reads the search from the
 // address and asks the API, whose answers the CDN keeps, so a visit runs no function here.
-const sans = Geist({ subsets: ["latin"], display: "swap", variable: "--font-board-sans" });
 const hand = Kalam({
   weight: "400",
   subsets: ["latin"],
@@ -26,8 +26,8 @@ export default async function BoardLayout({ children }: { children: ReactNode })
   const locale = await getLocale();
   const links = await languageLinks();
   return (
-    <div className={`${sans.variable} ${newsreader.variable} ${hand.variable}`} style={ADJUST}>
-      <MessagesFor namespaces={["boardFrame", "board"]}>{children}</MessagesFor>
+    <div className={`${geist.variable} ${newsreader.variable} ${hand.variable}`} style={ADJUST}>
+      <MessagesFor namespaces={["boardFrame"]}>{children}</MessagesFor>
       <div className="site-v2">
         <SiteFooter locale={locale} languages={links} />
       </div>

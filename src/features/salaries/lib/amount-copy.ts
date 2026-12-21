@@ -101,7 +101,7 @@ function asked(item: PayAmount, locale: Locale): "hour" | "month" | "year" {
   return "month";
 }
 
-export function amountValues(item: PayAmount, locale: Locale, on?: Date) {
+function amountValues(item: PayAmount, locale: Locale, on?: Date) {
   const figures = amountFigures(item, locale, on);
   const hour = money(figures.hour, locale, true);
   const month = money(figures.month, locale, false);

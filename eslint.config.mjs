@@ -33,7 +33,7 @@ const otto = {
         return client ? restrictedImports.create(context) : {};
       },
     },
-    // Words people read come from src/i18n/messages (or a prop), so every language can have them.
+    // Words people read come from src/data/texts (or a prop), so every language can have them.
     "no-literal-copy": {
       meta: {
         type: "problem",
@@ -201,7 +201,7 @@ const EN_US_ALLOWED = [
   "src/features/onboarding/lib/guess.ts",
   "src/app/api/**",
   "src/features/notifications/lib/**",
-  "src/features/jobs/lib/feed/**",
+  "src/features/jobs/lib/{read,store,match,companies,facts,job-titles}/**",
   "src/content/**",
 ];
 

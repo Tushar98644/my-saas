@@ -1,4 +1,4 @@
-import { userRoute } from "@/features/auth/lib/user-route";
+import { accountRoute, userRoute, type NoParts } from "@/features/auth/lib/user-route";
 import { trackExtensionConnected } from "@/lib/analytics/retention";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import {
@@ -11,7 +11,7 @@ import type {
   ExtensionConnectResponse,
 } from "@/features/extension/lib/types";
 import { log } from "@/lib/log";
-import { rateLimit, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
+import { retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
 
 export const runtime = "nodejs";
@@ -35,22 +35,19 @@ export const GET = userRoute(
 );
 
 // The connect page asks for a token with the session cookie; it reaches only this site's own scripts.
-export const POST = userRoute<[Request]>(
+export const POST = accountRoute<NoParts, [Request]>(
   {
     signIn: SIGN_IN,
     name: "extension.connect",
     failed: "Couldn't connect the extension. Please try again.",
+    limit: () => ({ key: "extension:connect:", max: CONNECTS_PER_HOUR, windowMs: HOUR_MS }),
+    tooMany: ({ retryAfterMs }) =>
+      fail("rate_limited", `Too many tries. Try again in ${waitText(retryAfterMs)}.`, 429, {
+        ...NO_STORE,
+        ...retryAfterHeader(retryAfterMs),
+      }),
   },
-  async (user) => {
-    const rate = await rateLimit(`extension:connect:${user.id}`, CONNECTS_PER_HOUR, HOUR_MS);
-    if (!rate.allowed) {
-      return fail(
-        "rate_limited",
-        `Too many tries. Try again in ${waitText(rate.retryAfterMs)}.`,
-        429,
-        { ...NO_STORE, ...retryAfterHeader(rate.retryAfterMs) },
-      );
-    }
+  async ({ user }) => {
     const issued = await issueExtensionToken(user.id);
     if (!issued) return fail("unauthorized", SIGN_IN, 401, NO_STORE);
     log.info("extension.connected", {});

@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { fmt, selectPlural } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
-import type fileChecksEn from "@/i18n/messages/en/file-checks";
+import type fileChecksEn from "@/data/texts/en/file-checks.json";
 import type { PluralForms, Translation } from "@/i18n/types";
 import { joinList } from "@/features/resume/lib/lint/i18n";
 import type { RecruiterCheck } from "./types";
@@ -15,7 +15,7 @@ function number(value: number, locale: Locale): string {
 }
 
 // A check's words rebuilt in a language from its copy; a check saved without one keeps its English.
-export function checkText(check: RecruiterCheck, t: FileCheckMessages, locale: Locale): CheckWords {
+function checkText(check: RecruiterCheck, t: FileCheckMessages, locale: Locale): CheckWords {
   const { copy } = check;
   const result = copy ? t.results[copy.key] : undefined;
   if (!copy || !result) return { title: check.title, detail: check.detail, fix: check.fix };

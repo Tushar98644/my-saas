@@ -1,24 +1,23 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
-import type { Seniority } from "@/features/jobs/lib/feed/types";
+import type { Seniority } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { payQuery } from "./queries";
-import { Drawing } from "./drawing";
-import { BOARD_PATHS, useBoardHref } from "./links";
-import { SuggestBox } from "./search-bar";
-import { SiteNav } from "./site-nav";
-import type { SalariesResponse } from "./types";
-import { useBoard } from "./use-board";
-import { useSuggest } from "./use-suggest";
-import { ListWaiting, useSlow } from "./waiting";
-import { type BoardWords, useBoardWords } from "./words";
-import { btn, CARD, PAGE, CardHead, PayBars, PageHead, EmptyState } from "./ui";
+import { payQuery } from "./data/queries";
+import { Drawing } from "./ui/drawing";
+import { BOARD_PATHS, useBoardHref } from "./ui/links";
+import { SuggestBox } from "./search/search-bar";
+import { SiteNav } from "./ui/site-nav";
+import type { SalariesResponse } from "./data/types";
+import { useBoard } from "./search/use-board";
+import { ListWaiting, useSlow } from "./ui/waiting";
+import { type BoardWords, useBoardWords } from "./ui/words";
+import { btn, CARD, PAGE, CardHead, PayBars, PageHead, EmptyState } from "./ui/ui";
 
-const POPULAR = 6;
+const POPULAR = 4;
 const ROLES = ["role"] as const;
 // The country's English name, as the board's search reads it from an address.
 const regionNames =
@@ -44,11 +43,11 @@ function searchName({ found }: BoardWords["t"]["jobs"], title: string, place: st
   return place ? fmt(found.place, { place }) : found.all;
 }
 
-function useSalaries(fixture: boolean, q: string, where: string, initial: SalariesResponse | null) {
+function useSalaries(q: string, where: string, initial: SalariesResponse | null) {
   const { data, isError, refetch } = useQuery(
     {
-      ...payQuery(q, where, fixture),
-      initialData: initial && !q && !where && !fixture ? { q, where, pay: initial } : undefined,
+      ...payQuery(q, where),
+      initialData: initial && !q && !where ? { q, where, pay: initial } : undefined,
       placeholderData: keepPreviousData,
     },
     useAppQueryClient(),
@@ -57,17 +56,17 @@ function useSalaries(fixture: boolean, q: string, where: string, initial: Salari
 }
 
 // Too few posts for a median: the ranges those posts state, as they are, and the way to the jobs themselves.
-function PostedPay({ q, where, fixture }: { q: string; where: string; fixture: boolean }) {
+function PostedPay({ q, where }: { q: string; where: string }) {
   const linkTo = useBoardHref();
   const words = useBoardWords();
   const t = useMessages("boardSalaries").posted;
   const [start] = useState({ q, where, sort: "pay" as const });
-  const { state } = useBoard(null, fixture, start, { correct: true });
+  const { state } = useBoard(null, start, { correct: true });
   const { data, applied } = state;
-  if (state.failed) return <EmptyState>{t.failed}</EmptyState>;
+  if (state.failed) return <EmptyState alert>{t.failed}</EmptyState>;
   if (!data || state.loading) return null;
   const jobsHref = (job?: string) =>
-    linkTo(BOARD_PATHS.jobs, fixture, {
+    linkTo(BOARD_PATHS.jobs, {
       ...(applied.q ? { q: applied.q } : {}),
       ...(where ? { where } : {}),
       ...(job ? { job } : {}),
@@ -115,31 +114,105 @@ function PostedPay({ q, where, fixture }: { q: string; where: string; fixture: b
   );
 }
 
+const CELL =
+  "max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']";
+const ROW =
+  "b-u-row grid items-center gap-4 px-6 py-2 tabular-nums max-[721px]:grid-cols-[minmax(0,1fr)_auto] max-[721px]:gap-x-3 max-[721px]:gap-y-0.5 max-[721px]:px-4 max-[721px]:py-2.5";
+
+type PayRow = { name: string; href: string; n: number; pay: ReactNode; converted?: string };
+
+// What each role or country pays, one to a line, each a link to its jobs.
+function PayTable({
+  columns,
+  title,
+  tool,
+  head,
+  rows,
+  children,
+}: {
+  columns: string;
+  title: string;
+  // Beside the title.
+  tool: ReactNode;
+  head: string[];
+  rows: PayRow[];
+  children?: ReactNode;
+}) {
+  const { n } = useBoardWords();
+  const t = useMessages("boardSalaries");
+  return (
+    <section className="mt-5 rounded-2xl bg-white pt-2 pb-1.5 shadow-line">
+      <div className="flex items-center justify-between gap-4 px-6 pt-4.5 pb-3.5 max-[721px]:flex-col max-[721px]:items-stretch max-[721px]:px-4 max-[721px]:pt-4 max-[721px]:pb-3">
+        <h2 className="font-title text-[28px] font-normal tracking-[-0.01em]">{title}</h2>
+        {tool}
+      </div>
+      <div
+        className={`${ROW} ${columns} min-h-9 border-t-rule text-[12.5px] text-soft max-[721px]:hidden [&_b]:font-semibold`}
+        aria-hidden
+      >
+        {head.map((name) => (
+          <span className={CELL} key={name}>
+            {name}
+          </span>
+        ))}
+        <span className={CELL} />
+      </div>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.name}>
+            <a
+              className={`${ROW} ${columns} min-h-13 border-t border-rule text-[14.5px] hover:bg-[#f4f6fb]`}
+              href={row.href}
+            >
+              <b className="font-semibold">{row.name}</b>
+              <span className={CELL}>{n(row.n)}</span>
+              <span
+                className={`font-semibold max-[721px]:col-start-2 max-[721px]:row-start-1 max-[721px]:text-right ${CELL}`}
+              >
+                {row.pay}
+              </span>
+              {row.converted ? (
+                <span
+                  className={`text-neutral-600 max-[721px]:col-start-2 max-[721px]:row-start-2 max-[721px]:text-right max-[721px]:text-[13px] ${CELL}`}
+                >
+                  {row.converted}
+                </span>
+              ) : null}
+              <span
+                className={`justify-self-end text-[13.5px] text-pen-600 in-[a.b-u-row:hover]:text-neutral-950 in-[a.b-u-row:hover]:underline in-[a.b-u-row:hover]:underline-offset-3 max-[721px]:hidden ${CELL}`}
+              >
+                {t.seeJobs}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {children}
+    </section>
+  );
+}
+
 export function SalariesPage({
-  fixture = false,
   initial = null,
 }: {
-  fixture?: boolean;
   // What all the jobs pay, already in the page.
   initial?: SalariesResponse | null;
 }) {
   const linkTo = useBoardHref();
   const format = useFormat();
   const words = useBoardWords();
-  const { n: number } = words;
   const t = useMessages("boardSalaries");
   const [draft, setDraft] = useState({ q: "", where: "" });
   const [query, setQuery] = useState({ q: "", where: "" });
-  const { data: answer, failed, refetch } = useSalaries(fixture, query.q, query.where, initial);
+  const { data: answer, failed, refetch } = useSalaries(query.q, query.where, initial);
   const waiting =
     !failed && (!answer || answer.q !== query.q.trim() || answer.where !== query.where.trim());
   const slow = useSlow(waiting);
   const data = slow ? undefined : answer?.pay;
   const asked = { q: answer?.q ?? "", where: answer?.where ?? "" };
-  // Only titles the page has an answer for.
-  const popular = useSuggest("what", "", true, fixture)
-    .filter((item) => item.kind === "role" && item.pay)
-    .slice(0, POPULAR);
+  // The most common of all the jobs' titles, from the answer the page opens with.
+  const { data: all } = useSalaries("", "", initial);
+  const popular = all?.q || all?.where ? [] : (all?.pay.roles ?? []).slice(0, POPULAR);
   const look = (patch: { q?: string; where?: string }) => {
     const next = { ...draft, ...patch };
     setDraft(next);
@@ -149,7 +222,7 @@ export function SalariesPage({
     else setQuery(wanted);
   };
   const currency = data?.currency ?? "USD";
-  const money = (n: number) => words.pay({ min: n, max: n, currency, period: "year" });
+  const money = (n: number) => words.yearly(n, currency);
   // Null when too few jobs post pay.
   const { median: middle, p25: low, p75: high } = data ?? {};
   const enough = data && middle != null && low != null && high != null;
@@ -175,12 +248,12 @@ export function SalariesPage({
 
   return (
     <div className="board">
-      <SiteNav active="salaries" fixture={fixture} />
+      <SiteNav active="salaries" />
       <main id="main" className={PAGE}>
         <PageHead
           title={t.h1}
           lede={t.lede}
-          aside={<Drawing name="salaries" width={920} height={833} />}
+          aside={<Drawing name="salaries" width={430} height={389} />}
         >
           <form
             role="search"
@@ -199,7 +272,6 @@ export function SalariesPage({
               placeholder={t.jobHint}
               value={draft.q}
               className="max-sm:col-span-full"
-              fixture={fixture}
               kinds={ROLES}
               withPay
               onType={(q) => setDraft((d) => ({ ...d, q }))}
@@ -212,7 +284,6 @@ export function SalariesPage({
               placeholder={t.place}
               value={draft.where}
               className="j-where before:absolute before:inset-y-3 before:left-0 before:w-px before:bg-[#d7dce6] max-sm:border-t max-sm:border-[#e0e5ee] max-sm:before:hidden"
-              fixture={fixture}
               onType={(where) => setDraft((d) => ({ ...d, where }))}
               onPick={(where) => look({ where })}
             />
@@ -226,29 +297,24 @@ export function SalariesPage({
           {popular.length ? (
             <div className="mt-3.5 flex flex-wrap items-center justify-start gap-x-1 gap-y-1.5 text-[14px] text-soft max-wide:mx-0 max-wide:mb-0 max-wide:px-0 max-wide:pt-1 max-wide:pb-6 max-wide:text-center max-sm:mt-1 max-sm:hidden max-sm:[scrollbar-width:none] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-0">
               <span className="mr-1.5 max-sm:flex-none">{words.t.search.popular}</span>
-              {popular.slice(0, 4).map(({ value }) => (
+              {popular.map(({ title }) => (
                 <button
                   className="cursor-pointer rounded-full px-2.75 py-1 text-neutral-600 transition-[color,background-color] duration-150 hover:bg-[#eaecf5] hover:text-neutral-950 hover:shadow-none max-sm:flex-none"
-                  key={value}
+                  key={title}
                   type="button"
-                  onClick={() => look({ q: value, where: "" })}
+                  onClick={() => look({ q: title, where: "" })}
                 >
-                  {value}
+                  {title}
                 </button>
               ))}
             </div>
           ) : null}
         </PageHead>
 
-        {failed ? <EmptyState>{t.failed}</EmptyState> : null}
+        {failed ? <EmptyState alert>{t.failed}</EmptyState> : null}
         {!data && !failed ? <ListWaiting label={words.t.jobs.loading} rows={5} /> : null}
         {data && !enough && !failed ? (
-          <PostedPay
-            key={`${asked.q}|${asked.where}`}
-            q={asked.q}
-            where={asked.where}
-            fixture={fixture}
-          />
+          <PostedPay key={`${asked.q}|${asked.where}`} q={asked.q} where={asked.where} />
         ) : null}
 
         {enough ? (
@@ -311,11 +377,10 @@ export function SalariesPage({
 
         {enough ? (
           <>
-            <section className="mt-5 rounded-2xl bg-white pt-2 pb-1.5 shadow-line">
-              <div className="flex items-center justify-between gap-4 px-6 pt-4.5 pb-3.5 max-[721px]:flex-col max-[721px]:items-stretch max-[721px]:px-4 max-[721px]:pt-4 max-[721px]:pb-3 [&_small]:text-[13px] [&_small]:text-soft">
-                <h2 className="font-title text-[28px] font-normal tracking-[-0.01em]">
-                  {t.byRole}
-                </h2>
+            <PayTable
+              columns="grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1fr)_90px]"
+              title={t.byRole}
+              tool={
                 <label className="flex h-11 w-70 items-center gap-2.5 rounded-full px-4.5 text-soft shadow-[inset_0_0_0_1px_var(--color-neutral-200)] transition-[box-shadow] duration-150 max-[721px]:w-full">
                   <svg width="16" height="16" viewBox="0 0 19 19" aria-hidden>
                     <circle
@@ -343,121 +408,58 @@ export function SalariesPage({
                     aria-label={t.filterRoles}
                   />
                 </label>
-              </div>
-              <div
-                className="b-u-row grid min-h-9 grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1fr)_90px] items-center gap-4 border-t-rule px-6 py-2 text-[12.5px] text-soft tabular-nums max-[721px]:hidden max-[721px]:grid-cols-[minmax(0,1fr)_auto] max-[721px]:gap-x-3 max-[721px]:gap-y-0.5 max-[721px]:px-4 max-[721px]:py-2.5 [&_b]:font-semibold"
-                aria-hidden
-              >
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.role}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.posts}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.medianYear}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']" />
-              </div>
-              <ul>
-                {roles.map((r) => (
-                  <li key={r.title}>
-                    <a
-                      className="b-u-row grid min-h-13 grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1fr)_90px] items-center gap-4 border-t border-rule px-6 py-2 text-[14.5px] tabular-nums hover:bg-[#f4f6fb] max-[721px]:grid-cols-[minmax(0,1fr)_auto] max-[721px]:gap-x-3 max-[721px]:gap-y-0.5 max-[721px]:px-4 max-[721px]:py-2.5"
-                      href={linkTo(BOARD_PATHS.jobs, fixture, { q: r.title.toLowerCase() })}
+              }
+              head={[t.role, t.posts, t.medianYear]}
+              rows={roles.map((r) => ({
+                name: r.title,
+                href: linkTo(BOARD_PATHS.jobs, { q: r.title.toLowerCase() }),
+                n: r.n,
+                pay: (
+                  <>
+                    {money(r.median)}
+                    <i
+                      className="mt-1.5 block h-0.75 max-w-45 overflow-hidden rounded-[3px] bg-pen-50 max-[721px]:hidden"
+                      aria-hidden
                     >
-                      <b className="font-semibold">{r.title}</b>
-                      <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {number(r.n)}
-                      </span>
-                      <span className="font-semibold max-[721px]:col-start-2 max-[721px]:row-start-1 max-[721px]:text-right max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {money(r.median)}
-                        <i
-                          className="mt-1.5 block h-0.75 max-w-45 overflow-hidden rounded-[3px] bg-pen-50 max-[721px]:hidden"
-                          aria-hidden
-                        >
-                          <i
-                            className="block h-full rounded-[3px] bg-pen-500"
-                            style={{ width: `${(r.median / roleTop) * 100}%` }}
-                          />
-                        </i>
-                      </span>
-                      <span className="justify-self-end text-[13.5px] text-pen-600 in-[a.b-u-row:hover]:text-neutral-950 in-[a.b-u-row:hover]:underline in-[a.b-u-row:hover]:underline-offset-3 max-[721px]:hidden max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {t.seeJobs}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+                      <i
+                        className="block h-full rounded-[3px] bg-pen-500"
+                        style={{ width: `${(r.median / roleTop) * 100}%` }}
+                      />
+                    </i>
+                  </>
+                ),
+              }))}
+            >
               {roles.length === 0 ? (
                 <p className="mt-2.5 text-[13.5px] leading-[1.5] text-neutral-600">
                   {fmt(t.noRole, { words: roleFilter })}
                 </p>
               ) : null}
-            </section>
+            </PayTable>
 
-            <section className="mt-5 rounded-2xl bg-white pt-2 pb-1.5 shadow-line">
-              <div className="flex items-center justify-between gap-4 px-6 pt-4.5 pb-3.5 max-[721px]:flex-col max-[721px]:items-stretch max-[721px]:px-4 max-[721px]:pt-4 max-[721px]:pb-3">
-                <h2 className="font-title text-[28px] font-normal tracking-[-0.01em]">
-                  {t.byCountry}
-                </h2>
+            <PayTable
+              columns="grid-cols-[minmax(0,1.4fr)_120px_minmax(0,1fr)_minmax(0,0.8fr)_90px]"
+              title={t.byCountry}
+              tool={
                 <small className="text-[13px] text-soft">
                   {fmt(t.byCountryNote, { currency })}
                 </small>
-              </div>
-              <div
-                className="b-u-row grid min-h-9 grid-cols-[minmax(0,1.4fr)_120px_minmax(0,1fr)_minmax(0,0.8fr)_90px] items-center gap-4 border-t-rule px-6 py-2 text-[12.5px] text-soft tabular-nums max-[721px]:hidden max-[721px]:grid-cols-[minmax(0,1fr)_auto] max-[721px]:gap-x-3 max-[721px]:gap-y-0.5 max-[721px]:px-4 max-[721px]:py-2.5 [&_b]:font-semibold"
-                aria-hidden
-              >
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.country}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.posts}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {t.localMedian}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                  {fmt(t.inCurrency, { currency })}
-                </span>
-                <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']" />
-              </div>
-              <ul>
-                {data.byCountry.map((c) => (
-                  <li key={c.country}>
-                    <a
-                      className="b-u-row grid min-h-13 grid-cols-[minmax(0,1.4fr)_120px_minmax(0,1fr)_minmax(0,0.8fr)_90px] items-center gap-4 border-t border-rule px-6 py-2 text-[14.5px] tabular-nums hover:bg-[#f4f6fb] max-[721px]:grid-cols-[minmax(0,1fr)_auto] max-[721px]:gap-x-3 max-[721px]:gap-y-0.5 max-[721px]:px-4 max-[721px]:py-2.5"
-                      href={linkTo(BOARD_PATHS.jobs, fixture, {
-                        ...(asked.q ? { q: asked.q.toLowerCase() } : {}),
-                        where: countryName(c.country),
-                      })}
-                    >
-                      <b className="font-semibold">{words.country(c.country)}</b>
-                      <span className="max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {number(c.n)}
-                      </span>
-                      <span className="font-semibold max-[721px]:col-start-2 max-[721px]:row-start-1 max-[721px]:text-right max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {c.localMedian && c.currency
-                          ? words.pay({
-                              min: c.localMedian,
-                              max: c.localMedian,
-                              currency: c.currency,
-                              period: "year",
-                            })
-                          : money(c.median)}
-                      </span>
-                      <span className="text-neutral-600 max-[721px]:col-start-2 max-[721px]:row-start-2 max-[721px]:text-right max-[721px]:text-[13px] max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {money(c.median)}
-                      </span>
-                      <span className="justify-self-end text-[13.5px] text-pen-600 in-[a.b-u-row:hover]:text-neutral-950 in-[a.b-u-row:hover]:underline in-[a.b-u-row:hover]:underline-offset-3 max-[721px]:hidden max-[721px]:nth-[2]:col-start-1 max-[721px]:nth-[2]:row-start-2 max-[721px]:nth-[2]:text-[13px] max-[721px]:nth-[2]:text-soft max-[721px]:nth-[2]:after:content-['_posts_with_pay']">
-                        {t.seeJobs}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
+              }
+              head={[t.country, t.posts, t.localMedian, fmt(t.inCurrency, { currency })]}
+              rows={data.byCountry.map((c) => ({
+                name: words.country(c.country),
+                href: linkTo(BOARD_PATHS.jobs, {
+                  ...(asked.q ? { q: asked.q.toLowerCase() } : {}),
+                  where: countryName(c.country),
+                }),
+                n: c.n,
+                pay:
+                  c.localMedian && c.currency
+                    ? words.yearly(c.localMedian, c.currency)
+                    : money(c.median),
+                converted: money(c.median),
+              }))}
+            />
 
             <section className="mt-7 mb-24 max-w-190">
               <h2 className="mb-2 text-[15.5px] font-semibold">{t.how.title}</h2>

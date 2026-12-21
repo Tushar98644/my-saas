@@ -3,33 +3,37 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { brotliDecompressSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { R2Client } from "@/lib/r2/client";
 import { signRequest } from "@/lib/r2/sigv4";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
-import { companyIndex } from "@/features/jobs/lib/feed/companies";
-import { historyFor } from "@/features/jobs/lib/feed/history";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { companyIndex } from "@/features/jobs/lib/companies/companies";
+import { historyFor } from "@/features/jobs/lib/store/history";
 import {
   poolCompanies,
   poolOpenings,
   readStoredCounts,
   rebuildMatchIndex,
-} from "@/features/jobs/lib/feed/match-index";
-import { jobIdsByUrl, searchDocs } from "@/features/jobs/lib/feed/packs";
-import type { RawJob } from "@/features/jobs/lib/feed/parsers";
-import { copyRows, jobCounts, listingRows } from "@/features/jobs/lib/feed/records";
-import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
-import { storedJobs } from "@/features/jobs/lib/feed/test-fixtures";
-import { acceptedPlaces } from "@/features/jobs/lib/feed/looking-for";
-import { DEFAULT_FILTERS } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/match/match-index";
+import { jobIdsByUrl, searchDocs } from "@/features/jobs/lib/store/packs";
+import type { RawJob } from "@/features/jobs/lib/read/parsers";
+import { copyRows, jobCounts, listingRows } from "@/features/jobs/lib/read/records";
+import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
+import { storedJobs } from "@/features/jobs/lib/test-fixtures";
+import { acceptedPlaces } from "@/features/jobs/lib/match/looking-for";
+import { DEFAULT_FILTERS } from "@/features/jobs/lib/types";
+import { cityJobs, READY_SIZES, readyFile } from "@/features/board/lib/ready";
+import type { NameCounts } from "@/features/board/lib/suggest";
 import { exportJobFiles } from "./export";
+import { exportReadyAnswers } from "./ready-answers";
 import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
 import { scanOf } from "./export";
-import { localSink, r2Sink, BucketFullError } from "./sink";
+import { localSink, r2Sink, BucketFullError, type FileSink } from "./sink";
 import { regionFiles, resetJobFiles, sourceFromEnv } from "./read";
-import { CARD_SHARDS, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";
+import { CARD_SHARDS, OLD_SHARDS_IN_FILE, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";
 
 describe("SigV4", () => {
   it("signs AWS's own GET Object example", () => {
@@ -363,6 +367,81 @@ describe("job files match the database", () => {
     expect(await byPlaces()).toEqual(placesFromDb);
   });
 
+  it("answers the common searches the same however many processes share them, the pointer last", async () => {
+    await resetDb();
+    const db = await getDb();
+    const seeds = [
+      { ats: "greenhouse" as const, token: "acme", company: "Acme" },
+      { ats: "lever" as const, token: "beta", company: "Beta" },
+    ];
+    await syncBoards(db, seeds);
+    for (const { ats, token, company } of seeds)
+      await saveJobs(
+        db,
+        { source: ats, board: token },
+        [1, 2, 3].map((n) => raw(`${token}${n}`, { company, location: "Berlin, Germany" })),
+        NOW,
+        { snapshot: true },
+      );
+    await rebuildMatchIndex(db, NOW);
+    dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));
+    await exportJobFiles(db, localSink(dir), { now: NOW, run: "test" });
+    process.env.JOBS_FROM_FILES = "1";
+    process.env.JOB_FILES_DIR = dir;
+    resetJobFiles();
+
+    const written = async (of: number) => {
+      const files = new Map<string, string>();
+      const shared: { give: (counts: NameCounts) => void; counts: Promise<NameCounts> }[] =
+        Array.from({ length: of }, () => {
+          let give!: (counts: NameCounts) => void;
+          return { counts: new Promise<NameCounts>((done) => (give = done)), give };
+        });
+      const sink: FileSink = {
+        begin: async () => {},
+        put: async (_bucket, key, bytes, meta) => {
+          const plain = meta?.encoding ? brotliDecompressSync(bytes) : Buffer.from(bytes);
+          expect(files.has(key)).toBe(false);
+          files.set(key, plain.toString("utf8"));
+        },
+      };
+      const helpers: Promise<unknown>[] = [];
+      const run = (at: number) =>
+        exportReadyAnswers(sink, {
+          now: NOW,
+          part: {
+            at,
+            of,
+            exchange: (mine) => {
+              shared[at]!.give(mine);
+              return Promise.all(shared.map(({ counts }) => counts));
+            },
+            others: async () => void (await Promise.all(helpers)),
+          },
+        });
+      for (let at = 1; at < of; at++) helpers.push(run(at));
+      await run(0);
+      expect([...files.keys()].at(-1)).toBe("answers.json");
+      return files;
+    };
+    const alone = await written(1);
+    expect(JSON.parse(alone.get("answers.json")!)).toMatchObject({ sizes: READY_SIZES });
+    expect(alone.size).toBeGreaterThan(10);
+    // One file has all a company's page opens with, and one a city's.
+    const json = (file: string) => JSON.parse(alone.get(`v/${newest.version}/answers/${file}`)!);
+    const newest = JSON.parse(alone.get("answers.json")!) as { version: string };
+    const acme = json(readyFile("board", "company=acme"));
+    expect(acme.companies.acme).toMatchObject({ name: "Acme" });
+    expect(acme.answers["board?company=acme"].total).toBe(3);
+    const [berlin] = json(readyFile("places", "")).answers["places?"].cities;
+    const asked = cityJobs(berlin.where);
+    const city = json(readyFile("board", asked));
+    expect(city.cities[berlin.where.toLowerCase()][0]).toEqual(berlin);
+    expect(city.answers[`board?${asked}`].total).toBe(berlin.jobs);
+    const three = await written(3);
+    expect(Object.fromEntries([...three].sort())).toEqual(Object.fromEntries([...alone].sort()));
+  });
+
   it("leaves out a stored job too old to show", async () => {
     await resetDb();
     const db = await getDb();
@@ -428,7 +507,7 @@ describe("job files match the database", () => {
     }
     expect(parts.some(({ bytes }) => unbrotli(bytes).includes("Backend Engineer"))).toBe(true);
     // R2's free plan counts every file written.
-    expect(written.length).toBeLessThan(400);
+    expect(written.length).toBeLessThan(120);
     const publicText = [...written, ...parts]
       .filter((file) => file.bucket === "public")
       .map((file) => {
@@ -549,15 +628,21 @@ describe("job files match the database", () => {
           : bytes;
       },
     });
+    // A run says how many shards its bundles hold; one from before it did holds 32.
     const run = (version: string, bundles: object) =>
       ({ version, meta: { bundles } }) as unknown as Parameters<typeof privateShard>[0];
-    const links = Array.from({ length: SHARDS_IN_FILE + 1 }, () => 0);
-    links.splice(0, 2, 2, 3);
-    links[SHARDS_IN_FILE] = 4;
-    const packed = run("new", { links });
-    expect(String(await privateShard(packed, "links", 1))).toBe("bbb");
-    expect(await privateShard(packed, "links", 2)).toBeNull();
-    expect(String(await privateShard(packed, "links", SHARDS_IN_FILE))).toBe("cccc");
+    for (const [per, said] of [
+      [SHARDS_IN_FILE, { per: SHARDS_IN_FILE }],
+      [OLD_SHARDS_IN_FILE, {}],
+    ] as const) {
+      const links = Array.from({ length: per + 1 }, () => 0);
+      links.splice(0, 2, 2, 3);
+      links[per] = 4;
+      const packed = run("new", { ...said, links });
+      expect(String(await privateShard(packed, "links", 1))).toBe("bbb");
+      expect(await privateShard(packed, "links", 2)).toBeNull();
+      expect(String(await privateShard(packed, "links", per))).toBe("cccc");
+    }
     expect(String(await privateShard(run("old", {}), "links", 1))).toBe("old");
     resetJobFiles();
   });

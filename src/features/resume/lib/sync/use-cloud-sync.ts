@@ -45,7 +45,7 @@ function knownOf(keep: (owner: string | undefined) => boolean): KnownResumes {
 }
 
 // /studio learns who is signed in from /api/me, so the account's list is asked for alongside it.
-export function listEarly(): void {
+function listEarly(): void {
   if (early) return;
   const ledger = createLedger(browserStorage());
   const owners = new Set(

@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
-import studioTailorEn from "@/i18n/messages/en/studio-tailor";
+import studioTailorEn from "@/data/texts/en/studio-tailor.json";
 import type { Translation } from "@/i18n/types";
 import { joinList } from "@/features/resume/lib/lint/i18n";
 import type { Resume } from "@/features/resume/lib/schema";
@@ -15,7 +15,7 @@ const SENIORITY = new Set(
 );
 const TITLE_STOPWORDS = new Set("a an and the of for to in on with at".split(" "));
 
-export function coreTitle(title: string): string {
+function coreTitle(title: string): string {
   return title.split(/\s+[-–—|]\s+|,|\(|\s+at\s+/i)[0]?.trim() ?? "";
 }
 

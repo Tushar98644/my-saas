@@ -1,6 +1,6 @@
 import { fmt } from "@/i18n/format";
 import { formatFor, type Format } from "@/i18n/intl";
-import studioDownloadEn from "@/i18n/messages/en/studio-download";
+import studioDownloadEn from "@/data/texts/en/studio-download.json";
 import { companyKey, visibleResume } from "@/features/resume/lib/pdf/visible";
 import { extrasOf, type Bullet, type Resume } from "@/features/resume/lib/schema";
 import { otherCompanies } from "./companies";

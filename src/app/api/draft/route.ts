@@ -2,11 +2,11 @@ import { draftResume } from "@/lib/ai/draft";
 import { fail, ok } from "@/lib/api/respond";
 import { DraftRequestSchema, type DraftResponse } from "@/lib/api/types";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
-import { getCurrentUser } from "@/features/auth/lib/session";
+import { signedIn } from "@/features/auth/lib/session";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { creditField } from "@/features/billing/lib/usage/usage-credit";
-import { takeAccountUnit, upgradeRequired } from "../metered-free";
+import { countReads, payerOf } from "@/features/billing/lib/usage/meter-rows";
+import { creditField, runPaid, takeAccountUnit, upgradeRequired } from "../metered-free";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
@@ -19,22 +19,16 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const body = await readJson(req, DraftRequestSchema);
     if (!body.ok) return fail("bad_request", body.message, 400);
 
-    const user = await getCurrentUser();
+    const account = await signedIn({ reads: countReads });
     const startedAt = Date.now();
-    const unit = user
-      ? await takeAccountUnit(user, "draft", startedAt)
-      : upgradeRequired(null, "draft");
+    if (!account) return upgradeRequired(null, "draft");
+    const payer = payerOf(account);
+    const unit = await takeAccountUnit(payer, "draft");
     if (unit instanceof Response) return unit;
 
-    let drafted: Awaited<ReturnType<typeof draftResume>>;
-    try {
-      drafted = await unit.spend(() => draftResume(body.data, startedAt));
-    } catch (error) {
-      await unit.giveBack();
-      throw error;
-    }
-    const { resume, usedAI } = drafted;
-    if (!usedAI) await unit.giveBack();
+    const { resume, usedAI } = await runPaid(payer, "draft", unit, () =>
+      draftResume(body.data, startedAt),
+    );
     log.info("draft.completed", {
       jobs: body.data.jobs.length,
       notes: body.data.jobs.reduce((sum, job) => sum + job.notes.length, 0),

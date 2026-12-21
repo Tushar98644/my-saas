@@ -1,0 +1,54 @@
+import { formatFor } from "@/i18n/intl";
+import type { Seniority } from "@/features/jobs/lib/types";
+import type { BoardPay } from "../data/types";
+
+const short = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+const SYMBOL: Record<string, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  INR: "₹",
+  JPY: "¥",
+  AUD: "A$",
+  CAD: "C$",
+  SGD: "S$",
+};
+
+// "$120k–150k": the amount alone, the same in every language.
+export function moneyText(pay: Pick<BoardPay, "min" | "max" | "currency">): string {
+  const sign = SYMBOL[pay.currency];
+  const range =
+    pay.min && pay.max && pay.min !== pay.max
+      ? `${short(pay.min)}–${short(pay.max)}`
+      : short(pay.max || pay.min);
+  return sign ? `${sign}${range}` : `${pay.currency} ${range}`;
+}
+
+export function payText(pay: BoardPay): string {
+  const per =
+    pay.period === "year"
+      ? ""
+      : pay.period === "month"
+        ? " a month"
+        : pay.period === "hour"
+          ? " an hour"
+          : "";
+  return `${moneyText(pay)}${per}`;
+}
+
+export const LEVEL_LABEL: Record<Seniority, string> = {
+  intern: "Intern",
+  junior: "Junior",
+  mid: "Mid-level",
+  senior: "Senior",
+  lead: "Lead and staff",
+  director: "Director",
+};
+
+// The board's copy is English for now, so its numbers are too.
+export const nf = { format: formatFor("en").number };
+
+// A title's dash stays with the word before it, so a line never starts with one.
+export function titleText(title: string): string {
+  return title.replace(/ ([-\u2013\u2014|]) /g, "\u00a0$1 ");
+}

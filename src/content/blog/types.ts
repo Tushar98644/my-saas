@@ -20,7 +20,7 @@ export type BlogBlock =
   // A card for one of Otto's tools, in the flow of the text.
   | { type: "tool"; tool: BlogToolId; text?: Inline };
 
-export type BlogSection = {
+type BlogSection = {
   // The heading's anchor; keep it once published, so links to it keep working.
   id: string;
   title: string;
@@ -38,7 +38,7 @@ export type BlogTop =
   | { kind: "checklist"; title: string; intro: Inline; items: readonly string[] }
   | { kind: "tool"; tool: BlogToolId; title: string; intro: Inline };
 
-export type BlogFaq = { question: string; answer: Inline };
+type BlogFaq = { question: string; answer: Inline };
 
 export type BlogArticle = {
   slug: string;

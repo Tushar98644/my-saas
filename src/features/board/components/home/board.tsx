@@ -6,19 +6,18 @@ import type { StartupLinks } from "@/features/board/lib/startup-links";
 import { cn } from "@/lib/utils";
 import { alertReturn } from "./alert-choice";
 import { Browse } from "./browse";
-import { CLEAR_FILTERS, FilterSide } from "../filters";
+import { CLEAR_FILTERS } from "../search/filter-chips";
+import { FilterSide } from "../search/filters";
 import { HomeSearch } from "./home-search";
 import { JobList } from "./job-list";
-import { JobPanel } from "../job/job-panel";
-import { JobSheet } from "../job/job-sheet";
-import { BOARD_PATHS, useBoardHref } from "../links";
+import { JobSheet, LazyJobPanel } from "../job/job-sheet";
+import { BOARD_PATHS, useBoardHref } from "../ui/links";
 import { OttoNote } from "./otto-note";
-import { Rail } from "../rail";
-import { SiteNav } from "../site-nav";
+import { Rail } from "../search/rail";
+import { SiteNav } from "../ui/site-nav";
 import { Tour } from "../tour/tour";
-import { EMPTY_QUERY, type BoardResponse } from "../types";
+import { EMPTY_QUERY, type BoardResponse } from "../data/types";
 import { useHome } from "./use-home";
-import { useBoardWords } from "../words";
 
 const jobAlert = lazyComponent(() => import("./job-alert").then((m) => m.JobAlert));
 
@@ -26,27 +25,24 @@ const jobAlert = lazyComponent(() => import("./job-alert").then((m) => m.JobAler
 export function JobBoard({
   initial,
   startups = null,
-  fixture = false,
   emailsOn = true,
 }: {
   // The newest jobs, written into the page; a search in the address loads its own.
   initial: BoardResponse | null;
   // The startup jobs pages, linked under the list.
   startups?: StartupLinks | null;
-  fixture?: boolean;
   // Whether this server sends the weekly jobs email (the job alert says so when it doesn't).
   emailsOn?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  const home = useHome(initial, fixture, list);
+  const home = useHome(initial, list);
   const linkTo = useBoardHref();
-  const { t } = useBoardWords();
   const { state, open, fit, alert, viewer, narrow, search, sample } = home;
   const { data } = state;
   const { openJob, openOne } = open;
 
   const panel = openJob ? (
-    <JobPanel
+    <LazyJobPanel
       job={openJob}
       sample={sample}
       fit={sample ? null : fit.real(openJob.id)}
@@ -58,7 +54,7 @@ export function JobBoard({
 
   return (
     <div className="board">
-      <SiteNav active="jobs" fixture={fixture} />
+      <SiteNav active="jobs" />
       {alert.box ? (
         <Lazy
           loader={jobAlert}
@@ -69,10 +65,9 @@ export function JobBoard({
             prefill: home.searched,
             countries: (data?.facets.country ?? []).map((c) => c.code),
             signInHref: () =>
-              linkTo(BOARD_PATHS.signIn, fixture, { next: alertReturn(window.location.href) }),
+              linkTo(BOARD_PATHS.signIn, { next: alertReturn(window.location.href) }),
             hasResume: fit.mine.hasResume,
             emailsOn,
-            fixture,
           }}
         />
       ) : null}
@@ -106,8 +101,8 @@ export function JobBoard({
                   onFit={() => home.sortBy("fit")}
                 />
               }
-              companyHref={(slug) => linkTo(`${BOARD_PATHS.company}/${slug}`, fixture)}
-              companiesHref={linkTo(BOARD_PATHS.companies, fixture)}
+              companyHref={(slug) => linkTo(`${BOARD_PATHS.company}/${slug}`)}
+              companiesHref={linkTo(BOARD_PATHS.companies)}
             />
           )}
         </div>
@@ -122,15 +117,9 @@ export function JobBoard({
         />
       </main>
 
-      {narrow ? (
-        <JobSheet
-          open={!!openJob}
-          onClose={() => openOne(null)}
-          title={openJob?.title ?? t.jobs.job}
-        >
-          {panel}
-        </JobSheet>
-      ) : null}
+      <JobSheet job={openJob} onClose={() => openOne(null)}>
+        {panel}
+      </JobSheet>
       <Tour
         board={{
           ready: data !== null,

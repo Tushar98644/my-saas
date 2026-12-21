@@ -51,7 +51,7 @@ async function route(url: string): Promise<{ status: number; to: string | null; 
 describe("the tool, about and legal pages", () => {
   // Every page of the folder but /account, which is for the person signed in.
   const pages = readdirSync("src/app/[lang]/(marketing)", { withFileTypes: true })
-    .filter(({ name }) => existsSync(`src/app/[lang]/(marketing)/${name}/page.tsx`))
+    .filter(({ name }) => existsSync(`src/app/[lang]/(marketing)/${name}/view.tsx`))
     .map(({ name }) => name)
     .filter((name) => name !== "account");
 
@@ -66,7 +66,7 @@ describe("the tool, about and legal pages", () => {
       expect(runsProxy(`/fr/${page}?code=REDDIT`), page).toBe(true);
     }
     expect(runsProxy("/account")).toBe(true);
-    expect(runsProxy("/terms/unknown")).toBe(true);
+    expect(runsProxy("/terms/unknown")).toBe(false);
   });
 });
 
@@ -100,13 +100,13 @@ describe("the lean salary hub", () => {
     );
   });
 
-  it("matches its own address only: a longer name or another language stays with the proxy", async () => {
+  it("matches its own address only: a longer name or another language is an unknown address", async () => {
     for (const url of [
       "/salary-to-hourly-calculatorx",
       "/it/salary-to-hourly-calculator",
       "/es/salary-to-hourly-calculator-old",
     ]) {
-      expect(await route(url), url).toEqual({ status: 200, to: null, proxy: true });
+      expect(await route(url), url).toEqual({ status: 200, to: null, proxy: false });
     }
   });
 });
@@ -179,7 +179,7 @@ describe("lean salary amount pages", () => {
     expect(runsProxy("/salary-to-hourly-calculator/25-an-hour?code=PRODUCTHUNT")).toBe(false);
   });
 
-  it("map an unknown amount to a file that isn't there (the 404), and leave other addresses to the proxy", async () => {
+  it("map an unknown amount to a file that isn't there (the 404), and leave other addresses alone", async () => {
     expect((await route("/salary-to-hourly-calculator/48001-a-year")).to).toBe(
       "/_l/p/en/salary/48001-a-year.html",
     );
@@ -188,7 +188,7 @@ describe("lean salary amount pages", () => {
       "/it/salary-to-hourly-calculator/48000-a-year",
       "/salary-to-hourly-calculatorx/48000-a-year",
     ]) {
-      expect((await route(url)).proxy, url).toBe(true);
+      expect(await route(url), url).toEqual({ status: 200, to: null, proxy: false });
     }
   });
 
@@ -278,10 +278,16 @@ describe("the job board's pages", () => {
         expect(isLeanPath(`${prefix}${path}` || "/"), `${prefix}${path}`).toBe(true);
       }
     }
-    for (const path of ["/chrome-extension?ref=x", "/free-tools#mcp"]) {
+    for (const path of [
+      "/chrome-extension?ref=x",
+      "/free-tools#mcp",
+      "/login",
+      "/account",
+      "/terms",
+    ]) {
       expect(isLeanPath(path), path).toBe(true);
     }
-    for (const path of ["/pricingx", "/map/london/x", "/it/pricing", "/studio", "/login"]) {
+    for (const path of ["/pricingx", "/map/london/x", "/it/pricing", "/studio", "/dashboard"]) {
       expect(isLeanPath(path), path).toBe(false);
     }
   });
@@ -329,7 +335,7 @@ describe("the lean guide pages (resume examples, blog, comparisons, ATS guides)"
 
   it("leave the feed, other names and deeper addresses alone", async () => {
     expect(await route("/blog/rss.xml")).toEqual({ status: 200, to: null, proxy: false });
-    expect(await route("/blogx")).toEqual({ status: 200, to: null, proxy: true });
+    expect(await route("/blogx")).toEqual({ status: 200, to: null, proxy: false });
     expect((await route("/compare/a/b")).to).toBeNull();
     // Matching ignores case, so a capitalised name asks for a file that isn't there: a 404, as live.
     expect((await route("/resume-examples/Software-Engineer")).to).toBe(

@@ -8,10 +8,10 @@ import type {
 } from "@/features/companies/lib/facts/types";
 import { COUNTRY_CODES, countryName } from "@/features/eligibility/lib/places";
 import { cityById } from "@/features/jobs/lib/geo/cities";
-import { fromMinutes, toMinutes } from "@/features/jobs/lib/feed/codes";
-import { currencyOfCode, currencyPart } from "@/features/jobs/lib/feed/pay";
-import { plainName } from "@/features/jobs/lib/feed/public-pages";
-import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/feed/types";
+import { fromMinutes, toMinutes } from "@/features/jobs/lib/store/codes";
+import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
+import { plainName } from "@/features/jobs/lib/companies/public-pages";
+import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import { foldCase } from "@/features/tailor/lib/tokens";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { boardData } from "./data";
@@ -719,10 +719,9 @@ export async function boardCompany(
   slug: string,
   now = Date.now(),
 ): Promise<CompanyDetail | null> {
-  const prep = preparedFor(await boardData(db), now);
-  const company = companyDetail(companyIndexFor(prep, now), slug, now);
+  const [data, { about, founders }] = await Promise.all([boardData(db), companyDetails(slug)]);
+  const company = companyDetail(companyIndexFor(preparedFor(data, now), now), slug, now);
   if (!company) return null;
-  const { about, founders } = await companyDetails(slug);
   return {
     ...company,
     ...(about ? { about } : {}),

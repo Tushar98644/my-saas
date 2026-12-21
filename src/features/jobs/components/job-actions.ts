@@ -1,7 +1,7 @@
 "use client";
 
 import type { Application } from "@/lib/api/types";
-import type { FeedJob } from "@/features/jobs/lib/feed/types";
+import type { FeedJob } from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { addApplication } from "@/features/applications/components/use-applications";

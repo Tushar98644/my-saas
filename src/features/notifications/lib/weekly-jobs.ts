@@ -2,15 +2,18 @@ import { desc, eq, sql } from "drizzle-orm";
 import { FREE_JOB_MATCHES, hasProTools, type PlanId } from "@/config/plans";
 import { type Db } from "@/db/client";
 import { applications, resumes } from "@/db/schema";
+import { part, selecting, together } from "@/db/together";
+import { settingsPart } from "@/features/account/lib/settings";
 import { normalizeJobUrl } from "@/features/applications/lib/schema";
-import { readWorkProfile } from "@/features/eligibility/lib/records";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
-import { lookingForOf } from "@/features/jobs/lib/feed/looking-for";
-import { type StoredCounts } from "@/features/jobs/lib/feed/match-index";
-import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
-import { rankJobs } from "@/features/jobs/lib/feed/rank";
-import { listingRows } from "@/features/jobs/lib/feed/records";
-import { DEFAULT_FILTERS, type MatchedJob } from "@/features/jobs/lib/feed/types";
+import type { AccountId } from "@/features/auth/lib/session";
+import { workProfileOf } from "@/features/eligibility/lib/records";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { lookingForOf } from "@/features/jobs/lib/match/looking-for";
+import { type StoredCounts } from "@/features/jobs/lib/match/match-index";
+import { matchProfileOf } from "@/features/jobs/lib/match/profile";
+import { rankJobs } from "@/features/jobs/lib/match/rank";
+import { listingRows } from "@/features/jobs/lib/read/records";
+import { DEFAULT_FILTERS, type MatchedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
 import { DAY_MS } from "@/lib/time";
@@ -22,17 +25,21 @@ const WEEKLY_JOBS = {
 } as const;
 
 // The Jobs tab's default: the newest resume that isn't a tailored copy, else the newest.
-export async function defaultResume(db: Db, userId: string): Promise<Resume | null> {
-  const [row] = await db
-    .select({ data: resumes.data })
-    .from(resumes)
-    .where(eq(resumes.userId, userId))
-    .orderBy(
-      sql`coalesce(jsonb_typeof(${resumes.data} -> 'tailor') = 'object', false)`,
-      desc(resumes.updatedAt),
-    )
-    .limit(1);
-  const parsed = ResumeSchema.safeParse(row?.data);
+export const defaultResumePart = (id: AccountId) =>
+  part({ data: resumes.data }, (row) =>
+    selecting
+      .select(row)
+      .from(resumes)
+      .where(eq(resumes.userId, id))
+      .orderBy(
+        sql`coalesce(jsonb_typeof(${resumes.data} -> 'tailor') = 'object', false)`,
+        desc(resumes.updatedAt),
+      )
+      .limit(1),
+  );
+
+export function defaultResumeOf(rows: readonly { data: unknown }[]): Resume | null {
+  const parsed = ResumeSchema.safeParse(rows[0]?.data);
   return parsed.success ? parsed.data : null;
 }
 
@@ -73,10 +80,14 @@ export async function rankNewMatches(
   now: number,
   counts: StoredCounts | null,
 ): Promise<NewMatches | null> {
-  const resume = await defaultResume(db, due.userId);
+  const rows = await together(db, {
+    resume: defaultResumePart(due.userId),
+    settings: settingsPart(due.userId),
+  });
+  const resume = defaultResumeOf(rows.resume);
   if (!resume) return null;
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
-  const work = await readWorkProfile(due.userId);
+  const work = workProfileOf(rows.settings[0] ?? null);
   const free = !hasProTools(due.plan);
   const lookingFor = lookingForOf(profile, work.profile, work.lookingFor);
   const ranked = await rankJobs(db, {

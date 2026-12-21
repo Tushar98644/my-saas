@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { readItem } from "@/lib/browser-storage";
 
 // The studio store's key; copied so the home page can read a title without loading the store.
-export const SAVED_STUDIO_KEY = "otto-studio-v1";
+const SAVED_STUDIO_KEY = "otto-studio-v1";
 
 type SavedResume = { title?: unknown; basics?: { name?: unknown } };
 
@@ -14,7 +14,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 }
 
-export function savedResumeTitle(raw: string | null): string | null {
+function savedResumeTitle(raw: string | null): string | null {
   if (!raw) return null;
   let parsed: unknown;
   try {

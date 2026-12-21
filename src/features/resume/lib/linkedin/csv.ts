@@ -2,7 +2,7 @@
 
 const MAX_ROWS = 2_000;
 
-export function parseCsv(text: string): string[][] {
+function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";

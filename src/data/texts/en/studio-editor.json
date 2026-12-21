@@ -1,0 +1,312 @@
+{
+  "lineUpdated": "Line updated",
+  "otto": {
+    "intro": "Let's make every line count. Pick one and I'll help you sharpen it.",
+    "noIssues": "Every line reads well. Nothing to fix here.",
+    "issues": {
+      "one": "{count} line could be stronger. Let's fix it together.",
+      "other": "{count} lines could be stronger. I can take them all at once, or one at a time."
+    },
+    "lineGood": "This line already works: a clear action and a real result.",
+    "asking": "Quick question first. I only use facts you give me, never made-up numbers.",
+    "working": "Working on a stronger version. One moment.",
+    "suggestion": "Here's a stronger version. Keep it, edit it, or skip it.",
+    "signedInAgain": "You're signed in again. Try that once more and I'll take a look.",
+    "allWorking": "Rewriting your weak lines now. Check each one as it comes in.",
+    "allReview": "Here are your new lines. Accept the ones that are true.",
+    "allAsking": "Some lines need a fact only you know. Answer below and I'll finish them.",
+    "allStopped": "I stopped there. The lines I didn't reach stay as they are.",
+    "allDone": "That's every line. Nothing left to accept."
+  },
+  "counts": {
+    "lines": {
+      "one": "{count} line",
+      "other": "{count} lines"
+    },
+    "questions": {
+      "one": "{count} question",
+      "other": "{count} questions"
+    },
+    "needWork": {
+      "one": "{count} needs work",
+      "other": "{count} need work"
+    }
+  },
+  "allowance": {
+    "left": "{left} of {limit} fixes left {period}",
+    "none": "No fixes left {period}. {reset}",
+    "proHas": "{plan} has {count} a month."
+  },
+  "intro": {
+    "withNumbers": {
+      "one": "{count} with a number",
+      "other": "{count} with numbers"
+    },
+    "fixAll": "Fix {count} lines with Otto",
+    "oneAtATime": "One at a time",
+    "fixOne": "Fix it with Otto"
+  },
+  "review": {
+    "worthALook": {
+      "one": "{count} thing worth a look",
+      "other": "{count} things worth a look"
+    },
+    "hide": "Hide",
+    "show": "Show"
+  },
+  "dialog": {
+    "title": "Fix this line",
+    "linesToGo": {
+      "one": "{count} line to go after this",
+      "other": "{count} lines to go after this"
+    },
+    "yourLine": "Your line",
+    "improve": "What to improve",
+    "ottoVersion": "Otto's version",
+    "fillBlanks": "Fill the blanks",
+    "newLine": "New line",
+    "blanks": "Words in [brackets] are blanks for your real facts.",
+    "blanksAsking": "Answer the questions below, or edit the line yourself.",
+    "blanksEdit": "Edit the line to fill them in.",
+    "questions": "A few quick questions",
+    "update": "Update suggestion",
+    "answerOne": "Answer at least one to update it.",
+    "yourVersion": "Your version",
+    "draftBlanks": "Swap the [blanks] for your real facts before you use it.",
+    "draftHint": "Change anything you like. Nothing changes on your resume until you use it.",
+    "nextLine": "Next line",
+    "keepNext": "Keep mine & next",
+    "keep": "Keep mine",
+    "tryAgain": "Try again",
+    "use": "Use this line",
+    "useNext": "Use & next",
+    "editFirst": "Edit before using",
+    "tooLong": "This line is too long for Otto",
+    "tooLongNote": "Trim it to under {count} characters, then try again."
+  },
+  "all": {
+    "title": {
+      "one": "Fix {count} line with Otto",
+      "other": "Fix {count} lines with Otto"
+    },
+    "done": "{count} done",
+    "progress": "Lines Otto has rewritten",
+    "fixRest": {
+      "one": "Fix the other {count} line",
+      "other": "Fix the other {count} lines"
+    },
+    "capped": "You have {fixes} left {period}, so Otto took the first {lines}. The other {rest} can wait.",
+    "fixesLeft": {
+      "one": "{count} fix",
+      "other": "{count} fixes"
+    },
+    "firstLines": {
+      "one": "{count} line",
+      "other": "{count} lines"
+    },
+    "restLines": {
+      "one": "{count} line",
+      "other": "{count} lines"
+    },
+    "stop": "Stop",
+    "close": "Close",
+    "finish": "Done",
+    "acceptAll": "Accept all {count}",
+    "acceptOne": "Accept the new line",
+    "row": {
+      "yours": "Yours",
+      "waiting": "Waiting its turn",
+      "working": "Writing a stronger line",
+      "stopped": "Not rewritten yet",
+      "failed": "Otto couldn't rewrite this one.",
+      "tooLong": "Too long for Otto. Trim it to under {count} characters.",
+      "good": "This line already works.",
+      "tryAgain": "Try again",
+      "accepted": "Accepted",
+      "works": "Already works",
+      "kept": "Kept yours",
+      "undo": "Undo",
+      "blanks": "Fill the [blanks] with your real facts first.",
+      "reject": "Reject",
+      "edit": "Edit",
+      "accept": "Accept"
+    },
+    "withPro": "Fixing every line at once comes with Pro. Free has {count} line fixes a month, one line at a time.",
+    "toasts": {
+      "allGood": "Every line reads well",
+      "allGoodNote": "Nothing for Otto to fix right now.",
+      "lineChanged": "This line changed since Otto read it",
+      "linesChanged": "These lines changed since Otto read them",
+      "newerStays": "Your newer words stay.",
+      "fixedLabel": "Otto fixed {count} lines",
+      "fixed": {
+        "one": "Otto fixed {count} line",
+        "other": "Otto fixed {count} lines"
+      },
+      "changedSince": "You've changed it since",
+      "useUndo": "Use Undo at the top of the editor."
+    }
+  },
+  "tips": {
+    "more": {
+      "one": "{count} more tip",
+      "other": "{count} more tips"
+    },
+    "good": "Looks good",
+    "needsWork": "Needs work:",
+    "tip": "Tip:"
+  },
+  "chips": {
+    "stock-phrase": "Stock phrase",
+    "duty": "Duty, not result",
+    "no-result": "No result",
+    "no-number": "Add a number",
+    "no-method": "Say how",
+    "weak-start": "Weak start",
+    "first-person": "Drop I and my",
+    "tense": "Past tense",
+    "too-long": "Too long",
+    "too-short": "Too short",
+    "passive": "Passive",
+    "vague": "Vague",
+    "duplicate": "Repeated",
+    "punctuation": "Full stop"
+  },
+  "help": {
+    "about": "About this line: {label}",
+    "chip": "{label}. Why, and how to fix it",
+    "chipMore": "{label}, {more} more. Why, and how to fix it",
+    "fix": "Fix with Otto",
+    "addStop": "Add a full stop",
+    "removeStop": "Remove the full stop",
+    "insteadOf": "Instead of",
+    "try": "Try",
+    "forExample": "For example",
+    "quoted": "“{text}”",
+    "noResultOne": "This line doesn't say what changed",
+    "noResultOneOf": "{count} of {total} lines doesn't say what changed",
+    "noResultSomeOf": "{count} of {total} lines don't say what changed",
+    "whyResults": "Why results matter",
+    "whyItMatters": "Why it matters",
+    "why": "Why?",
+    "nextLine": "Next line",
+    "showLine": "Show line"
+  },
+  "checks": {
+    "passed": "{passed} of {total} checks passed",
+    "passedMark": ": passed",
+    "hide": "Hide",
+    "show": "Show",
+    "showNext": ", show the next one",
+    "showIt": ", show it"
+  },
+  "summary": {
+    "label": "Summary",
+    "placeholder": "Product designer with 6 years in fintech. Turns messy sign-up flows into simple ones and works best close to engineering.",
+    "hint": "Two or three sentences: what you do, what you're best at, and what you want next.",
+    "characters": "characters",
+    "write": "Write with Otto",
+    "improve": "Improve mine",
+    "needFacts": "Add a job or a few lines and Otto can draft one.",
+    "help": "Otto's summary help",
+    "keep": "Keep mine",
+    "close": "Close",
+    "tryAgain": "Try again",
+    "signIn": "Sign in for summary help. On Free it uses 1 of your {count} line fixes a month.",
+    "twoTakes": "2 takes",
+    "oneTake": "1 take",
+    "wordsChange": "{before} → {after} words",
+    "otto": {
+      "reading": "Reading your resume for its strongest facts. One moment.",
+      "tightening": "Tightening your summary. Same facts, fewer words.",
+      "needMore": "I need a bit more to go on. Add a job or a few lines first.",
+      "alreadyGood": "Yours already reads well. I'd keep it as it is.",
+      "tightened": "Same facts, fewer words. Use it, edit it, or keep yours.",
+      "twoTakes": "Two takes, built only from your resume. Pick one, edit it, or keep yours.",
+      "oneTake": "One take, built only from your resume. Use it, edit it, or keep yours."
+    },
+    "options": {
+      "kinds": {
+        "achievements": "Leads with results",
+        "role": "Leads with your role",
+        "tightened": "Tighter version"
+      },
+      "yourVersion": "Your version",
+      "blanks": "Words in [brackets] are blanks for your real facts. Edit it to fill them in.",
+      "edit": "Edit first",
+      "cancel": "Cancel edit",
+      "use": "Use this"
+    }
+  },
+  "menus": {
+    "options": "Options for {label}",
+    "more": "More for {label}",
+    "renameSection": "Rename section",
+    "showVersion": "Show in this version",
+    "showVersionHint": "Put it back in the PDF",
+    "hideVersion": "Hide in this version",
+    "hideVersionHint": "It stays here, but the PDF leaves it out",
+    "removeSection": "Remove section",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveLabelUp": "Move {label} up",
+    "moveLabelDown": "Move {label} down",
+    "showPdf": "Show in the PDF",
+    "hidePdf": "Hide in the PDF",
+    "sectionTitle": "Section title",
+    "saveTitle": "Save title",
+    "cancel": "Cancel"
+  },
+  "undo": {
+    "removed": "Removed {what}",
+    "broughtBack": "Brought back {what}",
+    "section": "the {title} section",
+    "changedSince": "You've changed it since",
+    "useUndo": "Use Undo at the top of the editor."
+  },
+  "hidden": {
+    "chip": "Hidden in PDF",
+    "toggle": "Hide {label} in this version"
+  },
+  "entry": {
+    "hideDetails": "Hide details",
+    "editDetails": "Edit details",
+    "remove": "Remove {title}",
+    "removeShort": "Remove",
+    "full": "That's the most this section can hold ({max})."
+  },
+  "line": {
+    "label": "Line {position}",
+    "named": "line {position}",
+    "placeholder": "What did you do, and what changed because of it?",
+    "fix": "Fix with Otto",
+    "add": "Add a line",
+    "delete": "Delete {label}",
+    "deleteShort": "Delete line",
+    "full": "That's the most lines this can hold ({max}).",
+    "max": "This can hold up to {max} lines.",
+    "didntFit": "Some lines didn't fit",
+    "leftOut": {
+      "one": "This can hold up to {max} lines, so {count} line was left out.",
+      "other": "This can hold up to {max} lines, so {count} lines were left out."
+    }
+  },
+  "outline": {
+    "sections": "Resume sections",
+    "yourResume": "Your resume",
+    "jump": "Jump to a section",
+    "basics": "Name and contact",
+    "newJob": "New job",
+    "newProject": "New project",
+    "newSchool": "New school",
+    "extra": "Extra section",
+    "newItem": "New item"
+  },
+  "stepBar": {
+    "skip": "Skip to download",
+    "next": {
+      "before": "Next: Tailor",
+      "wide": " to a job"
+    }
+  }
+}

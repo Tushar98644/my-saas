@@ -6,6 +6,7 @@ const TYPES: Record<string, string> = {
   json: "application/json",
   svg: "image/svg+xml",
   woff2: "font/woff2",
+  avif: "image/avif",
   webp: "image/webp",
   png: "image/png",
   ico: "image/x-icon",

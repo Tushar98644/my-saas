@@ -2,7 +2,7 @@
 
 const PAGE_OBJECT = /\/Type\s*\/Page(?![A-Za-z])/g;
 
-export function countPdfPages(bytes: Uint8Array): number {
+function countPdfPages(bytes: Uint8Array): number {
   const raw = new TextDecoder("latin1").decode(bytes);
   return raw.match(PAGE_OBJECT)?.length ?? 0;
 }

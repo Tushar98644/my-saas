@@ -42,10 +42,33 @@ const COMPANY_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?/companies/(?:(?:a-z|ats)/)?[^/?#]+/?(?:[?#]|$)`,
 );
 
-// The job board's pages (src/app/[lang]/(site)) aren't lean, but they skip the proxy too, and each is one file the CDN
-// keeps: a plain link costs nothing, while next/link would ask for their data ahead of a click.
-const BOARD_PATH = new RegExp(
-  `^(?:/(?:en|${LEAN_LANGS}))?(?:/(?:(?:map|company)(?:/[^/?#]+)?|salaries|chrome-extension|free-tools|pricing))?/?(?:[?#]|$)`,
+// The tool, about and legal pages (src/app/[lang]/(marketing)): one prebuilt page each, with nothing below them.
+export const TOOL_PAGES = [
+  "about",
+  "acceptable-use",
+  "does-my-resume-sound-like-ai",
+  "interview-thank-you-email",
+  "is-this-job-a-scam",
+  "job-application-tracker",
+  "job-match",
+  "job-post-checker",
+  "notice-period-calculator",
+  "privacy",
+  "refunds",
+  "resignation-letter-generator",
+  "resume-builder",
+  "resume-bullet-checker",
+  "resume-checker",
+  "resume-templates",
+  "students",
+  "terms",
+  "two-weeks-notice-letter",
+] as const;
+
+// The light pages (docs/light-pages.md): the job board's, the tools', sign-in and the account. No Next.js runs in them,
+// so a link to one is a plain link.
+const LIGHT_PATH = new RegExp(
+  `^(?:/(?:en|${LEAN_LANGS}))?(?:/(?:(?:map|company|login)(?:/[^/?#]+)?|salaries|chrome-extension|free-tools|pricing|account|${TOOL_PAGES.join("|")}))?/?(?:[?#]|$)`,
 );
 
 // The job list pages (wave 7): the startup jobs hub and each facet under it, the startup hiring
@@ -65,7 +88,7 @@ const GUIDE_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?(?:${GUIDE_ROUTES.join("|")})(?:/${GUIDE_SLUG})?/?(?:[?#]|$)`,
 );
 
-// True for a same-site link to a lean page or the job board, in any language, with or without a query or hash.
+// True for a same-site link to a lean or light page, in any language, with or without a query or hash.
 // The job list pages (src/features/jobs/lib/files/job-lists.ts): finished files in R2, in English only.
 const JOB_LIST_PATH = /^\/jobs(?:\/[^/?#]+){0,2}\/?(?:[?#]|$)/;
 
@@ -74,7 +97,7 @@ export function isLeanPath(href: string): boolean {
     JOB_LIST_PATH.test(href) ||
     LEAN_PATH.test(href) ||
     COMPANY_PATH.test(href) ||
-    BOARD_PATH.test(href) ||
+    LIGHT_PATH.test(href) ||
     LIST_PATH.test(href) ||
     GUIDE_PATH.test(href)
   );

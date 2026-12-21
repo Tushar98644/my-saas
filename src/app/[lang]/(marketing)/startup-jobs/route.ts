@@ -2,7 +2,7 @@ import { builtAssets } from "@/lean/assets";
 import { startupHubFor } from "@/lean/pages/startup-jobs";
 import { publishedLocales } from "@/i18n/publish";
 import { localeSegment } from "@/i18n/config";
-import { keptRead, loadStartupHub } from "@/features/jobs/lib/feed/public-pages-load";
+import { keptRead, loadStartupHub } from "@/features/jobs/lib/companies/public-pages-load";
 import { SEO_PATHS } from "@/content/paths";
 
 // The startup jobs hub as lean HTML (src/lean/pages/startup-jobs.tsx): no React flight and no hydration, one ISR

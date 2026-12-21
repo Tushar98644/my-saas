@@ -1,5 +1,5 @@
 import { COMMON_SKILLS, EXACT_CASE_SKILLS } from "@/lib/ai/tailor-vocabulary";
-import { findSkills, SKILL_LABELS } from "@/features/jobs/lib/feed/skills";
+import { findSkills, SKILL_LABELS } from "@/features/jobs/lib/match/skills";
 import { ACRONYMS } from "@/features/tailor/lib/acronyms";
 import { isPlausible, termKey } from "@/features/tailor/lib/keywords";
 import { textTokens } from "@/features/tailor/lib/tokens";

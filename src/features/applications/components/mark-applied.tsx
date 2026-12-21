@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { create } from "zustand";
-import { errorMessage } from "@/features/account/components/errors";
-import { roomForApplication } from "@/features/account/components/pro-tools";
+import { loggedToast } from "@/features/applications/components/undo";
+import { failToast } from "@/features/account/components/fail-toast";
+import { roomForApplication } from "@/features/account/components/upgrade/pro-tools";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Lazy, lazyComponent, useOpenedOnce } from "@/components/ui/lazy";
-import { toast } from "@/components/ui/toast";
-import { undoToast } from "@/components/ui/undo-toast";
 import type { Application } from "@/features/applications/lib/schema";
 import { STATUS_NAMES, type ApplicationStatus } from "@/features/applications/lib/status";
 import { fmt } from "@/i18n/format";
-import englishShared from "@/i18n/messages/en/jobs-shared";
+import englishShared from "@/data/texts/en/jobs-shared.json";
 import { applicationForCopy, applicationHref, copyJobId } from "@/features/applications/lib/thread";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
@@ -20,7 +19,7 @@ import { useResumeList } from "@/features/resume/lib/store/resume-store";
 import type { ApplicationDialogTarget } from "./application-dialog";
 import { prefillFor } from "./form";
 import { StatusIcon } from "./status-menu";
-import { addApplication, commitDelete, hideApplication, useApplications } from "./use-applications";
+import { addApplication, useApplications } from "./use-applications";
 import { formatDay } from "./view";
 
 const applicationDialog = lazyComponent(() =>
@@ -96,26 +95,16 @@ export function MarkApplied({
         status: "applied",
       });
       setCheering(resume.id);
-      undoToast({
+      loggedToast(application, {
         title: fmt(words.marked, { company: application.company }),
-        description:
-          application.followUpAt === null
-            ? undefined
-            : fmt(words.remind, { day: copy.day(application.followUpAt) }),
+        remind: (at) => fmt(words.remind, { day: copy.day(at) }),
+        cantUndo: words.cantUndo,
         onUndo: () => {
           if (useCheering.getState().resumeId === resume.id) setCheering(null);
-          hideApplication(application);
-          commitDelete(application, { keepalive: false }).catch((error: unknown) =>
-            toast({
-              title: words.cantUndo,
-              description: errorMessage(error),
-              variant: "error",
-            }),
-          );
         },
       });
     } catch (error) {
-      toast({ title: words.cantLog, description: errorMessage(error), variant: "error" });
+      failToast(words.cantLog, error);
     } finally {
       setSaving(false);
     }

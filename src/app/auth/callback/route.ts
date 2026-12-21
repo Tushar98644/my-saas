@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginHref, safeNextPath } from "@/features/account/components/next-path";
+import { loginHref, safeNextPath } from "@/features/account/components/sign-in/next-path";
 import { finishOAuthSignIn } from "@/features/auth/lib/oauth";
 import { log } from "@/lib/log";
 

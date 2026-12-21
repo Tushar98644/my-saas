@@ -65,10 +65,6 @@ export function resumeLintOf(resume: Resume): ResumeLint {
   return linted(resume).raw;
 }
 
-export function bulletIssues(resume: Resume, bulletId: string): readonly LintIssue[] {
-  return lintOf(resume).byBullet.get(bulletId) ?? NO_ISSUES;
-}
-
 function countNeedingWork(resume: Resume, items: readonly { bullets: { id: string }[] }[]): number {
   const { byBullet } = lintOf(resume);
   let count = 0;

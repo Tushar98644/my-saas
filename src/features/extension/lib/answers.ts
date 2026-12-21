@@ -3,14 +3,14 @@ import type { WorkProfile, WorkRegion } from "@/features/eligibility/lib/profile
 // The answers Fill with Otto puts into application forms. Pure, so the extension bundles it too.
 
 export const PAY_PERIODS = ["year", "month", "hour"] as const;
-export type PayPeriod = (typeof PAY_PERIODS)[number];
+type PayPeriod = (typeof PAY_PERIODS)[number];
 export type Pay = { amount: number; currency: string; period: PayPeriod };
 
 // Per country (ISO code) or "EU": whether they may work there now, and whether they'd need a visa sponsored.
-export type WorkRightAnswer = { authorized: boolean | null; sponsorship: boolean | null };
+type WorkRightAnswer = { authorized: boolean | null; sponsorship: boolean | null };
 
 // A question a form asked that has no field of its own here, answered once in the panel.
-export type CustomAnswer = { question: string; answer: string; at: number };
+type CustomAnswer = { question: string; answer: string; at: number };
 
 export type ApplyAnswers = {
   noticePeriod: string;

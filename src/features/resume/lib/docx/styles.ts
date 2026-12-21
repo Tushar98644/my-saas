@@ -5,7 +5,7 @@ import { W_NS, XML_HEAD, escapeXml, paragraphProps, runProps, type ParagraphProp
 
 export const BULLET_LIST_ID = 1;
 
-export function textProps(look: TextLook, base: TextLook) {
+function textProps(look: TextLook, base: TextLook) {
   return runProps({
     font: look.font !== base.font ? look.font : undefined,
     bold: look.bold || undefined,

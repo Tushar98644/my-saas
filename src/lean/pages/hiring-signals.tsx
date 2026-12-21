@@ -15,8 +15,8 @@ import { loadMessages, type Messages } from "@/i18n/messages";
 import { localizedPath } from "@/i18n/pages";
 import { isPublished, publishedLocales, publishedPages } from "@/i18n/publish";
 import { keptLinks } from "@/content/kept";
-import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/feed/hiring-signals";
-import { SOURCE_INFO } from "@/features/jobs/lib/feed/sources";
+import { HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import {
   claudeCodeCommand,
   COMPANIES_HIRING_TOOL,
@@ -45,7 +45,7 @@ const HOW_ITEMS = ["count", "titles", "link"] as const;
 type Words = Messages["hiringSignals"];
 
 // The App Router route this page replaced, as routeTemplate() names it for analytics.
-export function hiringSignalsRoute(locale: Locale): string {
+function hiringSignalsRoute(locale: Locale): string {
   return locale === "en" ? PATH : `/[lang]${PATH}`;
 }
 
@@ -163,7 +163,7 @@ function WaitlistForm({
   );
 }
 
-export async function renderHiringSignals(
+async function renderHiringSignals(
   locale: Locale,
   examples: readonly HiringExample[] | null,
   assets: LeanAssets,

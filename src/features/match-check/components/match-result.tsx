@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { formatFor, type Format } from "@/i18n/intl";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheck, MatchRow, MatchStatus } from "@/features/match-check/lib/check";
 import {
   countLine,
@@ -77,7 +76,7 @@ export type MatchResultProps = {
   titleAs?: "h2" | "h3";
   footer?: ReactNode;
   className?: string;
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
   format?: Format;
 };
 
@@ -87,7 +86,7 @@ export function MatchResult({
   titleAs = "h2",
   footer,
   className,
-  t = matchCheckEn,
+  t,
   format = formatFor("en"),
 }: MatchResultProps) {
   const Sub = titleAs === "h2" ? "h3" : "h4";

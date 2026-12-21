@@ -4,7 +4,7 @@ import { ottoHead } from "../ui/otto";
 
 // "Draft with Otto" beside each question written in words: one shadow layer over the page, never inside the form's own markup.
 
-export type DraftSpot = { key: string; field: HTMLElement; busy: boolean };
+type DraftSpot = { key: string; field: HTMLElement; busy: boolean };
 
 const HOST_TAG = "otto-for-chrome-drafts";
 const BUTTON_HEIGHT = 26;

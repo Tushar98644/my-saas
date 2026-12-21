@@ -14,7 +14,7 @@ export type FileCheckCopy = {
   tooBig: string;
 };
 
-export const FILE_CHECK_ENGLISH: FileCheckCopy = {
+const FILE_CHECK_ENGLISH: FileCheckCopy = {
   unsupported: "That file type isn't supported.",
   unsupportedKinds: "That file type isn't supported. Choose a {kinds} file.",
   kinds: "{first} or {last}",

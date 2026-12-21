@@ -12,12 +12,12 @@ import {
 } from "@/features/auth/lib/test-helpers";
 import { saveWorkProfile } from "@/features/eligibility/lib/records";
 import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
-import type { RawJob } from "@/features/jobs/lib/feed/parsers";
-import { forgetSkillNames } from "@/features/jobs/lib/feed/records";
-import { saveJobs, syncBoards } from "@/features/jobs/lib/feed/store";
-import { storedJobIds } from "@/features/jobs/lib/feed/test-fixtures";
-import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/feed/prefetch-header";
-import type { JobMatchesRequestBody } from "@/features/jobs/lib/feed/types";
+import type { RawJob } from "@/features/jobs/lib/read/parsers";
+import { forgetSkillNames } from "@/features/jobs/lib/read/records";
+import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
+import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
+import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header";
+import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 import { freezeClock } from "@/lib/timing-testing";
 import { GET as getProfile } from "../profile/route";
 import type { LookingForResponse, WorkProfileResponse } from "@/lib/api/types";
@@ -149,7 +149,7 @@ describe("the Jobs tab on Free", () => {
       "Senior Frontend Engineer",
       "Platform Engineer",
     ]);
-    // Apply links are Pro's (src/features/jobs/lib/feed/paywall.ts): Free gets none, not even in the JSON.
+    // Apply links are Pro's (src/features/jobs/lib/match/paywall.ts): Free gets none, not even in the JSON.
     expect(preview.jobs.map((job) => job.url)).toEqual(["", "", ""]);
     expect(JSON.stringify(preview)).not.toContain("greenhouse.io/acme/jobs");
     expect(preview.requestId).toMatch(/^[0-9a-f-]{36}$/);

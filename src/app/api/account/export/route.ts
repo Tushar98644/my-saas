@@ -1,5 +1,6 @@
-import { userRoute } from "@/features/auth/lib/user-route";
-import { limitReads } from "@/app/api/billing/read-limit";
+import { accountRoute, type NoParts } from "@/features/auth/lib/user-route";
+import { readLimit } from "@/app/api/billing/read-limit";
+import { tooManyTries } from "@/app/api/billing/shared";
 import { BRAND } from "@/config/brand";
 import { buildDataExport, zipStream } from "@/features/account/lib/data-export";
 import { log } from "@/lib/log";
@@ -7,17 +8,16 @@ import { log } from "@/lib/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = userRoute<[Request]>(
+export const GET = accountRoute<NoParts, [Request]>(
   {
     signIn: "Sign in to download your data.",
     name: "account.export",
     failed: "Couldn't put your data together. Please try again.",
     download: true,
+    limit: () => readLimit("export"),
+    tooMany: tooManyTries,
   },
-  async (user) => {
-    const limited = await limitReads("export", user.id);
-    if (limited) return limited;
-    const now = Date.now();
+  async ({ user, now }) => {
     const zip = await buildDataExport(user.id, now);
     const body = zipStream(zip, (end) => {
       if ("error" in end) log.error("account.export_stream_failed", end.error);

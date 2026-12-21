@@ -1,7 +1,7 @@
 import type { Db } from "@/db/client";
 import { COUNTRY_CODES } from "@/features/eligibility/lib/places";
-import { unpackOccupation } from "@/features/jobs/lib/feed/codes";
-import { occupationOf } from "@/features/jobs/lib/feed/occupations";
+import { unpackOccupation } from "@/features/jobs/lib/store/codes";
+import { occupationOf } from "@/features/jobs/lib/job-titles";
 import {
   convertPay,
   currencyOfCode,
@@ -9,8 +9,8 @@ import {
   currencyPart,
   PAY_CURRENCIES,
   PAY_RATES_AS_OF,
-} from "@/features/jobs/lib/feed/pay";
-import { SENIORITIES, type Seniority } from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/facts/pay";
+import { SENIORITIES, type Seniority } from "@/features/jobs/lib/types";
 import { REGIONS } from "@/features/jobs/lib/files/regions";
 import { qRowsFor } from "./postings";
 import { plainRole } from "./display";
@@ -19,7 +19,7 @@ import { currencyCounts, median, PAY_MIN_N, quantile, sortedYearly } from "./pay
 import type { SalariesQuery } from "./query";
 import { preparedFor, whereTest, type Prepared, type RowTest, oldestShown } from "./search";
 
-// GET /api/board/salaries: what the board's open jobs pay, from the ranges their posts state (job-feed/pay.ts). One
+// GET /api/board/salaries: what the board's open jobs pay, from the ranges their posts state (jobs/lib/facts/pay.ts). One
 // currency per answer (the one most matching jobs use, or the one asked for), never converted; every figure a yearly
 // midpoint. Only counts and medians leave here: no job, link, post or source.
 

@@ -1,6 +1,6 @@
 import { fail, ok } from "@/lib/api/respond";
-import { searchOccupations } from "@/features/jobs/lib/feed/occupations";
-import type { OccupationSearchResponse } from "@/features/jobs/lib/feed/types";
+import { searchOccupations } from "@/features/jobs/lib/job-titles";
+import type { OccupationSearchResponse } from "@/features/jobs/lib/types";
 import { log } from "@/lib/log";
 import { withApiLocale } from "@/lib/api/localize";
 

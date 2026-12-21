@@ -87,7 +87,7 @@ const PRESENT: Record<Other, string> = {
 };
 
 // "Apr 2024" and "Present" in the resume's language; a year alone reads the same everywhere.
-export function resumeDate(text: string, lang: ContentLang): string {
+function resumeDate(text: string, lang: ContentLang): string {
   if (lang === "en") return text;
   if (text === "Present") return PRESENT[lang];
   const [, month = "", year = ""] = /^([A-Z][a-z]{2}) (\d{4})$/.exec(text) ?? [];

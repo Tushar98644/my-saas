@@ -92,7 +92,7 @@ export const EXEMPT_2026 = {
 export const CAP_2026 = { upTo: 35_200, rate: 0.43 } as const;
 
 // To the cent, halves up: 12 significant digits first, so binary noise never tips a half cent.
-export function cents(value: number): number {
+function cents(value: number): number {
   return Math.round(Number((value * 100).toPrecision(12))) / 100;
 }
 
@@ -102,7 +102,7 @@ function truncate2(value: number): number {
 }
 
 // The worker's Seguridad Social for a month's pay (with the extra payments spread over 12), to the cent.
-export function ssMonth2026(monthPay: number): { base: number; solidarity: number } {
+function ssMonth2026(monthPay: number): { base: number; solidarity: number } {
   const base = cents(Math.min(monthPay, SS_MAX_BASE_2026) * SS_RATE_2026);
   let solidarity = 0;
   let from = SS_MAX_BASE_2026;

@@ -37,16 +37,13 @@ function at(path: string): string {
   return new URL(path, appUrl()).toString();
 }
 
-export function tokenUrl(
-  path: typeof CONFIRM_PATH | typeof UNSUBSCRIBE_PATH,
-  token: string,
-): string {
+function tokenUrl(path: typeof CONFIRM_PATH | typeof UNSUBSCRIBE_PATH, token: string): string {
   const url = new URL(path, appUrl());
   url.searchParams.set("t", token);
   return url.toString();
 }
 
-export const companyPageUrl = (locale: Locale, slug: string): string =>
+const companyPageUrl = (locale: Locale, slug: string): string =>
   at(localizedPath(keptIn(locale, companyPath(slug)) ? locale : DEFAULT_LOCALE, companyPath(slug)));
 
 // The free match check with the post read in from its link (job-match-tool.tsx reads ?job=).
@@ -88,7 +85,7 @@ export function confirmEmail(input: ConfirmInput): EmailMessage {
   });
 }
 
-export type AlertJob = { title: string; location: string; remote: boolean; url: string };
+type AlertJob = { title: string; location: string; remote: boolean; url: string };
 export type CompanyJobs = { slug: string; name: string; jobs: readonly AlertJob[] };
 
 export type DigestInput = {

@@ -29,9 +29,9 @@ The hard filters stay: open, not a general application, posted within 90 days, i
 
 **Size.** A fixed basis (`scripts/matching/title-vectors.basis`, fitted once on occupation names and 20,000 job titles) keeps 256 of the 1,024 dimensions as int8, which the workflow sends. The server stores each as a **64-byte code** (`title-code.ts`): a fixed randomized Hadamard rotation (integers only, so every engine stores the same bits) spreads the vector's weight evenly, then each dimension keeps 2 bits (the four Lloyd-Max levels for a normal spread), and similarity is the cosine of the codes divided by 0.8825, what 2-bit quantizing keeps of a correlation. On the 55 persona lists of 2026-11-24 the codes keep P@10 at 512 of 550 against 514 with the 256-byte vectors (P@30 87.4% against 88.1%); 256 sign bits (32 bytes) lost 1.9 points and were dropped. A `titles` row with its text and nearest occupation is about 175 bytes with its key. Keys no listing carries and nobody chose for 30 days are dropped at the rebuild.
 
-**Speed.** About 7 s per 1,000 titles on a laptop CPU (4 threads, with other work running). A day adds a few thousand new titles; the first fill of about 58,000 takes two daily runs at 15 rounds of 2,000.
+**Speed.** About 7 s per 1,000 titles on a laptop CPU (4 threads, with other work running). On GitHub's runner, two threads took 9 s per 1,000 (2026-12-21). A run embeds the collectors' new titles while their jobs are saved, then everything still waiting for up to 8 minutes, in one process; what is left waits for the next run.
 
-**Occupations.** `src/features/jobs/lib/feed/occupations/vectors.json` holds one vector per occupation (its names twice, Otto's own names for it and its shortest aliases), so a person's role whose title has no stored vector is read through its occupation. The embedding step also stores each title's three nearest occupations.
+**Occupations.** `src/data/job-titles/vectors.json` holds one vector per occupation (its names twice, Otto's own names for it and its shortest aliases), so a person's role whose title has no stored vector is read through its occupation. The embedding step also stores each title's three nearest occupations.
 
 ## Ranking
 

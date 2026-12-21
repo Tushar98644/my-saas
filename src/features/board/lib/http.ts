@@ -1,12 +1,13 @@
 import { getDb, type Db } from "@/db/client";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { clientIp, ipBucket } from "@/lib/http";
 import { burstLimit } from "@/lib/limits/burst-limit";
 import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/rate-limit";
 import { log } from "@/lib/log";
-import { HOUR_MS } from "@/lib/time";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { jobsMadeAt } from "./data";
 
 // Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here. Counted in this
 // server's memory: a row written per question made the database the slowest part of an answer that needs no database.
@@ -22,10 +23,20 @@ export function limitBoard(req: Request, now = Date.now()): RateLimitResult | nu
   return limit.allowed ? null : limit;
 }
 
-// The same answer for everyone: the CDN keeps each query 15 minutes and may serve it an hour past that while it
-// asks again; browsers keep it a minute.
-export const BOARD_CACHE = "public, max-age=60, s-maxage=900, stale-while-revalidate=3600";
-export const BOARD_JOB_CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
+// The same answer for everyone, and the jobs change once a day: the CDN keeps each answer until the next run's files
+// are due, then asks again every `least` seconds, serving the old answer meanwhile for as long as `stale`. Browsers
+// keep it `browser` seconds. "Last 24 hours" is asked again within the hour.
+export async function untilNextRun(
+  { asked = "", browser = 60, least = 900, stale = 3_600 },
+  now = Date.now(),
+): Promise<string> {
+  const made = await jobsMadeAt();
+  const left = made === null ? 0 : Math.floor((made + DAY_MS - now) / 1_000);
+  const most = new URLSearchParams(asked).get("posted") === "24h" ? 3_600 : DAY_MS / 1_000;
+  const kept = Math.min(Math.max(left, least), most);
+  return `public, max-age=${browser}, s-maxage=${kept}, stale-while-revalidate=${stale}`;
+}
+export const jobCache = () => untilNextRun({ browser: 300, least: 3_600, stale: 86_400 });
 export const BOARD_POST_CACHE =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 export const REDIRECT_CACHE = "public, max-age=3600, s-maxage=86400";
@@ -95,7 +106,7 @@ export function boardSearch<Query, Answer extends object>({
         size: size(answer),
         ms: Math.round(performance.now() - started),
       });
-      return ok(answer, cachedFor(BOARD_CACHE));
+      return ok(answer, cachedFor(await untilNextRun({ asked: canonical })));
     });
   });
 }

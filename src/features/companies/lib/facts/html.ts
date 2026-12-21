@@ -36,7 +36,7 @@ const ENTITY: Record<string, string> = {
   ntilde: "ñ",
 };
 
-export function decode(text: string): string {
+function decode(text: string): string {
   return text.replace(
     /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,8}));/gi,
     (all, dec, hex, name) => {

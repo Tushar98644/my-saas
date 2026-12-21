@@ -1,6 +1,6 @@
 import type { PlanId } from "@/config/plans";
 import type { WorkProfile } from "@/features/eligibility/lib/profile";
-import type { PlaceChoice } from "@/features/jobs/lib/feed/types";
+import type { PlaceChoice } from "@/features/jobs/lib/types";
 import type { ApplyAnswers } from "./answers";
 import type { ExtensionAccess } from "./plan";
 import type { JobSite } from "./urls";
@@ -93,7 +93,7 @@ export type FillSchool = {
   start: FillDate | null;
   end: FillDate | null;
 };
-export type FillResume = { id: string; title: string; tailored: boolean; fileName: string };
+type FillResume = { id: string; title: string; tailored: boolean; fileName: string };
 export type FillContact = {
   firstName: string;
   lastName: string;

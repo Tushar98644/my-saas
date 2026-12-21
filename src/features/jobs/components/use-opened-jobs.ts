@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Application } from "@/lib/api/types";
 import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
-import type { AskedAppliedAnswer } from "@/features/jobs/lib/feed/types";
+import type { AskedAppliedAnswer } from "@/features/jobs/lib/types";
 import {
   answerOpenedJob,
   parseOpenedJobs,

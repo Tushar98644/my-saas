@@ -35,7 +35,7 @@ import {
   ROLE_FAMILIES,
   SENIORITIES,
   type JobSnapshot,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { COUNTRY_SOURCES, SETUP_STEP_OUTCOMES } from "@/features/onboarding/lib/types";
 import { WRITING_KINDS } from "@/features/letters/lib/schema";
@@ -126,7 +126,7 @@ export const userSettings = pgTable(
     deletedResumes: jsonb("deleted_resumes").$type<Record<string, number>>(),
     // The app's language (src/i18n/config.ts); null until the account picks one.
     locale: text("locale", { enum: LOCALES }),
-    // The job post languages Looking for keeps (job-feed/job-langs.ts); null until the account picks them.
+    // The job post languages Looking for keeps (jobs/lib/match/job-langs.ts); null until the account picks them.
     jobLangs: text("job_langs", { enum: CONTENT_LANGS }).array(),
     // Optional emails, opt-in only (src/features/notifications/lib/updates.ts): null until the account says yes.
     marketingOptInAt: epochMs("marketing_opt_in_at"),
@@ -353,7 +353,7 @@ export const titles = pgTable(
   ],
 );
 
-// The job store (src/features/jobs/lib/feed/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
+// The job store (src/features/jobs/lib/store/packs.ts, 20261218130000_job_packs.sql): one row per board part of up to 128 jobs,
 // by id; it replaced listings on 2026-12-18. Written only through packs.ts writeBoards.
 export const jobPacks = pgTable(
   "job_packs",
@@ -529,7 +529,13 @@ export const matchEvents = pgTable(
     features: bytea("features"),
     createdAt: epochMs("created_at").notNull(),
   },
-  (t) => [index("match_events_created_idx").on(t.createdAt)],
+  (t) => [
+    index("match_events_created_idx").on(t.createdAt),
+    index("match_events_user_idx").on(t.userId, t.createdAt),
+    index("match_events_passed_idx")
+      .on(t.userId, t.createdAt)
+      .where(sql`${t.kind} = 'not_fit'`),
+  ],
 );
 
 export const savedJobs = pgTable(

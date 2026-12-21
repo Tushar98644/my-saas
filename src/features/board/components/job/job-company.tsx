@@ -4,12 +4,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { fmt } from "@/i18n/fmt";
-import { companyQuery } from "../queries";
-import { useSettledValue } from "../use-settled";
-import { BOARD_PATHS, useBoardHref } from "../links";
-import { Logo } from "../logo";
-import type { BoardJob } from "../types";
-import { useBoardWords } from "../words";
+import { companyQuery } from "../data/queries";
+import { useSettledValue } from "../search/use-settled";
+import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { Logo } from "../ui/logo";
+import type { BoardJob } from "../data/types";
+import { useBoardWords } from "../ui/words";
 
 // A quick look through the list asks for nothing.
 const SETTLE_MS = 450;
@@ -51,7 +51,7 @@ export function JobCompany({ job }: { job: BoardJob }) {
       </dl>
       <a
         className="b-co-all flex min-h-11 items-center gap-2.5 text-[14.5px] font-medium text-pen-600 hover:underline hover:underline-offset-3"
-        href={linkTo(`${BOARD_PATHS.company}/${slug}`, false)}
+        href={linkTo(`${BOARD_PATHS.company}/${slug}`)}
       >
         <Logo company={job.company} src={job.logo} />
         {company.jobs === 1

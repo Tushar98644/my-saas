@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, localeFromSegment } from "@/i18n/config";
-import { keptRead, loadHiringReport } from "@/features/jobs/lib/feed/public-pages-load";
+import { keptRead, loadHiringReport } from "@/features/jobs/lib/companies/public-pages-load";
 import { isoDay, reportCsv } from "@/content/hiring-report";
 
 // Kept a day, like the page it sits under: a failed read throws, so Next keeps the last good file and reads again on the next visit.

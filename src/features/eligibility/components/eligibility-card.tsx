@@ -2,8 +2,8 @@
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { LazySignInDialog } from "@/features/account/components/lazy-dialogs";
-import { useProTools, useTryProLabel } from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { useNow } from "@/features/studio/components/use-now";
 import { Button } from "@/components/ui/button";

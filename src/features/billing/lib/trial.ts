@@ -24,13 +24,16 @@ export async function recordTrialHistory(
     .onConflictDoNothing();
 }
 
-// known: the row's billing fields as the session read them in this request, so the row isn't read again.
+// known: the row's billing fields and this email's trial history (meter-rows.ts trialReads), as the session read them
+// in this request, so nothing is read again.
 export async function isTrialEligible(
   user: Pick<SessionUser, "id" | "email" | "plan">,
   conn?: Db | Tx,
-  known?: AccountBilling,
+  known?: KnownBilling,
 ): Promise<boolean> {
   if (user.plan !== "free") return false;
+  if (known && !neverBilled(known)) return false;
+  if (known?.trials) return known.trials.length === 0;
   const db = conn ?? (await getDb());
   const [row] = known
     ? [known]
@@ -43,14 +46,7 @@ export async function isTrialEligible(
         .from(users)
         .where(eq(users.id, user.id))
         .limit(1);
-  if (!row) return false;
-  if (
-    row.planStatus !== null ||
-    row.billingSubscriptionId !== null ||
-    row.billingCustomerId !== null
-  ) {
-    return false;
-  }
+  if (!row || !neverBilled(row)) return false;
   const [seen] = await db
     .select({ kind: billingLog.ref })
     .from(billingLog)
@@ -58,3 +54,8 @@ export async function isTrialEligible(
     .limit(1);
   return !seen;
 }
+
+export type KnownBilling = AccountBilling & { trials?: readonly unknown[] };
+
+const neverBilled = (row: AccountBilling) =>
+  row.planStatus === null && row.billingSubscriptionId === null && row.billingCustomerId === null;

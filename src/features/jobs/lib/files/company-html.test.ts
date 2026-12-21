@@ -9,7 +9,7 @@ import companyRow from "@/lean/fixtures/company.json";
 import { renderCompany } from "@/lean/pages/company";
 import { LIVE_SCRIPT } from "@/lean/paths";
 import { resetEnvForTests } from "@/lib/env";
-import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
+import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { exportCompanyHtml, MANIFEST, pageFile } from "./company-html";
 import { LIVE_PAGES } from "./layout";
 import { localSink, type FileSink } from "./sink";
@@ -195,7 +195,7 @@ describe("the site's address rules", () => {
   it("serve a company page from its file once COMPANY_PAGES_URL is set, and only then", async () => {
     const off = await rules();
     expect(to(off.beforeFiles, "/companies/acme")).toBe("/en/companies/acme");
-    expect(off.afterFiles).toEqual([]);
+    expect(to(off.afterFiles, "/_l/a/s.1.css")).toBeNull();
 
     const on = await rules("https://data.ottosensei.com/pages/");
     const files = "https://data.ottosensei.com/pages";

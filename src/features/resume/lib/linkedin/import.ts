@@ -20,7 +20,7 @@ import { extraItem, extraSection } from "./extras";
 export const LINKEDIN_MAX_ZIP_BYTES = 50 * 1024 * 1024;
 const MAX_CSV_CHARS = 2_000_000;
 
-export const LINKEDIN_FILES = {
+const LINKEDIN_FILES = {
   profile: "profile.csv",
   positions: "positions.csv",
   education: "education.csv",
@@ -33,8 +33,8 @@ export const LINKEDIN_FILES = {
   phones: "phonenumbers.csv",
 } as const;
 
-export type LinkedInFile = keyof typeof LINKEDIN_FILES;
-export type LinkedInCsvs = Partial<Record<LinkedInFile, string>>;
+type LinkedInFile = keyof typeof LINKEDIN_FILES;
+type LinkedInCsvs = Partial<Record<LinkedInFile, string>>;
 
 export type LinkedInImportErrorCode = "not_zip" | "not_linkedin" | "too_large" | "empty";
 
@@ -47,7 +47,7 @@ export class LinkedInImportError extends Error {
   }
 }
 
-export type LinkedInCounts = {
+type LinkedInCounts = {
   jobs: number;
   schools: number;
   skills: number;
@@ -61,22 +61,34 @@ export type LinkedInImport = { resume: Resume; counts: LinkedInCounts };
 
 const PRESENT = "Present";
 
-export async function readLinkedInExport(data: Uint8Array | ArrayBuffer, now = Date.now()): Promise<LinkedInImport> {
+export async function readLinkedInExport(
+  data: Uint8Array | ArrayBuffer,
+  now = Date.now(),
+): Promise<LinkedInImport> {
   if (data.byteLength > LINKEDIN_MAX_ZIP_BYTES) {
-    throw new LinkedInImportError("too_large", "That ZIP is over 50 MB. Ask LinkedIn for the smaller copy of your data.");
+    throw new LinkedInImportError(
+      "too_large",
+      "That ZIP is over 50 MB. Ask LinkedIn for the smaller copy of your data.",
+    );
   }
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(data);
   } catch {
-    throw new LinkedInImportError("not_zip", "That file isn't a ZIP. Pick the ZIP LinkedIn emailed you, without unpacking it.");
+    throw new LinkedInImportError(
+      "not_zip",
+      "That file isn't a ZIP. Pick the ZIP LinkedIn emailed you, without unpacking it.",
+    );
   }
   return linkedInToResume(await readCsvs(zip), now);
 }
 
 async function readCsvs(zip: JSZip): Promise<LinkedInCsvs> {
   const wanted = new Map<string, LinkedInFile>(
-    Object.entries(LINKEDIN_FILES).map(([key, name]): [string, LinkedInFile] => [name, key as LinkedInFile]),
+    Object.entries(LINKEDIN_FILES).map(([key, name]): [string, LinkedInFile] => [
+      name,
+      key as LinkedInFile,
+    ]),
   );
   const entries = Object.values(zip.files)
     .filter((entry) => !entry.dir)
@@ -113,7 +125,9 @@ function bulletsFrom(text: string, max: number): Bullet[] {
 
 function profileLinks(websites: string) {
   const urls = websites.match(/https?:\/\/[^\s,\]]+/gi) ?? [];
-  return [...new Set(urls)].slice(0, 10).map((url) => ({ id: newId(), label: "Website", url: clip(url, 500) }));
+  return [...new Set(urls)]
+    .slice(0, 10)
+    .map((url) => ({ id: newId(), label: "Website", url: clip(url, 500) }));
 }
 
 function primaryValue(records: CsvRecord[], valueKey: string): string {
@@ -121,7 +135,7 @@ function primaryValue(records: CsvRecord[], valueKey: string): string {
   return field(primary ?? records[0] ?? {}, valueKey);
 }
 
-export function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedInImport {
+function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedInImport {
   const read = (key: LinkedInFile, required: string[]) => {
     const text = csvs[key];
     return text ? csvRecords(text, required) : [];
@@ -135,7 +149,11 @@ export function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedIn
       "That ZIP doesn't look like a LinkedIn data export. It needs Profile.csv or Positions.csv inside.",
     );
   }
-  const skills = cleanList(read("skills", ["Name"]).map((r) => field(r, "Name")), 100, 100);
+  const skills = cleanList(
+    read("skills", ["Name"]).map((r) => field(r, "Name")),
+    100,
+    100,
+  );
   const certifications = read("certifications", ["Name"]);
   const projects = read("projects", ["Title"]);
   const languages = read("languages", ["Name"]).map((r) =>
@@ -146,7 +164,9 @@ export function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedIn
   );
 
   const resume = emptyResume(now);
-  const name = profile ? oneLine(`${field(profile, "First Name")} ${field(profile, "Last Name")}`) : "";
+  const name = profile
+    ? oneLine(`${field(profile, "First Name")} ${field(profile, "Last Name")}`)
+    : "";
   resume.source = "import";
   resume.title = name ? `${name} (LinkedIn)` : "LinkedIn resume";
   resume.basics = {
@@ -183,7 +203,9 @@ export function linkedInToResume(csvs: LinkedInCsvs, now = Date.now()): LinkedIn
       location: "",
       startDate: line(field(r, "Start Date", "Started On"), 50),
       endDate: line(field(r, "End Date", "Finished On"), 50),
-      bullets: activities ? [...notes, newBullet(clip(`Activities: ${oneLine(activities)}`, 1_000))] : notes,
+      bullets: activities
+        ? [...notes, newBullet(clip(`Activities: ${oneLine(activities)}`, 1_000))]
+        : notes,
     };
   });
 

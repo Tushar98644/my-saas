@@ -3,9 +3,14 @@
 // monthly gross to net pay with the 2026 ISR tariff, the subsidio para el empleo and the worker's IMSS quotas
 // (src/features/salaries/lib/mx-net.ts), a worked example, a table of common salaries and the tables themselves. Spanish only,
 // in pesos, written to public/_l/p by scripts/site-build/lean-build.ts; src/lean/client/mx-net.ts runs the form.
-import { fmt } from "@/i18n/fmt";
+import { SEO_PATHS } from "@/content/paths";
 import { payAmountPath } from "@/features/salaries/lib/amounts";
 import { ES_NET_SLUG } from "@/features/salaries/lib/es-net-words";
+import {
+  MX_AGUINALDO_SLUG,
+  MX_FINIQUITO_SLUG,
+  MX_LABOR_LINKS,
+} from "@/features/salaries/lib/mx-labor-words";
 import {
   IMSS_2026,
   IMSS_RATE_2026,
@@ -19,260 +24,129 @@ import {
   SUBSIDY_AMOUNT_2026,
   UMA_DAY_2026,
   UMA_MONTH_2026,
-  type MxNet,
 } from "@/features/salaries/lib/mx-net";
-import {
-  MX_AGUINALDO_SLUG,
-  MX_FINIQUITO_SLUG,
-  MX_LABOR_LINKS,
-} from "@/features/salaries/lib/mx-labor-words";
-import { MX_NET_SLUG, MX_NET_WORDS } from "@/features/salaries/lib/mx-net-words";
-import { SEO_PATHS } from "@/content/paths";
+import { MX_NET_SLUG, MX_NET_WORDS as w } from "@/features/salaries/lib/mx-net-words";
+import { fmt } from "@/i18n/fmt";
 import type { LeanAssets } from "../assets";
-import { Links, mxn, type PayHref, Questions, renderPayPage, Steps } from "./salary-parts";
-import { Fragment } from "../jsx-runtime";
+import {
+  each,
+  Halves,
+  mxn,
+  mxnWhole,
+  percentIn,
+  renderCalculator,
+  WideTable,
+} from "./salary-parts";
 
-export const SALARY_MX_NET_PATH = payAmountPath(MX_NET_SLUG);
-const LOCALE = "es";
+const percent = percentIn("es-MX", 3);
 
-// The example salary, and the monthly salaries the table lists, the 2026 minimum wage over a month first.
-export const MX_NET_EXAMPLE = 10_000;
+// The example salary, and the monthly salaries the table lists after the 2026 minimum wage over a month.
+const EXAMPLE = 10_000;
 const SALARIES = [
-  MINIMUM_WAGE_MONTH_2026,
-  10_000,
-  12_000,
-  15_000,
-  18_000,
-  20_000,
-  25_000,
-  30_000,
-  35_000,
-  40_000,
-  50_000,
-  60_000,
-  80_000,
+  10_000, 12_000, 15_000, 18_000, 20_000, 25_000, 30_000, 35_000, 40_000, 50_000, 60_000, 80_000,
   100_000,
 ];
-const ROWS = ["gross", "isr", "subsidy", "tax", "imss", "net"] as const;
 const IMSS_ITEMS = ["cash", "pensioners", "disability", "retirement"] as const;
 
-const percent = (rate: number) =>
-  `${new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 }).format(rate * 100)}%`;
-
-// The sentences under the result: the minimum wage's rule, or the SBC and the subsidio.
-export function mxNetNote(pay: MxNet): string {
-  const notes = MX_NET_WORDS.notes;
-  if (pay.minimum) return fmt(notes.minimum, { minimum: mxn(MINIMUM_WAGE_MONTH_2026) });
-  const lines = [fmt(notes.sbc, { sbc: mxn(pay.imss.sbc) })];
-  if (pay.subsidy > 0) lines.push(fmt(notes.subsidy, { subsidy: mxn(pay.subsidy) }));
-  return lines.join(" ");
-}
-
-function mxValues() {
-  const pay = mxNet2026({ gross: MX_NET_EXAMPLE });
-  let row: (typeof ISR_2026)[number] = ISR_2026[0];
-  for (const next of ISR_2026) if (MX_NET_EXAMPLE >= next.from) row = next;
-  return {
-    gross: mxn(MX_NET_EXAMPLE, false),
-    net: mxn(pay.net),
-    isr: mxn(pay.isr),
-    tax: mxn(pay.tax),
-    imss: mxn(pay.imss.quota),
-    sbc: mxn(pay.imss.sbc),
-    daily: mxn(MX_NET_EXAMPLE / MONTH_DAYS),
+export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
+  const { imss, ...pay } = mxNet2026({ gross: EXAMPLE });
+  const { form, notes } = w;
+  const row = ISR_2026.findLast(({ from }) => EXAMPLE >= from) ?? ISR_2026[0];
+  const amounts = each(mxn, {
+    gross: pay.gross,
+    isr: pay.isr,
+    subsidy: pay.subsidy,
+    tax: pay.tax,
+    imss: imss.quota,
+    net: pay.net,
+  });
+  const values = {
+    ...amounts,
+    ...each(mxn, {
+      sbc: imss.sbc,
+      daily: EXAMPLE / MONTH_DAYS,
+      from: row.from,
+      fixed: row.fixed,
+      subsidy: SUBSIDY_AMOUNT_2026,
+      subsidyUpTo: SUBSIDY_2026.upTo,
+      uma: UMA_MONTH_2026,
+      ceiling: IMSS_2026.ceiling * UMA_DAY_2026,
+      excessFrom: IMSS_2026.excessFrom * UMA_DAY_2026,
+      minimum: MINIMUM_WAGE_MONTH_2026,
+      minimumDay: MINIMUM_WAGE_DAY_2026,
+    }),
+    ...each(percent, { imssRate: IMSS_RATE_2026, rate: row.rate }),
+    gross: mxnWhole(EXAMPLE),
     factor: new Intl.NumberFormat("es-MX", { maximumFractionDigits: 4 }).format(SBC_FACTOR),
-    imssRate: percent(IMSS_RATE_2026),
-    from: mxn(row.from),
-    fixed: mxn(row.fixed),
-    rate: percent(row.rate),
-    subsidy: mxn(SUBSIDY_AMOUNT_2026),
-    subsidyUpTo: mxn(SUBSIDY_2026.upTo),
-    uma: mxn(UMA_MONTH_2026),
-    ceiling: mxn(IMSS_2026.ceiling * UMA_DAY_2026),
-    excessFrom: mxn(IMSS_2026.excessFrom * UMA_DAY_2026),
-    minimum: mxn(MINIMUM_WAGE_MONTH_2026),
-    minimumDay: mxn(MINIMUM_WAGE_DAY_2026),
   };
-}
+  // The minimum wage's rule, or the SBC and the subsidio.
+  const note = pay.minimum
+    ? notes.minimum
+    : `${notes.sbc}${pay.subsidy > 0 ? ` ${notes.subsidy}` : ""}`;
 
-export function salaryMxNetMeta(): { title: string; description: string } {
-  const w = MX_NET_WORDS;
-  const pay = mxNet2026({ gross: MX_NET_EXAMPLE });
-  return {
-    title: w.title,
-    description: fmt(w.description, { gross: mxn(MX_NET_EXAMPLE, false), net: mxn(pay.net) }),
-  };
-}
-
-export async function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
-  const w = MX_NET_WORDS;
-  const meta = salaryMxNetMeta();
-  const example = mxNet2026({ gross: MX_NET_EXAMPLE });
-  const values = mxValues();
-  const amounts: Record<(typeof ROWS)[number], number> = {
-    gross: example.gross,
-    isr: example.isr,
-    subsidy: example.subsidy,
-    tax: example.tax,
-    imss: example.imss.quota,
-    net: example.net,
-  };
-
-  const main = (href: PayHref) => (
-    <Fragment>
-      <header class="h">
-        <p>{w.eyebrow}</p>
-        <h1>{w.h1}</h1>
-        <p>{fmt(w.lead, values)}</p>
-        <p>{w.updated}</p>
-      </header>
-      <div class="w">
-        <div class="k">
-          <div>
-            <form
-              id="sm"
-              data-e={w.form.empty}
-              data-m={fmt(w.notes.minimum, values)}
-              data-b={w.notes.sbc}
-              data-s={w.notes.subsidy}
-            >
-              <h2>{w.form.title}</h2>
-              <label>
-                {w.form.gross}
-                <input
-                  name="b"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  value={MX_NET_EXAMPLE.toLocaleString("es-MX")}
-                />
-              </label>
-              <section aria-live="polite">
-                <h2>{w.form.result}</h2>
-                <output>
-                  <dl>
-                    {ROWS.map((row) => (
-                      <div>
-                        <dt>{w.rows[row]}</dt>
-                        <dd data-k={row}>{mxn(amounts[row])}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p>{mxNetNote(example)}</p>
-                </output>
-              </section>
-            </form>
-          </div>
-        </div>
-        <hr />
-        <Steps title={fmt(w.exampleTitle, values)} items={w.exampleSteps} values={values} />
-        <hr />
-        <section class="f g1 gw">
-          <div>
-            <h2>{w.tableTitle}</h2>
-            <p>{w.tableIntro}</p>
-          </div>
-          <table>
-            <tr>
-              <th>{w.tableHead.gross}</th>
-              <th>{w.tableHead.tax}</th>
-              <th>{w.tableHead.imss}</th>
-              <th>{w.tableHead.net}</th>
-            </tr>
-            {SALARIES.map((salary) => {
-              const pay = mxNet2026({ gross: salary });
-              return (
-                <tr>
-                  <td>
-                    {salary === MINIMUM_WAGE_MONTH_2026
-                      ? fmt(w.minimum, { salary: mxn(salary) })
-                      : mxn(salary, false)}
-                  </td>
-                  <td>{mxn(pay.tax)}</td>
-                  <td>{mxn(pay.imss.quota)}</td>
-                  <td>{mxn(pay.net)}</td>
-                </tr>
-              );
-            })}
-          </table>
-        </section>
-        <hr />
-        <section class="f g1 gw">
-          <div>
-            <h2>{w.isrTitle}</h2>
-            <p>{w.isrIntro}</p>
-          </div>
-          <table>
-            <tr>
-              <th>{w.isrHead.from}</th>
-              <th>{w.isrHead.to}</th>
-              <th>{w.isrHead.fixed}</th>
-              <th>{w.isrHead.rate}</th>
-            </tr>
-            {ISR_2026.map((row, index) => {
-              const next = ISR_2026[index + 1];
-              return (
-                <tr>
-                  <td>{mxn(row.from)}</td>
-                  <td>{next ? mxn(Math.round((next.from - 0.01) * 100) / 100) : w.onwards}</td>
-                  <td>{mxn(row.fixed)}</td>
-                  <td>{percent(row.rate)}</td>
-                </tr>
-              );
-            })}
-          </table>
-        </section>
-        <hr />
-        <section class="f g1">
-          <div>
-            <h2>{w.subsidyTitle}</h2>
-            <p>{fmt(w.subsidyText, values)}</p>
-          </div>
-          <div>
-            <h2>{w.imssTitle}</h2>
-            <p>{fmt(w.imssIntro, values)}</p>
-            <table>
-              <tr>
-                <th>{w.imssHead.item}</th>
-                <th>{w.imssHead.rate}</th>
-              </tr>
-              <tr>
-                <td>{fmt(w.imssItems.excess, values)}</td>
-                <td>{percent(IMSS_2026.excess)}</td>
-              </tr>
-              {IMSS_ITEMS.map((item) => (
-                <tr>
-                  <td>{w.imssItems[item]}</td>
-                  <td>{percent(IMSS_2026[item])}</td>
-                </tr>
-              ))}
-            </table>
-          </div>
-        </section>
-        <hr />
-        <Questions title={w.faqTitle} items={w.faq} values={values} />
-        <hr />
-        <Links
-          title={w.linksTitle}
-          links={[
-            { href: href(SEO_PATHS.salaryCalculator), text: w.hubLink },
-            { href: href(payAmountPath(ES_NET_SLUG)), text: w.spainLink },
-            { href: href(payAmountPath(MX_FINIQUITO_SLUG)), text: MX_LABOR_LINKS.finiquito },
-            { href: href(payAmountPath(MX_AGUINALDO_SLUG)), text: MX_LABOR_LINKS.aguinaldo },
-          ]}
-          sourcesTitle={w.sourcesTitle}
-          sources={w.sources}
-        />
-        <hr />
-      </div>
-    </Fragment>
-  );
-
-  return renderPayPage({
-    locale: LOCALE,
-    path: SALARY_MX_NET_PATH,
-    meta: { ...meta, absoluteTitle: true },
+  return renderCalculator({
+    locale: "es",
+    path: payAmountPath(MX_NET_SLUG),
     assets,
-    scripts: [assets.scripts.mxNet],
-    main,
+    script: assets.scripts.mxNet,
+    words: w,
+    values,
+    form: {
+      id: "sm",
+      says: { e: form.empty, m: fmt(notes.minimum, values), b: notes.sbc, s: notes.subsidy },
+      title: form.title,
+      fields: [{ name: "b", label: form.gross, value: EXAMPLE.toLocaleString("es-MX") }],
+      result: form.result,
+      labels: w.rows,
+      rows: amounts,
+      note: fmt(note, { ...values, subsidy: amounts.subsidy }),
+    },
+    sections: () => [
+      <WideTable
+        title={w.tableTitle}
+        intro={w.tableIntro}
+        head={w.tableHead}
+        rows={[MINIMUM_WAGE_MONTH_2026, ...SALARIES].map((gross) => {
+          const { tax, imss, net } = mxNet2026({ gross });
+          const minimum = gross === MINIMUM_WAGE_MONTH_2026;
+          return [
+            minimum ? fmt(w.minimum, { salary: mxn(gross) }) : mxnWhole(gross),
+            ...[tax, imss.quota, net].map(mxn),
+          ];
+        })}
+      />,
+      <WideTable
+        title={w.isrTitle}
+        intro={w.isrIntro}
+        head={w.isrHead}
+        rows={ISR_2026.map(({ from, fixed, rate }, i) => {
+          const next = ISR_2026[i + 1];
+          const to = next ? mxn(Math.round((next.from - 0.01) * 100) / 100) : w.onwards;
+          return [mxn(from), to, mxn(fixed), percent(rate)];
+        })}
+      />,
+      <Halves
+        halves={[
+          { title: w.subsidyTitle, text: fmt(w.subsidyText, values) },
+          {
+            title: w.imssTitle,
+            text: fmt(w.imssIntro, values),
+            table: {
+              head: w.imssHead,
+              rows: [
+                [fmt(w.imssItems.excess, values), percent(IMSS_2026.excess)],
+                ...IMSS_ITEMS.map((item) => [w.imssItems[item], percent(IMSS_2026[item])]),
+              ],
+            },
+          },
+        ]}
+      />,
+    ],
+    links: [
+      [SEO_PATHS.salaryCalculator, w.hubLink],
+      [payAmountPath(ES_NET_SLUG), w.spainLink],
+      [payAmountPath(MX_FINIQUITO_SLUG), MX_LABOR_LINKS.finiquito],
+      [payAmountPath(MX_AGUINALDO_SLUG), MX_LABOR_LINKS.aguinaldo],
+    ],
   });
 }

@@ -1,5 +1,4 @@
 import type { ReadJob } from "@/features/tailor/components/session";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import { api, isApiError } from "@/lib/api/client";
 import { hiringSystemOf } from "@/features/jobs/lib/ats/detect";
 import { HIRING_SYSTEMS } from "@/features/jobs/lib/ats/systems";
@@ -14,7 +13,7 @@ export type LinkRead =
 
 const MAX_LINK_CHARS = 2048;
 
-export function linkProblem(link: string, t: MatchCheckMessages = matchCheckEn): string | null {
+export function linkProblem(link: string, t: MatchCheckMessages): string | null {
   const problems = t.link.problems;
   if (!link) return problems.empty;
   if (/\s/.test(link)) return problems.notLink;
@@ -34,10 +33,7 @@ export function hiringSystemLink(
 const OWN_MESSAGES = new Set(["bad_request", "parse_failed", "rate_limited"]);
 
 // The reader works signed out and is rate-limited per device.
-export async function readJobLink(
-  link: string,
-  t: MatchCheckMessages = matchCheckEn,
-): Promise<LinkRead> {
+export async function readJobLink(link: string, t: MatchCheckMessages): Promise<LinkRead> {
   try {
     const { text, ...posting } = (await api.readJob({ url: link })).posting;
     return { ok: true, link, posting, text, system: hiringSystemLink(posting, link) };

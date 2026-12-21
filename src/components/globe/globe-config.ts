@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { tintStyle } from "@/features/jobs/components/map-tint";
-import type { MapPin } from "@/features/jobs/lib/feed/types";
+import type { MapPin } from "@/features/jobs/lib/types";
 
 // OpenFreeMap: free vector tiles with no key (docs/third-party-notices.md, "Map").
 export const GLOBE_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
@@ -8,7 +8,7 @@ export const GLOBE_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 // The owner's storybook look (2026-12-18): paper-white land, a cold blue-grey watercolour sea, soft inky blacks and one
 // saturated accent, Otto's red pen (site-v2.css --fail), on the job bubbles only. MapLibre paints can't read CSS
 // variables. The site is light only; the dark set is ready for the day it gets a dark theme (paletteFor).
-export const GLOBE_PALETTE = {
+const GLOBE_PALETTE = {
   light: {
     ink: "#22292e",
     bubble: "#c2412d",
@@ -132,7 +132,7 @@ export function globeStyle(
   };
 }
 
-export type GlobeCompany = { name: string; roles: number; hiring: boolean };
+type GlobeCompany = { name: string; roles: number; hiring: boolean };
 
 // A city on the globe: its jobs here, and on the dashboard the companies behind them.
 export type GlobeCity = {

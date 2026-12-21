@@ -1,14 +1,17 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { resumes } from "@/db/schema";
+import { part, selecting, together, type RowsOf } from "@/db/together";
+import { settingsPart } from "@/features/account/lib/settings";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
+import type { AccountId } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { readWorkProfile } from "@/features/eligibility/lib/records";
+import { workProfileOf } from "@/features/eligibility/lib/records";
 import { resumeTitle, suggestedFileName, visibleResume } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { ResumeSchema } from "@/features/resume/lib/validation";
 import { parseDate } from "@/features/resume/lib/sendcheck/dates";
-import { readApplyAnswers } from "./answer-records";
+import { answersOf, answersPart } from "./answer-records";
 import { withWorkProfile } from "./answers";
 import type { FillContact, FillDate, FillJob, FillProfile, FillSchool } from "./types";
 import { canonicalJobUrl } from "./urls";
@@ -17,73 +20,79 @@ const MAX_JOBS = 10;
 const MAX_SCHOOLS = 5;
 const DESCRIPTION_CHARS = 2_000;
 
-export async function readResume(userId: string, id: string): Promise<Resume | null> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ data: resumes.data })
-    .from(resumes)
-    .where(and(eq(resumes.userId, userId), eq(resumes.id, id)))
-    .limit(1);
-  const parsed = row ? ResumeSchema.safeParse(row.data) : null;
-  return parsed?.success ? parsed.data : null;
+const resumesOf = (id: AccountId, which?: SQL) => and(eq(resumes.userId, id), which);
+
+// One of the account's resumes, for the statement that reads the account; no row without an id.
+export const resumePart = (id: AccountId, resumeId: string | null | undefined) =>
+  part({ data: resumes.data }, (row) =>
+    selecting
+      .select(row)
+      .from(resumes)
+      .where(resumesOf(id, resumeId ? eq(resumes.id, resumeId) : sql`false`))
+      .limit(1),
+  );
+
+export function resumeOf([row]: readonly { data: unknown }[]): Resume | null {
+  const read = row ? ResumeSchema.safeParse(row.data) : null;
+  return read?.success ? read.data : null;
 }
 
-// The newest copy tailored for this job link, so the form gets what was written for it.
-async function tailoredFor(userId: string, url: string): Promise<string | null> {
-  const want = canonicalJobUrl(url);
-  if (!want) return null;
-  const db = await getDb();
-  const rows = await db
-    .select({ id: resumes.id, jobUrl: sql<string | null>`${resumes.data}->'tailor'->>'jobUrl'` })
-    .from(resumes)
-    .where(
-      and(
-        eq(resumes.userId, userId),
-        sql`coalesce(${resumes.data}->'tailor'->>'jobUrl', '') <> ''`,
-      ),
-    )
-    .orderBy(desc(resumes.updatedAt), desc(resumes.id))
-    .limit(MAX_RESUMES_PER_USER);
-  return rows.find((row) => row.jobUrl && canonicalJobUrl(row.jobUrl) === want)?.id ?? null;
-}
+// What readFillProfile chooses from, for the statement that reads the account.
+export const fillReads = (picked: string | null, url: string | null) => (id: AccountId) => {
+  const wanted = url !== null && canonicalJobUrl(url) !== null;
+  const newest = [desc(resumes.updatedAt), desc(resumes.id)];
+  const jobUrl = sql<string | null>`${resumes.data}->'tailor'->>'jobUrl'`;
+  return {
+    settings: settingsPart(id),
+    saved: answersPart(id),
+    picked: resumePart(id, picked),
+    base: part({ data: resumes.data }, (row) =>
+      selecting
+        .select(row)
+        .from(resumes)
+        .where(
+          resumesOf(id, sql`coalesce(${resumes.data}->'tailor', 'null'::jsonb) = 'null'::jsonb`),
+        )
+        .orderBy(...newest)
+        .limit(1),
+    ),
+    tailored: part({ id: resumes.id, jobUrl }, (row) =>
+      selecting
+        .select(row)
+        .from(resumes)
+        .where(resumesOf(id, wanted ? sql`coalesce(${jobUrl}, '') <> ''` : sql`false`))
+        .orderBy(...newest)
+        .limit(MAX_RESUMES_PER_USER),
+    ),
+  };
+};
 
-async function newestBase(userId: string): Promise<string | null> {
-  const db = await getDb();
-  const [row] = await db
-    .select({ id: resumes.id })
-    .from(resumes)
-    .where(
-      and(
-        eq(resumes.userId, userId),
-        sql`coalesce(${resumes.data}->'tailor', 'null'::jsonb) = 'null'::jsonb`,
-      ),
-    )
-    .orderBy(desc(resumes.updatedAt), desc(resumes.id))
-    .limit(1);
-  return row?.id ?? null;
-}
+type FillRows = RowsOf<ReturnType<ReturnType<typeof fillReads>>>;
 
-export type ResumeChoice = { resume: Resume; tailored: boolean };
+type ResumeChoice = { resume: Resume; tailored: boolean };
 
-// The tailored copy for this job if there is one, else the resume picked in the badge, else the newest.
-export async function resumeToSend(
+// The newest copy tailored for this job link, so the form gets what was written for it; else the resume picked in the
+// badge, else the newest.
+async function resumeToSend(
   userId: string,
-  picked: string | null,
   url: string | null,
+  rows: FillRows,
 ): Promise<ResumeChoice | null> {
-  const tailored = url ? await tailoredFor(userId, url) : null;
-  if (tailored) {
-    const resume = await readResume(userId, tailored);
+  const want = url && canonicalJobUrl(url);
+  const copy =
+    want && rows.tailored.find((row) => row.jobUrl && canonicalJobUrl(row.jobUrl) === want);
+  if (copy) {
+    const { found } = await together(await getDb(), { found: resumePart(userId, copy.id) });
+    const resume = resumeOf(found);
     if (resume) return { resume, tailored: true };
   }
-  const chosen = picked ? await readResume(userId, picked) : null;
+  const chosen = resumeOf(rows.picked);
   if (chosen) return { resume: chosen, tailored: chosen.tailor !== null };
-  const newest = await newestBase(userId);
-  const resume = newest ? await readResume(userId, newest) : null;
+  const resume = resumeOf(rows.base);
   return resume ? { resume, tailored: false } : null;
 }
 
-export function fillDate(raw: string): FillDate | null {
+function fillDate(raw: string): FillDate | null {
   const parsed = parseDate(raw);
   if (parsed === null || parsed === "present") return null;
   const year = Math.floor(parsed.earliest / 12);
@@ -117,7 +126,7 @@ function linkKind(
 
 const withScheme = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
-export function contactOf(resume: Resume, accountEmail: string, country: string): FillContact {
+function contactOf(resume: Resume, accountEmail: string, country: string): FillContact {
   const { basics } = resume;
   const links: Record<"linkedin" | "github" | "twitter" | "website", string[]> = {
     linkedin: [],
@@ -175,14 +184,12 @@ function schoolsOf(resume: Resume): FillSchool[] {
 
 export async function readFillProfile(
   user: SessionUser,
-  picked: string | null,
   url: string | null,
+  rows: FillRows,
 ): Promise<FillProfile | null> {
-  const [choice, work, saved] = await Promise.all([
-    resumeToSend(user.id, picked, url),
-    readWorkProfile(user.id),
-    readApplyAnswers(user.id),
-  ]);
+  const choice = await resumeToSend(user.id, url, rows);
+  const work = workProfileOf(rows.settings[0] ?? null);
+  const saved = answersOf(rows.saved[0]);
   if (!choice) return null;
   // Hidden lines and sections stay out of forms, as they stay out of the PDF.
   const resume = visibleResume(choice.resume);

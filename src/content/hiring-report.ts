@@ -3,7 +3,7 @@ import { fmt } from "@/i18n/format";
 import { englishMessages } from "@/i18n/messages";
 import { countryName } from "@/features/eligibility/lib/places";
 import { cityById } from "@/features/jobs/lib/geo/cities";
-import type { HiringReport } from "@/features/jobs/lib/feed/hiring-report";
+import type { HiringReport } from "@/features/jobs/lib/companies/hiring-report";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { SEO_PATHS } from "./paths";
 

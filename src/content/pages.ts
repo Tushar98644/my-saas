@@ -3,17 +3,17 @@ import { ROUTES } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
-import blogEn from "@/i18n/messages/en/blog";
-import boardMetaEn from "@/i18n/messages/en/board-meta";
-import freeToolsEn from "@/i18n/messages/en/free-tools";
-import aiResumeCheckEn from "@/i18n/messages/en/ai-resume-check";
-import interviewEmailEn from "@/i18n/messages/en/interview-email";
-import noticePeriodEn from "@/i18n/messages/en/notice-period";
-import resignationLetterEn from "@/i18n/messages/en/resignation-letter";
-import salaryCalculatorEn from "@/i18n/messages/en/salary-calculator";
-import scamCheckEn from "@/i18n/messages/en/scam-check";
-import studentsEn from "@/i18n/messages/en/students";
-import aboutEn from "@/i18n/messages/en/about";
+import blogEn from "@/data/texts/en/blog.json";
+import boardMetaEn from "@/data/texts/en/board-meta.json";
+import freeToolsEn from "@/data/texts/en/free-tools.json";
+import aiResumeCheckEn from "@/data/texts/en/ai-resume-check.json";
+import interviewEmailEn from "@/data/texts/en/interview-email.json";
+import noticePeriodEn from "@/data/texts/en/notice-period.json";
+import resignationLetterEn from "@/data/texts/en/resignation-letter.json";
+import salaryCalculatorEn from "@/data/texts/en/salary-calculator.json";
+import scamCheckEn from "@/data/texts/en/scam-check.json";
+import studentsEn from "@/data/texts/en/students.json";
+import aboutEn from "@/data/texts/en/about.json";
 import { amountMeta } from "@/features/salaries/lib/amount-copy";
 import {
   monthlyAmountsFor,
@@ -38,10 +38,9 @@ import {
 } from "@/features/salaries/lib/in-copy";
 import { IN_LABOUR_KINDS } from "@/features/salaries/lib/in-labour";
 import { IN_LPAS } from "@/features/salaries/lib/in-tax";
-import { FREE_JOB_MATCHES, FREE_TEMPLATES, PLANS, PRO_TRIAL, RESUME_LIMITS } from "@/config/plans";
+import { FREE_JOB_MATCHES, FREE_TEMPLATES, PLANS, RESUME_LIMITS } from "@/config/plans";
 import { fmt } from "@/i18n/format";
 import { pageKey } from "@/i18n/pages";
-import { planPrice, trialPrice } from "@/features/billing/lib/prices";
 import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { SEO_LIMITS } from "@/lib/seo/limits";
@@ -132,19 +131,6 @@ export const HOME_PAGE: SeoPage = {
   lastModified: PRODUCT_PAGES_UPDATED,
 };
 
-export function pricingPage(trial: boolean): SeoPage {
-  const { free, pro } = PLANS;
-  const close = trial
-    ? `Try ${pro.name} ${PRO_TRIAL.days} days for ${trialPrice()}.`
-    : "Cancel anytime.";
-  return {
-    path: ROUTES.pricing,
-    title: `Pricing and plans: ${free.name} and ${pro.name}`,
-    description: `Free shows your closest job matches. ${pro.name} from ${planPrice("pro", "week")}: every match, every apply link, saved jobs and Fill with Otto on job forms. ${close}`,
-    lastModified: PRODUCT_PAGES_UPDATED,
-  };
-}
-
 export const JOB_MATCH_PAGE: SeoPage = {
   path: SEO_PATHS.jobMatch,
   title: "Free resume checker with job description",
@@ -190,7 +176,7 @@ export const TRACKER_PAGE: SeoPage = {
 };
 
 // The pages for Otto's tools, in the order the footer and llms.txt list them.
-export const TOOL_PAGES: readonly SeoPage[] = [TRACKER_PAGE];
+const TOOL_PAGES: readonly SeoPage[] = [TRACKER_PAGE];
 
 export const RESUME_CHECKER_PAGE: SeoPage = {
   path: SEO_PATHS.resumeChecker,
@@ -274,7 +260,7 @@ export const HIRING_SIGNALS_PAGE: SeoPage = {
   lastModified: FREE_TOOLS_UPDATED,
 };
 
-// The numbers the students page names (src/i18n/messages/en/students.ts), all from the Free plan's config.
+// The numbers the students page names (src/data/texts/en/students.json), all from the Free plan's config.
 export function studentValues(number: (value: number) => string = String) {
   return {
     matches: number(FREE_JOB_MATCHES),
@@ -294,7 +280,7 @@ export const STUDENTS_PAGE: SeoPage = {
   lastModified: STUDENTS_PAGE_UPDATED,
 };
 
-// Who makes Otto, what it does and never does, and how it's paid for (src/i18n/messages/en/about.ts).
+// Who makes Otto, what it does and never does, and how it's paid for (src/data/texts/en/about.json).
 export const ABOUT_PAGE: SeoPage = {
   path: SEO_PATHS.about,
   ...fitTitle(aboutEn.meta.title),

@@ -31,7 +31,9 @@ const loadOpener = () => import("@/features/match-check/components/open-studio")
 
 // Mounts only once a Free account with a resume already saved hands over another one.
 const UpgradeHost = dynamic(() =>
-  import("@/features/account/components/upgrade-prompt").then((module) => module.UpgradePromptHost),
+  import("@/features/account/components/upgrade/upgrade-prompt").then(
+    (module) => module.UpgradePromptHost,
+  ),
 );
 
 type ToolMessages = Messages["bulletChecker"]["tool"];
@@ -219,7 +221,7 @@ export function BulletCheckerTool({
   );
 }
 
-export function BulletResults({
+function BulletResults({
   lines,
   results,
   extra,

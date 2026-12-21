@@ -116,7 +116,7 @@ export class R2Client {
     key: string,
     body: Uint8Array,
     // essential: written even past the month's budget (the job database's own save).
-    meta: { type?: string; cache?: string; essential?: boolean } = {},
+    meta: { type?: string; cache?: string; encoding?: string; essential?: boolean } = {},
   ): Promise<void> {
     await this.budget?.spend(meta.essential);
     return this.upload(bucket, key, body, meta);
@@ -126,12 +126,13 @@ export class R2Client {
     bucket: string,
     key: string,
     body: Uint8Array,
-    meta: { type?: string; cache?: string },
+    meta: { type?: string; cache?: string; encoding?: string },
   ): Promise<void> {
     const headers: Record<string, string> = {
       "content-type": meta.type ?? "application/octet-stream",
     };
     if (meta.cache) headers["cache-control"] = meta.cache;
+    if (meta.encoding) headers["content-encoding"] = meta.encoding;
     for (let attempt = 1; ; attempt++) {
       const reply = await this.send("PUT", this.url(bucket, key), body, headers);
       if (reply.status === 200) return;

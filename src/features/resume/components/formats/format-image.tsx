@@ -3,6 +3,7 @@
 import { ImageOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LateImage } from "@/components/ui/late-image";
 import { useWordsOr } from "@/i18n/client";
 import type { TemplateInfo } from "@/features/resume/lib/pdf/templates";
 import type { TemplateId } from "@/features/resume/lib/schema";
@@ -36,7 +37,7 @@ export function preloadFormatPreview(id: TemplateId): void {
 
 export type ImageWords = { failed: string; tryAgain: string };
 
-export function useImageWords(given?: ImageWords): () => ImageWords {
+function useImageWords(given?: ImageWords): () => ImageWords {
   const formats = useWordsOr("formats");
   return () => formats(given, ({ gallery }) => gallery);
 }
@@ -60,7 +61,8 @@ export type FormatImageProps = {
   info: TemplateInfo;
   sizes: string;
   decoding?: "async" | "sync";
-  loading?: "lazy" | "eager";
+  // Fetched once it is nearly in view.
+  late?: boolean;
   // The page's words for "Page 1 of a sample resume in the … format"; English where none are given.
   alt?: string;
   // Pages without a provider pass these.
@@ -72,7 +74,7 @@ export function FormatImage({
   info,
   sizes,
   decoding = "async",
-  loading,
+  late,
   alt,
   words,
   className,
@@ -104,21 +106,19 @@ export function FormatImage({
       </div>
     );
   }
+  const shown = {
+    srcSet: source.srcSet,
+    sizes: source.srcSet ? sizes : undefined,
+    width: FORMAT_IMAGE_WIDTH,
+    height: FORMAT_IMAGE_HEIGHT,
+    decoding,
+    alt: label,
+    onError: failed,
+    className: cn("h-auto w-full bg-surface", className),
+  };
+  if (late) return <LateImage src={source.src} {...shown} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP with its own fallbacks
-    <img
-      key={source.src}
-      ref={watch}
-      src={source.src}
-      srcSet={source.srcSet}
-      sizes={source.srcSet ? sizes : undefined}
-      width={FORMAT_IMAGE_WIDTH}
-      height={FORMAT_IMAGE_HEIGHT}
-      decoding={decoding}
-      loading={loading}
-      alt={label}
-      onError={failed}
-      className={cn("h-auto w-full bg-surface", className)}
-    />
+    <img key={source.src} ref={watch} src={source.src} {...shown} alt={label} />
   );
 }

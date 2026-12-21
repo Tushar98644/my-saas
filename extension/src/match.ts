@@ -2,9 +2,9 @@ import { checkEligibility } from "@/features/eligibility/lib/check";
 import { REGION_NAMES, WORK_REGIONS, type WorkProfile } from "@/features/eligibility/lib/profile";
 import type { EligibilityFinding } from "@/features/eligibility/lib/types";
 import type { ExtensionProfile } from "@/features/extension/lib/types";
-import { jobPlaces } from "@/features/jobs/lib/feed/job-places";
-import { acceptedPlaces, placeFit, placeLabel } from "@/features/jobs/lib/feed/looking-for";
-import type { PlaceChoice } from "@/features/jobs/lib/feed/types";
+import { jobPlaces } from "@/features/jobs/lib/facts/job-places";
+import { acceptedPlaces, placeFit, placeLabel } from "@/features/jobs/lib/match/looking-for";
+import type { PlaceChoice } from "@/features/jobs/lib/types";
 import type { MatchCheck, MatchRow } from "@/features/match-check/lib/check";
 import { matchCheckFromText } from "@/features/match-check/lib/from-text";
 import { pluralKey, t, wordsLang, type MessageKey } from "./i18n";
@@ -19,7 +19,7 @@ export type SkillsSummary = {
 
 export type EligibilityTone = "ok" | "check" | "blocked" | "none";
 
-export type EligibilityLine = {
+type EligibilityLine = {
   tone: EligibilityTone;
   text: string;
   findings: EligibilityFinding[];
@@ -42,7 +42,7 @@ export function importanceRank(row: Pick<MatchRow, "importance">): number {
 }
 
 // Must-haves first, nice-to-haves last: a recruiter screens on the first.
-export function skillsSummary(check: MatchCheck): SkillsSummary {
+function skillsSummary(check: MatchCheck): SkillsSummary {
   const missing = check.rows
     .filter((row) => row.status === "missing")
     .sort((a, b) => importanceRank(a) - importanceRank(b))
@@ -99,7 +99,7 @@ const PLACE_GROUPS: Record<string, MessageKey> = {
 };
 
 // Where the person looks for jobs, in the extension's words; English keeps the app's own labels.
-export function placeName(choice: PlaceChoice): string {
+function placeName(choice: PlaceChoice): string {
   const lang = wordsLang();
   if (lang === "en") return placeLabel(choice);
   if (choice === "anywhere") return t("placeAnywhere");
@@ -121,7 +121,7 @@ function firstSentence(note: string): string {
 }
 
 // The blocked finding, in the few words a badge has room for.
-export function blockedText(finding: EligibilityFinding): string {
+function blockedText(finding: EligibilityFinding): string {
   const region = WORK_REGIONS.find((code) => finding.note.includes(REGION_NAMES[code]));
   const needs = region ? NEEDS_RIGHTS[region] : undefined;
   if (finding.rule === "authorization" && needs) return t(needs);
@@ -150,7 +150,7 @@ function placeDetails(
   return [remote ? t("remoteWord") : null, area ? t(area) : null].filter(Boolean).join(", ");
 }
 
-export function eligibilityLine(
+function eligibilityLine(
   post: Pick<JobPost, "location" | "text">,
   profile: WorkProfile | null,
   lookingFor: ExtensionProfile["lookingFor"],

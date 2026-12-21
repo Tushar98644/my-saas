@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { failToast } from "@/features/account/components/fail-toast";
 import { errorMessage } from "@/features/account/components/errors";
-import { useProTools, useTryProLabel } from "@/features/account/components/pro-tools";
-import { useSessionUserId } from "@/features/account/components/session-user";
+import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import {
   saveLookingForChoice,
   useWorkProfile,
@@ -22,7 +23,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { lazyModule, preload, useLazy } from "@/components/ui/lazy";
 import { Spinner } from "@/components/ui/spinner";
-import { toast } from "@/components/ui/toast";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
@@ -38,13 +38,13 @@ import {
   placeLabel,
   regionNamesFor,
   searchingLine,
-} from "@/features/jobs/lib/feed/looking-for";
+} from "@/features/jobs/lib/match/looking-for";
 import {
   MAX_JOB_PAGE,
   NO_CHOICE,
   type LookingForChoice,
   type PlaceChoice,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import { jobsWorkPromptShows } from "@/features/onboarding/lib/checklist";
 import { useResumeList, useStudioHydrated } from "@/features/resume/lib/store/resume-store";
@@ -55,7 +55,7 @@ import { jobCards } from "@/features/dashboard/components/page-code";
 import { useStudioActions } from "@/features/dashboard/components/use-studio-actions";
 import { AppliedAnnouncer, AppliedStrip } from "./applied-question";
 import {
-  CLEARED,
+  NO_MEMORY,
   NO_PLACE,
   searchedOrNarrowed,
   type FilterMemory,
@@ -83,6 +83,7 @@ import {
   NoResumeYet,
   OttoLine,
 } from "./jobs-page-parts";
+import { setPageNumber, usePageNumber } from "./page-number";
 import { LookingForCard } from "./looking-for-card";
 import type { PlacePick } from "./near-filter";
 import { rememberFilters, useFilterMemory } from "./use-filter-memory";
@@ -154,7 +155,7 @@ export function JobsPage() {
   const preferred = usePreferredLayout();
   const layout = picked ?? preferred;
   const deckCode = useLazy(matchDeck, layout === "cards");
-  const [page, setPage] = useState(1);
+  const page = usePageNumber();
   // The person's own location, rounded; it stays in this page and is never stored.
   const [point, setPoint] = useState<Point | null>(null);
   const [company, setCompany] = useState<string | null>(null);
@@ -189,7 +190,6 @@ export function JobsPage() {
   const { state, retry, patch, profile, lookingFor, body } = useJobMatches({
     userId,
     resume: profileSettled ? resume : null,
-    view: "matches",
     filters,
     page,
     choice: asked,
@@ -211,6 +211,13 @@ export function JobsPage() {
   const mapBody = useMemoBody(body);
   const data: JobMatchesResponse | null =
     state.status === "ready" ? state.data : state.status === "loading" ? state.previous : null;
+  const pages = data
+    ? Math.min(MAX_JOB_PAGE, Math.max(1, Math.ceil(data.total / data.pageSize)))
+    : 1;
+  // An old address can ask for a page past the list's end.
+  useEffect(() => {
+    if (state.status === "ready" && page > pages) setPageNumber(pages);
+  }, [state.status, page, pages]);
   const locked = data?.locked === true;
   const free = pro === false || locked;
   const wider = useWiderCount(
@@ -275,7 +282,7 @@ export function JobsPage() {
 
   function changeFilters(next: Partial<FilterMemory>) {
     rememberFilters(userId, next);
-    setPage(1);
+    setPageNumber(1);
   }
 
   // A picked country, or a city or state outside the Looking for place, moves that place; removing the pick moves it back.
@@ -302,26 +309,26 @@ export function JobsPage() {
   }
 
   function clearFilters() {
-    changeFilters(CLEARED);
+    changeFilters({ ...NO_MEMORY, resumeId: memory.resumeId });
     setPoint(null);
     if (moved && work.status === "ready") void changeLookingFor({ ...choice, place: moved.from });
   }
 
   function widen(next: boolean) {
     setWide(next);
-    setPage(1);
+    setPageNumber(1);
   }
 
   async function changeLookingFor(next: LookingForChoice) {
     if (work.status !== "ready") return;
-    setPage(1);
+    setPageNumber(1);
     setSavingChoice(true);
     setPending(next);
     if (next.place !== choice.place) setWide(false);
     try {
       await saveLookingForChoice(work.userId, next);
     } catch (error) {
-      toast({ title: t.page.cantSave, description: errorMessage(error), variant: "error" });
+      failToast(t.page.cantSave, error);
     } finally {
       setSavingChoice(false);
       setPending(null);
@@ -341,7 +348,7 @@ export function JobsPage() {
   }
 
   function goTo(next: number) {
-    setPage(next);
+    setPageNumber(next, true);
     listRef.current?.scrollIntoView({ block: "start" });
   }
 
@@ -383,9 +390,6 @@ export function JobsPage() {
     data?.lookingFor?.title === lookingFor?.title ? (data?.occupation?.name ?? null) : null;
   if (refreshing && lookingFor)
     message = searchingLine(lookingFor, occupation, choice.role !== null, shared);
-  const pages = data
-    ? Math.min(MAX_JOB_PAGE, Math.max(1, Math.ceil(data.total / data.pageSize)))
-    : 1;
   const askingIds = new Set(prompts.onCard.map((entry) => entry.jobId));
   const openingOffPage =
     busy?.action === "tailor" && !(data?.jobs.some((job) => job.id === busy.id) ?? false);

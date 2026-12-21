@@ -1,4 +1,4 @@
-import { safeNextPath } from "@/features/account/components/next-path";
+import { safeNextPath } from "@/features/account/components/sign-in/next-path";
 import { appUrl } from "@/lib/env";
 import { log } from "@/lib/log";
 import { createSupabaseServerClient } from "@/features/auth/lib/supabase/server";

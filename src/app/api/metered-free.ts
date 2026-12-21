@@ -7,7 +7,6 @@ import {
   type Feature,
   type UsagePeriod,
 } from "@/config/plans";
-import { checkAiBudget, spendAiTokens } from "@/features/billing/lib/usage/ai-budget";
 import { budgetReachedText } from "@/features/billing/lib/usage/ai-budget-copy";
 import { fail } from "@/lib/api/respond";
 import type { CreditNote } from "@/lib/api/types";
@@ -15,15 +14,16 @@ import type { SessionUser } from "@/features/auth/lib/types";
 import { upgradeHeadline } from "@/features/billing/lib/upgrade-headline";
 import { log } from "@/lib/log";
 import { retryAfterHeader } from "@/lib/limits/rate-limit";
-import { takeUnitOrCredit } from "@/features/billing/lib/usage/usage-credit";
+import { metered } from "@/lib/ai/token-meter";
+import {
+  settleCall,
+  takeCall,
+  undoCall,
+  type Payer,
+  type RefusedUnit,
+  type TakenUnit,
+} from "@/features/billing/lib/usage/call";
 import { perPeriod, resetSentence, thisPeriod } from "@/features/billing/lib/usage/usage-copy";
-
-export type AccountUnit = {
-  giveBack: () => Promise<void>;
-  spend: <T>(work: () => Promise<T>) => Promise<T>;
-  // Set when credit paid, for the answer to say so.
-  credit: CreditNote | null;
-};
 
 const COMES_WITH_PRO: Record<Feature, string> = {
   fix: "More line fixes and summaries come with Pro.",
@@ -42,27 +42,71 @@ export function requirePlanFeature(user: SessionUser | null, feature: Feature): 
   return user && planIncludes(user.plan, feature) ? null : upgradeRequired(user, feature);
 }
 
+// A unit of the plan or credit for one call, or the answer when the account can't pay.
 export async function takeAccountUnit(
-  user: SessionUser,
+  payer: Payer,
   feature: Feature,
-  now = Date.now(),
-): Promise<AccountUnit | Response> {
-  const missing = requirePlanFeature(user, feature);
+): Promise<TakenUnit | Response> {
+  const missing = requirePlanFeature(payer.user, feature);
   if (missing) return missing;
-  const budget = await checkAiBudget(user, now);
-  const taken = await takeUnitOrCredit(user, feature, now, { budgetAllowed: budget.allowed });
-  if (!taken.allowed) {
-    if (taken.budget) return budgetReached(user, taken.period, now);
-    return limitReached(user, feature, taken.period, now, taken.usage?.[feature].limit);
-  }
-  return {
-    giveBack: taken.giveBack,
-    spend: (work) => spendAiTokens(user, now, work),
-    credit: taken.credit,
-  };
+  const { unit } = await takeCall(payer, feature);
+  if (!unit) throw new Error(`${feature}: a call without a key found another run`);
+  return unit.allowed ? unit : refusedUnit(payer, feature, unit);
 }
 
-export function budgetReached(user: SessionUser, period: UsagePeriod, now: number): Response {
+// Does the work a taken unit pays for, then closes the call in one statement: what the AI used is added, and the unit
+// goes back when no AI answer came.
+export async function runPaid<T extends { usedAI: boolean }>(
+  payer: Payer,
+  feature: Feature,
+  unit: TakenUnit,
+  work: () => Promise<T>,
+): Promise<T> {
+  const spent = { tokens: 0 };
+  let answered = false;
+  try {
+    const done = await metered(work, async (tokens) => void (spent.tokens = tokens));
+    answered = done.usedAI;
+    return done;
+  } finally {
+    await keep(payer, feature, spent, () =>
+      answered ? settleCall(payer, feature, spent) : undoCall(payer, feature, { ...spent, unit }),
+    );
+  }
+}
+
+// Bookkeeping after the answer is ready must never cost the person that answer.
+export async function keep(
+  { user: { id: userId } }: Payer,
+  feature: Feature,
+  { tokens }: { tokens: number },
+  write: () => Promise<unknown>,
+): Promise<boolean> {
+  try {
+    await write();
+    return true;
+  } catch (error) {
+    log.error(`${feature}.bookkeeping_failed`, error, { userId });
+    if (tokens > 0) log.error("ai_budget.record_failed", error, { userId, tokens });
+    return false;
+  }
+}
+
+// Its own name, so no other answer's credit field reads as a spend.
+export function creditField(credit: CreditNote | null | undefined): { creditSpent?: CreditNote } {
+  return credit ? { creditSpent: credit } : {};
+}
+
+export function refusedUnit(
+  { user, now }: Payer,
+  feature: Feature,
+  { budget, period, usage }: RefusedUnit,
+): Response {
+  if (budget) return budgetReached(user, period, now);
+  return limitReached(user, feature, period, now, usage[feature].limit);
+}
+
+function budgetReached(user: SessionUser, period: UsagePeriod, now: number): Response {
   log.warn("ai_budget.reached", { plan: user.plan, period: period.kind });
   return fail(
     "limit_reached",
@@ -73,7 +117,7 @@ export function budgetReached(user: SessionUser, period: UsagePeriod, now: numbe
   );
 }
 
-export function limitReached(
+function limitReached(
   user: SessionUser,
   feature: Feature,
   period: UsagePeriod,

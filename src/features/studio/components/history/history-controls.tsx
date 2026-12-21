@@ -1,7 +1,7 @@
 "use client";
 
 import { History, Redo2, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { buttonClasses, Button } from "@/components/ui/button";
 import { Lazy, lazyComponent, useOpenedOnce } from "@/components/ui/lazy";
 import { Menu } from "@/components/ui/menu";
@@ -53,21 +53,20 @@ export function HistoryControls({ resumeId }: { resumeId: string | null }) {
     if (said) setAnnouncement(said);
   }
 
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const direction = historyKey(event, event.target instanceof HTMLElement ? event.target : null);
+    if (!direction) return;
+    // Ours even when there's nothing left to undo, so the browser doesn't undo something else.
+    event.preventDefault();
+    move(direction);
+  });
+  const listens = resumeId !== null;
   useEffect(() => {
-    if (!resumeId) return;
-    const id = resumeId;
-    function onKeyDown(event: KeyboardEvent) {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      const action = historyKey(event, target);
-      if (!action) return;
-      // Ours even when there's nothing left to undo, so the browser doesn't undo something else.
-      event.preventDefault();
-      const said = stepHistory(id, action, studio);
-      if (said) setAnnouncement(said);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [resumeId, studio]);
+    if (!listens) return;
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [listens]);
 
   if (!resumeId) return null;
 

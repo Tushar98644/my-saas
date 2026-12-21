@@ -3,13 +3,13 @@
 // Under an open job: others like it and the company's other openings.
 import { useQuery } from "@tanstack/react-query";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { Logo } from "../logo";
-import { BOARD_PATHS, useBoardHref } from "../links";
-import { moreQuery } from "../queries";
-import type { BoardJob } from "../types";
-import { useSettledValue } from "../use-settled";
+import { Logo } from "../ui/logo";
+import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { moreQuery } from "../data/queries";
+import type { BoardJob } from "../data/types";
+import { useSettledValue } from "../search/use-settled";
 import { fmt } from "@/i18n/fmt";
-import { useBoardWords } from "../words";
+import { useBoardWords } from "../ui/words";
 
 // A quick look through the list asks for nothing.
 const SETTLE_MS = 450;
@@ -17,12 +17,10 @@ const SETTLE_MS = 450;
 function Jobs({
   title,
   jobs,
-  fixture,
   onOpen,
 }: {
   title: string;
   jobs: BoardJob[];
-  fixture: boolean;
   onOpen?: (job: BoardJob) => void;
 }) {
   const linkTo = useBoardHref();
@@ -35,7 +33,7 @@ function Jobs({
         {jobs.map((job) => (
           <li key={job.id}>
             <a
-              href={linkTo(BOARD_PATHS.jobs, fixture, { job: job.id })}
+              href={linkTo(BOARD_PATHS.jobs, { job: job.id })}
               onClick={(event) => {
                 if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();
@@ -64,32 +62,19 @@ function Jobs({
   );
 }
 
-export function JobMore({
-  job,
-  fixture,
-  onOpen,
-}: {
-  job: BoardJob;
-  fixture: boolean;
-  onOpen?: (job: BoardJob) => void;
-}) {
+export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJob) => void }) {
   const t = useBoardWords().t.panel;
   const settled = useSettledValue(job.id, SETTLE_MS, null);
   // The job reads fine without these, so a failure shows nothing.
   const { data: more } = useQuery(
-    { ...moreQuery(job.id, fixture), enabled: settled === job.id },
+    { ...moreQuery(job.id), enabled: settled === job.id },
     useAppQueryClient(),
   );
   if (!more) return null;
   return (
     <>
-      <Jobs title={t.similar} jobs={more.similar} fixture={fixture} onOpen={onOpen} />
-      <Jobs
-        title={fmt(t.moreAt, { company: job.company })}
-        jobs={more.company}
-        fixture={fixture}
-        onOpen={onOpen}
-      />
+      <Jobs title={t.similar} jobs={more.similar} onOpen={onOpen} />
+      <Jobs title={fmt(t.moreAt, { company: job.company })} jobs={more.company} onOpen={onOpen} />
     </>
   );
 }

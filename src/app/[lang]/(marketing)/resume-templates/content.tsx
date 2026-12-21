@@ -1,7 +1,7 @@
 import { TextLink } from "@/components/site/text-link";
 import { FREE_TEMPLATES, PLANS } from "@/config/plans";
 import { formatFor, type Format } from "@/i18n/intl";
-import en from "@/i18n/messages/en/resume-templates";
+import en from "@/data/texts/en/resume-templates.json";
 import type { Localize } from "@/i18n/pages";
 import { TEMPLATE_INFO, type TemplateInfo } from "@/features/resume/lib/pdf/templates";
 import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/features/resume/lib/schema";

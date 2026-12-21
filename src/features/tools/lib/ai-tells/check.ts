@@ -3,7 +3,7 @@ import { AI_TELLS } from "./words";
 
 export const AI_CHECK_MAX_CHARS = 20_000;
 
-export type AiWordHit = { word: string; count: number; lines: number[] };
+type AiWordHit = { word: string; count: number; lines: number[] };
 
 export type AiCheck = {
   words: AiWordHit[];

@@ -11,11 +11,11 @@ import type { BulletSection } from "@/features/resume/lib/ops";
 import { newBullet, type Bullet } from "@/features/resume/lib/schema";
 import { BulletRow } from "./bullet-row";
 import { editBullets } from "./edits";
-import { EntryChecks } from "./entry-checks";
-import { useEntryLines } from "./entry-lines";
+import { EntryChecks } from "./sections/entry-checks";
+import { useEntryLines } from "./sections/entry-lines";
 import { addLineButtonId, bulletInputId, editThenFocus } from "./focus";
 import { BULLET_LIMITS } from "./limits";
-import { ResultNote } from "./line-help";
+import { ResultNote } from "./fix/line-help";
 import { editLines, useResumeValue } from "./use-editor";
 
 export type BulletListProps = {

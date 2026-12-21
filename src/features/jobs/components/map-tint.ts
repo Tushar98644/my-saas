@@ -1,7 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 
 // Positron's calm layout in the site's tints (site-v2.css --sky, --mint, --sand, --ink-2, --ink-3).
-export const LAND = "#f4f1ea";
+const LAND = "#f4f1ea";
 const WATER = "#cfe0ec";
 const WATER_EDGE = "#b8d0e2";
 const WATER_INK = "#5a7c95";

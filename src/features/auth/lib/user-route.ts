@@ -1,10 +1,13 @@
 import type { z } from "zod";
+import type { PlanId } from "@/config/plans";
+import type { Parts } from "@/db/together";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE } from "@/lib/api/respond";
 import { readJson } from "@/lib/http";
 import { log } from "@/lib/log";
+import type { RateLimitResult } from "@/lib/limits/rate-limit";
 import { rejectCrossSite, rejectNonJson } from "./route-guards";
-import { getCurrentUser } from "./session";
+import { signedIn, type AccountId, type AccountLimit, type SignedIn } from "./session";
 import type { SessionUser } from "./types";
 
 type UserRoute = {
@@ -22,6 +25,20 @@ type UserRoute = {
   rescue?: (error: unknown) => Response | null;
 };
 
+export type NoParts = Record<never, never>;
+
+// What the route wants from the statement that finds its account, so it needn't ask again (session.ts Ask).
+type AccountRoute<P extends Parts, Args extends unknown[]> = UserRoute & {
+  reads?: (id: AccountId, now: number) => P;
+  // The same, for reads that depend on the request; asked before anyone is known, so it refuses nothing.
+  readsFor?: (...args: Args) => Promise<(id: AccountId, now: number) => P>;
+  // One unit of a limit, or null for a call that takes none.
+  limit?: (...args: NoInfer<Args>) => AccountLimit | null | Promise<AccountLimit | null>;
+  // The plans the limit counts: the others are refused by the route itself.
+  counted?: (plan: PlanId) => boolean;
+  tooMany?: (result: RateLimitResult) => Response;
+};
+
 class BadBody extends Error {
   readonly answer: string;
 
@@ -32,31 +49,55 @@ class BadBody extends Error {
   }
 }
 
-// A route's JSON body, checked. One that doesn't fit ends the route with `invalid`.
+const bodies = new WeakMap<Request, ReturnType<typeof readJson>>();
+
+// A route's JSON body, checked, however often it is asked for. One that doesn't fit ends the route with `invalid`.
 export async function bodyOf<S extends z.ZodType>(
   req: Request,
   schema: S,
   invalid: string,
 ): Promise<z.output<S>> {
-  const body = await readJson(req, schema);
+  const body = await readOnce(req, schema);
   if (!body.ok) throw new BadBody(body.message, invalid);
   return body.data;
 }
 
+// The same body, or null when it doesn't fit: for a look at it before bodyOf may refuse it.
+export async function bodyIfFits<S extends z.ZodType>(
+  req: Request,
+  schema: S,
+): Promise<z.output<S> | null> {
+  const body = await readOnce(req, schema);
+  return body.ok ? body.data : null;
+}
+
+function readOnce<S extends z.ZodType>(req: Request, schema: S) {
+  const read = bodies.get(req) ?? readJson(req, schema);
+  bodies.set(req, read);
+  return read as ReturnType<typeof readJson<S>>;
+}
+
 // A route for a signed-in account. A change must come from this site and send JSON; a thrown error is logged and
 // answered; error messages go out in the reader's language (withApiLocale).
-export function userRoute<Args extends unknown[]>(
-  { signIn, name, failed, bodyless = false, download = false, rescue }: UserRoute,
-  run: (user: SessionUser, ...args: Args) => Promise<Response>,
+export function accountRoute<P extends Parts = NoParts, Args extends unknown[] = []>(
+  route: AccountRoute<P, Args>,
+  run: (account: SignedIn<P>, ...args: Args) => Promise<Response>,
 ): (...args: Args) => Promise<Response> {
+  const { signIn, name, failed, bodyless = false, download = false, rescue } = route;
   return withApiLocale(async (...args: Args) => {
     const [req] = args;
     const blocked = req instanceof Request ? refuse(req, bodyless, download) : null;
     if (blocked) return blocked;
     try {
-      const user = await getCurrentUser();
-      if (!user) return fail("unauthorized", signIn, 401, NO_STORE);
-      return await run(user, ...args);
+      const { limit } = route;
+      const account = await signedIn<P>({
+        reads: (await route.readsFor?.(...args)) ?? route.reads,
+        counted: route.counted,
+        limits: limit && (async () => [(await limit(...args)) ?? []].flat()),
+      });
+      if (!account) return fail("unauthorized", signIn, 401, NO_STORE);
+      if (account.refused && route.tooMany) return route.tooMany(account.refused.result);
+      return await run(account, ...args);
     } catch (error) {
       if (error instanceof BadBody) {
         log.info(`${name}_bad_request`, { reason: error.message });
@@ -68,6 +109,14 @@ export function userRoute<Args extends unknown[]>(
       return fail("server_error", failed, 500, NO_STORE);
     }
   });
+}
+
+// The same, for a route that needs no more than who is asking.
+export function userRoute<Args extends unknown[]>(
+  route: UserRoute,
+  run: (user: SessionUser, ...args: Args) => Promise<Response>,
+): (...args: Args) => Promise<Response> {
+  return accountRoute<NoParts, Args>(route, ({ user }, ...args) => run(user, ...args));
 }
 
 function refuse(req: Request, bodyless: boolean, download: boolean): Response | null {

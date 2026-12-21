@@ -4,14 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { toast } from "@/components/ui/toast";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { jobFromAddress, setJobInAddress } from "../address";
-import { jobQuery } from "../queries";
-import type { useBoard } from "../use-board";
-import { useBoardWords } from "../words";
+import { jobFromAddress, setJobInAddress } from "../search/address";
+import { jobQuery } from "../data/queries";
+import type { useBoard } from "../search/use-board";
+import { useBoardWords } from "../ui/words";
 
 // The open job of a company's or a city's page. It stays in the address (?job=), so a reload, sign-in and checkout come
 // back to it; one that is not on this page of the list is read on its own.
-export function useOpenJob({ state, open }: ReturnType<typeof useBoard>, fixture: boolean) {
+export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
   const { t } = useBoardWords();
   const { openId, data } = state;
   const show = useCallback(
@@ -28,10 +28,7 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>, fixture
 
   const listed = data?.jobs.find((job) => job.id === openId) ?? null;
   const alone = openId !== null && !listed && !state.loading;
-  const lone = useQuery(
-    { ...jobQuery(openId ?? "", fixture), enabled: alone },
-    useAppQueryClient(),
-  );
+  const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: alone }, useAppQueryClient());
   // Gone, or it didn't load: the list stays.
   const missing = alone && (lone.data === null || lone.isError);
   useEffect(() => {

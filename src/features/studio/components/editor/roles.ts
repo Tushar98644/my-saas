@@ -3,9 +3,9 @@ import { newExperience, type Experience } from "@/features/resume/lib/schema";
 
 type Job = Pick<Experience, "id" | "company">;
 
-export type RoleUnit = { ids: string[]; company: string };
+type RoleUnit = { ids: string[]; company: string };
 
-export function groupRoles(jobs: readonly Job[]): RoleUnit[] {
+function groupRoles(jobs: readonly Job[]): RoleUnit[] {
   const units: RoleUnit[] = [];
   let previousKey = "";
   for (const job of jobs) {

@@ -3,11 +3,10 @@ import Link from "next/link";
 import { ROUTES } from "@/components/site/routes";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import { CHROME_STORE_URL } from "@/features/extension/lib/store";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 
-export function ExtensionCta({ t = matchCheckEn }: { t?: MatchCheckMessages }) {
+export function ExtensionCta({ t }: { t: MatchCheckMessages }) {
   const words = t.extension;
   return (
     // Phones can't install the extension, so the card shows from the sm width up.

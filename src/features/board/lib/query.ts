@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { REGIONS, type Region } from "@/features/jobs/lib/files/regions";
-import { PAY_CURRENCIES } from "@/features/jobs/lib/feed/pay";
-import { isSlug } from "@/features/jobs/lib/feed/public-pages";
+import { PAY_CURRENCIES } from "@/features/jobs/lib/facts/pay";
+import { isSlug } from "@/features/jobs/lib/companies/public-pages";
 import { isCountryCode } from "@/features/eligibility/lib/places";
 import {
   EMPLOYMENT_TYPES,
   SENIORITIES,
   type EmploymentType,
   type Seniority,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import { WORK_KINDS, type WorkKind } from "./kinds";
 
 // The public job board's query (GET /api/board): read from the URL, checked, and written back in one canonical form
@@ -171,7 +171,7 @@ const sortedParams = (out: [string, string][]) => {
   return new URLSearchParams(out).toString();
 };
 
-// The same string the board's client builds (src/features/board/components/types.ts queryParams).
+// The same string the board's client builds (src/features/board/components/data/types.ts queryParams).
 export function canonicalQuery(query: BoardQuery): string {
   const out: [string, string][] = [];
   if (query.q) out.push(["q", query.q]);

@@ -2,24 +2,21 @@
 
 import { Copy, Download, Ellipsis, FileBraces, PenLine, Target, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { openFeaturePrompt } from "@/features/account/components/upgrade-prompt";
+import { openFeaturePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { OttoCheer } from "@/components/mascot/otto-cheer";
-import { openLineOnArrival } from "@/features/tailor/components/jump";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { copyLetter } from "@/features/applications/lib/thread";
 import { downloadJsonResume } from "@/features/resume/lib/jsonresume/download";
-import { lintResume } from "@/features/resume/lib/lint/bullets";
-import { firstWeakLine } from "@/features/resume/lib/lint/weak-lines";
 import { resumeTitle, titleKey } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { cn } from "@/lib/utils";
-import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { MarkApplied, useJustApplied } from "@/features/applications/components/mark-applied";
 import { formatDay, relativeTime, type DashboardMessages } from "./i18n";
 import { cardId } from "./library";
-import { nextFix, type NextFix } from "./library/next-fix";
+import type { NextFix } from "./library/next-fix";
+import { useNextFix } from "./library/use-next-fix";
 import { ownPage, ResumeThumbnail } from "./resume-thumbnail";
 import { TEXT_BUTTON } from "./text-link";
 import type { StudioActions } from "./use-studio-actions";
@@ -96,7 +93,7 @@ function Edited({ resume, now }: { resume: Resume; now: number }) {
 }
 
 // The job a version was made for, or the kind of work a resume is about.
-export function roleOf(resume: Resume, { card }: DashboardMessages): string | null {
+function roleOf(resume: Resume, { card }: DashboardMessages): string | null {
   const { tailor } = resume;
   if (tailor) {
     const [role, company] = [tailor.jobTitle.trim(), tailor.company.trim()];
@@ -110,25 +107,6 @@ export function roleOf(resume: Resume, { card }: DashboardMessages): string | nu
 function personOf(resume: Resume, title: string): string | null {
   const name = resume.basics.name.trim();
   return name && titleKey(name) !== titleKey(title) ? name : null;
-}
-
-// What to fix first, and the button's way there: the line in the editor, or the file's checks.
-export function useNextFix(resume: Resume, studio: StudioActions): NextFix & { go: () => void } {
-  const t = useMessages("dashboard");
-  const format = useFormat();
-  const report = useStudioStore((state) => state.reports[resume.id]);
-  const fix = useMemo(
-    () => nextFix({ blank: ownPage(resume).blank, report, lint: lintResume(resume) }, t, format),
-    [resume, report, t, format],
-  );
-  return {
-    ...fix,
-    go: () => {
-      const line = fix.cta?.to === "line" ? firstWeakLine(resume) : null;
-      if (line) openLineOnArrival(line);
-      studio.open(resume.id, fix.cta?.to === "file" ? "review" : "fix");
-    },
-  };
 }
 
 function FixLine({ resume, studio }: { resume: Resume; studio: StudioActions }) {

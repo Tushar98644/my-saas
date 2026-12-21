@@ -4,7 +4,7 @@ import type { CheckStatus } from "@/features/resume/lib/checks/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "./badge";
 
-export const STATUS_LABELS: Record<CheckStatus, string> = {
+const STATUS_LABELS: Record<CheckStatus, string> = {
   pass: "Passed",
   warn: "Warning",
   fail: "Problem",

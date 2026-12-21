@@ -28,7 +28,3 @@ export function inlineText(text: Inline): string {
     .map((part) => part.text)
     .join("");
 }
-
-export function inlineLinks(text: Inline): string[] {
-  return inlineParts(text).flatMap((part) => (part.kind === "link" ? [part.href] : []));
-}

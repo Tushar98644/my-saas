@@ -1,6 +1,6 @@
 // The few Chrome extension APIs Otto uses, typed here instead of pulling in @types/chrome.
 
-export type Tab = { id?: number; url?: string };
+type Tab = { id?: number; url?: string };
 export type MessageSender = {
   tab?: Tab;
   frameId?: number;
@@ -8,7 +8,7 @@ export type MessageSender = {
   origin?: string;
   id?: string;
 };
-export type StorageChange = { oldValue?: unknown; newValue?: unknown };
+type StorageChange = { oldValue?: unknown; newValue?: unknown };
 
 export type RegisteredScript = {
   id: string;

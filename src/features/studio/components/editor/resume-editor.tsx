@@ -8,22 +8,27 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { sectionHeadingIn } from "@/features/resume/lib/labels";
 import { SECTION_LABELS, isSectionHidden, type SectionKey } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
-import { BasicsForm } from "./basics-form";
-import { CertificationsEditor } from "./certifications-editor";
-import { EducationEditor } from "./education-editor";
-import { ExperienceEditor } from "./experience-editor";
-import { ExtrasArea } from "./extras-editor";
-import { FixDialogProvider } from "./fix-provider";
+import { BasicsForm } from "./sections/basics-form";
+import { CertificationsEditor } from "./sections/certifications-editor";
+import { EducationEditor } from "./sections/education-editor";
+import { ExperienceEditor } from "./sections/experience-editor";
+import { ExtrasArea } from "./sections/extras-editor";
+import { FixDialogProvider } from "./fix/fix-provider";
 import { sectionDomId } from "./focus";
 import { CHAR_LIMITS } from "./limits";
 import { countText } from "../count";
-import { useLineFlashed } from "./line-flash";
+import { useLineFlashed } from "./fix/line-flash";
 import { MoveButtons } from "./move-buttons";
-import { ProjectsEditor } from "./projects-editor";
-import { SectionCard } from "./section-card";
-import { moveSection, sectionDisplayOrder, setSectionHidden, setSectionTitle } from "./sections";
-import { SkillsEditor } from "./skills-editor";
-import { SummaryEditor } from "./summary-editor";
+import { ProjectsEditor } from "./sections/projects-editor";
+import { SectionCard } from "./sections/section-card";
+import {
+  moveSection,
+  sectionDisplayOrder,
+  setSectionHidden,
+  setSectionTitle,
+} from "./sections/sections";
+import { SkillsEditor } from "./sections/skills-editor";
+import { SummaryEditor } from "./sections/summary-editor";
 import { editResume, pickResume, useResumeValue, useSectionMeta } from "./use-editor";
 
 const NO_SECTIONS: SectionKey[] = [];

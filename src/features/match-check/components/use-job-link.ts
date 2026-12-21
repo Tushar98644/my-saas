@@ -1,22 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
-import matchCheckEn from "@/i18n/messages/en/match-check";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import { isPostText } from "./inputs";
 import type { LinkRead } from "./job-link";
 
 const loadReader = () => import("./job-link");
 
-export type ReadOk = Extract<LinkRead, { ok: true }>;
+type ReadOk = Extract<LinkRead, { ok: true }>;
 
 // The post to check, read from the link or pasted into the link box; null when there is none yet.
-export type ReadOutcome = { text: string; read: ReadOk | null } | null;
+type ReadOutcome = { text: string; read: ReadOk | null } | null;
 
 type Options = {
   onRead: (text: string) => void;
   onPost: (text: string) => void;
-  t?: MatchCheckMessages;
+  t: MatchCheckMessages;
 };
 
 export type JobLinkReader = {
@@ -30,7 +29,7 @@ export type JobLinkReader = {
   prepare: () => void;
 };
 
-export function useJobLink({ onRead, onPost, t = matchCheckEn }: Options): JobLinkReader {
+export function useJobLink({ onRead, onPost, t }: Options): JobLinkReader {
   const [link, setLink] = useState("");
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

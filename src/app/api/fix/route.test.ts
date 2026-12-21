@@ -18,13 +18,13 @@ import { resetEnvForTests } from "@/lib/env";
 import {
   addMonths,
   AI_TOKENS,
-  consumeUsage,
   cycleKey,
   getUsage,
   monthKey,
   TRIAL_PERIOD_KEY,
 } from "@/features/billing/lib/usage/usage";
-import { PASS_TTL_MS, PASS_USES } from "@/features/billing/lib/usage/usage-passes";
+import { PASS_TTL_MS, PASS_USES } from "@/features/billing/lib/usage/call";
+import { consumeUsage } from "@/features/billing/lib/usage/testing";
 
 import { POST } from "./route";
 

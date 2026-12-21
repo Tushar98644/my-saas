@@ -4,7 +4,7 @@ export type PhraseIndex = ReadonlyMap<string, readonly string[][]>;
 export type VagueKind = "count" | "list" | "thing";
 
 // A word that marks a method when the next word fits, like "by moving" or "en automatisant".
-export type MethodLead = { word: string; next: (word: string) => boolean };
+type MethodLead = { word: string; next: (word: string) => boolean };
 
 // Everything the word checks know about one language; a check whose part is missing is skipped.
 export type LintLanguage = {
@@ -60,7 +60,7 @@ export function fold(value: string): string {
 export const ELIDED = /^(?:c|d|j|l|m|n|qu|s|t|jusqu|lorsqu|puisqu)$/;
 
 // Splits on spaces, and after an elided word ("d'équipe" is "d'" and "equipe").
-export function phraseWords(phrase: string): string[] {
+function phraseWords(phrase: string): string[] {
   return fold(phrase)
     .replaceAll("’", "'")
     .split(" ")

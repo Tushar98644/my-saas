@@ -12,7 +12,7 @@ import {
 import { deviceTimeZone } from "@/features/eligibility/lib/profile";
 import type { SavedPost } from "@/features/extension/lib/types";
 import { savedJobUrl } from "@/features/applications/lib/saved-job";
-import type { SavedJob } from "@/features/jobs/lib/feed/types";
+import type { SavedJob } from "@/features/jobs/lib/types";
 import { resumeTitle } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { DAY_MS } from "@/lib/time";
@@ -122,7 +122,7 @@ export function toApplyItems(
   return items.sort((a, b) => b.addedAt - a.addedAt || a.key.localeCompare(b.key));
 }
 
-export const STALE_DAYS = 14;
+const STALE_DAYS = 14;
 export const COLUMN_PAGE = 20;
 
 export function daysInStage(card: BoardCard, now: number): number {
@@ -266,16 +266,6 @@ export function stepColumn(card: BoardCard, current: BoardColumn, step: 1 | -1):
   return next ?? here;
 }
 
-export function initials(name: string): string {
-  const words = name
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-  const letters =
-    words.length > 1 ? words[0]!.charAt(0) + words[1]!.charAt(0) : (words[0] ?? "").slice(0, 2);
-  return letters.toUpperCase() || "?";
-}
-
 export type CardFallbacks = { thisApplication: string; thisJob: string };
 
 export function cardName(
@@ -292,8 +282,7 @@ export function cardName(
   );
 }
 
-export const BOARD_VIEWS = ["board", "list"] as const;
-export type BoardView = (typeof BOARD_VIEWS)[number];
+export type BoardView = "board" | "list";
 
 const VIEW_KEY = "otto-applications-view-v1";
 

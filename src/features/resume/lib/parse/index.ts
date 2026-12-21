@@ -14,7 +14,7 @@ const OLE_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const startsWith = (data: Uint8Array, magic: number[]) =>
   magic.every((byte, i) => data[i] === byte);
 
-export function detectKind(data: Uint8Array, filename: string): FileKind | null {
+function detectKind(data: Uint8Array, filename: string): FileKind | null {
   if (startsWith(data, PDF_MAGIC)) return "pdf";
   if (startsWith(data, ZIP_MAGIC) && /\.docx$/i.test(filename)) return "docx";
   return null;

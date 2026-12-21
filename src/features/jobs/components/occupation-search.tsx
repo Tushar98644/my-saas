@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import type { OccupationOption } from "@/lib/api/types";
-import { ENGLISH_JOBS_SHARED, type JobsSharedWords } from "@/features/jobs/lib/feed/looking-for";
+import { ENGLISH_JOBS_SHARED, type JobsSharedWords } from "@/features/jobs/lib/match/looking-for";
 import { cn } from "@/lib/utils";
 import { QUIET_FIELD } from "@/features/dashboard/components/paint";
 

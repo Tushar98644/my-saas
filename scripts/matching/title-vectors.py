@@ -2,11 +2,14 @@
 
 Runs the ONNX build of TechWolf/JobBERT-v2 (MIT) on the CPU: mean pooling, then the model's
 "anchor" dense layer for titles, then a fixed basis that keeps 256 of its 1024 dimensions, stored
-as int8. Never runs on a user request: the daily title vectors workflow and scripts/matching/title-vectors.ts call it.
+as int8. Never runs on a user request: the daily workflow calls it.
 
   python3 scripts/matching/title-vectors.py fetch MODEL_DIR
-  python3 scripts/matching/title-vectors.py fit MODEL_DIR IN.json      (once: writes the basis and occupations)
-  python3 scripts/matching/title-vectors.py embed MODEL_DIR IN.json OUT.json
+  python3 scripts/matching/title-vectors.py fit MODEL_DIR IN.json      (IN.json: scripts/matching/title-vectors.ts;
+      writes the basis and occupations, so every stored title is then embedded again)
+  python3 scripts/matching/title-vectors.py embed MODEL_DIR IN.json OUT.json [--known DONE.json] [--seconds N] [--stop FILE]
+      (--known: an earlier run's output, whose titles are not embedded again; --seconds: starts no new block of titles
+      after that long, --stop: once that file is there; it then writes those done)
 
 Needs onnxruntime, tokenizers, numpy and safetensors (pip install -r scripts/matching/title-vectors.txt).
 """
@@ -23,11 +26,14 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BASIS = os.path.join(HERE, "title-vectors.basis")
-OCCUPATIONS = os.path.join(ROOT, "src", "features", "jobs", "lib", "feed", "occupations", "vectors.json")
+OCCUPATIONS = os.path.join(ROOT, "src", "data", "job-titles", "vectors.json")
 
 DIMS = 256
 TOP_OCCUPATIONS = 3
 BATCH = 128
+# Embedded in the order asked, a block at a time; a block's titles go by length, so a batch is not padded to one long
+# title among short ones.
+BLOCK = 4096
 MAX_TOKENS = 48
 
 # Pinned so every day's vectors come from the same weights as the stored basis.
@@ -161,27 +167,6 @@ def fit(model_dir, source):
             separators=(",", ":"),
         )
         file.write("\n")
-    report(stacked[: len(texts)], basis)
-
-
-def report(vectors, basis):
-    """How closely the stored int8 vectors keep the model's own similarities."""
-    rng = np.random.default_rng(7)
-    pick = vectors[rng.choice(len(vectors), size=min(1500, len(vectors)), replace=False)]
-    full = pick @ pick.T
-    stored = from_int8(to_int8(project(pick, basis)))
-    cut = stored @ stored.T
-    upper = np.triu_indices(len(pick), 1)
-    print(
-        f"Pearson r between full and stored similarity: {np.corrcoef(full[upper], cut[upper])[0, 1]:.4f}",
-        file=sys.stderr,
-    )
-    np.fill_diagonal(full, -1)
-    np.fill_diagonal(cut, -1)
-    top_full = np.argsort(-full, axis=1)[:, :10]
-    top_cut = np.argsort(-cut, axis=1)[:, :10]
-    kept = np.mean([len(set(a) & set(b)) / 10 for a, b in zip(top_full, top_cut)])
-    print(f"Ten nearest kept: {kept:.3f}", file=sys.stderr)
 
 
 def nearest(vectors, centres, top):
@@ -190,31 +175,52 @@ def nearest(vectors, centres, top):
     return best, np.take_along_axis(sims, best, axis=1)
 
 
-def embed(model_dir, source, target):
+def embed(model_dir, source, target, known=None, limit=None, stop=None):
+    started = time.time()
     with open(source) as file:
-        keys = json.load(file)["keys"]
-    model = Model(model_dir)
+        asked = json.load(file)["keys"]
+    done = {}
+    if known and os.path.exists(known):
+        with open(known) as file:
+            done = {row[0]: row for row in json.load(file)["vectors"]}
+    rows = [done[key] for key in asked if key in done]
+    keys = [key for key in asked if key not in done]
+    model = Model(model_dir) if keys else None
     basis = read_basis()
     codes, centres = read_occupations()
-    started = time.time()
-    vectors = to_int8(project(model.embed(keys), basis)) if keys else np.zeros((0, DIMS), np.int8)
-    seconds = time.time() - started
-    stored = from_int8(vectors) if keys else np.zeros((0, DIMS), np.float32)
-    occupations, near = nearest(stored, centres, TOP_OCCUPATIONS)
-    rows = []
-    for i, key in enumerate(keys):
-        rows.append(
-            [
-                key,
-                base64.b64encode(vectors[i].tobytes()).decode("ascii"),
-                [codes[j] for j in occupations[i]],
-                [round(float(x), 4) for x in near[i]],
-            ]
-        )
-    with open(target, "w") as file:
+    embedded = 0
+    for start in range(0, len(keys), BLOCK):
+        if limit is not None and time.time() - started >= limit:
+            break
+        if stop and os.path.exists(stop):
+            break
+        block = sorted(keys[start : start + BLOCK], key=len)
+        vectors = to_int8(project(model.embed(block), basis))
+        occupations, near = nearest(from_int8(vectors), centres, TOP_OCCUPATIONS)
+        for i, key in enumerate(block):
+            rows.append(
+                [
+                    key,
+                    base64.b64encode(vectors[i].tobytes()).decode("ascii"),
+                    [codes[j] for j in occupations[i]],
+                    [round(float(x), 4) for x in near[i]],
+                ]
+            )
+        embedded += len(block)
+    # Whole or not at all: a run ended half way through leaves no file.
+    with open(target + ".part", "w") as file:
         json.dump({"dims": DIMS, "vectors": rows}, file, separators=(",", ":"))
-    per_thousand = seconds / max(len(keys), 1) * 1000
-    print(f"Embedded {len(keys)} titles in {seconds:.1f} s ({per_thousand:.1f} s per 1,000)", file=sys.stderr)
+    os.replace(target + ".part", target)
+    seconds = time.time() - started
+    print(
+        f"Embedded {embedded} titles in {seconds:.1f} s ({seconds / max(embedded, 1) * 1000:.1f} s per 1,000), "
+        f"{len(rows) - embedded} known already, {len(keys) - embedded} left for the next run",
+        file=sys.stderr,
+    )
+
+
+def option(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
 
 
 def main():
@@ -227,7 +233,15 @@ def main():
     elif step == "fit":
         fit(model_dir, sys.argv[3])
     elif step == "embed":
-        embed(model_dir, sys.argv[3], sys.argv[4])
+        seconds = option("--seconds")
+        embed(
+            model_dir,
+            sys.argv[3],
+            sys.argv[4],
+            known=option("--known"),
+            limit=float(seconds) if seconds else None,
+            stop=option("--stop"),
+        )
     else:
         print(__doc__, file=sys.stderr)
         sys.exit(1)

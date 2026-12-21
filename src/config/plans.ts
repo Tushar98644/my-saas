@@ -114,7 +114,6 @@ export function soldAccount<T extends { plan: StoredPlan; planInterval: StoredIn
 }
 
 // From Rezi's own pricing page, checked 2026-11-08.
-export const PRO_PRICE_COMPARISON = { name: "Rezi Pro", priceUsd: 29 } as const;
 
 export type AllowancePeriod = "month" | "trial";
 

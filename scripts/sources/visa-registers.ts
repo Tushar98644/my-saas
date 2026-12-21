@@ -1,7 +1,7 @@
 import { getDb } from "@/db/client";
 import { closeJobDb, jobDbDir, openJobDb } from "@/db/job-db";
-import { rebuildMatchIndex } from "@/features/jobs/lib/feed/match-index";
-import { refreshVisaRegisters } from "@/features/jobs/lib/feed/visa-registers";
+import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
+import { refreshVisaRegisters } from "@/features/jobs/lib/facts/visa-registers";
 
 async function main() {
   // JOB_DB_DIR: the daily workflow's own job database, where company_visa lives once the jobs moved (docs/job-files.md).

@@ -78,11 +78,7 @@ function itemText(item: ReviewItem, messages: LintMessages, locale: Locale): Rev
 }
 
 // The review rebuilt from its copy in a language; English rebuilds it word for word.
-export function rebuildReview(
-  review: ResumeReview,
-  messages: LintMessages,
-  locale: Locale,
-): ResumeReview {
+function rebuildReview(review: ResumeReview, messages: LintMessages, locale: Locale): ResumeReview {
   const items = review.items.map((item) => itemText(item, messages, locale));
   const byOld = new Map(review.items.map((item, index) => [item, items[index]]));
   return {

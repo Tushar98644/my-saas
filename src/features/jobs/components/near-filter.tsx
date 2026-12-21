@@ -19,13 +19,8 @@ import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { api } from "@/lib/api/client";
 import { COUNTRY_CODES, countryName } from "@/features/eligibility/lib/places";
-import { regionNamesFor, type RegionName } from "@/features/jobs/lib/feed/looking-for";
-import {
-  NEAR_KM,
-  type AreaOption,
-  type CityOption,
-  type NearKm,
-} from "@/features/jobs/lib/feed/types";
+import { regionNamesFor, type RegionName } from "@/features/jobs/lib/match/looking-for";
+import { NEAR_KM, type AreaOption, type CityOption, type NearKm } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { NO_PLACE, POINT_KM, type FilterMemory, type Point } from "./filter-memory";
 import { locate } from "./geolocate";

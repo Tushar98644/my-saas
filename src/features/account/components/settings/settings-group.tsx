@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { CardMark, type MarkTone } from "@/features/account/components/card-mark";
+import { CardMark, type MarkTone } from "@/features/account/components/upgrade/card-mark";
 import { cn } from "@/lib/utils";
 import { SECTION_SCROLL } from "./sections";
 

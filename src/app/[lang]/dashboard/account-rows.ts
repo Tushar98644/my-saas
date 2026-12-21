@@ -3,21 +3,22 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { APPLICATION_COLUMNS, APPLICATIONS_ORDER } from "@/app/api/applications/records";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { resumes, savedPosts, users } from "@/db/schema";
+import { resumes, savedPosts, users, userSettings } from "@/db/schema";
+import { part, selecting, type RowsOf } from "@/db/together";
 import { SHARED_COLUMNS } from "@/features/account/lib/settings";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
+import type { AccountId } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
-import { topupsThisPeriod } from "@/features/billing/lib/credit";
-import { countedNow } from "@/features/billing/lib/usage/usage";
+import { meterReads } from "@/features/billing/lib/usage/meter-rows";
 import { LIST_COLUMNS } from "@/features/extension/lib/posts";
 import { EXTENSION_LIMITS } from "@/features/extension/lib/types";
-import { SAVED_JOBS_ORDER } from "@/features/jobs/lib/feed/records";
-import { SAVED_JOBS_LIMIT } from "@/features/jobs/lib/feed/types";
+import { SAVED_JOBS_ORDER } from "@/features/jobs/lib/read/records";
+import { SAVED_JOBS_LIMIT } from "@/features/jobs/lib/types";
 import { WRITINGS_ORDER } from "@/features/letters/lib/records";
 import { WRITING_LIMITS } from "@/features/letters/lib/schema";
 
-// A dashboard page load reads the database three times at most: who is asking (getCurrentAccount), then these two
-// statements side by side. Adding a read here means adding it to one of them, not a query of its own.
+// A dashboard page load reads the database twice at most: who is asking with what the frame shows (signedIn with
+// frameReads), then the page's lists. Adding a read here means adding it to one of them, not a query of its own.
 
 const only = <T extends object>(columns: T) =>
   Object.fromEntries(Object.keys(columns).map((key) => [key, true])) as { [K in keyof T]: true };
@@ -25,26 +26,22 @@ const only = <T extends object>(columns: T) =>
 const { hasPrep, ...APPLICATION_FIELDS } = APPLICATION_COLUMNS;
 
 // What the frame around every page shows: allowances, credit, settings, and which resumes the account keeps.
-export async function frameRows(user: SessionUser, now = Date.now()) {
-  const db = await getDb();
-  const rows = await db.query.users.findFirst({
-    columns: { creditCents: true },
-    where: eq(users.id, user.id),
-    with: {
-      settings: { columns: { ...only(SHARED_COLUMNS), deletedResumes: true } },
-      usage: { columns: { feature: true, count: true, bonus: true }, where: countedNow(user, now) },
-      billing: { columns: { cents: true }, where: topupsThisPeriod(user, now) },
-      resumes: {
-        columns: { id: true, updatedAt: true },
-        orderBy: [desc(resumes.updatedAt), asc(resumes.id)],
-        limit: MAX_RESUMES_PER_USER,
-      },
-    },
-  });
-  return rows && { ...rows, now };
-}
+export const frameReads = (id: AccountId, now: number) => ({
+  ...meterReads(id, now),
+  settings: part({ ...SHARED_COLUMNS, deletedResumes: userSettings.deletedResumes }, (row) =>
+    selecting.select(row).from(userSettings).where(eq(userSettings.userId, id)),
+  ),
+  resumes: part({ id: resumes.id, updatedAt: resumes.updatedAt }, (row) =>
+    selecting
+      .select(row)
+      .from(resumes)
+      .where(eq(resumes.userId, id))
+      .orderBy(desc(resumes.updatedAt), asc(resumes.id))
+      .limit(MAX_RESUMES_PER_USER),
+  ),
+});
 
-export type FrameRows = NonNullable<Awaited<ReturnType<typeof frameRows>>>;
+export type FrameRows = RowsOf<ReturnType<typeof frameReads>>;
 
 // The page's lists. Applications come two pages at once, so a long list is whole when the page hydrates.
 export async function listRows(user: SessionUser, lists: { saved: boolean; tracker: boolean }) {

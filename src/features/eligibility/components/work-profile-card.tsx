@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { useProTools, useTryProLabel } from "@/features/account/components/pro-tools";
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { useProTools, useTryProLabel } from "@/features/account/components/upgrade/pro-tools";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useOtto } from "@/components/mascot/use-otto";
 import { SECTION_SCROLL } from "@/features/account/components/settings/sections";
 import { ACCOUNT_SECTIONS } from "@/features/onboarding/components/setup/links";

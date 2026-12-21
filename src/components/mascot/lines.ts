@@ -1,4 +1,4 @@
-import { usdIn } from "@/features/account/components/local-prices";
+import { usdIn } from "@/features/account/components/upgrade/local-prices";
 import {
   applicationLimit,
   type Feature,
@@ -17,7 +17,7 @@ import type { Messages } from "@/i18n/messages";
 import { planFullCopy, type KeptTool } from "@/features/billing/lib/usage/plan-limits-copy";
 import { periodNoun, usageCopy } from "@/features/billing/lib/usage/usage-copy";
 
-export function whole(n: number) {
+function whole(n: number) {
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
 }
 

@@ -12,7 +12,7 @@ import { interviewDay, type NextStep, type SetupStepId } from "./next-steps";
 import type { UpNext } from "./use-up-next";
 
 // Its picture in public/board/tools, from the Tools page.
-export type StepArt =
+type StepArt =
   | "application-tracker"
   | "interview-emails"
   | "line-checker"

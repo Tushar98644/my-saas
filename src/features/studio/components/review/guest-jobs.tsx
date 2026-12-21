@@ -15,7 +15,7 @@ import { UnlockApply } from "@/features/jobs/components/unlock-apply";
 
 type Words = Messages["studio"]["review"]["guestJobs"];
 
-export function postedText(postedAt: number, now: number, t: Words, format: Format): string {
+function postedText(postedAt: number, now: number, t: Words, format: Format): string {
   const day = (time: number) => {
     const date = new Date(time);
     return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -34,7 +34,7 @@ export function postedText(postedAt: number, now: number, t: Words, format: Form
 }
 
 // The ranking's own facts: the post's skills found on the resume, else its reason line. Never a made-up score.
-export function fitText(job: GuestJob, t: Words, format: Format): string {
+function fitText(job: GuestJob, t: Words, format: Format): string {
   if (job.asked > 0) return countText(format, t.skills, job.asked, { found: job.found });
   return job.reason;
 }
@@ -54,7 +54,7 @@ function JobRow({ job, now, t }: { job: GuestJob; now: number; t: Words }) {
   );
   return (
     <li className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-      {/* Signed out, the server sends no apply link (src/features/jobs/lib/feed/paywall.ts) but where a source's terms ask. */}
+      {/* Signed out, the server sends no apply link (src/features/jobs/lib/match/paywall.ts) but where a source's terms ask. */}
       {job.url ? (
         <a
           href={job.url}

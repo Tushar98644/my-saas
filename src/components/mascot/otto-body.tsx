@@ -9,11 +9,11 @@ export type DrawOptions = {
   themed: boolean;
 };
 
-export function fur(o: DrawOptions) {
+function fur(o: DrawOptions) {
   return { fill: C.fur, className: o.themed ? "fill-otter" : undefined };
 }
 
-export function cream(o: DrawOptions) {
+function cream(o: DrawOptions) {
   return { fill: C.cream, className: o.themed ? "fill-otter-light" : undefined };
 }
 
@@ -45,8 +45,7 @@ const WHISKERS = [
   "M 128.5 91.5 C 135.5 92.5 142.5 94.5 150 99",
 ] as const;
 const NOSE =
-  "M 91 77.5 C 91 72.8 109 72.8 109 77.5 C 109 82 103 85 100 85 " +
-  "C 97 85 91 82 91 77.5 Z";
+  "M 91 77.5 C 91 72.8 109 72.8 109 77.5 C 109 82 103 85 100 85 " + "C 97 85 91 82 91 77.5 Z";
 const LENS = { r: 12, stroke: C.line, strokeWidth: 2 };
 const BRIDGE = "M 90 61.5 C 93 58.5 107 58.5 110 61.5";
 const TEMPLES = "M 66.2 60 L 52 56 M 133.8 60 L 148 56";

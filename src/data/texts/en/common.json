@@ -1,0 +1,16 @@
+{
+  "skipToContent": "Skip to content",
+  "otto": "Otto the otter",
+  "video": {
+    "play": "Play",
+    "pause": "Pause"
+  },
+  "brand": {
+    "tagline": "Your whole job hunt, in one place.",
+    "description": "Otto finds jobs that fit your resume every day. His Chrome extension shows your match on any job post and fills in the application for you to check and send."
+  },
+  "toast": {
+    "region": "Notifications",
+    "dismiss": "Dismiss"
+  }
+}

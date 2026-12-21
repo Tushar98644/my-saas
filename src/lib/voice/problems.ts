@@ -1,5 +1,5 @@
 import type { Messages } from "@/i18n/messages";
-import EN_UI from "@/i18n/messages/en/ui";
+import EN_UI from "@/data/texts/en/ui.json";
 
 export type VoiceProblemCode =
   "mic-blocked" | "no-mic" | "no-speech" | "offline" | "sign-in" | "too-many" | "failed";

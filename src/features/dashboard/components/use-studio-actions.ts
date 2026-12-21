@@ -8,7 +8,7 @@ import {
   roomForResume,
   unlockFeature,
   usePlan,
-} from "@/features/account/components/pro-tools";
+} from "@/features/account/components/upgrade/pro-tools";
 import { expectFirstMatches } from "@/features/onboarding/components/setup/first-matches";
 import { ROUTES } from "@/components/site/routes";
 import { requestGuidedDraft } from "@/features/studio/components/upload/guided-start";

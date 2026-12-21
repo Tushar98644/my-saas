@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { SessionUserProvider } from "@/features/account/components/session-user";
-import { UpgradePromptHost } from "@/features/account/components/upgrade-prompt";
+import { SessionUserProvider } from "@/features/account/components/sign-in/session-user";
+import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
 import { useMe, type Me } from "@/features/account/components/use-me";
 import { PauseOffscreenLoops } from "@/components/mascot/offscreen-loops";
 import { useOttoLoadingScreen } from "@/components/mascot/otto-loading-screen";

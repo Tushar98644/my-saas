@@ -7,7 +7,7 @@ type Saved = { kind: string; ids: Record<string, string>; path: string; at: numb
 
 const KEY = "otto-pending-action-v1";
 // Room for Google's account picker and a second factor, never long enough to fire an old click later.
-export const PENDING_ACTION_MAX_AGE_MS = 10 * 60 * 1000;
+const PENDING_ACTION_MAX_AGE_MS = 10 * 60 * 1000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

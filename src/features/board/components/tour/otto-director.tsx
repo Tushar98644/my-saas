@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Otto, type OttoPose } from "@/components/mascot/otto";
+import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
 import {
@@ -12,9 +13,9 @@ import {
   type Side,
   type TourBoard,
 } from "./tour-script";
-import { useBoardWords } from "../words";
+import { useBoardWords } from "../ui/words";
 import { RollingNumber } from "../home/rolling-number";
-import type { BoardJob } from "../types";
+import type { BoardJob } from "../data/types";
 
 const GUIDE_W = 360;
 const GUIDE_H = 118;
@@ -73,7 +74,7 @@ function spotFor(rect: DOMRect, side: Side): Spot {
 // the board answers with real jobs. He walks beside whatever he is showing. Any touch, key or wheel from the
 // visitor pauses him.
 export function OttoDirector({ board, onClose }: { board: TourBoard; onClose: () => void }) {
-  const t = useBoardWords().t.tour;
+  const t = useMessages("boardHome").tour;
   const [mode, setMode] = useState<"playing" | "paused">("playing");
   const [line, setLine] = useState("");
   // How much of which line is typed: a new line starts from nothing.

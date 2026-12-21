@@ -4,7 +4,7 @@ import type { Application } from "@/lib/api/types";
 import { MAX_APPLICATIONS_PER_USER } from "@/config/plans";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import type { WorkProfile } from "@/features/eligibility/lib/profile";
-import { NO_CHOICE, type LookingForChoice } from "@/features/jobs/lib/feed/types";
+import { NO_CHOICE, type LookingForChoice } from "@/features/jobs/lib/types";
 import { queryKeys } from "./keys";
 
 const MINUTE = 60_000;

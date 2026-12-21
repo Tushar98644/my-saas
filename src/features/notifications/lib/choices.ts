@@ -1,6 +1,5 @@
-import { getDb } from "@/db/client";
-import { lockUser } from "@/db/locks";
 import { userSettings } from "@/db/schema";
+import { saveSettings } from "@/features/account/lib/settings";
 import type { EmailList } from "./types";
 import { stopEmailUpdates } from "./updates";
 
@@ -13,21 +12,9 @@ const OLD_LISTS = {
   views: { viewEmails: false },
 } as const;
 
-async function stopOldList(
-  userId: string,
-  list: keyof typeof OLD_LISTS,
-  now = Date.now(),
-): Promise<boolean> {
-  const db = await getDb();
-  return db.transaction(async (tx) => {
-    if (!(await lockUser(tx, userId))) return false;
-    const set = { ...OLD_LISTS[list], updatedAt: now };
-    await tx
-      .insert(userSettings)
-      .values({ userId, ...set })
-      .onConflictDoUpdate({ target: userSettings.userId, set });
-    return true;
-  });
+async function stopOldList(userId: string, list: keyof typeof OLD_LISTS): Promise<boolean> {
+  const set = { ...OLD_LISTS[list], updatedAt: Date.now() };
+  return (await saveSettings(userId, set, { userId: userSettings.userId })) !== null;
 }
 
 // The one-click unsubscribe for each list; false when the account is gone.

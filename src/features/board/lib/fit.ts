@@ -1,18 +1,21 @@
 import { hasProTools, type PlanId } from "@/config/plans";
 import type { Db } from "@/db/client";
+import { together, type RowsOf } from "@/db/together";
 import type { Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { knownTimeZone } from "@/lib/day-start";
-import { readWorkProfile } from "@/features/eligibility/lib/records";
+import { settingsPart } from "@/features/account/lib/settings";
+import type { AccountId } from "@/features/auth/lib/session";
+import { workProfileOf } from "@/features/eligibility/lib/records";
 import {
   familyOf,
   listingIdOf,
   publicJobId,
   unpackOccupation,
-} from "@/features/jobs/lib/feed/codes";
-import { freeMatchesLeft } from "@/features/jobs/lib/feed/free-matches";
-import { jobLangsFor } from "@/features/jobs/lib/feed/job-langs";
-import { lookingForOf, titleFits } from "@/features/jobs/lib/feed/looking-for";
+} from "@/features/jobs/lib/store/codes";
+import { freeMatchesLeft } from "@/features/jobs/lib/match/free-matches";
+import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
+import { lookingForOf, titleFits } from "@/features/jobs/lib/match/looking-for";
 import {
   KIND,
   kindOf,
@@ -21,8 +24,8 @@ import {
   unmatched,
   type MatchableJob,
   type MatchPerson,
-} from "@/features/jobs/lib/feed/match";
-import { OCCUPATIONS, occupationOf, readTitle } from "@/features/jobs/lib/feed/occupations";
+} from "@/features/jobs/lib/match/match";
+import { OCCUPATIONS, occupationOf, readTitle } from "@/features/jobs/lib/job-titles";
 import {
   levelFactor,
   levelGap,
@@ -31,18 +34,19 @@ import {
   SCORE_WEIGHTS,
   skillPart,
   zoneFactor,
-} from "@/features/jobs/lib/feed/order";
-import { FACTS_SHIFT } from "@/features/jobs/lib/feed/packs";
-import { matchProfileOf } from "@/features/jobs/lib/feed/profile";
-import { rankJobs, withOccupation } from "@/features/jobs/lib/feed/rank";
-import { DEFAULT_SKILL_WEIGHT, readSkills } from "@/features/jobs/lib/feed/records";
+} from "@/features/jobs/lib/match/order";
+import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
+import { matchProfileOf } from "@/features/jobs/lib/match/profile";
+import { rankJobs, withOccupation } from "@/features/jobs/lib/match/rank";
+import { DEFAULT_SKILL_WEIGHT, readSkills } from "@/features/jobs/lib/read/records";
 import {
   DEFAULT_FILTERS,
   SENIORITIES,
   type LookingFor,
   type MatchLabel,
-} from "@/features/jobs/lib/feed/types";
-import { defaultResume } from "@/features/notifications/lib/weekly-jobs";
+} from "@/features/jobs/lib/types";
+import { rankingReads } from "@/features/jobs/lib/match/known";
+import { defaultResumeOf, defaultResumePart } from "@/features/notifications/lib/weekly-jobs";
 import { DAY_MS } from "@/lib/time";
 import { boardJobById, jobsOfRows, type BoardJob } from "./board";
 import { qRowsFor } from "./postings";
@@ -236,13 +240,25 @@ type Ask = {
   locale?: Locale;
   now?: number;
   defer?: (write: () => Promise<void>) => void;
+  // What the statement that signed the person in read of them (fitReads); left out, it's read here.
+  rows?: FitRows;
 };
 
-async function personOf(db: Db, userId: string, now: number) {
-  const [resume, work] = await Promise.all([defaultResume(db, userId), readWorkProfile(userId)]);
+export const fitReads = (id: AccountId) => ({
+  resume: defaultResumePart(id),
+  settings: settingsPart(id),
+  ...rankingReads(id),
+});
+type FitRows = RowsOf<ReturnType<typeof fitReads>>;
+
+async function personOf(db: Db, userId: string, ask: Ask, now: number) {
+  const rows = ask.rows ?? (await together(db, fitReads(userId)));
+  const resume = defaultResumeOf(rows.resume);
+  const work = workProfileOf(rows.settings[0] ?? null);
   if (!resume) return null;
   const profile = matchProfileOf(resume, Math.floor(now / DAY_MS) * DAY_MS);
-  return { profile, work, lookingFor: lookingForOf(profile, work.profile, work.lookingFor) };
+  const lookingFor = lookingForOf(profile, work.profile, work.lookingFor);
+  return { rows, profile, work, lookingFor };
 }
 type Known = NonNullable<Awaited<ReturnType<typeof personOf>>>;
 
@@ -275,7 +291,7 @@ async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: n
 async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: Ask, now: number) {
   const free = !hasProTools(user.plan);
   const locale = ask.locale ?? "en";
-  const ranking = rankJobs(db, {
+  const ranked = await rankJobs(db, {
     userId: user.id,
     view: "matches",
     profile: known.profile,
@@ -287,16 +303,13 @@ async function matchesOf(db: Db, user: Reader, known: Known, page: number, ask: 
     now,
     free,
     cache: true,
+    known: known.rows,
     defer: ask.defer,
     langs: jobLangsFor(known.lookingFor.langs, locale),
     copy: { words: await loadMessages(locale, "matchReasons"), locale },
   });
-  const [ranked, day] = await Promise.all([
-    ranking,
-    free ? freeMatchesLeft(db, user.id, ask.timeZone, now) : null,
-  ]);
-  if (!day) return { ranked, jobs: ranked.jobs };
-  const { left } = day;
+  if (!free) return { ranked, jobs: ranked.jobs };
+  const { left } = freeMatchesLeft(known.rows.passes, ask.timeZone, now);
   return { ranked, jobs: ranked.jobs.slice(0, left) };
 }
 
@@ -310,7 +323,7 @@ export async function boardFit(
 ): Promise<BoardFitResponse> {
   const now = ask.now ?? Date.now();
   const locked = !hasProTools(user.plan);
-  const known = await personOf(db, user.id, now);
+  const known = await personOf(db, user.id, ask, now);
   if (!known) return { hasResume: false, locked, fits: [] };
   let ids = publicIds.slice(0, FIT_MAX_IDS);
   if (locked) {
@@ -375,7 +388,7 @@ export async function boardBest(
   const now = ask.now ?? Date.now();
   const locked = !hasProTools(user.plan);
   const none = { locked, fits: [], jobs: [], page: 1, pages: 1, more: 0 };
-  const known = await personOf(db, user.id, now);
+  const known = await personOf(db, user.id, ask, now);
   if (!known) return { ...none, hasResume: false };
   if (!locked && query && narrows(query))
     return { hasResume: true, locked, ...(await searchBest(db, known, { ...query, page }, now)) };

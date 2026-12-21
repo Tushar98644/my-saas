@@ -1,7 +1,7 @@
 "use client";
 
 import { useMessages } from "@/i18n/client";
-import type { JobMatch } from "@/features/jobs/lib/feed/types";
+import type { JobMatch } from "@/features/jobs/lib/types";
 import type { JobsMessages } from "@/features/dashboard/components/i18n";
 import { PAINT, TAG } from "@/features/dashboard/components/paint";
 
@@ -16,10 +16,7 @@ const FIT_PAINT = {
 export const fitPaint = (match: Pick<JobMatch, "label" | "blocked">): string =>
   match.blocked ? PAINT.coral : FIT_PAINT[match.label ?? "none"];
 
-export function fitWords(
-  match: Pick<JobMatch, "label" | "blocked">,
-  { card }: JobsMessages,
-): string {
+function fitWords(match: Pick<JobMatch, "label" | "blocked">, { card }: JobsMessages): string {
   if (match.blocked) return card.blocked;
   if (match.label === null) return card.noOverlap;
   return { strong: card.strong, good: card.good, stretch: card.stretch }[match.label];

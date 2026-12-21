@@ -9,33 +9,45 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { letterFileName } from "@/features/resume/lib/pdf/letter";
-import type { PdfPageSize } from "@/features/resume/lib/pdf/page-size";
 import { renderLetterPdf } from "@/features/resume/lib/pdf/render";
 import type { Resume } from "@/features/resume/lib/schema";
+import { usePageSize } from "./use-page-size";
 
-export function useLetterDownload(resume: Resume, pageSize: PdfPageSize) {
+export function useLetterDownload(
+  resume: Resume,
+  letter: string,
+  company: string,
+  failed: { title: string; description: string },
+) {
   const [rendering, setRendering] = useState(false);
-  const t = useMessages("studioDownload").letter;
-  const letter = resume.tailor?.coverLetter?.trim() ?? "";
+  const pageSize = usePageSize();
 
   async function download() {
     setRendering(true);
     try {
       const blob = await renderLetterPdf(resume, letter, { pageSize });
-      downloadBlob(blob, letterFileName(resume.basics.name, resume.tailor?.company ?? ""));
+      downloadBlob(blob, letterFileName(resume.basics.name, company));
     } catch (error) {
       console.error("Letter PDF render failed", error);
-      toast({ title: t.failed, description: t.failedNote, variant: "error" });
+      toast({ ...failed, variant: "error" });
     } finally {
       setRendering(false);
     }
   }
 
-  return { letter, rendering, download };
+  return { rendering, download };
 }
 
-export function LetterCard({ resume, pageSize }: { resume: Resume; pageSize: PdfPageSize }) {
-  const { letter, rendering, download } = useLetterDownload(resume, pageSize);
+// The letter kept with a tailored copy.
+export function useCopyLetter(resume: Resume) {
+  const t = useMessages("studioDownload").letter;
+  const letter = resume.tailor?.coverLetter?.trim() ?? "";
+  const failed = { title: t.failed, description: t.failedNote };
+  return { letter, ...useLetterDownload(resume, letter, resume.tailor?.company ?? "", failed) };
+}
+
+export function LetterCard({ resume }: { resume: Resume }) {
+  const { letter, rendering, download } = useCopyLetter(resume);
   const t = useMessages("studioDownload").letter;
   if (!letter) return null;
   return (

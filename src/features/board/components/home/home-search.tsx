@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { fmt } from "@/i18n/fmt";
 import { cn } from "@/lib/utils";
-import { Drawing } from "../drawing";
-import { CLEAR_FILTERS, FilterSide } from "../filters";
-import { FilterSheet } from "../sheet";
+import { Drawing } from "../ui/drawing";
+import { CLEAR_FILTERS } from "../search/filter-chips";
+import { FilterSide } from "../search/filters";
+import { FilterSheet } from "../ui/sheet";
 import { startTour } from "../tour/tour";
-import { BADGE } from "../ui";
+import { BADGE } from "../ui/ui";
 import type { Home } from "./use-home";
-import { useBoardWords, type BoardWords } from "../words";
+import { useBoardWords, type BoardWords } from "../ui/words";
 
 // The popular searches under the search bar: the words searched (most job titles are English) and the name shown.
 const QUICK = [
@@ -111,8 +112,8 @@ function Welcome({ home }: { home: Home }) {
       >
         {t.tour}
       </button>
-      <Drawing name="jobs-left" width={480} height={498} className={cn(drawing, "left-0")} />
-      <Drawing name="jobs-right" width={480} height={550} className={cn(drawing, "right-0")} />
+      <Drawing name="jobs-left" width={300} height={311} className={cn(drawing, "left-0")} />
+      <Drawing name="jobs-right" width={300} height={344} className={cn(drawing, "right-0")} />
     </div>
   );
 }

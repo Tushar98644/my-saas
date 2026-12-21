@@ -9,7 +9,7 @@ import { loadMessages } from "@/i18n/messages";
 import { isPublished } from "@/i18n/publish";
 import type { HiringNote } from "@/features/jobs/lib/ats/types";
 import { appUrl } from "@/lib/env";
-import { isListedSystem } from "@/features/jobs/lib/feed/company-directory";
+import { isListedSystem } from "@/features/jobs/lib/companies/company-directory";
 import {
   ATS_GUIDES,
   atsGuide,

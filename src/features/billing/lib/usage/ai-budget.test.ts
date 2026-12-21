@@ -16,16 +16,8 @@ import {
   monthKey,
   TRIAL_PERIOD_KEY,
 } from "@/features/billing/lib/usage/usage";
-import { checkAiBudget, recordAiTokens, spendAiTokens } from "./ai-budget";
-
-const request = vi.hoisted(() => ({ open: false, after: [] as Array<() => Promise<void>> }));
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: (task: () => Promise<void>) => {
-    if (!request.open) throw new Error("`after` was called outside a request scope");
-    request.after.push(task);
-  },
-}));
+import { runPaid } from "@/app/api/metered-free";
+import { checkAiBudget, payerFor, recordAiTokens, takeUnitOrCredit } from "./testing";
 
 const NOV = Date.UTC(2026, 10, 15, 12);
 const DEC = Date.UTC(2026, 11, 1, 0, 0, 1);
@@ -51,8 +43,6 @@ async function storedTokens(user: SessionUser, period: string): Promise<number |
 }
 
 beforeEach(async () => {
-  request.open = false;
-  request.after = [];
   await resetDb();
   free = await createUser("free@example.com");
   pro = {
@@ -125,7 +115,7 @@ describe("recordAiTokens", () => {
 describe("checkAiBudget", () => {
   it("allows calls under the budget and refuses once it's reached, never reporting over 100%", async () => {
     await recordAiTokens(pro, AI_TOKEN_BUDGETS.pro - 1, NOV);
-    expect(await checkAiBudget(pro, NOV)).toEqual({
+    expect(await checkAiBudget(pro, NOV)).toMatchObject({
       allowed: true,
       period: { kind: "month", resetsAt: P_END, renews: true },
     });
@@ -165,7 +155,7 @@ describe("checkAiBudget", () => {
 
   it("gives the trial half a million for the whole trial, then Pro's full budget", async () => {
     await recordAiTokens(trial, AI_TOKEN_BUDGETS.trial, NOV);
-    expect(await checkAiBudget(trial, NOV)).toEqual({
+    expect(await checkAiBudget(trial, NOV)).toMatchObject({
       allowed: false,
       period: { kind: "trial", resetsAt: TRIAL_END },
     });
@@ -193,51 +183,41 @@ describe("checkAiBudget", () => {
   });
 });
 
-describe("spendAiTokens", () => {
+describe("runPaid", () => {
+  const pay = async (user: SessionUser, work: () => Promise<void>) =>
+    runPaid(
+      await payerFor(user, NOV),
+      "draft",
+      await takeUnitOrCredit(pro, "draft", NOV).then((unit) => {
+        if (!unit.allowed) throw new Error("refused");
+        return unit;
+      }),
+      async () => {
+        await work();
+        return { usedAI: true };
+      },
+    );
+
   it("charges what the work was billed, also when it fails", async () => {
-    const result = await spendAiTokens(pro, NOV, async () => {
+    await pay(pro, async () => {
       noteTokens(1_200);
       noteTokens(800);
-      return "done";
     });
-    expect(result).toBe("done");
     expect(await storedTokens(pro, cycleKey(P_START))).toBe(2_000);
 
-    const failing = spendAiTokens(pro, NOV, async () => {
+    const failing = pay(pro, async () => {
       noteTokens(3_000);
       throw new Error("cut off");
     });
     await expect(failing).rejects.toThrow("cut off");
     expect(await storedTokens(pro, cycleKey(P_START))).toBe(5_000);
-  });
-
-  it("saves the charge once the answer is out, in a request", async () => {
-    request.open = true;
-    const result = await spendAiTokens(pro, NOV, async () => {
-      noteTokens(700);
-      return "sent";
-    });
-    expect(result).toBe("sent");
-    expect(await storedTokens(pro, cycleKey(P_START))).toBeNull();
-
-    expect(request.after).toHaveLength(1);
-    await Promise.all(request.after.map((task) => task()));
-    expect(await storedTokens(pro, cycleKey(P_START))).toBe(700);
-  });
-
-  it("records nothing when no AI call reported tokens, as in demo mode", async () => {
-    await expect(spendAiTokens(pro, NOV, async () => "demo")).resolves.toBe("demo");
-    expect(await storedTokens(pro, cycleKey(P_START))).toBeNull();
+    expect((await getUsageState(pro, NOV)).usage.draft.used).toBe(1);
   });
 
   it("logs a charge it couldn't save instead of failing the request", async () => {
     const error = vi.spyOn(log, "error").mockImplementation(() => {});
     const gone: SessionUser = { ...pro, id: crypto.randomUUID() };
-    const result = spendAiTokens(gone, NOV, async () => {
-      noteTokens(100);
-      return "kept";
-    });
-    await expect(result).resolves.toBe("kept");
+    await expect(pay(gone, async () => noteTokens(100))).resolves.toEqual({ usedAI: true });
     expect(error).toHaveBeenCalledWith("ai_budget.record_failed", expect.anything(), {
       userId: gone.id,
       tokens: 100,

@@ -1,10 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
-import { FEATURES, isPaidPlan, isTrialing, type Feature } from "@/config/plans";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { FEATURES, isPaidPlan, isTrialing } from "@/config/plans";
 import { TOPUP_LIMITS } from "@/config/topup";
-import { getDb, type Tx } from "@/db/client";
+import { getDb } from "@/db/client";
 import { lockUser } from "@/db/locks";
 import { billingLog, users } from "@/db/schema";
+import { insertFrom, part, selecting, together, type FieldRow } from "@/db/together";
+import type { AccountId } from "@/features/auth/lib/session";
 import type { CreditInfo } from "@/lib/api/types";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { HOUR_MS } from "@/lib/time";
@@ -26,40 +28,37 @@ export function creditUsable(user: Pick<SessionUser, "plan" | "trialEndsAt">): b
 }
 
 // monthCents: credit bought since this allowance period began, to tell a busy Pro month that Max is cheaper.
-export async function creditState(user: SessionUser, now = Date.now()): Promise<CreditInfo> {
-  const db = await getDb();
-  const month = db
-    .select({ cents: sql<number>`coalesce(sum(${amount}), 0)::int` })
-    .from(billingLog)
-    .where(and(eq(owner, user.id), topupsThisPeriod(user, now)));
-  const [account] = await db
-    .select({ cents: users.creditCents, month: sql<number>`(${month})` })
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1);
-  return creditOf(user, account?.cents ?? 0, Number(account?.month ?? 0));
-}
-
-export const topupsThisPeriod = (user: SessionUser, now: number) =>
-  and(eq(kind, "topup"), gte(at, resolvePeriod(user, now, { quiet: true }).startsAt ?? now));
-
-export const creditOf = (
+export function creditOf(
   user: SessionUser,
   balanceCents: number,
-  monthCents: number,
-): CreditInfo => ({ balanceCents, monthCents, usable: creditUsable(user) });
+  topups: readonly { cents: number | null; at: number }[],
+  now: number,
+): CreditInfo {
+  const since = resolvePeriod(user, now, { quiet: true }).startsAt ?? now;
+  const monthCents = topups.reduce(
+    (total, { cents, at }) => (at >= since ? total + (cents ?? 0) : total),
+    0,
+  );
+  return { balanceCents, monthCents, usable: creditUsable(user) };
+}
 
 const utcDay = (ms: number) => Math.floor(ms / 86_400_000);
 
+const ACTIVITY_COLUMNS = { kind, ref, cents: amount, at };
+
+export const activityReads = (id: AccountId) => ({
+  activity: part(ACTIVITY_COLUMNS, (row) =>
+    selecting
+      .select(row)
+      .from(billingLog)
+      .where(and(eq(owner, id), inArray(kind, ["topup", "topup_back", "credit_spend"])))
+      .orderBy(desc(at))
+      .limit(ACTIVITY_ROWS),
+  ),
+});
+
 // Newest first; spends add up by day and feature, so a busy day of line fixes is one line.
-export async function creditActivity(userId: string): Promise<CreditEntry[]> {
-  const db = await getDb();
-  const rows = await db
-    .select({ kind, ref, cents: amount, at })
-    .from(billingLog)
-    .where(and(eq(owner, userId), inArray(kind, ["topup", "topup_back", "credit_spend"])))
-    .orderBy(desc(at))
-    .limit(ACTIVITY_ROWS);
+export function activityOf(rows: readonly FieldRow<typeof ACTIVITY_COLUMNS>[]): CreditEntry[] {
   const entries: CreditEntry[] = [];
   const days = new Map<string, CreditEntry>();
   for (const row of rows) {
@@ -93,31 +92,25 @@ export async function startTopup(
   cents: number,
   now = Date.now(),
 ): Promise<TopupStart> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<TopupStart> => {
-    if (!(await lockUser(tx, userId))) return { ok: false, reason: "no_user", roomCents: 0 };
-    const [[account], [pending]] = await Promise.all([
-      tx.select({ cents: users.creditCents }).from(users).where(eq(users.id, userId)),
-      tx
-        .select({ cents: sql<number>`coalesce(sum(${amount}), 0)::int` })
-        .from(billingLog)
-        .where(
-          and(
-            eq(owner, userId),
-            eq(kind, "topup_checkout"),
-            isNull(doneAt),
-            gt(at, now - PENDING_MS),
-          ),
-        ),
-    ]);
-    const room = MAX_BALANCE_CENTS - (account?.cents ?? 0) - Number(pending?.cents ?? 0);
-    if (cents > room) return { ok: false, reason: "over_cap", roomCents: Math.max(0, room) };
-    const id = randomUUID();
-    await tx
-      .insert(billingLog)
-      .values({ kind: "topup_checkout", key: id, userId, ref: "", cents, at: now });
-    return { ok: true, id };
+  const id = randomUUID();
+  const left = sql<number>`${MAX_BALANCE_CENTS} - "balance" - "pending"`;
+  const { held, started } = await together(await getDb(), {
+    held: part(
+      { balance: sql<number>`balance`, pending: sql<number>`pending` },
+      () =>
+        sql`select balance, pending from public.credit_room(${userId}::uuid, ${now - PENDING_MS}::bigint)`,
+    ),
+    started: insertFrom(billingLog, {
+      values: { kind: "topup_checkout", key: id, userId, ref: "", cents, at: now },
+      from: sql`from "held" where ${cents} <= ${left}`,
+      returning: { key },
+    }),
   });
+  if (started.length > 0) return { ok: true, id };
+  const [room] = held;
+  if (!room) return { ok: false, reason: "no_user", roomCents: 0 };
+  const roomCents = Math.max(0, MAX_BALANCE_CENTS - room.balance - room.pending);
+  return { ok: false, reason: "over_cap", roomCents };
 }
 
 export async function attachCheckoutSession(id: string, sessionId: string): Promise<void> {
@@ -317,51 +310,6 @@ export async function takeBackTopup(input: TakeBack, now = Date.now()): Promise<
   });
 }
 
-export type CreditCharge = { key: string; cents: number; balanceCents: number };
-
-// Under the user's lock, the allowance is tried once more first, so a unit given back meanwhile goes before credit.
-export async function spendCredit(
-  userId: string,
-  feature: Feature,
-  cents: number,
-  now: number,
-  allowance: ((tx: Tx) => Promise<boolean>) | null,
-): Promise<"allowance" | CreditCharge | null> {
-  const db = await getDb();
-  return db.transaction(async (tx): Promise<"allowance" | CreditCharge | null> => {
-    if (!(await lockUser(tx, userId))) return null;
-    if (allowance && (await allowance(tx))) return "allowance";
-    const [row] = await tx
-      .update(users)
-      .set({ creditCents: sql`${users.creditCents} - ${cents}` })
-      .where(and(eq(users.id, userId), gte(users.creditCents, cents)))
-      .returning({ cents: users.creditCents });
-    if (!row) return null;
-    const spendKey = randomUUID();
-    await tx
-      .insert(billingLog)
-      .values({ kind: "credit_spend", key: spendKey, userId, ref: feature, cents, at: now });
-    return { key: spendKey, cents, balanceCents: row.cents };
-  });
-}
-
-// A failed call's credit comes back once: its spend row goes, and the cents with it.
-export async function returnCredit(userId: string, spendKey: string): Promise<void> {
-  const db = await getDb();
-  await db.transaction(async (tx) => {
-    if (!(await lockUser(tx, userId))) return;
-    const [spend] = await tx
-      .delete(billingLog)
-      .where(and(eq(kind, "credit_spend"), eq(key, spendKey), eq(owner, userId)))
-      .returning({ cents: amount });
-    if (!spend?.cents) return;
-    await tx
-      .update(users)
-      .set({ creditCents: sql`${users.creditCents} + ${spend.cents}` })
-      .where(eq(users.id, userId));
-  });
-}
-
 // The account a payment bought credit for, or null when it wasn't a top-up.
 export async function topupBuyer(paymentId: string): Promise<string | null> {
   const db = await getDb();
@@ -398,19 +346,23 @@ export type CreditExport = {
   entries: { at: number; kind: CreditEntry["kind"]; cents: number; what: string }[];
 };
 
-// The data export's credit.json: the balance and every purchase, take-back and spend still kept.
-export async function creditExport(userId: string): Promise<CreditExport | null> {
-  const db = await getDb();
-  const [[account], rows] = await Promise.all([
-    db.select({ cents: users.creditCents }).from(users).where(eq(users.id, userId)).limit(1),
-    db
-      .select({ kind, key, ref, cents: amount, at })
+const LEDGER_COLUMNS = { kind, key, ref, cents: amount, at };
+
+export const ledgerPart = (id: AccountId) =>
+  part(LEDGER_COLUMNS, (row) =>
+    selecting
+      .select(row)
       .from(billingLog)
-      .where(and(eq(owner, userId), inArray(kind, ["topup", "topup_back", "credit_spend"])))
+      .where(and(eq(owner, id), inArray(kind, ["topup", "topup_back", "credit_spend"])))
       .orderBy(at)
       .limit(EXPORT_ROWS),
-  ]);
-  const balanceCents = account?.cents ?? 0;
+  );
+
+// The data export's credit.json: the balance and every purchase, take-back and spend still kept.
+export function creditExport(
+  balanceCents: number,
+  rows: readonly FieldRow<typeof LEDGER_COLUMNS>[],
+): CreditExport | null {
   if (balanceCents === 0 && rows.length === 0) return null;
   const entries = rows.map((row): CreditExport["entries"][number] => ({
     at: row.at,

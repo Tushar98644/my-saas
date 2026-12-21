@@ -5,7 +5,6 @@ import { resetDb } from "@/features/auth/lib/test-helpers";
 import { giveBackRateLimit, rateLimit, retryAfterHeader, waitText } from "./rate-limit";
 
 const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
 const WINDOW_START = 1_800_000_000_000;
 
 async function storedKeys(): Promise<string[]> {
@@ -36,17 +35,6 @@ describe("rateLimit", () => {
     await rateLimit("test:c", 1, MINUTE, WINDOW_START + 1);
     expect((await rateLimit("test:c", 1, MINUTE, WINDOW_START + 2)).allowed).toBe(false);
     expect((await rateLimit("test:d", 1, MINUTE, WINDOW_START + 3)).allowed).toBe(true);
-  });
-
-  it("prunes windows older than two days only when cleanup runs", async () => {
-    await rateLimit("old", 5, MINUTE, WINDOW_START - 3 * DAY + 1);
-    await rateLimit("recent", 5, MINUTE, WINDOW_START - DAY + 1);
-
-    await rateLimit("no-cleanup", 5, MINUTE, WINDOW_START + 1);
-    expect(await storedKeys()).toEqual(["no-cleanup", "old", "recent"]);
-
-    await rateLimit("cleanup", 5, MINUTE, WINDOW_START + 50);
-    expect(await storedKeys()).toEqual(["cleanup", "no-cleanup", "recent"]);
   });
 
   it("caps very long keys", async () => {

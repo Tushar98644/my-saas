@@ -64,7 +64,7 @@ const PARTICLES = new Set([
   "von",
 ]);
 
-export function splitName(name: string): { first: string; last: string } {
+function splitName(name: string): { first: string; last: string } {
   const words = name.split(" ");
   if (words.length < 2 || name.includes(",")) return { first: "", last: name };
   let start = words.length - 1;

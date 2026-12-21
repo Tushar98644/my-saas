@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "title": "Free resignation letter generator",
+    "description": "Write a polite resignation letter in a minute: add your role, company and last day, pick a tone and a reason, then copy it. Free, no sign-up, no AI."
+  },
+  "toolName": "{brand} resignation letter generator",
+  "eyebrow": "Free, no sign-in",
+  "title": "Write your resignation letter,",
+  "titleEm": "and leave on good terms.",
+  "intro": "Fill in a few details, pick a tone, and copy a short, polite letter you can send by email or print. It's written in your browser, and nothing you type leaves it.",
+  "tool": {
+    "name": "Your name",
+    "manager": "Your manager's name (optional)",
+    "company": "Company",
+    "role": "Your job title",
+    "lastDay": "Your last day",
+    "lastDayHint": "Check your contract for your notice period. Two weeks is common in the US.",
+    "reason": "Reason",
+    "reasons": {
+      "none": "Don't say",
+      "newJob": "New job",
+      "growth": "Career growth",
+      "relocation": "Moving away",
+      "personal": "Personal reasons",
+      "study": "Going back to study"
+    },
+    "tone": "Tone",
+    "tones": {
+      "formal": "Formal",
+      "warm": "Warm"
+    },
+    "help": "Offer to help hand over my work",
+    "immediate": "I'm leaving straight away (effective immediately)",
+    "result": {
+      "title": "Your letter",
+      "subject": "Email subject",
+      "copy": "Copy letter",
+      "copied": "Copied",
+      "cantCopy": "Couldn't copy. Select the letter and copy it yourself."
+    },
+    "empty": "Add your name, company, job title and last day to see your letter."
+  },
+  "letter": {
+    "subject": "Resignation: {name}, {role}",
+    "notice": "Please accept this letter as notice of my resignation from my role as {role} at {company}. My last day will be {lastDay}.",
+    "noticeNow": "Please accept this letter as notice of my resignation from my role as {role} at {company}, effective immediately.",
+    "reasons": {
+      "newJob": "I have accepted a new role that is the right next step for me.",
+      "growth": "I have decided to take the next step in my career.",
+      "relocation": "I am moving away, and can't continue in the role.",
+      "personal": "I am leaving for personal reasons.",
+      "study": "I am going back to study."
+    },
+    "help": "I'm happy to help hand over my work before I leave, whether that's writing up what I do or showing whoever takes it on.",
+    "formal": {
+      "greeting": "Dear {manager},",
+      "greetingNoName": "Dear Hiring Manager,",
+      "thanks": "Thank you for the opportunities I have had during my time at {company}.",
+      "close": "I wish you and the team every success.",
+      "signOff": "Yours sincerely,"
+    },
+    "warm": {
+      "greeting": "Hi {manager},",
+      "greetingNoName": "Hello,",
+      "thanks": "Thank you for everything during my time at {company}. I've learned a lot from you and the team, and I'm grateful for it.",
+      "close": "I hope we stay in touch.",
+      "signOff": "Best wishes,"
+    }
+  },
+  "twoWeeks": {
+    "meta": {
+      "title": "Two weeks notice letter generator, free",
+      "description": "Write a two weeks notice letter in a minute: your last day is set two weeks out, pick a tone and a reason, then copy it. Free, no sign-up and no AI."
+    },
+    "title": "Your two weeks' notice,",
+    "titleEm": "written in a minute.",
+    "intro": "Your last day starts two weeks from today. Add your role and company, pick a tone, and copy a short, polite letter. It's written in your browser.",
+    "faq": {
+      "what": {
+        "question": "What is a two weeks' notice letter?",
+        "answer": "A short letter telling your employer you're resigning, with your last day two weeks out. Two weeks is the usual courtesy in the US, though most jobs there don't require it by law. Check your contract."
+      },
+      "immediate": {
+        "question": "Can I resign effective immediately?",
+        "answer": "Often, in at-will US jobs, but it can cost you unused leave, a reference or a bonus, and some contracts require notice. Tick \"effective immediately\" above and the letter drops the last day."
+      }
+    }
+  },
+  "faqTitle": "Writing a resignation letter",
+  "faq": {
+    "include": {
+      "question": "What should a resignation letter say?",
+      "answer": "That you're resigning, from which role, and your last day. A line of thanks and an offer to help hand over your work are kind but optional. Keep it short."
+    },
+    "reason": {
+      "question": "Do I have to give a reason?",
+      "answer": "No. A letter without a reason is fine and common. If you do give one, keep it to one plain sentence, and leave out complaints."
+    },
+    "notice": {
+      "question": "How much notice should I give?",
+      "answer": "What your contract or local law says. In the US two weeks is usual. In the UK, much of Europe and India, notice is often one to three months, so check your contract first."
+    },
+    "send": {
+      "question": "How do I hand it in?",
+      "answer": "Tell your manager first, in person or on a call if you can, then send the letter by email so there's a dated record. Some employers also want a signed copy."
+    },
+    "stored": {
+      "question": "Is my letter stored?",
+      "answer": "No. The letter is put together in your browser, and nothing you type leaves it. You don't need an account."
+    }
+  },
+  "closing": {
+    "otto": "Otto the otter, reading a resume",
+    "title": "Next job not lined up yet? See jobs that fit your resume.",
+    "cta": "See jobs that fit your resume",
+    "note": "Otto finds jobs that fit your resume every day."
+  }
+}

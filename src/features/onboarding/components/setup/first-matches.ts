@@ -7,7 +7,7 @@ import { matchesSeenBefore } from "./matches-seen";
 
 // Once the account's first resume of its own is saved, Jobs opens with its matches and asks
 // only the place: "pending" until Jobs opens, "opened" while the place line shows, then "done".
-export type FirstMatchesState = "pending" | "opened" | "done";
+type FirstMatchesState = "pending" | "opened" | "done";
 
 const keyOf = (userId: string) => `otto.first-matches.${userId}`;
 const listeners = new Set<() => void>();
@@ -42,8 +42,8 @@ function write(userId: string, state: FirstMatchesState): void {
 
 // A resume with no title and no skills (one started from scratch) has nothing to match yet.
 // The skills list loads only here, so the studio and the sync don't carry it.
-export async function hasMatchableContent(resume: Resume, now = Date.now()): Promise<boolean> {
-  const { matchProfileOf } = await import("@/features/jobs/lib/feed/profile");
+async function hasMatchableContent(resume: Resume, now = Date.now()): Promise<boolean> {
+  const { matchProfileOf } = await import("@/features/jobs/lib/match/profile");
   const profile = matchProfileOf(resume, now);
   return profile.titles.length > 0 || profile.skills.length > 0;
 }
@@ -84,7 +84,7 @@ export function useFirstMatchesPending(userId: string | null): boolean {
 }
 
 // Jobs' first visit: sent here by a first resume, or this device has never shown the matches.
-export function firstMatchesVisit(userId: string): boolean {
+function firstMatchesVisit(userId: string): boolean {
   const known = visits.get(userId);
   if (known !== undefined) return known;
   const state = stateOf(userId);
@@ -100,10 +100,4 @@ export function useFirstMatchesVisit(userId: string | null): boolean {
     () => userId !== null && firstMatchesVisit(userId),
     () => false,
   );
-}
-
-export function resetFirstMatchesForTests(): void {
-  visits.clear();
-  expected.clear();
-  firstResumeId = null;
 }

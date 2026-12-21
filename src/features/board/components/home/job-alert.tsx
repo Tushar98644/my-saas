@@ -22,14 +22,14 @@ import {
   type LookingForChoice,
   type PlaceChoice,
   type Seniority,
-} from "@/features/jobs/lib/feed/types";
+} from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { alertRole, keepAlert } from "./alert-choice";
-import { BellIcon } from "../icons";
-import { SuggestBox } from "../search-bar";
-import { CloseIcon } from "../sheet";
-import { useViewer } from "../use-viewer";
-import { useBoardWords } from "../words";
+import { BellIcon } from "../ui/icons";
+import { SuggestBox } from "../search/search-bar";
+import { CloseIcon } from "../ui/sheet";
+import { useViewer } from "../search/use-viewer";
+import { useBoardWords } from "../ui/words";
 
 const ROLES = ["role"] as const;
 
@@ -42,7 +42,6 @@ export function JobAlert({
   signInHref,
   hasResume,
   emailsOn,
-  fixture,
 }: {
   onClose: () => void;
   // Just back from signing in: the choices made before it, saved at once.
@@ -55,10 +54,9 @@ export function JobAlert({
   // The weekly email goes only to people with a resume, and to nobody while the emails are off.
   hasResume: boolean | null;
   emailsOn: boolean;
-  fixture: boolean;
 }) {
   const words = useBoardWords();
-  const t = words.t.alert;
+  const t = useMessages("boardHome").alert;
   const { addResume } = useMessages("boardFrame").nav;
   const dialog = useRef<HTMLDialogElement>(null);
   const client = useAppQueryClient();
@@ -219,7 +217,6 @@ export function JobAlert({
             placeholder={t.roleHint}
             value={typed}
             className="rounded-[9px] border border-neutral-200 bg-white [&_ul]:top-[calc(100%_+_6px)] [&_ul]:max-h-58 [&_ul]:overflow-y-auto"
-            fixture={fixture}
             kinds={ROLES}
             quiet
             maxLength={LOOKING_FOR_LIMITS.titleChars}

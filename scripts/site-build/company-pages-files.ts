@@ -1,14 +1,14 @@
 // Copies the company page shards (company_page_shards) into generated/company-pages before `next build`
 // (package.json "build"), so the deployment serves every company page, the A to Z directory and the hiring-system
-// lists from its own files with no database read per view (src/features/jobs/lib/feed/company-page-files.ts). One read of
+// lists from its own files with no database read per view (src/features/jobs/lib/companies/company-page-files.ts). One read of
 // ~5 to 10 MB a deploy. No database URL (a local build) or a preview build writes empty shards, and those pages
 // answer 500 there; a missing or empty table (the first deploy, as the migrations run after the build) reads the
 // old public_company_pages rows once. Any other failed read fails the build, so the live deployment stays.
 import path from "node:path";
 import { openDb } from "@/db/client";
-import { COMPANY_PAGE_FILES } from "@/features/jobs/lib/feed/company-page-files";
-import { exportCompanyPages } from "@/features/jobs/lib/feed/company-page-shards";
-import { egressLine } from "@/features/jobs/lib/feed/egress";
+import { COMPANY_PAGE_FILES } from "@/features/jobs/lib/companies/company-page-files";
+import { exportCompanyPages } from "@/features/jobs/lib/companies/company-page-shards";
+import { egressLine } from "@/features/jobs/lib/store/egress";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { companyPagesFromFiles } from "@/features/jobs/lib/files/company-pages";
 

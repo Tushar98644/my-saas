@@ -22,6 +22,7 @@ import {
 } from "@/features/billing/lib/usage/usage";
 import { POST as fixRoute } from "./fix/route";
 import { claimAiRead } from "./import/ai-reads";
+import { payerFor } from "@/features/billing/lib/usage/testing";
 
 vi.mock(
   "next/headers",
@@ -211,10 +212,10 @@ describe("refusing at the budget", () => {
   it("sends uploads to the basic reader instead, without taking an AI read", async () => {
     withAIKey();
     const user = await setPlan(await signInAs("pro@example.com"), "pro");
-    expect(await claimAiRead(user, NOW)).toMatchObject({ useAI: true });
+    expect((await claimAiRead(await payerFor(user, NOW))).unit).not.toBeNull();
     await useTokens(user, monthKey(NOW), AI_TOKEN_BUDGETS.pro);
 
-    expect(await claimAiRead(user, NOW)).toMatchObject({ useAI: false, limited: true });
+    expect(await claimAiRead(await payerFor(user, NOW))).toEqual({ unit: null, limited: true });
     expect((await getUsage(user)).import.used).toBe(1);
   });
 });

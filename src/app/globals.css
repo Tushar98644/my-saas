@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source("..");
+/* The lean pages build their own sheet (src/lean/build.ts), and tests draw nothing. */
+@source not "../lean";
+@source not "../**/*.test.{ts,tsx}";
 
 /* Not-found pages are in every page's build, so their copies of Inter and EB Garamond live here, never preloaded (not-found-fonts.tsx). */
 @font-face {
@@ -37,7 +40,7 @@
 
 /* Inline: next/font sets the face on the page's own frame, below :root. */
 @theme inline {
-  --font-board: var(--font-board-sans), system-ui, sans-serif;
+  --font-board: var(--font-site-sans), system-ui, sans-serif;
 }
 
 @theme {
@@ -399,7 +402,7 @@
     min-height: 100dvh;
     background: var(--color-page);
     color: var(--color-neutral-950);
-    font-family: var(--font-board-sans), system-ui, sans-serif;
+    font-family: var(--font-site-sans), system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -1033,7 +1036,7 @@ html.lenis body {
   --color-primary-top: #111;
   --color-primary-hover: #000;
   --color-primary-hover-top: #000;
-  --sans: var(--font-board-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: var(--font-site-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Small labels in the text face, not a code face. */
   --mono: var(--sans);
 }
@@ -1119,7 +1122,6 @@ html.lenis body {
    the page colour throughout, so its bars and insets read as the page between white cards. */
 .app-studio,
 :root:has(.app-studio) {
-  --font-board-sans: var(--font-site-sans);
   --font-board-title: var(--font-site-title);
   --bg-2: var(--page);
   --line: #e3e4ec;

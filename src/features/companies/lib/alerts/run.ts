@@ -3,10 +3,10 @@ import { and, asc, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb, type Db } from "@/db/client";
 import { companyAlerts } from "@/db/schema";
 import type { CronContext, CronOutcome } from "@/lib/cron/run";
-import { listingIdOf } from "@/features/jobs/lib/feed/codes";
-import { deployedCompanyPage } from "@/features/jobs/lib/feed/company-page-files";
-import type { CompanyPageData } from "@/features/jobs/lib/feed/company-pages";
-import { listingRows } from "@/features/jobs/lib/feed/records";
+import { listingIdOf } from "@/features/jobs/lib/store/codes";
+import { deployedCompanyPage } from "@/features/jobs/lib/companies/company-page-files";
+import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
+import { listingRows } from "@/features/jobs/lib/read/records";
 import { log } from "@/lib/log";
 import {
   emailSender,
@@ -34,10 +34,10 @@ async function firstSeen(db: Db, ids: readonly string[]): Promise<Map<string, nu
   return new Map(rows.map((row) => [row.id, row.firstSeenAt]));
 }
 
-export type AddressDigest = { email: string; rows: Row[]; companies: CompanyJobs[] };
+type AddressDigest = { email: string; rows: Row[]; companies: CompanyJobs[] };
 
 // One address's new jobs, company by company in the order it signed up, capped across companies.
-export function newJobsFor(
+function newJobsFor(
   rows: readonly Row[],
   pages: ReadonlyMap<string, CompanyPageData | null>,
   seen: ReadonlyMap<string, number>,

@@ -3,9 +3,9 @@
 import type { ComponentType } from "react";
 import { Lazy, lazyComponent, useOpenedOnce } from "@/components/ui/lazy";
 import { MessagesProvider, useProvidedMessages } from "@/i18n/client";
-import type { AddCreditDialogProps } from "./add-credit-dialog";
-import type { SignInDialogProps } from "./sign-in-dialog";
-import type { UpgradeDialogProps } from "./upgrade-dialog";
+import type { AddCreditDialogProps } from "./upgrade/add-credit-dialog";
+import type { SignInDialogProps } from "./sign-in/sign-in-dialog";
+import type { UpgradeDialogProps } from "./upgrade/upgrade-dialog";
 
 // Pages without a provider (marketing) open the dialogs in English, their words downloading with them.
 function inEnglish<P extends object>(importer: () => Promise<ComponentType<P>>) {
@@ -24,9 +24,10 @@ function inEnglish<P extends object>(importer: () => Promise<ComponentType<P>>) 
   });
 }
 
-const upgradeImporter = () => import("./upgrade-dialog").then((m) => m.UpgradeDialog);
-const signInImporter = () => import("./sign-in-dialog").then((m) => m.SignInDialog);
-const addCreditImporter = () => import("./add-credit-dialog").then((m) => m.AddCreditDialog);
+const upgradeImporter = () => import("./upgrade/upgrade-dialog").then((m) => m.UpgradeDialog);
+const signInImporter = () => import("./sign-in/sign-in-dialog").then((m) => m.SignInDialog);
+const addCreditImporter = () =>
+  import("./upgrade/add-credit-dialog").then((m) => m.AddCreditDialog);
 
 const upgradeDialog = {
   provided: lazyComponent(upgradeImporter),

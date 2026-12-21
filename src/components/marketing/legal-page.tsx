@@ -34,7 +34,7 @@ export type LegalPageProps = {
   updated?: string;
 };
 
-export const SHORT_VERSION_ID = "short-version";
+const SHORT_VERSION_ID = "short-version";
 
 // "main" is the skip link's target, so no section may take it.
 const RESERVED_IDS = ["main", SHORT_VERSION_ID];
@@ -42,7 +42,7 @@ const RESERVED_IDS = ["main", SHORT_VERSION_ID];
 // A plain calendar date: format it in UTC, or zones west of UTC show the day before.
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "long", timeZone: "UTC" };
 
-export function headingId(title: string): string {
+function headingId(title: string): string {
   return title
     .toLowerCase()
     .replace(/['’]/g, "")
@@ -50,7 +50,7 @@ export function headingId(title: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function withHeadingIds<T extends { title: string; anchor?: string }>(
+function withHeadingIds<T extends { title: string; anchor?: string }>(
   items: readonly T[],
 ): Array<T & { id: string }> {
   const seen = new Map<string, number>(RESERVED_IDS.map((id) => [id, 1]));

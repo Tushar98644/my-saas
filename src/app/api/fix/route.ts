@@ -1,7 +1,7 @@
 import { TEXT_LIMITS } from "@/config/plans";
 import { fixBullet } from "@/lib/ai/fix";
 import { FixRequestSchema } from "@/lib/api/types";
-import { passSubject } from "@/features/billing/lib/usage/usage-passes";
+import { passSubject } from "@/features/billing/lib/usage/call";
 import { runMetered, type MeteredCopy } from "./metered";
 import { withApiLocale } from "@/lib/api/localize";
 

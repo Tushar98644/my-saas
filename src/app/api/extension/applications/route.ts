@@ -3,8 +3,9 @@ import { CreateApplicationSchema } from "@/features/applications/lib/validation"
 import { captureServerEvent } from "@/lib/analytics/server";
 import { fail, ok } from "@/lib/api/respond";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
+import type { AccountId, SignedIn } from "@/features/auth/lib/session";
 import { applicationPath, companyFromLink } from "@/features/extension/lib/applied";
-import { readResume } from "@/features/extension/lib/fill";
+import { resumeOf, resumePart } from "@/features/extension/lib/fill";
 import {
   extensionPreflight,
   extensionRoute,
@@ -30,17 +31,20 @@ const UNREADABLE = "Otto couldn't add this application. Add it on your board ins
 
 // Applied after a form Otto filled is sent: one application on the board, with the link and the resume that went.
 export async function POST(req: Request): Promise<Response> {
-  return extensionRoute(req, LIMIT, async ({ user }, headers) => {
+  // Read first, so the resume it names comes with the account.
+  const body = await readJson(req, ExtensionApplicationSchema);
+  const reads = (id: AccountId) => ({ resume: resumePart(id, body.ok ? body.data.resumeId : null) });
+  type Asking = SignedIn<ReturnType<typeof reads>>;
+  const add = async ({ user, rows, now }: Asking, headers: Record<string, string>) => {
     const blocked = fillRequired(user, headers) ?? rejectNonJson(req);
     if (blocked) return blocked;
-    const body = await readJson(req, ExtensionApplicationSchema);
     if (!body.ok) {
       log.info("extension.applied_bad_request", { reason: body.message });
       return fail("bad_request", UNREADABLE, 400, headers);
     }
-    const { id, url, title, company, resumeId } = body.data;
+    const { id, url, title, company } = body.data;
     const jobUrl = canonicalJobUrl(url);
-    const resume = resumeId ? await readResume(user.id, resumeId) : null;
+    const resume = resumeOf(rows.resume);
     const input = CreateApplicationSchema.safeParse({
       id,
       resumeId: resume?.id ?? null,
@@ -48,14 +52,14 @@ export async function POST(req: Request): Promise<Response> {
       company: company.trim() || companyFromLink(url),
       role: title,
       jobUrl: jobUrl ?? "",
-      appliedAt: Date.now(),
+      appliedAt: now,
       status: "applied",
     });
     if (!input.success || !jobUrl) return fail("bad_request", UNREADABLE, 400, headers);
     const result = await createApplication(
       user.id,
       input.data,
-      Date.now(),
+      now,
       applicationLimit(user.plan),
     );
     if (result.status === "no_user") return fail("unauthorized", SIGNED_OUT, 401, headers);
@@ -75,7 +79,8 @@ export async function POST(req: Request): Promise<Response> {
       boardPath: applicationPath(application.id),
     };
     return ok(response, { headers, status: 201 });
-  });
+  };
+  return extensionRoute(req, LIMIT, add, { reads });
 }
 
 export function OPTIONS(req: Request): Response {

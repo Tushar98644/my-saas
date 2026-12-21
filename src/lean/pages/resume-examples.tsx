@@ -10,7 +10,7 @@ import { PLANS, resumeLimit } from "@/config/plans";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages, type Messages } from "@/i18n/messages";
-import en from "@/i18n/messages/en/resume-examples";
+import en from "@/data/texts/en/resume-examples.json";
 import { isProTemplate, TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
 import { DEFAULT_TEMPLATE, TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { exampleResume, relatedExamples, type RoleExample } from "@/content/examples";
@@ -59,7 +59,7 @@ export function exampleFile(locale: Locale, slug: string): string {
 
 // The studio opens a copy of the example on its own: the page's button goes there with the slug and the language
 // (src/features/studio/components/example-param.tsx), and src/lean/client/example.ts follows it.
-export function studioExampleHref(locale: Locale, slug: string): string {
+function studioExampleHref(locale: Locale, slug: string): string {
   const query = new URLSearchParams({
     example: slug,
     ...(locale === "en" ? {} : { lang: locale }),
@@ -106,7 +106,7 @@ export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): P
   };
   // In the English file's order, so a translation can't reorder the notes (product-copy.ts noteList).
   const how = (Object.keys(en.index.how) as (keyof typeof en.index.how)[]).map((key) => ({
-    title: fmt<string>(t.how[key].title, values),
+    title: fmt(t.how[key].title, values),
     text: rich(
       t.how[key].text,
       key === "skills" ? { link: textLink(href(SEO_PATHS.jobMatch)) } : {},

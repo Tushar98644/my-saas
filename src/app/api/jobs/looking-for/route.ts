@@ -1,11 +1,8 @@
 import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
-import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { saveLookingFor } from "@/features/eligibility/lib/records";
-import { type LookingForResponse } from "@/features/jobs/lib/feed/types";
-import { noteTitles, titleVectorKey } from "@/features/jobs/lib/feed/title-vectors";
-import { LookingForChoiceSchema } from "@/features/jobs/lib/feed/validation";
-import { log } from "@/lib/log";
+import { type LookingForResponse } from "@/features/jobs/lib/types";
+import { LookingForChoiceSchema } from "@/features/jobs/lib/read/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,13 +19,6 @@ export const PUT = userRoute(
     );
     const result = await saveLookingFor(user.id, data);
     if (result.status === "no_user") return fail("unauthorized", SIGN_IN, 401, NO_STORE);
-    // A role typed in is embedded once by the next title vectors run, then matched by its own vector.
-    const title = data.role?.title ? titleVectorKey(data.role.title) : "";
-    if (title) {
-      await noteTitles(await getDb(), [title], Date.now(), { touch: true }).catch(
-        (error: unknown) => log.warn("jobs.looking_for_title_not_noted", {}, error),
-      );
-    }
     const response: Omit<LookingForResponse, "ok"> = { choice: result.stored.lookingFor };
     return ok(response, { headers: NO_STORE });
   },

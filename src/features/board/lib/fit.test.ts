@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { personFrom } from "@/features/jobs/lib/feed/match";
-import { OCCUPATIONS } from "@/features/jobs/lib/feed/occupations";
-import { SENIORITIES } from "@/features/jobs/lib/feed/types";
+import { personFrom } from "@/features/jobs/lib/match/match";
+import { OCCUPATIONS } from "@/features/jobs/lib/job-titles";
+import { SENIORITIES } from "@/features/jobs/lib/types";
 import { fitReason, jobFit } from "./fit";
 
 const person = personFrom(

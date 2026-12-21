@@ -1,11 +1,11 @@
 "use client";
 
-import { openUpgradePrompt } from "@/features/account/components/upgrade-prompt";
+import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ProMark } from "@/components/ui/pro-mark";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
-import type { MatchedJob } from "@/features/jobs/lib/feed/types";
+import type { MatchedJob } from "@/features/jobs/lib/types";
 
 // The way to the employer's own page: a link on Pro, the Pro dialog on Free (its jobs come without their link).
 export function ApplyButton({

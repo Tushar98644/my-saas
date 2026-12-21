@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
-import type { JobOrigin } from "@/features/tailor/components/job-origin";
+import type { JobOrigin } from "@/features/tailor/components/job/job-origin";
 import { linkedJob, type JobParam } from "./view";
 
 // Read from the address bar, not page props: Back restores the cached render, the link already gone.

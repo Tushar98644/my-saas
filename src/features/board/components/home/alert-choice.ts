@@ -1,5 +1,5 @@
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
-import { LOOKING_FOR_LIMITS, type LookingForChoice } from "@/features/jobs/lib/feed/types";
+import { LOOKING_FOR_LIMITS, type LookingForChoice } from "@/features/jobs/lib/types";
 
 // What a job alert saves, and how its choices wait on this device while the person signs in.
 

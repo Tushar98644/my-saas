@@ -8,8 +8,8 @@ import type { Resume } from "@/features/resume/lib/schema";
 import type { SetupItem, WeakLineTarget } from "@/features/onboarding/lib/checklist";
 import type { DashboardMessages } from "../i18n";
 
-export const UP_NEXT_ROWS = 4;
-export const INTERVIEW_DAYS = 7;
+const UP_NEXT_ROWS = 4;
+const INTERVIEW_DAYS = 7;
 const INTERVIEW_ROWS = 2;
 
 export type SetupStepId = "looking_for" | "extension" | "matches";
@@ -47,7 +47,7 @@ function dayAfter(day: number, days: number): number {
 }
 
 // Interview days are stored as local noon, so the window runs on local calendar days.
-export function interviewsSoon(applications: readonly Application[], now: number): Application[] {
+function interviewsSoon(applications: readonly Application[], now: number): Application[] {
   const today = startOfDay(now);
   const end = dayAfter(today, INTERVIEW_DAYS + 1);
   return applications
@@ -61,7 +61,7 @@ export function interviewsSoon(applications: readonly Application[], now: number
     .sort((a, b) => (a.interviewAt ?? 0) - (b.interviewAt ?? 0));
 }
 
-export function followUpsDue(applications: readonly Application[], now: number): Application[] {
+function followUpsDue(applications: readonly Application[], now: number): Application[] {
   return applications
     .filter((application) => followUpState(application, now) === "due")
     .sort((a, b) => (a.followUpAt ?? 0) - (b.followUpAt ?? 0));

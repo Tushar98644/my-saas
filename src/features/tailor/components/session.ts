@@ -5,7 +5,7 @@ import { readJsonItem, removeItem, writeItem, writeJsonItem } from "@/lib/browse
 import type { Resume } from "@/features/resume/lib/schema";
 import type { ScreeningQuestion } from "@/features/jobs/lib/ats/types";
 import type { RequirementChoice, TailorChoices } from "./apply";
-import { QUEUE_KEY } from "./queued-job";
+import { QUEUE_KEY } from "./job/queued-job";
 
 export type ReadJob = Omit<JobPosting, "text">;
 

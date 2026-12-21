@@ -17,7 +17,7 @@ export function contentLangOf(tag: string | null | undefined): ContentLang | nul
 }
 
 // The UI locale that formats this language's dates and numbers.
-export function localeOfLang(lang: ContentLang): Locale {
+function localeOfLang(lang: ContentLang): Locale {
   return matchLocale(lang) ?? "en";
 }
 

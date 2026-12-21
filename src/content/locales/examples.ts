@@ -7,10 +7,10 @@ type Load = () => Promise<{ default: unknown }>;
 
 // One language loads at a time, also in the browser.
 const EXAMPLES: Record<Exclude<Locale, "en">, Load> = {
-  es: () => import("../examples/es.json"),
-  "pt-BR": () => import("../examples/pt-BR.json"),
-  fr: () => import("../examples/fr.json"),
-  de: () => import("../examples/de.json"),
+  es: () => import("@/data/resume-examples/es.json"),
+  "pt-BR": () => import("@/data/resume-examples/pt-BR.json"),
+  fr: () => import("@/data/resume-examples/fr.json"),
+  de: () => import("@/data/resume-examples/de.json"),
 };
 
 export async function examplesIn(locale: Locale): Promise<readonly RoleExample[]> {

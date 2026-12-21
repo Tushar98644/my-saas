@@ -1,5 +1,5 @@
 import { WORK_REGIONS, type WorkProfile } from "@/features/eligibility/lib/profile";
-import type { LookingForChoice } from "@/features/jobs/lib/feed/types";
+import type { LookingForChoice } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import { onlyGuessedRights } from "./hints";
 import type { SetupGuess } from "./types";

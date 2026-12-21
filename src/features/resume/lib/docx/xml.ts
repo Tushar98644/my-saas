@@ -13,10 +13,10 @@ export function escapeXml(value: string): string {
 }
 
 // Word measures in twentieths of a point (twips), font sizes in half points and rules in eighths.
-export const twips = (points: number) => Math.round(points * 20);
-export const halfPoints = (points: number) => Math.max(2, Math.round(points * 2));
-export const eighths = (points: number) => Math.min(96, Math.max(2, Math.round(points * 8)));
-export const hex = (color: string) => color.replace(/^#/, "").toUpperCase();
+const twips = (points: number) => Math.round(points * 20);
+const halfPoints = (points: number) => Math.max(2, Math.round(points * 2));
+const eighths = (points: number) => Math.min(96, Math.max(2, Math.round(points * 8)));
+const hex = (color: string) => color.replace(/^#/, "").toUpperCase();
 
 export type RunProps = {
   style?: string;
@@ -62,9 +62,9 @@ export function tabRun(text: string, props: RunProps = {}): string {
   return `<w:r>${runProps(props)}<w:tab/><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
 }
 
-export type Rule = { color: string; width: number; space: number };
+type Rule = { color: string; width: number; space: number };
 
-export type TabStop = { pos: number; leader?: "underscore" };
+type TabStop = { pos: number; leader?: "underscore" };
 
 export type ParagraphProps = {
   style?: string;

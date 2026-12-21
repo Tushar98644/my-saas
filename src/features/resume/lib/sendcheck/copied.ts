@@ -1,4 +1,4 @@
-export const MIN_COPIED_WORDS = 8;
+const MIN_COPIED_WORDS = 8;
 
 type Word = { folded: string; start: number; end: number };
 

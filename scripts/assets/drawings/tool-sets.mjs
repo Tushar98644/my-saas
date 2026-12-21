@@ -1,7 +1,7 @@
-// Puts the tools' small drawings (public/board/tools, by tool-icons.mjs) side by side in one picture per page that
+// Puts the tools' small drawings (public/board/tools) side by side in one picture per page that
 // lists many of them, so the page asks for one file and not one a drawing. Run after redrawing or adding one:
 //   node scripts/assets/drawings/tool-sets.mjs
-// It also writes src/features/board/components/tool-sets.ts, where each drawing stands.
+// It also writes src/features/board/components/tools/tool-sets.ts, where each drawing stands.
 import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -12,8 +12,8 @@ const WIDTH = 130;
 const HEIGHT = 150;
 
 const all = (await readdir(FROM))
-  .filter((file) => file.endsWith(".webp"))
-  .map((file) => path.basename(file, ".webp"))
+  .filter((file) => file.endsWith(".avif"))
+  .map((file) => path.basename(file, ".avif"))
   .sort();
 const sets = {
   // Pricing and the Get Pro sheet.
@@ -33,7 +33,7 @@ const sets = {
 for (const [name, arts] of Object.entries(sets)) {
   const cells = await Promise.all(
     arts.map(async (art, i) => ({
-      input: await sharp(path.join(FROM, `${art}.webp`))
+      input: await sharp(path.join(FROM, `${art}.avif`))
         .resize(WIDTH, HEIGHT, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png()
         .toBuffer(),
@@ -50,14 +50,14 @@ for (const [name, arts] of Object.entries(sets)) {
     },
   })
     .composite(cells)
-    .webp({ quality: 82, alphaQuality: 90, effort: 6 })
-    .toFile(`public/board/tool-set-${name}.webp`);
+    .avif({ quality: 38, effort: 7, chromaSubsampling: "4:4:4" })
+    .toFile(`public/board/tool-set-${name}.avif`);
   console.log(`${name}: ${arts.length} drawings, ${Math.round(size / 1024)} KB`);
 }
 
 await writeFile(
-  "src/features/board/components/tool-sets.ts",
-  `// Written by scripts/assets/drawings/tool-sets.mjs: the drawings in each public/board/tool-set-<name>.webp, left to right.
+  "src/features/board/components/tools/tool-sets.ts",
+  `// Written by scripts/assets/drawings/tool-sets.mjs: the drawings in each public/board/tool-set-<name>.avif, left to right.
 export const TOOL_SETS = ${JSON.stringify(sets, null, 2)} as const;
 
 export type ToolArt = (typeof TOOL_SETS)["all"][number];

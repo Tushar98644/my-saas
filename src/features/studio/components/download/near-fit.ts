@@ -7,7 +7,7 @@ export type NearFit = { kind: "tighten" } | { kind: "hide"; lines: FitLine[] };
 
 export type NearFitApplied = { kind: "tighten" } | { kind: "hide"; ids: string[] };
 
-export const NEAR_FIT_LINES = 2;
+const NEAR_FIT_LINES = 2;
 
 export function tightened(resume: Resume): Resume {
   return withDesign(resume, { density: "compact" });

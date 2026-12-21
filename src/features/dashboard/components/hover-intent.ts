@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export const HOVER_INTENT_MS = 120;
+const HOVER_INTENT_MS = 120;
 
 export type IntentHandlers = {
   onMouseEnter: () => void;

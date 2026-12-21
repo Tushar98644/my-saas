@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { IntentLink } from "@/components/site/intent-link";
 import { PageLink } from "@/components/site/page-link";
 import { ROUTES } from "@/components/site/routes";
@@ -10,7 +18,7 @@ import { useSavedResumeTitle } from "@/features/resume/lib/store/saved-title";
 import { cn } from "@/lib/utils";
 import type { SiteLink } from "./brand";
 
-export type SiteCtaCopy = { check: string; continueWith: string };
+type SiteCtaCopy = { check: string; continueWith: string };
 
 export type SiteNavCopy = {
   navLabel: string;
@@ -76,7 +84,8 @@ export function SiteNavMenu({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
+  // Before the next key or press can come.
+  useLayoutEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && rootRef.current?.contains(event.target)) return;

@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path";
 import { z } from "zod";
 import { bucketName } from "@/features/jobs/lib/files/layout";
-import { BucketFullError, R2_MAX_BYTES } from "@/features/jobs/lib/files/sink";
+import { BucketFullError, heldBytes, R2_MAX_BYTES } from "@/features/jobs/lib/files/sink";
 import type { R2Client } from "@/lib/r2/client";
 
 // The daily workflow's job database between runs (docs/job-files.md, "Job database in the workflow"): one archive a
@@ -48,8 +48,7 @@ export function r2StateStore(client: R2Client): StateStore {
     put: (key, bytes, type) => client.put(bucket, key, bytes, { type, essential: true }),
     delete: (key) => client.delete(bucket, key),
     list: (prefix) => client.list(bucket, prefix),
-    heldBytes: async () =>
-      (await client.bucketBytes(bucketName("public"))) + (await client.bucketBytes(bucket)),
+    heldBytes: () => heldBytes(client),
   };
 }
 

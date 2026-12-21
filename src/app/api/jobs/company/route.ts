@@ -1,8 +1,8 @@
 import { userRoute } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { companyJobs } from "@/features/jobs/lib/feed/map";
-import type { CompanyJobsResponse } from "@/features/jobs/lib/feed/types";
+import { companyJobs } from "@/features/jobs/lib/match/map";
+import type { CompanyJobsResponse } from "@/features/jobs/lib/types";
 import { limitPerMinute } from "@/lib/api/limits";
 import { requireProTool } from "../../pro-tools";
 

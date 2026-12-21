@@ -2,7 +2,7 @@ import { isAuthApiError, type AuthError as SupabaseAuthError } from "@supabase/s
 import { EMAIL_LIMITS, IP_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { log, maskEmail } from "@/lib/log";
-import { rateLimit, waitText } from "@/lib/limits/rate-limit";
+import { rateLimitsAtOnce, waitText } from "@/lib/limits/rate-limit";
 import {
   createSupabaseServerClient,
   type ServerSupabase,
@@ -86,13 +86,16 @@ export async function requestLoginCode(
 ): Promise<{ devCode?: string }> {
   const address = normalizeEmail(email);
   const supabase = devAuthActive() ? null : await requireSupabase();
-  const [byEmail, byIp] = await Promise.all([
-    rateLimit(`code:email:${address}`, EMAIL_LIMITS.loginCodesPerHour, HOUR_MS, now),
-    rateLimit(`code:ip:${ip}`, IP_LIMITS.loginCodesPerHour, HOUR_MS, now),
-  ]);
-  if (!byEmail.allowed || !byIp.allowed) {
-    const retryAfterMs = Math.max(byEmail.retryAfterMs, byIp.retryAfterMs);
-    log.warn("auth.code_rate_limited", { limit: byEmail.allowed ? "ip" : "email" });
+  const limits = await rateLimitsAtOnce(
+    [
+      { key: `code:email:${address}`, max: EMAIL_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
+      { key: `code:ip:${ip}`, max: IP_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
+    ],
+    now,
+  );
+  if (limits.some((limit) => !limit.allowed)) {
+    const retryAfterMs = Math.max(...limits.map((limit) => limit.retryAfterMs));
+    log.warn("auth.code_rate_limited", { limit: limits[0]?.allowed ? "ip" : "email" });
     throw new AuthError(
       "rate_limited",
       `Too many codes requested. Try again in ${waitText(retryAfterMs)}.`,

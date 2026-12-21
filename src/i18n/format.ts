@@ -6,7 +6,7 @@ export { fmt, placeholdersOf } from "./fmt";
 
 const pluralRules = new Map<string, Intl.PluralRules>();
 
-export function pluralCategory(locale: Locale, count: number): PluralCategory {
+function pluralCategory(locale: Locale, count: number): PluralCategory {
   const tag = intlLocale(locale);
   let rules = pluralRules.get(tag);
   if (!rules) {

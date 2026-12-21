@@ -499,6 +499,12 @@ export async function insertUserRow(row: typeof users.$inferInsert): Promise<voi
   await (await getDb()).insert(users).values(row);
 }
 
+// Signs in to an account made with exactly this row.
+export async function signInRow(row: typeof users.$inferInsert): Promise<void> {
+  await insertUserRow(row);
+  startSession({ id: row.id, email: row.email, github: null });
+}
+
 export async function signInAs(email = "ada@example.com"): Promise<SessionUser> {
   const user = await createUser(email);
   const authUser = state.users.get(user.id);

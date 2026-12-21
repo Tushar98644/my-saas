@@ -3,9 +3,9 @@ import { logoOf } from "@/features/companies/lib/facts/logos";
 import { COUNTRY_CODES } from "@/features/eligibility/lib/places";
 import { cityById, citiesNamed, cityKey, type City } from "@/features/jobs/lib/geo/cities";
 import { cityPhoto, type CityPhoto } from "@/features/jobs/lib/geo/city-photos";
-import { toMinutes } from "@/features/jobs/lib/feed/codes";
-import { currencyOfCode, currencyPart } from "@/features/jobs/lib/feed/pay";
-import { companySlug, plainName } from "@/features/jobs/lib/feed/public-pages";
+import { toMinutes } from "@/features/jobs/lib/store/codes";
+import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
+import { companySlug, plainName } from "@/features/jobs/lib/companies/public-pages";
 import { DAY_MS } from "@/lib/time";
 import { boardData } from "./data";
 import { cityLabel } from "./display";
@@ -40,9 +40,9 @@ export type PlaceCity = {
   remote: number;
   // Its usual yearly pay in the currency most of its jobs pay in, when PAY_MIN_N or more say.
   pay: { currency: string; median: number; n: number } | null;
-  // What most of its jobs are, and who has the most of them.
+  // What most of its jobs are, and those with a logo among the three companies with the most of them.
   roles: WorkKind[];
-  top: { name: string; slug: string | null; logo: string | null }[];
+  top: { name: string; logo: string }[];
   photo: CityPhoto | null;
 };
 export type PlaceCountry = { code: string; jobs: number; companies: number; cities: number };
@@ -181,10 +181,10 @@ export function placesOf(
           top: [...count.companies]
             .sort((a, b) => b[1] - a[1] || a[0] - b[0])
             .slice(0, TOP_COMPANIES)
-            .map(([company]) => {
+            .flatMap(([company]) => {
               const name = plainName(prep.companyList[company]!.name);
-              const own = companySlug(name) || null;
-              return { name, slug: own, logo: logoOf(own) };
+              const logo = logoOf(companySlug(name) || null);
+              return logo ? [{ name, logo }] : [];
             }),
           photo: cityPhoto(id),
         },

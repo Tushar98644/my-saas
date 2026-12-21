@@ -5,10 +5,9 @@ import { PDF_FONT } from "@/features/resume/lib/pdf/fonts";
 
 export type PdfStyle = Styles[string];
 
-export const inch = (value: number) => value * 72;
+const inch = (value: number) => value * 72;
 
 export const INK = "#1a1a1a";
-export const MAX_LETTER_SPACING = 0.8;
 
 export type ThemeStyles = {
   page: PdfStyle;
@@ -58,14 +57,14 @@ export type EntryRow = { lead: readonly EntryField[]; side?: EntryField };
 
 export type EntryKind = "job" | "school" | "item";
 
-export type ContactField = "location" | "email" | "phone" | "links";
+type ContactField = "location" | "email" | "phone" | "links";
 
-export type BulletSpec = {
+type BulletSpec = {
   glyph: string;
   shape?: "square" | "circle";
 };
 
-export type AccentSlot = StyleSlot | readonly [StyleSlot, number];
+type AccentSlot = StyleSlot | readonly [StyleSlot, number];
 
 export type TemplateTheme = {
   styles: ThemeStyles;
@@ -89,7 +88,7 @@ export type TemplateTheme = {
   accentSlots: readonly AccentSlot[];
 };
 
-export const BASE_STYLES: ThemeStyles = {
+const BASE_STYLES: ThemeStyles = {
   page: {
     paddingTop: inch(0.5),
     paddingBottom: inch(0.5),
@@ -137,7 +136,7 @@ export const BASE_STYLES: ThemeStyles = {
   skillItems: {},
 };
 
-export const BASE_THEME: TemplateTheme = {
+const BASE_THEME: TemplateTheme = {
   styles: BASE_STYLES,
   contactLines: [["location", "email", "phone", "links"]],
   contactSeparator: " • ",

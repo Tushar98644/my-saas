@@ -2,12 +2,12 @@ import { getDb } from "@/db/client";
 import { boardCompany } from "@/features/board/lib/companies";
 import {
   BAD_CACHE,
-  BOARD_CACHE,
   boardAnswer,
   cachedFor,
   redirectTo,
+  untilNextRun,
 } from "@/features/board/lib/http";
-import { isSlug } from "@/features/jobs/lib/feed/public-pages";
+import { isSlug } from "@/features/jobs/lib/companies/public-pages";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, ok } from "@/lib/api/respond";
 
@@ -29,6 +29,6 @@ export const GET = withApiLocale(async function GET(
   const failed = "Couldn't open that company. Please try again.";
   return boardAnswer(req, { name: "board.company", missing, failed }, async () => {
     const company = await boardCompany(await getDb(), slug);
-    return company && ok(company, cachedFor(BOARD_CACHE));
+    return company && ok(company, cachedFor(await untilNextRun({})));
   });
 });

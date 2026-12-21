@@ -8,10 +8,10 @@ exist. Spanish, Portuguese, French and German each have all 21 articles.
 
 | What                                             | Where                                                      |
 | ------------------------------------------------ | ---------------------------------------------------------- |
-| English articles (the source)                    | `src/content/blog/en.json`                                 |
+| English articles (the source)                    | `src/data/blog/en.json`                                 |
 | A language's translated articles                 | `src/content/blog/<locale>.json` (`es`, `pt-BR`, …)        |
 | Registry: one line per language                  | `BLOG_TRANSLATIONS` in `src/content/blog/translations.ts`  |
-| Page words (byline, "Copy template", tool cards) | the `blog` part of `src/i18n/messages/<locale>/pages.json` |
+| Page words (byline, "Copy template", tool cards) | the `blog` part of `src/data/texts/<locale>/pages.json` |
 
 A translated article is the English entry with the same `slug` and every other field in the language. Facts in braces
 (`{pro}`, `{freeMatches}`) stay as they are: `read.ts` fills them in.

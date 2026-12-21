@@ -1,16 +1,16 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { soldAccount } from "@/config/plans";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
 import { authUsers, devLoginCodes, devSessions } from "@/db/local-schema";
-import { users } from "@/db/schema";
+import { users, type UserRow } from "@/db/schema";
+import { part, selecting, type Part } from "@/db/together";
 import { env } from "@/lib/env";
 import { log, maskEmail } from "@/lib/log";
 import { ensureUser, toSessionUser } from "@/features/auth/lib/users";
 import { DEV_SESSION_COOKIE, devAuthActive } from "./dev-mode";
 import { LOGIN_CODE_DIGITS } from "./policy";
-import type { AccountBilling, SessionUser } from "./types";
+import type { SessionUser } from "./types";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -139,37 +139,18 @@ function sessionIdFrom(cookie: string | undefined): string | null {
   return sameMac(Buffer.from(signature, "base64url"), hmac(id)) ? id : null;
 }
 
-export type DevAccount = { user: SessionUser; billing: AccountBilling };
-
-export async function getDevAccount(now = Date.now()): Promise<DevAccount | null> {
-  if (!devAuthActive()) return null;
+// The row of whoever this browser's dev cookie signed in, as the first part of the request's account read.
+export async function devUserPart(now: number): Promise<Part<UserRow> | null> {
   const sessionId = sessionIdFrom((await cookies()).get(DEV_SESSION_COOKIE)?.value);
   if (!sessionId) return null;
-  const db = await getDb();
-  const [row] = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      plan: users.plan,
-      planInterval: users.planInterval,
-      planRenewsAt: users.planRenewsAt,
-      trialEndsAt: users.trialEndsAt,
-      planPeriodStartsAt: users.planPeriodStartsAt,
-      planPeriodEndsAt: users.planPeriodEndsAt,
-      planStatus: users.planStatus,
-      billingCustomerId: users.billingCustomerId,
-      billingSubscriptionId: users.billingSubscriptionId,
-    })
-    .from(devSessions)
-    .innerJoin(users, eq(users.id, devSessions.userId))
-    .where(and(eq(devSessions.id, sessionId), gt(devSessions.expiresAt, now)))
-    .limit(1);
-  if (!row) return null;
-  const { planStatus, billingCustomerId, billingSubscriptionId, ...user } = row;
-  return {
-    user: soldAccount(user),
-    billing: { planStatus, billingCustomerId, billingSubscriptionId },
-  };
+  return part(getTableColumns(users), (row) =>
+    selecting
+      .select(row)
+      .from(devSessions)
+      .innerJoin(users, eq(users.id, devSessions.userId))
+      .where(and(eq(devSessions.id, sessionId), gt(devSessions.expiresAt, now)))
+      .limit(1),
+  );
 }
 
 export async function clearDevSession(): Promise<void> {

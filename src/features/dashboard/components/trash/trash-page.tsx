@@ -3,7 +3,7 @@
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { roomForCopyOf } from "@/features/account/components/pro-tools";
+import { roomForCopyOf } from "@/features/account/components/upgrade/pro-tools";
 import { ROUTES } from "@/components/site/routes";
 import { tailoredLabel } from "@/features/studio/components/resume-label";
 import { useNow } from "@/features/studio/components/use-now";

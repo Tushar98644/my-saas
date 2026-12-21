@@ -42,7 +42,7 @@ function numberOf(word: string | undefined): number | null {
 }
 
 // The years one clause asks for: the lower bound of a range, the number after "at least".
-export function parseYearsAsk(clause: string): YearsAsk | null {
+function parseYearsAsk(clause: string): YearsAsk | null {
   if (OURS.test(clause)) return null;
   for (const match of clause.matchAll(YEARS_ASK)) {
     const after = clause.slice(match.index + match[0].length);
@@ -67,7 +67,7 @@ export function yearsAsked(clauses: readonly string[]): YearsAsk | null {
 
 export type DegreeLevel = "any" | "associate" | "bachelor" | "master" | "doctorate";
 
-export const DEGREE_RANK: Record<DegreeLevel, number> = {
+const DEGREE_RANK: Record<DegreeLevel, number> = {
   any: 1,
   associate: 1,
   bachelor: 2,
@@ -125,7 +125,7 @@ export function namesDegree(clause: string): boolean {
 export type DegreeAsk = { level: DegreeLevel; equivalent: boolean; text: string };
 
 // The lowest degree a clause asks for ("Bachelor's or Master's" asks for a bachelor's).
-export function parseDegreeAsk(clause: string): DegreeAsk | null {
+function parseDegreeAsk(clause: string): DegreeAsk | null {
   if (NICE.test(clause)) return null;
   const levels = levelsIn(clause, true).sort(byRank);
   const level = levels[0];

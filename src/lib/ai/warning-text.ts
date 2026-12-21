@@ -1,5 +1,5 @@
 import { fmt } from "@/i18n/format";
-import type ottoEn from "@/i18n/messages/en/otto";
+import type ottoEn from "@/data/texts/en/otto.json";
 import type { Translation } from "@/i18n/types";
 import { CLICHES, UNBACKED, upgradedVerbs } from "./writing-guards";
 

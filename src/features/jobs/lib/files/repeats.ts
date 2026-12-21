@@ -1,5 +1,5 @@
 import { titleKey } from "@/features/board/lib/display";
-import { boardOfId } from "@/features/jobs/lib/feed/codes";
+import { boardOfId } from "@/features/jobs/lib/store/codes";
 import type { ScanData } from "./format";
 
 // The same job posted in more places (one board and company, one title once its place is taken off: "Dental

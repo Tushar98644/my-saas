@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import type { LoginVariant } from "@/features/account/components/login-heading";
-import { SignInFormSkeleton } from "@/features/account/components/sign-in-form-skeleton";
+import type { LoginVariant } from "@/features/account/components/sign-in/login-heading";
 import { SignInPage } from "@/features/board/components/sign-in-page";
 import { ROUTES } from "@/components/site/routes";
 import type { Messages } from "@/i18n/messages";
@@ -50,14 +48,12 @@ export async function LoginScreen({ variant }: { variant: LoginVariant | null })
       title={alert ? words.alertTitle : title}
       note={alert ? words.alertNote : words.note}
       form={
-        <Suspense fallback={<SignInFormSkeleton />}>
-          <LoginForm
-            googleFailed={t.googleFailed}
-            signingIn={t.signingIn}
-            words={signIn}
-            legal={{ terms: href(ROUTES.terms), privacy: href(ROUTES.privacy) }}
-          />
-        </Suspense>
+        <LoginForm
+          googleFailed={t.googleFailed}
+          signingIn={t.signingIn}
+          words={signIn}
+          legal={{ terms: href(ROUTES.terms), privacy: href(ROUTES.privacy) }}
+        />
       }
       emailsOn={emailConfigured() && mailPostalAddress() !== null}
       footer={rich(t.studio, { link: (chunk: string) => <a href={ROUTES.studio}>{chunk}</a> })}
