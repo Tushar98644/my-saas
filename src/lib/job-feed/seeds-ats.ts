@@ -412,20 +412,85 @@ export const LEVEREU_FOUND: readonly BoardSeed[] = [
 ];
 
 // Manatal careers pages found in Common Crawl (`*.careers-page.com`, `careers-page.com/*`), each probed once on the
-// Career Page Public API with open jobs. Most Manatal pages belong to recruitment agencies; those are left out.
+// Career Page Public API on 2026-12-21: 887 names, 274 with open jobs, most of them recruitment agencies, staffing
+// firms or travel sellers recruiting home agents, all left out. 38 employers kept, 794 jobs.
 export const MANATAL_FOUND: readonly BoardSeed[] = [
+  { ats: "manatal", token: "1950labs", company: "1950Labs" },
+  { ats: "manatal", token: "7xcontent", company: "7x Content" },
   { ats: "manatal", token: "ajinomoto", company: "Ajinomoto Philippines", place: "Philippines" },
+  { ats: "manatal", token: "aspermont-2", company: "Aspermont", place: "Australia" },
   { ats: "manatal", token: "atolye", company: "Atölye", place: "United Arab Emirates" },
+  {
+    ats: "manatal",
+    token: "austal-philippines",
+    company: "Austal Philippines",
+    place: "Philippines",
+  },
+  { ats: "manatal", token: "billease", company: "BillEase" },
+  {
+    ats: "manatal",
+    token: "blankinship-foster",
+    company: "Blankinship & Foster",
+    place: "United States",
+  },
+  { ats: "manatal", token: "blumie", company: "Blumie" },
   { ats: "manatal", token: "bridgeit", company: "BridgeIT", place: "India" },
+  {
+    ats: "manatal",
+    token: "carrier-johnson-culture",
+    company: "Carrier Johnson + Culture",
+    place: "United States",
+  },
+  { ats: "manatal", token: "citrus-system", company: "Citrus Systems" },
   {
     ats: "manatal",
     token: "clearpath-medical",
     company: "ClearPath Medical",
     place: "United States",
   },
+  { ats: "manatal", token: "cmw-geosciences", company: "CMW Geosciences" },
+  { ats: "manatal", token: "contegris", company: "Contegris", place: "Pakistan" },
+  { ats: "manatal", token: "cube-dev", company: "Cube Dev" },
+  { ats: "manatal", token: "dafater", company: "Dafater" },
   { ats: "manatal", token: "dotyeti-design", company: "DotYeti" },
   { ats: "manatal", token: "fpt-asia-pacific-pte-ltd", company: "FPT Asia Pacific" },
+  { ats: "manatal", token: "frontmatec-group", company: "Frontmatec" },
+  {
+    ats: "manatal",
+    token: "gales-creek-camp-foundation",
+    company: "Gales Creek Camp Foundation",
+    place: "United States",
+  },
+  { ats: "manatal", token: "gear-inc-2", company: "GEAR Inc." },
+  { ats: "manatal", token: "global-lingo", company: "Global Lingo" },
+  { ats: "manatal", token: "grow2fit", company: "Grow2Fit" },
   { ats: "manatal", token: "hipp-design-consulting-inc", company: "HIPP Design Consulting" },
+  { ats: "manatal", token: "ict-strypes", company: "ICT Strypes" },
+  { ats: "manatal", token: "mefitpro", company: "MEFitPro", place: "United Arab Emirates" },
+  { ats: "manatal", token: "monocle-solutions", company: "Monocle Solutions" },
+  {
+    ats: "manatal",
+    token: "morphle",
+    company: "Morphle Labs",
+    place: "India",
+    startup: true,
+    yc: "W20",
+    why: "Y Combinator W20",
+  },
+  { ats: "manatal", token: "ontrack-systems-aus-pty-ltd", company: "OnTrack Systems" },
+  {
+    ats: "manatal",
+    token: "opulence-education-group",
+    company: "Opulence Education Group",
+    place: "Canada",
+  },
+  { ats: "manatal", token: "realdefense", company: "RealDefense", place: "United States" },
+  { ats: "manatal", token: "tekhqs-2", company: "TekHQs", place: "Pakistan" },
+  { ats: "manatal", token: "tinybuild", company: "tinyBuild" },
+  { ats: "manatal", token: "trideca", company: "Trideca", place: "Australia" },
+  { ats: "manatal", token: "tryprojectblue", company: "Project Blue", place: "United States" },
+  { ats: "manatal", token: "valiant-finance", company: "Valiant Finance", place: "Australia" },
+  { ats: "manatal", token: "zarego", company: "Zarego" },
 ];
 
 // HireHive careers sites found in Common Crawl (`*.hirehive.com`, five crawls to CC-MAIN-2026-51), each probed once
