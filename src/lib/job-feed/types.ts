@@ -31,6 +31,7 @@ export const JOB_SOURCES = [
   "levereu",
   "successfactors",
   "phenom",
+  "hrmos",
   "manatal",
   "hirehive",
   "himalayas",
@@ -65,6 +66,7 @@ export const BOARD_SOURCES = [
   "levereu",
   "successfactors",
   "phenom",
+  "hrmos",
   "manatal",
   "hirehive",
 ] as const;

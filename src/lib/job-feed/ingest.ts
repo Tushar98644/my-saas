@@ -29,6 +29,7 @@ import {
   workdayListUrl,
   type RawJob,
 } from "./parsers";
+import { hrmosListUrl } from "./parsers/hrmos";
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
 import { joinLocation } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
@@ -41,6 +42,7 @@ import { readRegister, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "./job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "./match-index";
+import { readHrmos } from "./hrmos";
 import { readPhenom } from "./phenom";
 import { readSuccessFactors } from "./successfactors";
 import { fullReadDay, isShardStop, readWorkday, WORKDAY_LIMITS } from "./workday";
@@ -131,6 +133,8 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "api.eu.lever.co": 1_000,
   // Manatal's Career Page Public API (no robots.txt): one host for every careers page.
   "api.careers-page.com": 1_000,
+  // HRMOS (no robots.txt): one host for every company's careers page.
+  "hrmos.co": 1_000,
   // Every HireHive careers site is its own subdomain (robots.txt allows all); paced as one service.
   "hirehive.com": 1_000,
   "jobsearch.api.jobtechdev.se": 1_000,
@@ -241,6 +245,7 @@ const SOURCE_HOSTS: Record<
   jobscore: "careers.jobscore.com",
   manatal: "api.careers-page.com",
   hirehive: "hirehive.com",
+  hrmos: "hrmos.co",
 };
 
 function boardHost(source: BoardSource, token: string): string {
@@ -284,9 +289,9 @@ export function pacer(spacing: Record<string, number>, fallback: number, shardPa
 type Pace = ReturnType<typeof pacer>;
 
 // JazzHR's 7,000 careers pages too (a robots.txt and a page each): half of them a day. A Phenom site lists every job
-// on every read (its search isn't by date), so it waits two days too.
+// on every read (its search isn't by date), so it waits two days too, as an HRMOS page does.
 const refreshAfter = (source: BoardSource) =>
-  source === "workday" || source === "jazzhr" || source === "phenom"
+  source === "workday" || source === "jazzhr" || source === "phenom" || source === "hrmos"
     ? INGEST_LIMITS.workdayRefreshAfterMs
     : INGEST_LIMITS.refreshAfterMs;
 
@@ -415,6 +420,9 @@ export function boardUrl(source: BoardSource, token: string): URL {
     case "phenom":
       // The site's host and its region and language: "careers.example.com/global/en"
       return new URL(phenomSearchUrl(phenomSite(token)));
+    case "hrmos":
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(token)) throw new FeedShapeError(`bad token ${token}`);
+      return new URL(hrmosListUrl(token));
     case "successfactors":
       // The career site's host: "jobs.example.com"
       if (!SF_HOST.test(token)) throw new FeedShapeError(`bad token ${token}`);
@@ -507,6 +515,18 @@ async function readBoard(
     );
     return { raws, partial: false, incremental };
   }
+  if (source === "hrmos") {
+    const url = boardUrl(source, token);
+    if (!(await hostAllows(url, pace, deadline, run)))
+      throw new JobReadError("blocked", { detail: "robots" });
+    const { raws, incremental } = await readHrmos(
+      token,
+      company,
+      { text: (page) => getText(page, "html", pace, deadline) },
+      deadline,
+    );
+    return { raws, partial: false, incremental };
+  }
   if (source === "successfactors") {
     const url = boardUrl(source, token);
     if (!(await hostAllows(url, pace, deadline, run)))
@@ -529,7 +549,7 @@ async function readBoard(
 }
 
 async function readList(
-  source: Exclude<BoardSource, "workday" | "successfactors" | "phenom">,
+  source: Exclude<BoardSource, "workday" | "successfactors" | "phenom" | "hrmos">,
   token: string,
   company: string,
   pace: Pace,

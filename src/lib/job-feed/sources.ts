@@ -144,6 +144,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: false,
     liveText: true,
   },
+  // An employer's careers page on HRMOS (Japan): no robots.txt and no feed, the page's own list. Link out only
+  // (docs/job-sources.md, 2026-12-21).
+  hrmos: {
+    name: "HRMOS",
+    homeUrl: "https://hrmos.co",
+    termsUrl: "https://hrmos.co/terms/hrmos/",
+    republish: false,
+    liveText: true,
+  },
   // Manatal's documented Career Page Public API (no key), the list its careers pages are built from. Link out only.
   manatal: {
     name: "Manatal",

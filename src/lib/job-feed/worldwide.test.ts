@@ -471,6 +471,7 @@ describe("collectors", () => {
     expect(collectorOf("jobtech", "feed")).toBe(6);
     expect(collectorOf("successfactors", "jobs.example.com")).toBe(6);
     expect(collectorOf("phenom", "careers.example.com/global/en")).toBe(6);
+    expect(collectorOf("hrmos", "example")).toBe(6);
     expect(collects(1, NOW)("workable", today[0]!)).toBe(true);
     expect(collects(1, NOW)("workable", tomorrow[0]!)).toBe(false);
   });

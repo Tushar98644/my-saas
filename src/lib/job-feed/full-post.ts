@@ -38,6 +38,7 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "jobscore":
     case "successfactors":
     case "phenom":
+    case "hrmos":
     case "manatal":
     case "hirehive":
     case "jobicy":

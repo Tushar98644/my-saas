@@ -1,10 +1,11 @@
 import { FOUND_BOARDS } from "./seeds-found";
+import { HRMOS_FOUND } from "./seeds-hrmos";
 import { JAZZHR_FOUND } from "./seeds-jazzhr";
 import { PHENOM_FOUND } from "./seeds-phenom";
-import { SUCCESSFACTORS_FOUND } from "./seeds-successfactors";
+import { SUCCESSFACTORS_FOUND, SUCCESSFACTORS_MORE } from "./seeds-successfactors";
 import { WORKDAY_FOUND } from "./seeds-workday";
 import { ZOHO_FOUND } from "./seeds-zoho";
-import { HIREHIVE_FOUND, JOBSCORE_FOUND, LEVEREU_FOUND, MANATAL_FOUND } from "./seeds-ats";
+import { CAREERS_FOUND, HIREHIVE_FOUND, JOBSCORE_FOUND, LEVEREU_FOUND, MANATAL_FOUND } from "./seeds-ats";
 import { STARTUP_BOARDS } from "./seeds-startups";
 import type { BoardSeed } from "./types";
 
@@ -1361,7 +1362,10 @@ export const WORLDWIDE_SEEDS: readonly BoardSeed[] = [
   ...JOBSCORE_FOUND,
   ...LEVEREU_FOUND,
   ...SUCCESSFACTORS_FOUND,
+  ...SUCCESSFACTORS_MORE,
   ...PHENOM_FOUND,
   ...MANATAL_FOUND,
   ...HIREHIVE_FOUND,
+  ...HRMOS_FOUND,
+  ...CAREERS_FOUND,
 ];
