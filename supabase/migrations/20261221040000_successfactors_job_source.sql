@@ -7,7 +7,7 @@
 alter table public.job_boards drop constraint job_boards_source_check;
 alter table public.job_boards add constraint job_boards_source_check check (source in (
   'greenhouse', 'lever', 'ashby', 'workable', 'recruitee', 'personio', 'workday',
-  'gem', 'pinpoint', 'jobvite', 'teamtailor', 'homerun', 'jazzhr', 'zoho', 'jobscore', 'levereu', 'manatal',
+  'gem', 'pinpoint', 'jobvite', 'teamtailor', 'homerun', 'jazzhr', 'zoho', 'jobscore', 'levereu', 'manatal', 'hirehive',
   'successfactors',
   'himalayas', 'remoteok', 'jobicy', 'usajobs', 'jobtech', 'mpsv',
   'teachingvacancies', 'seasonaljobs', 'taiwanjobs', 'nhsjobs')) not valid;
