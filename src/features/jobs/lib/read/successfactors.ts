@@ -24,7 +24,8 @@ export const SF_LIMITS = {
   dayPages: 10,
 } as const;
 
-export type SfFetch = { text: (url: URL) => Promise<string> };
+// feed: the XML job feed, which the site builds as it is asked: up to 2 minutes for a large employer.
+export type SfFetch = Record<"text" | "feed", (url: URL) => Promise<string>>;
 
 export type SfRead = { raws: RawJob[]; partial: boolean; incremental: boolean; company: string };
 
@@ -47,6 +48,7 @@ export async function readSuccessFactors(
   let total: number | null = null;
   let whole = false;
   let dayRead = !full;
+  let news = full;
   for (let page = 0, startrow = 0; ; page++) {
     let found: RawJob[];
     try {
@@ -64,6 +66,7 @@ export async function readSuccessFactors(
     }
     if (dayRead) {
       const stored = await storedHashes(found.map((job) => job.externalId));
+      news ||= found.some((job) => !stored.has(job.externalId));
       // Not read yet: the whole list.
       if (page === 0 && stored.size === 0 && found.length > 0) dayRead = false;
       else if (found.every((job) => stored.has(job.externalId)) || page + 1 >= SF_LIMITS.dayPages) {
@@ -85,16 +88,17 @@ export async function readSuccessFactors(
     }
   }
   let posts = new Map<string, SfPost>();
-  if (Date.now() < stopAt) {
+  // Not on a day without a new job: a feed can take minutes and 100 MB, and only new jobs wait for their post.
+  if (Date.now() < stopAt && (news || listed.size === 0)) {
     try {
-      const xml = await get.text(new URL(sfFeedUrl(host)));
-      posts = parseSfFeed(xml, host);
-    } catch {
-      // The feed only adds text; the list stands without it.
+      posts = parseSfFeed(await get.feed(new URL(sfFeedUrl(host))), host);
+    } catch (error) {
+      // The feed only adds text to a list; where it is the list, a failed read must not look like a site without jobs.
+      if (listed.size === 0) throw error;
     }
   }
-  // A search page without rows (a script widget): the feed is the list, whole.
-  if (listed.size === 0 && total === null && posts.size > 0)
+  // A search page without rows, or with far fewer than its own total (a script widget): the feed is the list, whole.
+  if (posts.size > 0 && listed.size < Math.max(1, whole ? (total ?? 0) / 2 : 0))
     return { raws: feedJobs(posts, company), partial: false, incremental: false, company };
   const raws = [...listed.values()].map((job) => ({
     ...withPost(job, posts.get(job.externalId)),

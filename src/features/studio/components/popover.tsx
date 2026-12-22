@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type ToggleEvent,
 } from "react";
+import { placeSide, type Align as Side } from "@/components/ui/place-side";
 import { cn } from "@/lib/utils";
 
 type PopoverContextValue = { close: () => void };
@@ -35,7 +36,7 @@ export type PopoverProps = {
   children: ReactNode;
 };
 
-type Align = "start" | "end" | "auto";
+type Align = Side | "auto";
 
 const GUTTER_PX = 16;
 // Must match w-80: the panel isn't laid out yet when it's placed on opening.
@@ -141,15 +142,5 @@ function place(trigger: HTMLElement | null, panel: HTMLElement | null, wanted: A
     panel.style.bottom = "auto";
     panel.style.maxHeight = `${Math.max(MIN_HEIGHT_PX, below)}px`;
   }
-  if (align === "end") {
-    const right = Math.max(GUTTER_PX, viewportWidth - rect.right);
-    panel.style.right = `${right}px`;
-    panel.style.left = "auto";
-    panel.style.maxWidth = `${viewportWidth - right - GUTTER_PX}px`;
-  } else {
-    const left = Math.max(GUTTER_PX, rect.left);
-    panel.style.left = `${left}px`;
-    panel.style.right = "auto";
-    panel.style.maxWidth = `${viewportWidth - left - GUTTER_PX}px`;
-  }
+  placeSide(panel, rect, align, GUTTER_PX);
 }

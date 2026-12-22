@@ -104,7 +104,7 @@ export function PreviewFormatButton({
       onPointerDown={preload}
       onFocus={preload}
       onClick={() => showPreview(id)}
-      className="absolute inset-0 cursor-zoom-in outline-none focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-(--accent)"
+      className="absolute inset-0 cursor-zoom-in rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-(--accent)"
     />
   );
 }

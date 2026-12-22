@@ -24,7 +24,8 @@ import {
 } from "@/features/salaries/lib/us-tax";
 import { fmt } from "@/i18n/fmt";
 import { Fragment } from "../jsx-runtime";
-import { LinkList, Pairs } from "./salary-parts";
+import { LinkList, Note, Pairs, Section } from "./salary-parts";
+import { PaySourceLine } from "./salary-source";
 
 const usd = (value: number) => money(value, "en", false);
 
@@ -36,7 +37,7 @@ const RULES = {
   extraOver: usd(MEDICARE.extraOver),
 };
 
-export function UsTakeHome({ gross }: { gross: number }) {
+export function UsTakeHome({ item, gross }: { item: PayAmount; gross: number }) {
   const pay = usTakeHome(gross);
   const capped = gross > SOCIAL_SECURITY.wageBase;
   const extra = gross > MEDICARE.extraOver;
@@ -50,19 +51,12 @@ export function UsTakeHome({ gross }: { gross: number }) {
     [W.biweek, pay.biweek],
   ];
   return (
-    <Fragment>
-      <hr />
-      <section class="f g1">
-        <div>
-          <h2>{W.title}</h2>
-          <p>{fmt(W.intro, RULES)}</p>
-          <p>{fmt(W.states, RULES)}</p>
-        </div>
-        <div>
-          <Pairs rows={rows.map(([label, value]) => [fmt(label, RULES), usd(value)])} />
-        </div>
-      </section>
-    </Fragment>
+    <Section title={W.title}>
+      <Pairs rows={rows.map(([label, value]) => [fmt(label, RULES), usd(value)])} />
+      <Note>{fmt(W.intro, RULES)}</Note>
+      <Note>{fmt(W.states, RULES)}</Note>
+      <PaySourceLine locale="en" item={item} />
+    </Section>
   );
 }
 
@@ -78,7 +72,7 @@ export function UsLinks({ item, amount }: { item: PayAmount; amount: AmountWords
   const common = commonAmounts(item, near);
   const other = otherWayAmount(item);
   const list = (items: PayAmount[]) => (
-    <LinkList links={items.map((each) => [each.slug, amountLabel(amount, each, "en")])} />
+    <LinkList grid links={items.map((each) => [each.slug, amountLabel(amount, each, "en")])} />
   );
   return (
     <Fragment>

@@ -1,3 +1,4 @@
+import type { Format } from "@/i18n/intl";
 import type { Seniority } from "@/features/jobs/lib/types";
 import type { BoardPay } from "../data/types";
 
@@ -33,7 +34,7 @@ const PER: Record<string, string> = {
 };
 
 export function payText(pay: BoardPay): string {
-  return `${moneyText(pay)}${PER[pay.period] ?? ""}`;
+  return `${pay.from ? "From " : ""}${moneyText(pay)}${PER[pay.period] ?? ""}`;
 }
 
 export const LEVEL_LABEL: Record<Seniority, string> = {
@@ -49,3 +50,12 @@ export const LEVEL_LABEL: Record<Seniority, string> = {
 export function titleText(title: string): string {
   return title.replace(/ ([-\u2013\u2014|]) /g, "\u00a0$1 ");
 }
+
+// "Jul 2", with the year when it isn't this one: an open job can be years old.
+export const shortDay = (format: Format, at: number, now = Date.now()) =>
+  format.date(at, {
+    month: "short",
+    day: "numeric",
+    year: new Date(at).getUTCFullYear() === new Date(now).getUTCFullYear() ? undefined : "numeric",
+    timeZone: "UTC",
+  });

@@ -5,13 +5,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useMe } from "@/features/account/components/use-me";
 import { Lazy, lazyComponent } from "@/components/ui/lazy";
-import { DEFAULT_INTERVAL, type BillingInterval } from "@/config/plans";
+import { DEFAULT_INTERVAL, PRICES_USD, type BillingInterval } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
+import { fmt } from "@/i18n/fmt";
 import { takeFromAddress } from "../search/address";
 import { Sheet } from "../ui/sheet";
-
-// The period PRO_FROM_USD buys: a button that names that price opens the sheet on it.
-export const PRO_FROM_PERIOD: BillingInterval = "week";
 
 // months: compared with paying by the month for as long.
 export const PRO_PERIODS: { id: BillingInterval; months?: number }[] = [
@@ -20,8 +18,10 @@ export const PRO_PERIODS: { id: BillingInterval; months?: number }[] = [
   { id: "3month", months: 3 },
 ];
 
-// Someone who signs in to buy comes back with ?pro=<period> (read by the sheet's host).
+// Someone who signs in to buy comes back with ?pro=<period> (read by the sheet's host), or ?pro=first when the page
+// showed the first-month price: the account they came back with may not have it.
 export const PRO_PARAM = "pro";
+export const PRO_FIRST = "first";
 
 // The offer comes when the sheet first opens.
 const offer = lazyComponent(() => import("./pro-panel").then((m) => m.ProOffer));
@@ -40,7 +40,7 @@ const subscribe = (l: () => void) => {
   };
 };
 
-type Buy = (period?: BillingInterval) => void;
+type Buy = (period?: BillingInterval, firstMonth?: boolean) => void;
 let instead: Buy | null = null;
 // The Pricing page is the offer itself: while it is open, every Get Pro button buys there and then.
 export function buyInstead(buy: Buy): () => void {
@@ -50,9 +50,9 @@ export function buyInstead(buy: Buy): () => void {
   };
 }
 
-// reason: one short sentence on what was locked ("The apply link is on Pro."), shown first in the sheet.
-export function openProSheet(reason?: string, interval?: BillingInterval) {
-  if (instead) instead(interval);
+// reason: what Pro opens here ("Get the apply link for this job at Stripe"), shown first in the sheet.
+export function openProSheet(reason?: string, interval?: BillingInterval, firstMonth?: boolean) {
+  if (instead) instead(interval, firstMonth);
   else show({ reason: reason ?? null, interval: interval ?? DEFAULT_INTERVAL });
 }
 export function closeProSheet() {
@@ -66,16 +66,23 @@ export function ProSheetHost() {
     () => null,
   );
   const t = useMessages("boardFrame").pro;
-  const { user, loading } = useMe();
+  const { me, user, loading } = useMe();
 
   // Back from sign-in with ?pro=<period>: the sheet opens on it again, once.
   useEffect(() => {
     if (loading) return;
     const asked = takeFromAddress(PRO_PARAM);
     if (asked === null) return;
-    const period = PRO_PERIODS.find((p) => p.id === asked)?.id;
-    if (user?.plan === "free") openProSheet(undefined, period);
-  }, [loading, user]);
+    if (user?.plan !== "free") return;
+    const first = asked === PRO_FIRST;
+    const period = first ? "month" : PRO_PERIODS.find((p) => p.id === asked)?.id;
+    const gone = first && me?.billing.firstMonth !== true;
+    openProSheet(
+      gone ? fmt(t.first.over, { price: `$${PRICES_USD.pro.month}` }) : undefined,
+      period,
+      first,
+    );
+  }, [loading, me, t, user]);
 
   // Moving to another page closes it.
   useEffect(() => closeProSheet, []);

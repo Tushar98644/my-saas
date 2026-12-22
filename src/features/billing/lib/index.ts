@@ -31,6 +31,7 @@ import {
   type BillingRecord,
 } from "./entitlements";
 import { BillingError } from "./errors";
+import { firstMonthCode, firstMonthOpen } from "./first-month";
 import {
   offeredIntervals,
   paidProductIds,
@@ -62,10 +63,7 @@ export function planChangeRoute(status: string): PlanChangeRoute {
   return "portal";
 }
 
-export async function trialAvailableFor(
-  user: SessionUser,
-  known?: KnownBilling,
-): Promise<boolean> {
+export async function trialAvailableFor(user: SessionUser, known?: KnownBilling): Promise<boolean> {
   return trialOffered() && (await isTrialEligible(user, undefined, known));
 }
 
@@ -76,6 +74,8 @@ export async function createCheckoutUrl(
   next: string | null = null,
   promoCode: string | null = null,
   billing?: KnownBilling,
+  // The page showed the first-month price: this checkout charges it, or is refused.
+  firstMonth = false,
 ): Promise<string> {
   const mode = billingMode();
   if (mode === "disabled") throw new BillingError("unavailable", "Billing is not configured");
@@ -88,7 +88,12 @@ export async function createCheckoutUrl(
   }
   if (isPaidPlan(user.plan) && !isTrialing(user)) refuseChangeNotOffered(user, plan, interval);
   const trial =
-    plan === PRO_TRIAL.plan && interval === PRO_TRIAL.interval && (await trialAvailableFor(user, billing));
+    plan === PRO_TRIAL.plan &&
+    interval === PRO_TRIAL.interval &&
+    (await trialAvailableFor(user, billing));
+  if (firstMonth && !(interval === "month" && (await firstMonthOpen(user, billing)))) {
+    throw new BillingError("offer_unavailable", "No first-month price for this account");
+  }
   if (mode === "mock") {
     await mockSubscribe(user.id, plan, interval, { trial });
     return upgradedPath(plan, trial, next);
@@ -139,8 +144,26 @@ export async function createCheckoutUrl(
     trial,
     next,
   };
+  if (firstMonth) return firstMonthCheckout(input);
   const promo = await lookupPromo(promoCode);
   return checkoutWithPromo(input, promo && promoCovers(promo, product) ? promo.code : null);
+}
+
+// Unlike other codes, never opened at the full price: the page named this one.
+async function firstMonthCheckout(input: CheckoutInput): Promise<string> {
+  const code = await firstMonthCode(input.productId);
+  if (!code)
+    throw new BillingError("offer_unavailable", "The first-month code is not right in Dodo");
+  try {
+    const { url } = await createCheckout({ ...input, promoCode: code });
+    const { plan, interval, trial } = input;
+    captureServerEvent(input.userId, "promo_applied", { code, plan, interval, trial });
+    return url;
+  } catch (error) {
+    if (!(error instanceof BillingError) || error.code !== "refused") throw error;
+    log.error("billing.first_month_refused", error, { providerCode: error.details.providerCode });
+    throw new BillingError("offer_unavailable", "Dodo refused the first-month code", error.details);
+  }
 }
 
 // A code Dodo turns down (a cart under its minimum, say) never blocks the sale: the checkout opens without it.
@@ -277,7 +300,10 @@ async function ourLiveSubscriptions(
     }));
 }
 
-export async function createPortalUrl(user: SessionUser, billing?: AccountBilling): Promise<string> {
+export async function createPortalUrl(
+  user: SessionUser,
+  billing?: AccountBilling,
+): Promise<string> {
   const mode = billingMode();
   if (mode === "disabled") throw new BillingError("unavailable", "Billing is not configured");
   if (mode === "mock") {

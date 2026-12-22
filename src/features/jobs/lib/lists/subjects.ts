@@ -189,8 +189,3 @@ export const KIND_SUBJECTS: readonly Subject[] = [
 ];
 
 export const REMOTE_PREFIX = "remote-";
-// The first part of every list page's address.
-export const LIST_SUBJECT_SLUGS: readonly string[] = [
-  ...KIND_SUBJECTS.map(({ slug }) => slug),
-  ...ROLE_SUBJECTS.flatMap(({ slug }) => [slug, `${REMOTE_PREFIX}${slug}`]),
-];

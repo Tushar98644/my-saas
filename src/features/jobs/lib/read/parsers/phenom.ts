@@ -1,12 +1,12 @@
 import { z } from "zod";
+import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -54,6 +54,7 @@ const Job = z.object({
   cityStateCountry: nullishString,
   multi_location: z.array(z.string()).nullish(),
   type: nullishString,
+  remoteType: nullishString,
   postedDate: nullishString,
   dateCreated: nullishString,
   descriptionTeaser: nullishString,
@@ -101,19 +102,18 @@ export function parsePhenomSearch(html: string, site: PhenomSite, company: strin
     const places = job.multi_location?.length
       ? job.multi_location
       : [job.location ?? job.cityStateCountry];
-    const location = joinLocation(places);
     return [
       {
         externalId: job.jobId,
         company,
         title: job.title,
-        location,
-        remote: REMOTE_WORDS.test(location),
+        ...placed(job.remoteType, places),
         employmentType: typeFrom(job.type),
         postedAt: phenomTime(job.postedDate) ?? phenomTime(job.dateCreated),
         validThrough: null,
         url,
-        text: job.descriptionTeaser?.trim() ?? "",
+        text: htmlToText(job.descriptionTeaser ?? ""),
+        excerpt: true,
       },
     ];
   });

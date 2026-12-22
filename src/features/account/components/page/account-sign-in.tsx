@@ -15,6 +15,7 @@ export type AccountSignInProps = {
   billing: Me["billing"];
   plan: PaidPlanId | null;
   interval: BillingInterval | null;
+  firstMonth: boolean;
   next: string | null;
   autoFocus: boolean;
   onSignedIn: () => void;
@@ -25,6 +26,7 @@ export function AccountSignIn({
   billing,
   plan,
   interval,
+  firstMonth,
   next,
   autoFocus,
   onSignedIn,
@@ -49,7 +51,7 @@ export function AccountSignIn({
       <SignInCard>
         <SignInForm
           autoFocus={autoFocus}
-          next={card ? upgradeHref(card.plan, card.interval, next) : undefined}
+          next={card ? upgradeHref(card.plan, card.interval, next, firstMonth) : undefined}
           onSignedIn={onSignedIn}
         />
       </SignInCard>

@@ -29,7 +29,7 @@ import {
   boardJobs,
   boardOfId,
   dropPosts,
-  FRESH_FOR_MS,
+  SHOWN_FOR_MS,
   lockBoards,
   OLD_AFTER_MS,
   partJobs,
@@ -134,6 +134,7 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   taiwanjobs: 1,
   nhsjobs: 1,
   trudvsem: 1,
+  google: 0,
 };
 
 export const FEED_TOKEN = "feed";
@@ -413,6 +414,7 @@ function rowOf(
     url: template && template.replaceAll("{id}", ext) === job.url ? "" : job.url,
     facts: job.facts,
     pay: job.pay,
+    opening: job.opening,
     skills: job.keywords.flatMap((skill) => sids.get(skill) ?? []),
     postBr: job.post ? Buffer.from(job.post, "base64") : packPost(job.description),
     city: jobCity(job.location, job.places),
@@ -563,6 +565,9 @@ export type SaveOptions = {
   // The read listed only the board's newest jobs (a Workday day read): what it lists is seen or added, and nothing
   // it left out is missed or over the cap. The weekly full read closes jobs as a snapshot does.
   incremental?: boolean;
+  // The read listed every job posted between these two times (Himalayas): one we hold from then that it left out has
+  // closed.
+  within?: readonly [number, number];
   // A merge's buffer (collect.ts applyCollected): the jobs this save added go here, and the merge writes their history
   // once a file. Without it the save writes them itself.
   history?: NewPost[];
@@ -588,7 +593,7 @@ export async function saveJobs(
   scope: { source: JobSourceId; board: string },
   raws: readonly ReadyJob[],
   now: number,
-  { snapshot, dedupe, room, incremental = false, history }: SaveOptions,
+  { snapshot, dedupe, room, incremental = false, within, history }: SaveOptions,
 ): Promise<SaveStats> {
   const stats: SaveStats = {
     added: 0,
@@ -622,7 +627,8 @@ export async function saveJobs(
       cap,
       leftOut: overCap.length,
     });
-  const feedCutoff = now - STORE_LIMITS.feedMaxAgeMs;
+  // Himalayas keeps a job up to 60 days, and says when it ends.
+  const feedCutoff = now - (scope.source === "himalayas" ? 90 * DAY_MS : STORE_LIMITS.feedMaxAgeMs);
   const fresh = (
     snapshot
       ? batch
@@ -654,7 +660,7 @@ export async function saveJobs(
     const stored = hashes.get(id);
     if (stored === undefined) {
       // Too old to show. A Workday job is kept all the same (tidyJobs says why).
-      if (scope.source !== "workday" && raw.postedAt !== null && raw.postedAt < now - FRESH_FOR_MS)
+      if (scope.source !== "workday" && raw.postedAt !== null && raw.postedAt < now - SHOWN_FOR_MS)
         continue;
       if (!raw.listingOnly) {
         additions.push({ id, ext, job: jobOfPost(raw) });
@@ -707,6 +713,8 @@ export async function saveJobs(
     ext,
     row: rowOf(job, board, ext, template, sids, codes),
   }));
+  // A source without a day of posting: a changed text doesn't make the job new again.
+  const undated = new Set(fresh.flatMap(({ raw, id }) => (raw.postedAt === null ? id : [])));
 
   // Whether the board's parts change at all: most boards most days only confirm what they hold.
   const [held] = rowsOf<{ n: number; missed: number }>(
@@ -721,6 +729,7 @@ export async function saveJobs(
     displaced.length > 0 ||
     overCap.length > 0 ||
     Number(held?.missed ?? 0) > 0 ||
+    within !== undefined ||
     (snapshot && !incremental && heldJobs > seenIds.length);
 
   const taken = room ? inserts.length : 0;
@@ -740,6 +749,7 @@ export async function saveJobs(
           if (!old) continue;
           jobs.set(id, {
             ...jobOf(id, ext, row, old.seen),
+            posted: undated.has(id) ? old.posted : row.posted,
             missed: old.missed,
             oplaces: old.oplaces,
             flags: (old.flags & REBUILD_FLAGS) | row.flags,
@@ -774,11 +784,13 @@ export async function saveJobs(
 
         for (const id of overCap) if (jobs.delete(id)) closed.push(id);
 
-        if (snapshot && !incremental) {
+        if ((snapshot && !incremental) || within) {
           const seen = new Set(seenIds);
+          const [from, to] = within?.map(toMinutes) ?? [];
           for (const job of [...jobs.values()]) {
             if (seen.has(job.id)) continue;
-            if (job.missed + 1 >= STORE_LIMITS.missedRunsToClose) {
+            if (within && (job.posted <= from! || job.posted >= to!)) continue;
+            if (within || job.missed + 1 >= STORE_LIMITS.missedRunsToClose) {
               jobs.delete(job.id);
               closed.push(job.id);
             } else job.missed += 1;
@@ -948,7 +960,15 @@ export async function tidyJobs(
     await db
       .select({ id: jobBoards.id })
       .from(jobBoards)
-      .where(and(inArray(jobBoards.source, [...FEED_SOURCES]), eq(jobBoards.token, FEED_TOKEN)))
+      .where(
+        and(
+          inArray(
+            jobBoards.source,
+            FEED_SOURCES.filter((source) => source !== "himalayas"),
+          ),
+          eq(jobBoards.token, FEED_TOKEN),
+        ),
+      )
   ).map((feed) => feed.id);
   const aged =
     feeds.length === 0

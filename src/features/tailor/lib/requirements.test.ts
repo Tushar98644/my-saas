@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { TailorRequirement } from "@/lib/ai/types";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import {
-  findProof,
   MAX_REQUIREMENTS,
   mustProofBulletIds,
   normalizeRequirements,
@@ -14,7 +13,15 @@ import {
 } from "./requirements";
 
 function raw(overrides: Partial<RawRequirement> = {}): RawRequirement {
-  return { text: "Go", importance: "must", source: "structure", terms: ["Go"], quote: "", ask: "", ...overrides };
+  return {
+    text: "Go",
+    importance: "must",
+    source: "structure",
+    terms: ["Go"],
+    quote: "",
+    ask: "",
+    ...overrides,
+  };
 }
 
 function requirement(overrides: Partial<TailorRequirement> = {}): TailorRequirement {
@@ -33,7 +40,14 @@ function requirement(overrides: Partial<TailorRequirement> = {}): TailorRequirem
 function makeResume(): Resume {
   return {
     ...emptyResume(0),
-    basics: { name: "Sam Rivera", headline: "Backend engineer · Terraform", email: "", phone: "", location: "", links: [] },
+    basics: {
+      name: "Sam Rivera",
+      headline: "Backend engineer · Terraform",
+      email: "",
+      phone: "",
+      location: "",
+      links: [],
+    },
     summary: "Backend engineer who likes boring, reliable systems.",
     experience: [
       {
@@ -90,7 +104,12 @@ describe("normalizeRequirements", () => {
       raw({ text: "  - ", terms: [] }),
     ]);
     expect(result).toEqual([
-      expect.objectContaining({ id: "r1", text: "Node.js", importance: "must", terms: ["Node.js"] }),
+      expect.objectContaining({
+        id: "r1",
+        text: "Node.js",
+        importance: "must",
+        terms: ["Node.js"],
+      }),
       expect.objectContaining({
         id: "r2",
         text: "Kubernetes in production",
@@ -107,7 +126,15 @@ describe("normalizeRequirements", () => {
     const result = normalizeRequirements([
       raw({
         text: `• ${"Very long requirement ".repeat(20)}`,
-        terms: ["Go", "a name that is far too long to be a search term", "Go ", "Rust", "Zig", "Odin", "C"],
+        terms: [
+          "Go",
+          "a name that is far too long to be a search term",
+          "Go ",
+          "Rust",
+          "Zig",
+          "Odin",
+          "C",
+        ],
         ask: "Tell me about it",
       }),
       ...many,
@@ -124,7 +151,12 @@ describe("normalizeRequirements", () => {
   it("keeps a quote only for a requirement without search names", () => {
     const [named, soft] = normalizeRequirements([
       raw({ text: "Go", terms: ["Go"], quote: "Rebuilt the billing service in Go" }),
-      raw({ text: "Leads on-call", terms: [], quote: "  Ran the weekly   on-call rotation ", ask: "Have you been on call?" }),
+      raw({
+        text: "Leads on-call",
+        terms: [],
+        quote: "  Ran the weekly   on-call rotation ",
+        ask: "Have you been on call?",
+      }),
     ]);
     expect(named?.quote).toBe("");
     expect(soft?.quote).toBe("Ran the weekly on-call rotation");
@@ -132,11 +164,11 @@ describe("normalizeRequirements", () => {
   });
 });
 
-describe("findProof", () => {
-  const resume = makeResume();
+describe("the proof in each screener row", () => {
+  const proofOf = (item: TailorRequirement) => screenerRows(makeResume(), [item])[0]?.proof;
 
   it("proves a named requirement with the work line that names it, and points at that line", () => {
-    expect(findProof(resume, requirement())).toEqual({
+    expect(proofOf(requirement())).toEqual({
       status: "proven",
       via: "term",
       line: {
@@ -148,22 +180,25 @@ describe("findProof", () => {
   });
 
   it("counts a certification or a title as proof, but not the skills list or the headline", () => {
-    const aws = findProof(resume, requirement({ text: "AWS certification", terms: ["AWS"] }));
-    expect(aws).toMatchObject({ status: "proven", line: { place: "Certifications", bulletId: null } });
+    const aws = proofOf(requirement({ text: "AWS certification", terms: ["AWS"] }));
+    expect(aws).toMatchObject({
+      status: "proven",
+      line: { place: "Certifications", bulletId: null },
+    });
 
-    const kubernetes = findProof(resume, requirement({ text: "Kubernetes", terms: ["Kubernetes", "K8s"] }));
+    const kubernetes = proofOf(requirement({ text: "Kubernetes", terms: ["Kubernetes", "K8s"] }));
     expect(kubernetes).toEqual({
       status: "listed",
       via: "term",
       line: { place: "Skills: Tools", text: "Go, Kubernetes, PostgreSQL", bulletId: null },
     });
-    const terraform = findProof(resume, requirement({ text: "Terraform", terms: ["Terraform"] }));
-    expect(terraform.status).toBe("listed");
-    expect(terraform.line?.place).toBe("Headline");
+    const terraform = proofOf(requirement({ text: "Terraform", terms: ["Terraform"] }));
+    expect(terraform?.status).toBe("listed");
+    expect(terraform?.line?.place).toBe("Headline");
   });
 
   it("marks a requirement the resume doesn't name as not shown", () => {
-    expect(findProof(resume, requirement({ text: "Kafka", terms: ["Kafka"] }))).toEqual({
+    expect(proofOf(requirement({ text: "Kafka", terms: ["Kafka"] }))).toEqual({
       status: "missing",
       line: null,
       via: null,
@@ -171,19 +206,30 @@ describe("findProof", () => {
   });
 
   it("proves a kind of experience only with a quote found word for word", () => {
-    const soft = requirement({ text: "On-call for production", terms: [], quote: "ran the WEEKLY on-call rotation" });
-    expect(findProof(resume, soft)).toMatchObject({
+    const soft = requirement({
+      text: "On-call for production",
+      terms: [],
+      quote: "ran the WEEKLY on-call rotation",
+    });
+    expect(proofOf(soft)).toMatchObject({
       status: "proven",
       via: "quote",
       line: { text: "Ran the weekly on-call rotation for 6 services", bulletId: "b-oncall" },
     });
-    const pieces = requirement({ terms: [], quote: "Rebuilt the billing service … cutting p99 latency" });
-    expect(findProof(resume, pieces).status).toBe("proven");
+    const pieces = requirement({
+      terms: [],
+      quote: "Rebuilt the billing service … cutting p99 latency",
+    });
+    expect(proofOf(pieces)?.status).toBe("proven");
 
     const reworded = requirement({ terms: [], quote: "Owned the on-call rotation for 6 services" });
-    const outOfOrder = requirement({ terms: [], quote: "cutting p99 latency … Rebuilt the billing service" });
+    const outOfOrder = requirement({
+      terms: [],
+      quote: "cutting p99 latency … Rebuilt the billing service",
+    });
     const tooShort = requirement({ terms: [], quote: "on-call" });
-    for (const item of [reworded, outOfOrder, tooShort]) expect(findProof(resume, item).status).toBe("missing");
+    for (const item of [reworded, outOfOrder, tooShort])
+      expect(proofOf(item)?.status).toBe("missing");
   });
 });
 
@@ -192,11 +238,9 @@ describe("withVerifiedQuotes", () => {
     const real = requirement({ id: "r1", terms: [], quote: "Rebuilt the billing service in Go" });
     const fake = requirement({ id: "r2", terms: [], quote: "Mentored 4 junior engineers" });
     const skillsOnly = requirement({ id: "r3", terms: [], quote: "Go, Kubernetes, PostgreSQL" });
-    expect(withVerifiedQuotes(makeResume(), [real, fake, skillsOnly]).map((item) => item.quote)).toEqual([
-      "Rebuilt the billing service in Go",
-      "",
-      "",
-    ]);
+    expect(
+      withVerifiedQuotes(makeResume(), [real, fake, skillsOnly]).map((item) => item.quote),
+    ).toEqual(["Rebuilt the billing service in Go", "", ""]);
   });
 });
 
@@ -218,7 +262,13 @@ describe("screenerRows and counts", () => {
     requirement({ id: "r3", text: "Kafka", terms: ["Kafka"] }),
     requirement({ id: "r4", text: "Mentoring", terms: [], quote: "" }),
     requirement({ id: "r5", text: "PostgreSQL", importance: "nice", terms: ["PostgreSQL"] }),
-    requirement({ id: "r6", text: "Writing", importance: "nice", terms: [], quote: "customer newsletter" }),
+    requirement({
+      id: "r6",
+      text: "Writing",
+      importance: "nice",
+      terms: [],
+      quote: "customer newsletter",
+    }),
   ];
 
   it("gives each row its status and leaves a declined one missing for good", () => {
@@ -248,7 +298,10 @@ describe("screenerRows and counts", () => {
     ]);
     const rows = screenerRows(resume, requirements, { linked });
     const r4 = rows.find((row) => row.id === "r4");
-    expect(r4).toMatchObject({ status: "proven", proof: { via: "added", line: { bulletId: "b-mentor" } } });
+    expect(r4).toMatchObject({
+      status: "proven",
+      proof: { via: "added", line: { bulletId: "b-mentor" } },
+    });
     expect(rows.find((row) => row.id === "r3")?.status).toBe("missing");
   });
 

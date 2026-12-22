@@ -1,3 +1,6 @@
+import { countryName, isCountryCode } from "@/features/eligibility/lib/places";
+import { citiesNamed, cityKey } from "@/features/jobs/lib/geo/cities";
+import { areaNamed } from "@/features/jobs/lib/geo/geocode";
 import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { FeedShapeError, httpsLink, REMOTE_WORDS, type RawJob } from "./shared";
 
@@ -52,7 +55,23 @@ export function sfDate(text: string): number | null {
   return null;
 }
 
-const REGIONS = new Intl.DisplayNames(["en"], { type: "region" });
+// What some sites write in place of the two-letter code.
+const OTHER_CODES: Record<string, string> = Object.fromEntries(
+  (
+    "ARE AE,ARG AR,AUS AU,AUT AT,BEL BE,BRA BR,CAN CA,CHE CH,CHL CL,CHN CN,COL CO,CZE CZ,DEU DE,DNK DK,EGY EG,ESP ES," +
+    "FIN FI,FRA FR,GBR GB,GRC GR,HKG HK,HUN HU,IDN ID,IND IN,IRL IE,ISR IL,ITA IT,JPN JP,KOR KR,LUX LU,MEX MX,MYS MY," +
+    "NLD NL,NOR NO,NZL NZ,PHL PH,POL PL,PRT PT,ROU RO,SAU SA,SGP SG,SWE SE,THA TH,TUR TR,TWN TW,UK GB,USA US,VNM VN,ZAF ZA"
+  )
+    .split(",")
+    .map((pair) => pair.split(" ")),
+);
+
+// The country a part of a place is, and its letters: "DE", "DE 55129" or "NZL".
+function countryPart(part: string): { code: string; letters: string } | null {
+  const letters = /^([A-Z]{2,3})(?: .*\d.*)?$/.exec(part)?.[1] ?? "";
+  const code = OTHER_CODES[letters] ?? letters;
+  return isCountryCode(code) ? { code, letters } : null;
+}
 
 // "St. Louis, MO, US, 63102" as "St. Louis, MO, United States": the place finder reads country names, and a bare
 // "DE" after a city reads as Delaware. The postcode after the country goes.
@@ -61,9 +80,23 @@ export function sfPlace(location: string): string {
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  const at = parts.findLastIndex((part) => /^[A-Z]{2}$/.test(part) && REGIONS.of(part) !== part);
-  if (at < 1) return location;
-  return [...parts.slice(0, at), REGIONS.of(parts[at]!)!].join(", ");
+  const at = parts.findLastIndex((part) => countryPart(part) !== null);
+  if (at < 0) return location;
+  const { code, letters } = countryPart(parts[at]!)!;
+  // The US state or Canadian province of the same two letters.
+  const area = letters === code ? areaNamed(code.toLowerCase()) : null;
+  // Alone it is the country (117 of 117 in 16 feeds), but few countries that share a US state's letters are sure.
+  if (at === 0)
+    return area?.country === "US" && !/^(?:DE|IN)$/.test(code) ? location : countryName(code);
+  // A state without its country: "Atlanta, GA" isn't in Gabon. "Ontario, CA" stays Canada.
+  const town = cityKey(parts[0]!);
+  if (at === 1 && area && !areaNamed(town)) {
+    const towns = citiesNamed(town);
+    const inArea = towns.some((it) => it.country === area.country && it.admin === area.admin);
+    if (inArea && !towns.some((it) => it.country === code))
+      return [parts[0], code, countryName(area.country)].join(", ");
+  }
+  return [...parts.slice(0, at), countryName(code)].join(", ");
 }
 
 const clean = (text: string) =>
@@ -75,7 +108,13 @@ const JOB_LINK = /<a\b[^>]*\bhref="(\/job\/[^"?#]*\/(\d{4,20})\/)"[^>]*>([\s\S]*
 const spanOf = (block: string, name: string) =>
   new RegExp(
     `<(?:span|div)\\b[^>]*\\bclass="${name}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</(?:span|div)>`,
-  ).exec(block)?.[1];
+  )
+    .exec(block)?.[1]
+    // "+2 more…" after the first of several places.
+    ?.replace(/<small\b[\s\S]*/, "");
+// A tile's field, not the label that names the field's id.
+const tileOf = (block: string, name: string) =>
+  new RegExp(`\\bid="[^"]*-section-${name}-value"[^>]*>([\\s\\S]*?)</div>`).exec(block)?.[1];
 
 // The total from "Results 1 – 10 of 1981" (the last bold number of the pagination label), whatever the language.
 function totalOf(html: string): number | null {
@@ -104,15 +143,11 @@ export function parseSfSearch(html: string, host: string, company: string): SfPa
     const title = clean(link[3]!);
     if (!url || !title || seen.has(id)) return [];
     seen.add(id);
+    // A tile's country field isn't read: it is the employer's own ("IT" for a job in Bucharest).
     const location = sfPlace(
-      clean(
-        spanOf(block, "jobLocation") ??
-          /-section-location-value"[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ??
-          "",
-      ),
+      clean(spanOf(block, "jobLocation") ?? tileOf(block, "location") ?? ""),
     );
-    const date =
-      spanOf(block, "jobDate") ?? /-section-date-value"[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1];
+    const date = spanOf(block, "jobDate") ?? tileOf(block, "date");
     return [
       {
         externalId: id,
@@ -151,11 +186,11 @@ export type SfPost = {
   title: string;
   location: string;
   text: string;
-  validThrough: number | null;
   url: string;
 };
 
-// The job feed: the post text of the jobs it carries, by job id. Its titles end with the place in brackets.
+// The job feed: the post text of the jobs it carries, by job id. Its titles end with the place in brackets. Its end date
+// isn't read: it is 30 days from the day of asking, so every job would look changed every day.
 export function parseSfFeed(xml: string, host: string): Map<string, SfPost> {
   if (!/<rss[\s>]/.test(xml)) throw new FeedShapeError("successfactors");
   const posts = new Map<string, SfPost>();
@@ -168,22 +203,18 @@ export function parseSfFeed(xml: string, host: string): Map<string, SfPost> {
     const suffix = place ? ` (${place})` : "";
     const title =
       suffix && rawTitle.endsWith(suffix) ? rawTitle.slice(0, -suffix.length) : rawTitle;
-    const expires = field(block, "g:expiration_date");
     const text = htmlToText(field(block, "description") ?? "");
     if (!title || !text) continue;
     posts.set(id, {
       title: title.trim(),
       location: sfPlace(place),
       text,
-      validThrough:
-        expires && /^\d{4}-\d{2}-\d{2}$/.test(expires) ? Date.parse(`${expires}T23:59:59Z`) : null,
       url: link,
     });
   }
   return posts;
 }
 
-// A listed job with the feed's post: a whole job, which the store adds and rewrites.
 // The feed's jobs as a list, for a site whose search page has no rows. The feed carries no post date.
 export function feedJobs(posts: Map<string, SfPost>, company: string): RawJob[] {
   return [...posts].map(([id, post]) => ({
@@ -194,19 +225,19 @@ export function feedJobs(posts: Map<string, SfPost>, company: string): RawJob[] 
     remote: REMOTE_WORDS.test(post.location),
     employmentType: null,
     postedAt: null,
-    validThrough: post.validThrough,
+    validThrough: null,
     url: post.url,
     text: post.text,
   }));
 }
 
+// A listed job with the feed's post: a whole job, which the store adds and rewrites.
 export function withPost(job: RawJob, post: SfPost | undefined): RawJob {
   if (!post) return job;
   return {
     ...job,
     location: job.location || post.location,
     remote: job.remote || REMOTE_WORDS.test(post.location),
-    validThrough: post.validThrough,
     text: post.text,
     listingOnly: false,
   };

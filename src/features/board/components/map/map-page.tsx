@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
+import { useKept } from "@/lib/arrival";
 import { fmt } from "@/i18n/fmt";
 import { LateImage } from "@/components/ui/late-image";
 import { Lazy, lazyComponent, whenUsed } from "@/components/ui/lazy";
@@ -221,9 +222,9 @@ export function MapPage({
   // Null until the page's address is read, so a shared map opens as it was.
   const [query, setQuery] = useState<BoardQuery | null>(null);
   const [typed, setTyped] = useState("");
-  const [find, setFind] = useState("");
-  const [tab, setTab] = useState<"cities" | "countries">("cities");
-  const [sort, setSort] = useState<Sort>("jobs");
+  const [find, setFind] = useKept("find", "");
+  const [tab, setTab] = useKept<"cities" | "countries">("tab", "cities");
+  const [sort, setSort] = useKept<Sort>("sort", "jobs");
   const [shownN, setShownN] = useState(CITIES_LISTED);
   const [open, setOpen] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -384,7 +385,7 @@ export function MapPage({
       <main
         id="main"
         className={
-          'grid h-[calc(100dvh_-_var(--navH))] min-h-140 border-t border-rule [--edge:max(40px,calc((100vw_-_1240px)/2_+_40px))] [grid-template:auto_minmax(0,1fr)/calc(var(--edge)_+_392px)_minmax(0,1fr)] max-wide:grid-cols-[calc(var(--edge)_+_340px)_minmax(0,1fr)] max-wide:[--edge:24px] max-[861px]:block max-[861px]:h-auto max-[861px]:min-h-0! max-[861px]:border-t-0 max-[861px]:[--edge:16px] max-sm:[&_button:not(h3_>_button)]:min-h-11 max-sm:[&_input:not([type="radio"],[type="checkbox"])]:min-h-11 max-sm:[&_nav]:items-center max-sm:[&_nav_a]:inline-flex max-sm:[&_nav_a]:min-h-11 max-sm:[&_nav_a]:items-center max-sm:[&_section>a]:inline-flex max-sm:[&_section>a]:min-h-11 max-sm:[&_section>a]:items-center max-sm:[&_select]:min-h-11'
+          'grid h-[calc(100dvh_-_var(--navH))] min-h-140 border-t border-rule [--edge:max(40px,calc((100vw_-_1360px)/2_+_40px))] [grid-template:auto_minmax(0,1fr)/calc(var(--edge)_+_392px)_minmax(0,1fr)] max-wide:grid-cols-[calc(var(--edge)_+_340px)_minmax(0,1fr)] max-wide:[--edge:24px] max-[861px]:block max-[861px]:h-auto max-[861px]:min-h-0! max-[861px]:border-t-0 max-[861px]:[--edge:16px] max-sm:[&_button:not(h3_>_button)]:min-h-11 max-sm:[&_input:not([type="radio"],[type="checkbox"])]:min-h-11 max-sm:[&_nav]:items-center max-sm:[&_nav_a]:inline-flex max-sm:[&_nav_a]:min-h-11 max-sm:[&_nav_a]:items-center max-sm:[&_section>a]:inline-flex max-sm:[&_section>a]:min-h-11 max-sm:[&_section>a]:items-center max-sm:[&_select]:min-h-11'
         }
       >
         <div className="pt-7 pr-6 pl-(--edge) [grid-area:1/1] max-[861px]:px-4 max-[861px]:pt-4.5 max-[861px]:pb-3.5">

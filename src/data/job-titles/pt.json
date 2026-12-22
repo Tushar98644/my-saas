@@ -164,6 +164,9 @@
     "diretor de obra": "construction manager"
   },
   "words": {
+    "gestor de clientes": "account manager",
+    "sistema de gestão da qualidade": "quality management",
+    "sistemas de gestão da qualidade": "quality management",
     "dados": "data",
     "banco de dados": "database",
     "ciência de dados": "data science",
@@ -190,6 +193,8 @@
     "engenharia": "engineering",
     "engenharia de software": "software engineering",
     "aplicações": "application",
+    "aplicacional": "application",
+    "arquiteto de soluções": "solutions architect",
     "testes": "qa",
     "teste": "qa",
     "pré-vendas": "presales",
@@ -306,7 +311,11 @@
     "restaurante": "restaurant",
     "rotativo": "",
     "sul": "",
-    "norte": ""
+    "norte": "",
+    "segurança do trabalho": "safety",
+    "segurança funcional": "functional safety",
+    "microserviço": "microservices",
+    "microserviços": "microservices"
   },
   "ranks": {
     "sênior": "senior",

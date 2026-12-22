@@ -4,10 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import { useAppQueryClient } from "@/lib/queries/client";
+import { smoothly } from "@/lib/smoothly";
 import { jobFromAddress, setJobInAddress } from "../search/address";
 import { jobQuery } from "../data/queries";
 import type { useBoard } from "../search/use-board";
 import { useBoardWords } from "../ui/words";
+import { openMove } from "./open-move";
 
 // The open job of a company's or a city's page. It stays in the address (?job=), so a reload, sign-in and checkout come
 // back to it; one that is not on this page of the list is read on its own.
@@ -21,7 +23,7 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
     (id: string | null) => {
       const was = opened.current;
       opened.current = id;
-      open(id);
+      smoothly(openMove(was, id), () => open(id));
       if (id === was) return;
       if (id && !was) {
         // Closing it must not move the list back to where it was at the click: this step's own mode says so.
@@ -38,13 +40,14 @@ export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
     [open],
   );
   useEffect(() => {
-    const read = () => {
-      opened.current = jobFromAddress();
-      open(opened.current);
+    const read = (still: boolean) => {
+      const was = opened.current;
+      const id = (opened.current = jobFromAddress());
+      if (id !== was) smoothly(still ? null : openMove(was, id), () => open(id));
     };
-    if (jobFromAddress()) read();
-    const onPop = () => {
-      read();
+    if (jobFromAddress()) read(true);
+    const onPop = (event: PopStateEvent) => {
+      read(event.hasUAVisualTransition);
       pushed.current = opened.current !== null;
       // Once the browser is done with this step, so that leaving the page and coming back finds the spot again.
       window.setTimeout(() => {

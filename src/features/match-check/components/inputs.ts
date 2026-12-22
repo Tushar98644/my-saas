@@ -5,7 +5,7 @@ import { formatFor, type Format } from "@/i18n/intl";
 import { normalizeJobUrl } from "@/features/applications/lib/schema";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
 import type { LinkRead } from "./job-link";
-import type { UploadState } from "./resume-upload";
+import type { ResumeFile } from "./resume-file";
 
 export type ResumeMode = "paste" | "upload";
 export type JobMode = "paste" | "link";
@@ -16,13 +16,13 @@ const MIN_POST_CHARS = 80;
 export function resumeProblem(
   mode: ResumeMode,
   text: string,
-  upload: UploadState,
+  upload: ResumeFile,
   t: MatchCheckMessages,
 ): string | null {
   const problems = t.resume.problems;
+  // A file still being read isn't a problem: the check waits for it.
   if (mode === "upload") {
-    if (upload.status === "reading") return problems.reading;
-    return upload.status === "read" ? null : problems.noFile;
+    return upload.status === "read" || upload.status === "reading" ? null : problems.noFile;
   }
   const length = text.trim().length;
   if (length === 0) return problems.empty;
@@ -61,10 +61,6 @@ export function isJobLink(text: string): boolean {
 // Only a web link in ?job= is read, so an address can't put its own text in the post box.
 export function jobLinkParam(value: string | null): string | null {
   return (value && normalizeJobUrl(value)) || null;
-}
-
-export function privacyNote(mode: ResumeMode, jobMode: JobMode, t: MatchCheckMessages): string {
-  return mode === "paste" && jobMode === "paste" ? t.privacy.pasted : t.privacy.uploaded;
 }
 
 // A post read from a link keeps its posting, so Tailor shows the job and its hiring system.

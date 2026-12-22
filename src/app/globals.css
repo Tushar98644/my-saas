@@ -47,6 +47,8 @@
   /* The job board's own names (docs/design.md): a pearl page, one ink blue, and the pen drawings' soft paints. Its
      greys are Tailwind's neutrals. */
   --breakpoint-wide: 1101px;
+  /* The one easing of everything that moves on its own: quick off, soft landing. */
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
   --color-page: #f7f7fb;
   --color-mist: #f7f7f7;
   --color-rule: #efefef;
@@ -159,8 +161,8 @@
   --animate-fade-out: fade-out 250ms ease-in forwards;
   --animate-reveal-late: reveal-late 200ms ease-out 12s backwards;
   --animate-settle: settle 200ms ease-out;
-  --animate-pop: pop 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-  --animate-menu-in: menu-in 120ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  --animate-pop: pop 160ms var(--ease-move) backwards;
+  --animate-menu-in: menu-in 120ms var(--ease-move) backwards;
   --animate-along: along 1.1s ease-in-out infinite alternate;
 
   --animate-otto-page: otto-page 7s ease-in-out var(--otto-delay, 0s) infinite;
@@ -543,10 +545,99 @@
   font-size-adjust: var(--title-adjust, none);
 }
 
-@keyframes board-panel-in {
+/* Opening a job (lib/smoothly.ts): one short movement, the top bar standing still. What is the same before and after
+   stays put; the rest blends. Clicks go through to the page below. From page to page nothing moves
+   (src/lean/app/switch.ts): a fade would hold back a page that is already there. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-move);
+}
+/* The list before is gone before the one after is halfway in, so their words are never read through each other. */
+::view-transition-old(root) {
+  animation-duration: 80ms;
+}
+[data-move="job"] {
+  & #board-list {
+    view-transition-name: job-list;
+  }
+  & #board-panel {
+    view-transition-name: job-panel;
+  }
+  &::view-transition-group(job-list) {
+    animation-duration: 240ms;
+  }
+  /* The list gets narrower or wider around its words, which keep their size and place. */
+  &::view-transition-old(job-list),
+  &::view-transition-new(job-list) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: 0 0;
+  }
+  &::view-transition-new(job-panel) {
+    animation: job-panel-in 240ms var(--ease-move) both;
+  }
+  &::view-transition-old(job-panel) {
+    animation: job-panel-out 140ms ease-out both;
+  }
+}
+@keyframes job-panel-in {
   from {
-    transform: translateX(24px);
+    transform: translateX(20px);
     opacity: 0;
+  }
+}
+@keyframes job-panel-out {
+  to {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+}
+/* On a phone an open job slides in over the list, and back out. */
+[data-move="push"],
+[data-move="pop"] {
+  & header {
+    view-transition-name: none !important;
+  }
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: 260ms var(--ease-move) both;
+    mix-blend-mode: normal;
+  }
+}
+[data-move="push"] {
+  &::view-transition-old(root) {
+    animation-name: under;
+  }
+  &::view-transition-new(root) {
+    animation-name: aside;
+  }
+}
+[data-move="pop"] {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation-name: aside;
+    animation-direction: reverse;
+  }
+  &::view-transition-new(root) {
+    animation-name: under;
+    animation-direction: reverse;
+  }
+}
+@keyframes aside {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes under {
+  to {
+    transform: translateX(-24%);
+    opacity: 0.5;
   }
 }
 @keyframes board-slide-in {
@@ -591,12 +682,6 @@
 @keyframes board-rise {
   from {
     transform: translateY(18px) scale(0.98);
-    opacity: 0;
-  }
-}
-@keyframes board-sheet-in {
-  from {
-    transform: translateX(32px);
     opacity: 0;
   }
 }

@@ -28,7 +28,7 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 - **Job descriptions.** The feeds' terms allow their text inside the app only. See `src/app/api/jobs/[id]/route.ts`.
 - **Himalayas jobs.** Their terms forbid passing jobs to other job search engines. See [job-sources.md](job-sources.md).
 - **Feed jobs in `companies_hiring`.** It counts employers' own boards only: Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, Workday, Gem and Pinpoint (`HIRING_SIGNAL_SOURCES` in `src/features/jobs/lib/companies/hiring-signals.ts`). Himalayas, Remote OK, Jobicy and USAJOBS are feeds, not company boards, so they never count; Jobvite is left out because its board id names no careers page to link.
-- **Copies, general applications and stale jobs.** A copy is the same opening in another city; it is shown once, and any copy's place still matches. Stale means first posted over 90 days ago.
+- **Copies and general applications.** A copy is the same opening in another city; it is shown once, and any copy's place still matches.
 - **Internal fields:** board tokens, external ids, work-rights facts and place codes.
 
 ## Links in results

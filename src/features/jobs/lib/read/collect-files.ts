@@ -51,37 +51,127 @@ export async function sendCollected(
   }
 }
 
-// Each collector's newest file of this run into the folder: when only the failed jobs ran again, the other files are
-// an earlier attempt's. One that can't be read never stops the others.
-export async function fetchCollected(
+// A collector's newest file of this run into the folder, or null when it sent none: when only the failed jobs ran again,
+// the others' files are an earlier attempt's.
+async function fetchCollected(
   store: Store,
   run: number,
+  name: string,
   dir: string,
-): Promise<{ files: string[]; failed: string[] }> {
-  const newest = new Map<string, Part>();
-  for (const part of await partsUnder(store, `${PREFIX}${run}-`))
-    if (part.attempt > (newest.get(part.name)?.attempt ?? 0)) newest.set(part.name, part);
+): Promise<string | null> {
+  const parts = (await partsUnder(store, `${PREFIX}${run}-`)).filter((part) => part.name === name);
+  const newest = parts.sort((a, b) => b.attempt - a.attempt)[0];
+  if (!newest) return null;
+  const file = path.join(dir, name);
   await mkdir(dir, { recursive: true });
-  const files: string[] = [];
-  const failed: string[] = [];
-  for (const { key, name } of newest.values()) {
-    const file = path.join(dir, name);
-    try {
-      const bytes = await store.get(bucketName("private"), key);
-      if (!bytes) throw new Error(`${key} is gone`);
-      await pipeline(Readable.from([bytes]), createGunzip(), createWriteStream(file));
-      files.push(name);
-    } catch {
-      await rm(file, { force: true });
-      failed.push(name);
-    }
+  try {
+    const bytes = await store.get(bucketName("private"), newest.key);
+    if (!bytes) throw new Error(`${newest.key} is gone`);
+    await pipeline(Readable.from([bytes]), createGunzip(), createWriteStream(file));
+    return file;
+  } catch (error) {
+    await rm(file, { force: true });
+    throw error;
   }
-  return { files: files.sort(), failed: failed.sort() };
 }
 
-// This run's files and what earlier runs left: a later run has read their boards again.
-export async function dropCollected(store: Store, run: number): Promise<number> {
-  const old = (await partsUnder(store, PREFIX)).filter((part) => part.run <= run);
+// How each collector's job that is over ended ("success", "failure", ...), by its number.
+export type Ended = ReadonlyMap<number, string>;
+
+// As GitHub lists the run's jobs, of every attempt: a job that ran again counts as its newest. Needs `actions: read`.
+export async function endedJobs(env = process.env, ask: typeof fetch = fetch): Promise<Ended> {
+  const reply = await ask(
+    `${env.GITHUB_API_URL ?? "https://api.github.com"}/repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}/jobs?filter=all&per_page=100`,
+    {
+      headers: { authorization: `Bearer ${env.GITHUB_TOKEN}` },
+      signal: AbortSignal.timeout(20_000),
+    },
+  );
+  if (!reply.ok) throw new Error(`GitHub answered ${reply.status}`);
+  type Job = { name: string; status: string; conclusion: string | null; run_attempt: number };
+  const { jobs } = (await reply.json()) as { jobs: Job[] };
+  const newest = new Map<number, Job>();
+  for (const job of jobs) {
+    const id = Number(/^Collect (\d+)$/.exec(job.name)?.[1]);
+    if (id && job.run_attempt >= (newest.get(id)?.run_attempt ?? 0)) newest.set(id, job);
+  }
+  return new Map(
+    [...newest].flatMap(([id, job]) =>
+      job.status === "completed" ? [[id, job.conclusion ?? "unknown"] as const] : [],
+    ),
+  );
+}
+
+// The collectors' files in the collectors' order, each as soon as its collector's job is over, so the merge saves the
+// first while the last still read. The order never changes: which of two employers' copies of one new job is kept is
+// the first one's. A collector that sent none is passed over, and after `until` none is waited for. `trouble` hears of
+// each whose job failed, was still reading then, or whose file could not be fetched: running the failed jobs again
+// saves it. `meanwhile` runs before each file, at every look while waiting, and after the last file.
+export async function* arriving(
+  store: Store,
+  {
+    ids,
+    run,
+    attempt,
+    dir,
+    until,
+    ended,
+    trouble,
+    meanwhile = async () => {},
+    lookMs = 30_000,
+  }: {
+    ids: readonly number[];
+    run: number;
+    attempt: number;
+    dir: string;
+    until: number;
+    ended: () => Promise<Ended>;
+    trouble: (id: number, why: string) => void;
+    meanwhile?: () => Promise<void>;
+    lookMs?: number;
+  },
+): AsyncGenerator<string> {
+  const nameOf = (id: number) => `collector-${id}.jsonl`;
+  // When GitHub doesn't answer: a collector sends its file once, when it has read.
+  const sent = async (): Promise<Ended> => {
+    const names = (await partsUnder(store, `${PREFIX}${run}-${attempt}/`)).map(({ name }) => name);
+    return new Map(ids.flatMap((id) => (names.includes(nameOf(id)) ? [[id, "success"]] : [])));
+  };
+  let over: Ended = new Map();
+  for (const id of ids) {
+    await meanwhile();
+    while (!over.has(id)) {
+      over = await ended().catch(() => sent().catch(() => over));
+      const left = until - Date.now();
+      if (over.has(id) || left <= 0) break;
+      const looked = Date.now();
+      await meanwhile();
+      const rest = Math.min(lookMs, left) - (Date.now() - looked);
+      if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
+    }
+    const how = over.get(id);
+    if (how !== "success") trouble(id, how ? `its job ended with ${how}` : "still reading");
+    if (!how) continue;
+    try {
+      const file = await fetchCollected(store, run, nameOf(id), dir);
+      if (file) yield file;
+    } catch (error) {
+      trouble(id, `its file could not be fetched (${String(error)})`);
+    }
+  }
+  await meanwhile();
+}
+
+// This run's files named (those its merge saved; one that came too late stays for a re-run), and what earlier runs
+// left: a later run has read their boards again.
+export async function dropCollected(
+  store: Store,
+  run: number,
+  merged: readonly string[],
+): Promise<number> {
+  const old = (await partsUnder(store, PREFIX)).filter(
+    (part) => part.run < run || (part.run === run && merged.includes(part.name)),
+  );
   await Promise.all(old.map(({ key }) => store.delete(bucketName("private"), key)));
   return old.length;
 }

@@ -4,7 +4,7 @@ import { formatFor } from "@/i18n/intl";
 import type fileChecksEn from "@/data/texts/en/file-checks.json";
 import type { PluralForms, Translation } from "@/i18n/types";
 import { joinList } from "@/features/resume/lib/lint/i18n";
-import type { RecruiterCheck } from "./types";
+import type { CheckCopy, RecruiterCheck } from "./types";
 
 export type FileCheckMessages = Translation<typeof fileChecksEn>;
 
@@ -14,11 +14,8 @@ function number(value: number, locale: Locale): string {
   return locale === "en" ? String(value) : formatFor(locale).number(value);
 }
 
-// A check's words rebuilt in a language from its copy; a check saved without one keeps its English.
-function checkText(check: RecruiterCheck, t: FileCheckMessages, locale: Locale): CheckWords {
-  const { copy } = check;
-  const result = copy ? t.results[copy.key] : undefined;
-  if (!copy || !result) return { title: check.title, detail: check.detail, fix: check.fix };
+export function checkText(copy: CheckCopy, t: FileCheckMessages, locale: Locale): CheckWords {
+  const result = t.results[copy.key];
   const units: Partial<Record<string, PluralForms>> = t.units;
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(copy.params ?? {})) {
@@ -41,7 +38,7 @@ function checkText(check: RecruiterCheck, t: FileCheckMessages, locale: Locale):
   return {
     title: fmt(result.title, values),
     detail: fmt(detail, values),
-    fix: check.fix === null || !copy.fix ? null : fmt(t.fixes[copy.fix], values),
+    fix: !copy.fix ? null : fmt(t.fixes[copy.fix], values),
   };
 }
 
@@ -50,5 +47,8 @@ export function localizeCheck(
   t: FileCheckMessages,
   locale: Locale,
 ): RecruiterCheck {
-  return locale === "en" ? check : { ...check, ...checkText(check, t, locale) };
+  // A check saved without its copy, or with a result since dropped, keeps its English.
+  return locale === "en" || !check.copy || !t.results[check.copy.key]
+    ? check
+    : { ...check, ...checkText(check.copy, t, locale) };
 }

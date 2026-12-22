@@ -36,7 +36,7 @@ import {
 import { atsGuideMeta, atsIndexMeta } from "@/components/marketing/seo-copy";
 import type { LeanAssets } from "../assets";
 import { Fragment, type Html } from "../jsx-runtime";
-import { LOGO_SRC } from "../shell";
+import { LOGO } from "@/lib/assets/logo";
 import {
   Band,
   CheckCta,
@@ -259,7 +259,7 @@ export async function renderAtsGuide(
               </div>
             </form>
             <div class="on">
-              <img src={LOGO_SRC} alt="" width="20" height="20" loading="lazy" />
+              <img src={LOGO} alt="" width="20" height="20" loading="lazy" />
               <p>
                 <b>Otto</b>
               </p>

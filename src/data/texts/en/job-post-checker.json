@@ -4,10 +4,10 @@
     "description": "Paste a job post to see how its years of experience and skills compare with similar open jobs at the same level. Counts from live posts. Free, no sign-in."
   },
   "toolName": "{brand} job post checker",
-  "eyebrow": "Free, for people hiring",
+  "eyebrow": "Free, no sign-in",
   "title": "How does your job post",
   "titleEm": "compare?",
-  "intro": "See how many years similar open posts ask for, and which skills they name that yours doesn't. Counts from live posts, not advice.",
+  "intro": "See the years and skills similar open jobs ask for, and what your post leaves out.",
   "faqTitle": "How the checker works",
   "faq": {
     "compared": {
@@ -59,59 +59,66 @@
     "lead": "Lead and above"
   },
   "tool": {
-    "privacy": "Your post is read on our server and then thrown away.",
+    "privacy": "For people hiring. Your post is read on our server, then thrown away.",
     "jobTitle": {
       "label": "Job title",
       "placeholder": "Senior backend engineer",
-      "missing": "Add the job title, such as “Product designer”."
-    },
-    "post": {
-      "label": "Job post or requirements",
-      "hint": "Optional. Paste the whole post or just what it asks for."
+      "hint": "Otto reads the role family and level from it.",
+      "missing": "Add the job title first."
     },
     "family": {
       "label": "Role family",
-      "read": "Read it from the title"
+      "read": "From the title",
+      "unread": "Otto can't tell from this title. Pick a role family."
     },
     "level": {
       "label": "Level",
-      "read": "Read it from the title"
+      "read": "From the title"
+    },
+    "post": {
+      "label": "Job post or requirements",
+      "placeholder": "Paste the whole post or just what it asks for:\n5+ years of experience building backend services.\nStrong Python and PostgreSQL.",
+      "hint": "Optional. All or part of it."
     },
     "submit": "Compare with open posts",
+    "sample": {
+      "try": "Try an example",
+      "clear": "Clear",
+      "title": "Senior backend engineer",
+      "post": "You will build and run the services behind our booking app, with a team of six.\n\nWhat we're looking for:\n- 5+ years of experience building backend services\n- Strong Python and PostgreSQL\n- Experience with AWS and Docker\n- Clear writing: we plan in documents, not meetings"
+    },
     "errors": {
       "busy": "That's a lot of checks at once. Try again in a little while.",
       "invalid": "Check the title and the post, then try again.",
       "failed": "Couldn't compare your post just now. Try again in a minute."
     },
-    "noFamily": {
-      "title": "Otto couldn't tell the kind of role",
-      "body": "Pick a role family above and compare again."
-    },
-    "notEnough": {
-      "title": "Not enough similar posts",
-      "body": "Fewer than {min} open posts match this role family and level, too few for fair numbers. Try a nearby level or another role family."
+    "example": "Example",
+    "stale": {
+      "text": "You've changed the form since this check.",
+      "again": "Compare again"
     },
     "result": {
-      "family": "Role family",
-      "level": "Level",
+      "title": "How it compares",
+      "kind": "{family}, {level}",
       "similar": {
-        "one": "{count} similar open post",
-        "other": "{count} similar open posts"
+        "one": "{count} similar open post from the last {days} days",
+        "other": "{count} similar open posts from the last {days} days"
       },
+      "notEnough": "Fewer than {min} open posts match this role family and level, too few for fair numbers. Try a nearby level or another role family.",
       "years": {
         "title": "Years of experience",
         "asked": {
-          "one": "Your post asks for at least {count} year of experience.",
-          "other": "Your post asks for at least {count} years of experience."
+          "one": "Your post asks for at least {count} year.",
+          "other": "Your post asks for at least {count} years."
         },
         "none": "Your post doesn't name a minimum number of years.",
-        "atLeast": "{share} of similar posts ask for as many years or more.",
+        "atLeast": "{share} of similar posts ask for as many or more.",
         "naming": "{share} of similar posts name a minimum.",
         "median": {
           "one": "Among those, the median ask is {count} year.",
           "other": "Among those, the median ask is {count} years."
         },
-        "noMedian": "Too few of them name a minimum to give a median.",
+        "noMedian": "That's too few posts for a median.",
         "buckets": {
           "upToOne": "None or 1 year",
           "two": "2 years",
@@ -121,14 +128,12 @@
       },
       "skills": {
         "title": "Common skills",
-        "intro": "Named most often in similar posts, with the share of posts naming each.",
-        "missing": "Not in your post",
-        "named": "Also in your post",
+        "missing": "Common skills not in your post",
+        "named": "Common skills in your post",
+        "note": "The share of similar posts that name each one.",
         "allNamed": "Your post names every common skill here.",
-        "none": "No skill comes up often enough in these posts to call it common.",
-        "share": "{name}, in {share} of posts"
-      },
-      "source": "From open posts Otto read in the last {days} days. Counts only: no job's text, company or link."
+        "none": "No skill comes up often enough in these posts to call it common."
+      }
     }
   }
 }

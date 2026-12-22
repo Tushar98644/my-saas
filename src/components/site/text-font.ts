@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 // Geist, the pages' text face, cut to the weights the pages use (400 to 700): the same file the lean
-// pages use, with the letters and signs English pages have, and every page waits for it (14 KB). The files are one family: a page
+// pages use, with western Europe's letters and the common signs, and every page waits for it (17 KB). The files are one family: a page
 // fetches the others only for letters they hold.
 export const geist = localFont({
   src: "../../lean/fonts/geist-latin.woff2",
@@ -14,28 +14,12 @@ export const geist = localFont({
     {
       prop: "unicode-range",
       value:
-        "U+0-A0,U+A3,U+A9,U+AB,U+B7,U+BB,U+D7,U+E7,U+E9-EA,U+F1,U+F7,U+2011,U+2013-2014,U+2018-2019,U+201C-201D,U+2022,U+2026,U+202F,U+20AC",
+        "U+0-A1,U+A3,U+A9-AB,U+AE,U+B0,U+B2-B4,U+B7,U+BA-BB,U+BF-FF,U+131,U+152-153,U+2011,U+2013-2014,U+2018-2019,U+201C-201D,U+2022,U+2026,U+202F,U+20AC,U+2122,U+2191,U+2193,U+2212",
     },
   ],
 });
 
 // Nothing imports these by name: declaring them is what puts their @font-face rules in the page's CSS.
-/** @public */
-export const geistMore = localFont({
-  src: "../../lean/fonts/geist-latin-more.woff2",
-  weight: "400 700",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [
-    { prop: "font-family", value: "geist" },
-    {
-      prop: "unicode-range",
-      value: "U+C0-D6,U+D8-E6,U+E8,U+EB-F0,U+F2-F6,U+F8-FF,U+131,U+152-153",
-    },
-  ],
-});
-
 /** @public */
 export const geistSigns = localFont({
   src: "../../lean/fonts/geist-signs.woff2",
@@ -48,7 +32,7 @@ export const geistSigns = localFont({
     {
       prop: "unicode-range",
       value:
-        "U+A1-A2,U+A4-A8,U+AA,U+AC-B6,U+B8-BA,U+BC-BF,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-2010,U+2012,U+2015-2017,U+201A-201B,U+201E-2021,U+2023-2025,U+2027-202E,U+2030-206F,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+        "U+A2,U+A4-A8,U+AC-AD,U+AF,U+B1,U+B5-B6,U+B8-B9,U+BC-BE,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-2010,U+2012,U+2015-2017,U+201A-201B,U+201E-2021,U+2023-2025,U+2027-202E,U+2030-206F,U+2215,U+FEFF,U+FFFD",
     },
   ],
 });

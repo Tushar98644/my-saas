@@ -1,7 +1,6 @@
 import { unpackOccupation } from "@/features/jobs/lib/store/codes";
 import { occupationOf } from "@/features/jobs/lib/job-titles";
-import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
-import { currencyPart, isOteCode } from "@/features/jobs/lib/facts/pay";
+import { currencyPart, isFromCode, isOteCode } from "@/features/jobs/lib/facts/pay";
 import { plainRole } from "./display";
 import { median, yearlyMid } from "./pay";
 import { oldestShown, type Prepared } from "./search";
@@ -29,8 +28,7 @@ const keyOf = (prep: Prepared, row: number): string | null => {
   const occ = scan.occ[row]!;
   const code = scan.payCode[row]!;
   if (occ <= 0 || code === 0) return null;
-  const level = (scan.facts[row]! >> FACTS_SHIFT.level) & 7;
-  return `${Math.floor(occ / 100)}:${level}:${currencyPart(code)}`;
+  return `${Math.floor(occ / 100)}:${prep.level[row]}:${currencyPart(code)}`;
 };
 
 function groupsOf(prep: Prepared): Groups {
@@ -74,7 +72,7 @@ function roleOf(occ: number): string | null {
 export function usualPayOf(prep: Prepared, row: number): UsualPay | null {
   const { scan } = prep.data;
   const code = scan.payCode[row]!;
-  if (code === 0 || isOteCode(code) || prep.payOdd[row] === 1) return null;
+  if (code === 0 || isOteCode(code) || isFromCode(code) || prep.payOdd[row] === 1) return null;
   const key = keyOf(prep, row);
   const group = key ? groupsOf(prep).get(key) : undefined;
   if (!group || group.median <= 0) return null;

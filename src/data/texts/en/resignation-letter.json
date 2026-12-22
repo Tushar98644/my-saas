@@ -7,10 +7,11 @@
   "eyebrow": "Free, no sign-in",
   "title": "Write your resignation letter,",
   "titleEm": "and leave on good terms.",
-  "intro": "Fill in a few details, pick a tone, and copy a short, polite letter you can send by email or print. It's written in your browser, and nothing you type leaves it.",
+  "intro": "Fill in a few details and copy a short, polite letter to email or print.",
+  "privacy": "Written in your browser. Nothing you type is sent.",
   "tool": {
     "name": "Your name",
-    "manager": "Your manager's name (optional)",
+    "manager": "Manager's name (optional)",
     "company": "Company",
     "role": "Your job title",
     "lastDay": "Your last day",
@@ -37,8 +38,7 @@
       "copy": "Copy letter",
       "copied": "Copied",
       "cantCopy": "Couldn't copy. Select the letter and copy it yourself."
-    },
-    "empty": "Add your name, company, job title and last day to see your letter."
+    }
   },
   "letter": {
     "subject": "Resignation: {name}, {role}",
@@ -51,10 +51,10 @@
       "personal": "I am leaving for personal reasons.",
       "study": "I am going back to study."
     },
-    "help": "I'm happy to help hand over my work before I leave, whether that's writing up what I do or showing whoever takes it on.",
+    "help": "I'm happy to help hand over my work, whether that's writing up what I do or showing whoever takes it on.",
     "formal": {
       "greeting": "Dear {manager},",
-      "greetingNoName": "Dear Hiring Manager,",
+      "greetingNoName": "To whom it may concern,",
       "thanks": "Thank you for the opportunities I have had during my time at {company}.",
       "close": "I wish you and the team every success.",
       "signOff": "Yours sincerely,"
@@ -74,7 +74,7 @@
     },
     "title": "Your two weeks' notice,",
     "titleEm": "written in a minute.",
-    "intro": "Your last day starts two weeks from today. Add your role and company, pick a tone, and copy a short, polite letter. It's written in your browser.",
+    "intro": "Your last day is set two weeks from today. Change it if you need to, then copy the letter.",
     "faq": {
       "what": {
         "question": "What is a two weeks' notice letter?",
@@ -111,8 +111,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Next job not lined up yet? See jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Next job not lined up yet?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

@@ -206,7 +206,7 @@ function CityPage({
   const narrow = useNarrow();
   const viewer = useViewer();
   const ids = useMemo(() => jobs.map((job) => job.id), [jobs]);
-  const fit = useFit(ids, viewer.user?.id ?? null);
+  const fit = useFit(data || !state.loading ? ids : null, viewer.user?.id ?? null);
   const words = state.applied.q;
   // This city among all of them, with the same words: its week, its pay, and where else to look.
   const cities = useCitiesAround(where, words);
@@ -315,12 +315,12 @@ function CityPage({
             "b-city-board grid grid-cols-[250px_minmax(0,1fr)_330px] items-start gap-6 pb-24 max-wide:gap-3 max-[1081px]:grid-cols-1",
             openJob &&
               !narrow &&
-              "b-open grid-cols-[minmax(0,1fr)_minmax(0,580px)] max-[1081px]:grid-cols-1",
+              "b-open grid-cols-[minmax(0,1fr)_540px] max-[1081px]:grid-cols-1 min-[1280px]:grid-cols-[250px_minmax(0,1fr)_clamp(480px,39vw,600px)]",
             none && "grid-cols-1 max-[1081px]:grid-cols-1",
           )}
         >
           <aside
-            className="sticky top-21 max-h-[calc(100dvh_-_104px)] overflow-y-auto rounded-2xl bg-white px-2.5 pt-4.5 pb-2.5 shadow-line in-[.b-city-board.b-open]:hidden max-wide:-mx-5 max-wide:my-0 max-wide:flex max-wide:max-h-none max-wide:[scrollbar-width:none] max-wide:gap-2 max-wide:overflow-x-auto max-wide:rounded-none max-wide:bg-transparent max-wide:px-5 max-wide:py-0.5 max-wide:shadow-none max-[1081px]:static max-sm:-mx-4 max-sm:my-0 max-sm:px-4 max-sm:py-0.5 [&_h2]:px-2.5 [&_h2]:pt-0 [&_h2]:pb-2.5 max-wide:[&_h2]:hidden [&[hidden]]:hidden"
+            className="sticky top-21 max-h-[calc(100dvh_-_104px)] overflow-y-auto rounded-2xl bg-white px-2.5 pt-4.5 pb-2.5 shadow-line max-[1280px]:in-[.b-city-board.b-open]:hidden max-wide:-mx-5 max-wide:my-0 max-wide:flex max-wide:max-h-none max-wide:[scrollbar-width:none] max-wide:gap-2 max-wide:overflow-x-auto max-wide:rounded-none max-wide:bg-transparent max-wide:px-5 max-wide:py-0.5 max-wide:shadow-none max-[1081px]:static max-sm:-mx-4 max-sm:my-0 max-sm:px-4 max-sm:py-0.5 [&_h2]:px-2.5 [&_h2]:pt-0 [&_h2]:pb-2.5 max-wide:[&_h2]:hidden [&[hidden]]:hidden"
             aria-label={fmt(t.hiringIn, { city: name })}
             hidden={!!data && hiring.length === 0}
           >
@@ -434,6 +434,7 @@ function CityPage({
                 <Pages
                   page={boardState.page}
                   pages={data.pages}
+                  onNear={boardState.near}
                   onTurn={(page) => {
                     show(null);
                     document.getElementById("board-list")?.scrollIntoView({ block: "start" });

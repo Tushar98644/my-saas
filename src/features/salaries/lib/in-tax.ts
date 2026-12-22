@@ -197,6 +197,12 @@ export function rupees(value: number): string {
   return RUPEES.format(Math.round(value) || 0);
 }
 
+// The in-hand calculator's rows, as its page prints them (src/lean/pages/salary-lpa.tsx) and its script rewrites them.
+export function inHandRows({ month, oldMonth, year, newRegime, employeePf, gross }: InHand) {
+  const amounts = { month, oldMonth, year, tax: newRegime.tax, employeePf, gross };
+  return Object.fromEntries(Object.entries(amounts).map(([key, value]) => [key, rupees(value)]));
+}
+
 // The LPA (lakh per annum) amounts with a page each: the half lakhs to 10, every lakh to 20, then wider steps.
 export const IN_LPAS: readonly number[] = [
   ...Array.from({ length: 15 }, (_, i) => 3 + i * 0.5),

@@ -7,33 +7,37 @@
   "eyebrow": "Free, no sign-in",
   "title": "The email after the interview,",
   "titleEm": "written in a minute.",
-  "intro": "Pick the email you need, add a few details, and copy a short, polite note: a thank-you, a follow-up when it's gone quiet, or a check-in on your application.",
+  "intro": "A thank-you, a follow-up or a check-in: add a few details and copy a short, polite email.",
+  "privacy": "Written in your browser. Nothing you type leaves it.",
   "tool": {
-    "kind": "Email",
+    "kind": "Which email",
     "kinds": {
       "thankYou": "Thank you after an interview",
       "followUp": "Follow up, no response",
       "checkIn": "Check in on my application"
     },
     "name": "Your name",
-    "contact": "Their name (optional)",
+    "contact": "Recipient's name (optional)",
     "company": "Company",
     "role": "Job title",
-    "day": "Interview or application date (optional)",
+    "day": {
+      "interview": "Interview date (optional)",
+      "application": "Date you applied (optional)"
+    },
     "detail": "Something you talked about (optional)",
-    "detailHint": "One topic from the interview makes a thank-you personal, e.g. the new reporting tool.",
+    "detailHint": "Makes it personal, e.g. the new reporting tool.",
     "result": {
       "title": "Your email",
       "subject": "Subject",
       "copy": "Copy email",
       "copied": "Copied",
-      "cantCopy": "Couldn't copy. Select the email and copy it yourself."
+      "cantCopy": "Couldn't copy. Select the email and copy it yourself.",
+      "blanks": "Fill in the parts in [brackets] before you send it."
     },
-    "empty": "Add your name, the company and the job title to see your email.",
     "timing": {
       "thankYou": "Send it within a day of the interview, one email to each person you met.",
-      "followUp": "Wait until the date they gave you, or about a week, before you follow up. One follow-up is enough.",
-      "checkIn": "Give it one to two weeks after applying, and send it to a named recruiter if you can find one."
+      "followUp": "Wait until the date they gave you, or about a week. One follow-up is enough.",
+      "checkIn": "Wait one to two weeks after applying, and write to a named recruiter if you can."
     }
   },
   "email": {
@@ -86,8 +90,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Looking for your next interview? Otto finds jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Looking for your next interview?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

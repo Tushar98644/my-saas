@@ -7,11 +7,11 @@
   "eyebrow": "Free, no sign-in",
   "title": "Is this job",
   "titleEm": "a scam?",
-  "intro": "Paste a job post, an offer or a recruiter's message. Otto marks the signs fake jobs have in common and says what to check before you reply. It runs in your browser.",
+  "intro": "Paste a job post, offer or recruiter message to see its red flags.",
   "tool": {
     "label": "The job post or message",
-    "placeholder": "Paste the whole post or message, including any email addresses and links:\nCongrats, you're hired! Message our HR team on Telegram to get your starter kit.",
-    "hint": "Up to {max} characters.",
+    "placeholder": "Paste the whole post or message, with email addresses and links:\nCongrats, you're hired! Message our HR team on Telegram to get your starter kit.",
+    "hint": "All of it, with links.",
     "privacy": "Checked in your browser. The text never leaves it.",
     "submit": "Check for red flags",
     "sample": {
@@ -26,7 +26,8 @@
         "other": "{count} red flags."
       },
       "clean": "None of the common red flags. That doesn't prove the job is real, so still do the checks below.",
-      "found": "Found: {found}"
+      "found": "Found: {found}",
+      "quote": "“{words}”"
     },
     "flags": {
       "money": {
@@ -47,7 +48,7 @@
       },
       "pay": {
         "title": "Promises easy or guaranteed money",
-        "why": "\"No experience needed\" is normal for entry-level work. Paired with high or guaranteed pay, it's a common lure."
+        "why": "“No experience needed” is normal for entry-level work. Paired with high or guaranteed pay, it's a common lure."
       },
       "urgency": {
         "title": "Rushes you",
@@ -59,7 +60,7 @@
       },
       "riskyRole": {
         "title": "A role scammers often use",
-        "why": "Reshipping packages, mystery shopping and \"payment agent\" jobs are often used to move stolen goods or money, and you can end up liable."
+        "why": "Reshipping packages, mystery shopping and “payment agent” jobs are often used to move stolen goods or money, and you can end up liable."
       }
     },
     "next": {
@@ -67,12 +68,17 @@
       "steps": {
         "site": "Find the job on the company's own careers page, by typing the address yourself, not from a link in the post.",
         "call": "Call or email the company using contact details from its own website, and ask if the role and recruiter are real.",
-        "search": "Search the company name with \"scam\" or \"reviews\".",
+        "search": "Search the company name with “scam” or “reviews”.",
         "never": "Never pay, buy equipment, deposit a check for them, or share ID or bank details before a signed offer.",
         "report": "If it's fake, report it to the job site and to your country's fraud service (in the US, ReportFraud.ftc.gov)."
       }
     },
-    "sampleText": "Congratulations! After reviewing your profile you have been hired as a Remote Data Entry Clerk, no interview needed. Earn up to $45/hour. Please contact our HR manager on Telegram or at hr.hiringteam@gmail.com to get started today. We will send you a check to buy equipment from our approved vendor."
+    "sampleText": "Congratulations! After reviewing your profile you have been hired as a Remote Data Entry Clerk, no interview needed. Earn up to $45/hour. Please contact our HR manager on Telegram or at hr.hiringteam@gmail.com to get started today. We will send you a check to buy equipment from our approved vendor.",
+    "example": "Example",
+    "stale": {
+      "text": "You've changed the text.",
+      "again": "Check again"
+    }
   },
   "faqTitle": "About the check",
   "faq": {
@@ -86,7 +92,7 @@
     },
     "common": {
       "question": "What's the most common job scam?",
-      "answer": "A fake offer for remote work after a chat-app \"interview\", followed by a check to buy equipment. The check bounces after you've sent money to the \"vendor\"."
+      "answer": "A fake offer for remote work after a chat-app “interview”, followed by a check to buy equipment. The check bounces after you've sent money to the “vendor”."
     },
     "paid": {
       "question": "I already paid or shared details. What now?",
@@ -99,7 +105,7 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Not sure about a job post? See your match on it as you read.",
+    "title": "Is the job real? See how well you fit.",
     "cta": "Add Otto to Chrome",
     "note": "The extension shows your match on any job post and fills in the application."
   }

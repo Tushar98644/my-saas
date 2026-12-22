@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage } from "@/features/account/components/errors";
 import { useMe } from "@/features/account/components/use-me";
@@ -70,9 +70,9 @@ export function EmailUpdatesCard({ matchesShown }: { matchesShown: boolean }) {
         className="rounded-2xl bg-surface px-4 py-4 text-sm/6 text-muted outline-none sm:px-6"
       >
         {answered === "yes" ? words.on : words.off}{" "}
-        <Link href={SETTINGS} className="font-medium text-ink underline">
+        <ViewLink href={SETTINGS} className="font-medium text-ink underline">
           {words.change}
-        </Link>
+        </ViewLink>
       </p>
     );
   }

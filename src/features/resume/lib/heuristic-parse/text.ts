@@ -1,6 +1,5 @@
-import { newId, type Bullet } from "../schema";
+import { LIMITS, newId, type Bullet } from "../schema";
 import { bulletText, findDateRanges, findDates } from "../sections";
-import { LIMITS } from "./limits";
 
 export function setApartDate(line: string): string | null {
   if (!isTitleLike(line)) return null;

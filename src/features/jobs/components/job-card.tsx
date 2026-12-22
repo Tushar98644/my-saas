@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, Ellipsis, History, Info, Plane, ScanSearch, ThumbsDown } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { companyInitial } from "@/components/ui/company-mark";
@@ -307,7 +307,7 @@ export function JobCard({
             {free && !job.saved ? <ProMark /> : null}
           </Button>
           {applied ? (
-            <Link
+            <ViewLink
               href={applicationHref(applied.id)}
               className={buttonClasses({
                 variant: "ghost",
@@ -318,7 +318,7 @@ export function JobCard({
               <StatusIcon status={applied.status} />
               {statuses[applied.status]}
               <span className="sr-only">{card.openApplication}</span>
-            </Link>
+            </ViewLink>
           ) : (
             <Button
               variant="secondary"

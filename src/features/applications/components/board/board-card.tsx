@@ -1,5 +1,7 @@
 "use client";
 
+import { openView } from "@/features/dashboard/components/open-view";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import {
   ArrowRight,
   Banknote,
@@ -12,7 +14,6 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -129,7 +130,7 @@ export function BoardCardView({
           },
         ]
       : []),
-    ...links(card, (href) => router.push(href), onAction, words),
+    ...links(card, (href) => void (openView(href) || router.push(href)), onAction, words),
     "separator",
     ...menuStatuses(card).map((status) => ({
       label: fmt(words.moveTo, { status: t.statuses[status] }),
@@ -193,12 +194,12 @@ export function BoardCardView({
           <div className="min-w-0">
             <h4 id={text.role ? roleId : titleId} className={TITLE}>
               {card.kind === "application" ? (
-                <Link
+                <ViewLink
                   href={applicationHref(card.application.id)}
                   className="underline-offset-3 hover:underline"
                 >
                   {text.role || text.name}
-                </Link>
+                </ViewLink>
               ) : (
                 text.role || text.name
               )}

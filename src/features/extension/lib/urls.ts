@@ -28,7 +28,8 @@ export const SITE_NAMES: Record<JobSite, string> = {
 const TRACKING =
   /^(?:utm_|gh_src$|gclid$|fbclid$|msclkid$|trk$|trkInfo$|refId$|trackingId$|lipi$|src$|source$|ref$|referrer$|from$|tk$|advn$|vjs$|lever-source|lever-origin|ashby_)/i;
 
-function parse(input: string): URL | null {
+// A web address, or null for anything else.
+export function webUrl(input: string): URL | null {
   try {
     const url = new URL(input);
     return url.protocol === "https:" || url.protocol === "http:" ? url : null;
@@ -44,7 +45,7 @@ function host(url: URL): string {
 const within = (name: string, domain: string) => name === domain || name.endsWith(`.${domain}`);
 
 export function jobSiteOf(input: string): JobSite {
-  const url = parse(input);
+  const url = webUrl(input);
   if (!url) return "other";
   const name = host(url);
   if (within(name, "linkedin.com")) return "linkedin";
@@ -73,7 +74,7 @@ function clean(url: URL): string {
 
 // One link per job, so the same post saved from a search pane and from its own page is one card.
 export function canonicalJobUrl(input: string): string | null {
-  const url = parse(input.trim());
+  const url = webUrl(input.trim());
   if (!url) return null;
   const site = jobSiteOf(url.href);
   const name = host(url);

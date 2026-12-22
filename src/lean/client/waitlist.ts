@@ -1,5 +1,5 @@
-// The hiring signals waitlist (hiring-signals/waitlist-form.tsx) with no React: checks the email, posts the
-// tagged idea to /api/feedback, then thanks the visitor in place of the form or says the send failed. Its words
+// The hiring signals waitlist (src/lean/pages/hiring-signals.tsx) with no React: checks the email, posts the
+// tagged idea to /api/feedback, then thanks the visitor in place of the fields or says the send failed. Its words
 // ride on the form (data-e, data-d, data-f). Bundled by scripts/site-build/lean-build.ts into public/_l/a/waitlist.<hash>.js,
 // loaded only by that page.
 import {
@@ -36,10 +36,17 @@ export function wireWaitlist(form: HTMLFormElement): void {
   const status = form.querySelector<HTMLElement>("[role=status]");
   if (!email || !note || !button || !status) return;
   const words = form.dataset;
+  // Gone as soon as the address is right.
+  email.addEventListener("input", () => {
+    if (isWaitlistEmail(email.value)) showError(email, null);
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    // At work it stays the button in use: a disabled one would send a keyboard back to the top of the page.
+    if (button.ariaBusy) return;
     if (!isWaitlistEmail(email.value)) {
       showError(email, words.e ?? "");
+      email.focus();
       return;
     }
     showError(email, null);
@@ -48,8 +55,7 @@ export function wireWaitlist(form: HTMLFormElement): void {
       .filter((value): value is WaitlistFeature =>
         (WAITLIST_FEATURES as readonly string[]).includes(value),
       );
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
+    button.ariaBusy = "true";
     status.textContent = "";
     let ok = false;
     try {
@@ -70,17 +76,21 @@ export function wireWaitlist(form: HTMLFormElement): void {
     } catch {
       ok = false;
     }
-    button.disabled = false;
-    button.removeAttribute("aria-busy");
+    button.ariaBusy = null;
     if (!ok) {
       status.textContent = words.f ?? "";
       return;
     }
+    // The half keeps its height, so nothing under the form moves.
+    const half = button.parentElement!;
+    half.style.minHeight = `${half.offsetHeight}px`;
     const done = document.createElement("p");
-    done.setAttribute("role", "status");
     done.className = "dn";
+    done.tabIndex = -1;
     done.textContent = words.d ?? "";
-    form.replaceWith(done);
+    form.querySelector("fieldset")!.disabled = true;
+    half.replaceChildren(done);
+    done.focus();
   });
 }
 

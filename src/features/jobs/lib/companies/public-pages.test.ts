@@ -50,7 +50,7 @@ async function seed() {
     job("r1", "Senior Software Engineer", "San Francisco, CA"),
     job("r2", "Backend Engineer", "Remote - US", true),
     job("r3", "Product Designer", "San Francisco, CA, Hybrid"),
-    job("r4", "Old Engineer", "San Francisco, CA", false, 120),
+    job("r4", "Old Engineer", "San Francisco, CA", false, 4_000),
   ]);
   await save("greenhouse", "tiny", [job("t1", "Account Executive", "Berlin, Germany")]);
   await save("greenhouse", "bigco", [
@@ -194,7 +194,7 @@ describe("public job pages", () => {
     const ids = (await storedJobs(db)).map((row) => row.id);
     const full = await listingRows(db, ids);
     const listed = await listedRows(db, ids);
-    // The seed's job over 90 days old isn't stored.
+    // The seed's job with a wrong date isn't stored.
     expect(full.length).toBe(7);
     expect(listed.size).toBe(full.length);
     for (const row of full)

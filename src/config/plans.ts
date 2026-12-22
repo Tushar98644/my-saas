@@ -81,6 +81,14 @@ export const DEFAULT_INTERVAL: BillingInterval = "month";
 export const PRICES_USD: Record<PaidPlanId, Record<BillingInterval, number>> = {
   pro: { week: 6, month: PLANS.pro.priceUsd, "3month": 40 },
 };
+// The first month at a lower price, then the monthly price: once per account, for people who never paid. The one switch
+// is `on`. It stays off until the code exists in Dodo (docs/first-month.md): the checkout takes the code off, and is
+// refused rather than opened at any other price.
+export const FIRST_MONTH: { on: boolean; priceUsd: number; code: string } = {
+  on: false,
+  priceUsd: 15,
+  code: "FIRSTMONTH",
+};
 // Lowest price anyone can start Pro at, for "from $6" lines.
 export const PRO_FROM_USD = Math.min(...Object.values(PRICES_USD.pro));
 

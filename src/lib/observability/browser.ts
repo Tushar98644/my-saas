@@ -1,4 +1,4 @@
-import { sentryEnabled } from "./config";
+import { sentryEnabled, TRANSITION_CUT_SHORT } from "./config";
 
 type Sdk = typeof import("./sentry-browser");
 type Held = { error: Error; type: string };
@@ -11,7 +11,7 @@ const held: Held[] = [];
 
 function hold(error: unknown, type: string): void {
   // Other origins' "Script error." events and non-Error rejections would be dropped by Sentry anyway.
-  if (!(error instanceof Error)) return;
+  if (!(error instanceof Error) || TRANSITION_CUT_SHORT.test(error.message)) return;
   if (held.length < MAX_HELD) held.push({ error, type });
   void loadSentry();
 }

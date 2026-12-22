@@ -1,3 +1,4 @@
+import { takeSeed } from "./seeds";
 import { dropSeeds } from "@/lib/api/seeds";
 import type { ApiErrorBody, ApiErrorCode, ApiErrorReason, CreditNote, MeResponse } from "./types";
 
@@ -82,5 +83,8 @@ export const postJson = (body: unknown, method = "POST"): RequestInit => ({
 });
 
 export const accountApi = {
-  me: () => request<MeResponse>("/api/me", { cache: "no-store" }),
+  // In the app, POST /api/start has it already.
+  me: async () =>
+    ((await takeSeed("me")) as MeResponse | null) ??
+    request<MeResponse>("/api/me", { cache: "no-store" }),
 };

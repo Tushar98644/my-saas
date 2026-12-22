@@ -13,7 +13,7 @@ import { indexWeights, poolCompanies, readStoredCounts } from "./match-index";
 import { OCCUPATIONS } from "../job-titles";
 import { poolQueryOf, withOccupation } from "./rank";
 import {
-  FRESH_FOR_MS,
+  SHOWN_FOR_MS,
   listingRows,
   rowsOf,
   shownConditions,
@@ -50,6 +50,7 @@ export async function mapCompanies(
 ): Promise<Omit<JobMapResponse, "ok">> {
   const lookingFor = withOccupation(
     request.lookingFor ?? lookingForOf(request.profile, request.workProfile),
+    request.profile.skills,
   );
   const person = personFrom(request.profile, lookingFor, OCCUPATIONS);
   const counts = await readStoredCounts(db);
@@ -159,7 +160,7 @@ async function fileCompanyJobs(
   now: number,
 ): Promise<number[]> {
   const { scan } = await (await import("@/features/jobs/lib/files/read")).jobFiles();
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = toMinutes(now - SHOWN_FOR_MS);
   const ids: number[] = [];
   for (const slot of slots) {
     const found: { id: number; posted: number }[] = [];

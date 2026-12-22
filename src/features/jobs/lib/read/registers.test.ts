@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import { pacer, registerFetch } from "./ingest";
-import { readTrudvsem, type RegisterFetch } from "./registers";
+import { readGoogleCareers, readTrudvsem, type RegisterFetch } from "./registers";
 
 vi.mock("node:dns", async (importOriginal) =>
   (await import("@/features/jobs/lib/posting/test-network")).dnsMock(await importOriginal()),
@@ -133,5 +133,22 @@ describe("registerFetch", () => {
     const get = registerFetch(pacer({}, 0), Date.now() + 10_000);
     expect(await get.text(new URL(url), "xml")).toBe("<a/>");
     await expect(get.text(new URL(url), "text")).rejects.toThrow(JobReadError);
+  });
+});
+
+describe("readGoogleCareers", () => {
+  const get = (robots: string, feed: string) => {
+    const text = async (url: URL) => (url.pathname === "/robots.txt" ? robots : feed);
+    return { text } as unknown as RegisterFetch;
+  };
+
+  it("stops when robots.txt closes the feed or the feed is empty, as neither means every job closed", async () => {
+    const empty = "<jobs></jobs>";
+    await expect(
+      readGoogleCareers(get("User-agent: *\nDisallow: /about/careers/", empty)),
+    ).rejects.toThrow("blocked");
+    await expect(readGoogleCareers(get("User-agent: *\nAllow: /", empty))).rejects.toThrow(
+      "Unexpected google",
+    );
   });
 });

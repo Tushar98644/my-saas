@@ -4,7 +4,7 @@ import { searchWords } from "@/features/jobs/lib/match/search-words";
 import { queryWords } from "@/features/jobs/lib/read/records";
 import { HOUR_MS } from "@/lib/time";
 import { boardData, type BoardData } from "./data";
-import { qRowsFor } from "./postings";
+import { docsWith, qRowsFor } from "./postings";
 import type { SuggestField, SuggestQuery } from "./query";
 import { typicalPay } from "./salaries";
 import {
@@ -16,7 +16,7 @@ import {
   type BoardFilters,
   type Prepared,
 } from "./search";
-import { suggestIndexFor, type SuggestIndex } from "./suggest-index";
+import { knownRoles, spellings, suggestIndexFor, type Spellings } from "./suggest-index";
 import {
   foundFor,
   inOrder,
@@ -41,19 +41,6 @@ type Counted = Pick<SuggestItem, "count" | "pay">;
 const KEPT_MS = HOUR_MS;
 const KEPT_MAX = 5_000;
 let kept: { version: string; counts: Map<string, { at: number; value: Counted }> } | null = null;
-
-// One answer's words are read once each, however many names share them.
-function sharingWords(data: BoardData): BoardData {
-  const read = new Map<string, Promise<number[]>>();
-  return {
-    ...data,
-    docsOf(word) {
-      let docs = read.get(word);
-      if (!docs) read.set(word, (docs = data.docsOf(word)));
-      return docs;
-    },
-  };
-}
 
 async function countOf(
   prep: Prepared,
@@ -96,11 +83,10 @@ export async function suggestions(
   // Typed, but nothing a name could start with ("+++"): not the same as an empty box.
   if (q && !typed) return [];
   const found = foundFor(keys, typed, field === "what");
-  const shared = sharingWords(data);
   const items: Offer[] = [];
   for (const { entry, whole, score } of found) {
     if (items.length === SUGGEST_MAX) break;
-    const counted = await countOf(prep, shared, field, entry, now);
+    const counted = await countOf(prep, data, field, entry, now);
     if (counted.count === 0) continue;
     const { kind, label } = entry;
     items.push({
@@ -132,11 +118,10 @@ export async function countNames(
   { at, of } = { at: 0, of: 1 },
 ): Promise<NameCounts> {
   const index = suggestIndexFor(prep);
-  const shared = sharingWords(data);
   const out: NameCounts = { what: [], where: [] };
   for (const field of FIELDS)
     for (const [i, entry] of mostOf(index[field], held).entries())
-      if (i % of === at) out[field].push([i, await countOf(prep, shared, field, entry, now)]);
+      if (i % of === at) out[field].push([i, await countOf(prep, data, field, entry, now)]);
   return out;
 }
 
@@ -211,16 +196,16 @@ export function editsBetween(a: string, b: string, max: number): number {
 
 // The words closest to a misspelled one: fewest edits, then the same first letter, then a role or skill before a
 // company, then the most jobs.
-function closeWords(index: SuggestIndex, word: string): string[] {
+function closeWords(known: Spellings, word: string): string[] {
   const max = word.length >= 8 ? 2 : 1;
   const close: { text: string; edits: number; first: boolean; known: boolean; weight: number }[] =
     [];
-  for (const [text, { weight, known }] of index.words()) {
+  for (const [text, { weight, known: sure }] of known) {
     if (text.length < MIN_WORD || Math.abs(text.length - word.length) > max || weight < FEW_JOBS)
       continue;
     const edits = editsBetween(word, text, max);
     if (edits > max || edits === 0) continue;
-    close.push({ text, edits, first: text[0] === word[0], known, weight });
+    close.push({ text, edits, first: text[0] === word[0], known: sure, weight });
   }
   return close
     .sort(
@@ -242,14 +227,15 @@ export async function correctedQuery(
   total: number,
 ): Promise<string | null> {
   const { data } = prep;
-  const index = suggestIndexFor(prep);
+  await data.load(["spellings"]);
+  const known = spellings(prep);
   const words = queryWords(filters.query.q);
   const wrong: { at: number; close: string[] }[] = [];
   for (const [at, word] of words.entries()) {
     if (word.length < MIN_WORD || /\d/.test(word)) continue;
-    if (index.words().has(word) || index.roleWords.has(word)) continue;
-    if ((await data.docsOf(word)).length >= FEW_JOBS) continue;
-    const close = closeWords(index, word);
+    if (known.has(word) || knownRoles().words.has(word)) continue;
+    if ((await docsWith(data, word)) >= FEW_JOBS) continue;
+    const close = closeWords(known, word);
     if (close.length === 0) return null;
     wrong.push({ at, close });
   }

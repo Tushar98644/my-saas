@@ -5,7 +5,10 @@ import type { Db } from "@/db/client";
 import type { LeanAssets } from "@/lean/assets";
 import { renderJobList, renderJobListHub } from "@/lean/pages/job-list";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
+import { cdnKeyOf, filesOnCdn } from "@/lean/served";
+import { sheetInside } from "@/lean/sheet";
 import { boardPage, type BoardResponse } from "@/features/board/lib/board";
+import { keepEveryRow } from "@/features/board/lib/board-file";
 import { boardData } from "@/features/board/lib/data";
 import { qRowsFor } from "@/features/board/lib/postings";
 import { parseBoardQuery } from "@/features/board/lib/query";
@@ -24,7 +27,6 @@ import { absoluteUrl } from "@/lib/seo/urls";
 import { contentType } from "@/lib/r2/content-type";
 import { ASSET_PREFIX, keepEmails, movedPage } from "./company-html";
 import { IMMUTABLE } from "./layout";
-import { keepEveryCard } from "./read";
 import type { FileSink } from "./sink";
 
 // The job list pages (src/features/jobs/lib/lists) as finished HTML files in the public bucket, beside the company pages and
@@ -81,7 +83,7 @@ function queryOf(params: Readonly<Record<string, string>>) {
 }
 
 export async function jobFilesSource(now: number): Promise<ListSource> {
-  keepEveryCard();
+  keepEveryRow();
   const data = await boardData(noDb);
   const prep = preparedFor(data, now);
   return {
@@ -93,6 +95,7 @@ export async function jobFilesSource(now: number): Promise<ListSource> {
         where: whereTest(prep, query.where),
         now,
         rank: roleRankOf(query.q),
+        cities: true,
       });
       return {
         total: result.total,
@@ -135,6 +138,8 @@ export async function exportJobLists(
   },
 ): Promise<JobListStats> {
   const assets = { ...built, js: LIVE_SCRIPT };
+  const styled = await sheetInside(assets, publicDir);
+  const inside = (html: string) => filesOnCdn(styled(html));
   const last: Manifest = previous ? decodeJson<Manifest>(previous) : { assets: [], pages: {} };
   const had = new Set(Object.keys(last.pages).filter((page) => last.pages[page] !== "moved"));
   const { total: jobs } = await source.countOf({});
@@ -169,12 +174,12 @@ export async function exportJobLists(
   await sink.begin(lists.length * 40 * 1024, lists.length + gone.length + newNames.length + 3);
   // Every file a page links to goes up before the page.
   await Promise.all(
-    newNames.map(async (name) =>
-      sink.put("public", `${ASSET_PREFIX}/${name}`, await readFile(path.join(folder, name)), {
-        type: contentType(name),
-        cache: IMMUTABLE,
-      }),
-    ),
+    newNames.map(async (name) => {
+      const bytes = await readFile(path.join(folder, name));
+      const about = { type: contentType(name), cache: IMMUTABLE };
+      for (const key of [`${ASSET_PREFIX}/${name}`, cdnKeyOf(name)])
+        await sink.put("public", key, bytes, about);
+    }),
   );
 
   const stats: JobListStats = {
@@ -193,10 +198,11 @@ export async function exportJobLists(
     await sink.put("public", file, body, { type: "text/html; charset=utf-8", cache: CACHE });
   };
   await eachAtOnce(lists, async (list) => {
-    const html = await renderJobList(list, answers.get(list.path)!, lists, assets, {
+    const drawn = await renderJobList(list, answers.get(list.path)!, lists, assets, {
       pages: companyPages,
       now,
     });
+    const html = inside(drawn);
     const before = last.pages[list.path];
     const hash = hashOf(html);
     if (
@@ -218,7 +224,7 @@ export async function exportJobLists(
     const to = live.has(wider) ? jobListPath({ path: wider }) : JOB_LISTS_PATH;
     await put(`${LIST_PREFIX}/${page}.html`, movedPage("en", "Jobs", to));
   });
-  await put(HUB_FILE, await renderJobListHub(lists, jobs, assets));
+  await put(HUB_FILE, inside(await renderJobListHub(lists, jobs, assets)));
   await sink.put(
     "public",
     LISTS_SITEMAP,

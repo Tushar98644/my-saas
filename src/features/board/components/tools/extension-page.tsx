@@ -1,158 +1,95 @@
-"use client";
-
-import { picture } from "@/lib/assets/pictures";
-import { useState } from "react";
-import { useMessages } from "@/i18n/client";
-import type { Messages } from "@/i18n/messages";
+import { Notes } from "@/components/marketing/feature-page";
+import { HERO_BUTTONS_CLASSES } from "@/components/marketing/guide-parts";
+import { MoreTools, ToolClosing, ToolHero, ToolSection } from "@/components/marketing/section";
+import { siteButton } from "@/components/site/button";
+import { artSrc } from "@/components/site/tool-art";
+import { toolFrame } from "@/components/site/tool-frame";
 import { CHROME_STORE_URL } from "@/features/extension/lib/store";
+import { getLocalize } from "@/i18n/publish";
+import { getLocale, getMessages } from "@/i18n/server";
 import { cn } from "@/lib/utils";
-import { ApplyWindow } from "../tour/apply-window";
-import { BOARD_PATHS, useBoardHref } from "../ui/links";
+import { BOARD_PATHS } from "@/content/paths";
 import { SiteNav } from "../ui/site-nav";
-import type { BoardJob } from "../data/types";
-import { btn, H1, H2 } from "../ui/ui";
-
-// A made-up company for the demo, so the page never suggests a partnership.
-const SAMPLE_JOB: BoardJob = {
-  id: "sample",
-  title: "Product Designer",
-  company: "Fieldwork",
-  companySlug: null,
-  logo: null,
-  place: "Lisbon, Portugal",
-  country: "PT",
-  workplace: "hybrid",
-  level: "mid",
-  type: "full_time",
-  pay: null,
-  postedAt: new Date(0).toISOString(),
-  skills: ["Figma", "Prototyping", "User research"],
-  isNew: false,
-  visa: false,
-};
+import { ExtensionDemo } from "./extension-demo";
 
 const STORE = CHROME_STORE_URL ?? "/extension";
 
-// One of the Tools page's small pen drawings for each step.
-function Art({ name }: { name: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- already the right size and format
-    <img
-      src={picture(`/board/tools/${name}.avif`)}
-      width={320}
-      height={368}
-      alt=""
-      loading="lazy"
-    />
-  );
-}
-
-const FEATURES = [
-  ["match", "free"],
-  ["rights", "free"],
-  ["save", "free"],
-  ["fill", "pro"],
-  ["draft", "pro"],
-  ["private", "free"],
-] as const;
-
-const STEPS = [
-  ["open", "job-match"],
-  ["fill", "extension"],
-  ["check", "application-tracker"],
-] as const;
-
-export function ExtensionPage({ sample }: { sample: Messages["board"]["sample"] }) {
-  const linkTo = useBoardHref();
-  const t = useMessages("boardExtension");
-  const [round, setRound] = useState(0);
+// Otto for Chrome in the tool pages' frame: how applying works and what Pro adds beside Otto
+// doing it, then what is free.
+export async function ExtensionPage() {
+  const [t, { sample }, { chrome }, { otto }, locale, href] = await Promise.all([
+    getMessages("boardExtension"),
+    getMessages("board"),
+    getMessages("freeTools"),
+    getMessages("common"),
+    getLocale(),
+    getLocalize(),
+  ]);
+  // The tools that help the tracker's visitors next help here too.
+  const frame = { ...(await toolFrame(locale, "applicationTracker")), art: artSrc("extension") };
+  const { match, rights, save, fill, draft, private: secret } = t.features;
   return (
     <div className="board">
       <SiteNav active="extension" />
-      <main id="main" className="mx-auto max-w-310 px-10 max-sm:px-4 max-sm:py-0">
-        <section className="grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-start gap-12 pt-7.5 pb-19 max-wide:grid-cols-1 max-wide:gap-9 max-sm:pt-4.5">
-          <div>
-            <h1 className={H1}>{t.h1}</h1>
-            <p className="mt-4 text-[16px] leading-[1.6] text-pretty text-neutral-600">{t.lede}</p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <a className={btn("ink", "lg")} href={STORE} target="_blank" rel="noreferrer">
-                {t.add}
-              </a>
-              <a className={btn("light", "lg")} href="#how">
-                {t.seeHow}
-              </a>
-            </div>
-            <p className="mt-3 text-[13.5px] leading-[1.6] text-pretty text-[#616161]">{t.needs}</p>
-          </div>
-          <div className="b-demo relative">
-            <ApplyWindow key={round} t={sample} job={SAMPLE_JOB} inline />
-            <button
-              type="button"
-              className="absolute right-3 -bottom-10 cursor-pointer text-[13px] text-neutral-600 underline decoration-[#c9c9c9] underline-offset-3 max-sm:static max-sm:mx-auto max-sm:mt-1 max-sm:mb-0 max-sm:block max-sm:min-h-11"
-              onClick={() => setRound((r) => r + 1)}
-            >
-              {t.again}
-            </button>
-          </div>
-        </section>
-
-        <section
-          id="how"
-          className="grid grid-cols-[260px_minmax(0,1fr)] gap-10 border-t border-neutral-200 py-10 max-[901px]:grid-cols-1 max-[901px]:gap-3.5 [&>h2]:m-0 [&>h2]:font-title [&>h2]:text-[30px] [&>h2]:leading-[1.15] [&>h2]:font-normal [&>h2]:tracking-[-0.015em] [&>h2]:text-neutral-950"
-        >
-          <h2>{t.how}</h2>
-          <ol className="grid grid-cols-3 gap-8 pt-1 [counter-reset:step] max-sm:grid-cols-1 max-sm:gap-5 [&_b]:text-[15.5px] [&_b]:font-semibold [&_b]:tracking-[-0.005em] [&_b]:text-neutral-950 [&_b]:before:content-[counter(step)_'._'] [&_img]:mt-0 [&_img]:mr-0 [&_img]:mb-2.5 [&_img]:-ml-2 [&_img]:block [&_img]:h-26 [&_img]:w-auto [&_li]:grid [&_li]:content-start [&_li]:gap-1 [&_li]:text-[14.5px] [&_li]:leading-[1.55] [&_li]:text-neutral-600 [&_li]:[counter-increment:step]">
-            {STEPS.map(([key, art]) => (
-              <li key={key}>
-                <Art name={art} />
-                <b>{t.steps[key].title}</b>
-                <span>{t.steps[key].text}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="grid grid-cols-[260px_minmax(0,1fr)] gap-10 border-t border-neutral-200 py-10 max-[901px]:grid-cols-1 max-[901px]:gap-3.5">
-          <h2 className={H2}>{t.does}</h2>
-          <dl className="grid grid-cols-2 gap-x-9 gap-y-6.5 pt-1 max-sm:grid-cols-1 max-sm:gap-5">
-            {FEATURES.map(([key, plan]) => (
-              <div key={key}>
-                <dt className="flex items-baseline gap-2.5 text-[15.5px] font-semibold tracking-[-0.005em] text-neutral-950">
-                  {t.features[key].title}{" "}
-                  <span
-                    className={cn(
-                      "text-[13.5px] font-medium text-[#616161]",
-                      plan === "pro" ? "text-pen-600" : undefined,
-                    )}
-                  >
-                    {t[plan]}
-                  </span>
-                </dt>
-                <dd className="mt-0.75 text-[14.5px] leading-[1.55] text-pretty text-neutral-600">
-                  {t.features[key].text}
-                </dd>
+      <div className="site-v2">
+        <main id="main">
+          <ToolHero
+            frame={frame}
+            eyebrow={chrome.title}
+            privacy={t.needs}
+            title={t.h1}
+            actions={
+              <div className={cn(HERO_BUTTONS_CLASSES, "mt-5")}>
+                <a
+                  className={siteButton({ size: "lg" })}
+                  href={STORE}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t.add}
+                </a>
+                <a
+                  className={siteButton({ variant: "ghost", size: "lg" })}
+                  href={href(BOARD_PATHS.jobs)}
+                >
+                  {t.browse}
+                </a>
               </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="flex items-center justify-between gap-8 border-t border-neutral-200 pt-10 pb-27.5 max-wide:flex-col max-wide:items-start max-sm:pb-18">
-          <div className="last:m-0 last:flex-none">
-            <h2 className={H2}>{t.end.title}</h2>
-            <p className="mt-1.5 max-w-[56ch] text-[15.5px] leading-[1.55] text-neutral-600">
-              {t.end.text}
-            </p>
+            }
+          >
+            {t.lede}
+          </ToolHero>
+          <div className="container-page flex flex-col gap-14 pt-6 pb-16 max-sm:gap-10 max-sm:pt-5 max-sm:pb-12">
+            <div className="grid gap-x-12 gap-y-10 wide:grid-cols-2 wide:grid-rows-[auto_1fr]">
+              <ToolSection id="how" title={t.how}>
+                <Notes notes={[t.steps.open, t.steps.fill, t.steps.check]} numbered />
+              </ToolSection>
+              <ExtensionDemo sample={sample} again={t.again} />
+              <ToolSection id="pro" title={t.pro}>
+                <Notes notes={[fill, draft]} />
+              </ToolSection>
+            </div>
+            <ToolSection id="free" title={t.free}>
+              {/* One under the other, the line between the two lists is drawn once. */}
+              <div className="grid gap-x-12 max-lg:*:not-first:border-t-0 lg:grid-cols-2 lg:items-start">
+                <Notes notes={[match, rights]} />
+                <Notes notes={[save, secret]} />
+              </div>
+            </ToolSection>
+            <ToolClosing
+              titleId="extension-end-title"
+              title={t.end.title}
+              art={otto}
+              note={t.end.text}
+              href={STORE}
+              action={t.add}
+              variant="primary"
+              desktopOnly
+            />
+            <MoreTools frame={frame} />
           </div>
-          <div className="mt-7 flex flex-wrap gap-2.5 last:m-0 last:flex-none">
-            <a className={btn("ink", "lg")} href={STORE} target="_blank" rel="noreferrer">
-              {t.add}
-            </a>
-            <a className={btn("light", "lg")} href={linkTo(BOARD_PATHS.jobs)}>
-              {t.browse}
-            </a>
-          </div>
-        </section>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

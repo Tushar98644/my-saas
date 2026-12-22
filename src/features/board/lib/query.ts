@@ -4,8 +4,10 @@ import { PAY_CURRENCIES } from "@/features/jobs/lib/facts/pay";
 import { isSlug } from "@/features/jobs/lib/companies/public-pages";
 import { isCountryCode } from "@/features/eligibility/lib/places";
 import {
+  BOARD_LEVELS,
   EMPLOYMENT_TYPES,
   SENIORITIES,
+  type BoardLevel,
   type EmploymentType,
   type Seniority,
 } from "@/features/jobs/lib/types";
@@ -32,7 +34,7 @@ export type BoardQuery = {
   // One company's jobs only: its slug (BoardJob.companySlug), "" for every company.
   company: string;
   posted: Posted;
-  level: Seniority[];
+  level: BoardLevel[];
   workplace: Workplace[];
   region: Region[];
   pay: boolean;
@@ -105,7 +107,7 @@ const Schema = z.object({
   where: text(MAX_WHERE).default(""),
   company: slug.default(""),
   posted: z.enum(POSTED).default("any"),
-  level: list(SENIORITIES as unknown as [Seniority, ...Seniority[]]).default([]),
+  level: list(BOARD_LEVELS as unknown as [BoardLevel, ...BoardLevel[]]).default([]),
   workplace: list(WORKPLACES as unknown as [Workplace, ...Workplace[]]).default([]),
   region: list(REGIONS as unknown as [Region, ...Region[]]).default([]),
   pay: flag.default(false),

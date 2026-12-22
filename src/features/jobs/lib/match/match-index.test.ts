@@ -1,18 +1,21 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { companyVisa, jobPacks, matchCache, matchEvents, skills } from "@/db/schema";
+import { companyVisa, jobCountsRow, jobPacks, matchCache, matchEvents, skills } from "@/db/schema";
 import { emptyWorkProfile } from "@/features/eligibility/lib/profile";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
 import {
   poolOpenings,
   readStoredCounts,
   rebuildMatchIndex,
+  RULES_VERSION,
   type StoredCounts,
 } from "./match-index";
 import type { RawJob } from "../read/parsers";
 import { rankJobs } from "./rank";
 import rawVectors from "@/data/job-titles/vectors.json";
+import { FLAG } from "../store/codes";
+import { boardJobs, writeBoards } from "../store/packs";
 import { refreshSkillWeights, saveJobs, syncBoards } from "../store/store";
 import { addJobs, dropJobs, storedJobs } from "../test-fixtures";
 import {
@@ -63,6 +66,29 @@ describe("match index", () => {
   beforeEach(async () => {
     await resetDb();
     await syncBoards(await getDb(), [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
+  });
+
+  it("settles every stored job again once when the label rules change, without reading a list", async () => {
+    const db = await getDb();
+    await ingest([raw("1", { title: "Senior Backend Engineer", location: "Hybrid - Berlin" })]);
+    const rules = async () =>
+      (await db.select({ rules: jobCountsRow.rules }).from(jobCountsRow))[0]!.rules;
+    expect(await rules()).toBe(RULES_VERSION);
+    // As older rules left it: marked remote, and nothing marks its part as changed.
+    const wrong = async () => {
+      const [{ board } = { board: 0 }] = await db.select().from(jobPacks);
+      const held = await boardJobs(db, [board]);
+      const jobs = held.get(board)!.map((job) => ({ ...job, flags: job.flags | FLAG.remote }));
+      await db.transaction((tx) => writeBoards(tx, new Map([[board, jobs]])));
+    };
+    const remote = async () => ((await storedJobs(db))[0]!.flags & FLAG.remote) !== 0;
+    await wrong();
+    await rebuildMatchIndex(db, NOW + DAY);
+    expect(await remote()).toBe(true);
+    await db.update(jobCountsRow).set({ rules: RULES_VERSION - 1 });
+    await rebuildMatchIndex(db, NOW + 2 * DAY);
+    expect(await remote()).toBe(false);
+    expect(await rules()).toBe(RULES_VERSION);
   });
 
   it("rewrites only the parts that changed, and drops openings that closed", async () => {

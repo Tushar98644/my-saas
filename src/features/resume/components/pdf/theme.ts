@@ -88,6 +88,8 @@ export type TemplateTheme = {
   accentSlots: readonly AccentSlot[];
 };
 
+// What every format starts from. A template lists only what differs, so a change here reaches every
+// format that does not set the same thing itself.
 const BASE_STYLES: ThemeStyles = {
   page: {
     paddingTop: inch(0.5),

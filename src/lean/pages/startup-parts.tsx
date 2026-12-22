@@ -3,6 +3,7 @@
 // links under it, the white list of jobs with each company's logo, and the cards beside and under the list. Plain HTML:
 // the output depends only on the arguments, so the same data prints the same bytes.
 import { picture } from "@/lib/assets/pictures";
+import { shortDay } from "@/features/board/components/ui/format";
 import { logoLetter } from "@/features/board/components/ui/logo-letter";
 import type { Format } from "@/i18n/intl";
 import { fmt } from "@/i18n/fmt";
@@ -18,8 +19,6 @@ import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
 import { companyPath, companyViewPath } from "@/content/paths";
 import type { Child, Html } from "../jsx-runtime";
 import { NEW_TAB_NOTE, type JobWords } from "./job-rows";
-
-const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
 
 // A company's logo, else its first letter.
 function Mark({ company, slug }: { company: string; slug: string }): Html {
@@ -123,7 +122,7 @@ function wherePlain(job: Pick<ListedJob, "location" | "remote">): {
   way: "remote" | "hybrid" | null;
 } {
   const parts = [...new Set(job.location.split(" · ").map((part) => part.trim()))].filter(Boolean);
-  const places = parts.filter((part) => !/^(remote|hybrid)$/i.test(part));
+  const places = parts.filter((part) => !/^(remote|hybrid|on-?site)$/i.test(part));
   const place = places[0] ?? "";
   const way =
     job.remote && !/\bremote\b/i.test(place)
@@ -184,7 +183,7 @@ function Row({
         ) : null}
         {job.yc ? <em>{fmt(t.card.yc, { batch: job.yc })}</em> : null}
       </p>
-      <time datetime={posted}>{format.date(job.postedAt, DAY)}</time>
+      <time datetime={posted}>{shortDay(format, job.postedAt)}</time>
     </li>
   );
 }

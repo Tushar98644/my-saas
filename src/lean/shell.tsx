@@ -1,5 +1,5 @@
 /** @jsxImportSource @/lean */
-import { picture } from "@/lib/assets/pictures";
+import { LOGO } from "@/lib/assets/logo";
 import { BRAND } from "@/config/brand";
 import { LANGUAGE_NAMES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
@@ -10,9 +10,6 @@ import {
   type SiteNavData,
 } from "@/components/site/site-links";
 import { Fragment, type Child, type Html } from "./jsx-runtime";
-
-// The logo as a plain image: 1.4 KB of SVG, no image optimizer URLs (REPORT.md section 2).
-export const LOGO_SRC = picture("/brand/otto-sensei-mark.svg");
 
 export type ShellWords = { skip: string; nav: SiteNavData; footer: SiteFooterData };
 
@@ -31,7 +28,7 @@ export type PageLanguage = { locale: Locale; href: string };
 function Brand({ href }: { href: string }) {
   return (
     <a href={href}>
-      <img src={LOGO_SRC} alt="" width="36" height="36" />
+      <img src={LOGO} alt="" width="36" height="36" />
       {BRAND.name}
     </a>
   );

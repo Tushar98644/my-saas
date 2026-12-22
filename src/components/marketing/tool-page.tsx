@@ -10,16 +10,8 @@ import { getLocalize } from "@/i18n/publish";
 import { getLocale } from "@/i18n/server";
 import { appUrl } from "@/lib/env";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
-import type { FaqItem } from "./faq-list";
-import {
-  ClosingCta,
-  FaqSection,
-  FrameGap,
-  Frames,
-  MoreTools,
-  ToolHero,
-  ToolStage,
-} from "./section";
+import { FaqColumns, type FaqItem } from "./faq-list";
+import { MoreTools, ToolClosing, ToolHero, ToolSection } from "./section";
 
 type ToolWords = {
   toolName: string;
@@ -31,14 +23,16 @@ type ToolWords = {
   closing?: { title: string; otto: string; cta: string; note: string };
 };
 
-// A free tool's whole page: its entry for search engines, the hero, the tool itself (`stage`), a section of its own
-// if it has one, its questions, then a last button and three more tools. The tool is the page's main action, so the
-// button is a second one: to the jobs, or with `extension` to the Chrome Web Store on a computer.
+// A free tool's whole page: its entry for search engines, a short title block, the tool itself (`stage`, built from
+// features/tools/components/shared/workbench.tsx), a section of its own if it has one (a <ToolSection>), its questions,
+// then one line with a button and three more tools. `privacy` says where the text goes, in the title block and nowhere
+// else. The closing button goes to the jobs, or with `extension` to the Chrome Web Store on a computer.
 export async function toolPage({
   id,
   tool,
   path,
   t,
+  privacy,
   stage,
   section,
   faq,
@@ -48,6 +42,7 @@ export async function toolPage({
   tool: ToolPageId;
   path: string;
   t: ToolWords;
+  privacy?: string;
   stage: ReactNode;
   section?: ReactNode;
   faq: readonly FaqItem[];
@@ -64,37 +59,34 @@ export async function toolPage({
   return (
     <>
       <JsonLd data={freeToolJsonLd(app, appUrl(), locale)} />
-      <ToolHero frame={frame} eyebrow={t.eyebrow} title={t.title} titleEm={t.titleEm}>
+      <ToolHero
+        frame={frame}
+        eyebrow={t.eyebrow}
+        privacy={privacy}
+        title={t.title}
+        titleEm={t.titleEm}
+      >
         {t.intro}
       </ToolHero>
-      <Frames>
-        <ToolStage>{stage}</ToolStage>
-        <FrameGap />
-        {section ? (
-          <>
-            {section}
-            <FrameGap />
-          </>
+      <div className="container-page">{stage}</div>
+      <div className="container-page flex flex-col gap-14 pt-14 pb-16 max-sm:gap-10 max-sm:pt-10 max-sm:pb-12">
+        {section}
+        <ToolSection id={`${id}-faq-title`} title={t.faqTitle}>
+          <FaqColumns items={faq} />
+        </ToolSection>
+        {t.closing ? (
+          <ToolClosing
+            titleId={`${id}-end-title`}
+            title={t.closing.title}
+            art={t.closing.otto}
+            note={t.closing.note}
+            href={store ?? ROUTES.dashboardJobs}
+            action={t.closing.cta}
+            desktopOnly={store !== null}
+          />
         ) : null}
-        <FaqSection id={`${id}-faq-title`} title={t.faqTitle} items={faq} />
-        <FrameGap />
-      </Frames>
-      {t.closing ? (
-        <ClosingCta
-          frame={frame}
-          titleId={`${id}-end-title`}
-          title={t.closing.title}
-          pose="read"
-          art={t.closing.otto}
-          href={store ?? ROUTES.dashboardJobs}
-          action={t.closing.cta}
-          note={t.closing.note}
-          variant="ghost"
-          desktopOnly={store !== null}
-        />
-      ) : (
-        <MoreTools frame={frame} className="container-page pt-(--py) pb-24" />
-      )}
+        <MoreTools frame={frame} />
+      </div>
     </>
   );
 }

@@ -4,15 +4,15 @@
     "description": "Free job search tools for students and new grads: an ATS resume check with no sign-up, {matches} job matches a day, {tailor} tailored resumes a month and a tracker."
   },
   "crumb": "Students",
-  "eyebrow": "For students and new grads",
+  "eyebrow": "Free, no card",
   "title": "Free job search tools for students",
   "titleEm": "and new grads",
-  "intro": "Check how hiring software reads your resume, see jobs that fit it, tailor it to a job post and track what you send. Free to start, with no card and no time limit.",
+  "intro": "Check your resume, see jobs that fit it, tailor it to a post and track what you send.",
   "action": "Add my resume",
-  "actionNote": "The resume check needs no account. The rest needs a free account.",
+  "actionNote": "The resume check, templates and example need no account.",
   "toolsTitle": "What you get free",
-  "noAccount": "No account",
-  "freeAccount": "Free account",
+  "noAccount": "No account needed",
+  "freeAccount": "With a free account",
   "tools": {
     "checker": {
       "title": "ATS resume check",
@@ -45,7 +45,10 @@
     "blurbTitle": "A short description to copy",
     "blurbHint": "Paste it into your tools page as it is, or change it to fit.",
     "blurb": "{brand} ({url}) has free job search tools for students and new grads. Check how hiring software reads your resume without an account, then sign up free to see jobs matched to your resume each day, tailor your resume to a job and track your applications.",
-    "contact": "Questions, or something your students need? Write to <link>{email}</link>."
+    "contact": "Questions, or something your students need? Write to <link>{email}</link>.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "cantCopy": "Couldn't copy. Select the text and copy it yourself."
   },
   "faqTitle": "Questions from students",
   "faq": {

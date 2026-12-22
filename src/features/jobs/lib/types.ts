@@ -49,6 +49,7 @@ export const JOB_SOURCES = [
   "taiwanjobs",
   "nhsjobs",
   "trudvsem",
+  "google",
 ] as const;
 export type JobSourceId = (typeof JOB_SOURCES)[number];
 
@@ -84,7 +85,7 @@ export type BoardSource = (typeof BOARD_SOURCES)[number];
 export const FEED_SOURCES = ["himalayas", "remoteok", "jobicy", "usajobs"] as const;
 export type FeedSource = (typeof FEED_SOURCES)[number];
 
-// Public job registers (Sweden's JobTech, the Czech MPSV list, England's school jobs, US seasonal jobs, TaiwanJobs, NHS Jobs, Russia's Работа в России): one "feed" board each (Russia's one a region, store.ts feedTokens), but read whole every time, so
+// Public job registers (Sweden's JobTech, the Czech MPSV list, England's school jobs, US seasonal jobs, TaiwanJobs, NHS Jobs, Russia's Работа в России) and Google's own list of its jobs: one "feed" board each (Russia's one a region, store.ts feedTokens), but read whole every time, so
 // a job the register drops closes as a board's does, and none is aged out by its post date (docs/job-sources.md).
 export const REGISTER_SOURCES = [
   "jobtech",
@@ -94,6 +95,7 @@ export const REGISTER_SOURCES = [
   "taiwanjobs",
   "nhsjobs",
   "trudvsem",
+  "google",
 ] as const;
 export type RegisterSource = (typeof REGISTER_SOURCES)[number];
 
@@ -113,6 +115,9 @@ export type BoardSeed = {
 
 export const SENIORITIES = ["intern", "junior", "mid", "senior", "lead", "director"] as const;
 export type Seniority = (typeof SENIORITIES)[number];
+// The board's level filter: each by its code (store/codes.ts levelCode), the last for jobs that state none.
+export const BOARD_LEVELS = [...SENIORITIES, "unstated"] as const;
+export type BoardLevel = (typeof BOARD_LEVELS)[number];
 
 export const LEVELS = ["entry", "mid", "senior", "lead"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -181,7 +186,8 @@ export type FeedJob = {
   location: string;
   remote: boolean;
   employmentType: EmploymentType | null;
-  seniority: Seniority;
+  // null: nothing says it. Matching then reads it as mid.
+  seniority: Seniority | null;
   postedAt: number;
   url: string;
   keywords: string[];
@@ -342,6 +348,8 @@ export type JobMatchesResponse = {
   pageSize: number;
   total: number;
   matching: number;
+  // Pro with few matches: how many the same search finds with the place set to anywhere.
+  anywhere?: number;
   capped: boolean;
   strong: number;
   newToday: number;

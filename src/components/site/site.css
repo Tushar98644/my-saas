@@ -43,8 +43,8 @@
   --ez: cubic-bezier(0.2, 0.7, 0.2, 1);
   --tint-dot: transparent;
   --pnl-ring: var(--line);
-  /* The board's column: 1240px with 40px sides, so titles start under the logo on every page. */
-  --fw: min(1240px, 100%);
+  /* The board's column: 1360px with 40px sides, so titles start under the logo on every page. */
+  --fw: min(1360px, 100%);
   --px: 40px;
   --py: 44px;
   --title: var(--font-site-title, var(--font-board-title)), Georgia, serif;

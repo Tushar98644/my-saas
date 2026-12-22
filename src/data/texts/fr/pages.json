@@ -24,8 +24,8 @@
       "description": "Vois ce que paie un emploi par poste et par lieu, d'après les salaires que les entreprises publient dans leurs offres ouvertes, avec chaque niveau."
     },
     "pricing": {
-      "title": "Tarifs : gratuit pour chercher, Pro pour postuler",
-      "description": "10 pages de chaque recherche sont gratuites avec un compte. Pro ouvre toutes les pages et les liens, adapte ton CV et remplit les formulaires. Dès une semaine."
+      "title": "Tarifs : Pro dès {week} par semaine, sans engagement",
+      "description": "Pro ouvre le lien pour postuler à chaque offre, adapte ton CV et remplit les formulaires. {week} par semaine, {month} par mois ou {threeMonths} pour 3 mois."
     },
     "extension": {
       "title": "Extension Chrome qui remplit les candidatures",
@@ -132,6 +132,8 @@
       "map": "Carte",
       "tools": "Outils",
       "pricing": "Tarifs",
+      "proFrom": "Pro dès {price}/semaine",
+      "firstMonth": "Premier mois à {price}",
       "signIn": "Connexion",
       "addResume": "Ajouter mon CV",
       "saved": "Enregistrées",
@@ -150,12 +152,37 @@
     "pro": {
       "title": "Passer à Pro",
       "already": "Tu as déjà Pro. Tu as accès à tout ici.",
-      "why": "Pro trouve toutes les offres qui correspondent à ton CV et t'aide à postuler.",
-      "get1": "Toutes les offres qui correspondent à ton CV, pas seulement {count} par jour",
-      "get2": "{resumes} CV adaptés et {letters} lettres de motivation par mois",
-      "get3": "Formulaires remplis dans Chrome à partir de ton CV ; tu vérifies et tu envoies",
-      "get4": "Le lien pour postuler à chaque offre",
-      "get5": "Les offres enregistrées, pour y revenir",
+      "why": "Obtiens le lien pour postuler à chaque offre",
+      "gets": {
+        "links": {
+          "pro": "Le lien pour postuler à chaque offre",
+          "free": "Gratuit : aucun lien"
+        },
+        "fit": {
+          "pro": "Toutes les offres qui correspondent à ton CV",
+          "free": "Gratuit : {count} par jour"
+        },
+        "tailor": {
+          "pro": "{count} CV par mois, chacun adapté à une offre",
+          "free": "Gratuit : {count} par mois"
+        },
+        "letters": {
+          "pro": "{count} lettres de motivation et réponses de formulaire par mois",
+          "free": "Gratuit : aucune"
+        },
+        "forms": {
+          "pro": "Formulaires remplis dans Chrome à partir de ton CV ; tu vérifies et tu envoies",
+          "free": "Gratuit : tu les remplis toi-même"
+        },
+        "pages": {
+          "pro": "Toutes les pages de chaque recherche et les offres enregistrées",
+          "free": "Gratuit : les {count} premières pages"
+        },
+        "formats": {
+          "pro": "Les {formats} formats, {resumes} CV et les téléchargements Word",
+          "free": "Gratuit : {formats} formats"
+        }
+      },
       "howLong": "Tu en as besoin pour combien de temps ?",
       "period": {
         "week": "1 semaine",
@@ -163,24 +190,34 @@
         "3month": "3 mois"
       },
       "renews": {
-        "week": "Se renouvelle toutes les semaines jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer.",
-        "month": "Se renouvelle chaque mois jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer.",
-        "3month": "Se renouvelle tous les 3 mois jusqu'à ce que tu annules. Tu peux le faire quand tu veux depuis ton compte. Des taxes peuvent s'appliquer."
+        "week": "{price} maintenant, puis {price} chaque semaine jusqu'à ce que tu annules. Des taxes peuvent s'appliquer.",
+        "month": "{price} maintenant, puis {price} chaque mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer.",
+        "3month": "{price} maintenant, puis {price} tous les 3 mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer."
       },
-      "perWeek": "Environ {price} par semaine",
+      "perDay": "Environ {price} par jour",
       "closed": "Pro ne peut pas être acheté en ce moment. Réessaie plus tard.",
-      "signIn": "Me connecter pour passer à Pro",
       "opening": "Ouverture du paiement…",
       "per": {
         "week": "pour 1 semaine",
         "month": "par mois",
         "3month": "pour 3 mois"
       },
-      "adds": "Tout le forfait gratuit, plus :",
-      "suggested": "Conseillé",
+      "adds": "Ce que Pro t'ouvre",
+      "popular": "Populaire",
       "save": "Économise {amount}",
-      "get": "Passer à Pro pour {period}",
-      "comeBack": "Tu reviens sur cette page après la connexion."
+      "get": "Passer à Pro pour {price}",
+      "comeBack": "Tu te connectes d'abord, puis tu reviens sur cette page",
+      "first": {
+        "tag": "Premier mois",
+        "then": "Puis {price} par mois",
+        "per": "pour le premier mois",
+        "renews": "{first} pour le premier mois, puis {price} chaque mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer.",
+        "over": "Le prix du premier mois est réservé aux personnes qui découvrent Pro. Pour ce compte, c'est {price} par mois."
+      },
+      "safe": {
+        "cancel": "Annule quand tu veux et garde Pro jusqu'à la fin de la période payée",
+        "card": "Tu paies sur la page de {merchant}. Nous ne voyons jamais ton numéro de carte complet"
+      }
     }
   },
   "boardSignIn": {
@@ -199,9 +236,9 @@
   },
   "boardTools": {
     "h1": "Outils gratuits pour ta recherche d'emploi",
-    "lede": "De quoi as-tu besoin ? Ces {count} outils marchent sans compte, sauf mention contraire.",
+    "lede": "{count} outils gratuits. Sans compte, sauf mention contraire.",
     "find": "Trouve un outil",
-    "findHint": "Trouve un outil, comme arnaque ou salaire",
+    "findHint": "Cherche : arnaque ou salaire",
     "kinds": "Types d'outils",
     "all": "Tous",
     "found": {
@@ -209,8 +246,7 @@
       "other": "{count} outils trouvés"
     },
     "start": "Commence par un de ceux-ci",
-    "add": "Tu donnes",
-    "get": "Tu reçois",
+    "add": "Tu donnes :",
     "none": "Aucun outil ne correspond à « {words} ».",
     "noneIn": "Aucun outil ne correspond à « {words} » dans « {kind} ».",
     "lookAll": "Chercher dans tous les outils",
@@ -364,6 +400,7 @@
       }
     },
     "preview": {
+      "example": "Exemple",
       "resume": {
         "readable": "Le texte est lisible",
         "email": "Adresse e-mail trouvée",
@@ -401,9 +438,8 @@
   },
   "boardExtension": {
     "h1": "Postule sur le site de l'entreprise. Otto remplit le formulaire.",
-    "lede": "Otto pour Chrome compare chaque offre à ton CV, là où tu la lis. Avec Pro, il remplit la candidature et joint ton CV. Tu vérifies chaque réponse et tu envoies toi-même.",
+    "lede": "Vois ta compatibilité avec chaque offre. Avec Pro, Otto remplit la candidature et tu la vérifies.",
     "add": "Ajouter à Chrome, gratuit",
-    "seeHow": "Voir comment ça marche",
     "needs": "Il faut un compte Otto Sensei gratuit. En 9 langues.",
     "again": "Revoir",
     "how": "Comment se passe la candidature",
@@ -421,9 +457,8 @@
         "text": "Chaque réponse reste modifiable. Otto n'envoie jamais une candidature à ta place."
       }
     },
-    "does": "Ce que fait l'extension",
-    "free": "Gratuit",
-    "pro": "Pro",
+    "free": "Ce qui est gratuit",
+    "pro": "Ce qu'ajoute Pro",
     "features": {
       "match": {
         "title": "Ta compatibilité sur chaque offre",
@@ -457,36 +492,23 @@
     "browse": "Voir les offres"
   },
   "boardPricing": {
-    "h1": "Gratuit pour chercher. Pro pour postuler.",
-    "lede": "Les 10 premières pages de chaque recherche sont gratuites avec un compte, aussi longtemps que tu veux. Quand tu veux postuler, Pro ouvre toutes les pages et les liens, adapte ton CV et remplit les formulaires.",
-    "free": "Gratuit",
-    "freeGets": {
-      "jobs": "Les 10 premières pages de chaque recherche, avec les descriptions complètes",
-      "pages": "Toutes les entreprises, les salaires et la carte",
-      "fit": "Les {count} offres qui correspondent le mieux à ton CV",
-      "resume": {
-        "one": "{count} CV enregistré, adapté à {tailor} offres par mois",
-        "other": "{count} CV enregistrés, adaptés à {tailor} offres par mois"
-      },
-      "track": "La liste de toutes les offres auxquelles tu as postulé",
-      "tools": "Tous les outils gratuits, sans compte"
-    },
+    "h1": "Postule à toutes les offres qui te plaisent",
+    "h1Count": "Postule à l'une des {count} offres ouvertes",
+    "lede": "Chercher est gratuit. Pro ouvre le lien pour postuler à chaque offre, directement vers l'offre d'origine.",
+    "counts": "{today} nouvelles aujourd'hui, dans {companies} entreprises.",
+    "free": "Chercher reste gratuit",
+    "freeLine": "La recherche, les entreprises, les salaires, la carte et tous les outils gratuits, aussi longtemps que tu veux.",
     "browse": "Voir les offres",
-    "proGets": {
-      "fit": "Toutes les offres qui correspondent à ton CV, pas seulement {count}",
-      "links": "Le lien pour postuler à chaque offre, directement vers l'offre d'origine",
-      "resumes": "{count} CV par mois, chacun adapté à une offre",
-      "letters": "{count} lettres de motivation et réponses de formulaire par mois",
-      "forms": "Formulaires remplis dans Chrome ; tu vérifies et tu envoies",
-      "saved": "Les offres enregistrées, pour y revenir",
-      "formats": "Les {formats} formats, {resumes} CV et les téléchargements Word"
-    },
     "usd": "Les prix sont en dollars américains.",
     "questions": "Questions",
     "faq": {
       "cancel": {
         "q": "Comment annuler ?",
         "a": "Depuis la page de ton compte, quand tu veux. Tu gardes ton forfait jusqu'à la fin de la période payée, et tu ne paies plus rien ensuite."
+      },
+      "first": {
+        "q": "Comment marche le prix du premier mois ?",
+        "a": "Si tu n'as jamais payé Pro, ton premier mois coûte {first}. Il se renouvelle ensuite à {price} par mois jusqu'à ce que tu annules. C'est une seule fois par compte, avec le forfait 1 mois."
       },
       "tax": {
         "q": "Vais-je payer des taxes en plus ?",
@@ -632,7 +654,7 @@
       "pay": "Meilleur salaire habituel",
       "name": "De A à Z"
     },
-    "startup": "Startup",
+    "startup": "Startup ou financée",
     "countries": {
       "one": "{count} pays",
       "other": "{count} pays"
@@ -737,8 +759,7 @@
       },
       "two": "Recrute à {first} et à {second}.",
       "more": "Recrute à {first}, à {second} et dans d'autres villes.",
-      "remote": "Toutes les offres sont en télétravail.",
-      "onsite": "Toutes les offres sont sur site."
+      "remote": "Toutes les offres sont en télétravail."
     },
     "similar": "Entreprises aux offres similaires",
     "hireFor": "Pour quels métiers elle recrute",
@@ -774,6 +795,7 @@
       "day": "{pay} par jour",
       "hour": "{pay} de l'heure",
       "year": "{pay} par an",
+      "from": "À partir de {pay}",
       "ote": "{pay} OTE",
       "oteShort": "Rémunération à objectifs atteints : salaire fixe plus commissions",
       "oteNote": "OTE désigne la rémunération à objectifs atteints : le salaire fixe plus les commissions que tu gagnerais en atteignant tes objectifs. Le fixe seul est plus bas."
@@ -823,7 +845,7 @@
       "care": "Aide à la personne et social",
       "education": "Enseignement et éducation",
       "science": "Science et recherche",
-      "hardware": "Ingénierie (hors logiciel)",
+      "hardware": "Ingénierie",
       "trades": "Construction et réparation",
       "factory": "Usine et production",
       "driving": "Conduite et entrepôt",
@@ -928,7 +950,7 @@
       "alert": "Alerte emploi",
       "saved": "Enregistrées",
       "savedN": "Enregistrées {count}",
-      "savePro": "Enregistrer des offres fait partie de Pro.",
+      "savePro": "Enregistre les offres qui te plaisent et retrouve-les, avec Pro",
       "sort": "Trier",
       "newest": "Plus récentes",
       "bestPay": "Mieux payées",
@@ -1020,9 +1042,11 @@
       "kind": "Domaine",
       "type": "Type d'emploi",
       "workplace": "Mode de travail",
+      "onsite": "Sur site ou non précisé",
+      "levelUnstated": "Niveau non précisé",
       "level": "Niveau",
       "company": "Entreprise",
-      "startups": "Startups",
+      "startups": "Startups et financées",
       "country": "Pays",
       "findCountry": "Trouver un pays",
       "region": "Région",
@@ -1047,7 +1071,7 @@
       "places": "{place} et {count} de plus",
       "applyOn": "Postuler sur le site de {company}",
       "applyFailed": "Le lien pour postuler ne s'est pas chargé.",
-      "applyPro": "Le lien pour postuler à cette offre chez {company} fait partie de Pro.",
+      "applyPro": "Obtiens le lien pour postuler à cette offre chez {company}",
       "getLink": "Obtenir le lien pour postuler",
       "save": "Enregistrer",
       "saved": "Enregistrée",
@@ -1093,6 +1117,7 @@
       "industry": "Secteur",
       "founded": "Création",
       "office": "Siège",
+      "size": "Salariés",
       "openJobs": "Offres ouvertes",
       "newWeek": "Nouvelles cette semaine",
       "seeCompany": "Voir {company}",
@@ -1243,6 +1268,7 @@
       "say11": "À toi. Quel emploi cherches-tu ?"
     },
     "browse": {
+      "tech": "Logiciel, informatique et data",
       "title": "Parcours toutes les offres ouvertes",
       "lede": "Choisis une option, et la liste du dessus ne montre que ces offres.",
       "kinds": "Par type de travail",
@@ -1675,11 +1701,11 @@
     "eyebrow": "Gratuit, sans inscription",
     "title": "Ton CV sonne-t-il",
     "titleEm": "comme une IA ?",
-    "intro": "Colle ton CV et Otto marque les mots et tics qui font penser à un recruteur qu'un chatbot l'a écrit, avec une raison simple pour chacun. Tout se passe dans ton navigateur.",
+    "intro": "Colle ton CV et vois quels mots et tics font penser à un chatbot.",
     "tool": {
       "label": "Le texte de ton CV",
       "placeholder": "Colle ton CV, ou seulement les lignes dont tu doutes :\nPilotage d'une migration robuste et innovante, garantissant une livraison fluide",
-      "hint": "Jusqu'à {max} caractères. Du texte brut suffit.",
+      "hint": "Du texte brut suffit.",
       "privacy": "Vérifié dans ton navigateur. Ton texte n'en sort jamais.",
       "submit": "Vérifier mon CV",
       "sample": {
@@ -1710,7 +1736,12 @@
           "why": "{count} tirets cadratins. Les chatbots les adorent, et peu de gens en tapent dans un CV. Mets plutôt une virgule, un point ou un retour à la ligne."
         }
       },
-      "sampleText": "Pilotage d'une migration robuste et innovante vers le cloud, garantissant une livraison fluide\nStratégie holistique au cœur de la transformation — un véritable levier de croissance\nCoûts cloud mensuels réduits de 30 % en passant les traitements batch sur des instances spot"
+      "sampleText": "Pilotage d'une migration robuste et innovante vers le cloud, garantissant une livraison fluide\nStratégie holistique au cœur de la transformation — un véritable levier de croissance\nCoûts cloud mensuels réduits de 30 % en passant les traitements batch sur des instances spot",
+      "example": "Exemple",
+      "stale": {
+        "text": "Tu as modifié le texte.",
+        "again": "Relancer le test"
+      }
     },
     "faqTitle": "À propos du test",
     "faq": {
@@ -1741,8 +1772,8 @@
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Prêt à postuler ? Otto trouve des offres qui correspondent à ton CV.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Prêt à postuler ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
@@ -2001,7 +2032,8 @@
       "provider": "Nous n'avons pas pu joindre notre prestataire de paiement. Réessaie dans une minute.",
       "noSubscription": "Tu n'as pas encore d'abonnement à gérer.",
       "samePlan": "Tu as déjà ce forfait.",
-      "signInLeft": "Tes CV et tes données sont supprimés, mais nous n'avons pas pu finir de fermer ta connexion. Réessaie dans une minute."
+      "signInLeft": "Tes CV et tes données sont supprimés, mais nous n'avons pas pu finir de fermer ta connexion. Réessaie dans une minute.",
+      "firstMonth": "Le prix du premier mois n'est pas disponible pour ce compte en ce moment. Tu n'as rien payé. Le prix habituel s'affiche maintenant."
     },
     "account": {
       "email": "Saisis une adresse e-mail valide.",
@@ -2320,18 +2352,19 @@
     "eyebrow": "Gratuit, sans connexion",
     "title": "Vérifie les lignes de ton CV,",
     "titleEm": "une par une.",
-    "intro": "Otto vérifie dans chaque ligne un début faible, un chiffre ou un résultat manquant, les formules toutes faites, les mots vagues et plus encore, et te dit pourquoi chaque signalement compte.",
+    "intro": "Vois quelles lignes commencent mal, manquent de chiffres ou abusent de clichés.",
     "tool": {
       "label": "Les lignes de ton CV",
-      "placeholder": "Colle les lignes d'un poste, une par ligne :\nResponsable du blog de l'entreprise\nAidé à la refonte du site web",
-      "hint": "Jusqu'à {max} lignes. Les puces comme • et - ne posent pas de problème.",
+      "placeholder": "Colle les lignes d'un poste, une par ligne :\n• Responsable du blog de l'entreprise\n• Aidé à la refonte du site web",
+      "hint": "Jusqu'à {max} lignes d'un même poste.",
       "privacy": "Vérifié dans ton navigateur. Tes lignes n'en sortent jamais.",
       "ended": "Ces lignes viennent d'un poste que j'ai quitté",
       "submit": "Vérifier mes lignes",
       "sample": {
-        "try": "Essayer avec des exemples",
+        "try": "Essayer un exemple",
         "clear": "Effacer"
       },
+      "example": "Exemple",
       "empty": "Colle au moins une ligne à vérifier.",
       "failed": {
         "title": "La vérification ne s'est pas chargée",
@@ -2394,8 +2427,8 @@
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Les lignes de ton CV sont prêtes ? Otto trouve des offres qui lui correspondent.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Les lignes de ton CV sont prêtes ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
@@ -3211,7 +3244,7 @@
       "submit": "Otto n'appuie jamais sur Envoyer. Tu vérifies chaque formulaire et tu l'envoies toi-même.",
       "account": "Nécessite un compte {brand} gratuit.",
       "soon": "Bientôt sur le Chrome Web Store.",
-      "summary": "Une extension Chrome qui compare les offres d'emploi à ton CV, sur la page. Le badge, la compatibilité et Enregistrer sont gratuits ; la vérification du droit de travailler, Remplir avec Otto et Rédiger avec Otto viennent avec {pro}."
+      "summary": "Une extension Chrome qui compare les offres d'emploi à ton CV, sur la page. Le badge, la compatibilité, la vérification du droit de travailler et Enregistrer sont gratuits ; Remplir avec Otto et Rédiger avec Otto viennent avec {pro}."
     },
     "mcp": {
       "title": "Otto Jobs dans Claude et ChatGPT",
@@ -3241,7 +3274,7 @@
       },
       "score": {
         "question": "Les outils donnent-ils une note à mon CV ?",
-        "answer": "Non. Chaque vérification donne une raison claire au lieu d'une note sur 100, et aucune ne peut promettre un entretien."
+        "answer": "Seulement le test de compatibilité : un score sur 100 pour une offre. Les autres donnent une raison claire au lieu d'un chiffre, et aucun ne peut promettre un entretien."
       },
       "mcp": {
         "question": "Que fait Otto Jobs dans Claude ou ChatGPT ?",
@@ -3254,10 +3287,11 @@
       "title": "Signaux de recrutement : quelles entreprises recrutent pour un poste",
       "description": "Vois quelles entreprises ont publié des offres pour un poste ou une compétence ces {days} derniers jours, depuis leurs propres pages carrières. Gratuit dans Claude et ChatGPT avec {connector}."
     },
-    "eyebrow": "Pour les fondateurs qui vendent aux entreprises",
+    "eyebrow": "Gratuit, sans inscription",
     "title": "Vois qui recrute",
     "titleEm": "pour un poste ou une compétence",
-    "intro": "Recruter pour un poste peut indiquer qu'une entreprise a besoin d'outils pour cette équipe. Tape un poste ou une compétence et vois quelles entreprises ont publié des offres ces {days} derniers jours, combien, et où se trouve leur page carrières.",
+    "intro": "Vois quelles entreprises ont publié des offres pour un poste ces {days} derniers jours.",
+    "audience": "Pour les fondateurs qui vendent aux entreprises.",
     "example": {
       "title": "Un exemple en direct",
       "intro": "Les {rows} entreprises avec le plus d'offres pour trois recherches, depuis les pages carrières que lit {brand}. Cette page est mise à jour une fois par jour.",
@@ -3278,6 +3312,7 @@
     },
     "how": {
       "title": "Ce que ça montre",
+      "intro": "Recruter pour un poste peut indiquer qu'une entreprise a besoin d'outils pour cette équipe.",
       "items": {
         "count": {
           "title": "Combien d'offres",
@@ -3399,33 +3434,37 @@
     "eyebrow": "Gratuit, sans inscription",
     "title": "L'e-mail après l'entretien,",
     "titleEm": "écrit en une minute.",
-    "intro": "Choisis l'e-mail, ajoute quelques détails et copie un message court et poli : un remerciement, une relance quand tout est silencieux, ou un point sur ta candidature.",
+    "intro": "Remerciement, relance ou suivi de candidature : quelques détails, et l'e-mail est prêt à copier.",
+    "privacy": "Écrit dans ton navigateur. Rien de ce que tu saisis n'en sort.",
     "tool": {
-      "kind": "E-mail",
+      "kind": "Quel e-mail",
       "kinds": {
         "thankYou": "Remerciement après un entretien",
         "followUp": "Relance, sans réponse",
         "checkIn": "Point sur ma candidature"
       },
       "name": "Ton nom",
-      "contact": "Son nom (facultatif)",
+      "contact": "Nom du destinataire (facultatif)",
       "company": "Entreprise",
       "role": "Poste",
-      "day": "Date de l'entretien ou de la candidature (facultatif)",
+      "day": {
+        "interview": "Date de l'entretien (facultatif)",
+        "application": "Date de la candidature (facultatif)"
+      },
       "detail": "Un sujet abordé (facultatif)",
-      "detailHint": "Un sujet de l'entretien rend le remerciement personnel, par ex. le nouvel outil de reporting.",
+      "detailHint": "Le rend personnel, par ex. le nouvel outil de reporting.",
       "result": {
         "title": "Ton e-mail",
-        "subject": "Objet",
+        "subject": "Objet ",
         "copy": "Copier l'e-mail",
         "copied": "Copié",
-        "cantCopy": "Copie impossible. Sélectionne l'e-mail et copie-le toi-même."
+        "cantCopy": "Copie impossible. Sélectionne l'e-mail et copie-le toi-même.",
+        "blanks": "Complète les parties entre [crochets] avant de l'envoyer."
       },
-      "empty": "Indique ton nom, l'entreprise et le poste pour voir ton e-mail.",
       "timing": {
         "thankYou": "Envoie-le dans la journée qui suit l'entretien, un e-mail par personne rencontrée.",
-        "followUp": "Attends la date annoncée, ou environ une semaine, avant de relancer. Une seule relance suffit.",
-        "checkIn": "Laisse passer une à deux semaines après ta candidature, et écris à un recruteur nommé si possible."
+        "followUp": "Attends la date annoncée, ou environ une semaine. Une seule relance suffit.",
+        "checkIn": "Envoie-le une à deux semaines après ta candidature, si possible à un recruteur identifié."
       }
     },
     "email": {
@@ -3478,8 +3517,8 @@
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Tu cherches ton prochain entretien ? Otto trouve des offres qui correspondent à ton CV.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Tu cherches ton prochain entretien ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
@@ -3525,7 +3564,8 @@
     "eyebrow": "Gratuit, sans connexion",
     "title": "Ton CV correspond-il",
     "titleEm": "à cette offre ?",
-    "intro": "Vois quelles compétences l'offre cite, où ton CV montre chacune d'elles et ce qui manque, avec un score sur 100 qui montre chaque point.",
+    "intro": "Vois ce que l'offre demande, ce que ton CV montre et ce qui manque.",
+    "privacy": "Le texte collé ne quitte jamais ton navigateur. Un fichier ou un lien est lu sur notre serveur, puis supprimé.",
     "faqTitle": "Ce que fait le test",
     "faq": {
       "looksFor": {
@@ -3537,12 +3577,12 @@
         "answer": "Grâce aux titres et aux mots de l'offre elle-même. Une compétence sous « Requirements » ou « What you'll need », ou à côté de « required » ou « must », est indispensable. Une compétence sous « Nice to have », ou à côté de « a plus » ou « preferred », est un atout. Quand l'offre ne le dit pas, Otto ne devine pas."
       },
       "score": {
-        "question": "Comment le score est-il calculé ?",
-        "answer": "À partir de vérifications que tu peux voir. Les compétences indispensables trouvées valent 40 points, les compétences trouvées dans une ligne sur ton travail 15, les atouts 10, l'intitulé du poste 10, les années et le diplôme 10, un fichier lisible par les logiciels de recrutement 10, et le lieu ou le mode de travail 5. Une partie ne compte que si Otto peut la juger : sans fichier à vérifier, ou avec une offre qui ne cite aucun lieu, cette partie est laissée de côté et le reste est ramené à 100. Sous le score, chaque changement qui le ferait monter montre les points qu'il ajoute."
+        "question": "Comment le score est-il calculé ?",
+        "answer": "À partir de vérifications que tu peux voir. Les compétences indispensables trouvées valent 40 points, les compétences trouvées dans une ligne sur ton travail 15, les atouts 10, l'intitulé du poste 10, les années et le diplôme 10, un fichier lisible par les logiciels de recrutement 10, et le lieu ou le mode de travail 5. Une partie ne compte que si Otto peut la juger : sans fichier à vérifier, ou avec une offre qui ne cite aucun lieu, cette partie est laissée de côté et le reste est ramené à 100. Sous le score, chaque changement qui le ferait monter montre les points qu'il ajoute."
       },
       "meaning": {
         "question": "Qu'est-ce qu'il ne vérifie pas ?",
-        "answer": "Le sens. Il compare les mots de l'offre, donc « j'ai dirigé une équipe de cinq personnes » ne comptera pas comme « leadership ». Il ne lit les années et les diplômes que si l'offre les demande clairement, comme « 5 ans et plus » ou « licence », et il ne peut pas juger la qualité de ton travail. Les vrais recruteurs lisent tout cela."
+        "answer": "Le sens. Il compare les mots de l'offre, donc « j'ai dirigé une équipe de cinq personnes » ne comptera pas comme « leadership ». Il ne lit les années et les diplômes que si l'offre les demande clairement, comme « 5 ans et plus » ou « licence », et il ne peut pas juger la qualité de ton travail. Les vrais recruteurs lisent tout cela."
       },
       "listed": {
         "question": "Que veut dire « Listée, pas démontrée » ?",
@@ -3587,13 +3627,13 @@
     "meta": {
       "hubTitle": "Offres d'emploi en startup : postes ouverts, vérifiés chaque jour",
       "hubDescription": {
-        "one": "{count} offre ouverte dans une startup, tirée de sa propre page carrières et vérifiée chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine.",
-        "other": "{count} offres ouvertes en startup, tirées de la page carrières de chaque startup et vérifiées chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine."
+        "one": "{count} offre ouverte dans une startup ou une entreprise financée, vérifiée chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine.",
+        "other": "{count} offres ouvertes dans des startups et entreprises financées, vérifiées chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine."
       },
-      "hubDescriptionNone": "Offres ouvertes en startup, tirées de la page carrières de chaque startup et vérifiées chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine.",
+      "hubDescriptionNone": "Offres ouvertes dans des startups et entreprises financées, vérifiées chaque jour. Parcours par métier, ville, télétravail et Y Combinator, puis postule sur l'annonce d'origine.",
       "facetDescription": {
-        "one": "{title} : {count} offre ouverte en ce moment, tirée des pages carrières des startups et vérifiée chaque jour. Vois quelles startups recrutent et postule sur l'annonce d'origine.",
-        "other": "{title} : {count} offres ouvertes en ce moment, tirées des pages carrières des startups et vérifiées chaque jour. Vois quelles startups recrutent et postule sur l'annonce d'origine."
+        "one": "{title} : {count} offre ouverte en ce moment, tirée des pages carrières des entreprises et vérifiée chaque jour. Vois qui recrute et postule sur l'annonce d'origine.",
+        "other": "{title} : {count} offres ouvertes en ce moment, tirées des pages carrières des entreprises et vérifiées chaque jour. Vois qui recrute et postule sur l'annonce d'origine."
       },
       "companyTitle": {
         "one": "{company} recrutement : {count} offre ouverte ({month})",
@@ -3641,10 +3681,10 @@
       "eyebrow": "Offres en startup",
       "all": "Toutes",
       "intro": {
-        "one": "{count} offre ouverte dans une startup, lue chaque jour sur sa propre page carrières.",
-        "other": "{count} offres ouvertes en startup, lues chaque jour sur la page carrières de chaque startup."
+        "one": "{count} offre ouverte dans une startup ou une entreprise financée par des investisseurs, lue chaque jour sur sa propre page carrières.",
+        "other": "{count} offres ouvertes dans des startups et entreprises financées par des investisseurs, lues chaque jour sur leurs pages carrières."
       },
-      "introNone": "Offres ouvertes en startup, lues chaque jour sur la page carrières de chaque startup.",
+      "introNone": "Offres ouvertes dans des startups et entreprises financées par des investisseurs, lues chaque jour sur leurs pages carrières.",
       "newest": "Les offres en startup les plus récentes",
       "byRole": "Offres en startup par métier",
       "byCity": "Offres en startup par ville",
@@ -3653,9 +3693,9 @@
     },
     "facet": {
       "intros": {
-        "family": "Postes ouverts en {family} dans des startups, lus chaque jour sur la page carrières de chaque startup.",
-        "city": "Offres ouvertes en startup à {city}, lues chaque jour sur la page carrières de chaque startup.",
-        "remote": "Offres en télétravail dans des startups, lues chaque jour sur la page carrières de chaque startup.",
+        "family": "Postes ouverts en {family} dans des startups et entreprises financées, lus chaque jour sur leurs pages carrières.",
+        "city": "Offres ouvertes dans des startups et entreprises financées à {city}, lues chaque jour sur leurs pages carrières.",
+        "remote": "Offres en télétravail dans des startups et entreprises financées, lues chaque jour sur leurs pages carrières.",
         "yc": "Offres ouvertes dans les startups Y Combinator, lues chaque jour sur la page carrières de chaque startup."
       },
       "newest": "Les offres les plus récentes",
@@ -3709,7 +3749,7 @@
     },
     "company": {
       "eyebrow": "Entreprise",
-      "eyebrowStartup": "Startup",
+      "eyebrowStartup": "Startup ou entreprise financée",
       "eyebrowYc": "Y Combinator {batch}",
       "title": "Offres chez {company}",
       "intro": {
@@ -3728,8 +3768,8 @@
       "applyTitle": "Comment postuler chez {company}",
       "applySystem": "{company} reçoit les candidatures via {system}, son logiciel de recrutement.",
       "applyFeed": "Les offres de {company} présentées ici viennent de {system}, un site d'offres en télétravail.",
-      "applyRemote": "{remote} % de ses offres ouvertes sont en télétravail et {hybrid} % en hybride ; les autres sont sur site.",
-      "applyOnSite": "Ses offres ouvertes sont sur site ; aucune n'indique télétravail ou hybride.",
+      "applyRemote": "{remote} % de ses offres ouvertes indiquent le télétravail et {hybrid} % l'hybride.",
+      "applyOnSite": "Aucune de ses offres ouvertes n'indique télétravail ou hybride.",
       "applyCity": "La plupart sont à {city}.",
       "applySteps": "Ouvre une offre ci-dessus pour lire l'annonce complète et postuler sur la page de {company}. Avant d'envoyer ton CV, <link>compare-le à l'annonce</link> pour que les compétences demandées soient faciles à repérer.",
       "systemGuide": "Comment {system} lit ton CV",
@@ -3785,7 +3825,7 @@
       "title": "Continue ta recherche",
       "startupJobs": {
         "title": "Offres en startup",
-        "text": "Les offres les plus récentes en startup, par métier, ville, télétravail et Y Combinator."
+        "text": "Les offres les plus récentes dans des startups et entreprises financées, par métier, ville, télétravail et Y Combinator."
       },
       "companies": {
         "title": "Les entreprises qui recrutent",
@@ -3812,38 +3852,38 @@
       "description": "Colle une offre d'emploi pour voir comment les années d'expérience et les compétences qu'elle demande se comparent aux offres ouvertes similaires du même niveau. Des comptes tirés d'offres réelles. Gratuit, sans connexion."
     },
     "toolName": "Vérificateur d'offres d'emploi {brand}",
-    "eyebrow": "Gratuit, pour qui recrute",
+    "eyebrow": "Gratuit, sans inscription",
     "title": "Comment se situe",
-    "titleEm": "ton offre d'emploi ?",
-    "intro": "Vois combien d'années demandent les offres ouvertes similaires et quelles compétences elles citent que la tienne ne cite pas. Des comptes tirés d'offres réelles, pas des conseils.",
+    "titleEm": "ton offre d'emploi ?",
+    "intro": "Vois l'expérience et les compétences des offres similaires, et ce qui manque à la tienne.",
     "faqTitle": "Comment marche le vérificateur",
     "faq": {
       "compared": {
-        "question": "Que compare le vérificateur ?",
+        "question": "Que compare le vérificateur ?",
         "answer": "Les années d'expérience minimales que ton offre demande et les compétences qu'elle cite, face aux offres ouvertes pour le même type de poste au même niveau. Otto lit dans ton titre la famille de métier et le niveau, comme pour chaque offre qu'il collecte, et tu peux changer les deux."
       },
       "similar": {
-        "question": "Quelles offres comptent comme similaires ?",
-        "answer": "Les offres ouvertes des {days} derniers jours avec la même famille de métier et le même niveau. Un poste publié dans plusieurs villes compte une fois, et les candidatures spontanées comme « rejoins notre vivier de talents » ne comptent pas."
+        "question": "Quelles offres comptent comme similaires ?",
+        "answer": "Les offres ouvertes des {days} derniers jours avec la même famille de métier et le même niveau. Un poste publié dans plusieurs villes compte une fois, et les candidatures spontanées comme « rejoins notre vivier de talents » ne comptent pas."
       },
       "sample": {
-        "question": "Pourquoi dit-il qu'il n'y a pas assez d'offres similaires ?",
+        "question": "Pourquoi dit-il qu'il n'y a pas assez d'offres similaires ?",
         "answer": "Sous {min} offres similaires, une part ou une médiane en dit plus sur le hasard que sur le marché, alors Otto n'affiche aucun chiffre. Essaie un niveau voisin ou une autre famille de métier."
       },
       "years": {
-        "question": "Comment les années d'expérience sont-elles lues ?",
-        "answer": "À partir de formules comme « 3 ans d'expérience minimum » ou « 5+ years of experience », en retenant le plus petit nombre demandé. Beaucoup d'offres n'en citent aucun, donc « Aucune ou 1 an » regroupe les deux."
+        "question": "Comment les années d'expérience sont-elles lues ?",
+        "answer": "À partir de formules comme « 3 ans d'expérience minimum » ou « 5+ years of experience », en retenant le plus petit nombre demandé. Beaucoup d'offres n'en citent aucun, donc « Aucune ou 1 an » regroupe les deux."
       },
       "skills": {
-        "question": "Quelles compétences affiche-t-il ?",
+        "question": "Quelles compétences affiche-t-il ?",
         "answer": "Jusqu'à {top} compétences, outils et certifications que les offres similaires citent le plus, chacun avec la part des offres qui le citent, séparés entre ceux que ton offre cite et ceux qu'elle ne cite pas."
       },
       "stored": {
-        "question": "Mon offre est-elle gardée ou partagée ?",
-        "answer": "Non. Ton offre est lue sur notre serveur pour trouver ses années et ses compétences, puis supprimée. Les résultats sont des comptes sur de nombreuses offres : le texte, l'entreprise ou le lien d'un autre poste ne sont jamais affichés."
+        "question": "Mon offre est-elle gardée ou partagée ?",
+        "answer": "Non. Ton offre est lue sur notre serveur pour trouver ses années et ses compétences, puis supprimée. Les résultats sont des comptes sur de nombreuses offres : le texte, l'entreprise ou le lien d'un autre poste ne sont jamais affichés."
       },
       "advice": {
-        "question": "Mon offre doit-elle demander la même chose que les autres ?",
+        "question": "Mon offre doit-elle demander la même chose que les autres ?",
         "answer": "Pas pour cette seule raison. Ces chiffres montrent ce que demandent les offres similaires, pas ce dont ton poste a besoin ni qui postulera. Sers-t'en pour repérer une exigence inhabituelle, puis décide pour ton poste."
       }
     },
@@ -3863,63 +3903,70 @@
     "levels": {
       "entry": "Débutant",
       "mid": "Intermédiaire",
-      "senior": "Confirmé",
+      "senior": "Senior",
       "lead": "Lead et plus"
     },
     "tool": {
-      "privacy": "Ton offre est lue sur notre serveur, puis supprimée.",
+      "privacy": "Pour qui recrute. Ton offre est lue sur notre serveur, puis supprimée.",
       "jobTitle": {
         "label": "Intitulé du poste",
-        "placeholder": "Développeuse backend confirmée",
-        "missing": "Ajoute l'intitulé du poste, par exemple « Product designer »."
-      },
-      "post": {
-        "label": "Offre ou exigences",
-        "hint": "Facultatif. Colle l'offre entière ou seulement ce qu'elle demande."
+        "placeholder": "Développeuse backend senior",
+        "hint": "Otto y lit la famille de métier et le niveau.",
+        "missing": "Ajoute d'abord l'intitulé du poste."
       },
       "family": {
         "label": "Famille de métier",
-        "read": "La lire dans le titre"
+        "read": "D'après l'intitulé",
+        "unread": "Otto ne la voit pas dans l'intitulé. Choisis une famille."
       },
       "level": {
         "label": "Niveau",
-        "read": "Le lire dans le titre"
+        "read": "D'après l'intitulé"
+      },
+      "post": {
+        "label": "Offre ou exigences",
+        "placeholder": "L'offre entière ou seulement ce qu'elle demande :\n5 ans d'expérience ou plus en backend.\nPython et PostgreSQL.",
+        "hint": "Facultatif. En entier ou en partie."
       },
       "submit": "Comparer aux offres ouvertes",
+      "sample": {
+        "try": "Essayer un exemple",
+        "clear": "Effacer",
+        "title": "Développeuse backend senior",
+        "post": "Tu crées et fais tourner les services de notre appli de réservation, dans une équipe de six personnes.\n\nCe que nous cherchons :\n- Au moins 5 ans d'expérience en développement backend\n- Bonne maîtrise de Python et PostgreSQL\n- Expérience avec AWS et Docker\n- Une écriture claire : nous planifions dans des documents, pas en réunion"
+      },
       "errors": {
         "busy": "Ça fait beaucoup de vérifications d'un coup. Réessaie dans un moment.",
         "invalid": "Vérifie l'intitulé et l'offre, puis réessaie.",
         "failed": "Impossible de comparer ton offre pour l'instant. Réessaie dans une minute."
       },
-      "noFamily": {
-        "title": "Otto n'a pas reconnu le type de poste",
-        "body": "Choisis une famille de métier ci-dessus et compare à nouveau."
-      },
-      "notEnough": {
-        "title": "Pas assez d'offres similaires",
-        "body": "Moins de {min} offres ouvertes correspondent à cette famille de métier et à ce niveau, trop peu pour des chiffres justes. Essaie un niveau voisin ou une autre famille de métier."
+      "example": "Exemple",
+      "stale": {
+        "text": "Tu as modifié le formulaire depuis ce test.",
+        "again": "Comparer à nouveau"
       },
       "result": {
-        "family": "Famille de métier",
-        "level": "Niveau",
+        "title": "Comment elle se situe",
+        "kind": "{family}, {level}",
         "similar": {
-          "one": "{count} offre ouverte similaire",
-          "other": "{count} offres ouvertes similaires"
+          "one": "{count} offre ouverte similaire des {days} derniers jours",
+          "other": "{count} offres ouvertes similaires des {days} derniers jours"
         },
+        "notEnough": "Moins de {min} offres ouvertes correspondent à cette famille de métier et à ce niveau, trop peu pour des chiffres justes. Essaie un niveau voisin ou une autre famille de métier.",
         "years": {
           "title": "Années d'expérience",
           "asked": {
-            "one": "Ton offre demande au moins {count} an d'expérience.",
-            "other": "Ton offre demande au moins {count} ans d'expérience."
+            "one": "Ton offre demande au moins {count} an.",
+            "other": "Ton offre demande au moins {count} ans."
           },
           "none": "Ton offre ne cite pas de nombre d'années minimum.",
-          "atLeast": "{share} des offres similaires demandent autant d'années ou plus.",
+          "atLeast": "{share} des offres similaires en demandent autant ou plus.",
           "naming": "{share} des offres similaires citent un minimum.",
           "median": {
             "one": "Parmi elles, la médiane est de {count} an.",
             "other": "Parmi elles, la médiane est de {count} ans."
           },
-          "noMedian": "Trop peu d'entre elles citent un minimum pour donner une médiane.",
+          "noMedian": "C'est trop peu pour donner une médiane.",
           "buckets": {
             "upToOne": "Aucune ou 1 an",
             "two": "2 ans",
@@ -3929,14 +3976,12 @@
         },
         "skills": {
           "title": "Compétences courantes",
-          "intro": "Les plus citées dans les offres similaires, avec la part des offres qui citent chacune.",
-          "missing": "Absentes de ton offre",
-          "named": "Aussi dans ton offre",
+          "missing": "Compétences courantes absentes de ton offre",
+          "named": "Compétences courantes dans ton offre",
+          "note": "La part des offres similaires qui citent chacune.",
           "allNamed": "Ton offre cite toutes les compétences courantes d'ici.",
-          "none": "Aucune compétence ne revient assez souvent dans ces offres pour être dite courante.",
-          "share": "{name}, dans {share} des offres"
-        },
-        "source": "D'après les offres ouvertes qu'Otto a lues ces {days} derniers jours. Des comptes seulement : aucun texte, aucune entreprise ni aucun lien d'un poste."
+          "none": "Aucune compétence ne revient assez souvent dans ces offres pour être dite courante."
+        }
       }
     }
   },
@@ -4016,9 +4061,9 @@
       "anyMode": "Tous",
       "remoteMode": "Télétravail",
       "hybrid": "Hybride",
-      "onsite": "Sur site",
+      "onsite": "Sur site ou non précisé",
       "hiring": "Seulement les entreprises qui recrutent en ce moment",
-      "startup": "Seulement les start-up",
+      "startup": "Seulement les start-up et entreprises financées",
       "near": "Lieu",
       "within": "Rayon",
       "anyDistance": "Toute distance",
@@ -4048,7 +4093,7 @@
       "active": "Filtres actifs",
       "removeFilter": "Retirer le filtre : {filter}",
       "hiringChip": "Recrutent en ce moment",
-      "startupChip": "Start-up",
+      "startupChip": "Start-up et financées",
       "eligibleChip": "Offres accessibles pour moi"
     },
     "company": {
@@ -4068,8 +4113,8 @@
         "other": "{count} en hybride"
       },
       "onsite": {
-        "one": "{count} sur site",
-        "other": "{count} sur site"
+        "one": "{count} sur site ou non précisé",
+        "other": "{count} sur site ou non précisé"
       },
       "careers": "Page carrières",
       "linkedin": "{company} sur LinkedIn",
@@ -4125,7 +4170,7 @@
       "blocked": "Probablement bloquée",
       "andMore": "et {count} de plus",
       "closed": "Cette offre est fermée",
-      "startup": "Start-up",
+      "startup": "Start-up ou financée",
       "yc": "YC {batch}",
       "found": "Trouvé dans ton CV",
       "notFound": "Absent",
@@ -4214,6 +4259,7 @@
       "perWeek": "{pay} par semaine",
       "perDay": "{pay} par jour",
       "perHour": "{pay} de l'heure",
+      "from": "À partir de {pay}",
       "remote": "À distance",
       "hybrid": "Hybride",
       "onsite": "Sur site",
@@ -4596,7 +4642,7 @@
         "title": "Le service",
         "asIs": "{brand} trouve des offres qui correspondent à ton CV, remplit les formulaires de candidature pour que tu les vérifies et les envoies, et te permet de vérifier, modifier et adapter ton CV, et de le télécharger en PDF. Nous le fournissons tel quel. Nous faisons tout pour qu'il reste exact et en ligne, mais nous ne pouvons pas promettre qu'il sera toujours exempt d'erreurs ou disponible.",
         "guidance": "Les vérifications et suggestions d'Otto sont des conseils, pas une garantie. Les logiciels de recrutement diffèrent d'un employeur à l'autre, et aucun outil ne peut te promettre un entretien ou un emploi. C'est toi qui décides de ce qui figure sur ton CV, alors lis chaque suggestion avant de la garder.",
-        "openData": "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> et <link>NHS Jobs</link> (contiennent des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>), <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis et <link>Работа в России</link> du Service fédéral du travail et de l'emploi de Russie. Ces organismes ne cautionnent pas {brand}."
+        "openData": "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> et <link>NHS Jobs</link> (contiennent des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>), <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis et <link>Работа в России</link> du Service fédéral du travail et de l'emploi de Russie. Ces organismes ne cautionnent pas {brand}. Certaines informations sur les entreprises viennent des données libres de <link>People Data Labs</link> (<link>CC BY 4.0</link>), que nous avons associées aux employeurs présents ici et raccourcies."
       },
       "account": {
         "title": "Ton compte",
@@ -4681,6 +4727,7 @@
       "payments": {
         "title": "Paiements et résiliation",
         "prices": "Pro coûte {week} par semaine, {month} par mois ou {threeMonths} tous les 3 mois. Les prix sont en dollars américains, plus les éventuelles taxes de ton pays.",
+        "firstMonth": "Quand la page des prix propose un premier mois à {price}, ce prix vaut pour ton premier paiement seulement, une fois par compte. Ensuite, Pro se renouvelle à {month} par mois jusqu'à ce que tu annules.",
         "trial": "Les nouveaux comptes peuvent bénéficier d'un essai Pro de {days} jours pour {price}, une fois par personne. Tu ajoutes une carte au paiement, et le montant de {price} (plus les éventuelles taxes) est prélevé au début de l'essai. À la fin de l'essai, Pro démarre à {proMonth} par mois, sauf si tu annules avant.",
         "merchant": "{disclosure} Ses <link>conditions acheteur</link> s'appliquent aussi à l'achat.",
         "renewal": "Pro se renouvelle à la fin de chaque période choisie (1 semaine, 1 mois ou 3 mois) jusqu'à ce que tu annules. Annule à tout moment depuis la <link>page de ton compte</link>, et tu le gardes jusqu'à la fin de la période payée. Un forfait ne peut pas changer de durée en cours de période : pour payer une autre durée, annule et choisis-la à la fin de ta période actuelle.",
@@ -5132,14 +5179,12 @@
     "signingIn": "Connexion en cours"
   },
   "matchCheck": {
-    "privacy": {
-      "pasted": "Le texte collé est vérifié dans ton navigateur et n'en sort jamais.",
-      "uploaded": "Le test se fait dans ton navigateur. Rien n'est conservé."
-    },
+    "example": "Exemple",
     "sample": {
       "try": "Essayer avec un exemple",
       "putBack": "Remettre mon texte",
-      "clear": "Effacer l'exemple"
+      "clear": "Effacer l'exemple",
+      "next": "Tester une autre offre"
     },
     "submit": "Tester la compatibilité",
     "failed": {
@@ -5147,8 +5192,8 @@
       "body": "Vérifie ta connexion, puis réessaie."
     },
     "stale": {
-      "title": "Tu as modifié le texte depuis ce test",
-      "body": "Relance le test pour le mettre à jour."
+      "text": "Tu as modifié le texte depuis ce test.",
+      "again": "Relancer le test"
     },
     "pasteText": "Coller le texte",
     "resume": {
@@ -5157,9 +5202,8 @@
       "upload": "Importer un fichier",
       "label": "Texte du CV",
       "placeholder": "Colle ton CV ici",
-      "hint": "Copie-le depuis ton fichier ou ton profil, titres compris.",
+      "hint": "En entier, avec les titres.",
       "problems": {
-        "reading": "Patiente un instant, Otto lit ton fichier.",
         "noFile": "Choisis ton fichier CV, ou colle plutôt le texte.",
         "empty": "Colle d'abord ton CV.",
         "short": "C'est un peu court. Colle ton CV en entier.",
@@ -5172,9 +5216,9 @@
       "read": "{words} mots lus. Choisis un autre fichier pour le remplacer.",
       "drop": "Dépose ton CV ici, ou choisis un fichier",
       "formats": "PDF ou Word (.docx), jusqu'à {size}",
-      "kept": "Ton fichier est lu sur notre serveur pour en extraire le texte, puis supprimé. Nous ne le conservons pas.",
       "failed": "Un problème est survenu à la lecture de ce fichier. Réessaie, ou colle plutôt le texte.",
-      "pictureOnly": "Ce fichier n'est qu'une image, donc le logiciel de recrutement voit une page blanche. Colle plutôt le texte de ton CV."
+      "pictureOnly": "Ce fichier n'est qu'une image, donc le logiciel de recrutement voit une page blanche. Colle plutôt le texte de ton CV.",
+      "choose": "Choisis le fichier de ton CV"
     },
     "post": {
       "title": "L'offre d'emploi",
@@ -5182,7 +5226,7 @@
       "link": "Coller un lien",
       "label": "Texte de l'offre",
       "placeholder": "Colle l'offre d'emploi ici, ou son lien",
-      "hint": "Colle-la en entier : missions, exigences et atouts.",
+      "hint": "Avec les exigences.",
       "problems": {
         "empty": "Colle d'abord l'offre d'emploi.",
         "short": "C'est un peu court. Colle l'offre en entier, pas seulement son titre.",
@@ -5191,7 +5235,7 @@
     },
     "link": {
       "label": "Lien de l'offre",
-      "hint": "Colle le lien et Otto le lit tout de suite. Fonctionne avec la plupart des sites d'emploi, mais pas LinkedIn ni Indeed.",
+      "hint": "Marche avec la plupart des sites d'emploi, sauf LinkedIn et Indeed.",
       "reading": "Otto lit l'offre d'emploi…",
       "readingStatus": "Otto lit l'offre d'emploi.",
       "readStatus": "Offre lue : {title}.",
@@ -5207,8 +5251,8 @@
         "empty": "Colle d'abord le lien de l'offre.",
         "notLink": "Ça ne ressemble pas à un lien. Copie-le depuis la barre d'adresse de ton navigateur.",
         "tooLong": "Ce lien est trop long. Copie l'adresse de l'offre elle-même.",
-        "offline": "Tu sembles hors ligne. Vérifie ta connexion, ou colle plutôt le texte de l'offre.",
-        "failed": "Otto n'a pas pu lire ce lien pour le moment. Colle plutôt le texte de l'offre."
+        "offline": "Tu sembles hors ligne. Vérifie ta connexion.",
+        "failed": "Otto n'a pas pu lire ce lien pour le moment."
       }
     },
     "result": {
@@ -5254,18 +5298,18 @@
       },
       "missingHint": "Si tu l'as déjà utilisée, ajoute une ligne qui dit où et ce que tu as fait. Reprends les mots de l'offre.",
       "asks": {
-        "label": "Aussi dans l'offre",
         "title": "L'offre demande aussi",
-        "note": "Le score lit les demandes claires comme « 5 ans et plus » ou « licence ». Compare aussi ces lignes avec tes dates et ta formation."
-      }
+        "note": "Le score lit les demandes claires comme « 5 ans et plus » ou « licence ». Compare aussi ces lignes avec tes dates et ta formation."
+      },
+      "noneAction": "Coller l'offre en entier"
     },
     "score": {
       "title": "Score de compatibilité",
       "outOf": "/100",
-      "label": "Score de compatibilité : {score} sur 100. {band}",
+      "label": "Score de compatibilité : {score} sur 100. {band}",
       "bands": {
         "strong": "Très compatible",
-        "close": "Presque : corrige la liste ci-dessous",
+        "close": "Presque : corrige la liste ci-dessous",
         "gaps": "De gros manques"
       },
       "how": "{got} points sur {max} pour les parties qui s'appliquent, ramenés à 100.",
@@ -5289,22 +5333,22 @@
         "shown": "{shown} des {found} compétences trouvées sont dans une ligne sur ton travail, pas seulement dans une liste",
         "noneFound": "Aucune compétence trouvée pour l'instant, donc rien à montrer",
         "noNice": "L'offre ne marque aucune compétence comme un atout",
-        "titleFull": "« {post} » correspond à « {mine} » dans ton CV",
-        "titlePartial": "« {mine} » dans ton CV est proche de « {post} »",
-        "titleNone": "Aucun intitulé de ton CV ne ressemble à « {post} »",
+        "titleFull": "« {post} » correspond à « {mine} » dans ton CV",
+        "titlePartial": "« {mine} » dans ton CV est proche de « {post} »",
+        "titleNone": "Aucun intitulé de ton CV ne ressemble à « {post} »",
         "noPostTitle": "Intitulé du poste introuvable dans l'offre",
         "noResumeTitle": "Aucun intitulé de poste trouvé dans ton CV",
-        "years": "Demande {ask} ; tes postes datés font environ {have}",
-        "noDates": "Demande {ask} ; impossible de compter les tiennes, tes postes n'ont pas de dates",
-        "degreeMet": "Demande {ask} ; ton CV montre {have}",
-        "degreeMissing": "Demande {ask} ; rien trouvé dans ton CV",
+        "years": "Demande {ask} ; tes postes datés font environ {have}",
+        "noDates": "Demande {ask} ; impossible de compter les tiennes, tes postes n'ont pas de dates",
+        "degreeMet": "Demande {ask} ; ton CV montre {have}",
+        "degreeMissing": "Demande {ask} ; rien trouvé dans ton CV",
         "degreeEquivalent": "Demande {ask} ou une expérience équivalente, donc ce n'est pas noté",
-        "degreeUnclear": "Demande {ask} ; impossible de savoir le niveau de ton diplôme",
+        "degreeUnclear": "Demande {ask} ; impossible de savoir le niveau de ton diplôme",
         "notAsked": "L'offre ne demande ni années ni diplôme",
         "file": "{passed} vérifications du fichier réussies sur {total}",
         "pasted": "Aucun fichier vérifié, donc cette partie est laissée de côté",
         "remote": "L'offre est en télétravail et ne cite aucun lieu",
-        "place": "L'offre dit « {post} » ; ton CV dit « {mine} »",
+        "place": "L'offre dit « {post} » ; ton CV dit « {mine} »",
         "noPlace": "L'offre ou ton CV ne dit pas où"
       },
       "years": {
@@ -5319,13 +5363,13 @@
         "doctorate": "un doctorat"
       },
       "fixesTitle": "Monte ton score",
-      "fixesNote": "Ne fais que les changements qui sont vrais. Chaque nombre est ce que le score gagnerait.",
+      "fixesNote": "Cite une compétence dans une ligne sur ton travail, et seulement si tu l'as utilisée. Chaque nombre est ce que le score gagnerait.",
       "fixes": {
-        "add": "Ajoute {skill} à une ligne sur ton travail, si tu l'as utilisé",
+        "add": "Ajoute {skill}",
         "show": "Montre {skill} dans une ligne sur ton travail, pas seulement dans une liste",
-        "title": "Utilise « {title} » dans ton titre, si cela correspond à ton travail",
+        "title": "Utilise « {title} » dans ton titre, si cela correspond à ton travail",
         "degree": "Ajoute ton diplôme dans Formation, si tu as {level}",
-        "place": "Si tu peux travailler à « {place} », dis-le en haut"
+        "place": "Si tu peux travailler à « {place} », dis-le en haut"
       },
       "gain": "+{points}",
       "gainLabel": {
@@ -5348,11 +5392,6 @@
         "one": "Ton CV cite {found} sur {count} compétence citée dans cette offre. Voici où.",
         "other": "Ton CV cite {found} des {count} compétences citées dans cette offre. Voici où."
       }
-    },
-    "extension": {
-      "title": "Vérifie n'importe quelle offre pendant que tu la lis",
-      "body": "L'extension Chrome montre ta compatibilité avec une offre pendant que tu navigues, et Fill with Otto remplit la candidature.",
-      "cta": "Ajouter Otto à Chrome"
     }
   },
   "matchReasons": {
@@ -5397,18 +5436,19 @@
   },
   "noticePeriod": {
     "meta": {
-      "title": "Calcul du préavis : ton dernier jour",
+      "title": "Calcul du préavis : ton dernier jour",
       "description": "Indique le jour de ta démission et ton préavis en jours, semaines ou mois pour voir ton dernier jour de travail et les jours ouvrés restants."
     },
     "toolName": "Calculateur de préavis {brand}",
     "eyebrow": "Gratuit, sans inscription",
     "title": "Quand est ton",
-    "titleEm": "dernier jour de travail ?",
-    "intro": "Indique le jour où tu remets ta démission et la durée de ton préavis. Otto calcule ton dernier jour, le jour de la semaine où il tombe et les jours ouvrés restants.",
+    "titleEm": "dernier jour de travail ?",
+    "intro": "Indique le jour de ta démission et ton préavis pour voir ton dernier jour et les jours ouvrés restants.",
+    "privacy": "Le calcul se fait dans ton navigateur. Rien n'est envoyé.",
     "tool": {
       "given": "Jour de la démission",
       "amount": "Préavis",
-      "unit": "En",
+      "unit": "Unité",
       "units": {
         "days": "Jours",
         "weeks": "Semaines",
@@ -5418,47 +5458,44 @@
       "countFirstDayHint": "En France, le préavis commence en général le lendemain de la remise de la lettre. Certains employeurs à l'étranger comptent ce jour, et le préavis finit alors un jour plus tôt.",
       "result": {
         "title": "Ton dernier jour de travail",
-        "calendar": {
-          "one": "{count} jour calendaire de préavis",
-          "other": "{count} jours calendaires de préavis"
-        },
-        "working": {
-          "one": "{count} jour ouvré, du lundi au vendredi",
-          "other": "{count} jours ouvrés, du lundi au vendredi"
-        },
-        "weekend": "Il tombe un week-end, ton dernier jour au bureau sera peut-être le vendredi d'avant. Demande aux RH.",
-        "note": "Les jours fériés ne sont pas retirés. C'est ton contrat qui fixe le calcul du préavis."
+        "calendar": "Jours calendaires",
+        "working": "Jours ouvrés, du lundi au vendredi",
+        "note": "Si tu travailles aussi le week-end, ton dernier jour est la fin du préavis. Les jours fériés ne sont pas retirés, et c'est ton contrat qui fixe le calcul.",
+        "ends": "Fin du préavis"
       },
-      "empty": "Choisis le jour de la démission et une durée de préavis.",
-      "invalid": "Indique un préavis de 1 à 365 jours, 52 semaines ou 12 mois."
+      "limit": {
+        "days": "De 1 à 365 jours.",
+        "weeks": "De 1 à 52 semaines.",
+        "months": "De 1 à 12 mois."
+      }
     },
     "faqTitle": "À propos du préavis",
     "faq": {
       "count": {
-        "question": "Le préavis commence-t-il le jour de la démission ?",
+        "question": "Le préavis commence-t-il le jour de la démission ?",
         "answer": "En France, il commence en général le jour où l'employeur reçoit la lettre ou le lendemain, selon ta convention. Laisse la case décochée dans la plupart des cas."
       },
       "months": {
-        "question": "Comment se compte un préavis en mois ?",
-        "answer": "Jusqu'à la même date un mois plus tard : un mois à partir du 15 mars finit le 15 avril. Si le mois est plus court, il finit le dernier jour, donc un mois à partir du 31 janvier finit le 28 février."
+        "question": "Comment se compte un préavis en mois ?",
+        "answer": "Jusqu'à la même date un mois plus tard : un mois à partir du 15 mars finit le 15 avril. Si le mois est plus court, il finit le dernier jour, donc un mois à partir du 31 janvier finit le 28 février."
       },
       "common": {
-        "question": "Quelle est la durée habituelle du préavis ?",
-        "answer": "Elle dépend de ta convention collective : souvent un mois pour les employés, deux pour les agents de maîtrise et trois pour les cadres. Elle est plus courte en période d'essai."
+        "question": "Quelle est la durée habituelle du préavis ?",
+        "answer": "Elle dépend de ta convention collective : souvent un mois pour les employés, deux pour les agents de maîtrise et trois pour les cadres. Elle est plus courte en période d'essai."
       },
       "holidays": {
-        "question": "Les week-ends et jours fériés comptent-ils ?",
+        "question": "Les week-ends et jours fériés comptent-ils ?",
         "answer": "Le préavis court en jours calendaires, week-ends compris. Les jours ouvrés t'aident à préparer la passation. Les jours fériés ne sont pas retirés."
       },
       "stored": {
-        "question": "Ce que je saisis est-il enregistré ?",
+        "question": "Ce que je saisis est-il enregistré ?",
         "answer": "Non. Le calcul se fait dans ton navigateur. Tu n'as pas besoin de compte."
       }
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Tu pars pour mieux ? Vois les offres qui correspondent à ton CV.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Tu pars pour mieux ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
@@ -5776,11 +5813,12 @@
       "eyebrow": "Créateur de CV gratuit",
       "title": "Un créateur de CV",
       "titleEm": "qui montre ce que lit le logiciel.",
-      "intro": "Pars d'un fichier, d'une page blanche ou d'un exemple. Otto vérifie chaque ligne, montre le texte que le logiciel de recrutement extrait de ton fichier, et le PDF se télécharge gratuitement.",
+      "intro": "Pars d'un fichier, de zéro ou d'un exemple. Otto relit chaque ligne, le PDF est gratuit.",
+      "privacy": "Sans compte. Ton CV est enregistré dans ton navigateur.",
       "action": "Créer mon CV",
       "seeExamples": "Voir des exemples de CV",
       "stepsTitle": "Comment Otto crée et vérifie un CV",
-      "stepsIntro": "Cinq étapes dans le studio. Arrête-toi après n'importe laquelle ; ton CV est enregistré dans ton navigateur au fur et à mesure.",
+      "stepsIntro": "Cinq étapes dans le studio. Arrête-toi après n'importe laquelle.",
       "steps": {
         "start": {
           "title": "Pars de ce que tu as",
@@ -5903,7 +5941,7 @@
         "description": "Suis chaque candidature sur un seul tableau, avec le CV envoyé, des rappels de relance et les dates d'entretien. Vois quel CV te décroche des entretiens."
       },
       "crumb": "Suivi des candidatures",
-      "eyebrow": "Suivi des candidatures",
+      "eyebrow": "Gratuit avec un compte",
       "title": "Un suivi de candidatures",
       "titleEm": "qui te rappelle de relancer.",
       "action": "Suivre mes candidatures",
@@ -5918,14 +5956,15 @@
       },
       "closing": {
         "title": "Chaque candidature, sur un seul tableau.",
+        "note": "Ajoute les candidatures déjà envoyées, et Otto te dit quand relancer.",
         "art": "Otto la loutre, en train de lire une candidature"
       },
-      "intro": "Enregistre chaque offre à laquelle tu postules sur un seul tableau, avec le CV envoyé, un rappel de relance et la date d'entretien.",
+      "intro": "Toutes tes candidatures sur un tableau, avec le CV envoyé et la date de relance.",
       "featuresTitle": "Ce que le suivi garde pour toi",
       "features": {
         "board": {
-          "title": "Un seul tableau, de À postuler à Offre",
-          "text": "Les offres que tu enregistres attendent dans À postuler. Fais glisser chaque carte vers Postulé, Entretien et Offre au fil des réponses, puis vers Clôturé quand c'est terminé."
+          "title": "Un seul tableau, d'Enregistrés à Offre",
+          "text": "Les offres que tu enregistres attendent dans Enregistrés. Fais glisser chaque carte vers Postulés, Entretien et Offre au fil des réponses, puis vers Clos quand c'est terminé."
         },
         "resume": {
           "title": "Le CV que tu as envoyé",
@@ -5967,6 +6006,16 @@
           "question": "Puis-je voir quel CV décroche des entretiens ?",
           "answer": "Oui. Chaque candidature affiche le CV envoyé et l'étape atteinte, donc tu vois quelle version t'a valu l'entretien."
         }
+      },
+      "board": {
+        "example": "Exemple",
+        "resume": "CV analyste",
+        "roles": {
+          "analyst": "Analyste de données",
+          "senior": "Analyste de données senior",
+          "product": "Analyste produit",
+          "operations": "Analyste des opérations"
+        }
       }
     }
   },
@@ -6005,32 +6054,31 @@
       "description": "Envoie ton CV en PDF ou Word : vois le texte que lit le logiciel de recrutement et les vérifications réussies ou ratées. Sans compte ni e-mail."
     },
     "toolName": "Vérificateur de CV {brand}",
-    "eyebrow": "Gratuit. Sans compte ni e-mail",
+    "eyebrow": "Gratuit, sans inscription",
     "title": "Vérificateur de CV gratuit :",
     "titleEm": "vois comment le logiciel de recrutement lit ton fichier",
-    "intro": "Envoie ton CV en PDF ou en Word. Le vérificateur en extrait le texte comme le font la plupart des logiciels de recrutement et fait {count} vérifications sur le fichier. Chacune est réussie, peut mieux faire ou est à corriger. Pas de note unique.",
+    "intro": "Envoie ton fichier et vois ce que le logiciel lit et ce qu'il faut corriger.",
+    "privacy": "Ton fichier est lu sur notre serveur avec des règles fixes, sans IA, puis supprimé.",
     "tool": {
+      "example": "Exemple",
+      "checks": "{count} vérifications sur ton fichier",
       "label": "Choisis le fichier de ton CV à vérifier",
       "drop": "Dépose ton CV ici ou clique pour le choisir",
+      "choose": "Choisis le fichier de ton CV",
       "formats": "PDF ou Word (.docx), jusqu'à {size} et {pages} pages",
       "reading": "Vérification de {name}…",
-      "kept": "Ton fichier est envoyé à notre serveur pour en lire le texte, vérifié avec des règles fixes, sans IA, puis supprimé. Nous ne le conservons pas.",
-      "failed": "Un problème est survenu pendant la vérification de ce fichier. Réessaie dans une minute.",
+      "failed": "La vérification a échoué. Réessaie dans une minute.",
       "limited": "Tu as utilisé les vérifications gratuites du jour",
       "report": {
-        "title": "Ce que le logiciel de recrutement voit dans {name}",
+        "passed": "Ce qui est réussi",
+        "unread": "Les vérifications qui ont besoin de texte, comme l'e-mail, le téléphone, les rubriques et les dates, n'ont pas été faites.",
         "again": "Vérifier un autre fichier"
       },
       "builder": {
-        "title": "Corrige ce que le vérificateur a trouvé",
-        "body": "Le studio gratuit lit ce fichier et affiche ces vérifications à côté de ton CV. Corrige les lignes à la main ou avec Otto ({fixes} corrections de ligne gratuites par mois), puis télécharge un PDF propre. Il te montre aussi des offres ouvertes qui correspondent à ce CV, sans compte.",
-        "cta": "Corriger dans le studio",
+        "body": "Le studio gratuit affiche ces vérifications à côté de ton CV pendant que tu le modifies. Sans compte.",
+        "cta": "Ouvrir dans le studio",
         "failed": "Le studio ne s'est pas ouvert. Vérifie ta connexion, puis réessaie."
       }
-    },
-    "checks": {
-      "title": "Ce que le vérificateur regarde",
-      "intro": "{count} vérifications sur le fichier lui-même, les mêmes que le studio fait à chaque envoi. Chacune dit ce qu'elle a trouvé et comment corriger."
     },
     "faqTitle": "Questions sur le vérificateur",
     "faq": {
@@ -6043,7 +6091,7 @@
         "answer": "Un seul chiffre prétendrait en savoir plus qu'une vérification de fichier. Chaque logiciel de recrutement lit et classe les CV à sa façon, alors le vérificateur te montre chaque vérification et le texte extrait, et te laisse juger. Pour un score de compatibilité sur 100 face à une offre, avec chaque point expliqué, utilise le test de compatibilité gratuit."
       },
       "readText": {
-        "question": "Qu'est-ce que « Ce que lit le logiciel » ?",
+        "question": "Qu'est-ce que « Ce que lit le logiciel de recrutement » ?",
         "answer": "Le texte que le vérificateur a extrait de ton fichier, ligne par ligne, dans l'ordre où il l'a lu. La plupart des logiciels de recrutement extraient le texte à peu près de la même façon, même si les vrais systèmes varient un peu. S'il manque quelque chose ou si l'ordre est faux, ça vaut la peine de corriger."
       },
       "stored": {
@@ -6064,14 +6112,14 @@
       },
       "next": {
         "question": "Que se passe-t-il après la vérification ?",
-        "answer": "Rien, sauf si tu le veux. « Corriger dans le studio » ouvre le studio gratuit avec ton fichier, où tu peux corriger les lignes à la main ou avec Otto et télécharger un PDF propre. Otto trouve aussi chaque jour des offres qui correspondent à ton CV. Vois <link>ce que Pro inclut</link>."
+        "answer": "Rien, sauf si tu le veux. « Ouvrir dans le studio » ouvre le studio gratuit avec ton fichier, où tu peux corriger les lignes à la main ou avec Otto et télécharger un PDF propre. Otto trouve aussi chaque jour des offres qui correspondent à ton CV. Vois <link>ce que Pro inclut</link>."
       }
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Ton CV est prêt ? Trouve des offres qui lui correspondent.",
-      "cta": "Voir les offres qui correspondent à ton CV",
-      "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
+      "title": "Ton CV est prêt ?",
+      "cta": "Voir les offres",
+      "note": "Otto trouve chaque jour des offres qui lui correspondent."
     }
   },
   "resumeExamples": {
@@ -6086,10 +6134,11 @@
     "headline": "{role} : exemple de CV",
     "crumb": "Exemples de CV",
     "index": {
-      "eyebrow": "Exemples de CV",
+      "eyebrow": "Gratuit, sans inscription",
       "title": "Exemples de CV",
       "titleEm": "pour {count} métiers.",
-      "intro": "Des CV complets pour les métiers que l'on cherche le plus, en Inde et à l'étranger, des infirmiers et professeurs aux ingénieurs logiciel, caissiers et électriciens. Chacun montre des lignes plus percutantes, les compétences à citer et les erreurs à éviter.",
+      "intro": "Des CV complets avec des lignes plus fortes, les compétences à citer et les erreurs à éviter.",
+      "facts": "Les noms, les entreprises et les chiffres sont inventés.",
       "listTitle": "Exemples",
       "howTitle": "Comment ces exemples sont conçus",
       "how": {
@@ -6115,12 +6164,12 @@
         }
       },
       "ctaTitle": "Pas d'exemple pour ton métier ?",
-      "ctaText": "Importe ton CV actuel pour voir ce que lit le logiciel de recrutement, ou compare-le à une offre d'emploi. Les deux sont gratuits, sans carte bancaire."
+      "ctaText": "<link>Importe ton CV actuel</link> pour voir ce que lit le logiciel de recrutement, ou compare-le à une offre d'emploi."
     },
     "example": {
-      "eyebrow": "Exemple de CV",
+      "eyebrow": "Gratuit, sans carte bancaire",
       "start": "Partir de cet exemple",
-      "startNote": "S'ouvre dans le studio comme ton propre CV. Gratuit, sans carte bancaire.",
+      "startNote": "S'ouvre dans le studio comme ton propre CV.",
       "resumeTitle": "Le CV d'exemple",
       "formatFree": "Présenté au format {name}, téléchargeable gratuitement en PDF.",
       "formatPro": "Présenté au format {name}, inclus avec {pro}. Avec {free}, il se télécharge au format {fallback}.",
@@ -6151,10 +6200,11 @@
     "eyebrow": "Gratuit, sans inscription",
     "title": "Rédige ta lettre de démission",
     "titleEm": "et pars en bons termes.",
-    "intro": "Indique quelques détails, choisis un ton et copie une lettre courte et polie à envoyer ou à imprimer. Tout se passe dans ton navigateur, rien n'en sort.",
+    "intro": "Indique quelques détails et copie une lettre courte et polie à envoyer ou à imprimer.",
+    "privacy": "La lettre s'écrit dans ton navigateur. Rien n'est envoyé.",
     "tool": {
       "name": "Ton nom",
-      "manager": "Nom de ton responsable (facultatif)",
+      "manager": "Ton responsable (facultatif)",
       "company": "Entreprise",
       "role": "Ton poste",
       "lastDay": "Ton dernier jour",
@@ -6181,8 +6231,7 @@
         "copy": "Copier la lettre",
         "copied": "Copiée",
         "cantCopy": "Copie impossible. Sélectionne la lettre et copie-la toi-même."
-      },
-      "empty": "Indique ton nom, l'entreprise, ton poste et ton dernier jour pour voir ta lettre."
+      }
     },
     "letter": {
       "subject": "Démission : {name}, {role}",
@@ -6218,7 +6267,7 @@
       },
       "title": "Ta démission avec préavis,",
       "titleEm": "écrite en une minute.",
-      "intro": "Ton dernier jour commence à deux semaines d'aujourd'hui. Ajuste-le à ton préavis, indique ton poste et ton entreprise, choisis un ton et copie une lettre courte et polie.",
+      "intro": "Ton dernier jour est réglé à deux semaines. Ajuste-le à ton préavis et copie la lettre.",
       "faq": {
         "what": {
           "question": "Deux semaines de préavis, ça suffit ?",
@@ -6255,8 +6304,8 @@
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Pas encore de nouveau poste ? Vois les offres qui correspondent à ton CV.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Pas encore de nouveau poste ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
@@ -6269,8 +6318,8 @@
     "eyebrow": "Modèles de CV",
     "title": "{count} formats de CV,",
     "titleEm": "chacun sur une seule colonne de vrai texte.",
-    "intro": "Chacun reprend une mise en page de CV très répandue, et chaque PDF est testé en le relisant. {freeFormats} se téléchargent gratuitement en PDF ; les {proCount} autres sont inclus avec {pro}, et tu peux d'abord les essayer sur ton CV.",
-    "tip": "Tu hésites ? Classic convient à tous les postes. Compact fait tenir une longue carrière sur une page.",
+    "intro": "Chacun reprend une mise en page très répandue, et chaque PDF est testé en le relisant.",
+    "planNote": "{freeFormats} sont gratuits en PDF. Les {proCount} autres sont inclus avec {pro}, et tu peux d'abord les essayer.",
     "formatsTitle": "Formats",
     "preview": "Voir la page {name} en entier",
     "use": "Utiliser ce format",
@@ -6349,7 +6398,7 @@
     "eyebrow": "Gratuit, sans inscription",
     "title": "Convertis ton salaire",
     "titleEm": "en taux horaire.",
-    "intro": "Saisis ta paie pour une période et vois-la par heure, jour, semaine, deux semaines, mois et année. Avec tes propres heures et semaines, directement dans ton navigateur.",
+    "intro": "Vois ta paie par heure, jour, semaine, mois et année, avec tes propres horaires.",
     "tool": {
       "amount": "Ta paie",
       "amountPlaceholder": "40 000",
@@ -6358,7 +6407,7 @@
       "hours": "Heures par semaine",
       "days": "Jours par semaine",
       "weeks": "Semaines payées par an",
-      "weeksHint": "52 si tes congés sont payés. Retire les semaines où tu n'es pas payé.",
+      "weeksHint": "52 si tes congés sont payés.",
       "periods": {
         "hour": "Heure",
         "day": "Jour",
@@ -6377,35 +6426,39 @@
           "month": "Par mois",
           "year": "Par an"
         },
-        "note": "En brut, avant impôts et cotisations, pour {hours} heures par semaine sur {weeks} semaines. Heures sup et primes non comprises."
+        "note": "En brut, à {hours} heures par semaine sur {weeks} semaines : {total} heures par an. Hors heures sup et primes."
       },
       "empty": "Saisis ta paie pour la voir sur chaque période.",
-      "invalid": "Utilise 1 à 100 heures par semaine, 1 à 7 jours et 1 à 52 semaines."
+      "example": "Exemple",
+      "privacy": "Le calcul se fait dans ton navigateur. Rien n'est envoyé.",
+      "limits": "Saisis de {min} à {max}.",
+      "whole": "Saisis un nombre entier.",
+      "number": "Saisis un nombre supérieur à 0, comme {example}."
     },
     "faqTitle": "Comment marche le calculateur",
     "faq": {
       "formula": {
-        "question": "Comment convertir un salaire en taux horaire ?",
+        "question": "Comment convertir un salaire en taux horaire ?",
         "answer": "Divise le salaire annuel par tes heures de travail sur l'année. À 35 heures par semaine sur 52 semaines, cela fait 1 820 heures, donc 36 400 € par an font 20 € de l'heure."
       },
       "quick": {
-        "question": "Existe-t-il un calcul rapide de tête ?",
-        "answer": "Divise le salaire annuel par deux et enlève trois zéros : 60 000 € par an font environ 30 € de l'heure. Dans l'autre sens, double le taux horaire et ajoute trois zéros. Cela suppose environ 2 000 heures par an."
+        "question": "Existe-t-il un calcul rapide de tête ?",
+        "answer": "Divise le salaire annuel par deux et enlève trois zéros : 60 000 € par an font environ 30 € de l'heure. Dans l'autre sens, double le taux horaire et ajoute trois zéros. Cela suppose environ 2 000 heures par an."
       },
       "weeks": {
-        "question": "Que mettre pour les semaines payées ?",
+        "question": "Que mettre pour les semaines payées ?",
         "answer": "52 si tes congés et jours fériés sont payés, comme pour la plupart des salaires. Si tu es payé à l'heure et prends deux semaines sans solde, mets 50."
       },
       "monthly": {
-        "question": "Pourquoi la paie mensuelle ne fait-elle pas quatre fois la paie hebdomadaire ?",
+        "question": "Pourquoi la paie mensuelle ne fait-elle pas quatre fois la paie hebdomadaire ?",
         "answer": "Un mois dure un peu plus de quatre semaines. Une année compte 52 semaines et 12 mois, donc un mois contient environ 4,33 semaines de paie."
       },
       "tax": {
-        "question": "Les impôts sont-ils déduits ?",
+        "question": "Les impôts sont-ils déduits ?",
         "answer": "Non. Tous les chiffres sont en brut, avant impôts, cotisations et autres retenues, car ils dépendent de l'endroit où tu vis et de la façon dont tu es payé."
       },
       "stored": {
-        "question": "Ma paie est-elle enregistrée ?",
+        "question": "Ma paie est-elle enregistrée ?",
         "answer": "Non. Le calcul se fait dans ton navigateur, et rien de ce que tu saisis n'en sort. Tu n'as pas besoin de compte."
       }
     },
@@ -6416,9 +6469,9 @@
       "monthly": "Du salaire mensuel brut au taux horaire"
     },
     "amount": {
-      "titleHour": "{amount} de l'heure, ça fait combien par mois ?",
-      "titleYear": "{amount} brut par an, ça fait combien par mois ?",
-      "titleMonth": "{amount} brut par mois, combien de l'heure ?",
+      "titleHour": "{amount} de l'heure, ça fait combien par mois ?",
+      "titleYear": "{amount} brut par an, ça fait combien par mois ?",
+      "titleMonth": "{amount} brut par mois, combien de l'heure ?",
       "descriptionHour": "{amount} de l'heure font {month} par mois et {answer} par an à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel, en brut.",
       "descriptionYear": "{amount} par an font {month} par mois et {answer} de l'heure à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel, en brut.",
       "descriptionMonth": "{amount} brut par mois font {answer} de l'heure, ou {year} par an, à 35 heures par semaine. Vois le montant par jour et par semaine, et à temps partiel.",
@@ -6428,7 +6481,7 @@
       "answerHour": "{amount} de l'heure font {month} par mois, ou {answer} par an.",
       "answerYear": "{amount} par an font {month} par mois, ou {answer} de l'heure.",
       "answerMonth": "{amount} brut par mois font {answer} de l'heure, ou {year} par an.",
-      "basis": "En brut, à 35 heures par semaine sur 52 semaines : 1 820 heures par an.",
+      "basis": "En brut, à 35 heures par semaine sur 52 semaines : 1 820 heures par an.",
       "periodsTitle": "Chaque période de paie",
       "hoursTitle": "À d'autres horaires",
       "hoursHead": "Heures par semaine",
@@ -6440,42 +6493,42 @@
       "back": "Tous les montants du calculateur de salaire",
       "faq": {
         "tax": {
-          "question": "C'est en brut ou en net ?",
+          "question": "C'est en brut ou en net ?",
           "answer": "En brut. Les impôts, cotisations et l'épargne retraite en sont retirés, et leur montant dépend de l'endroit où tu vis et de la façon dont tu es payé."
         },
         "partTime": {
-          "questionHour": "Combien font {amount} de l'heure à temps partiel ?",
-          "questionYear": "Combien de l'heure font {amount} par an à temps partiel ?",
-          "questionMonth": "Combien de l'heure font {amount} brut par mois à temps partiel ?",
+          "questionHour": "Combien font {amount} de l'heure à temps partiel ?",
+          "questionYear": "Combien de l'heure font {amount} par an à temps partiel ?",
+          "questionMonth": "Combien de l'heure font {amount} brut par mois à temps partiel ?",
           "answer": "À {hours} heures par semaine sur 52 semaines, cela fait {answer}. Le tableau ci-dessus montre d'autres horaires."
         },
         "month": {
-          "question": "Combien ça fait par mois ?",
+          "question": "Combien ça fait par mois ?",
           "answer": "{answer} par mois, en brut. Une année compte 12 mois et 52 semaines, donc un mois contient environ 4,33 semaines de paie."
         }
       }
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Tu vises mieux payé ? Trouve des offres qui correspondent à ton CV.",
-      "cta": "Voir les offres qui correspondent à ton CV",
+      "title": "Tu vises mieux payé ?",
+      "cta": "Voir les offres",
       "note": "Otto trouve chaque jour des offres qui correspondent à ton CV."
     }
   },
   "scamCheck": {
     "meta": {
-      "title": "Cette offre d'emploi est-elle une arnaque ?",
+      "title": "Cette offre d'emploi est-elle une arnaque ?",
       "description": "Colle une offre ou un message de recruteur pour voir les signaux des fausses offres, comme des frais ou un entretien par chat, et quoi vérifier."
     },
     "toolName": "Test d'arnaque à l'emploi {brand}",
     "eyebrow": "Gratuit, sans inscription",
     "title": "Cette offre est-elle",
-    "titleEm": "une arnaque ?",
-    "intro": "Colle une offre, une proposition ou le message d'un recruteur. Otto marque les signes communs aux fausses offres et dit quoi vérifier avant de répondre. Tout se passe dans ton navigateur.",
+    "titleEm": "une arnaque ?",
+    "intro": "Colle une annonce, une offre ou un message de recruteur et vois les signaux d'alerte.",
     "tool": {
       "label": "L'offre ou le message",
-      "placeholder": "Colle toute l'offre ou le message, avec les adresses e-mail et les liens :\nFélicitations, tu es embauché ! Écris à notre RH sur Telegram pour recevoir ton kit de démarrage.",
-      "hint": "Jusqu'à {max} caractères.",
+      "placeholder": "Colle tout, avec les adresses e-mail et les liens :\nFélicitations, tu es embauché ! Écris-nous sur Telegram pour ton kit de démarrage.",
+      "hint": "En entier, avec les liens.",
       "privacy": "Vérifié dans ton navigateur. Le texte n'en sort jamais.",
       "submit": "Chercher les signaux d'alerte",
       "sample": {
@@ -6490,7 +6543,8 @@
           "other": "{count} signaux d'alerte."
         },
         "clean": "Aucun des signaux habituels. Cela ne prouve pas que l'offre est réelle, alors fais quand même les vérifications ci-dessous.",
-        "found": "Trouvé : {found}"
+        "found": "Trouvé : {found}",
+        "quote": "« {words} »"
       },
       "flags": {
         "money": {
@@ -6511,7 +6565,7 @@
         },
         "pay": {
           "title": "Promet un argent facile ou garanti",
-          "why": "« Sans expérience » est normal pour un premier emploi. Associé à une paie élevée ou garantie, c'est un appât courant."
+          "why": "« Sans expérience » est normal pour un premier emploi. Associé à une paie élevée ou garantie, c'est un appât courant."
         },
         "urgency": {
           "title": "Te presse",
@@ -6523,7 +6577,7 @@
         },
         "riskyRole": {
           "title": "Un poste souvent utilisé par les arnaqueurs",
-          "why": "La réexpédition de colis, les clients mystères et les postes d'« agent de paiement » servent souvent à faire circuler des biens ou de l'argent volés, et tu peux en être tenu responsable."
+          "why": "La réexpédition de colis, les clients mystères et les postes d'« agent de paiement » servent souvent à faire circuler des biens ou de l'argent volés, et tu peux en être tenu responsable."
         }
       },
       "next": {
@@ -6531,39 +6585,44 @@
         "steps": {
           "site": "Cherche le poste sur la page carrières de l'entreprise, en tapant l'adresse toi-même, pas via un lien de l'offre.",
           "call": "Appelle ou écris à l'entreprise avec les coordonnées de son propre site, et demande si le poste et le recruteur existent.",
-          "search": "Cherche le nom de l'entreprise avec « arnaque » ou « avis ».",
+          "search": "Cherche le nom de l'entreprise avec « arnaque » ou « avis ».",
           "never": "Ne paie jamais, n'achète pas de matériel, n'encaisse pas de chèque pour eux et ne partage ni pièce d'identité ni coordonnées bancaires avant un contrat signé.",
           "report": "Si c'est une arnaque, signale-la au site d'emploi et aux autorités, en France sur internet-signalement.gouv.fr."
         }
       },
-      "sampleText": "Félicitations ! Après étude de ton profil, tu es embauché comme agent de saisie en télétravail, sans entretien. Gagnez jusqu'à 45 € de l'heure. Contacte notre responsable RH sur Telegram ou à rh.recrutement.team@gmail.com pour commencer aujourd'hui. Nous vous enverrons un chèque pour acheter le matériel."
+      "sampleText": "Félicitations ! Après étude de ton profil, tu es embauché comme agent de saisie en télétravail, sans entretien. Gagnez jusqu'à 45 € de l'heure. Contacte notre responsable RH sur Telegram ou à rh.recrutement.team@gmail.com pour commencer aujourd'hui. Nous vous enverrons un chèque pour acheter le matériel.",
+      "example": "Exemple",
+      "stale": {
+        "text": "Tu as modifié le texte.",
+        "again": "Relancer le test"
+      }
     },
     "faqTitle": "À propos du test",
     "faq": {
       "sure": {
-        "question": "Le test peut-il dire à coup sûr qu'une offre est fausse ?",
+        "question": "Le test peut-il dire à coup sûr qu'une offre est fausse ?",
         "answer": "Non. Il trouve les signes que les fausses offres partagent souvent, pour que tu saches quoi vérifier. Une vraie offre peut en déclencher un, une arnaque soignée aucun. Ce sont les vérifications sous le résultat qui tranchent."
       },
       "looksFor": {
-        "question": "Que cherche le test ?",
-        "answer": "Des frais, des achats de matériel, des cartes cadeaux, des cryptomonnaies ou des chèques à encaisser ; des demandes de pièce d'identité ou de coordonnées bancaires ; des entretiens par chat ; des adresses e-mail gratuites ; une paie garantie ou facile ; l'urgence ; l'embauche sans entretien ; et des postes comme la réexpédition de colis."
+        "question": "Que cherche le test ?",
+        "answer": "Des frais, des achats de matériel, des cartes cadeaux, des cryptomonnaies ou des chèques à encaisser ; des demandes de pièce d'identité ou de coordonnées bancaires ; des entretiens par chat ; des adresses e-mail gratuites ; une paie garantie ou facile ; l'urgence ; l'embauche sans entretien ; et des postes comme la réexpédition de colis."
       },
       "common": {
-        "question": "Quelle est l'arnaque à l'emploi la plus courante ?",
-        "answer": "Une fausse offre de télétravail après un « entretien » par chat, suivie d'un chèque pour acheter du matériel. Le chèque est rejeté une fois que tu as envoyé de l'argent au « fournisseur »."
+        "question": "Quelle est l'arnaque à l'emploi la plus courante ?",
+        "answer": "Une fausse offre de télétravail après un « entretien » par chat, suivie d'un chèque pour acheter du matériel. Le chèque est rejeté une fois que tu as envoyé de l'argent au « fournisseur »."
       },
       "paid": {
-        "question": "J'ai déjà payé ou partagé mes données. Que faire ?",
+        "question": "J'ai déjà payé ou partagé mes données. Que faire ?",
         "answer": "Contacte ta banque tout de suite pour bloquer ou contester les paiements, change les mots de passe partagés et porte plainte auprès de la police ou de la gendarmerie."
       },
       "stored": {
-        "question": "Le texte collé est-il enregistré ?",
+        "question": "Le texte collé est-il enregistré ?",
         "answer": "Non. Le test tourne dans ton navigateur, et le texte n'en sort jamais. Tu n'as pas besoin de compte."
       }
     },
     "closing": {
       "otto": "Otto la loutre, en train de lire un CV",
-      "title": "Un doute sur une offre ? Vois ta compatibilité en la lisant.",
+      "title": "L'offre est réelle ? Vois si elle te correspond.",
       "cta": "Ajouter Otto à Chrome",
       "note": "L'extension montre ton niveau de compatibilité sur n'importe quelle offre et remplit la candidature."
     }
@@ -6705,15 +6764,15 @@
       "description": "Outils gratuits pour étudiants et jeunes diplômés : analyse ATS du CV sans inscription, {matches} offres compatibles par jour et {tailor} versions adaptées par mois."
     },
     "crumb": "Étudiants",
-    "eyebrow": "Pour les étudiants et jeunes diplômés",
+    "eyebrow": "Gratuit, sans carte",
     "title": "Des outils de recherche d'emploi gratuits pour les étudiants",
     "titleEm": "et jeunes diplômés",
-    "intro": "Vois comment les logiciels de recrutement lisent ton CV, trouve des offres qui lui correspondent, adapte-le à une offre et suis ce que tu envoies. Gratuit pour commencer, sans carte et sans limite de durée.",
+    "intro": "Vérifie ton CV, trouve des offres qui te vont, adapte-le et suis tes envois.",
     "action": "Ajouter mon CV",
-    "actionNote": "L'analyse du CV se fait sans compte. Le reste demande un compte gratuit.",
+    "actionNote": "L'analyse du CV, les modèles et l'exemple se font sans compte.",
     "toolsTitle": "Ce que tu as gratuitement",
     "noAccount": "Sans compte",
-    "freeAccount": "Compte gratuit",
+    "freeAccount": "Avec un compte gratuit",
     "tools": {
       "checker": {
         "title": "Analyse ATS du CV",
@@ -6743,10 +6802,13 @@
     "centres": {
       "title": "Pour les services carrières",
       "intro": "Vous pouvez mettre un lien vers cette page depuis votre page d'outils carrière, ou recommander {brand} à vos étudiants. C'est gratuit pour commencer, sans carte et sans limite de durée.",
-      "blurbTitle": "Une courte description à copier",
-      "blurbHint": "Collez-la telle quelle sur votre page d'outils, ou adaptez-la.",
+      "blurbTitle": "Texte court à copier",
+      "blurbHint": "Collez-le tel quel sur votre page d'outils, ou adaptez-le.",
       "blurb": "{brand} ({url}) propose des outils gratuits de recherche d'emploi pour les étudiants et jeunes diplômés. Vérifie comment les logiciels de recrutement lisent ton CV sans créer de compte, puis inscris-toi gratuitement pour voir chaque jour des offres adaptées à ton CV, l'adapter à une offre et suivre tes candidatures.",
-      "contact": "Des questions, ou un besoin de vos étudiants ? Écrivez à <link>{email}</link>."
+      "contact": "Des questions, ou un besoin de vos étudiants ? Écrivez à <link>{email}</link>.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "cantCopy": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
     },
     "faqTitle": "Questions d'étudiants",
     "faq": {
@@ -8544,7 +8606,7 @@
     "offer": {
       "howLong": "Tu en as besoin pour combien de temps ?",
       "perWeek": "Environ {price} par semaine",
-      "suggested": "Conseillé",
+      "popular": "Populaire",
       "intervals": {
         "week": "1 semaine",
         "month": "1 mois",
@@ -8557,8 +8619,17 @@
       },
       "save": "{amount} d'économie",
       "noCommitment": {
-        "trial": "Sans engagement. Annule à tout moment avant la fin de l'essai.",
-        "plan": "Sans engagement. Annule à tout moment depuis ton compte."
+        "trial": "Sans engagement. Annule à tout moment avant la fin de l'essai."
+      },
+      "renews": {
+        "week": "{price} maintenant, puis {price} chaque semaine jusqu'à ce que tu annules. Des taxes peuvent s'appliquer.",
+        "month": "{price} maintenant, puis {price} chaque mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer.",
+        "3month": "{price} maintenant, puis {price} tous les 3 mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer."
+      },
+      "first": {
+        "tag": "Premier mois",
+        "then": "Puis {price} par mois",
+        "renews": "{first} pour le premier mois, puis {price} chaque mois jusqu'à ce que tu annules. Des taxes peuvent s'appliquer."
       },
       "highlight": {
         "month": "{count} {label} par mois",

@@ -16,15 +16,28 @@ export type HttpInit = {
   unbrotli?: boolean;
 };
 
-const agents = {
+const newLines = () => ({
   "http:": new http.Agent({ keepAlive: true, maxSockets: 64 }),
   "https:": new https.Agent({ keepAlive: true, maxSockets: 64 }),
-};
+});
+let lines = newLines();
+let usedAt = 0;
+
+// A network may drop a line nobody used for a few minutes without telling either end, and a question sent down it is
+// never answered (2026-12-22: the daily run asked again after five minutes of working things out). After a quiet
+// minute the next question opens a new one.
+const QUIET_MS = 60_000;
+function lineFor(protocol: "http:" | "https:"): http.Agent {
+  const now = Date.now();
+  if (now - usedAt > QUIET_MS) lines = newLines();
+  usedAt = now;
+  return lines[protocol];
+}
 
 export function httpRequest(url: string | URL, init: HttpInit = {}): Promise<HttpReply> {
   const target = typeof url === "string" ? new URL(url) : url;
   const lib = target.protocol === "http:" ? http : https;
-  const agent = agents[target.protocol === "http:" ? "http:" : "https:"];
+  const agent = lineFor(target.protocol === "http:" ? "http:" : "https:");
   return new Promise((resolve, reject) => {
     const req = lib.request(
       target,
@@ -63,14 +76,17 @@ export function httpRequest(url: string | URL, init: HttpInit = {}): Promise<Htt
 const READ_TRIES = 3;
 
 // A read that asks again when the answer is "busy" (429, 5xx) or the connection drops: one such moment must not fail
-// a page or stop a run. A read that timed out is not asked again, so nobody waits twice.
+// a page or stop a run. A read that timed out is asked again only by a run on GitHub, on a new line, as one such read
+// stopped the ready answers twice on 2026-12-22; on the site nobody waits twice.
 export async function httpRead(url: string | URL, init: HttpInit = {}): Promise<HttpReply> {
   for (let attempt = 1; ; attempt++) {
     try {
       const reply = await httpRequest(url, init);
       if (attempt >= READ_TRIES || (reply.status < 500 && reply.status !== 429)) return reply;
     } catch (error) {
-      if (attempt >= READ_TRIES || String(error).includes("Timed out")) throw error;
+      const late = String(error).includes("Timed out");
+      if (attempt >= READ_TRIES || (late && process.env.GITHUB_ACTIONS !== "true")) throw error;
+      if (late) lines = newLines();
     }
     await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
   }

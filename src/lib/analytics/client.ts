@@ -1,7 +1,8 @@
 import { hasSessionHint } from "@/features/account/components/sign-in/session-hint";
-import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
-import type { Beacon, BeaconItem } from "./beacon";
+import { readItem, readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
+import type { Beacon, BeaconItem, KeptNotes } from "./beacon";
 import { posthogKey } from "./config";
+import { DAY_KEY, NOTES_KEY, VISITOR_KEY } from "./keys";
 import type { ClientEvent, ClientEventProps, EventArgs } from "./events";
 import { dashboardSection, emailLanding, TRAFFIC_UTM_KEYS, withoutUtm } from "./landing";
 import { trackingRefused } from "./privacy";
@@ -10,7 +11,6 @@ import { trackingRefused } from "./privacy";
 // saw goes in a single one when the page is hidden; only what can't wait (enqueue's `now`) goes before.
 
 const ENDPOINT = "/api/activity";
-const VISITOR_KEY = "otto:visitor";
 const SESSION_IDLE_MS = 30 * 60_000;
 const MAX_ITEMS = 20;
 // A visit counts once someone does something, or keeps the page open this long. Scripts that only load pages do
@@ -30,7 +30,14 @@ type Scroll = {
 type Vitals = Partial<Record<string, number>>;
 type OpenPage = { route: string; start: number; left: boolean; scroll?: Scroll };
 
-let queue: { item: BeaconItem; at: number }[] = [];
+type Note = { item: BeaconItem; at: number };
+let queue: Note[] = [];
+// Moving to another page of ours, the notes go along in the tab and that page sends them with its own: one call a visit,
+// not one a page. The tab closed or hidden sends what is there.
+const CARRIED_KEY = "otto:notes";
+// A click on a link of ours and the page's end this close together are one move.
+const MOVE_MS = 10_000;
+let move: { click: MouseEvent; at: number } | null = null;
 let urgent = false;
 let scheduled = false;
 let listening = false;
@@ -118,7 +125,11 @@ function whenIdle(run: () => void): void {
 function send(body: Beacon, visitorId: string, leaving: boolean): void {
   const text = JSON.stringify(body);
   const type = "application/json";
-  if (leaving && navigator.sendBeacon?.(ENDPOINT, new Blob([text], { type }))) return;
+  if (leaving && navigator.sendBeacon?.(ENDPOINT, new Blob([text], { type }))) {
+    // The server links whoever is signed in to this visitor; nobody is left to read that it did.
+    if (hasSessionHint()) markLinked(visitorId);
+    return;
+  }
   fetch(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": type },
@@ -133,18 +144,34 @@ function send(body: Beacon, visitorId: string, leaving: boolean): void {
     .catch(() => {});
 }
 
+const itemsAt = (now: number): BeaconItem[] =>
+  queue.slice(0, MAX_ITEMS).map(({ item, at }) => ({ ...item, age: Math.max(now - at, 0) }));
+
 export function flushBeacon(leaving = false): void {
   scheduled = false;
   urgent = false;
   const [first] = queue;
   if (!first) return;
   const now = Date.now();
-  const items = queue
-    .slice(0, MAX_ITEMS)
-    .map(({ item, at }) => ({ ...item, age: Math.max(now - at, 0) }));
+  const items = itemsAt(now);
   queue = [];
   const { id, linked, session } = visitor(first.at, now);
   send({ visitor: id, linked, session, items }, id, leaving);
+}
+
+// The one app page of this visit, which POST /api/start counted when it opened: how it was left can wait here for the
+// next one (ask-start.ts), so the page costs no call of its own. False when there is more to tell.
+function keptForNextStart(): boolean {
+  const told = ({ item }: Note) => item.type !== "event" && (item.type !== "view" || item.opened);
+  const [first] = queue;
+  if (!hasSessionHint() || first?.item.type !== "view" || !queue.every(told)) return false;
+  if (readItem(NOTES_KEY) !== null) return false;
+  const at = Date.now();
+  const { session } = visitor(first.at, at);
+  if (!writeJsonItem(NOTES_KEY, { at, session, items: itemsAt(at) } satisfies KeptNotes))
+    return false;
+  queue = [];
+  return true;
 }
 
 function scheduleFlush(): void {
@@ -165,7 +192,7 @@ const stayed = () => someone || (openedAt !== null && Date.now() - openedAt >= S
 // The first time the page is hidden there may be no later: a real visit's page, how long and how far it was read and
 // its vitals, all in one call. A link away fires pagehide and then visibilitychange, a switch of tabs only the second;
 // whichever is first sends it, and the other finds nothing left.
-function onLeave(): void {
+function onLeave(event: Event): void {
   if (!stayed()) return;
   measureScroll();
   leavePage(Date.now());
@@ -173,11 +200,46 @@ function onLeave(): void {
     enqueue({ type: "vitals", ...pageVitals });
     pageVitals = null;
   }
-  flushBeacon(true);
+  // A click the page itself answered (a job's row) goes nowhere.
+  const moving =
+    event.type === "pagehide" &&
+    !!move &&
+    !move.click.defaultPrevented &&
+    Date.now() - move.at < MOVE_MS;
+  move = null;
+  // Room for the next page's own notes, or they go now.
+  if (moving && !urgent && queue.length <= MAX_ITEMS - 4)
+    if (writeJsonItem(CARRIED_KEY, queue, "session")) {
+      queue = [];
+      return;
+    }
+  if (!keptForNextStart()) flushBeacon(true);
 }
 
-function onHidden(): void {
-  if (document.visibilityState === "hidden") onLeave();
+function onHidden(event: Event): void {
+  if (document.visibilityState === "hidden") onLeave(event);
+}
+
+// Whether this click opens another page of ours in this tab.
+function onClick(event: MouseEvent): void {
+  const link = (event.target as Element | null)?.closest?.("a");
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  if (event.altKey || link.origin !== location.origin || (link.target && link.target !== "_self"))
+    return;
+  if (link.hasAttribute("download") || (link.pathname === location.pathname && link.hash)) return;
+  move = { click: event, at: Date.now() };
+}
+
+const isNote = (value: unknown): value is Note =>
+  typeof (value as Note | null)?.at === "number" && typeof (value as Note).item?.type === "string";
+
+function takeCarried(): void {
+  const carried = readJsonItem(CARRIED_KEY, "session");
+  if (!Array.isArray(carried)) return;
+  removeItem(CARRIED_KEY, "session");
+  queue = [...carried.filter(isNote), ...queue];
+  // They were real visits already.
+  if (queue.length > 0) someoneIsHere();
 }
 
 function enqueue(item: BeaconItem, now = item.type === "event"): void {
@@ -188,12 +250,14 @@ function enqueue(item: BeaconItem, now = item.type === "event"): void {
     listening = true;
     openedAt = Date.now();
     document.addEventListener("visibilitychange", onHidden);
+    document.addEventListener("click", onClick, { capture: true });
     for (const sign of SIGNS_OF_LIFE)
       window.addEventListener(sign, someoneIsHere, { passive: true });
     window.setTimeout(someoneIsHere, STAYED_MS);
+    takeCarried();
   }
   // Something done on the page (a button, a download) is a sign of life by itself.
-  if (item.type === "event") someoneIsHere();
+  if (item.type === "event" && now) someoneIsHere();
   if (!someone) return;
   if (queue.length >= MAX_ITEMS) flushBeacon();
   else scheduleFlush();
@@ -222,6 +286,11 @@ function utmTags(search: string): Record<string, string> | undefined {
     if (value) tags[key] = value;
   }
   return Object.keys(tags).length ? tags : undefined;
+}
+
+function localDay(now = new Date()): string {
+  const two = (part: number) => String(part).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
 function deviceTimeZone(): string | undefined {
@@ -286,7 +355,17 @@ function leavePage(now: number): void {
 function onPageShow(event: PageTransitionEvent): void {
   if (!event.persisted || !openPage) return;
   openPage = { route: openPage.route, start: Date.now(), left: false };
+  // What it left for the page after it, when that one never read it.
+  takeCarried();
   measureScroll();
+}
+
+// Whether POST /api/start counted this page as it opened.
+function takeOpened(): boolean {
+  const asked = window as Window & { ottoOpened?: string };
+  const opened = asked.ottoOpened === asked.location.pathname;
+  delete asked.ottoOpened;
+  return opened;
 }
 
 // Set before the page's own effects run, so the events they send name the right page.
@@ -298,6 +377,11 @@ export function trackPageView(route: string, pathname: string): void {
   if (!analyticsEnabled()) return;
   const now = Date.now();
   leavePage(now);
+  // Measured for the page the visitor landed on, not for the ones shown after it.
+  if (pageVitals && openPage) {
+    enqueue({ type: "vitals", route: pageVitals.route, metrics: { ...pageVitals.metrics } });
+    pageVitals = null;
+  }
   openPage = { route, start: now, left: false };
   if (!watchingLeave) {
     watchingLeave = true;
@@ -311,21 +395,28 @@ export function trackPageView(route: string, pathname: string): void {
   firstView = false;
   const utm = utmTags(window.location.search);
   const app = dashboardSection(pathname) !== null;
+  const opened = app && takeOpened();
   const email = app ? takeEmailLanding() : null;
-  // The app's own days in use are written from its views, and a visitor who signed in is linked by the answer to one.
-  const cannotWait = app || (hasSessionHint() && !knownVisitor()?.linked);
-  enqueue(
-    {
-      type: "view",
-      route,
-      device: deviceType(),
-      ...(referrer ? { referrer } : {}),
-      ...(utm ? { utm } : {}),
-      ...(app ? { timeZone: deviceTimeZone() } : {}),
-      ...(email ? { email } : {}),
-    },
-    cannotWait,
-  );
+  // The first app page of a day marks it (POST /api/activity), unless POST /api/start has.
+  const today = localDay();
+  const timeZone = app && !opened && readJsonItem(DAY_KEY) !== today ? deviceTimeZone() : undefined;
+  if (timeZone) writeJsonItem(DAY_KEY, today);
+  enqueue({
+    type: "view",
+    route,
+    device: deviceType(),
+    ...(referrer ? { referrer } : {}),
+    ...(utm ? { utm } : {}),
+    ...(timeZone ? { timeZone } : {}),
+    ...(opened ? { opened } : email ? { email } : {}),
+  });
+}
+
+// What POST /api/start did for the analytics when it opened the page.
+export function noteOpened({ day, identified }: { day: string | null; identified: boolean }): void {
+  if (day) writeJsonItem(DAY_KEY, day);
+  const known = identified ? knownVisitor() : null;
+  if (known) markLinked(known.id);
 }
 
 export function track<E extends ClientEvent>(
@@ -333,7 +424,9 @@ export function track<E extends ClientEvent>(
   ...args: EventArgs<ClientEventProps[E]>
 ): void {
   const [props] = args;
-  enqueue({ type: "event", event, route: currentRoute, ...(props ? { props } : {}) });
+  // Seeing a page isn't doing something on it: it waits with the view it belongs to.
+  const seen = event === "landing_viewed";
+  enqueue({ type: "event", event, route: currentRoute, ...(props ? { props } : {}) }, !seen);
 }
 
 // `metrics` is filled in as the page is used and read when it is left.
@@ -344,7 +437,7 @@ export function sendVitalsOnLeave(route: string, metrics: Vitals): void {
 // A new visitor id after signing out, so whoever uses this browser next isn't counted as the same person.
 export function resetUser(): void {
   memory = null;
-  removeItem(VISITOR_KEY);
+  for (const key of [VISITOR_KEY, DAY_KEY, NOTES_KEY]) removeItem(key);
 }
 
 export function resetAnalyticsForTests(): void {

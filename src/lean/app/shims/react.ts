@@ -65,7 +65,30 @@ options.vnode = (vnode: VNode) => {
 
 // Effects run in the next task, as React's do. Preact waits for a frame, so a key pressed right after a menu opened
 // came before the menu listened for it.
-options.requestAnimationFrame = (run) => void setTimeout(run);
+let held: (() => void)[] | null = null;
+options.requestAnimationFrame = (run) => void (held ? held.push(run) : setTimeout(run));
+
+// Runs `start` and then the effects and redraws it asks for, so the first picture is already the settled one: signed in
+// or out, and the search in the address.
+const ROUNDS = 6;
+export function settling(start: () => void): void {
+  const later = options.debounceRendering;
+  held = [];
+  options.debounceRendering = (run) => void held!.push(run);
+  try {
+    start();
+    for (let round = 0; round < ROUNDS && held.length; round++) {
+      const now = held;
+      held = [];
+      for (const run of now) run();
+    }
+  } finally {
+    const rest = held;
+    held = null;
+    options.debounceRendering = later;
+    for (const run of rest) setTimeout(run);
+  }
+}
 
 export function useSyncExternalStore<T>(
   subscribe: (changed: () => void) => () => void,

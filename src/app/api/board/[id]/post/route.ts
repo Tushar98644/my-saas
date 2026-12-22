@@ -1,4 +1,4 @@
-import { jobsMadeAt } from "@/features/board/lib/data";
+import { jobsMadeAt } from "@/features/jobs/lib/files/read";
 import { BAD_CACHE, BOARD_POST_CACHE, boardJob, cachedFor } from "@/features/board/lib/http";
 import { publicRow } from "@/features/jobs/lib/companies/public-search";
 import { readFullPost, readsLive } from "@/features/jobs/lib/read/full-post";

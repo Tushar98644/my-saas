@@ -154,10 +154,10 @@ test.describe("finding a job", () => {
 
     const sheet = page.getByRole("dialog", { name: "Get Pro" });
     await expect(
-      sheet.getByText("The apply link for this job at Harbour Clinic is on Pro."),
+      sheet.getByText("Get the apply link for this job at Harbour Clinic"),
     ).toBeVisible();
-    await expect(sheet.getByRole("radio", { name: /^1 week/ })).toBeChecked();
-    await expect(sheet.getByRole("button", { name: "Sign in to get Pro" })).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    await expect(sheet.getByRole("button", { name: /^Get Pro for \$\d+$/ })).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toBeHidden();
     await expect(jobPanel(page, NURSE_BERLIN.title)).toBeVisible();
@@ -586,15 +586,28 @@ test.describe("when something goes wrong", () => {
     page.on("request", (request) => ofJob(request) && asked.push(request.url()));
     page.on("requestfinished", (request) => ofJob(request) && answered++);
     const names = results(page).getByRole("heading", { level: 3 }).getByRole("button");
+    // Reads a job down to its end, where the others like it are asked for.
+    const read = async (at: number) => {
+      const name = await names.nth(at).innerText();
+      await names.nth(at).click();
+      await jobPanel(page, name).hover();
+      await page.mouse.wheel(0, 5_000);
+    };
     // A job left before its answer came is asked again, so each is waited for.
     for (const at of [0, 1]) {
-      await names.nth(at).click();
-      await expect.poll(() => answered).toBe(2 * (at + 1));
+      await read(at);
+      await expect
+        .poll(async () => {
+          await page.mouse.wheel(0, 5_000);
+          return answered;
+        })
+        .toBe(at + 1);
     }
-    await names.nth(0).click();
+    await read(0);
     await page.waitForTimeout(1_500);
-    expect(asked).toHaveLength(4);
-    expect(new Set(asked).size).toBe(4);
+    // Only the others like each: a job's first lines came with the list.
+    expect(asked.map((url) => url.split("/").at(-1))).toEqual(["more", "more"]);
+    expect(new Set(asked).size).toBe(2);
   });
 });
 

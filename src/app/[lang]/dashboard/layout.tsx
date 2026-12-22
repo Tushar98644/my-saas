@@ -1,21 +1,14 @@
 import "@/components/site/site.css";
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { mePayload } from "@/app/api/me/payload";
 import { AppShell } from "@/features/dashboard/components/app-shell";
-import { ROUTES } from "@/components/site/routes";
+import { ASK_START } from "@/features/dashboard/components/ask-start";
 import { SITE_V2_FONT_CLASSES, SiteV2Fonts } from "@/components/site/fonts";
 import { getMessages, MessagesFor } from "@/i18n/server";
-import { signedIn } from "@/features/auth/lib/session";
-import { metersOf } from "@/features/billing/lib/usage/meter-rows";
-import { log } from "@/lib/log";
-import { REQUEST_PATH_HEADER, requestedPathWithin } from "@/lib/request-path";
 import { cn } from "@/lib/utils";
-import { frameReads } from "./account-rows";
+import { exampleLinks } from "./example-links";
 import { DASHBOARD_NAMESPACES } from "./namespaces";
-import { dashboardSeeds } from "./seeds";
+import { APP_PREFETCH_SCRIPT } from "@/lean/prefetch";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = await getMessages("dashboard");
@@ -27,33 +20,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
-// A dead cookie goes through /api/auth/expired, or src/proxy.ts would loop it back here.
+// The same file for everyone, kept by the CDN: it holds no account. The browser asks POST /api/start who is signed in.
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  const account = await signedIn({ reads: frameReads });
-  const request = await headers();
-  const asked = request.get(REQUEST_PATH_HEADER);
-  if (!account) {
-    const next = requestedPathWithin(asked, ROUTES.dashboard);
-    redirect(`/api/auth/expired?next=${encodeURIComponent(next)}`);
-  }
-  const { user, billing } = account;
-  // Full page loads only: a client navigation keeps the browser's own copies.
-  const seeds =
-    request.get("sec-fetch-dest") === "document"
-      ? dashboardSeeds(user, asked, account.rows)
-      : undefined;
-  // Spares the browser a GET /api/me before its first request; without it the browser asks itself.
-  const me = await mePayload(user, billing, metersOf(account)).catch((error: unknown) => {
-    log.warn("dashboard.me_failed", {}, error);
-    return null;
-  });
-  // The public pages' frame class, so the app draws in the same tokens and faces.
   return (
     <MessagesFor namespaces={DASHBOARD_NAMESPACES}>
+      <script dangerouslySetInnerHTML={{ __html: ASK_START }} />
+      <script dangerouslySetInnerHTML={{ __html: APP_PREFETCH_SCRIPT }} />
       <AppShell
-        initialUser={user}
-        initialMe={me}
-        seeds={seeds}
+        examples={await exampleLinks()}
         className={cn(SITE_V2_FONT_CLASSES, "site-v2", "app-v3")}
       >
         <SiteV2Fonts />

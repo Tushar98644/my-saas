@@ -80,7 +80,8 @@ function Welcome({ home }: { home: Home }) {
   const t = words.jobs;
   const { data } = home.state;
   const drawing =
-    "pointer-events-none absolute top-1/2 h-auto w-37.5 -translate-y-1/2 max-[1061px]:hidden";
+    // One picture holds both sides, so the page asks for one.
+    "pointer-events-none absolute top-1/2 aspect-300/344 h-auto w-37.5 object-cover -translate-y-1/2 max-[1061px]:hidden";
   return (
     <div
       className={cn(
@@ -112,8 +113,18 @@ function Welcome({ home }: { home: Home }) {
       >
         {t.tour}
       </button>
-      <Drawing name="jobs-left" width={300} height={311} className={cn(drawing, "left-0")} />
-      <Drawing name="jobs-right" width={300} height={344} className={cn(drawing, "right-0")} />
+      <Drawing
+        name="jobs-sides"
+        width={300}
+        height={344}
+        className={cn(drawing, "left-0 object-left")}
+      />
+      <Drawing
+        name="jobs-sides"
+        width={300}
+        height={344}
+        className={cn(drawing, "right-0 object-right")}
+      />
     </div>
   );
 }

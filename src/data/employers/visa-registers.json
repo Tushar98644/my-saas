@@ -1,16 +1,76 @@
 {
+  "3M": {
+    "us": ["3M COMPANY"]
+  },
+  "9fin": {
+    "uk": ["9fin Limited"]
+  },
+  "Aareon": {
+    "uk": ["Aareon UK Limited"]
+  },
+  "AArete": {
+    "us": ["AARETE LLC"]
+  },
+  "ABB": {
+    "uk": ["ABB Limited"],
+    "us": ["ABB INC"]
+  },
   "Abnormal Security": {
     "us": ["ABNORMAL SECURITY CORPORATION"]
   },
   "Abridge": {
     "us": ["ABRIDGE AI INC"]
   },
+  "Absci": {
+    "us": ["ABSCI CORPORATION"]
+  },
+  "Accurx": {
+    "uk": ["AccuRx Limited"]
+  },
+  "Addepar": {
+    "uk": ["ADDEPAR UK LTD"],
+    "us": ["ADDEPAR INC"]
+  },
+  "ADESA": {
+    "us": ["ADESA INC"]
+  },
+  "adidas": {
+    "uk": ["adidas UK Ltd"]
+  },
+  "Adobe": {
+    "us": ["ADOBE INC"]
+  },
+  "Adthena": {
+    "uk": ["Adthena Ltd"]
+  },
   "Adyen": {
     "us": ["ADYEN INC"]
+  },
+  "Adzuna": {
+    "uk": ["Adzuna Limited"]
+  },
+  "Aeva, Inc.": {
+    "us": ["AEVA INC"]
+  },
+  "AEye, Inc": {
+    "us": ["AEYE INC"]
   },
   "Affirm": {
     "uk": ["AFFIRM UK LTD"],
     "us": ["AFFIRM INC"]
+  },
+  "Aflac, Incorporated": {
+    "us": ["AFLAC INCORPORATED"]
+  },
+  "AGCO": {
+    "uk": ["Agco Limited"],
+    "us": ["AGCO CORPORATION"]
+  },
+  "Aggreko": {
+    "uk": ["Aggreko UK Limited"]
+  },
+  "AiDASH, Inc.": {
+    "us": ["AIDASH INC"]
   },
   "Airbnb": {
     "uk": ["Airbnb UK Limited"],
@@ -19,6 +79,12 @@
   "Airbyte": {
     "us": ["AIRBYTE INC"]
   },
+  "Aircall": {
+    "uk": ["Aircall UK Ltd"]
+  },
+  "Airgas": {
+    "us": ["AIRGAS INC"]
+  },
   "Airship": {
     "us": ["AIRSHIP GROUP INC"]
   },
@@ -26,22 +92,105 @@
     "uk": ["Airwallex (UK) Limited"],
     "us": ["AIRWALLEX US LLC"]
   },
+  "AKASA": {
+    "us": ["AKASA INC"]
+  },
+  "AKQA": {
+    "uk": ["AKQA Ltd"]
+  },
+  "Alation": {
+    "us": ["ALATION INC"]
+  },
+  "Alector": {
+    "us": ["ALECTOR LLC"]
+  },
+  "algo1": {
+    "uk": ["Algo1 Limited"]
+  },
   "Algolia": {
     "uk": ["Algolia Limited"],
     "us": ["ALGOLIA INC"]
   },
+  "Alluxio": {
+    "us": ["ALLUXIO INC"]
+  },
+  "Alteryx": {
+    "uk": ["Alteryx UK Limited"],
+    "us": ["ALTERYX INC"]
+  },
+  "Amentum": {
+    "uk": ["AMENTUM (UK) LTD"]
+  },
+  "Amgen": {
+    "uk": ["Amgen Limited"],
+    "us": ["AMGEN INC"]
+  },
   "Amplitude": {
     "us": ["AMPLITUDE INC"]
   },
+  "Anaplan": {
+    "uk": ["Anaplan Limited"]
+  },
+  "ancep": {
+    "uk": ["ANCEP LTD"]
+  },
   "Anthropic": {
     "uk": ["Anthropic Limited"]
+  },
+  "Apadmi": {
+    "uk": ["Apadmi Limited"]
+  },
+  "Appian Corporation": {
+    "us": ["APPIAN CORPORATION"]
+  },
+  "Appier": {
+    "uk": ["Appier UK Co., LTD"]
+  },
+  "Apptegy": {
+    "us": ["APPTEGY INC"]
+  },
+  "AppZen, Inc.": {
+    "us": ["APPZEN INC"]
+  },
+  "Aprio": {
+    "us": ["APRIO LLP"]
+  },
+  "Aptiv": {
+    "us": ["APTIV CORPORATION"]
+  },
+  "Arjo": {
+    "uk": ["ARJO UK LTD"]
+  },
+  "Arkema": {
+    "us": ["ARKEMA INC"]
+  },
+  "Arqit": {
+    "uk": ["Arqit Limited"]
+  },
+  "Artera": {
+    "us": ["ARTERA INC"]
+  },
+  "Arvinas": {
+    "us": ["ARVINAS INC"]
+  },
+  "Arxada": {
+    "us": ["ARXADA LLC"]
   },
   "Asana": {
     "uk": ["Asana Software UK Limited"],
     "us": ["ASANA INC"]
   },
+  "ASAPP": {
+    "us": ["ASAPP INC"]
+  },
+  "ASSYST, Inc.": {
+    "us": ["ASSYST INC"]
+  },
   "Astronomer": {
     "us": ["ASTRONOMER INC"]
+  },
+  "Asurion": {
+    "us": ["ASURION LLC"]
   },
   "Atlan": {
     "us": ["ATLAN INC"]
@@ -49,21 +198,104 @@
   "Attio": {
     "uk": ["Attio Limited"]
   },
+  "Atwell, LLC": {
+    "us": ["ATWELL LLC"]
+  },
+  "Autocar, LLC": {
+    "us": ["AUTOCAR LLC"]
+  },
+  "Autolus": {
+    "uk": ["Autolus Ltd"]
+  },
+  "Avanade": {
+    "uk": ["Avanade UK Limited"],
+    "us": ["AVANADE INC"]
+  },
+  "Avaya Corporation": {
+    "us": ["AVAYA INC"]
+  },
+  "Avetta, LLC": {
+    "uk": ["Avetta Limited"],
+    "us": ["AVETTA LLC"]
+  },
+  "Avnet": {
+    "us": ["AVNET INC"]
+  },
+  "Awin": {
+    "uk": ["Awin Ltd"]
+  },
+  "Axicom": {
+    "uk": ["AxiCom Limited"]
+  },
+  "Axtria, Inc.": {
+    "uk": ["Axtria Limited"],
+    "us": ["AXTRIA INC"]
+  },
+  "Azenta": {
+    "uk": ["Azenta UK Ltd"],
+    "us": ["AZENTA INC"]
+  },
+  "B2C2": {
+    "uk": ["B2C2 Ltd"]
+  },
+  "Barings": {
+    "us": ["BARINGS LLC"]
+  },
   "Baseten": {
     "us": ["BASETEN LABS INC"]
+  },
+  "Beamery": {
+    "uk": ["Beamery Ltd"]
+  },
+  "Bechtel": {
+    "uk": ["Bechtel Limited"]
+  },
+  "Belden Inc": {
+    "uk": ["Belden UK Limited"],
+    "us": ["BELDEN INC"]
   },
   "Benchling": {
     "uk": ["Benchling UK Ltd"],
     "us": ["BENCHLING INC"]
   },
+  "Benifex": {
+    "uk": ["Benifex Ltd"]
+  },
   "Betterment": {
     "us": ["BETTERMENT HOLDINGS INC"]
+  },
+  "BIC": {
+    "uk": ["Bic UK Ltd"]
+  },
+  "billups": {
+    "uk": ["Billups Limited"]
+  },
+  "Biogen": {
+    "us": ["BIOGEN INC"]
+  },
+  "Bisnow": {
+    "uk": ["Bisnow Ltd"]
   },
   "BitGo": {
     "us": ["BITGO INC"]
   },
   "Block": {
     "us": ["BLOCK INC"]
+  },
+  "Boeing": {
+    "us": ["BOEING COMPANY"]
+  },
+  "Bose": {
+    "us": ["BOSE CORPORATION"]
+  },
+  "Botify": {
+    "uk": ["Botify Limited"]
+  },
+  "Box": {
+    "us": ["BOX INC"]
+  },
+  "BPM LLP": {
+    "us": ["BPM LLP"]
   },
   "Braze": {
     "uk": ["Braze Limited"],
@@ -72,9 +304,55 @@
   "Brex": {
     "us": ["BREX INC"]
   },
+  "Brillio": {
+    "us": ["BRILLIO LLC"]
+  },
+  "BTIG": {
+    "uk": ["BTIG Limited"]
+  },
+  "Bupa": {
+    "uk": ["Bupa"]
+  },
+  "Bynder": {
+    "uk": ["Bynder Limited"]
+  },
+  "Bühler AG": {
+    "us": ["BUHLER INC"]
+  },
+  "Cabot Corporation": {
+    "us": ["CABOT CORPORATION"]
+  },
   "Canonical": {
     "uk": ["Canonical UK Limited"],
     "us": ["CANONICAL USA INC"]
+  },
+  "Capita": {
+    "uk": ["Capita Plc"]
+  },
+  "Carbon, Inc.": {
+    "us": ["CARBON INC"]
+  },
+  "CareDx, Inc.": {
+    "us": ["CAREDX INC"]
+  },
+  "Carrier": {
+    "us": ["CARRIER CORPORATION"]
+  },
+  "Carvana": {
+    "us": ["CARVANA LLC"]
+  },
+  "Carwow": {
+    "uk": ["carwow Ltd."]
+  },
+  "Causaly": {
+    "uk": ["Causaly Ltd"]
+  },
+  "Cboe": {
+    "uk": ["Cboe UK Limited"]
+  },
+  "CDW": {
+    "uk": ["CDW Limited"],
+    "us": ["CDW LLC"]
   },
   "Celonis": {
     "uk": ["Celonis Ltd"],
@@ -83,18 +361,55 @@
   "Cerebras": {
     "us": ["CEREBRAS SYSTEMS INC"]
   },
+  "Cerus": {
+    "us": ["CERUS CORPORATION"]
+  },
+  "Chanel": {
+    "uk": ["Chanel Limited"],
+    "us": ["CHANEL INC"]
+  },
   "Checkr": {
     "us": ["CHECKR INC"]
+  },
+  "Chevron Corporation": {
+    "us": ["CHEVRON CORPORATION"]
+  },
+  "Chewy": {
+    "us": ["CHEWY INC"]
   },
   "Chime": {
     "us": ["CHIME FINANCIAL INC"]
   },
+  "Chowbus": {
+    "us": ["CHOWBUS INC"]
+  },
+  "Ciena": {
+    "us": ["CIENA CORPORATION"]
+  },
+  "Cint": {
+    "uk": ["Cint UK Limited"]
+  },
+  "Cintas": {
+    "us": ["CINTAS CORPORATION"]
+  },
   "CircleCI": {
     "uk": ["CircleCi UK Limited"]
+  },
+  "Civica": {
+    "uk": ["Civica UK Ltd"]
+  },
+  "Clarins": {
+    "uk": ["Clarins UK Ltd"]
+  },
+  "Clarios": {
+    "us": ["CLARIOS LLC"]
   },
   "Cleo": {
     "uk": ["Cleo AI Ltd"],
     "us": ["CLEO AI INC"]
+  },
+  "Clever": {
+    "us": ["CLEVER INC"]
   },
   "ClickHouse": {
     "us": ["CLICKHOUSE INC"]
@@ -107,6 +422,15 @@
     "uk": ["Cockroach Labs UK Limited"],
     "us": ["COCKROACH LABS INC"]
   },
+  "Codat": {
+    "uk": ["Codat Limited"]
+  },
+  "Codazen": {
+    "us": ["CODAZEN INC"]
+  },
+  "Cognism": {
+    "uk": ["Cognism Limited"]
+  },
   "Cohere": {
     "uk": ["Cohere UK Ltd"],
     "us": ["COHERE US INC"]
@@ -118,6 +442,12 @@
     "uk": ["Collibra UK Ltd"],
     "us": ["COLLIBRA INC"]
   },
+  "Commure": {
+    "us": ["COMMURE INC"]
+  },
+  "Compass": {
+    "us": ["COMPASS INC"]
+  },
   "Consensys": {
     "us": ["CONSENSYS SOFTWARE INC"]
   },
@@ -127,8 +457,27 @@
   "Contentsquare": {
     "uk": ["Contentsquare"]
   },
+  "Convera": {
+    "uk": ["Convera UK Limited"]
+  },
+  "Conviva": {
+    "us": ["CONVIVA INC"]
+  },
+  "Cooley UK LLP": {
+    "uk": ["Cooley (UK) LLP"]
+  },
+  "Copart": {
+    "uk": ["Copart UK Limited"],
+    "us": ["COPART INC"]
+  },
   "CoreWeave": {
     "uk": ["Coreweave UK Limited"]
+  },
+  "Cortica": {
+    "us": ["CORTICA INC"]
+  },
+  "CoStar": {
+    "uk": ["CoStar UK Limited"]
   },
   "Coupa": {
     "uk": ["Coupa Software UK Ltd"],
@@ -138,11 +487,33 @@
     "uk": ["Coursera UK Limited"],
     "us": ["COURSERA INC"]
   },
+  "Crane": {
+    "us": ["CRANE CO"]
+  },
   "Cribl": {
     "us": ["CRIBL INC"]
   },
+  "Criteo": {
+    "uk": ["Criteo Ltd"],
+    "us": ["CRITEO CORP"]
+  },
+  "Crocs, Inc.": {
+    "us": ["CROCS INC"]
+  },
+  "Crowe": {
+    "us": ["CROWE LLP"]
+  },
   "Culture Amp": {
     "uk": ["Culture Amp Limited"]
+  },
+  "Cytix": {
+    "uk": ["Cytix Ltd"]
+  },
+  "Cytora": {
+    "uk": ["Cytora Limited"]
+  },
+  "Danaher": {
+    "us": ["DANAHER CORPORATION"]
   },
   "Databricks": {
     "uk": ["Databricks UK Limited"],
@@ -155,24 +526,64 @@
     "uk": ["Dataiku Ltd"],
     "us": ["DATAIKU INC"]
   },
+  "DaVita": {
+    "us": ["DAVITA INC"]
+  },
   "Decagon": {
     "uk": ["Decagon AI UK Ltd"]
+  },
+  "Deducta": {
+    "uk": ["Deducta Ltd"]
+  },
+  "Deepki": {
+    "uk": ["Deepki UK Ltd"]
   },
   "DeepL": {
     "uk": ["DeepL UK Limited"]
   },
+  "Delinea": {
+    "us": ["DELINEA INC"]
+  },
+  "Dematic": {
+    "uk": ["Dematic Ltd"],
+    "us": ["DEMATIC CORP"]
+  },
+  "Deposco": {
+    "us": ["DEPOSCO INC"]
+  },
   "Descript": {
     "us": ["DESCRIPT INC"]
+  },
+  "Deutz AG": {
+    "us": ["DEUTZ CORPORATION"]
+  },
+  "Dexcom": {
+    "us": ["DEXCOM INC"]
+  },
+  "Diageo": {
+    "uk": ["Diageo plc"]
   },
   "Discord": {
     "us": ["DISCORD INC"]
   },
+  "Doccla": {
+    "uk": ["Doccla UK Limited"]
+  },
+  "Docebo": {
+    "uk": ["Docebo UK Limited"]
+  },
   "Docker": {
     "us": ["DOCKER INC"]
+  },
+  "Doctify": {
+    "uk": ["Doctify Limited"]
   },
   "DoorDash": {
     "uk": ["Doordash Technologies UK Ltd"],
     "us": ["DOORDASH INC"]
+  },
+  "Dover": {
+    "us": ["DOVER CORPORATION"]
   },
   "Doximity": {
     "us": ["DOXIMITY INC"]
@@ -184,30 +595,155 @@
   "Dropbox": {
     "us": ["DROPBOX INC"]
   },
+  "Druva": {
+    "us": ["DRUVA INC"]
+  },
+  "DTN": {
+    "us": ["DTN LLC"]
+  },
   "Duolingo": {
     "uk": ["Duolingo UK Limited"],
     "us": ["DUOLINGO INC"]
+  },
+  "dv01": {
+    "us": ["DV01 INC"]
+  },
+  "Dyson": {
+    "uk": ["Dyson"]
+  },
+  "Earnest": {
+    "us": ["EARNEST LLC"]
+  },
+  "eBay": {
+    "us": ["EBAY INC"]
+  },
+  "Egnyte": {
+    "us": ["EGNYTE INC"]
+  },
+  "EGYM": {
+    "uk": ["EGYM UK Limited"]
+  },
+  "Eisai": {
+    "us": ["EISAI INC"]
+  },
+  "Elekta": {
+    "uk": ["Elekta Limited"],
+    "us": ["ELEKTA INC"]
+  },
+  "EnBW": {
+    "uk": ["ENBW UK LIMITED"]
+  },
+  "Engitix Limited": {
+    "uk": ["Engitix Limited"]
+  },
+  "Enovix": {
+    "us": ["ENOVIX CORPORATION"]
+  },
+  "Ensono": {
+    "uk": ["Ensono Limited"]
+  },
+  "Entrata": {
+    "us": ["ENTRATA INC"]
+  },
+  "Entrust": {
+    "us": ["ENTRUST CORPORATION"]
+  },
+  "Envoy": {
+    "us": ["ENVOY INC"]
   },
   "Epic Games": {
     "uk": ["Epic Games UK Ltd", "Epic Games UK ltd"],
     "us": ["EPIC GAMES INC"]
   },
+  "Essity": {
+    "uk": ["Essity UK Ltd"]
+  },
+  "etoro Ltd": {
+    "uk": ["eToro (UK) Limited"]
+  },
+  "Etsy": {
+    "us": ["ETSY INC"]
+  },
+  "Everlaw": {
+    "us": ["EVERLAW INC"]
+  },
+  "Evolito": {
+    "uk": ["Evolito Ltd"]
+  },
+  "Evonik": {
+    "us": ["EVONIK CORPORATION"]
+  },
+  "Evotec": {
+    "uk": ["Evotec (UK) Ltd"]
+  },
+  "EVS": {
+    "us": ["EVS INC"]
+  },
+  "Exiger": {
+    "uk": ["Exiger Limited"],
+    "us": ["EXIGER LLC"]
+  },
+  "Expedia": {
+    "us": ["EXPEDIA INC"]
+  },
   "Expel": {
     "us": ["EXPEL INC"]
+  },
+  "Expereo": {
+    "uk": ["Expereo UK Limited"]
+  },
+  "Extend": {
+    "us": ["EXTEND INC"]
+  },
+  "Exyte": {
+    "uk": ["Exyte UK Limited"]
+  },
+  "F5": {
+    "us": ["F5 INC"]
+  },
+  "FanDuel": {
+    "uk": ["FanDuel Limited"]
   },
   "Fastly": {
     "uk": ["Fastly Limited"],
     "us": ["FASTLY INC"]
   },
+  "Fastned": {
+    "uk": ["Fastned UK Limited"]
+  },
+  "Feedzai": {
+    "uk": ["Feedzai UK Limited"]
+  },
+  "Fenergo": {
+    "uk": ["Fenergo UK Limited"]
+  },
+  "Fictiv": {
+    "us": ["FICTIV INC"]
+  },
   "Figma": {
     "uk": ["Figma UK Limited"],
     "us": ["FIGMA INC"]
   },
+  "FIGS": {
+    "us": ["FIGS INC"]
+  },
   "Figure": {
     "us": ["FIGURE AI INC"]
   },
+  "Finning": {
+    "uk": ["Finning (UK) Ltd"]
+  },
   "Fireblocks": {
     "us": ["FIREBLOCKS INC"]
+  },
+  "Firstup": {
+    "uk": ["Firstup UK Limited"]
+  },
+  "FitFlop": {
+    "uk": ["Fitflop Ltd"]
+  },
+  "Five9": {
+    "us": ["FIVE9 INC"]
   },
   "Fivetran": {
     "uk": ["Fivetran UK Limited"],
@@ -221,9 +757,65 @@
     "uk": ["Flexport International Limited"],
     "us": ["FLEXPORT INC"]
   },
+  "FloQast": {
+    "uk": ["Floqast UK Limited"]
+  },
+  "Flusso Ltd": {
+    "uk": ["Flusso Ltd"]
+  },
+  "Flywire": {
+    "us": ["FLYWIRE CORPORATION"]
+  },
+  "FMC Corporation": {
+    "us": ["FMC CORPORATION"]
+  },
+  "FNZ": {
+    "uk": ["FNZ (UK) Limited"]
+  },
+  "Fospha": {
+    "uk": ["Fospha Limited"]
+  },
+  "Fourth": {
+    "uk": ["Fourth Limited"]
+  },
+  "Fronius": {
+    "uk": ["Fronius UK Ltd"]
+  },
   "Fullstory": {
     "uk": ["Fullstory International UK Limited"],
     "us": ["FULLSTORY INC"]
+  },
+  "Funko": {
+    "uk": ["Funko UK, Ltd"]
+  },
+  "Fussy": {
+    "uk": ["FUSSY LTD"]
+  },
+  "Gartner": {
+    "uk": ["Gartner UK Limited"],
+    "us": ["GARTNER INC"]
+  },
+  "Gattaca Plc": {
+    "uk": ["Gattaca PLC"]
+  },
+  "Gearset": {
+    "uk": ["Gearset Limited"]
+  },
+  "Genetec": {
+    "uk": ["Genetec UK Limited"]
+  },
+  "Genpact": {
+    "uk": ["Genpact (UK) Ltd"],
+    "us": ["GENPACT LLC"]
+  },
+  "Geomiq": {
+    "uk": ["Geomiq Ltd"]
+  },
+  "Geotab": {
+    "uk": ["Geotab (UK ) Ltd"]
+  },
+  "Gigamon": {
+    "us": ["GIGAMON INC"]
   },
   "Glean": {
     "us": ["GLEAN TECHNOLOGIES INC"]
@@ -237,11 +829,23 @@
   "Gorgias": {
     "us": ["GORGIAS INC"]
   },
+  "Gotion, Inc.": {
+    "us": ["GOTION INC"]
+  },
   "Grafana Labs": {
     "uk": ["Grafana Labs Ltd"]
   },
+  "GRAIL": {
+    "us": ["GRAIL LLC"]
+  },
   "Greenhouse": {
     "us": ["GREENHOUSE SOFTWARE INC"]
+  },
+  "Greif": {
+    "us": ["GREIF INC"]
+  },
+  "GSK": {
+    "uk": ["GSK Plc"]
   },
   "Gusto": {
     "us": ["GUSTO INC"]
@@ -250,14 +854,92 @@
     "uk": ["HackerOne B.V.", "HackerOne UK Limited"],
     "us": ["HACKERONE INC"]
   },
+  "Halma": {
+    "uk": ["Halma Plc"]
+  },
+  "Harness": {
+    "us": ["HARNESS INC"]
+  },
   "Harvey": {
     "uk": ["Harvey AI UK Ltd"]
+  },
+  "Headout": {
+    "uk": ["Headout UK Ltd"]
+  },
+  "Helsing": {
+    "uk": ["Helsing Limited"]
   },
   "Hex": {
     "us": ["HEX TECHNOLOGIES INC"]
   },
+  "HIVED": {
+    "uk": ["HIVED Ltd"]
+  },
+  "Hiverge Ltd": {
+    "uk": ["Hiverge Ltd"]
+  },
+  "HNTB": {
+    "us": ["HNTB CORPORATION"]
+  },
   "Hopper": {
     "us": ["HOPPER USA INC"]
+  },
+  "Houst": {
+    "uk": ["Houst Limited"]
+  },
+  "Houzz": {
+    "us": ["HOUZZ INC"]
+  },
+  "HP": {
+    "uk": ["HP Inc UK Limited"],
+    "us": ["HP INC"]
+  },
+  "HubSpot": {
+    "us": ["HUBSPOT INC"]
+  },
+  "Hudl": {
+    "uk": ["Hudl UK Limited"]
+  },
+  "Humana": {
+    "us": ["HUMANA INC"]
+  },
+  "Hyliion": {
+    "us": ["HYLIION INC"]
+  },
+  "Ibotta": {
+    "us": ["IBOTTA INC"]
+  },
+  "ICF": {
+    "us": ["ICF INCORPORATED LLC"]
+  },
+  "ICG": {
+    "uk": ["ICG PLC"]
+  },
+  "IDEMIA": {
+    "uk": ["IDEMIA UK Ltd"]
+  },
+  "IDEO": {
+    "uk": ["IDEO LLC"],
+    "us": ["IDEO LP"]
+  },
+  "IDT": {
+    "us": ["IDT CORPORATION"]
+  },
+  "iFIT": {
+    "us": ["IFIT INC"]
+  },
+  "iHerb": {
+    "us": ["IHERB LLC"]
+  },
+  "Illumio": {
+    "uk": ["Illumio UK Limited"],
+    "us": ["ILLUMIO INC"]
+  },
+  "iManage": {
+    "us": ["IMANAGE LLC"]
+  },
+  "Implico": {
+    "us": ["IMPLICO INC"]
   },
   "Imply": {
     "uk": ["Imply Data UK Limited"],
@@ -269,12 +951,75 @@
   "InfluxData": {
     "us": ["INFLUXDATA INC"]
   },
+  "Infobip": {
+    "uk": ["Infobip Ltd"]
+  },
+  "InfoSum": {
+    "uk": ["InfoSum Limited"]
+  },
+  "inlumi": {
+    "uk": ["Inlumi"]
+  },
+  "InMobi": {
+    "uk": ["InMobi"],
+    "us": ["INMOBI INC"]
+  },
+  "Inogen": {
+    "us": ["INOGEN"]
+  },
+  "InPost UK": {
+    "uk": ["InPost UK Limited"]
+  },
+  "insitro": {
+    "us": ["INSITRO INC"]
+  },
+  "Insmed": {
+    "us": ["INSMED INC"]
+  },
+  "Insulet Corporation": {
+    "us": ["INSULET CORPORATION"]
+  },
+  "Intel": {
+    "us": ["INTEL CORP"]
+  },
   "Intercom": {
     "uk": ["Intercom Software UK Limited"],
     "us": ["INTERCOM INC"]
   },
+  "Invesco": {
+    "uk": ["Invesco UK Limited"]
+  },
   "IonQ": {
     "us": ["IONQ INC"]
+  },
+  "IQVIA": {
+    "uk": ["IQVIA Limited"],
+    "us": ["IQVIA INC"]
+  },
+  "iRobot": {
+    "us": ["IROBOT CORPORATION"]
+  },
+  "Itron": {
+    "us": ["ITRON INC"]
+  },
+  "Ivalua": {
+    "us": ["IVALUA INC"]
+  },
+  "iwoca": {
+    "uk": ["iwoca Limited"]
+  },
+  "Jabil": {
+    "us": ["JABIL INC"]
+  },
+  "Jamf": {
+    "uk": ["JAMF LTD"]
+  },
+  "Jedox GmbH": {
+    "uk": ["Jedox Ltd."]
+  },
+  "JFrog": {
+    "uk": ["JFrog UK Limited"],
+    "us": ["JFROG INC"]
   },
   "JumpCloud": {
     "us": ["JUMPCLOUD INC"]
@@ -285,40 +1030,157 @@
   "Kalshi": {
     "us": ["KALSHI INC"]
   },
+  "Kaluza": {
+    "uk": ["Kaluza Ltd"]
+  },
+  "Kao Corporation": {
+    "uk": ["Kao (UK) Limited"]
+  },
+  "Kaplan, Inc": {
+    "us": ["KAPLAN INC"]
+  },
+  "KBR": {
+    "us": ["KBR INC"]
+  },
+  "Keyloop": {
+    "uk": ["Keyloop (UK) Limited"]
+  },
+  "Keyrock": {
+    "uk": ["Keyrock UK Limited"]
+  },
+  "Keyrus UK": {
+    "uk": ["Keyrus UK"]
+  },
   "Khan Academy": {
     "us": ["KHAN ACADEMY INC"]
+  },
+  "Kitware": {
+    "us": ["KITWARE INC"]
+  },
+  "KLA": {
+    "uk": ["KLA Corporation UK Limited"],
+    "us": ["KLA CORPORATION"]
   },
   "Klaviyo": {
     "uk": ["Klaviyo Ltd"],
     "us": ["KLAVIYO INC"]
   },
+  "KNAPP AG": {
+    "uk": ["Knapp UK ltd"]
+  },
+  "KnowBe4": {
+    "us": ["KNOWBE4 INC"]
+  },
+  "KONE": {
+    "uk": ["KONE Plc"],
+    "us": ["KONE INC"]
+  },
   "Kong": {
     "uk": ["Kong International (UK) Limited"],
     "us": ["KONG INC"]
+  },
+  "Kpler": {
+    "uk": ["Kpler Limited"]
+  },
+  "KPMG UK LLP": {
+    "uk": ["KPMG LLP"]
+  },
+  "Krones AG": {
+    "uk": ["Krones UK Ltd"]
+  },
+  "Kymeta": {
+    "us": ["KYMETA CORPORATION"]
+  },
+  "Kyriba": {
+    "uk": ["KYRIBA UK LTD"]
   },
   "Labelbox": {
     "uk": ["Labelbox UK LTD"],
     "us": ["LABELBOX INC"]
   },
+  "Laka": {
+    "uk": ["Laka Ltd"]
+  },
   "Lambda": {
     "us": ["LAMBDA INC"]
+  },
+  "LANXESS": {
+    "us": ["LANXESS CORPORATION"]
   },
   "LaunchDarkly": {
     "uk": ["Launchdarkly Ltd"],
     "us": ["LAUNCHDARKLY"]
   },
+  "Lawhive": {
+    "uk": ["Lawhive"]
+  },
+  "Lear Corporation": {
+    "uk": ["Lear Corporation"],
+    "us": ["LEAR CORPORATION"]
+  },
+  "Ledgy": {
+    "uk": ["Ledgy Limited"]
+  },
+  "LEGO": {
+    "uk": ["LEGO Company Ltd"]
+  },
+  "Leidos": {
+    "us": ["LEIDOS INC"]
+  },
+  "Lessen": {
+    "us": ["LESSEN INC"]
+  },
+  "Liberis": {
+    "uk": ["Liberis Ltd"]
+  },
+  "Life360": {
+    "us": ["LIFE360 INC"]
+  },
   "Lightmatter": {
     "us": ["LIGHTMATTER INC"]
+  },
+  "LoopMe": {
+    "uk": ["LoopMe Ltd"]
+  },
+  "LPA, Inc.": {
+    "us": ["LPA INC"]
   },
   "Lucid": {
     "us": ["LUCID SOFTWARE INC", "LUCID SOFTWARE INC."]
   },
+  "Lumai": {
+    "uk": ["Lumai Limited"]
+  },
   "Lyft": {
     "us": ["LYFT INC"]
+  },
+  "Lyst": {
+    "uk": ["Lyst Ltd"]
+  },
+  "Lyten": {
+    "us": ["LYTEN INC"]
+  },
+  "Lytx": {
+    "us": ["LYTX INC"]
+  },
+  "Mace": {
+    "uk": ["Mace Ltd"]
   },
   "Mapbox": {
     "uk": ["Mapbox UK Ltd"],
     "us": ["MAPBOX INC"]
+  },
+  "MariaDB plc": {
+    "uk": ["MariaDB UK Limited"]
+  },
+  "Mark43": {
+    "uk": ["Mark43 UK Limited"]
+  },
+  "Marqeta": {
+    "uk": ["Marqeta UK Ltd"]
+  },
+  "Mastek Limited": {
+    "uk": ["Mastek (UK) Limited"]
   },
   "Match Group": {
     "us": ["MATCH GROUP LLC"]
@@ -326,8 +1188,23 @@
   "Materialize": {
     "us": ["MATERIALIZE INC"]
   },
+  "MBDA": {
+    "uk": ["MBDA UK Limited"]
+  },
   "Mercury": {
     "us": ["MERCURY TECHNOLOGIES INC"]
+  },
+  "MerQube Inc": {
+    "uk": ["MerQube UK Limited"]
+  },
+  "Metyis AG": {
+    "uk": ["METYIS UK LTD"]
+  },
+  "MGAC": {
+    "uk": ["MGAC LLP"]
+  },
+  "Michels Corporation": {
+    "us": ["MICHELS CORPORATION"]
   },
   "Middesk": {
     "us": ["MIDDESK INC"]
@@ -335,12 +1212,28 @@
   "Midjourney": {
     "us": ["MIDJOURNEY"]
   },
+  "Mindray": {
+    "uk": ["Mindray (UK) Limited"]
+  },
+  "MiniMed": {
+    "uk": ["MiniMed (UK) Limited"]
+  },
+  "Mirakl": {
+    "uk": ["Mirakl Ltd"]
+  },
   "Mixpanel": {
     "uk": ["Mixpanel UK Ltd"],
     "us": ["MIXPANEL INC"]
   },
   "Modern Treasury": {
     "us": ["MODERN TREASURY CORP", "MODERN TREASURY CORPORATION"]
+  },
+  "Mollie": {
+    "uk": ["Mollie B.V."]
+  },
+  "Moloco": {
+    "uk": ["Moloco UK limited"],
+    "us": ["MOLOCO INC"]
   },
   "MongoDB": {
     "uk": ["MongoDB UK Limited"],
@@ -352,26 +1245,67 @@
   "Monzo": {
     "uk": ["Monzo Bank Ltd"]
   },
+  "MoonPay": {
+    "uk": ["MoonPay (UK) Limited"]
+  },
   "MotherDuck": {
     "us": ["MOTHERDUCK CORPORATION"]
   },
   "Mozilla": {
     "us": ["MOZILLA CORPORATION"]
   },
+  "MUBI": {
+    "uk": ["MUBI UK Limited"]
+  },
+  "Munters": {
+    "us": ["MUNTERS CORP"]
+  },
   "Mux": {
     "uk": ["Mux UK Limited"],
     "us": ["MUX INC"]
   },
+  "Mythic": {
+    "us": ["MYTHIC INC"]
+  },
   "N26": {
     "us": ["N26 INC"]
+  },
+  "Nadara": {
+    "uk": ["Nadara Limited"]
+  },
+  "Nasdaq": {
+    "uk": ["Nasdaq Limited"]
+  },
+  "Nasuni": {
+    "us": ["NASUNI CORPORATION"]
+  },
+  "Natera": {
+    "us": ["NATERA INC"]
+  },
+  "NBBJ": {
+    "uk": ["NBBJ Limited"],
+    "us": ["NBBJ LLC"]
+  },
+  "NCR": {
+    "us": ["NCR CORPORATION"]
+  },
+  "Nebius": {
+    "uk": ["Nebius UK Ltd"]
   },
   "Neo4j": {
     "uk": ["NEO4J UK LIMITED"],
     "us": ["NEO4J INC"]
   },
+  "Neogen": {
+    "us": ["NEOGEN CORPORATION"]
+  },
   "NerdWallet": {
     "uk": ["NerdWallet Ltd."],
     "us": ["NERDWALLET INC"]
+  },
+  "NetApp, Inc.": {
+    "uk": ["NetApp UK"],
+    "us": ["NETAPP INC"]
   },
   "Netlify": {
     "uk": ["Netlify UK Limited"],
@@ -381,34 +1315,140 @@
     "uk": ["Netskope UK Ltd"],
     "us": ["NETSKOPE INC"]
   },
+  "Neudata": {
+    "uk": ["Neudata Limited"]
+  },
   "New Relic": {
     "uk": ["New Relic UK Limited"],
     "us": ["NEW RELIC INC"]
+  },
+  "NewtonX": {
+    "us": ["NEWTONX INC"]
+  },
+  "Nexamp": {
+    "us": ["NEXAMP INC"]
   },
   "Nextdoor": {
     "uk": ["Nextdoor Europe UK Limited"],
     "us": ["NEXTDOOR INC"]
   },
+  "NIKE": {
+    "us": ["NIKE INC"]
+  },
+  "Nintex": {
+    "uk": ["Nintex UK Limited"]
+  },
+  "Nkarta, Inc.": {
+    "us": ["NKARTA INC"]
+  },
+  "Nominet UK": {
+    "uk": ["Nominet"]
+  },
+  "Norgine": {
+    "uk": ["Norgine Limited"]
+  },
   "Notion": {
     "us": ["NOTION LABS INC"]
   },
+  "Notpla": {
+    "uk": ["Notpla Limited"]
+  },
+  "Novanta": {
+    "us": ["NOVANTA CORPORATION"]
+  },
+  "nPlan": {
+    "uk": ["nPlan Limited"]
+  },
+  "Nuclera": {
+    "uk": ["Nuclera Ltd."]
+  },
+  "Nucor Corporation": {
+    "us": ["NUCOR CORPORATION"]
+  },
   "Nuro": {
     "us": ["NURO INC"]
+  },
+  "Nuvei": {
+    "uk": ["NUVEI (UK) LIMITED"]
+  },
+  "NVIDIA": {
+    "uk": ["NVIDIA Ltd"],
+    "us": ["NVIDIA CORPORATION"]
+  },
+  "OCLC": {
+    "us": ["OCLC INC"]
+  },
+  "OCMI, Inc.": {
+    "us": ["OCMI INC"]
+  },
+  "Ofcom": {
+    "uk": ["Ofcom"]
+  },
+  "Ofinno": {
+    "us": ["OFINNO LLC"]
   },
   "Okta": {
     "uk": ["Okta UK Ltd"],
     "us": ["OKTA INC"]
   },
+  "Omaze": {
+    "uk": ["Omaze UK Limited"]
+  },
+  "Omnea": {
+    "uk": ["Omnea Limited"]
+  },
+  "Omya": {
+    "us": ["OMYA INC"]
+  },
+  "Ooma": {
+    "us": ["OOMA INC"]
+  },
   "OpenAI": {
     "uk": ["OpenAI UK Ltd"],
     "us": ["OPENAI LP"]
   },
+  "OpenGov": {
+    "us": ["OPENGOV INC"]
+  },
+  "OpenX": {
+    "uk": ["OpenX Limited"]
+  },
+  "Ophelos": {
+    "uk": ["Ophelos Ltd"]
+  },
+  "Oportun": {
+    "us": ["OPORTUN INC"]
+  },
+  "OPSWAT": {
+    "us": ["OPSWAT INC"]
+  },
+  "Optos": {
+    "uk": ["Optos Plc"]
+  },
+  "Optro": {
+    "uk": ["Optro UK Ltd"]
+  },
   "Orca Security": {
     "uk": ["Orca Security UK Ltd"]
+  },
+  "Organon": {
+    "us": ["ORGANON LLC"]
+  },
+  "Otis": {
+    "uk": ["Otis Limited"]
   },
   "Outreach": {
     "uk": ["Outreach Corporation UK Limited"],
     "us": ["OUTREACH CORPORATION"]
+  },
+  "Oviva": {
+    "uk": ["Oviva UK Limited"]
+  },
+  "PACCAR": {
+    "us": ["PACCAR INC"]
+  },
+  "Padilla": {
+    "us": ["PADILLA COMPANY LLP"]
   },
   "PagerDuty": {
     "uk": ["PagerDuty Limited"],
@@ -418,19 +1458,57 @@
     "uk": ["Palantir Technologies UK Limited", "Palantir UK Limited"],
     "us": ["PALANTIR TECHNOLOGIES INC"]
   },
+  "ParkBee": {
+    "uk": ["ParkBee Limited"]
+  },
+  "Partly": {
+    "uk": ["Partly UK Limited"]
+  },
+  "PATH": {
+    "us": ["PATH"]
+  },
+  "PathAI": {
+    "us": ["PATHAI INC"]
+  },
   "Patreon": {
     "us": ["PATREON INC"]
+  },
+  "Pax8": {
+    "uk": ["Pax8 UK Limited"]
   },
   "Paxos": {
     "uk": ["Paxos Technology Limited"],
     "us": ["PAXOS TECHNOLOGY SOLUTIONS LLC"]
   },
+  "Pay.UK": {
+    "uk": ["Pay.UK Limited"]
+  },
+  "PayPal": {
+    "uk": ["PayPal Ltd"],
+    "us": ["PAYPAL INC"]
+  },
   "Pendo": {
     "uk": ["Pendo.io.UK Ltd"],
     "us": ["PENDO IO INC", "PENDO.IO INC"]
   },
+  "Perkbox": {
+    "uk": ["Perkbox Ltd"]
+  },
+  "Perpay": {
+    "us": ["PERPAY INC"]
+  },
   "Perplexity": {
     "uk": ["Perplexity AI Ltd"]
+  },
+  "Pfizer": {
+    "us": ["PFIZER INC"]
+  },
+  "PGIM": {
+    "uk": ["PGIM Limited"],
+    "us": ["PGIM INC"]
+  },
+  "Picarro, Inc": {
+    "us": ["PICARRO INC"]
   },
   "Pinterest": {
     "uk": ["Pinterest UK"],
@@ -443,15 +1521,81 @@
   "Planet": {
     "us": ["PLANET LABS INC", "PLANET LABS PBC"]
   },
+  "Planful": {
+    "uk": ["Planful UK Limited"]
+  },
+  "Planhat": {
+    "uk": ["Planhat Ltd"]
+  },
   "Pleo": {
     "uk": ["Pleo Technologies Limited", "Pleo Technologies Ltd"]
+  },
+  "PlusAI": {
+    "us": ["PLUSAI INC"]
+  },
+  "Pluxee": {
+    "uk": ["Pluxee UK Ltd"]
+  },
+  "Podium": {
+    "us": ["PODIUM CORP INC"]
+  },
+  "Point72": {
+    "uk": ["Point72 UK Limited"],
+    "us": ["POINT72 LP"]
+  },
+  "Procore": {
+    "uk": ["Procore UK Limited"]
+  },
+  "Progyny": {
+    "us": ["PROGYNY INC"]
+  },
+  "PROS, Inc": {
+    "us": ["PROS INC"]
   },
   "PsiQuantum": {
     "uk": ["PsiQuantum Ltd"],
     "us": ["PSIQUANTUM CORP"]
   },
+  "PTC": {
+    "us": ["PTC INC"]
+  },
+  "Puzzel": {
+    "uk": ["Puzzel"]
+  },
+  "PVH": {
+    "us": ["PVH CORP"]
+  },
+  "Q5": {
+    "uk": ["Q5 LTD"]
+  },
+  "Qualys": {
+    "uk": ["Qualys Limited"],
+    "us": ["QUALYS INC"]
+  },
+  "Quizlet": {
+    "us": ["QUIZLET INC"]
+  },
+  "Qumulo": {
+    "us": ["QUMULO INC"]
+  },
   "Quora": {
     "us": ["QUORA INC"]
+  },
+  "Quorso": {
+    "uk": ["Quorso UK Limited"]
+  },
+  "QVC": {
+    "uk": ["QVC UK"],
+    "us": ["QVC INC"]
+  },
+  "Ragle Inc": {
+    "us": ["RAGLE INC"]
+  },
+  "Rapid7": {
+    "us": ["RAPID7 LLC"]
+  },
+  "Reapit": {
+    "uk": ["Reapit Ltd"]
   },
   "Reddit": {
     "uk": ["Reddit UK Ltd"],
@@ -460,11 +1604,29 @@
   "Redis": {
     "uk": ["Redis EMEA Ltd."]
   },
+  "Refeyn Ltd": {
+    "uk": ["Refeyn Limited"]
+  },
+  "Reltio": {
+    "us": ["RELTIO INC"]
+  },
+  "RELX": {
+    "uk": ["RELX (UK) Limited"]
+  },
+  "Remitly": {
+    "us": ["REMITLY INC"]
+  },
   "Render": {
     "us": ["RENDER SERVICES INC"]
   },
   "Replit": {
     "us": ["REPLIT INC"]
+  },
+  "Resmed": {
+    "us": ["RESMED CORP"]
+  },
+  "Ricoh": {
+    "uk": ["Ricoh UK"]
   },
   "Rigetti": {
     "uk": ["RIGETTI UK LIMITED", "Rigetti UK Limited"]
@@ -473,12 +1635,28 @@
     "uk": ["Riot Games Services Limited"],
     "us": ["RIOT GAMES INC"]
   },
+  "Ripjar": {
+    "uk": ["Ripjar Ltd"]
+  },
+  "Riplo": {
+    "uk": ["Riplo Limited"]
+  },
   "Ripple": {
     "us": ["RIPPLE LABS  INC", "RIPPLE LABS INC"]
   },
   "Roblox": {
     "uk": ["Roblox UK Limited"],
     "us": ["ROBLOX CORPORATION"]
+  },
+  "Rokt": {
+    "us": ["ROKT CORP"]
+  },
+  "Roku": {
+    "uk": ["Roku UK Limited"],
+    "us": ["ROKU INC"]
+  },
+  "Rosenxt": {
+    "uk": ["Rosenxt UK Ltd"]
   },
   "SambaNova": {
     "uk": ["SambaNova Systems UK Limited"],
@@ -488,9 +1666,18 @@
     "uk": ["Samsara Networks Limited"],
     "us": ["SAMSARA INC"]
   },
+  "Sandoz": {
+    "us": ["SANDOZ INC"]
+  },
+  "Saviynt": {
+    "us": ["SAVIYNT INC"]
+  },
   "Scale AI": {
     "uk": ["Scale AI Limited"],
     "us": ["SCALE AI INC"]
+  },
+  "Scandit": {
+    "uk": ["Scandit Ltd"]
   },
   "Scopely": {
     "uk": ["Scopely UK Limited"],
@@ -499,17 +1686,45 @@
   "SeatGeek": {
     "us": ["SEATGEEK INC"]
   },
+  "Semtech": {
+    "us": ["SEMTECH CORPORATION"]
+  },
+  "SheMed": {
+    "uk": ["SheMed Limited"]
+  },
   "Shield AI": {
     "uk": ["Shield AI UK LTD"],
     "us": ["SHIELD AI INC"]
+  },
+  "ShipBob, Inc.": {
+    "us": ["SHIPBOB INC"]
+  },
+  "Sibelco": {
+    "uk": ["Sibelco UK Limited"]
+  },
+  "SICK": {
+    "us": ["SICK INC"]
+  },
+  "SiFive": {
+    "uk": ["SiFive UK Ltd"],
+    "us": ["SIFIVE INC"]
   },
   "Sigma Computing": {
     "uk": ["Sigma Computing UK Limited"],
     "us": ["SIGMA COMPUTING INC"]
   },
+  "Signode": {
+    "uk": ["Signode UK Ltd"]
+  },
+  "SimCorp": {
+    "uk": ["SimCorp Limited"]
+  },
   "SingleStore": {
     "uk": ["Singlestore UK Limited"],
     "us": ["SINGLESTORE INC"]
+  },
+  "SiTime Corporation": {
+    "us": ["SITIME CORP"]
   },
   "Skydio": {
     "us": ["SKYDIO INC"]
@@ -518,6 +1733,12 @@
     "uk": ["SMARTSHEET UK LIMITED"],
     "us": ["SMARTSHEET INC"]
   },
+  "Snap": {
+    "us": ["SNAP INC"]
+  },
+  "Snappr Inc": {
+    "us": ["SNAPPR INC"]
+  },
   "Snorkel AI": {
     "us": ["SNORKEL AI INC"]
   },
@@ -525,9 +1746,33 @@
     "uk": ["Snyk Limited"],
     "us": ["SNYK LTD"]
   },
+  "Solenis": {
+    "us": ["SOLENIS LLC"]
+  },
+  "SolveAI": {
+    "uk": ["SOLVEAI UK LTD"]
+  },
+  "Sonoco": {
+    "uk": ["Sonoco Limited"]
+  },
+  "SOTI": {
+    "uk": ["SOTI Ltd"]
+  },
+  "Spiko": {
+    "uk": ["Spiko UK LTD"]
+  },
+  "SPINS": {
+    "us": ["SPINS LLC"]
+  },
+  "Splend": {
+    "uk": ["Splend Ltd"]
+  },
   "Spotify": {
     "uk": ["Spotify Limited"],
     "us": ["SPOTIFY USA INC"]
+  },
+  "Spotter": {
+    "us": ["SPOTTER INC"]
   },
   "Squarespace": {
     "uk": ["Squarespace UK Limited"],
@@ -540,8 +1785,20 @@
     "uk": ["Starburst Data UK Limited"],
     "us": ["STARBURST DATA INC"]
   },
+  "Stelia": {
+    "uk": ["Stelia Ltd"]
+  },
+  "STIHL": {
+    "us": ["STIHL INCORPORATED"]
+  },
   "Stitch Fix": {
     "us": ["STITCH FIX INC"]
+  },
+  "StockX": {
+    "us": ["STOCKX LLC"]
+  },
+  "Stord": {
+    "us": ["STORD INC"]
   },
   "Storyblok": {
     "uk": ["Storyblok Ltd"]
@@ -549,9 +1806,22 @@
   "Strava": {
     "us": ["STRAVA INC"]
   },
+  "Stride, Inc": {
+    "us": ["STRIDE INC"]
+  },
   "Stripe": {
     "uk": ["Stripe Payments UK Ltd"],
     "us": ["STRIPE INC"]
+  },
+  "Stryker": {
+    "uk": ["Stryker UK Limited"],
+    "us": ["STRYKER CORPORATION"]
+  },
+  "StubHub": {
+    "us": ["STUBHUB INC"]
+  },
+  "STV": {
+    "us": ["STV INCORPORATED"]
   },
   "Substack": {
     "us": ["SUBSTACK INC"]
@@ -560,18 +1830,87 @@
     "uk": ["SumUp Payments Limited"],
     "us": ["SUMUP INC"]
   },
+  "Sunrun": {
+    "us": ["SUNRUN INC"]
+  },
+  "SUSE": {
+    "us": ["SUSE LLC"]
+  },
+  "Suvoda": {
+    "us": ["SUVODA LLC"]
+  },
+  "Sylvera": {
+    "uk": ["Sylvera Ltd"]
+  },
+  "Syndigo": {
+    "us": ["SYNDIGO LLC"]
+  },
+  "SYNNEX": {
+    "us": ["SYNNEX CORPORATION"]
+  },
   "Synthesia": {
     "uk": ["Synthesia Limited"]
+  },
+  "Sysco": {
+    "us": ["SYSCO CORPORATION"]
+  },
+  "SYSMEX CORPORATION": {
+    "uk": ["Sysmex UK LTD"]
+  },
+  "TabaPay": {
+    "us": ["TABAPAY INC"]
+  },
+  "Tabeo": {
+    "uk": ["Tabeo Limited"]
+  },
+  "Taboola": {
+    "us": ["TABOOLA INC"]
+  },
+  "Takeda": {
+    "uk": ["Takeda UK Limited"]
   },
   "Tanium": {
     "uk": ["Tanium UK Limited"],
     "us": ["TANIUM INC"]
   },
+  "Teads": {
+    "uk": ["Teads Ltd"]
+  },
+  "Teamson": {
+    "uk": ["Teamson UK Ltd"]
+  },
+  "Techary": {
+    "uk": ["Techary Limited"]
+  },
+  "Tekion": {
+    "us": ["TEKION CORP"]
+  },
+  "Telnyx": {
+    "uk": ["Telnyx UK Limited"]
+  },
+  "Temenos": {
+    "uk": ["Temenos UK Ltd"]
+  },
   "Temporal": {
     "us": ["TEMPORAL TECHNOLOGIES INC"]
   },
+  "Tenable, Inc.": {
+    "us": ["TENABLE INC"]
+  },
+  "Tennant Company": {
+    "us": ["TENNANT COMPANY"]
+  },
   "Tenstorrent": {
     "us": ["TENSTORRENT USA INC"]
+  },
+  "TextNow, Inc.": {
+    "us": ["TEXTNOW INC"]
+  },
+  "Thales": {
+    "uk": ["Thales UK Limited"]
+  },
+  "Theodo": {
+    "uk": ["Theodo Ltd"]
   },
   "Thoughtworks": {
     "uk": ["ThoughtWorks Ltd"],
@@ -583,8 +1922,32 @@
   "Tide": {
     "uk": ["Tide Platform Ltd"]
   },
+  "TJX": {
+    "uk": ["TJX UK"]
+  },
   "Toast": {
     "us": ["TOAST INC"]
+  },
+  "tonies": {
+    "uk": ["TONIES UK LIMITED"]
+  },
+  "Topgolf": {
+    "uk": ["Topgolf Limited"]
+  },
+  "TOTEME": {
+    "uk": ["Toteme Ltd"]
+  },
+  "Trace3": {
+    "us": ["TRACE3 LLC"]
+  },
+  "Travtus": {
+    "uk": ["Travtus Ltd"]
+  },
+  "Trepp": {
+    "us": ["TREPP INC"]
+  },
+  "Trimble": {
+    "us": ["TRIMBLE INC"]
   },
   "Tripadvisor": {
     "uk": ["TripAdvisor Ltd"],
@@ -592,6 +1955,18 @@
   },
   "TrueLayer": {
     "uk": ["TrueLayer Limited", "TrueLayer Services Limited"]
+  },
+  "Trustly": {
+    "uk": ["Trustly UK Limited"]
+  },
+  "Truveta": {
+    "us": ["TRUVETA INC"]
+  },
+  "Tubi": {
+    "us": ["TUBI INC"]
+  },
+  "TWI": {
+    "uk": ["TWI Ltd"]
   },
   "Twilio": {
     "uk": ["Twilio UK Limited"],
@@ -606,21 +1981,111 @@
   "Udemy": {
     "us": ["UDEMY INC"]
   },
+  "UiPath": {
+    "uk": ["UIPATH UK LIMITED"],
+    "us": ["UIPATH INC"]
+  },
+  "UJET": {
+    "us": ["UJET INC"]
+  },
+  "UK-Med": {
+    "uk": ["UK-MED"]
+  },
+  "Uline": {
+    "us": ["ULINE INC"]
+  },
+  "Unisys": {
+    "uk": ["Unisys Limited"],
+    "us": ["UNISYS CORPORATION"]
+  },
+  "UnitX": {
+    "us": ["UNITX INC"]
+  },
+  "Unum": {
+    "uk": ["Unum Limited"]
+  },
+  "UpSlide": {
+    "uk": ["Upslide UK Limited"]
+  },
+  "Upwork": {
+    "us": ["UPWORK INC"]
+  },
+  "UWorld, LLC": {
+    "us": ["UWORLD LLC"]
+  },
+  "V7": {
+    "uk": ["V7 Ltd"]
+  },
+  "Valeo": {
+    "uk": ["Valeo UK Limited"]
+  },
+  "Valmet": {
+    "us": ["VALMET INC"]
+  },
+  "Valtech": {
+    "uk": ["Valtech Limited"]
+  },
   "Vanta": {
     "uk": ["Vanta Technology UK Limited"],
     "us": ["VANTA INC"]
+  },
+  "Vantive": {
+    "uk": ["Vantive Limited"]
+  },
+  "Vaxcyte": {
+    "us": ["VAXCYTE INC"]
   },
   "Veeva Systems": {
     "uk": ["Veeva Systems UK Ltd"],
     "us": ["VEEVA SYSTEMS INC"]
   },
+  "Velo3D": {
+    "us": ["VELO3D INC"]
+  },
+  "Velstar": {
+    "uk": ["Velstar Limited"]
+  },
+  "VELUX": {
+    "uk": ["VELUX Company Ltd"]
+  },
+  "Veramed": {
+    "uk": ["Veramed Limited"]
+  },
   "Vercel": {
     "uk": ["Vercel UK Limited"],
     "us": ["VERCEL INC"]
   },
+  "Verista, Inc.": {
+    "us": ["VERISTA INC"]
+  },
   "Verkada": {
     "uk": ["Verkada Limited"],
     "us": ["VERKADA INC"]
+  },
+  "Versuni": {
+    "uk": ["Versuni UK Limited"]
+  },
+  "VF Corporation": {
+    "us": ["VF CORPORATION"]
+  },
+  "Vidmob": {
+    "us": ["VIDMOB INC"]
+  },
+  "Vizient": {
+    "us": ["VIZIENT INC"]
+  },
+  "VML": {
+    "uk": ["VML(UK) Limited"],
+    "us": ["VML LLC"]
+  },
+  "Vortexa": {
+    "uk": ["Vortexa"]
+  },
+  "WalkMe": {
+    "uk": ["WalkMe UK Limited"]
+  },
+  "Waracle": {
+    "uk": ["Waracle Ltd"]
   },
   "Watershed": {
     "uk": ["Watershed Technology Limited"],
@@ -630,6 +2095,9 @@
     "uk": ["Waymo UK Ltd"],
     "us": ["WAYMO LLC"]
   },
+  "Waystar": {
+    "us": ["WAYSTAR INC"]
+  },
   "Wayve": {
     "uk": ["Wayve Technologies Ltd"],
     "us": ["WAYVE TECHNOLOGIES INC"]
@@ -637,6 +2105,30 @@
   "Webflow": {
     "uk": ["Webflow Europe UK Ltd"],
     "us": ["WEBFLOW INC"]
+  },
+  "WebMD": {
+    "uk": ["WebMD UK Limited"]
+  },
+  "Wellers": {
+    "uk": ["Wellers"]
+  },
+  "WellSky": {
+    "us": ["WELLSKY CORPORATION"]
+  },
+  "WeRoad": {
+    "uk": ["WEROAD UK LTD"]
+  },
+  "WEX": {
+    "us": ["WEX INC"]
+  },
+  "WGSN": {
+    "uk": ["WGSN Limited"]
+  },
+  "Whatnot": {
+    "us": ["WHATNOT INC"]
+  },
+  "Wheels": {
+    "us": ["WHEELS INC"]
   },
   "WHOOP": {
     "us": ["WHOOP INC"]
@@ -647,28 +2139,87 @@
   "Wistia": {
     "us": ["WISTIA INC"]
   },
+  "Workato": {
+    "us": ["WORKATO INC"]
+  },
+  "Workday": {
+    "uk": ["Workday (UK) Limited"],
+    "us": ["WORKDAY INC"]
+  },
+  "Workiva": {
+    "uk": ["Workiva UK Ltd"]
+  },
   "WorkOS": {
     "us": ["WORKOS INC"]
   },
+  "Wowcher": {
+    "uk": ["Wowcher Limited"]
+  },
   "Wrike": {
     "us": ["WRIKE INC"]
+  },
+  "Xceptor": {
+    "uk": ["Xceptor Ltd"]
+  },
+  "Xero": {
+    "uk": ["Xero (UK) Limited"]
+  },
+  "Yapily": {
+    "uk": ["Yapily Limited"]
+  },
+  "YETI": {
+    "uk": ["YETI UK Limited"]
   },
   "Yext": {
     "uk": ["Yext Limited"],
     "us": ["YEXT INC"]
   },
+  "Yieldmo": {
+    "us": ["YIELDMO INC"]
+  },
+  "YLD": {
+    "uk": ["YLD Limited"]
+  },
   "Yotpo": {
     "uk": ["Yotpo UK Ltd"],
     "us": ["YOTPO INC"]
   },
+  "YouGov": {
+    "uk": ["YouGov Plc"]
+  },
   "Yugabyte": {
     "us": ["YUGABYTE INC"]
+  },
+  "Zaizi": {
+    "uk": ["Zaizi Limited"]
+  },
+  "Zanders": {
+    "uk": ["Zanders (UK) Ltd"]
+  },
+  "Zeeco": {
+    "us": ["ZEECO INC"]
+  },
+  "Zendesk": {
+    "uk": ["Zendesk UK Ltd"],
+    "us": ["ZENDESK INC"]
   },
   "Zilch": {
     "uk": ["Zilch Technology Limited"]
   },
+  "Zillow": {
+    "us": ["ZILLOW INC"]
+  },
   "Zocdoc": {
     "us": ["ZOCDOC INC"]
+  },
+  "Zoetis": {
+    "uk": ["Zoetis UK Limited"]
+  },
+  "Zones LLC.": {
+    "us": ["ZONES LLC"]
+  },
+  "Zoopla": {
+    "uk": ["Zoopla Ltd"]
   },
   "Zoox": {
     "us": ["ZOOX INC"]
@@ -679,5 +2230,16 @@
   "Zscaler": {
     "uk": ["Zscaler UK Ltd"],
     "us": ["ZSCALER INC"]
+  },
+  "Zuora": {
+    "uk": ["Zuora UK Limited"],
+    "us": ["ZUORA INC"]
+  },
+  "Zwift": {
+    "uk": ["Zwift UK Limited"],
+    "us": ["ZWIFT INC"]
+  },
+  "Zynga": {
+    "us": ["ZYNGA INC"]
   }
 }

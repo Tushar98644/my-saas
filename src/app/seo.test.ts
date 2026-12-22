@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveRobots } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
-import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED, ROUTES } from "@/components/site/routes";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, localeSegment } from "@/i18n/config";
@@ -28,104 +27,39 @@ import {
 } from "@/content/paths";
 import { AI_CRAWLERS, BLOCKED_CRAWLERS } from "@/lib/seo/crawlers";
 import { absoluteUrl } from "@/lib/seo/urls";
-import nextConfig from "../../next.config";
 import { isLeanPath } from "@/lean/paths";
+import { redirectOf } from "@/lean/routing-testing";
 import { GET as getFullText } from "./llms-full.txt/route";
 import { GET } from "./llms.txt/route";
 import robots from "./robots";
 import sitemap from "./sitemap";
 
 const pathOf = (url: string) => new URL(url).pathname;
+const words = (text: string) => text.trim().split(/\s+/);
 
-const ATS_SYSTEMS = [
-  "greenhouse",
-  "lever",
-  "ashby",
-  "workday",
-  "icims",
-  "taleo",
-  "successfactors",
-  "smartrecruiters",
-  "workable",
-  "bamboohr",
-  "jobvite",
-  "recruitee",
-  "teamtailor",
-];
+const ATS_SYSTEMS = words(`
+  greenhouse lever ashby workday icims taleo successfactors smartrecruiters workable bamboohr
+  jobvite recruitee teamtailor
+`);
 // Guides with one sourced note: served, but kept out of search until they have more.
 const THIN_GUIDES = ATS_GUIDES.filter((guide) => !isIndexed(guide)).map(
   (guide) => `/ats/${guide.id}`,
 );
-const COMPARISONS = [
-  "jobscan",
-  "rezi",
-  "kickresume",
-  "resume-io",
-  "enhancv",
-  "novoresume",
-  "zety",
-  "teal",
-  "canva",
-  "simplify",
-  "huntr",
-  "jobright",
-  "lazyapply",
-  "careerflow",
-  "flowcv",
-  "reactive-resume",
-];
-const EXAMPLES = [
-  "software-engineer",
-  "new-grad",
-  "data-analyst",
-  "frontend-developer",
-  "backend-developer",
-  "data-scientist",
-  "product-manager",
-  "ui-ux-designer",
-  "digital-marketing",
-  "business-development",
-  "hr",
-  "customer-support",
-  "data-engineer",
-  "devops-engineer",
-  "qa-engineer",
-  "account-executive",
-  "marketing-manager",
-  "graphic-designer",
-  "project-manager",
-  "business-analyst",
-  "financial-analyst",
-  "accountant",
-  "operations-manager",
-  "administrative-assistant",
-  "registered-nurse",
-  "teacher",
-  "cashier",
-  "retail-sales-associate",
-  "receptionist",
-  "medical-assistant",
-  "cna",
-  "warehouse-worker",
-  "server",
-  "sales-representative",
-  "store-manager",
-  "executive-assistant",
-  "electrician",
-  "mechanical-engineer",
-  "civil-engineer",
-  "it-support",
-  "pharmacy-technician",
-  "truck-driver",
-  "security-guard",
-  "caregiver",
-  "barista",
-  "bartender",
-  "line-cook",
-  "paralegal",
-  "social-worker",
-  "dental-assistant",
-];
+const COMPARISONS = words(`
+  jobscan rezi kickresume resume-io enhancv novoresume zety teal canva simplify huntr jobright
+  lazyapply careerflow flowcv reactive-resume
+`);
+const EXAMPLES = words(`
+  software-engineer new-grad data-analyst frontend-developer backend-developer data-scientist
+  product-manager ui-ux-designer digital-marketing business-development hr customer-support
+  data-engineer devops-engineer qa-engineer account-executive marketing-manager graphic-designer
+  project-manager business-analyst financial-analyst accountant operations-manager
+  administrative-assistant registered-nurse teacher cashier retail-sales-associate receptionist
+  medical-assistant cna warehouse-worker server sales-representative store-manager
+  executive-assistant electrician mechanical-engineer civil-engineer it-support pharmacy-technician
+  truck-driver security-guard caregiver barista bartender line-cook paralegal social-worker
+  dental-assistant
+`);
 const TOOLS = ["/job-application-tracker"];
 // The salary amounts read alike in every language, so only their English pages are listed.
 const AMOUNTS = PAY_AMOUNTS.map((item) => payAmountPath(item.slug));
@@ -430,54 +364,17 @@ describe("robots", () => {
     crawlDelay?: number;
   }[];
   const KEPT_OUT = ["/api/", "/dashboard", "/account"];
-  const BLOCKED = [
-    "AhrefsBot",
-    "SemrushBot",
-    "MJ12bot",
-    "DotBot",
-    "DataForSeoBot",
-    "BLEXBot",
-    "Barkrowler",
-    "SerpstatBot",
-    "AwarioBot",
-    "ClaudeBot",
-    "anthropic-ai",
-    "GPTBot",
-    "CCBot",
-    "ShapBot",
-    "meta-externalagent",
-    "FacebookBot",
-    "Bytespider",
-    "Amazonbot",
-    "cohere-ai",
-    "Diffbot",
-    "Timpibot",
-    "ImagesiftBot",
-    "omgili",
-  ];
+  const BLOCKED = words(`
+    AhrefsBot SemrushBot MJ12bot DotBot DataForSeoBot BLEXBot Barkrowler SerpstatBot AwarioBot
+    ClaudeBot anthropic-ai GPTBot CCBot ShapBot meta-externalagent FacebookBot Bytespider Amazonbot
+    cohere-ai Diffbot Timpibot ImagesiftBot omgili
+  `);
   // Search engines, AI search bots and link previews: they bring the visitors.
-  const WELCOME = [
-    "Googlebot",
-    "Bingbot",
-    "Applebot",
-    "DuckDuckBot",
-    "YandexBot",
-    "PetalBot",
-    "OAI-SearchBot",
-    "ChatGPT-User",
-    "Claude-SearchBot",
-    "Claude-User",
-    "PerplexityBot",
-    "Perplexity-User",
-    "facebookexternalhit",
-    "meta-externalfetcher",
-    "LinkedInBot",
-    "Twitterbot",
-    "Slackbot",
-    "WhatsApp",
-    "Discordbot",
-    "TelegramBot",
-  ];
+  const WELCOME = words(`
+    Googlebot Bingbot Applebot DuckDuckBot YandexBot PetalBot OAI-SearchBot ChatGPT-User
+    Claude-SearchBot Claude-User PerplexityBot Perplexity-User facebookexternalhit
+    meta-externalfetcher LinkedInBot Twitterbot Slackbot WhatsApp Discordbot TelegramBot
+  `);
 
   // The served robots.txt, read the way crawlers read it: a bot follows the one group that names
   // it (letter case aside), else the "*" group.
@@ -565,28 +462,14 @@ describe("robots", () => {
 
 describe("redirects", () => {
   it("sends the old fresher example to the new grad one in every language, in one hop", async () => {
-    const rules = (await nextConfig.redirects?.()) ?? [];
-    // Enough of Next's path syntax for these rules: a named group like :lang(es|de).
-    const follow = (path: string) => {
-      for (const rule of rules) {
-        const source = rule.source.replace(/:(\w+)\(([^)]+)\)/g, "(?<$1>$2)");
-        const match = new RegExp(`^${source}$`).exec(path);
-        if (!match) continue;
-        const to = rule.destination.replace(
-          /:(\w+)/g,
-          (_, key: string) => match.groups?.[key] ?? "",
-        );
-        return { to, permanent: rule.permanent };
-      }
-    };
     for (const locale of ENABLED_LOCALES) {
       const prefix = locale === DEFAULT_LOCALE ? "" : `/${localeSegment(locale)}`;
-      expect(follow(`${prefix}/resume-examples/fresher`), locale).toEqual({
+      expect(await redirectOf(`${prefix}/resume-examples/fresher`), locale).toEqual({
         to: `${prefix}/resume-examples/new-grad`,
         permanent: true,
       });
     }
-    expect(follow("/en/resume-examples/fresher")).toEqual({
+    expect(await redirectOf("/en/resume-examples/fresher")).toEqual({
       to: "/resume-examples/new-grad",
       permanent: true,
     });
@@ -595,31 +478,13 @@ describe("redirects", () => {
     expect(slugs).not.toContain("fresher");
   });
   it("sends the old public jobs pages to the startup jobs hub for good, in every language", async () => {
-    const rules = (await nextConfig.redirects?.()) ?? [];
-    const follow = (path: string) => {
-      for (const rule of rules) {
-        const params = getPathMatch(rule.source, { strict: true })(path);
-        if (!params) continue;
-        const to = rule.destination.replace(/:(\w+)\*?/g, (_, key: string) => String(params[key]));
-        return { to, permanent: rule.permanent };
-      }
-    };
     for (const path of ["/jobs", "/jobs/abc", "/en/jobs"]) {
-      expect(follow(path), path).toEqual({ to: "/startup-jobs", permanent: true });
+      expect(await redirectOf(path), path).toEqual({ to: "/startup-jobs", permanent: true });
     }
-    expect(follow("/es/jobs/abc")).toEqual({ to: "/es/startup-jobs", permanent: true });
-    expect(follow("/startup-jobs")).toBeUndefined();
+    expect(await redirectOf("/es/jobs/abc")).toEqual({ to: "/es/startup-jobs", permanent: true });
+    expect(await redirectOf("/startup-jobs")).toBeUndefined();
   });
   it("sends removed features' old links to the dashboard or home page, 307, in every language", async () => {
-    const rules = (await nextConfig.redirects?.()) ?? [];
-    const follow = (path: string) => {
-      for (const rule of rules) {
-        const params = getPathMatch(rule.source, { strict: true })(path);
-        if (!params) continue;
-        const to = rule.destination.replace(/:(\w+)/g, (_, key: string) => String(params[key]));
-        return { to, permanent: rule.permanent };
-      }
-    };
     const app = [
       "/dashboard/career-log",
       "/dashboard/career-log/check-in",
@@ -631,19 +496,19 @@ describe("redirects", () => {
       "/dashboard/applications/abc/prep",
     ];
     for (const path of app) {
-      expect(follow(path), path).toEqual({ to: "/dashboard", permanent: false });
-      expect(follow(`/es${path}`), path).toEqual({ to: "/dashboard", permanent: false });
+      expect(await redirectOf(path), path).toEqual({ to: "/dashboard", permanent: false });
+      expect(await redirectOf(`/es${path}`), path).toEqual({ to: "/dashboard", permanent: false });
     }
-    expect(follow("/dashboard/applications/abc")).toBeUndefined();
+    expect(await redirectOf("/dashboard/applications/abc")).toBeUndefined();
     for (const path of ["/interview-prep", "/github-portfolio", "/portfolio-website-builder"]) {
       for (const locale of ENABLED_LOCALES) {
         const prefix = locale === DEFAULT_LOCALE ? "" : `/${localeSegment(locale)}`;
-        expect(follow(`${prefix}${path}`), `${locale} ${path}`).toEqual({
+        expect(await redirectOf(`${prefix}${path}`), `${locale} ${path}`).toEqual({
           to: prefix || "/",
           permanent: false,
         });
       }
     }
-    expect(follow("/p/maya")).toEqual({ to: "/", permanent: false });
+    expect(await redirectOf("/p/maya")).toEqual({ to: "/", permanent: false });
   });
 });

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { registrable } from "./domain";
-import { personName, profileUrl, sameName } from "./names";
+import { compact, coreName, personName, profileUrl, sameName } from "./names";
 import { isCity } from "./site";
+import type { Fetcher } from "./refresh";
 import type { CompanyAbout, Founder } from "./types";
 
 // Wikidata's facts (CC0) for companies whose website we already know. Wikidata's own query service and API are closed
@@ -10,7 +12,14 @@ import type { CompanyAbout, Founder } from "./types";
 // that still exists, and no second item fits.
 
 export const WIKIDATA_ENDPOINT = "https://qlever.dev/api/wikidata";
-export const WIKIDATA_BATCH = 40;
+// The mirror gives one client 30 seconds of work a minute, and at times takes no connection for minutes. So: after an
+// answer we rest as long as it took, after a refusal a whole minute, after a lost line 1, 4, 16, 64 and 256 seconds.
+const TIMEOUT_MS = 30_000;
+const TRIES = 6;
+const WAIT_MS = 1_000;
+// One question costs it about the same for 40 items as for 1,000, and its answer must stay under 2 MB (fetch.ts).
+const FACT_ITEMS = 1_000;
+const REFUSED_MS = 61_000;
 
 export type SparqlReply = { results: { bindings: Record<string, { value: string }>[] } };
 export type Ask = (query: string) => Promise<SparqlReply>;
@@ -22,6 +31,30 @@ export type WikidataMatch = {
   // Its logo's picture on Wikimedia Commons.
   logo?: string;
 };
+
+export function wikidataAsk(fetcher: Fetcher): Ask {
+  let free = 0;
+  return async (query) => {
+    for (let left = TRIES; ; left--) {
+      const wait = free - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      const started = Date.now();
+      try {
+        const { body } = await fetcher.page(WIKIDATA_ENDPOINT, {
+          accept: "application/sparql-results+json",
+          post: { type: "application/sparql-query", body: query },
+          timeoutMs: TIMEOUT_MS,
+        });
+        free = 2 * Date.now() - started;
+        return JSON.parse(body) as SparqlReply;
+      } catch (error) {
+        const refused = error instanceof JobReadError && error.detail === "http_429";
+        free = Date.now() + (refused ? REFUSED_MS : WAIT_MS * 4 ** (TRIES - left));
+        if (left === 1) throw error;
+      }
+    }
+  };
+}
 
 const PREFIXES = `PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -95,7 +128,7 @@ const LANGUAGES: Record<string, readonly string[]> = {
 // "REGION STOCKHOLM" as "Region Stockholm" and "Region stockholm" too: registers write names in capitals.
 function namesAsWritten(name: string): string[] {
   const text = name.replace(/["\\\s]+/g, " ").trim();
-  if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return [text];
+  if (text !== text.toUpperCase() || !/\p{Lu}{4}/u.test(text)) return [text, coreName(text)];
   const lower = text.toLowerCase();
   const first = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
   return [...new Set([text, lower.split(" ").map(first).join(" "), first(lower)])];
@@ -103,46 +136,67 @@ function namesAsWritten(name: string): string[] {
 
 export const namedQuery = (
   wanted: readonly Named[],
-) => `${PREFIXES}SELECT DISTINCT ?item ?name ?country ?logo ?ended WHERE {
-  VALUES ?name { ${wanted
-    .flatMap(({ name, country }) =>
-      namesAsWritten(name).flatMap((written) =>
-        ["en", "mul", ...(LANGUAGES[country] ?? [])].map((lang) => `"${written}"@${lang}`),
+) => `${PREFIXES}SELECT DISTINCT ?item ?name ?country ?logo ?site ?ended WHERE {
+  VALUES ?name { ${[
+    ...new Set(
+      wanted.flatMap(({ name, country }) =>
+        namesAsWritten(name).flatMap((written) =>
+          ["en", "mul", ...(LANGUAGES[country] ?? [])].map((lang) => `"${written}"@${lang}`),
+        ),
       ),
-    )
-    .join(" ")} }
+    ),
+  ].join(" ")} }
   { ?item rdfs:label ?name } UNION { ?item skos:altLabel ?name }
   ?item wdt:P17/wdt:P297 ?country . ?item wdt:P31/wdt:P279* wd:Q43229 .
-  OPTIONAL { ?item wdt:P154 ?logo } OPTIONAL { ?item wdt:P576 ?ended }
+  OPTIONAL { ?item wdt:P154 ?logo } OPTIONAL { ?item wdt:P856 ?site } OPTIONAL { ?item wdt:P576 ?ended }
 }`;
 
-// slug -> its logo's picture: only when one living organization in that country has exactly that name.
-export function matchNamed(wanted: readonly Named[], reply: SparqlReply): Map<string, string> {
-  const items = new Map<string, Map<string, { logos: Set<string>; ended: boolean }>>();
+// alone: no other country has a living organization of that name.
+export type NamedMatch = { item: string; logo?: string; domain?: string; alone: boolean };
+
+// slug -> the one living organization in that country with exactly that name.
+export function matchNamed(wanted: readonly Named[], reply: SparqlReply): Map<string, NamedMatch> {
+  type Item = { countries: Set<string>; logos: Set<string>; sites: Set<string>; ended: boolean };
+  const nameKey = (name: string) => compact(coreName(name));
+  const items = new Map<string, Map<string, Item>>();
   for (const row of reply.results.bindings) {
-    const key = `${row.country!.value} ${row.name!.value.toLowerCase()}`;
-    const named = items.get(key) ?? new Map<string, { logos: Set<string>; ended: boolean }>();
+    const key = nameKey(row.name!.value);
+    const named = items.get(key) ?? new Map<string, Item>();
     items.set(key, named);
     const id = itemId(row.item!.value);
-    const item = named.get(id) ?? { logos: new Set<string>(), ended: false };
+    const item = named.get(id) ?? {
+      countries: new Set(),
+      logos: new Set(),
+      sites: new Set(),
+      ended: false,
+    };
     named.set(id, item);
+    item.countries.add(row.country!.value);
     if (row.logo) item.logos.add(row.logo.value);
+    const domain = row.site && URL.canParse(row.site.value) && new URL(row.site.value).hostname;
+    if (domain) item.sites.add(registrable(domain) ?? "");
     if (row.ended) item.ended = true;
   }
-  const out = new Map<string, string>();
+  const out = new Map<string, NamedMatch>();
   for (const { slug, name, country } of wanted) {
-    const living = [...(items.get(`${country} ${name.toLowerCase()}`)?.values() ?? [])].filter(
-      (item) => !item.ended,
-    );
-    const logo =
-      living.length === 1 ? [...living[0]!.logos].sort().map(commonsPicture).find(Boolean) : null;
-    if (logo) out.set(slug, logo);
+    const living = [...(items.get(nameKey(name)) ?? [])].filter(([, item]) => !item.ended);
+    const here = living.filter(([, item]) => item.countries.has(country));
+    if (here.length !== 1) continue;
+    const [item, { logos, sites }] = here[0]!;
+    const logo = [...logos].sort().map(commonsPicture).find(Boolean);
+    const [domain] = sites;
+    out.set(slug, {
+      item,
+      ...(logo ? { logo } : {}),
+      ...(domain && sites.size === 1 ? { domain } : {}),
+      alone: living.length === 1,
+    });
   }
   return out;
 }
 
 const itemId = (uri: string) => /Q\d+$/.exec(uri)?.[0] ?? "";
-const sentence = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
+export const sentence = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
 
 // slug -> the one item that is this company.
 export function matchItems(wanted: readonly Wanted[], reply: SparqlReply): Map<string, string> {
@@ -243,16 +297,27 @@ export function readFacts(reply: SparqlReply): Map<string, Omit<WikidataMatch, "
   return out;
 }
 
-export async function askWikidata(
-  wanted: readonly Wanted[],
+// slug -> the item that is this company, by its website and name.
+export const itemsAt = async (wanted: readonly Wanted[], ask: Ask) =>
+  wanted.length > 0 ? matchItems(wanted, await ask(itemsQuery(wanted))) : new Map<string, string>();
+
+// slug -> item, with what Wikidata says of it.
+export async function factsOf(
+  matched: ReadonlyMap<string, string>,
   ask: Ask,
 ): Promise<Map<string, WikidataMatch>> {
-  const out = new Map<string, WikidataMatch>();
-  if (wanted.length === 0) return out;
-  const matched = matchItems(wanted, await ask(itemsQuery(wanted)));
-  if (matched.size === 0) return out;
-  const facts = readFacts(await ask(factsQuery([...new Set(matched.values())])));
-  for (const [slug, item] of matched)
-    out.set(slug, { item, ...(facts.get(item) ?? { about: {}, founders: [] }) });
-  return out;
+  const items = [...new Set(matched.values())];
+  const facts = new Map<string, Omit<WikidataMatch, "item">>();
+  for (let at = 0; at < items.length; at += FACT_ITEMS)
+    for (const [item, said] of readFacts(await ask(factsQuery(items.slice(at, at + FACT_ITEMS)))))
+      facts.set(item, said);
+  return new Map(
+    [...matched].map(([slug, item]) => [
+      slug,
+      { item, ...(facts.get(item) ?? { about: {}, founders: [] }) },
+    ]),
+  );
 }
+
+export const askWikidata = async (wanted: readonly Wanted[], ask: Ask) =>
+  factsOf(await itemsAt(wanted, ask), ask);

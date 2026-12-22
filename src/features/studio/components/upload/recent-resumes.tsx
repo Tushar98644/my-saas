@@ -7,7 +7,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Resume } from "@/features/resume/lib/schema";
 import { countText } from "../count";
-import { relativeTimeIn } from "../relative-time";
+import { relativeTime } from "@/features/dashboard/components/i18n";
 import { resumeLabel, tailoredLabel } from "../resume-label";
 import { useNow } from "../use-now";
 
@@ -53,7 +53,7 @@ export function RecentResumes({ resumes, onOpen, disabled = false }: RecentResum
                     {tailored ? <Badge className="max-w-full truncate">{tailored}</Badge> : null}
                     <span>
                       {fmt(studio.resume.edited, {
-                        when: relativeTimeIn(format, studio.justNow, resume.updatedAt, now),
+                        when: relativeTime(format, studio.justNow, resume.updatedAt, now),
                       })}
                     </span>
                   </span>

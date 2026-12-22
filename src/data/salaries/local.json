@@ -39,9 +39,14 @@
     "calc": {
       "label": "Jornada pela CLT",
       "options": {
-        "40": "40 horas, divisor 200 (a partir de 16/12/2027)",
-        "42": "42 horas, divisor 210 (a partir de 16/12/2026)",
+        "40": "40 horas, divisor 200",
+        "42": "42 horas, divisor 210",
         "44": "44 horas, divisor 220"
+      },
+      "hint": "42 horas desde 16/12/2026; 40 horas a partir de 16/12/2027.",
+      "main": {
+        "hour": "{amount} por hora pela CLT",
+        "month": "{amount} por mês pela CLT"
       },
       "rows": "Valor da hora pela CLT (divisor {divisor})|Salário mensal pela CLT (divisor {divisor})"
     },
@@ -58,7 +63,6 @@
   "week42": {
     "title": "Valor da hora com jornada de 42 horas: divisor 210",
     "description": "A partir de 16/12/2026, a jornada máxima é de 42 horas e o valor da hora é o salário dividido por 210. Veja exemplos, a hora extra e as 40 horas de 2027.",
-    "eyebrow": "Fim da escala 6x1",
     "h1": "Como calcular o valor da hora com a jornada de 42 horas",
     "lead": "Divida o salário mensal bruto por 210. Um salário de {salary} dá {hour42} por hora, contra {hour44} com o divisor 220 da jornada de 44 horas.",
     "updated": "Atualizado em 13/12/2026, com a Emenda Constitucional 141/2026 e o Decreto 13.173/2026.",

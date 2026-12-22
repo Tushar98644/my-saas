@@ -1,5 +1,4 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
-import { tintStyle } from "@/features/jobs/components/map-tint";
 import type { MapPin } from "@/features/jobs/lib/types";
 
 // OpenFreeMap: free vector tiles with no key (docs/third-party-notices.md, "Map").
@@ -7,43 +6,30 @@ export const GLOBE_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
 // The owner's storybook look (2026-12-18): paper-white land, a cold blue-grey watercolour sea, soft inky blacks and one
 // saturated accent, Otto's red pen (site-v2.css --fail), on the job bubbles only. MapLibre paints can't read CSS
-// variables. The site is light only; the dark set is ready for the day it gets a dark theme (paletteFor).
-const GLOBE_PALETTE = {
-  light: {
-    ink: "#22292e",
-    bubble: "#c2412d",
-    picked: "#22292e",
-    surface: "#fbfaf6",
-    hairline: "rgba(34, 41, 46, 0.28)",
-    sky: "#f4f3ef",
-    horizon: "#dfe5e9",
-    land: "#f6f3ec",
-    wash: "#eeebe3",
-    sea: "#c9d4db",
-    seaEdge: "#b3c1ca",
-    border: "#b8c0c5",
-  },
-  dark: {
-    ink: "#e9ecee",
-    bubble: "#d9573f",
-    picked: "#e9ecee",
-    surface: "#1a2025",
-    hairline: "rgba(233, 236, 238, 0.3)",
-    sky: "#141a1f",
-    horizon: "#222b31",
-    land: "#262d31",
-    wash: "#2c3337",
-    sea: "#1b252c",
-    seaEdge: "#2a3740",
-    border: "#4a555c",
-  },
+// variables. Light only, like the site.
+export const GLOBE_COLORS = {
+  ink: "#22292e",
+  bubble: "#c2412d",
+  surface: "#fbfaf6",
+  hairline: "rgba(34, 41, 46, 0.28)",
+  sky: "#f4f3ef",
+  horizon: "#dfe5e9",
+  land: "#f6f3ec",
+  wash: "#eeebe3",
+  sea: "#c9d4db",
+  seaEdge: "#b3c1ca",
+  border: "#b8c0c5",
+  building: "#e9e4da",
+  buildingEdge: "#ddd6c9",
+  pierLine: "#f4f1ea",
+  casing: "#e2dccf",
+  faintRoad: "rgba(255, 255, 255, 0.9)",
+  waterName: "#5a7c95",
+  waterHalo: "rgba(207, 224, 236, 0.7)",
+  place: "#4d5651",
+  name: "#7a817c",
+  halo: "rgba(244, 241, 234, 0.9)",
 } as const;
-
-export type GlobePalette = (typeof GLOBE_PALETTE)[keyof typeof GLOBE_PALETTE];
-
-export function paletteFor(dark: boolean): GlobePalette {
-  return dark ? GLOBE_PALETTE.dark : GLOBE_PALETTE.light;
-}
 
 export const GLOBE_ZOOM = {
   // Labels and roads wait until the globe is a country: at globe size they are only noise.
@@ -88,53 +74,74 @@ export const BUBBLE_COUNT: ExpressionSpecification = [
 
 const quiet = (minzoom: number | undefined) => Math.max(minzoom ?? 0, GLOBE_ZOOM.labels);
 
-type Wash = { type: LayerSpecification["type"]; id: RegExp; paint: (p: GlobePalette) => object };
+type Tint = { type: LayerSpecification["type"]; id: RegExp; paint: Record<string, unknown> };
 
-// The watercolour washes over the site's tints (map-tint.ts): first match wins.
-const WASHES: readonly Wash[] = [
-  { type: "background", id: /^background$/, paint: (p) => ({ "background-color": p.land }) },
-  { type: "fill", id: /^water/, paint: (p) => ({ "fill-color": p.sea }) },
-  { type: "line", id: /^waterway/, paint: (p) => ({ "line-color": p.seaEdge }) },
-  { type: "fill", id: /^(park|landcover|landuse)/, paint: (p) => ({ "fill-color": p.wash }) },
-  { type: "fill", id: /pier$/, paint: (p) => ({ "fill-color": p.land }) },
-  { type: "line", id: /^boundary/, paint: (p) => ({ "line-color": p.border }) },
+const C = GLOBE_COLORS;
+
+// Positron's calm layout in the globe's colours. First match wins, so the narrower patterns come first.
+const TINTS: readonly Tint[] = [
+  { type: "background", id: /^background$/, paint: { "background-color": C.land } },
+  { type: "fill", id: /^water/, paint: { "fill-color": C.sea } },
+  { type: "line", id: /^waterway/, paint: { "line-color": C.seaEdge } },
+  { type: "fill", id: /^(park|landcover|landuse)/, paint: { "fill-color": C.wash } },
+  {
+    type: "fill",
+    id: /^building/,
+    paint: { "fill-color": C.building, "fill-outline-color": C.buildingEdge },
+  },
+  { type: "fill", id: /pier$/, paint: { "fill-color": C.land } },
+  { type: "line", id: /^boundary/, paint: { "line-color": C.border } },
+  { type: "line", id: /pier$/, paint: { "line-color": C.pierLine } },
+  { type: "line", id: /casing$/, paint: { "line-color": C.casing } },
+  { type: "line", id: /subtle$/, paint: { "line-color": C.faintRoad } },
+  {
+    type: "symbol",
+    id: /^water/,
+    paint: { "text-color": C.waterName, "text-halo-color": C.waterHalo },
+  },
+  {
+    type: "symbol",
+    id: /^label_(country|city|town|village)/,
+    paint: { "text-color": C.place, "text-halo-color": C.halo, "icon-opacity": 0.4 },
+  },
+  { type: "symbol", id: /^label_/, paint: { "text-color": C.name, "text-halo-color": C.halo } },
+  { type: "symbol", id: /^(highway-name|airport)/, paint: { "text-color": C.name } },
 ];
 
-function washed(layer: LayerSpecification, palette: GlobePalette): LayerSpecification {
-  const wash = WASHES.find((item) => item.type === layer.type && item.id.test(layer.id));
-  const painted = wash
-    ? ({ ...layer, paint: { ...layer.paint, ...wash.paint(palette) } } as LayerSpecification)
+function tinted(layer: LayerSpecification): LayerSpecification {
+  const tint = TINTS.find((item) => item.type === layer.type && item.id.test(layer.id));
+  const painted = tint
+    ? ({ ...layer, paint: { ...layer.paint, ...tint.paint } } as LayerSpecification)
     : layer;
   return painted.type === "symbol" ? { ...painted, minzoom: quiet(painted.minzoom) } : painted;
 }
 
-// For map.setStyle's transformStyle: paper land, a watercolour sea, the globe, a soft sky, no labels at globe size.
+// For map.setStyle's transformStyle, so with no extra request: paper land, a watercolour sea, the globe, a soft sky,
+// no labels at globe size.
 export function globeStyle(
-  previous: StyleSpecification | undefined,
+  _previous: StyleSpecification | undefined,
   next: StyleSpecification,
-  palette: GlobePalette = GLOBE_PALETTE.light,
 ): StyleSpecification {
-  const tinted = tintStyle(previous, next);
   return {
-    ...tinted,
+    ...next,
     projection: { type: "globe" },
     sky: {
-      "sky-color": palette.sky,
-      "horizon-color": palette.horizon,
-      "fog-color": palette.horizon,
+      "sky-color": C.sky,
+      "horizon-color": C.horizon,
+      "fog-color": C.horizon,
       "sky-horizon-blend": 0.6,
       "horizon-fog-blend": 0.6,
       "fog-ground-blend": 0.9,
       // No halo or glow round the globe (owner, 2026-12-18): a clean paper edge.
       "atmosphere-blend": 0,
     },
-    layers: tinted.layers.map((layer) => washed(layer, palette)),
+    layers: next.layers.map(tinted),
   };
 }
 
 type GlobeCompany = { name: string; roles: number; hiring: boolean };
 
-// A city on the globe: its jobs here, and on the dashboard the companies behind them.
+// A city on the globe: its jobs, and the companies behind them.
 export type GlobeCity = {
   key: string;
   name: string;
@@ -142,8 +149,7 @@ export type GlobeCity = {
   lat: number;
   lng: number;
   roles: number;
-  href?: string;
-  companies?: GlobeCompany[];
+  companies: GlobeCompany[];
 };
 
 export const cityKeyOf = (city: MapPin["city"]): string =>
@@ -154,7 +160,7 @@ export function citiesFromPins(
   pins: readonly MapPin[],
   label: (city: MapPin["city"]) => string,
 ): GlobeCity[] {
-  const cities = new Map<string, GlobeCity & { companies: GlobeCompany[] }>();
+  const cities = new Map<string, GlobeCity>();
   for (const pin of pins) {
     const key = cityKeyOf(pin.city);
     let city = cities.get(key);

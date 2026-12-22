@@ -1,17 +1,15 @@
 {
   "title": "Calculadora de salário líquido 2026: INSS e IR",
   "description": "Calcule o salário líquido de 2026 com o desconto do INSS, o imposto de renda, dependentes e a isenção até {exempt}. {gross} brutos dão {net}.",
-  "eyebrow": "Salário líquido CLT",
   "h1": "Calculadora de salário líquido 2026",
-  "lead": "Digite o salário bruto e veja quanto sobra depois do INSS e do imposto de renda, com as tabelas de 2026 e a isenção do IR para quem ganha até {exempt} por mês.",
-  "updated": "Atualizado em 14/12/2026, com a Portaria Interministerial MPS/MF nº 13/2026 (INSS) e a Lei 15.270/2025 (imposto de renda).",
+  "lead": "Veja quanto sobra do seu salário bruto depois do INSS e do imposto de renda de 2026.",
+  "updated": "Tabelas de 2026, conferidas em 14/12/2026.",
   "form": {
     "title": "Calcule o seu salário líquido",
     "gross": "Salário bruto (R$)",
     "dependents": "Dependentes",
     "other": "Outros descontos (R$)",
     "otherHint": "Opcional: vale-transporte, plano de saúde e outros descontos que não mudam o imposto.",
-    "result": "Resultado",
     "empty": "Digite o salário bruto para ver o salário líquido."
   },
   "rows": {

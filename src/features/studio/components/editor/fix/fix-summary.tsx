@@ -6,7 +6,6 @@ import { openTarget, targetLabel } from "@/features/studio/components/review/ope
 import { Button } from "@/components/ui/button";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { reviewResume, type ReviewItem } from "@/features/resume/lib/lint/review";
-import { localizeReview } from "@/features/resume/lib/lint/review-text";
 import type { Resume } from "@/features/resume/lib/schema";
 import { cn } from "@/lib/utils";
 import { countText } from "@/features/studio/components/count";
@@ -37,7 +36,7 @@ const SettledSummary = memo(function SettledSummary({
   const lint = useMessages("lint");
   const locale = useLocale();
   const review = useMemo(
-    () => localizeReview(reviewResume(resume, resumeLintOf(resume)), lint, locale),
+    () => reviewResume(resume, lint, locale, resumeLintOf(resume)),
     [resume, lint, locale],
   );
   if (review.items.length === 0) return null;

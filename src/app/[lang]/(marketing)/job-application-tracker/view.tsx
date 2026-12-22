@@ -8,13 +8,9 @@ import { TRACKER_PAGE } from "@/content/pages";
 import { displayItalic } from "@/components/marketing/display-italic";
 import { FeaturePage } from "@/components/marketing/feature-page";
 import { priceCopy } from "@/components/marketing/price-copy";
-import {
-  productMeta,
-  publishedRelated,
-  relatedLinks,
-  withTrial,
-} from "@/components/marketing/product-copy";
+import { productMeta, publishedRelated, relatedLinks } from "@/components/marketing/product-copy";
 import { trackerContent, trackerLimits } from "./content";
+import { SampleBoard } from "./sample-board";
 
 const PATH = TRACKER_PAGE.path;
 
@@ -30,7 +26,7 @@ export default async function JobApplicationTrackerPage() {
   const href = await getLocalize();
   const prices = priceCopy(await getMessages("pricing"), format);
   const page = t.tracker;
-  const related = await publishedRelated(["examples", "templates", "jobMatch"]);
+  const related = await publishedRelated(["examples", "templates", "ats"]);
   const locale = await getLocale();
   return (
     <FeaturePage
@@ -46,9 +42,10 @@ export default async function JobApplicationTrackerPage() {
           {page.title} <em className={displayItalic.className}>{page.titleEm}</em>
         </>
       }
+      stage={<SampleBoard t={page.board} app={await getMessages("applications")} format={format} />}
       content={trackerContent(page, format, prices)}
       action={{ href: ROUTES.dashboardApplications, label: page.action }}
-      planNote={withTrial(t.common, prices, fmt(page.planNote, trackerLimits(page, format)))}
+      planNote={fmt(page.planNote, trackerLimits(page, format))}
       check={page.check}
       closing={{ ...page.closing, pose: "read" }}
       related={relatedLinks(t.related, format, href, related)}

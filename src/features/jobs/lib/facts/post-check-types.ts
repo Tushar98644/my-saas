@@ -5,6 +5,8 @@ import type { Level, RoleFamily } from "../types";
 export const POST_CHECK_LIMITS = {
   // Fewer similar open posts than this, and no number is shown.
   minSimilar: 30,
+  // Compared with similar jobs posted in this many days.
+  days: 90,
   commonSkills: 12,
   // A skill in fewer similar posts than this share (in percent) isn't common.
   minSkillShare: 10,

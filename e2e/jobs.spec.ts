@@ -335,8 +335,15 @@ test.describe("Jobs tab", () => {
     await expect(page.getByRole("heading", { level: 1, name: first.company })).toBeVisible(
       FIRST_LOAD,
     );
-    await expect(page.getByText(first.title, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/^Applied /).first()).toBeVisible();
+    // The page left stays in the document, hidden.
+    const shown = page.getByText(first.title, { exact: true }).filter({ visible: true });
+    await expect(shown.first()).toBeVisible();
+    await expect(
+      page
+        .getByText(/^Applied /)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
   });
 });
 

@@ -1,5 +1,5 @@
-// Builds the light pages (docs/light-pages.md): every view.tsx under src/app/[lang] becomes a script and a style sheet of
-// its own in public/_l/a, and one bundle in generated/light that prints them all (./server.tsx, called by ./route.ts).
+// Builds the light pages (docs/light-pages.md): every view.tsx under src/app/[lang] becomes a script of its own in
+// public/_l/a, and one bundle in generated/light prints them all, styles included (./server.tsx, called by ./route.ts).
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -132,6 +132,60 @@ function reach(scripts: Map<string, Script>, entry: string, lazy = false): Set<s
   return seen;
 }
 
+// Bun cuts what the pages share by who shares it, up to 51 files for one page. Here they join into two: what every page
+// opens with, and the page's own, with its copy of what only some share. What comes later stays in files of its own.
+async function joined(
+  scripts: Map<string, Script>,
+  entries: Map<string, string>,
+): Promise<Map<string, Script>> {
+  const { rolldown } = await import("rolldown");
+  const opens = new Map([...entries].map(([id, entry]) => [id, reach(scripts, entry)]));
+  const some = new Set([...opens.values()].flatMap((files) => [...files]));
+  const every = [...some].filter((file) => [...opens.values()].every((files) => files.has(file)));
+  // With all it can load later: a shared file can't ask for a page's own.
+  const shared = new Set(every.flatMap((file) => [...reach(scripts, file, true)]));
+  opens.set("c", some);
+  const later = new Set([...scripts.values()].flatMap(({ lazy }) => lazy));
+  const bundled = await rolldown({
+    input: Object.fromEntries([...entries].map(([id, entry]) => [id, `${entry}?${id}`])),
+    preserveEntrySignatures: false,
+    // Bun's stand-in for Node's, which no browser has.
+    transform: { define: { require: "undefined" } },
+    plugins: [
+      {
+        name: "light-pages",
+        resolveId(spec, from) {
+          const file = path.basename(spec);
+          return !from || shared.has(file) ? file : `${file}?${from.split("?")[1]}`;
+        },
+        load: (id) => scripts.get(id.split("?")[0]!)?.code,
+      },
+    ],
+  });
+  const name = (id: string) => {
+    const [file, page = "c"] = id.split("?");
+    const opened = opens.get(page)!;
+    // With the crumbs that only later parts share: each would be a request for 100 bytes.
+    const crumb = (one: string) => !later.has(one) && scripts.get(one)!.code.length < 1_000;
+    const here = [...reach(scripts, file!)].every((one) => opened.has(one) || crumb(one));
+    return here ? page : null;
+  };
+  const { output } = await bundled.generate({
+    minify: true,
+    entryFileNames: "[name].[hash:8].js",
+    chunkFileNames: "c.[hash:8].js",
+    hashCharacters: "base36",
+    codeSplitting: { includeDependenciesRecursively: false, groups: [{ debugName: "page", name }] },
+  });
+  return new Map(
+    output.flatMap((one) =>
+      one.type === "chunk"
+        ? [[one.fileName, { code: one.code, imports: one.imports, lazy: one.dynamicImports }]]
+        : [],
+    ),
+  );
+}
+
 async function fontAddresses(): Promise<Map<string, string>> {
   const files = FONT_DIRS.flatMap((dir) =>
     readdirSync(dir)
@@ -240,15 +294,15 @@ export async function buildLight(
     );
     await writeFile(
       path.join(OUT, `${id}.ts`),
-      `${imports.join("\n")}\nimport { start } from "@/lean/app/client";\nstart({ ${table.join(",\n")} });\n`,
+      `${imports.join("\n")}\nimport { start } from "@/lean/app/client";\nstart({ ${table.join(",\n")} }, import.meta.url);\n`,
     );
   }
   const client = await bundle({
     entrypoints: pages.map(({ id }) => path.join(OUT, `${id}.ts`)),
     target: "browser",
     minify: true,
-    // Small files join one that more pages load: a fifth to a half fewer requests for 1 KB.
-    minChunkSize: 8192,
+    // Its list of files to ask for ahead names them as they are before they join.
+    modulePreload: false,
     naming: { entry: "[name].[hash].[ext]", chunk: "c.[hash].[ext]" },
     env: "NEXT_PUBLIC_*",
     define: { ...define, "process.env": "{}" },
@@ -273,25 +327,29 @@ export async function buildLight(
   }
   const named = (files: Iterable<string>, id: string) =>
     [...files].find((file) => file.startsWith(`${id}.`))!;
-  for (const [file, { code }] of scripts) await writeFile(path.join(ASSETS, file), code);
+  const files = await joined(
+    scripts,
+    new Map(pages.map(({ id }) => [id, named(scripts.keys(), id)])),
+  );
+  for (const [file, { code }] of files) await writeFile(path.join(ASSETS, file), code);
 
   const fonts = await fontAddresses();
   const sheetOf = await sheets(fonts);
   const sizes: { name: string; js: number; css: number }[] = [];
   for (const { id, name, view, layouts, parts, server } of pages) {
-    const entry = named(scripts.keys(), id);
-    const first = reach(scripts, entry);
+    const entry = named(files.keys(), id);
+    const first = [...reach(files, entry)];
+    const source = named(scripts.keys(), id);
     const used = new Set(server);
-    for (const file of reach(scripts, entry, true))
+    for (const file of reach(scripts, source, true))
       for (const input of Object.keys(outputs[file]!.inputs))
         if (isSource(input)) used.add(path.join(ROOT, input));
     // Pages that read the ready answers do so as they open (board/components/data/ask.ts).
-    const asks = [...first].some((file) =>
+    const asks = [...reach(scripts, source)].some((file) =>
       Object.keys(outputs[file]!.inputs).some((input) => input.endsWith("components/data/ask.ts")),
     );
-    const css = await sheetOf(used);
+    const css = (await sheetOf(used)).toString();
     const assets = {
-      css: await hashed(id, "css", css),
       js: servedAsset(entry),
       font: fonts.get("geist-latin"),
       title: fonts.get("newsreader-latin"),
@@ -299,7 +357,7 @@ export async function buildLight(
     const small = (text: string | Uint8Array) => brotliCompressSync(text).length;
     sizes.push({
       name,
-      js: [...first].reduce((sum, file) => sum + small(scripts.get(file)!.code), 0),
+      js: first.reduce((sum, file) => sum + small(files.get(file)!.code), 0),
       css: small(css),
     });
     const modules = parts.map(([file], i) => `import * as c${i} from ${quoted(file)};`);
@@ -310,8 +368,8 @@ export async function buildLight(
         ...layouts.map((file, i) => `import * as l${i} from ${quoted(file)};`),
         ...modules,
         `export default { view, layouts: [${layouts.map((_, i) => `l${i}`).join(", ")}],`,
-        `accents: ${quoted([fonts.get("geist-latin-more"), fonts.get("newsreader-latin-more")])},`,
-        `assets: ${quoted(assets)}, chunks: ${quoted([...first].filter((file) => file !== entry).map(servedAsset))},`,
+        `accents: ${quoted([fonts.get("newsreader-latin-more")])},`,
+        `assets: ${quoted(assets)}, style: ${quoted(css)}, chunks: ${quoted(first.filter((file) => file !== entry).map(servedAsset))},`,
         `asks: ${asks && !dev},`,
         `modules: { ${parts.map(([file], i) => `${quoted(relative(file))}: c${i}`).join(", ")} } };`,
       ].join("\n"),

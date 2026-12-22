@@ -83,7 +83,7 @@ describe("finished job list pages", () => {
     resetEnvForTests();
     publicDir = await mkdtemp(path.join(tmpdir(), "otto-lists-public-"));
     await mkdir(path.join(publicDir, "_l/a"), { recursive: true });
-    await writeFile(path.join(publicDir, "_l/a/site.css"), "a{}");
+    await writeFile(path.join(publicDir, "_l/a/s.00000000.css"), "a{}");
   });
   beforeEach(async () => {
     puts = [];

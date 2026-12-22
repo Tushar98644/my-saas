@@ -50,18 +50,8 @@ function readJsonLd(root: PageNode): PostFields | null {
   };
 }
 
-const SKIP = new Set([
-  "NAV",
-  "HEADER",
-  "FOOTER",
-  "ASIDE",
-  "FORM",
-  "SCRIPT",
-  "STYLE",
-  "NOSCRIPT",
-  "SVG",
-]);
-const BLOCKS = new Set(["P", "LI", "UL", "OL", "H2", "H3", "H4", "BLOCKQUOTE", "TABLE", "PRE"]);
+const SKIP = new Set("NAV HEADER FOOTER ASIDE FORM SCRIPT STYLE NOSCRIPT SVG".split(" "));
+const BLOCKS = new Set("P LI UL OL H2 H3 H4 BLOCKQUOTE TABLE PRE".split(" "));
 
 // The element whose own paragraphs and lists hold the most text: usually the post itself.
 function largestBlock(root: PageNode): PageNode | null {

@@ -1,6 +1,6 @@
 import { decodeEntities, htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
-import { FeedShapeError, httpsLink, joinLocation, REMOTE_WORDS, type RawJob } from "./shared";
+import { FeedShapeError, httpsLink, joinLocation, placed, type RawJob } from "./shared";
 
 // A careers site's documented RSS feed, `{company}.teamtailor.com/jobs.rss`
 // (support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide): title, description, link, remote status,
@@ -15,9 +15,6 @@ function xmlField(block: string, tag: string): string | null {
   const match = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(block);
   return match ? xmlText(match[1]!).trim() : null;
 }
-
-// "fully" and "temporary" are remote jobs; "hybrid" names its office.
-const REMOTE_STATUS = new Set(["fully", "temporary"]);
 
 export function parseTeamtailor(xml: string, company: string): RawJob[] {
   if (!/<rss[\s>]/.test(xml) || !/<channel>/.test(xml)) throw new FeedShapeError("teamtailor");
@@ -43,16 +40,13 @@ export function parseTeamtailor(xml: string, company: string): RawJob[] {
           .split(" · ")
           .join(", "),
       );
-    const status = xmlField(fields, "remoteStatus")?.toLowerCase() ?? "";
-    const remote = REMOTE_STATUS.has(status);
-    const location = joinLocation([...places, remote && places.length === 0 ? "Remote" : null]);
     return [
       {
         externalId: id,
         company,
         title,
-        location,
-        remote: remote || REMOTE_WORDS.test(location),
+        // "fully", "hybrid", "none", or "temporary": from home for now, so nothing is said.
+        ...placed(xmlField(fields, "remoteStatus"), places),
         employmentType: null,
         postedAt: toTime(xmlField(fields, "pubDate")),
         validThrough: null,

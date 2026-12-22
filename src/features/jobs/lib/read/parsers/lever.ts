@@ -6,9 +6,8 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -54,18 +53,12 @@ export function parseLever(json: unknown, company: string): RawJob[] {
       htmlToText(job.additional ?? "") || job.additionalPlain?.trim(),
     ];
     const place = job.categories?.location || job.categories?.allLocations?.join(", ");
-    const workplace = job.workplaceType?.toLowerCase();
-    const remote = workplace === "remote" || REMOTE_WORDS.test(place ?? "");
     return [
       {
         externalId: job.id.toLowerCase(),
         company,
         title: job.text.trim(),
-        location: joinLocation([
-          place,
-          workplace === "remote" ? "Remote" : workplace === "hybrid" ? "Hybrid" : null,
-        ]),
-        remote,
+        ...placed(job.workplaceType, [place]),
         employmentType: typeFrom(job.categories?.commitment),
         postedAt: toTime(job.createdAt),
         validThrough: null,

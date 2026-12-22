@@ -12,6 +12,8 @@ export type LeanAssets = {
   otto: Record<string, string>;
   // The pages' own scripts, by PAGE_SCRIPTS name.
   scripts: PageScripts;
+  // The sheet's classes the scripts may add (./sheet.ts).
+  scripted?: string[];
 };
 
 // The scripts only some pages load, by their file in src/lean/client: a resume example's button, a blog article's

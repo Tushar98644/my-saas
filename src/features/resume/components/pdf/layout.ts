@@ -38,31 +38,11 @@ export function yearsOnly(dates: string): string {
 }
 
 const SUFFIX = /^(?:jr|sr|ii|iii|iv|v|phd|ph\.d|md|m\.d|mba|cpa|esq)\.?,?$/i;
-const PARTICLES = new Set([
-  "al",
-  "bin",
-  "binti",
-  "da",
-  "das",
-  "de",
-  "del",
-  "della",
-  "der",
-  "den",
-  "di",
-  "do",
-  "dos",
-  "du",
-  "el",
-  "ibn",
-  "la",
-  "le",
-  "st.",
-  "ten",
-  "ter",
-  "van",
-  "von",
-]);
+const PARTICLES = new Set(
+  "al bin binti da das de del della der den di do dos du el ibn la le st. ten ter van von".split(
+    " ",
+  ),
+);
 
 function splitName(name: string): { first: string; last: string } {
   const words = name.split(" ");

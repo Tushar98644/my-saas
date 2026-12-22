@@ -1,27 +1,14 @@
 "use client";
 
 // The jobs a Pro account saved, and its way to the employer's own post.
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/client";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { JOB_MATCHES, queryKeys } from "@/lib/queries/keys";
-import { savedJobsQuery } from "@/lib/queries/options";
-import { postQuery } from "../data/queries";
+import { postQuery, savedIdsQuery } from "../data/queries";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords } from "../ui/words";
-
-// The ids of the saved jobs, for the bookmarks: the dashboard's own list, asked for once between them.
-const savedIdsQuery = (userId: string) =>
-  queryOptions({
-    queryKey: queryKeys.savedJobIds(userId),
-    queryFn: async ({ client }): Promise<ReadonlySet<string>> => {
-      const jobs = await client.fetchQuery(savedJobsQuery(userId));
-      return new Set(jobs.map((job) => job.id));
-    },
-    structuralSharing: false,
-    staleTime: 10 * 60_000,
-  });
 
 // Saving is Pro's. Each place reads only what it shows, so a click on one bookmark redraws that one row.
 function useSavedIds<T>(select: (ids: ReadonlySet<string>) => T): T | undefined {

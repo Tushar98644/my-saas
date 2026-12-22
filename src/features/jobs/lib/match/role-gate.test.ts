@@ -3,7 +3,7 @@ import { getDb } from "@/db/client";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
 import { lookingForOf } from "./looking-for";
 import { rebuildMatchIndex } from "./match-index";
-import { readTitle } from "../job-titles";
+import { readJob, readTitle } from "../job-titles";
 import type { RawJob } from "../read/parsers";
 import { rankJobs } from "./rank";
 import { gateAllows, roleGate } from "./role-gate";
@@ -29,7 +29,6 @@ describe("the role gate", () => {
     "Data Engineer",
     "Machine Learning Engineer",
     "Security Engineer",
-    "Engineering Manager",
     "Platform Engineering",
     "Python Finance Developer",
   ])("lets a software engineer see %s", (title) => {
@@ -57,6 +56,12 @@ describe("the role gate", () => {
     expect(allowed(software, title)).toBe(false);
   });
 
+  it("shows a software engineer an engineering manager whose skills are software's", () => {
+    const skills = ["Go", "React", "Kubernetes"];
+    expect(gateAllows(software, readJob("Engineering Manager", skills))).toBe(true);
+    expect(gateAllows(software, readJob("Engineering Manager", ["AutoCAD"]))).toBe(false);
+  });
+
   it("keeps each role to its own kinds of work", () => {
     const nurse = roleGate({ occupation: "29-1141.00", family: null });
     expect(allowed(nurse, "ICU Registered Nurse")).toBe(true);
@@ -82,7 +87,6 @@ describe("the role gate", () => {
 
   it("lets Any engineering role keep a job whose title names no kind but whose occupation is engineering", () => {
     const engineering = roleGate({ occupation: null, family: "engineering" });
-    expect(readTitle("Director of IT").family).toBeNull();
     expect(allowed(engineering, "Director of IT")).toBe(true);
     expect(gateAllows(engineering, { family: null, occupation: "15-1252.00" })).toBe(true);
     // Support's own code, not engineering's wider "15-1".

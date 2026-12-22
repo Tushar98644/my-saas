@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createJSONStorage, type StateStorage } from "zustand/middleware";
+import { createJSONStorage } from "zustand/middleware";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import { memoryStorage, resume } from "@/features/resume/lib/test-helpers";
 import { EDIT_LABELS, useStudioStore } from "./resume-store";
 
 const store = () => useStudioStore.getState();
-
-function resume(title: string, updatedAt: number): Resume {
-  return { ...emptyResume(updatedAt), title };
-}
 
 const report = { checks: [] } as unknown as RecruiterReport;
 
@@ -225,17 +222,8 @@ describe("persisted state", () => {
         }),
       ],
     ]);
-    const storage: StateStorage = {
-      getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => {
-        values.set(key, value);
-      },
-      removeItem: (key) => {
-        values.delete(key);
-      },
-    };
     const original = useStudioStore.persist.getOptions().storage;
-    useStudioStore.persist.setOptions({ storage: createJSONStorage(() => storage) });
+    useStudioStore.persist.setOptions({ storage: createJSONStorage(() => memoryStorage(values)) });
     try {
       await useStudioStore.persist.rehydrate();
       expect(store().resumes[saved.id]?.title).toBe("Saved last month");
@@ -278,18 +266,6 @@ describe("unique resume names", () => {
     expect(store().resumes[two]?.title).toBe("Design roles (copy) (2)");
   });
 });
-
-function memoryStorage(values = new Map<string, string>()): StateStorage {
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-    removeItem: (key) => {
-      values.delete(key);
-    },
-  };
-}
 
 describe("undo and redo", () => {
   beforeEach(() => {
@@ -580,15 +556,7 @@ function browser() {
   const values = new Map<string, string>();
   const listeners: ((event: { key: string | null }) => void)[] = [];
   const win = {
-    localStorage: {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        values.set(key, value);
-      },
-      removeItem: (key: string) => {
-        values.delete(key);
-      },
-    },
+    localStorage: memoryStorage(values),
     addEventListener: (type: string, listener: (event: { key: string | null }) => void) => {
       if (type === "storage") listeners.push(listener);
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useMemo } from "react";
 import { EmailUpdatesCard } from "@/features/notifications/components/email-updates";
 import { BOARD_PATHS } from "@/features/board/components/ui/site-nav";
@@ -57,9 +57,9 @@ export function DashboardHome() {
             hasSample={resumes.some((resume) => resume.source === "sample")}
           />
           <p>
-            <Link href={BOARD_PATHS.jobs} className={HOME_LINK}>
+            <ViewLink href={BOARD_PATHS.jobs} className={HOME_LINK}>
               {t.home.browse}
-            </Link>
+            </ViewLink>
           </p>
           <Stages resumes={resumes} />
         </>

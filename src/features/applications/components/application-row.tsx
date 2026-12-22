@@ -1,7 +1,8 @@
 "use client";
 
+import { openView } from "@/features/dashboard/components/open-view";
 import { Ellipsis, ExternalLink, PanelsTopLeft, PenLine, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { Logo } from "@/features/board/components/ui/logo";
@@ -61,12 +62,12 @@ export function ApplicationRow({
             id={titleId}
             className="max-w-full truncate text-base/6 font-semibold text-ink sm:shrink-0"
           >
-            <Link
+            <ViewLink
               href={applicationHref(application.id)}
               className="underline-offset-4 hover:underline"
             >
               {name}
-            </Link>
+            </ViewLink>
           </h3>
           {application.role ? (
             <p className="min-w-0 truncate text-[15px]/6 text-ink max-sm:order-1 max-sm:w-full">
@@ -137,7 +138,10 @@ export function ApplicationRow({
             {
               label: t.row.open,
               icon: PanelsTopLeft,
-              onSelect: () => router.push(applicationHref(application.id)),
+              onSelect: () => {
+                const href = applicationHref(application.id);
+                if (!openView(href)) router.push(href);
+              },
             },
             { label: t.row.edit, icon: PenLine, onSelect: () => onEdit(application) },
             "separator",

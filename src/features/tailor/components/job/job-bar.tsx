@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { Logo } from "@/features/board/components/ui/logo";
 import { useJobFacts } from "@/features/jobs/components/use-job-facts";
 import { useMe } from "@/features/account/components/use-me";
@@ -52,12 +52,12 @@ export function JobBar({ title, company, jobId, onChange }: JobBarProps) {
           </button>
         ) : null}
         {jobId ? (
-          <Link
+          <ViewLink
             href={jobHref(jobId)}
             className={buttonClasses({ variant: "secondary", size: "sm" })}
           >
             {t.back}
-          </Link>
+          </ViewLink>
         ) : null}
       </div>
     </section>

@@ -1,9 +1,28 @@
-import { familyFits, roleFamily } from "@/features/jobs/lib/match/roles";
+import {
+  ANY_POINTS,
+  ENGINEER_POINTS,
+  familyFits,
+  narrowestFamily,
+  technicalFamily,
+  titleRole,
+} from "@/features/jobs/lib/match/roles";
 import type { OccupationReader, TitleKind } from "@/features/jobs/lib/match/match";
-import type { OccupationOption } from "@/features/jobs/lib/types";
+import type { TitleRole } from "@/features/jobs/lib/match/roles";
+import type { OccupationOption, RoleFamily } from "@/features/jobs/lib/types";
 import rawData from "@/data/job-titles/occupations.json";
 import type { OccupationData } from "./data-types";
-import { CUSTOM_OCCUPATIONS, FUNCTIONS, LEAD_HEADS, TECH_NAMES, WORK_HEADS } from "./tech";
+import {
+  CUSTOM_OCCUPATIONS,
+  FUNCTIONS,
+  LEAD_HEADS,
+  TECH_NAMES,
+  UNCLEAR_NAMES,
+  WORK_HEADS,
+} from "./tech";
+import { cjkTitle } from "./cjk";
+import { everydayOccupation } from "./everyday";
+import { localKind } from "./local";
+import { saysSoftware } from "./software";
 import { GENERIC_WORDS, RANK_WORDS, titleKey, titleParts } from "./title";
 import { englishTitle } from "./translate";
 
@@ -50,7 +69,7 @@ function index(): Index {
   const related = new Map<string, string[]>();
   let longest = 1;
   const addKey = (key: string, code: string) => {
-    if (!key || keys.has(key)) return;
+    if (!key || keys.has(key) || UNCLEAR_NAMES.has(key)) return;
     keys.set(key, code);
     const words = key.split(" ");
     longest = Math.max(longest, words.length);
@@ -252,7 +271,10 @@ export function neighboursOf(code: string): {
   return index().neighbours.get(code) ?? { close: [], related: [] };
 }
 
-const titleCache = new Map<string, TitleKind>();
+// unsaid: the title doesn't say what an engineer works on, or names no job; the points its skills need to say software.
+export type JobKind = TitleKind & { unsaid?: number };
+
+const titleCache = new Map<string, JobKind>();
 const TITLE_CACHE_MAX = 50_000;
 
 // "Linguist & Copy Editor for UI, Product & Marketing Content": the role is before "for"; what follows is what it
@@ -260,22 +282,162 @@ const TITLE_CACHE_MAX = 50_000;
 const FOR_WHAT =
   /\s+for\s+(?:the\s+)?(?:[\w&/-]+[\s,]+){0,6}?(?:content|products?|projects?|teams?|clients?|accounts?|customers?|languages?|ui|apps?|games?)\b.*$/i;
 
-export function readTitle(title: string): TitleKind {
+export function readTitle(title: string): JobKind {
   const known = titleCache.get(title);
   if (known) return known;
   const kind = readTitleOnce(title.replace(FOR_WHAT, "") || title);
+  if (titleCache.size >= TITLE_CACHE_MAX) titleCache.clear();
   titleCache.set(title, kind);
   return kind;
 }
 
-function readTitleOnce(title: string): TitleKind {
-  const english = englishTitle(title);
-  const occupation =
-    (english === title ? null : classifyTitle(english)?.code) ?? classifyTitle(title)?.code ?? null;
-  const family = roleFamily(title);
-  const kind = { family: family && familyFits(family, occupation) ? family : null, occupation };
-  if (titleCache.size >= TITLE_CACHE_MAX) titleCache.clear();
-  return kind;
+// The same for a job whose skills are known: they tell whether an "Engineer II" works on software or data.
+export function readJob(title: string, skills: readonly string[]): TitleKind {
+  const kind = readTitle(title);
+  const family = kind.unsaid ? technicalFamily(skills, kind.unsaid) : null;
+  if (!family) return kind;
+  if (kind.occupation === ENGINEERING_MANAGER)
+    return { family: "engineering", occupation: "11-3021.00" };
+  return { family, occupation: family === "data" ? "15-1243.01" : "15-1252.00" };
+}
+
+// "Chef(fe) de garage", "Chef till enheten": the head of something, not a cook.
+const BOSS =
+  /\bchef(?:\s*[/.·*:(-]+\s*(?:chef)?fe\)?|fe)?\s+(?:d['’]\s*|(?:de|du|des|till|til|för|inom|på)\s)(?!\s*(?:partie|cuisine|rang|tournant|brigade|salle|(?:la )?restaura|garde|p[aâ]tiss|commis|bar))|\bchef(?=\s(?:unit[eé]|r[eé]gional|section|secteur|p[oô]le|bureau|projets?|mission)(?=\s|$))/gi;
+
+// A system on a chip; in capitals it is a security operations centre.
+const CHIP = /\bSoCs?\b/g;
+// Shares and bonds, once "securities" and "security" read alike.
+const SECURITIES = /\bsecurities\b/gi;
+const ENGG = /\bengg\b/gi;
+// "Cheffe ou chef d'équipe"
+const BOTH_CHEFS = /\bchef(?:fe)? ou chef(?:fe)?\b/gi;
+// "(ex Correspondent Operational Risk)", and the island of Java.
+const NOT_THE_JOB =
+  /\((?:ex|formerly|previously|ehem\.?|ehemals)[ -][^)]*\)|\b(?:west|central|east) java\b|\btalent (?:pool|community|network)\b(?! (?:manager|lead|partner|specialist))/gi;
+
+function readTitleOnce(posted: string): JobKind {
+  const named = (cjkTitle(posted) ?? posted)
+    .replace(CHIP, "chip")
+    .replace(SECURITIES, "financial investment")
+    .replace(ENGG, "engineering")
+    .replace(BOTH_CHEFS, "chef")
+    .replace(NOT_THE_JOB, " ");
+  const translated = englishTitle(named);
+  const title = named.replace(BOSS, "manager ");
+  const english = translated === named ? title : translated.replace(BOSS, "manager ");
+  const hit = (english === title ? null : classifyTitle(english)) ?? classifyTitle(title);
+  if (hit?.key.endsWith("community manager") && SOCIAL.test(posted))
+    return { family: "marketing", occupation: "11-2032.00" };
+  const role = titleRole(title);
+  // "Salgsdirektør - Cybersecurity"
+  const local = role.late && !hit ? localKind(posted) : null;
+  if (local) return local;
+  const kind = settled(role, hit, english.toLowerCase());
+  if (kind.family || kind.occupation) return kind;
+  if (saysSoftware(english.toLowerCase()))
+    return { family: "engineering", occupation: softwareJob(english.toLowerCase()) };
+  const everyday = everydayOccupation(titleParts(english));
+  if (everyday) return { family: null, occupation: everyday };
+  return localKind(posted) ?? { ...kind, unsaid: ANY_POINTS };
+}
+
+const SOFTWARE = /^(?:15-1|11-3021)/;
+// What only "manager", "lead" or "security" said: heads of anything, of operations, of projects or of security.
+const VAGUE_LEADS = /^(?:15-1|11-3021|11-1021|13-1111|13-1082|11-3013\.01|13-1199\.07)/;
+const RESEARCH = "19-4099.00";
+const MARKETS =
+  /\b(?:equit(?:y|ies)|credit|investments?|funds?|valuation|(?:small|mid|large) caps?|macro|fixed income|trading|commodit\w+|securities|financ\w+|markets?|oil|sovereigns?|fundamental|private capital)\b/;
+const ENGINEER = "17-2199.00";
+const ENGINEERING_MANAGER = "11-9041.00";
+const SOFTWARE_JOBS: readonly (readonly [RegExp, string])[] = [
+  [/support|desk|technician/, "15-1232.00"],
+  [/manager|director|head|chief|vice president|vp/, "11-3021.00"],
+  [/security|cyber/, "15-1212.00"],
+  [/administrat|network/, "15-1244.00"],
+  [/analyst/, "15-1211.00"],
+  [/./, "15-1252.00"],
+];
+
+// The field of an occupation that several fields share.
+const TOLD: Readonly<Record<string, RoleFamily>> = {
+  "15-1299.09": "operations",
+  "13-1161.00": "marketing",
+  "43-4141.00": "finance",
+};
+// A "Community Manager" runs blocks of flats, unless the title speaks of posts and followers.
+const SOCIAL =
+  /\b(?:social|content|influencers?|creators?|brand|developers?|api|freelance|gam(?:es?|ing)|web3|stage|stagiaire|alternan\w+|pr[aá]cti\w*|speaking|french|german|moderaci\w+|pour|per)\b|\b[fhmw]\s?\/\s?[fhmw]\b/i;
+const LATE = /^(?:15-1|11-3021|11-3013\.01|13-1199\.07)/;
+const GUARDS = /^(?:11-3013\.01|13-1199\.07|33-)/;
+// Network, database and system administrators.
+const NETWORKS = /^15-12(?:31|4[124])/;
+
+const softwareJob = (text: string) => SOFTWARE_JOBS.find(([word]) => word.test(text))![1];
+
+// The occupation and the kind of role a title was read as, made to agree.
+function settled(
+  { family, engineer, late }: TitleRole,
+  hit: OccupationHit | null,
+  text: string,
+): JobKind {
+  let occupation = hit?.code ?? null;
+  // Banks and funds call their analysts so too.
+  if (occupation === RESEARCH && hit?.key === "research analyst" && MARKETS.test(text))
+    occupation = "13-2051.00";
+  // "User Research Analyst", "Sales Consultant, Life"
+  if (family && family !== "finance" && (hit?.key === "research analyst" || hit?.key === "life"))
+    occupation = null;
+  // "Team Lead, DevOps" is no more than that; "Bid Manager (IT Services)" is a bid manager.
+  if (late && (!hit || (hit.via === "function" ? VAGUE_LEADS : LATE).test(hit.code)))
+    family = "engineering";
+  if (engineer) {
+    const others =
+      engineer === "other"
+        ? /^(?:15-|11-3021|13-|11-X|41-X|51-9)/
+        : /^(?:15-|11-3021|13-|11-X|51-9)/;
+    if (occupation && !others.test(occupation))
+      return {
+        family: null,
+        occupation,
+        ...(engineer === "unsaid" && occupation.startsWith("17-") && { unsaid: ANY_POINTS }),
+      };
+    const code = /manager|director|head/.test(text) ? ENGINEERING_MANAGER : ENGINEER;
+    return {
+      family: null,
+      occupation: code,
+      ...(engineer === "unsaid" && { unsaid: ENGINEER_POINTS }),
+    };
+  }
+  if (family === "data" && /^19-[1-3]/.test(occupation ?? ""))
+    return { family, occupation: "15-1221.00" };
+  if (!family && NETWORKS.test(occupation ?? "")) return { family: "engineering", occupation };
+  if (
+    !family &&
+    hit &&
+    occupation === "43-1011.00" &&
+    (hit.via === "function" || /\b(?:customer|client|support)\b/.test(hit.key))
+  )
+    return { family: "support", occupation };
+  const told = TOLD[occupation ?? ""];
+  if (!family && told) return { family: told, occupation };
+  // "Coordinator" and "manager" are said in clinics and labs too.
+  if (family === "operations" && /^11-91[12]1/.test(occupation ?? ""))
+    return { family: null, occupation };
+  // Of computers, not of buildings.
+  if (family === "engineering" && GUARDS.test(occupation ?? ""))
+    return { family, occupation: softwareJob(text) };
+  if (family === "engineering" && !familyFits(family, occupation))
+    return { family, occupation: softwareJob(text) };
+  // Occupation names call many a job a software one that its title doesn't ("Insights Manager").
+  if (
+    !family &&
+    occupation &&
+    SOFTWARE.test(occupation) &&
+    narrowestFamily(occupation) === "engineering"
+  )
+    return { family: null, occupation: null };
+  return { family: family && familyFits(family, occupation) ? family : null, occupation };
 }
 
 // The words of a title its occupation's name leaves over, levels aside: none in "senior nurse", "night" in "biologist

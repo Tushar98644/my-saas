@@ -1,12 +1,10 @@
 {
-  "privacy": {
-    "pasted": "Pasted text is checked in your browser and never leaves it.",
-    "uploaded": "The check runs in your browser. Nothing is stored."
-  },
+  "example": "Example",
   "sample": {
     "try": "Try with a sample",
     "putBack": "Put back my text",
-    "clear": "Clear the sample"
+    "clear": "Clear the sample",
+    "next": "Check another job"
   },
   "submit": "Check the match",
   "failed": {
@@ -14,8 +12,8 @@
     "body": "Check your connection, then try again."
   },
   "stale": {
-    "title": "You've changed the text since this check",
-    "body": "Check the match again to update it."
+    "text": "You've changed the text since this check.",
+    "again": "Check again"
   },
   "pasteText": "Paste text",
   "resume": {
@@ -24,9 +22,8 @@
     "upload": "Upload a file",
     "label": "Resume text",
     "placeholder": "Paste your resume here",
-    "hint": "Copy it from your file or your profile, headings and all.",
+    "hint": "All of it, with headings.",
     "problems": {
-      "reading": "Wait a moment while Otto reads your file.",
       "noFile": "Choose your resume file, or paste the text instead.",
       "empty": "Paste your resume first.",
       "short": "That's a bit short. Paste your whole resume.",
@@ -39,9 +36,9 @@
     "read": "Read {words} words. Choose another file to swap it.",
     "drop": "Drop your resume here, or choose a file",
     "formats": "PDF or Word (.docx), up to {size}",
-    "kept": "Your file is read on our server for its text, then thrown away. We don't store it.",
     "failed": "Something went wrong reading that file. Try again, or paste the text instead.",
-    "pictureOnly": "That file is only a picture, so hiring software sees a blank page. Paste your resume text instead."
+    "pictureOnly": "That file is only a picture, so hiring software sees a blank page. Paste your resume text instead.",
+    "choose": "Choose your resume file"
   },
   "post": {
     "title": "The job post",
@@ -49,7 +46,7 @@
     "link": "Paste a link",
     "label": "Job post text",
     "placeholder": "Paste the job post here, or its link",
-    "hint": "Paste all of it: duties, requirements and nice-to-haves.",
+    "hint": "All of it, with requirements.",
     "problems": {
       "empty": "Paste the job post first.",
       "short": "That's a bit short. Paste the whole job post, not just the title.",
@@ -58,7 +55,7 @@
   },
   "link": {
     "label": "Job link",
-    "hint": "Paste the link and Otto reads it at once. Works with most job sites, but not LinkedIn or Indeed.",
+    "hint": "Works with most job sites, but not LinkedIn or Indeed.",
     "reading": "Otto is reading the job post…",
     "readingStatus": "Otto is reading the job post.",
     "readStatus": "Read the job: {title}.",
@@ -74,8 +71,8 @@
       "empty": "Paste the link to the job post first.",
       "notLink": "That doesn't look like a link. Copy it from your browser's address bar.",
       "tooLong": "That link is too long. Copy the address of the job post itself.",
-      "offline": "You seem to be offline. Check your connection, or paste the job text instead.",
-      "failed": "Otto couldn't read that link just now. Paste the job text instead."
+      "offline": "You seem to be offline. Check your connection.",
+      "failed": "Otto couldn't read that link just now."
     }
   },
   "result": {
@@ -121,10 +118,10 @@
     },
     "missingHint": "If you've used it, add a line that says where and what you did. Use the post's own words.",
     "asks": {
-      "label": "Also in the post",
       "title": "The post also asks for",
       "note": "The score reads plain asks like “5+ years” or “Bachelor's degree”. Check these lines against your dates and education too."
-    }
+    },
+    "noneAction": "Paste the whole post"
   },
   "score": {
     "title": "Match score",
@@ -186,9 +183,9 @@
       "doctorate": "a doctorate"
     },
     "fixesTitle": "Raise your score",
-    "fixesNote": "Make only the changes that are true. Each number is what the score would gain.",
+    "fixesNote": "Name a skill in a line about your work, and only if you've used it. Each number is what the score would gain.",
     "fixes": {
-      "add": "Add {skill} to a line about your work, if you've used it",
+      "add": "Add {skill}",
       "show": "Show {skill} in a line about your work, not only in a list",
       "title": "Use “{title}” in your headline, if it fits your work",
       "degree": "Add your degree under Education, if you have {level}",
@@ -215,10 +212,5 @@
       "one": "Your resume names {found} of the {count} skill this post names. Here's where.",
       "other": "Your resume names {found} of the {count} skills this post names. Here's where."
     }
-  },
-  "extension": {
-    "title": "Check any job post as you read it",
-    "body": "The Chrome extension shows your match on a job post while you browse, and Fill with Otto fills in the application.",
-    "cta": "Add Otto to Chrome"
   }
 }

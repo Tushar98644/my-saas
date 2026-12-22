@@ -1,212 +1,57 @@
 [
   {
-    "route": "/[lang]",
-    "initial_kb": 330,
-    "total_kb": 527
-  },
-  {
-    "route": "/[lang]/about",
-    "initial_kb": 260,
-    "total_kb": 432
-  },
-  {
-    "route": "/[lang]/acceptable-use",
-    "initial_kb": 250,
-    "total_kb": 422
-  },
-  {
-    "route": "/[lang]/account",
-    "initial_kb": 409,
-    "total_kb": 593
-  },
-  {
-    "route": "/[lang]/chrome-extension",
-    "initial_kb": 272,
-    "total_kb": 465
-  },
-  {
-    "route": "/[lang]/companies",
-    "initial_kb": 298,
-    "total_kb": 496
-  },
-  {
-    "route": "/[lang]/company",
-    "initial_kb": 313,
-    "total_kb": 510
-  },
-  {
     "route": "/[lang]/dashboard",
-    "initial_kb": 392,
-    "total_kb": 989
+    "initial_kb": 294,
+    "total_kb": 1704
   },
   {
     "route": "/[lang]/dashboard/account",
-    "initial_kb": 432,
-    "total_kb": 898
+    "initial_kb": 339,
+    "total_kb": 1787
   },
   {
     "route": "/[lang]/dashboard/applications",
-    "initial_kb": 359,
-    "total_kb": 970
+    "initial_kb": 294,
+    "total_kb": 1704
   },
   {
-    "route": "/[lang]/dashboard/applications/[id]",
-    "initial_kb": 342,
-    "total_kb": 1025
+    "route": "/[lang]/dashboard/applications/one",
+    "initial_kb": 294,
+    "total_kb": 1704
   },
   {
     "route": "/[lang]/dashboard/jobs",
-    "initial_kb": 425,
-    "total_kb": 1292
+    "initial_kb": 294,
+    "total_kb": 1704
   },
   {
     "route": "/[lang]/dashboard/resumes",
-    "initial_kb": 352,
-    "total_kb": 957
+    "initial_kb": 294,
+    "total_kb": 1704
   },
   {
     "route": "/[lang]/dashboard/trash",
-    "initial_kb": 318,
-    "total_kb": 825
-  },
-  {
-    "route": "/[lang]/does-my-resume-sound-like-ai",
-    "initial_kb": 259,
-    "total_kb": 431
+    "initial_kb": 301,
+    "total_kb": 1710
   },
   {
     "route": "/[lang]/extension/connect",
-    "initial_kb": 276,
-    "total_kb": 448
-  },
-  {
-    "route": "/[lang]/free-tools",
-    "initial_kb": 273,
-    "total_kb": 466
-  },
-  {
-    "route": "/[lang]/interview-thank-you-email",
-    "initial_kb": 258,
-    "total_kb": 430
-  },
-  {
-    "route": "/[lang]/is-this-job-a-scam",
     "initial_kb": 260,
     "total_kb": 432
   },
   {
-    "route": "/[lang]/job-application-tracker",
-    "initial_kb": 253,
-    "total_kb": 425
-  },
-  {
-    "route": "/[lang]/job-match",
-    "initial_kb": 278,
-    "total_kb": 563
-  },
-  {
-    "route": "/[lang]/job-post-checker",
-    "initial_kb": 263,
-    "total_kb": 435
-  },
-  {
-    "route": "/[lang]/login",
-    "initial_kb": 274,
-    "total_kb": 467
-  },
-  {
-    "route": "/[lang]/login/[variant]",
-    "initial_kb": 274,
-    "total_kb": 467
-  },
-  {
-    "route": "/[lang]/map",
-    "initial_kb": 302,
-    "total_kb": 772
-  },
-  {
-    "route": "/[lang]/map/[city]",
-    "initial_kb": 313,
-    "total_kb": 510
-  },
-  {
-    "route": "/[lang]/notice-period-calculator",
-    "initial_kb": 257,
-    "total_kb": 429
-  },
-  {
-    "route": "/[lang]/pricing",
-    "initial_kb": 271,
-    "total_kb": 463
-  },
-  {
-    "route": "/[lang]/privacy",
-    "initial_kb": 250,
-    "total_kb": 422
-  },
-  {
-    "route": "/[lang]/refunds",
-    "initial_kb": 250,
-    "total_kb": 422
-  },
-  {
-    "route": "/[lang]/resignation-letter-generator",
-    "initial_kb": 258,
-    "total_kb": 430
-  },
-  {
-    "route": "/[lang]/resume-builder",
-    "initial_kb": 253,
-    "total_kb": 425
-  },
-  {
-    "route": "/[lang]/resume-bullet-checker",
-    "initial_kb": 267,
-    "total_kb": 584
-  },
-  {
-    "route": "/[lang]/resume-checker",
-    "initial_kb": 273,
-    "total_kb": 582
-  },
-  {
-    "route": "/[lang]/resume-templates",
-    "initial_kb": 264,
-    "total_kb": 478
-  },
-  {
-    "route": "/[lang]/salaries",
-    "initial_kb": 296,
-    "total_kb": 494
-  },
-  {
-    "route": "/[lang]/students",
-    "initial_kb": 253,
-    "total_kb": 425
-  },
-  {
     "route": "/[lang]/studio",
-    "initial_kb": 356,
-    "total_kb": 1978
-  },
-  {
-    "route": "/[lang]/terms",
-    "initial_kb": 250,
-    "total_kb": 422
-  },
-  {
-    "route": "/[lang]/two-weeks-notice-letter",
-    "initial_kb": 258,
-    "total_kb": 430
+    "initial_kb": 357,
+    "total_kb": 1796
   },
   {
     "route": "/_global-error",
-    "initial_kb": 183,
-    "total_kb": 340
+    "initial_kb": 178,
+    "total_kb": 335
   },
   {
     "route": "/_not-found",
-    "initial_kb": 211,
-    "total_kb": 372
+    "initial_kb": 213,
+    "total_kb": 375
   }
 ]

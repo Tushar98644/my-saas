@@ -7,7 +7,7 @@ import { careersUrl } from "../read/careers";
 import { FLAG, toMinutes } from "../store/codes";
 import { boardOfId, jobsByIds, searchDocs } from "../store/packs";
 import { OPENINGS, PUBLIC_SEARCH_LIMITS, remoteOnly } from "./public-search";
-import { FRESH_FOR_MS, queryWords, rowsOf, shownConditions } from "../read/records";
+import { SHOWN_FOR_MS, queryWords, rowsOf, shownConditions } from "../read/records";
 import type { BoardSource } from "../types";
 
 export const HIRING_SIGNALS_LIMITS = {
@@ -164,7 +164,7 @@ async function fileCompaniesHiring(
   const { scan } = run;
   const sources = new Set<string>(HIRING_SIGNAL_SOURCES);
   const since = Math.max(
-    toMinutes(now - FRESH_FOR_MS),
+    toMinutes(now - SHOWN_FOR_MS),
     toMinutes(now - HIRING_SIGNALS_LIMITS.days * DAY_MS),
   );
   const rows = packed ? packed.map((id) => run.indexOf(id)).filter((row) => row >= 0) : null;

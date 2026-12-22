@@ -23,7 +23,6 @@ function xmlField(block: string, tag: string): string | null {
 
 const PERSONIO_TYPES: Record<string, EmploymentType> = {
   intern: "internship",
-  trainee: "internship",
   working_student: "part_time",
   freelance: "contract",
   temporary: "temporary",
@@ -68,7 +67,8 @@ export function parsePersonio(xml: string, company: string, host: string): RawJo
         validThrough: null,
         url,
         text,
-        seniority: levelFrom(xmlField(fields, "seniority")),
+        // "Trainee" is its word for an apprentice.
+        seniority: kind === "trainee" ? "junior" : levelFrom(xmlField(fields, "seniority")),
       },
     ];
   });

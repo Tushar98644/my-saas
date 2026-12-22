@@ -1,13 +1,16 @@
 import type { Db } from "@/db/client";
-import { boardPage } from "@/features/board/lib/board";
+import { boardPage, type BoardResponse } from "@/features/board/lib/board";
 import {
   boardCompanies,
   boardCompany,
   companyIndexFor,
   type CompanyDetail,
 } from "@/features/board/lib/companies";
+import { keepEveryRow } from "@/features/board/lib/board-file";
 import { boardData } from "@/features/board/lib/data";
+import { hasMemberPages, MEMBER_PAGES, type MemberPages } from "@/features/board/lib/member-pages";
 import { citiesAround } from "@/features/board/lib/near";
+import { FREE_PAGES } from "@/features/board/lib/page-door";
 import { boardPlaces, cityOfSlug, type PlaceCity } from "@/features/board/lib/places";
 import {
   COMPANY_SIZES,
@@ -41,10 +44,10 @@ import { decodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import { LIST_COUNTRIES } from "@/features/jobs/lib/lists/countries";
 import { listOf } from "@/features/jobs/lib/lists/lists";
 import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "@/features/jobs/lib/lists/subjects";
-import { brotliAside } from "./format";
+import { brotliAside, jsonFile } from "./format";
 import { LISTS_MANIFEST } from "./job-lists";
 import { POINTER_CACHE } from "./layout";
-import { jobRun, keepEveryCard, privateObject } from "./read";
+import { jobRun, privateObject } from "./read";
 import type { FileSink } from "./sink";
 
 // Writes the ready answers (src/features/board/lib/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
@@ -80,10 +83,10 @@ const ANSWER: Record<ReadyName, (params: URLSearchParams, now: number) => Promis
     ask(parseSalariesQuery(params), (query) => salariesPage(noDb, query, now)),
 };
 
-function ask<Q>(
+function ask<Q, A = unknown>(
   parsed: { ok: true; query: Q } | { ok: false; message: string },
-  answer: (query: Q) => Promise<unknown>,
-): Promise<unknown> {
+  answer: (query: Q) => Promise<A>,
+): Promise<A> {
   if (!parsed.ok) throw new Error(`ready answers: ${parsed.message}`);
   return answer(parsed.query);
 }
@@ -109,6 +112,8 @@ export function commonQuestions(
       .map((value) => `${of}=${value}`);
   const role = on("role", facets.role);
   const level = on("level", facets.level);
+  // The companies and salaries pages have no "not stated".
+  const stated = level.filter((asked) => asked !== "level=unstated");
   const workplace = on("workplace", facets.workplace);
   const type = on("type", facets.type);
   const region = on("region", facets.region);
@@ -155,11 +160,11 @@ export function commonQuestions(
       "sort=name",
       "sort=new",
       "sort=pay",
-      ...["posted=7d", ...role, ...level, ...workplace, ...type, ...country, ...flags],
+      ...["posted=7d", ...role, ...stated, ...workplace, ...type, ...country, ...flags],
       ...COMPANY_SIZES.map((size) => `size=${size}`),
     ],
     places: ["", ...single],
-    salaries: ["", ...q, ...where.slice(0, 60), ...level],
+    salaries: ["", ...q, ...where.slice(0, 60), ...stated],
   };
   // Only what the browser would look for, each once, in the API's own spelling.
   for (const name of Object.keys(lists) as ReadyName[])
@@ -199,7 +204,7 @@ export async function exportReadyAnswers(
     part?: AnswersPart;
   } = {},
 ): Promise<ReadyStats> {
-  keepEveryCard();
+  keepEveryRow();
   const { version } = await jobRun();
   const data = await boardData(noDb);
   const prep = preparedFor(data, now);
@@ -266,7 +271,7 @@ export async function exportReadyAnswers(
   for (const city of cities) want("board", cityJobs(city.where)).cities.push(city);
   const answering = [...tasks.values()].filter((_, i) => i % part.of === part.at);
   // About 20 KB a file, before any is made.
-  const files = answering.length + 2;
+  const files = answering.length + 4;
   await sink.begin(files * 20_000, files);
   if (part.at === 0) await put(SUGGEST_FILE, names);
   await eachAtOnce(answering, async ({ file, name, asked: list, companies, cities: here }) => {
@@ -284,6 +289,10 @@ export async function exportReadyAnswers(
       );
     for (const asked of list)
       made.answers[readyKey(name, asked)] = await ANSWER[name](new URLSearchParams(asked), now);
+    // Anyone may download these files, so no job in them has its post's first lines: the page asks for them.
+    if (name === "board")
+      for (const { jobs } of Object.values(made.answers) as BoardResponse[])
+        for (const job of jobs) delete job.first;
     if (companies.length) made.companies = {};
     for (const detail of await Promise.all(companies.map((one) => boardCompany(noDb, one, now))))
       if (detail) made.companies![detail.slug] = detail;
@@ -291,6 +300,12 @@ export async function exportReadyAnswers(
     stats.answers += list.length;
     await put(file, made);
   });
+  if (part.at === 0) {
+    const { index, pages } = await memberPages(questions.board.filter(hasMemberPages), now);
+    await sink.put("private", `v/${version}/${MEMBER_PAGES.pages}`, pages);
+    await sink.put("private", `v/${version}/${MEMBER_PAGES.index}`, jsonFile(index));
+    done(`${pages.length} bytes of members' pages`);
+  }
   await Promise.all(waiting);
   done(`${stats.answers} answers and ${stats.companies} companies in ${answering.length} files`);
 
@@ -304,6 +319,28 @@ export async function exportReadyAnswers(
     });
   }
   return stats;
+}
+
+// Pages 2 to 10 of these searches, in one file (src/features/board/lib/member-pages.ts).
+export async function memberPages(searches: readonly string[], now: number) {
+  const made = new Map<string, Buffer[]>();
+  await eachAtOnce(searches, async (search) => {
+    const pages: Buffer[] = [];
+    for (let page = 2, last = FREE_PAGES; page <= last; page++) {
+      const params = new URLSearchParams(search);
+      const answer = await ask(parseBoardQuery(params), (query) =>
+        boardPage(noDb, { ...query, page }, now),
+      );
+      last = Math.min(last, answer.pages);
+      if (page <= last) pages.push(await brotliAside(JSON.stringify(answer), QUALITY, true));
+    }
+    made.set(search, pages);
+  });
+  const index: MemberPages = { at: now, searches: {} };
+  let end = 0;
+  for (const [search, pages] of made)
+    if (pages.length) index.searches[search] = [end, ...pages.map(({ length }) => (end += length))];
+  return { index, pages: Buffer.concat([...made.values()].flat()) };
 }
 
 type Filters = Readonly<Record<string, string>>;

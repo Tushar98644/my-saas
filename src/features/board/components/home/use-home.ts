@@ -108,7 +108,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
   }, []);
   const { query, data, applied } = state;
   const pageIds = useMemo(() => (data?.jobs ?? []).map((j) => j.id), [data]);
-  const fit = useFit(pageIds, sample ? null : userId);
+  const fit = useFit(data || !state.loading ? pageIds : null, sample ? null : userId);
   const byFit = fitSort && fit.hasResume === true && !sample;
   const best = useBest(userId, applied, !state.loading);
 
@@ -198,6 +198,8 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     setQuery,
     search,
     turn,
+    // The saved and the best-match lists are here whole.
+    near: byFit || savedOpen ? undefined : board.near,
     toTop,
     open,
     jobs,

@@ -24,8 +24,8 @@
       "description": "Mira cuánto paga un empleo por puesto y lugar, según el sueldo que las empresas publican en sus ofertas abiertas. Con la mediana y cada nivel."
     },
     "pricing": {
-      "title": "Precios: gratis para buscar, Pro para postularte",
-      "description": "10 páginas de cada búsqueda son gratis con una cuenta. Pro abre todas las páginas y los enlaces, adapta tu currículum y llena formularios. Desde una semana."
+      "title": "Precios: Pro desde {week} por semana",
+      "description": "Pro abre el enlace para postularte en cada empleo, adapta tu currículum y llena formularios. {week} por semana, {month} al mes o {threeMonths} por 3 meses."
     },
     "extension": {
       "title": "Extensión de Chrome que llena postulaciones",
@@ -132,6 +132,8 @@
       "map": "Mapa",
       "tools": "Herramientas",
       "pricing": "Precios",
+      "proFrom": "Pro desde {price}/semana",
+      "firstMonth": "Primer mes por {price}",
       "signIn": "Ingresar",
       "addResume": "Agregar mi currículum",
       "saved": "Guardados",
@@ -150,12 +152,37 @@
     "pro": {
       "title": "Obtener Pro",
       "already": "Ya tienes Pro. Tienes acceso a todo en la bolsa de trabajo.",
-      "why": "Pro encuentra todos los empleos que encajan con tu currículum y te ayuda a postularte.",
-      "get1": "Todos los empleos que encajan con tu currículum, no solo {count} al día",
-      "get2": "{resumes} currículums adaptados y {letters} cartas de presentación al mes",
-      "get3": "Formularios completados en Chrome a partir de tu currículum; tú revisas y envías",
-      "get4": "El enlace para postularte en cada empleo",
-      "get5": "Empleos guardados, para volver a ellos",
+      "why": "Obtén el enlace para postularte en cada empleo",
+      "gets": {
+        "links": {
+          "pro": "El enlace para postularte en cada empleo",
+          "free": "Gratis: sin enlaces"
+        },
+        "fit": {
+          "pro": "Todos los empleos que encajan con tu currículum",
+          "free": "Gratis: {count} al día"
+        },
+        "tailor": {
+          "pro": "{count} currículums al mes, cada uno adaptado a un empleo",
+          "free": "Gratis: {count} al mes"
+        },
+        "letters": {
+          "pro": "{count} cartas de presentación y respuestas de formularios al mes",
+          "free": "Gratis: ninguna"
+        },
+        "forms": {
+          "pro": "Formularios completados en Chrome a partir de tu currículum; tú revisas y envías",
+          "free": "Gratis: los llenas tú"
+        },
+        "pages": {
+          "pro": "Todas las páginas de cada búsqueda y empleos guardados",
+          "free": "Gratis: las primeras {count} páginas"
+        },
+        "formats": {
+          "pro": "Los {formats} formatos, {resumes} currículums y descargas en Word",
+          "free": "Gratis: {formats} formatos"
+        }
+      },
       "howLong": "¿Por cuánto tiempo lo necesitas?",
       "period": {
         "week": "1 semana",
@@ -163,24 +190,34 @@
         "3month": "3 meses"
       },
       "renews": {
-        "week": "Se renueva cada semana hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos.",
-        "month": "Se renueva cada mes hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos.",
-        "3month": "Se renueva cada 3 meses hasta que canceles, cuando quieras desde tu cuenta. Pueden aplicarse impuestos."
+        "week": "{price} ahora y {price} cada semana hasta que canceles. Pueden aplicarse impuestos.",
+        "month": "{price} ahora y {price} cada mes hasta que canceles. Pueden aplicarse impuestos.",
+        "3month": "{price} ahora y {price} cada 3 meses hasta que canceles. Pueden aplicarse impuestos."
       },
-      "perWeek": "Cerca de {price} por semana",
+      "perDay": "Cerca de {price} al día",
       "closed": "Pro no se puede comprar en este momento. Intenta más tarde.",
-      "signIn": "Ingresar para obtener Pro",
       "opening": "Abriendo el pago…",
       "per": {
         "week": "por 1 semana",
         "month": "al mes",
         "3month": "por 3 meses"
       },
-      "adds": "Todo lo del plan gratis, y además:",
-      "suggested": "Sugerido",
+      "adds": "Lo que abre Pro",
+      "popular": "Popular",
       "save": "Ahorra {amount}",
-      "get": "Obtener Pro por {period}",
-      "comeBack": "Vuelves a esta página después de ingresar."
+      "get": "Obtener Pro por {price}",
+      "comeBack": "Primero ingresas y luego vuelves a esta página",
+      "first": {
+        "tag": "Primer mes",
+        "then": "Después, {price} al mes",
+        "per": "por el primer mes",
+        "renews": "{first} por el primer mes y después {price} cada mes hasta que canceles. Pueden aplicarse impuestos.",
+        "over": "El precio del primer mes es para quienes nunca tuvieron Pro. Para esta cuenta son {price} al mes."
+      },
+      "safe": {
+        "cancel": "Cancela cuando quieras y conserva Pro hasta que termine el tiempo que pagaste",
+        "card": "Pagas en la página de {merchant}. Nunca vemos el número completo de tu tarjeta"
+      }
     }
   },
   "boardSignIn": {
@@ -199,9 +236,9 @@
   },
   "boardTools": {
     "h1": "Herramientas gratis para buscar empleo",
-    "lede": "¿En qué necesitas ayuda? Estas {count} herramientas funcionan sin cuenta, salvo que una diga lo contrario.",
+    "lede": "{count} herramientas gratis. Sin cuenta, salvo que una diga lo contrario.",
     "find": "Busca una herramienta",
-    "findHint": "Busca una herramienta, como estafa o sueldo",
+    "findHint": "Busca: estafa o sueldo",
     "kinds": "Tipos de herramientas",
     "all": "Todas",
     "found": {
@@ -209,8 +246,7 @@
       "other": "{count} herramientas encontradas"
     },
     "start": "Empieza con una de estas",
-    "add": "Tú pones",
-    "get": "Recibes",
+    "add": "Tú pones:",
     "none": "Ninguna herramienta coincide con «{words}».",
     "noneIn": "Ninguna herramienta coincide con «{words}» en {kind}.",
     "lookAll": "Buscar en todas",
@@ -364,6 +400,7 @@
       }
     },
     "preview": {
+      "example": "Ejemplo",
       "resume": {
         "readable": "El texto se puede leer",
         "email": "Correo encontrado",
@@ -401,9 +438,8 @@
   },
   "boardExtension": {
     "h1": "Postúlate en el sitio de la empresa. Otto llena el formulario.",
-    "lede": "Otto para Chrome compara cada oferta con tu currículum, justo donde la lees. Con Pro, llena la postulación y adjunta tu currículum. Tú revisas cada respuesta y presionas enviar.",
+    "lede": "Ve tu compatibilidad en cada oferta. Con Pro, Otto llena la postulación y tú la revisas.",
     "add": "Agregar a Chrome, gratis",
-    "seeHow": "Ver cómo funciona",
     "needs": "Necesitas una cuenta gratis de Otto Sensei. En 9 idiomas.",
     "again": "Ver de nuevo",
     "how": "Cómo funciona la postulación",
@@ -421,9 +457,8 @@
         "text": "Puedes editar cada respuesta. Otto nunca envía una postulación por ti."
       }
     },
-    "does": "Qué hace",
-    "free": "Gratis",
-    "pro": "Pro",
+    "free": "Lo que es gratis",
+    "pro": "Lo que agrega Pro",
     "features": {
       "match": {
         "title": "Tu compatibilidad en cada oferta",
@@ -457,36 +492,23 @@
     "browse": "Ver empleos"
   },
   "boardPricing": {
-    "h1": "Gratis para buscar. Pro para postularte.",
-    "lede": "Las 10 primeras páginas de cada búsqueda son gratis con una cuenta, todo el tiempo que quieras. Cuando quieras postularte, Pro abre todas las páginas y los enlaces, adapta tu currículum y llena los formularios.",
-    "free": "Gratis",
-    "freeGets": {
-      "jobs": "Las 10 primeras páginas de cada búsqueda, con descripciones completas",
-      "pages": "Todas las empresas, cuánto pagan los empleos y el mapa",
-      "fit": "Los {count} empleos que mejor encajan con tu currículum",
-      "resume": {
-        "one": "{count} currículum guardado, adaptado a {tailor} empleos al mes",
-        "other": "{count} currículums guardados, adaptados a {tailor} empleos al mes"
-      },
-      "track": "Una lista de todos los empleos a los que te postulaste",
-      "tools": "Todas las herramientas gratis, sin necesidad de cuenta"
-    },
+    "h1": "Postúlate a todos los empleos que te gusten",
+    "h1Count": "Postúlate a cualquiera de {count} empleos",
+    "lede": "Buscar es gratis. Pro abre el enlace para postularte en cada empleo, directo a la oferta original.",
+    "counts": "{today} nuevos hoy, de {companies} empresas.",
+    "free": "Buscar sigue siendo gratis",
+    "freeLine": "La búsqueda, las empresas, cuánto pagan los empleos, el mapa y todas las herramientas gratis, todo el tiempo que quieras.",
     "browse": "Ver empleos",
-    "proGets": {
-      "fit": "Todos los empleos que encajan con tu currículum, no solo {count}",
-      "links": "El enlace para postularte en cada empleo, directo a la oferta original",
-      "resumes": "{count} currículums al mes, cada uno adaptado a un empleo",
-      "letters": "{count} cartas de presentación y respuestas de formularios al mes",
-      "forms": "Formularios completados en Chrome; tú revisas y envías",
-      "saved": "Empleos guardados, para volver a ellos",
-      "formats": "Los {formats} formatos, {resumes} currículums y descargas en Word"
-    },
     "usd": "Los precios están en dólares estadounidenses.",
     "questions": "Preguntas",
     "faq": {
       "cancel": {
         "q": "¿Cómo cancelo?",
         "a": "Desde la página de tu cuenta, cuando quieras. Conservas tu plan hasta el final del período que pagaste y no se te vuelve a cobrar."
+      },
+      "first": {
+        "q": "¿Cómo funciona el precio del primer mes?",
+        "a": "Si nunca pagaste Pro, tu primer mes cuesta {first}. Después se renueva por {price} al mes hasta que canceles. Se usa una sola vez por cuenta y solo con el plan de 1 mes."
       },
       "tax": {
         "q": "¿Pagaré impuestos aparte?",
@@ -632,7 +654,7 @@
       "pay": "Mejor sueldo habitual",
       "name": "De la A a la Z"
     },
-    "startup": "Startup",
+    "startup": "Startup o financiada",
     "countries": {
       "one": "{count} país",
       "other": "{count} países"
@@ -737,8 +759,7 @@
       },
       "two": "Contrata en {first} y {second}.",
       "more": "Contrata en {first}, {second} y otras ciudades.",
-      "remote": "Todos los empleos son remotos.",
-      "onsite": "Todos los empleos son presenciales."
+      "remote": "Todos los empleos son remotos."
     },
     "similar": "Empresas con empleos parecidos",
     "hireFor": "Para qué contratan",
@@ -774,6 +795,7 @@
       "day": "{pay} por día",
       "hour": "{pay} por hora",
       "year": "{pay} al año",
+      "from": "Desde {pay}",
       "ote": "{pay} OTE",
       "oteShort": "Ingresos por objetivos: sueldo base más comisiones",
       "oteNote": "OTE son los ingresos por objetivos: el sueldo base más las comisiones que ganarías al cumplir tus metas. El sueldo base por sí solo es menor."
@@ -823,7 +845,7 @@
       "care": "Cuidados y trabajo social",
       "education": "Enseñanza y educación",
       "science": "Ciencia e investigación",
-      "hardware": "Ingeniería (no software)",
+      "hardware": "Ingeniería",
       "trades": "Construcción y reparación",
       "factory": "Fábrica y producción",
       "driving": "Transporte y almacén",
@@ -928,7 +950,7 @@
       "alert": "Alerta de empleo",
       "saved": "Guardados",
       "savedN": "Guardados {count}",
-      "savePro": "Guardar empleos es parte de Pro.",
+      "savePro": "Guarda los empleos que te gusten y vuelve a ellos, con Pro",
       "sort": "Ordenar",
       "newest": "Más nuevos",
       "bestPay": "Mejor sueldo",
@@ -1020,9 +1042,11 @@
       "kind": "Área",
       "type": "Tipo de empleo",
       "workplace": "Modalidad",
+      "onsite": "Presencial o sin indicar",
+      "levelUnstated": "Nivel sin indicar",
       "level": "Nivel",
       "company": "Empresa",
-      "startups": "Startups",
+      "startups": "Startups y financiadas",
       "country": "País",
       "findCountry": "Buscar un país",
       "region": "Región",
@@ -1047,7 +1071,7 @@
       "places": "{place} y {count} más",
       "applyOn": "Postularme en el sitio de {company}",
       "applyFailed": "El enlace para postularte no se cargó.",
-      "applyPro": "El enlace para postularte a este empleo en {company} es parte de Pro.",
+      "applyPro": "Obtén el enlace para postularte a este empleo en {company}",
       "getLink": "Obtener el enlace para postularme",
       "save": "Guardar",
       "saved": "Guardado",
@@ -1093,6 +1117,7 @@
       "industry": "Sector",
       "founded": "Fundada",
       "office": "Sede principal",
+      "size": "Empleados",
       "openJobs": "Empleos abiertos",
       "newWeek": "Nuevos esta semana",
       "seeCompany": "Ver {company}",
@@ -1243,6 +1268,7 @@
       "say11": "Te toca a ti. ¿Qué empleo estás buscando?"
     },
     "browse": {
+      "tech": "Software, informática y datos",
       "title": "Explora todos los empleos abiertos",
       "lede": "Elige una opción y la lista de arriba muestra solo esos empleos.",
       "kinds": "Por tipo de trabajo",
@@ -1675,11 +1701,11 @@
     "eyebrow": "Gratis, sin registro",
     "title": "¿Tu currículum",
     "titleEm": "suena a IA?",
-    "intro": "Pega tu currículum y Otto marca las palabras y hábitos que hacen pensar a un reclutador que lo escribió un chatbot, con un motivo claro para cada uno. Todo ocurre en tu navegador.",
+    "intro": "Pega tu currículum y mira qué palabras y hábitos suenan a chatbot.",
     "tool": {
       "label": "El texto de tu currículum",
       "placeholder": "Pega tu currículum, o solo las líneas que te generan dudas:\nImpulsé una migración robusta y de vanguardia, garantizando una entrega fluida",
-      "hint": "Hasta {max} caracteres. Texto plano sirve.",
+      "hint": "Texto plano sirve.",
       "privacy": "Se revisa en tu navegador. Tu texto nunca sale de él.",
       "submit": "Revisar mi currículum",
       "sample": {
@@ -1710,7 +1736,12 @@
           "why": "{count} rayas. A los chatbots les encantan y poca gente las escribe en un currículum. Usa una coma, un punto o una línea nueva."
         }
       },
-      "sampleText": "Impulsé una migración robusta y de vanguardia a la nube, garantizando una entrega fluida\nFomenté una cultura innovadora y holística — aprovechando sinergias clave\nRecorté un 30 % el coste mensual de la nube moviendo procesos batch a instancias spot"
+      "sampleText": "Impulsé una migración robusta y de vanguardia a la nube, garantizando una entrega fluida\nFomenté una cultura innovadora y holística — aprovechando sinergias clave\nRecorté un 30 % el coste mensual de la nube moviendo procesos batch a instancias spot",
+      "example": "Ejemplo",
+      "stale": {
+        "text": "Cambiaste el texto.",
+        "again": "Revisar de nuevo"
+      }
     },
     "faqTitle": "Sobre la prueba",
     "faq": {
@@ -1741,8 +1772,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Listo para postular? Otto encuentra empleos que encajan con tu currículum.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Listo para postular?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -2001,7 +2032,8 @@
       "provider": "No pudimos conectar con nuestro proveedor de pagos. Inténtalo de nuevo en un minuto.",
       "noSubscription": "Aún no tienes una suscripción que administrar.",
       "samePlan": "Ya tienes ese plan.",
-      "signInLeft": "Tus currículums y datos se eliminaron, pero no pudimos terminar de cerrar tu inicio de sesión. Inténtalo de nuevo en un minuto."
+      "signInLeft": "Tus currículums y datos se eliminaron, pero no pudimos terminar de cerrar tu inicio de sesión. Inténtalo de nuevo en un minuto.",
+      "firstMonth": "El precio del primer mes no está disponible para esta cuenta en este momento. No se te cobró nada. Ahora ves el precio normal."
     },
     "account": {
       "email": "Escribe un correo electrónico válido.",
@@ -2320,18 +2352,19 @@
     "eyebrow": "Gratis, sin iniciar sesión",
     "title": "Revisa las líneas de tu currículum,",
     "titleEm": "una por una.",
-    "intro": "Otto revisa cada línea en busca de un inicio flojo, un número o resultado que falta, frases hechas, palabras vagas y más, y te dice por qué importa cada aviso.",
+    "intro": "Mira qué líneas empiezan flojo, no dan un número o usan frases hechas.",
     "tool": {
       "label": "Las líneas de tu currículum",
-      "placeholder": "Pega las líneas de un empleo, una por línea:\nResponsable del blog de la empresa\nAyudé con el rediseño del sitio web",
-      "hint": "Hasta {max} líneas. Puedes dejar viñetas como • y -.",
+      "placeholder": "Pega las líneas de un empleo, una por línea:\n• Responsable del blog de la empresa\n• Ayudé con el rediseño del sitio web",
+      "hint": "Hasta {max} líneas de un empleo.",
       "privacy": "Se revisa en tu navegador. Tus líneas nunca salen de él.",
       "ended": "Estas líneas son de un empleo que ya dejé",
       "submit": "Revisar mis líneas",
       "sample": {
-        "try": "Probar con líneas de ejemplo",
+        "try": "Probar un ejemplo",
         "clear": "Borrar"
       },
+      "example": "Ejemplo",
       "empty": "Pega al menos una línea para revisarla.",
       "failed": {
         "title": "La revisión no se cargó",
@@ -2394,8 +2427,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Líneas del currículum listas? Otto encuentra empleos que encajan con él.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Líneas del currículum listas?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -3211,7 +3244,7 @@
       "submit": "Otto nunca pulsa Enviar. Tú revisas cada formulario y lo envías.",
       "account": "Necesita una cuenta gratis de {brand}.",
       "soon": "Pronto en Chrome Web Store.",
-      "summary": "Una extensión de Chrome que compara las ofertas de empleo con tu currículum en la misma página. La insignia, la compatibilidad y Guardar son gratis; la revisión del permiso de trabajo, Rellenar con Otto y Redactar con Otto vienen con {pro}."
+      "summary": "Una extensión de Chrome que compara las ofertas de empleo con tu currículum en la misma página. La insignia, la compatibilidad, la revisión del permiso de trabajo y Guardar son gratis; Rellenar con Otto y Redactar con Otto vienen con {pro}."
     },
     "mcp": {
       "title": "Otto Jobs en Claude y ChatGPT",
@@ -3241,7 +3274,7 @@
       },
       "score": {
         "question": "¿Las herramientas le ponen una puntuación a mi currículum?",
-        "answer": "No. Cada revisión da un motivo claro en lugar de una nota sobre 100, y ninguna puede prometer una entrevista."
+        "answer": "Solo la verificación de compatibilidad: una puntuación sobre 100 para una oferta. Las demás dan un motivo claro en lugar de un número, y ninguna puede prometer una entrevista."
       },
       "mcp": {
         "question": "¿Qué hace Otto Jobs en Claude o ChatGPT?",
@@ -3254,10 +3287,11 @@
       "title": "Señales de contratación: qué empresas contratan para un puesto",
       "description": "Mira qué empresas publicaron ofertas para un puesto o una habilidad en los últimos {days} días, desde las páginas de empleo de las propias empresas. Gratis en Claude y ChatGPT con {connector}."
     },
-    "eyebrow": "Para fundadores que venden a empresas",
+    "eyebrow": "Gratis, sin registro",
     "title": "Mira quién contrata",
     "titleEm": "para un puesto o una habilidad",
-    "intro": "Contratar para un puesto puede indicar que una empresa necesita herramientas para ese equipo. Escribe un puesto o una habilidad y mira qué empresas publicaron ofertas en los últimos {days} días, cuántas y dónde está su página de empleo.",
+    "intro": "Mira qué empresas publicaron ofertas para un puesto en los últimos {days} días, y cuántas.",
+    "audience": "Para fundadores que venden a empresas.",
     "example": {
       "title": "Un ejemplo en vivo",
       "intro": "Las {rows} empresas con más ofertas para tres búsquedas, desde las páginas de empleo que lee {brand}. Esta página se actualiza una vez al día.",
@@ -3278,6 +3312,7 @@
     },
     "how": {
       "title": "Qué muestra",
+      "intro": "Contratar para un puesto puede indicar que una empresa necesita herramientas para ese equipo.",
       "items": {
         "count": {
           "title": "Cuántas ofertas",
@@ -3399,33 +3434,37 @@
     "eyebrow": "Gratis, sin registro",
     "title": "El correo tras la entrevista,",
     "titleEm": "escrito en un minuto.",
-    "intro": "Elige el correo, añade unos datos y copia un mensaje breve y cordial: un agradecimiento, un seguimiento cuando no hay noticias o una consulta sobre tu candidatura.",
+    "intro": "Agradecimiento, seguimiento o consulta: añade unos datos y copia un correo breve y cordial.",
+    "privacy": "Se escribe en tu navegador. Nada de lo que escribes sale de él.",
     "tool": {
-      "kind": "Correo",
+      "kind": "Qué correo",
       "kinds": {
         "thankYou": "Agradecimiento tras la entrevista",
         "followUp": "Seguimiento, sin respuesta",
         "checkIn": "Consulta sobre mi candidatura"
       },
       "name": "Tu nombre",
-      "contact": "Su nombre (opcional)",
+      "contact": "Nombre del destinatario (opcional)",
       "company": "Empresa",
       "role": "Puesto",
-      "day": "Fecha de la entrevista o la candidatura (opcional)",
+      "day": {
+        "interview": "Fecha de la entrevista (opcional)",
+        "application": "Fecha de la candidatura (opcional)"
+      },
       "detail": "Algo de lo que hablasteis (opcional)",
-      "detailHint": "Un tema de la entrevista hace el agradecimiento personal, p. ej. la nueva herramienta de informes.",
+      "detailHint": "Lo hace personal, p. ej. la nueva herramienta de informes.",
       "result": {
         "title": "Tu correo",
         "subject": "Asunto",
         "copy": "Copiar correo",
         "copied": "Copiado",
-        "cantCopy": "No se pudo copiar. Selecciona el correo y cópialo tú."
+        "cantCopy": "No se pudo copiar. Selecciona el correo y cópialo tú.",
+        "blanks": "Rellena las partes entre [corchetes] antes de enviarlo."
       },
-      "empty": "Escribe tu nombre, la empresa y el puesto para ver tu correo.",
       "timing": {
-        "thankYou": "Envíalo en el día siguiente a la entrevista, un correo a cada persona con la que hablaste.",
-        "followUp": "Espera a la fecha que te dieron, o una semana, antes de hacer seguimiento. Con uno basta.",
-        "checkIn": "Deja pasar una o dos semanas desde la candidatura y escribe a un reclutador con nombre si puedes."
+        "thankYou": "Envíalo en el día siguiente a la entrevista, uno a cada persona con la que hablaste.",
+        "followUp": "Espera a la fecha que te dieron, o una semana. Con un seguimiento basta.",
+        "checkIn": "Envíalo una o dos semanas después de tu candidatura, si puedes a un reclutador concreto."
       }
     },
     "email": {
@@ -3478,8 +3517,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Buscas tu próxima entrevista? Otto encuentra empleos que encajan con tu currículum.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Buscas tu próxima entrevista?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -3525,7 +3564,8 @@
     "eyebrow": "Gratis, sin iniciar sesión",
     "title": "¿Tu currículum",
     "titleEm": "encaja con este empleo?",
-    "intro": "Mira qué habilidades menciona la oferta, dónde las muestra tu currículum y qué falta, con una puntuación sobre 100 que enseña cada punto.",
+    "intro": "Mira qué pide la oferta, qué muestra tu currículum y qué falta.",
+    "privacy": "El texto pegado nunca sale de tu navegador. Un archivo o enlace se lee en nuestro servidor y luego se borra.",
     "faqTitle": "Qué hace la verificación",
     "faq": {
       "looksFor": {
@@ -3587,13 +3627,13 @@
     "meta": {
       "hubTitle": "Empleos en startups: ofertas abiertas, revisadas cada día",
       "hubDescription": {
-        "one": "{count} oferta abierta en una startup, desde su propia página de empleo y revisada cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original.",
-        "other": "{count} ofertas abiertas en startups, desde la página de empleo de cada startup y revisadas cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original."
+        "one": "{count} oferta abierta en una startup o empresa financiada, revisada cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original.",
+        "other": "{count} ofertas abiertas en startups y empresas financiadas, revisadas cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original."
       },
-      "hubDescriptionNone": "Ofertas abiertas en startups, desde la página de empleo de cada startup y revisadas cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original.",
+      "hubDescriptionNone": "Ofertas abiertas en startups y empresas financiadas, revisadas cada día. Busca por puesto, ciudad, remoto y Y Combinator, y postúlate en la oferta original.",
       "facetDescription": {
-        "one": "{title}: {count} oferta abierta ahora, desde las páginas de empleo de las startups y revisada cada día. Mira qué startups contratan y postúlate en la oferta original.",
-        "other": "{title}: {count} ofertas abiertas ahora, desde las páginas de empleo de las startups y revisadas cada día. Mira qué startups contratan y postúlate en la oferta original."
+        "one": "{title}: {count} oferta abierta ahora, desde las páginas de empleo de las empresas y revisada cada día. Mira quién contrata y postúlate en la oferta original.",
+        "other": "{title}: {count} ofertas abiertas ahora, desde las páginas de empleo de las empresas y revisadas cada día. Mira quién contrata y postúlate en la oferta original."
       },
       "companyTitle": {
         "one": "{company} empleo: {count} oferta abierta ({month})",
@@ -3641,10 +3681,10 @@
       "eyebrow": "Empleos en startups",
       "all": "Todos",
       "intro": {
-        "one": "{count} oferta abierta en una startup, leída cada día desde su propia página de empleo.",
-        "other": "{count} ofertas abiertas en startups, leídas cada día desde la página de empleo de cada startup."
+        "one": "{count} oferta abierta en una startup o en una empresa financiada por inversores, leída cada día desde su propia página de empleo.",
+        "other": "{count} ofertas abiertas en startups y empresas financiadas por inversores, leídas cada día desde sus propias páginas de empleo."
       },
-      "introNone": "Ofertas abiertas en startups, leídas cada día desde la página de empleo de cada startup.",
+      "introNone": "Ofertas abiertas en startups y empresas financiadas por inversores, leídas cada día desde sus propias páginas de empleo.",
       "newest": "Ofertas más nuevas en startups",
       "byRole": "Empleos en startups por puesto",
       "byCity": "Empleos en startups por ciudad",
@@ -3653,9 +3693,9 @@
     },
     "facet": {
       "intros": {
-        "family": "Puestos abiertos de {family} en startups, leídos cada día desde la página de empleo de cada startup.",
-        "city": "Ofertas abiertas en startups en {city}, leídas cada día desde la página de empleo de cada startup.",
-        "remote": "Empleos remotos en startups, leídos cada día desde la página de empleo de cada startup.",
+        "family": "Puestos abiertos de {family} en startups y empresas financiadas, leídos cada día desde sus propias páginas de empleo.",
+        "city": "Ofertas abiertas en startups y empresas financiadas en {city}, leídas cada día desde sus propias páginas de empleo.",
+        "remote": "Empleos remotos en startups y empresas financiadas, leídos cada día desde sus propias páginas de empleo.",
         "yc": "Ofertas abiertas en startups de Y Combinator, leídas cada día desde la página de empleo de cada startup."
       },
       "newest": "Ofertas más nuevas",
@@ -3709,7 +3749,7 @@
     },
     "company": {
       "eyebrow": "Empresa",
-      "eyebrowStartup": "Startup",
+      "eyebrowStartup": "Startup o empresa financiada",
       "eyebrowYc": "Y Combinator {batch}",
       "title": "Empleos en {company}",
       "intro": {
@@ -3728,8 +3768,8 @@
       "applyTitle": "Cómo postularte a los empleos de {company}",
       "applySystem": "{company} recibe las postulaciones a través de {system}, su sistema de contratación.",
       "applyFeed": "Las ofertas de {company} que ves aquí vienen de {system}, un portal de empleo remoto.",
-      "applyRemote": "El {remote} % de sus ofertas abiertas son remotas y el {hybrid} % híbridas; el resto son presenciales.",
-      "applyOnSite": "Sus ofertas abiertas son presenciales; ninguna dice remoto ni híbrido.",
+      "applyRemote": "El {remote} % de sus ofertas abiertas dicen ser remotas y el {hybrid} % híbridas.",
+      "applyOnSite": "Ninguna de sus ofertas abiertas dice remoto ni híbrido.",
       "applyCity": "La mayoría están en {city}.",
       "applySteps": "Abre una oferta de arriba para leerla completa y postularte en la propia página de {company}. Antes de enviar tu currículum, <link>compáralo con la oferta</link> para que las habilidades que pide se encuentren fácilmente.",
       "systemGuide": "Cómo lee {system} tu currículum",
@@ -3785,7 +3825,7 @@
       "title": "Sigue buscando",
       "startupJobs": {
         "title": "Empleos en startups",
-        "text": "Las ofertas más nuevas en startups, por puesto, ciudad, remoto y Y Combinator."
+        "text": "Las ofertas más nuevas en startups y empresas financiadas, por puesto, ciudad, remoto y Y Combinator."
       },
       "companies": {
         "title": "Empresas que contratan ahora",
@@ -3812,10 +3852,10 @@
       "description": "Pega una oferta de empleo y mira cómo se comparan los años de experiencia y las habilidades que pide con ofertas abiertas similares del mismo nivel. Recuentos de ofertas reales. Gratis, sin iniciar sesión."
     },
     "toolName": "Revisor de ofertas de empleo de {brand}",
-    "eyebrow": "Gratis, para quien contrata",
+    "eyebrow": "Gratis, sin registro",
     "title": "¿Cómo se compara",
     "titleEm": "tu oferta de empleo?",
-    "intro": "Mira cuántos años piden las ofertas abiertas similares y qué habilidades mencionan que la tuya no. Recuentos de ofertas reales, no consejos.",
+    "intro": "Mira qué experiencia y habilidades piden las ofertas similares y qué le falta a la tuya.",
     "faqTitle": "Cómo funciona el revisor",
     "faq": {
       "compared": {
@@ -3867,59 +3907,66 @@
       "lead": "Líder o superior"
     },
     "tool": {
-      "privacy": "Tu oferta se lee en nuestro servidor y luego se descarta.",
+      "privacy": "Para quien contrata. Tu oferta se lee en nuestro servidor y luego se descarta.",
       "jobTitle": {
         "label": "Título del puesto",
         "placeholder": "Ingeniera backend sénior",
-        "missing": "Añade el título del puesto, como «Diseñador de producto»."
-      },
-      "post": {
-        "label": "Oferta o requisitos",
-        "hint": "Opcional. Pega la oferta completa o solo lo que pide."
+        "hint": "Otto lee en él el área y el nivel.",
+        "missing": "Añade primero el título del puesto."
       },
       "family": {
         "label": "Área del puesto",
-        "read": "Leerla del título"
+        "read": "Según el título",
+        "unread": "Otto no la ve en el título. Elige un área."
       },
       "level": {
         "label": "Nivel",
-        "read": "Leerlo del título"
+        "read": "Según el título"
+      },
+      "post": {
+        "label": "Oferta o requisitos",
+        "placeholder": "La oferta completa o solo lo que pide:\nMás de 5 años de experiencia en backend.\nPython y PostgreSQL.",
+        "hint": "Opcional. Entera o en parte."
       },
       "submit": "Comparar con ofertas abiertas",
+      "sample": {
+        "try": "Probar un ejemplo",
+        "clear": "Borrar",
+        "title": "Ingeniera backend sénior",
+        "post": "Crearás y mantendrás los servicios de nuestra app de reservas, en un equipo de seis personas.\n\nQué buscamos:\n- Más de 5 años de experiencia en desarrollo backend\n- Buen dominio de Python y PostgreSQL\n- Experiencia con AWS y Docker\n- Escritura clara: planificamos en documentos, no en reuniones"
+      },
       "errors": {
         "busy": "Son muchas revisiones a la vez. Vuelve a intentarlo en un rato.",
         "invalid": "Revisa el título y la oferta, y vuelve a intentarlo.",
         "failed": "No se pudo comparar tu oferta ahora. Vuelve a intentarlo en un minuto."
       },
-      "noFamily": {
-        "title": "Otto no pudo saber qué tipo de puesto es",
-        "body": "Elige un área arriba y vuelve a comparar."
-      },
-      "notEnough": {
-        "title": "No hay suficientes ofertas similares",
-        "body": "Menos de {min} ofertas abiertas coinciden con esta área y este nivel, muy pocas para dar números justos. Prueba un nivel cercano u otra área."
+      "example": "Ejemplo",
+      "stale": {
+        "text": "Cambiaste el formulario desde esta revisión.",
+        "again": "Comparar de nuevo"
       },
       "result": {
-        "family": "Área",
-        "level": "Nivel",
+        "title": "Cómo se compara",
+        "kind": "{family}, {level}",
         "similar": {
-          "one": "{count} oferta abierta similar",
-          "other": "{count} ofertas abiertas similares"
+          "one": "{count} oferta abierta similar de los últimos {days} días",
+          "other": "{count} ofertas abiertas similares de los últimos {days} días"
         },
+        "notEnough": "Menos de {min} ofertas abiertas coinciden con esta área y este nivel, muy pocas para dar números justos. Prueba un nivel cercano u otra área.",
         "years": {
           "title": "Años de experiencia",
           "asked": {
-            "one": "Tu oferta pide al menos {count} año de experiencia.",
-            "other": "Tu oferta pide al menos {count} años de experiencia."
+            "one": "Tu oferta pide al menos {count} año.",
+            "other": "Tu oferta pide al menos {count} años."
           },
           "none": "Tu oferta no indica un número mínimo de años.",
-          "atLeast": "El {share} de las ofertas similares pide los mismos años o más.",
+          "atLeast": "El {share} de las ofertas similares pide los mismos o más.",
           "naming": "El {share} de las ofertas similares indica un mínimo.",
           "median": {
             "one": "Entre ellas, la mediana es de {count} año.",
             "other": "Entre ellas, la mediana es de {count} años."
           },
-          "noMedian": "Muy pocas indican un mínimo como para dar una mediana.",
+          "noMedian": "Son muy pocas para dar una mediana.",
           "buckets": {
             "upToOne": "Ninguno o 1 año",
             "two": "2 años",
@@ -3929,14 +3976,12 @@
         },
         "skills": {
           "title": "Habilidades comunes",
-          "intro": "Las más mencionadas en ofertas similares, con el porcentaje de ofertas que menciona cada una.",
-          "missing": "No están en tu oferta",
-          "named": "También en tu oferta",
+          "missing": "Habilidades comunes que faltan en tu oferta",
+          "named": "Habilidades comunes en tu oferta",
+          "note": "El porcentaje de ofertas similares que menciona cada una.",
           "allNamed": "Tu oferta menciona todas las habilidades comunes de aquí.",
-          "none": "Ninguna habilidad aparece tanto en estas ofertas como para llamarla común.",
-          "share": "{name}, en el {share} de las ofertas"
-        },
-        "source": "De ofertas abiertas que Otto leyó en los últimos {days} días. Solo recuentos: ningún texto, empresa ni enlace de un empleo."
+          "none": "Ninguna habilidad aparece tanto en estas ofertas como para llamarla común."
+        }
       }
     }
   },
@@ -4016,9 +4061,9 @@
       "anyMode": "Cualquiera",
       "remoteMode": "Remoto",
       "hybrid": "Híbrido",
-      "onsite": "Presencial",
+      "onsite": "Presencial o sin indicar",
       "hiring": "Solo empresas que contratan ahora",
-      "startup": "Solo startups",
+      "startup": "Solo startups y empresas financiadas",
       "near": "Ubicación",
       "within": "Distancia",
       "anyDistance": "Cualquier distancia",
@@ -4048,7 +4093,7 @@
       "active": "Filtros activos",
       "removeFilter": "Quitar filtro: {filter}",
       "hiringChip": "Contratan ahora",
-      "startupChip": "Startups",
+      "startupChip": "Startups y financiadas",
       "eligibleChip": "Ofertas que puedo tomar"
     },
     "company": {
@@ -4068,8 +4113,8 @@
         "other": "{count} híbridos"
       },
       "onsite": {
-        "one": "{count} presencial",
-        "other": "{count} presenciales"
+        "one": "{count} presenciales o sin indicar",
+        "other": "{count} presenciales o sin indicar"
       },
       "careers": "Página de empleo",
       "linkedin": "{company} en LinkedIn",
@@ -4125,7 +4170,7 @@
       "blocked": "Probablemente bloqueada",
       "andMore": "y {count} más",
       "closed": "Esta oferta cerró",
-      "startup": "Startup",
+      "startup": "Startup o financiada",
       "yc": "YC {batch}",
       "found": "Está en tu currículum",
       "notFound": "No está",
@@ -4214,6 +4259,7 @@
       "perWeek": "{pay} por semana",
       "perDay": "{pay} por día",
       "perHour": "{pay} por hora",
+      "from": "Desde {pay}",
       "remote": "Remoto",
       "hybrid": "Híbrido",
       "onsite": "Presencial",
@@ -4596,7 +4642,7 @@
         "title": "El servicio",
         "asIs": "{brand} encuentra empleos que encajan con tu currículum, rellena formularios de postulación para que los revises y los envíes, y te permite revisar, editar y adaptar tu currículum y descargarlo en PDF. Lo ofrecemos tal cual. Trabajamos duro para que sea preciso y esté en línea, pero no podemos prometer que siempre esté libre de errores o disponible.",
         "guidance": "Las revisiones y sugerencias de Otto son una orientación, no una garantía. El software de selección varía entre empleadores, y ninguna herramienta puede prometerte una entrevista o un empleo. Tú decides qué va en tu currículum, así que lee cada sugerencia antes de conservarla.",
-        "openData": "Algunos empleos proceden de datos abiertos oficiales: <link>Teaching Vacancies</link> y <link>NHS Jobs</link> (contienen información del sector público con licencia <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> del Ministerio de Trabajo de Taiwán (<link>Open Government Data License, versión 1.0</link>), <link>SeasonalJobs.dol.gov</link> del Departamento de Trabajo de EE. UU. y <link>Работа в России</link> del Servicio Federal de Trabajo y Empleo de Rusia. Estos organismos no respaldan a {brand}."
+        "openData": "Algunos empleos proceden de datos abiertos oficiales: <link>Teaching Vacancies</link> y <link>NHS Jobs</link> (contienen información del sector público con licencia <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> del Ministerio de Trabajo de Taiwán (<link>Open Government Data License, versión 1.0</link>), <link>SeasonalJobs.dol.gov</link> del Departamento de Trabajo de EE. UU. y <link>Работа в России</link> del Servicio Federal de Trabajo y Empleo de Rusia. Estos organismos no respaldan a {brand}. Algunos datos de empresas vienen de los datos abiertos de <link>People Data Labs</link> (<link>CC BY 4.0</link>), que hemos asociado a las empresas de esta página y acortado."
       },
       "account": {
         "title": "Tu cuenta",
@@ -4681,6 +4727,7 @@
       "payments": {
         "title": "Pagos y cancelación",
         "prices": "Pro cuesta {week} a la semana, {month} al mes o {threeMonths} cada 3 meses. Los precios están en dólares estadounidenses, más los impuestos que apliquen donde vivas.",
+        "firstMonth": "Cuando la página de precios ofrece un primer mes por {price}, ese precio cubre solo tu primer pago, una vez por cuenta. Después, Pro se renueva por {month} al mes hasta que canceles.",
         "trial": "Las cuentas nuevas pueden tener una prueba de Pro de {days} días por {price}, una vez por persona. Agregas una tarjeta al pagar, y el cargo de {price} (más los impuestos que apliquen) se cobra cuando empieza la prueba. Cuando termina la prueba, Pro empieza a {proMonth} al mes, a menos que canceles antes.",
         "merchant": "{disclosure} Sus <link>términos para compradores</link> también se aplican a la compra.",
         "renewal": "Pro se renueva al final de cada período que elegiste (1 semana, 1 mes o 3 meses) hasta que canceles. Cancela cuando quieras desde la <link>página de tu cuenta</link>, y lo conservas hasta el final del período que pagaste. Un plan no puede cambiar de duración a mitad de período: para pagar otra duración, cancela y elígela cuando termine tu período actual.",
@@ -5132,14 +5179,12 @@
     "signingIn": "Iniciando tu sesión"
   },
   "matchCheck": {
-    "privacy": {
-      "pasted": "El texto pegado se revisa en tu navegador y nunca sale de él.",
-      "uploaded": "La revisión se hace en tu navegador. No se guarda nada."
-    },
+    "example": "Ejemplo",
     "sample": {
       "try": "Probar con un ejemplo",
       "putBack": "Volver a mi texto",
-      "clear": "Quitar el ejemplo"
+      "clear": "Quitar el ejemplo",
+      "next": "Revisar otra oferta"
     },
     "submit": "Revisar compatibilidad",
     "failed": {
@@ -5147,8 +5192,8 @@
       "body": "Comprueba tu conexión y vuelve a intentarlo."
     },
     "stale": {
-      "title": "Cambiaste el texto desde esta revisión",
-      "body": "Vuelve a revisar la compatibilidad para actualizarla."
+      "text": "Cambiaste el texto desde esta revisión.",
+      "again": "Revisar de nuevo"
     },
     "pasteText": "Pegar texto",
     "resume": {
@@ -5157,9 +5202,8 @@
       "upload": "Subir un archivo",
       "label": "Texto del currículum",
       "placeholder": "Pega aquí tu currículum",
-      "hint": "Cópialo de tu archivo o de tu perfil, con títulos y todo.",
+      "hint": "Todo, con los títulos.",
       "problems": {
-        "reading": "Espera un momento mientras Otto lee tu archivo.",
         "noFile": "Elige el archivo de tu currículum, o pega el texto.",
         "empty": "Primero pega tu currículum.",
         "short": "Es un poco corto. Pega tu currículum completo.",
@@ -5172,9 +5216,9 @@
       "read": "Se leyeron {words} palabras. Elige otro archivo para cambiarlo.",
       "drop": "Suelta aquí tu currículum o elige un archivo",
       "formats": "PDF o Word (.docx), hasta {size}",
-      "kept": "Tu archivo se lee en nuestro servidor para obtener su texto y luego se descarta. No lo guardamos.",
       "failed": "Algo salió mal al leer ese archivo. Vuelve a intentarlo o pega el texto.",
-      "pictureOnly": "Ese archivo es solo una imagen, así que el software de selección ve una página en blanco. Pega el texto de tu currículum."
+      "pictureOnly": "Ese archivo es solo una imagen, así que el software de selección ve una página en blanco. Pega el texto de tu currículum.",
+      "choose": "Elige el archivo de tu currículum"
     },
     "post": {
       "title": "La oferta de empleo",
@@ -5182,7 +5226,7 @@
       "link": "Pegar un enlace",
       "label": "Texto de la oferta",
       "placeholder": "Pega aquí la oferta de empleo o su enlace",
-      "hint": "Pégala completa: funciones, requisitos y deseables.",
+      "hint": "Toda, con los requisitos.",
       "problems": {
         "empty": "Primero pega la oferta de empleo.",
         "short": "Es un poco corta. Pega la oferta completa, no solo el título.",
@@ -5191,7 +5235,7 @@
     },
     "link": {
       "label": "Enlace de la oferta",
-      "hint": "Pega el enlace y Otto lo lee al instante. Funciona con la mayoría de los sitios de empleo, pero no con LinkedIn ni Indeed.",
+      "hint": "Funciona con la mayoría de los sitios de empleo, menos LinkedIn e Indeed.",
       "reading": "Otto está leyendo la oferta…",
       "readingStatus": "Otto está leyendo la oferta.",
       "readStatus": "Oferta leída: {title}.",
@@ -5207,8 +5251,8 @@
         "empty": "Primero pega el enlace de la oferta.",
         "notLink": "Eso no parece un enlace. Cópialo de la barra de direcciones de tu navegador.",
         "tooLong": "Ese enlace es demasiado largo. Copia la dirección de la oferta misma.",
-        "offline": "Parece que no tienes conexión. Revisa tu conexión o pega el texto de la oferta.",
-        "failed": "Otto no pudo leer ese enlace ahora. Pega el texto de la oferta."
+        "offline": "Parece que no tienes conexión. Revísala.",
+        "failed": "Otto no pudo leer ese enlace ahora."
       }
     },
     "result": {
@@ -5254,10 +5298,10 @@
       },
       "missingHint": "Si la usaste, agrega una línea que diga dónde y qué hiciste. Usa las mismas palabras de la oferta.",
       "asks": {
-        "label": "También en la oferta",
         "title": "La oferta también pide",
         "note": "La puntuación lee pedidos claros como “5+ años” o “título universitario”. Compara también estas líneas con tus fechas y tu formación."
-      }
+      },
+      "noneAction": "Pegar la oferta completa"
     },
     "score": {
       "title": "Puntuación de compatibilidad",
@@ -5319,9 +5363,9 @@
         "doctorate": "un doctorado"
       },
       "fixesTitle": "Sube tu puntuación",
-      "fixesNote": "Haz solo los cambios que sean ciertos. Cada número es lo que ganaría la puntuación.",
+      "fixesNote": "Nombra una habilidad en una línea sobre tu trabajo, y solo si la has usado. Cada número es lo que ganaría la puntuación.",
       "fixes": {
-        "add": "Añade {skill} a una línea sobre tu trabajo, si la has usado",
+        "add": "Añade {skill}",
         "show": "Muestra {skill} en una línea sobre tu trabajo, no solo en una lista",
         "title": "Usa “{title}” en tu titular, si encaja con tu trabajo",
         "degree": "Añade tu título en Formación, si tienes {level}",
@@ -5348,11 +5392,6 @@
         "one": "Tu currículum incluye {found} de la {count} habilidad que menciona esta oferta. Aquí ves dónde.",
         "other": "Tu currículum incluye {found} de las {count} habilidades que menciona esta oferta. Aquí ves dónde."
       }
-    },
-    "extension": {
-      "title": "Revisa cualquier oferta mientras la lees",
-      "body": "La extensión de Chrome muestra tu compatibilidad con una oferta mientras navegas, y Fill with Otto rellena la solicitud.",
-      "cta": "Añadir Otto a Chrome"
     }
   },
   "matchReasons": {
@@ -5404,11 +5443,12 @@
     "eyebrow": "Gratis, sin registro",
     "title": "¿Cuándo es tu",
     "titleEm": "último día de trabajo?",
-    "intro": "Indica el día en que presentas tu renuncia y cuánto dura tu preaviso. Otto calcula tu último día, qué día de la semana cae y los días laborables que quedan.",
+    "intro": "Indica el día en que renuncias y tu preaviso para ver tu último día y los días laborables que quedan.",
+    "privacy": "Se calcula en tu navegador. No se envía nada.",
     "tool": {
       "given": "Día en que renuncias",
       "amount": "Preaviso",
-      "unit": "En",
+      "unit": "Unidad",
       "units": {
         "days": "Días",
         "weeks": "Semanas",
@@ -5418,19 +5458,16 @@
       "countFirstDayHint": "Algunas empresas cuentan así el preaviso, y termina un día antes. Revisa tu contrato o convenio.",
       "result": {
         "title": "Tu último día de trabajo",
-        "calendar": {
-          "one": "{count} día natural de preaviso",
-          "other": "{count} días naturales de preaviso"
-        },
-        "working": {
-          "one": "{count} día laborable, de lunes a viernes",
-          "other": "{count} días laborables, de lunes a viernes"
-        },
-        "weekend": "Cae en fin de semana, así que tu último día en la oficina puede ser el viernes anterior. Pregunta a RR. HH.",
-        "note": "No se restan los festivos. Tu contrato decide cómo se cuenta el preaviso."
+        "calendar": "Días naturales",
+        "working": "Días laborables, de lunes a viernes",
+        "note": "Si también trabajas los fines de semana, tu último día es el fin del preaviso. No se restan los festivos y tu contrato decide cómo se cuenta.",
+        "ends": "Fin del preaviso"
       },
-      "empty": "Elige el día de la renuncia y un preaviso.",
-      "invalid": "Usa un preaviso de 1 a 365 días, 52 semanas o 12 meses."
+      "limit": {
+        "days": "De 1 a 365 días.",
+        "weeks": "De 1 a 52 semanas.",
+        "months": "De 1 a 12 meses."
+      }
     },
     "faqTitle": "Sobre el preaviso",
     "faq": {
@@ -5457,8 +5494,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Te vas a algo mejor? Mira empleos que encajan con tu currículum.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Te vas a algo mejor?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -5776,11 +5813,12 @@
       "eyebrow": "Creador de currículum gratis",
       "title": "Un creador de currículum",
       "titleEm": "que muestra lo que lee el software.",
-      "intro": "Empieza desde un archivo, una página en blanco o un ejemplo. Otto revisa cada línea, te muestra el texto que el software de selección extrae de tu archivo, y el PDF se descarga gratis.",
+      "intro": "Desde un archivo, en blanco o con un ejemplo. Otto revisa cada línea y el PDF es gratis.",
+      "privacy": "No necesitas cuenta. Tu currículum se guarda en tu navegador.",
       "action": "Crear mi currículum",
       "seeExamples": "Ver ejemplos de currículum",
       "stepsTitle": "Cómo Otto crea y revisa un currículum",
-      "stepsIntro": "Cinco pasos en el estudio. Puedes parar después de cualquiera; tu currículum se guarda en tu navegador a medida que avanzas.",
+      "stepsIntro": "Cinco pasos en el estudio. Puedes parar después de cualquiera.",
       "steps": {
         "start": {
           "title": "Empieza con lo que tienes",
@@ -5903,7 +5941,7 @@
         "description": "Sigue cada postulación en un tablero, con el currículum que enviaste, recordatorios de seguimiento y fechas de entrevista. Mira qué currículum te consigue entrevistas."
       },
       "crumb": "Seguimiento de postulaciones",
-      "eyebrow": "Seguimiento de postulaciones",
+      "eyebrow": "Gratis con una cuenta",
       "title": "Un seguimiento de postulaciones",
       "titleEm": "que te recuerda hacer seguimiento.",
       "action": "Organizar mis postulaciones",
@@ -5918,14 +5956,15 @@
       },
       "closing": {
         "title": "Todas tus postulaciones, en un tablero.",
+        "note": "Agrega las postulaciones que ya enviaste y Otto te avisa cuándo hacer seguimiento.",
         "art": "Otto, la nutria, leyendo una postulación"
       },
-      "intro": "Registra cada empleo al que postulas en un tablero, con el currículum que enviaste, un recordatorio para hacer seguimiento y la fecha de la entrevista.",
+      "intro": "Tus postulaciones en un tablero, con el currículum enviado y recordatorios.",
       "featuresTitle": "Lo que el seguimiento guarda por ti",
       "features": {
         "board": {
-          "title": "Un tablero, de Por postular a Oferta",
-          "text": "Los empleos que guardas esperan en Por postular. Arrastra cada tarjeta a Postulado, Entrevistas y Oferta a medida que te responden, y a Cerrado cuando termine."
+          "title": "Un tablero, de Guardados a Oferta",
+          "text": "Los empleos que guardas esperan en Guardados. Arrastra cada tarjeta a Postulados, Entrevista y Oferta a medida que te responden, y a Cerrados cuando termine."
         },
         "resume": {
           "title": "El currículum que enviaste",
@@ -5967,6 +6006,16 @@
           "question": "¿Puedo ver qué currículum consigue entrevistas?",
           "answer": "Sí. Cada postulación muestra el currículum que enviaste y la etapa a la que llegó, así que puedes ver qué versión te consiguió la entrevista."
         }
+      },
+      "board": {
+        "example": "Ejemplo",
+        "resume": "Currículum de análisis",
+        "roles": {
+          "analyst": "Analista de datos",
+          "senior": "Analista de datos sénior",
+          "product": "Analista de producto",
+          "operations": "Analista de operaciones"
+        }
       }
     }
   },
@@ -6005,32 +6054,31 @@
       "description": "Sube tu currículum en PDF o Word y mira qué texto saca el software de selección y qué revisiones pasa, puede mejorar o no pasa. Sin cuenta ni correo."
     },
     "toolName": "Revisor de currículum de {brand}",
-    "eyebrow": "Gratis. Sin cuenta ni correo",
+    "eyebrow": "Gratis, sin registro",
     "title": "Revisor de currículum gratis:",
     "titleEm": "mira cómo lee tu archivo el software de selección",
-    "intro": "Sube tu currículum en PDF o Word. El revisor saca su texto como lo hace la mayoría del software de selección y hace {count} revisiones al archivo. Cada una pasa, puede mejorar o hay que corregirla. Sin una nota única.",
+    "intro": "Sube un PDF o Word y mira qué texto lee el software y qué conviene corregir.",
+    "privacy": "Tu archivo se lee en nuestro servidor con reglas fijas, sin IA, y luego se borra.",
     "tool": {
+      "example": "Ejemplo",
+      "checks": "{count} revisiones de tu archivo",
       "label": "Elige el archivo de tu currículum para revisarlo",
       "drop": "Suelta aquí tu currículum o haz clic para elegirlo",
+      "choose": "Elige el archivo de tu currículum",
       "formats": "PDF o Word (.docx), hasta {size} y {pages} páginas",
       "reading": "Revisando {name}…",
-      "kept": "Tu archivo va a nuestro servidor para leer su texto, se revisa con reglas fijas, sin IA, y luego se descarta. No lo guardamos.",
-      "failed": "Algo salió mal al revisar ese archivo. Inténtalo de nuevo en un minuto.",
+      "failed": "La revisión no funcionó. Inténtalo en un minuto.",
       "limited": "Ya usaste las revisiones gratis de hoy",
       "report": {
-        "title": "Lo que ve el software de selección en {name}",
+        "passed": "Lo que está bien",
+        "unread": "Las revisiones que necesitan texto, como correo, teléfono, secciones y fechas, no se hicieron.",
         "again": "Revisar otro archivo"
       },
       "builder": {
-        "title": "Corrige lo que encontró el revisor",
-        "body": "El estudio gratuito lee este archivo y muestra estas revisiones junto a tu currículum. Corrige líneas a mano o con Otto ({fixes} correcciones de línea al mes gratis) y luego descarga un PDF limpio. También te muestra empleos abiertos que encajan con este currículum, sin cuenta.",
-        "cta": "Corregir en el estudio",
+        "body": "El estudio gratuito muestra estas revisiones junto a tu currículum mientras lo editas. Sin cuenta.",
+        "cta": "Abrir en el estudio",
         "failed": "El estudio no se abrió. Revisa tu conexión e inténtalo de nuevo."
       }
-    },
-    "checks": {
-      "title": "Lo que revisa",
-      "intro": "{count} revisiones del archivo en sí, las mismas que hace el estudio con cada archivo que subes. Cada una dice qué encontró y cómo corregirlo."
     },
     "faqTitle": "Preguntas sobre el revisor",
     "faq": {
@@ -6043,7 +6091,7 @@
         "answer": "Un solo número diría más de lo que sabe una revisión del archivo. Cada sistema de selección lee y ordena los currículums a su manera, así que el revisor te muestra cada revisión y el texto que sacó, y te deja juzgar a ti. Para una puntuación de compatibilidad sobre 100 frente a una oferta, con cada punto a la vista, usa la verificación de compatibilidad gratis."
       },
       "readText": {
-        "question": "¿Qué es “Lo que lee el software”?",
+        "question": "¿Qué es “Lo que lee el software de selección”?",
         "answer": "El texto que el revisor sacó de tu archivo, línea por línea, en el orden en que lo leyó. La mayoría de los sistemas de selección sacan el texto de forma muy parecida, aunque los sistemas reales varían un poco. Si ahí falta algo o está fuera de orden, vale la pena corregirlo."
       },
       "stored": {
@@ -6064,14 +6112,14 @@
       },
       "next": {
         "question": "¿Qué pasa después de la revisión?",
-        "answer": "Nada, salvo que tú quieras. “Corregir en el estudio” abre el estudio gratuito con tu archivo, donde puedes corregir líneas a mano o con Otto y descargar un PDF limpio. Otto también encuentra cada día empleos que encajan con tu currículum. Mira <link>qué incluye Pro</link>."
+        "answer": "Nada, salvo que tú quieras. “Abrir en el estudio” abre el estudio gratuito con tu archivo, donde puedes corregir líneas a mano o con Otto y descargar un PDF limpio. Otto también encuentra cada día empleos que encajan con tu currículum. Mira <link>qué incluye Pro</link>."
       }
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Tu currículum está listo? Busca empleos que encajen.",
-      "cta": "Ver empleos que encajan con tu currículum",
-      "note": "Otto encuentra cada día empleos que encajan con tu currículum."
+      "title": "¿Tu currículum está listo?",
+      "cta": "Ver empleos",
+      "note": "Otto encuentra cada día empleos que encajan con él."
     }
   },
   "resumeExamples": {
@@ -6086,10 +6134,11 @@
     "headline": "{role}: ejemplo de currículum",
     "crumb": "Ejemplos de currículum",
     "index": {
-      "eyebrow": "Ejemplos de currículum",
+      "eyebrow": "Gratis, sin registro",
       "title": "Ejemplos de currículum",
       "titleEm": "para {count} empleos.",
-      "intro": "Currículums completos para los empleos que más se buscan, en India y en el extranjero, desde enfermería y docencia hasta ingeniería de software, cajeros y electricistas. Cada uno muestra líneas más sólidas, las habilidades que conviene incluir y los errores que evitar.",
+      "intro": "Currículums completos con líneas más sólidas, las habilidades que incluir y los errores que evitar.",
+      "facts": "Los nombres, las empresas y las cifras son inventados.",
       "listTitle": "Ejemplos",
       "howTitle": "Cómo se hacen estos ejemplos",
       "how": {
@@ -6115,12 +6164,12 @@
         }
       },
       "ctaTitle": "¿No hay un ejemplo para tu empleo?",
-      "ctaText": "Sube el currículum que tienes para ver lo que lee el software de selección, o compáralo con una oferta de empleo. Las dos cosas son gratis, sin tarjeta."
+      "ctaText": "<link>Sube el currículum que tienes</link> para ver lo que lee el software de selección, o compáralo con una oferta de empleo."
     },
     "example": {
-      "eyebrow": "Ejemplo de currículum",
+      "eyebrow": "Gratis, sin tarjeta",
       "start": "Empezar con este ejemplo",
-      "startNote": "Se abre en el estudio como tu propio currículum. Gratis, sin tarjeta.",
+      "startNote": "Se abre en el estudio como tu propio currículum.",
       "resumeTitle": "El currículum de ejemplo",
       "formatFree": "Se muestra en el formato {name}, que se descarga gratis en PDF.",
       "formatPro": "Se muestra en el formato {name}, que viene con {pro}. En {free} se descarga en {fallback}.",
@@ -6151,10 +6200,11 @@
     "eyebrow": "Gratis, sin registro",
     "title": "Escribe tu carta de renuncia",
     "titleEm": "y vete en buenos términos.",
-    "intro": "Rellena unos datos, elige un tono y copia una carta breve y cordial para enviar por correo o imprimir. Se escribe en tu navegador y nada de lo que escribes sale de él.",
+    "intro": "Rellena unos datos y copia una carta breve y cordial para enviar o imprimir.",
+    "privacy": "Se escribe en tu navegador. No se envía nada.",
     "tool": {
       "name": "Tu nombre",
-      "manager": "Nombre de tu responsable (opcional)",
+      "manager": "Tu responsable (opcional)",
       "company": "Empresa",
       "role": "Tu puesto",
       "lastDay": "Tu último día",
@@ -6181,8 +6231,7 @@
         "copy": "Copiar carta",
         "copied": "Copiada",
         "cantCopy": "No se pudo copiar. Selecciona la carta y cópiala tú."
-      },
-      "empty": "Escribe tu nombre, la empresa, tu puesto y tu último día para ver tu carta."
+      }
     },
     "letter": {
       "subject": "Renuncia: {name}, {role}",
@@ -6195,7 +6244,7 @@
         "personal": "Me voy por motivos personales.",
         "study": "Voy a volver a estudiar."
       },
-      "help": "Con gusto ayudaré con el traspaso antes de irme, ya sea dejando por escrito lo que hago o explicándoselo a quien lo asuma.",
+      "help": "Con gusto ayudaré con el traspaso, ya sea dejando por escrito lo que hago o explicándoselo a quien lo asuma.",
       "formal": {
         "greeting": "Estimado/a {manager}:",
         "greetingNoName": "A quien corresponda:",
@@ -6218,7 +6267,7 @@
       },
       "title": "Tu renuncia con dos semanas de aviso,",
       "titleEm": "escrita en un minuto.",
-      "intro": "Tu último día empieza a dos semanas de hoy. Ajústalo a tu preaviso, añade tu puesto y tu empresa, elige un tono y copia una carta breve y cordial.",
+      "intro": "Tu último día está a dos semanas de hoy. Ajústalo a tu preaviso y copia la carta.",
       "faq": {
         "what": {
           "question": "¿Basta con dos semanas de aviso?",
@@ -6255,8 +6304,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Aún no tienes otro trabajo? Mira empleos que encajan con tu currículum.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Aún no tienes otro trabajo?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -6269,8 +6318,8 @@
     "eyebrow": "Plantillas de currículum",
     "title": "{count} formatos de currículum,",
     "titleEm": "cada uno en una columna de texto real.",
-    "intro": "Cada uno copia un diseño de currículum muy usado, y cada PDF se prueba leyéndolo de nuevo. {freeFormats} se descargan gratis en PDF; los otros {proCount} vienen con {pro}, y puedes probarlos primero en tu currículum.",
-    "tip": "¿No sabes cuál? Classic sirve para cualquier empleo. Compact deja una carrera larga en una página.",
+    "intro": "Cada uno copia un diseño muy usado, y cada PDF se prueba leyéndolo de nuevo.",
+    "planNote": "{freeFormats} son gratis en PDF. Los otros {proCount} vienen con {pro}, y puedes probarlos primero.",
     "formatsTitle": "Formatos",
     "preview": "Ver la página completa de {name}",
     "use": "Usar este formato",
@@ -6349,7 +6398,7 @@
     "eyebrow": "Gratis, sin registro",
     "title": "Convierte tu sueldo",
     "titleEm": "en pago por hora.",
-    "intro": "Escribe tu sueldo de cualquier periodo y míralo por hora, día, semana, dos semanas, mes y año. Con tus propias horas y semanas, todo en tu navegador.",
+    "intro": "Mira tu sueldo por hora, día, semana, mes y año, con tus propias horas y semanas.",
     "tool": {
       "amount": "Tu sueldo",
       "amountPlaceholder": "30.000",
@@ -6358,7 +6407,7 @@
       "hours": "Horas por semana",
       "days": "Días por semana",
       "weeks": "Semanas pagadas al año",
-      "weeksHint": "52 si tus vacaciones son pagadas. Resta las semanas que no te pagan.",
+      "weeksHint": "52 con vacaciones pagadas.",
       "periods": {
         "hour": "Hora",
         "day": "Día",
@@ -6377,10 +6426,14 @@
           "month": "Al mes",
           "year": "Al año"
         },
-        "note": "En bruto, antes de impuestos y retenciones, con {hours} horas por semana durante {weeks} semanas. No incluye horas extra ni bonos."
+        "note": "En bruto, con {hours} horas por semana durante {weeks} semanas: {total} horas al año. Sin horas extra ni bonos."
       },
       "empty": "Escribe tu sueldo para verlo en cada periodo.",
-      "invalid": "Usa de 1 a 100 horas por semana, de 1 a 7 días y de 1 a 52 semanas."
+      "example": "Ejemplo",
+      "privacy": "Se calcula en tu navegador. No se envía nada.",
+      "limits": "Usa de {min} a {max}.",
+      "whole": "Usa un número entero.",
+      "number": "Usa un número mayor que 0, como {example}."
     },
     "faqTitle": "Cómo funciona la calculadora",
     "faq": {
@@ -6457,8 +6510,8 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Buscas cobrar más? Encuentra empleos que encajan con tu currículum.",
-      "cta": "Ver empleos que encajan con tu currículum",
+      "title": "¿Buscas cobrar más?",
+      "cta": "Ver empleos",
       "note": "Otto encuentra cada día empleos que encajan con tu currículum."
     }
   },
@@ -6471,11 +6524,11 @@
     "eyebrow": "Gratis, sin registro",
     "title": "¿Esta oferta",
     "titleEm": "es una estafa?",
-    "intro": "Pega una oferta, una propuesta o el mensaje de un reclutador. Otto marca las señales que comparten los empleos falsos y te dice qué comprobar antes de responder. Todo ocurre en tu navegador.",
+    "intro": "Pega una oferta o el mensaje de un reclutador y mira qué señales de alerta tiene.",
     "tool": {
       "label": "La oferta o el mensaje",
-      "placeholder": "Pega la oferta o el mensaje completo, con correos y enlaces:\n¡Felicidades, estás contratado! Escribe a nuestro equipo de RR. HH. por Telegram para recibir tu kit de inicio.",
-      "hint": "Hasta {max} caracteres.",
+      "placeholder": "Pega la oferta o el mensaje completo, con correos y enlaces:\n¡Felicidades, estás contratado! Escríbenos por Telegram para recibir tu kit de inicio.",
+      "hint": "Todo, con los enlaces.",
       "privacy": "Se revisa en tu navegador. El texto nunca sale de él.",
       "submit": "Buscar señales de alerta",
       "sample": {
@@ -6490,7 +6543,8 @@
           "other": "{count} señales de alerta."
         },
         "clean": "Ninguna de las señales habituales. Eso no prueba que el empleo sea real, así que haz igualmente las comprobaciones de abajo.",
-        "found": "Encontrado: {found}"
+        "found": "Encontrado: {found}",
+        "quote": "«{words}»"
       },
       "flags": {
         "money": {
@@ -6511,7 +6565,7 @@
         },
         "pay": {
           "title": "Promete dinero fácil o garantizado",
-          "why": "\"Sin experiencia\" es normal en empleos de entrada. Junto a un sueldo alto o garantizado, es un cebo habitual."
+          "why": "«Sin experiencia» es normal en empleos de entrada. Junto a un sueldo alto o garantizado, es un cebo habitual."
         },
         "urgency": {
           "title": "Te mete prisa",
@@ -6523,7 +6577,7 @@
         },
         "riskyRole": {
           "title": "Un puesto que usan mucho los estafadores",
-          "why": "El reenvío de paquetes, el cliente misterioso y los puestos de \"agente de pagos\" suelen servir para mover mercancía o dinero robados, y puedes acabar siendo responsable."
+          "why": "El reenvío de paquetes, el cliente misterioso y los puestos de «agente de pagos» suelen servir para mover mercancía o dinero robados, y puedes acabar siendo responsable."
         }
       },
       "next": {
@@ -6531,12 +6585,17 @@
         "steps": {
           "site": "Busca el puesto en la página de empleo de la empresa, escribiendo tú la dirección, no desde un enlace de la oferta.",
           "call": "Llama o escribe a la empresa con los datos de contacto de su propia web y pregunta si el puesto y el reclutador son reales.",
-          "search": "Busca el nombre de la empresa junto a \"estafa\" u \"opiniones\".",
+          "search": "Busca el nombre de la empresa junto a «estafa» u «opiniones».",
           "never": "Nunca pagues, compres equipo, cobres un cheque por ellos ni compartas tu documento o datos bancarios antes de un contrato firmado.",
           "report": "Si es falso, denúncialo en el portal de empleo y ante la policía o el servicio contra el fraude de tu país (en España, el 017 de INCIBE)."
         }
       },
-      "sampleText": "¡Enhorabuena! Tras revisar tu perfil, has sido seleccionado como administrativo de entrada de datos en remoto, sin entrevista. Gana hasta 45 € por hora. Contacta con nuestra responsable de RR. HH. por Telegram o en rrhh.seleccion.team@gmail.com y empieza hoy. Te enviaremos un cheque para comprar el equipo."
+      "sampleText": "¡Enhorabuena! Tras revisar tu perfil, has sido seleccionado como administrativo de entrada de datos en remoto, sin entrevista. Gana hasta 45 € por hora. Contacta con nuestra responsable de RR. HH. por Telegram o en rrhh.seleccion.team@gmail.com y empieza hoy. Te enviaremos un cheque para comprar el equipo.",
+      "example": "Ejemplo",
+      "stale": {
+        "text": "Cambiaste el texto.",
+        "again": "Revisar de nuevo"
+      }
     },
     "faqTitle": "Sobre la prueba",
     "faq": {
@@ -6550,7 +6609,7 @@
       },
       "common": {
         "question": "¿Cuál es la estafa de empleo más común?",
-        "answer": "Una oferta falsa de teletrabajo tras una \"entrevista\" por chat, seguida de un cheque para comprar equipo. El cheque rebota cuando ya has enviado dinero al \"proveedor\"."
+        "answer": "Una oferta falsa de teletrabajo tras una «entrevista» por chat, seguida de un cheque para comprar equipo. El cheque rebota cuando ya has enviado dinero al «proveedor»."
       },
       "paid": {
         "question": "Ya pagué o compartí mis datos. ¿Qué hago?",
@@ -6563,7 +6622,7 @@
     },
     "closing": {
       "otto": "Otto, la nutria, leyendo un currículum",
-      "title": "¿Dudas de una oferta? Mira tu compatibilidad mientras la lees.",
+      "title": "¿El empleo es real? Mira si encajas.",
       "cta": "Añadir Otto a Chrome",
       "note": "La extensión muestra tu compatibilidad en cualquier oferta y rellena la solicitud."
     }
@@ -6705,15 +6764,15 @@
       "description": "Herramientas gratis para estudiantes y recién egresados: revisión ATS de tu currículum, {matches} empleos compatibles al día y {tailor} versiones adaptadas al mes."
     },
     "crumb": "Estudiantes",
-    "eyebrow": "Para estudiantes y recién egresados",
+    "eyebrow": "Gratis, sin tarjeta",
     "title": "Herramientas gratis de búsqueda de empleo para estudiantes",
     "titleEm": "y recién egresados",
-    "intro": "Mira cómo lee tu currículum el software de selección, encuentra empleos que encajan con él, adáptalo a una oferta y lleva el seguimiento de lo que envías. Gratis para empezar, sin tarjeta y sin límite de tiempo.",
+    "intro": "Revisa tu currículum, encuentra empleos que encajan, adáptalo y sigue tus envíos.",
     "action": "Subir mi currículum",
-    "actionNote": "La revisión del currículum no necesita cuenta. Lo demás necesita una cuenta gratis.",
+    "actionNote": "La revisión, las plantillas y el ejemplo no necesitan cuenta.",
     "toolsTitle": "Lo que tienes gratis",
     "noAccount": "Sin cuenta",
-    "freeAccount": "Cuenta gratis",
+    "freeAccount": "Con una cuenta gratis",
     "tools": {
       "checker": {
         "title": "Revisión ATS del currículum",
@@ -6743,10 +6802,13 @@
     "centres": {
       "title": "Para centros de orientación profesional",
       "intro": "Puedes enlazar esta página desde tu página de herramientas para el empleo o recomendar {brand} a tus estudiantes. Es gratis para empezar, sin tarjeta y sin límite de tiempo.",
-      "blurbTitle": "Una descripción breve para copiar",
-      "blurbHint": "Pégala tal cual en tu página de herramientas o cámbiala a tu gusto.",
+      "blurbTitle": "Texto breve para copiar",
+      "blurbHint": "Pégalo tal cual en tu página de herramientas o cámbialo a tu gusto.",
       "blurb": "{brand} ({url}) ofrece herramientas gratis de búsqueda de empleo para estudiantes y recién egresados. Revisa cómo lee tu currículum el software de selección sin crear una cuenta; luego regístrate gratis para ver cada día empleos a la medida de tu currículum, adaptarlo a una oferta y llevar el seguimiento de tus postulaciones.",
-      "contact": "¿Preguntas, o algo que necesiten tus estudiantes? Escríbenos a <link>{email}</link>."
+      "contact": "¿Preguntas, o algo que necesiten tus estudiantes? Escríbenos a <link>{email}</link>.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "cantCopy": "No se pudo copiar. Selecciona el texto y cópialo tú."
     },
     "faqTitle": "Preguntas de estudiantes",
     "faq": {
@@ -8544,7 +8606,7 @@
     "offer": {
       "howLong": "¿Por cuánto tiempo lo necesitas?",
       "perWeek": "Cerca de {price} por semana",
-      "suggested": "Sugerido",
+      "popular": "Popular",
       "intervals": {
         "week": "1 semana",
         "month": "1 mes",
@@ -8557,8 +8619,17 @@
       },
       "save": "Ahorra {amount}",
       "noCommitment": {
-        "trial": "Sin compromiso. Cancela cuando quieras antes de que acabe la prueba.",
-        "plan": "Sin compromiso. Cancela cuando quieras desde tu cuenta."
+        "trial": "Sin compromiso. Cancela cuando quieras antes de que acabe la prueba."
+      },
+      "renews": {
+        "week": "{price} ahora y {price} cada semana hasta que canceles. Pueden aplicarse impuestos.",
+        "month": "{price} ahora y {price} cada mes hasta que canceles. Pueden aplicarse impuestos.",
+        "3month": "{price} ahora y {price} cada 3 meses hasta que canceles. Pueden aplicarse impuestos."
+      },
+      "first": {
+        "tag": "Primer mes",
+        "then": "Después, {price} al mes",
+        "renews": "{first} por el primer mes y después {price} cada mes hasta que canceles. Pueden aplicarse impuestos."
       },
       "highlight": {
         "month": "{count} {label} al mes",

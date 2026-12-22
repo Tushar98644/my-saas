@@ -20,7 +20,7 @@ import { comparePath, SEO_PATHS } from "@/content/paths";
 import { compareIndexMeta, compareMeta, compareTitleIn } from "@/components/marketing/seo-copy";
 import type { LeanAssets } from "../assets";
 import type { Html } from "../jsx-runtime";
-import { LOGO_SRC } from "../shell";
+import { LOGO } from "@/lib/assets/logo";
 import {
   Band,
   CheckCta,
@@ -94,7 +94,7 @@ function CompareTable({ competitor, caption }: { competitor: Competitor; caption
           <tr>
             <td></td>
             <th scope="col">
-              <img src={LOGO_SRC} alt="" width="20" height="20" />
+              <img src={LOGO} alt="" width="20" height="20" />
               {BRAND.name}
             </th>
             <th scope="col">{competitor.name}</th>

@@ -32,6 +32,7 @@ import {
   preparedFor,
   roleFacet,
   TOP_COUNTRIES,
+  typeBits,
   typeFacet,
   type Prepared,
   oldestShown,
@@ -111,7 +112,7 @@ export type CompanyDetail = {
   // Yearly pay of its jobs posting pay in its main currency (on-target earnings and outliers left out), when
   // COMPANY_PAY_MIN_N or more do.
   pay: { currency: string; n: number; median: number; p25: number; p75: number } | null;
-  // Its description, website, founding year, headquarters and industry, where a source gives them.
+  // Its description, website, founding year, headquarters, industry and size, where a source gives them.
   about?: CompanyAbout;
   // How many founders we know, for everyone (this answer is cached for all); their names are Pro's
   // (boardFounders). Absent when we know none.
@@ -528,7 +529,7 @@ function matchCompanies(
       } else if (!sized || (bits & (bits - 1)) !== 0) continue;
       if (bits === 0 || bits === DIM.level) level |= 1 << prep.level[i]!;
       if (bits === 0 || bits === DIM.workplace) work |= 1 << prep.workplace[i]!;
-      if (bits === 0 || bits === DIM.type) type |= 1 << prep.type[i]!;
+      if (bits === 0 || bits === DIM.type) type |= typeBits(prep.type[i]!);
       if (bits === 0 || bits === DIM.role) role |= 1 << prep.kind[i]!;
       if (bits === 0 || bits === DIM.posted) inWeek ||= posted[i]! >= weekCut;
       if (bits === 0 || bits === DIM.startup) startup ||= prep.startup[i] === 1;

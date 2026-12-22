@@ -15,6 +15,25 @@ describe("jobPlaceTokens", () => {
     expect(jobPlaceTokens("UK - Newport")).toEqual(["GB"]);
   });
 
+  it("knows a town of the US or Canada by its state, whatever city abroad has its name", () => {
+    const us = ["New Berlin, WI", "Warsaw, IN", "Vienna, Virginia", "Milan, Illinois", "Paris, TX"];
+    for (const place of [...us, "London, KY, USA", "Athens, GA"])
+      expect([place, jobPlaceTokens(place)]).toEqual([place, ["US"]]);
+    for (const place of ["London, ON", "Nanaimo, BC, CA", "Regina, SK, CA"])
+      expect([place, jobPlaceTokens(place)]).toEqual([place, ["CA"]]);
+    // The same letters name a country, or a region of the city's own.
+    for (const [place, code] of [
+      ["Mumbai, IN", "IN"],
+      ["Chennai, TN", "IN"],
+      ["Berlin, DE", "DE"],
+      ["Milan, MI", "IT"],
+      ["Tbilisi, Georgia", "GE"],
+      ["Toronto, CA", "CA"],
+    ])
+      expect([place, jobPlaceTokens(place!)]).toEqual([place, [code]]);
+    expect(jobPlaceTokens("Paris, France · Austin, TX")).toEqual(["FR", "US"]);
+  });
+
   it("leaves a two-letter prefix that could be a US state to the city after it", () => {
     expect(jobPlaceTokens("IN - Indianapolis")).toEqual(["US"]);
     expect(jobPlaceTokens("IL - Tel Aviv")).toEqual(["IL"]);

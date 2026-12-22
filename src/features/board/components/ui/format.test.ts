@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { moneyText, payText } from "./format";
+import { formatFor } from "@/i18n/intl";
+import { moneyText, payText, shortDay } from "./format";
 
 const money = (min: number, max: number, currency = "EUR") => moneyText({ min, max, currency });
 
@@ -22,5 +23,14 @@ describe("pay in a row", () => {
     expect(payText({ ...pay, period: "day" })).toBe("$200 a day");
     expect(payText({ ...pay, period: "week" })).toBe("$200 a week");
     expect(payText({ ...pay, period: "year" })).toBe("$200");
+  });
+});
+
+describe("the day a job was posted", () => {
+  it("names the year only when it isn't this one", () => {
+    const now = Date.parse("2026-12-22T00:00:00Z");
+    const day = (iso: string) => shortDay(formatFor("en"), Date.parse(iso), now);
+    expect(day("2026-07-02T10:00:00Z")).toBe("Jul 2");
+    expect(day("2023-07-02T10:00:00Z")).toBe("Jul 2, 2023");
   });
 });

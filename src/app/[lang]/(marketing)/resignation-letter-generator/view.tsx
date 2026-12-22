@@ -22,6 +22,7 @@ export default async function ResignationLetterPage() {
     tool: "resignationLetter",
     path: PATH,
     t,
+    privacy: t.privacy,
     stage: <ResignationLetterTool t={t.tool} words={t.letter} locale={locale} />,
     faq: faqItems(en.faq, t.faq),
   });

@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { fmt } from "@/i18n/fmt";
 import { WORK_KINDS } from "@/features/board/lib/kinds";
-import { EMPLOYMENT_TYPES, type Seniority } from "@/features/jobs/lib/types";
+import { BOARD_LEVELS, EMPLOYMENT_TYPES, type Seniority } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { POSTED, REGIONS, WORKPLACES } from "./address";
 import type { BoardFacets, BoardQuery } from "../data/types";
@@ -257,7 +257,7 @@ export function FilterSide({
     );
     const types = live("type", EMPLOYMENT_TYPES, facets.type);
     const workplaces = live("workplace", WORKPLACES, facets.workplace);
-    const levels = live("level", LEVELS, facets.level);
+    const levels = live("level", BOARD_LEVELS, facets.level);
     const regions = live("region", REGIONS, facets.region);
     const word = find.trim().toLowerCase();
     const countries = (facets.country ?? []).filter(
@@ -299,12 +299,18 @@ export function FilterSide({
         ) : null}
         {workplaces.length ? (
           <Group title={t.workplace} on={query.workplace.length}>
-            {options("workplace", workplaces, words.workplace, (w) => facets.workplace[w], true)}
+            {options(
+              "workplace",
+              workplaces,
+              words.workplaceChoice,
+              (w) => facets.workplace[w],
+              true,
+            )}
           </Group>
         ) : null}
         {levels.length ? (
           <Group title={t.level} on={query.level.length}>
-            {options("level", levels, words.level, (l) => facets.level[l])}
+            {options("level", levels, words.levelChoice, (l) => facets.level[l])}
           </Group>
         ) : null}
         {(facets.startup ?? 0) > 0 || query.startup ? (
@@ -348,7 +354,7 @@ export function FilterSide({
   return (
     <SideFrame
       id={idOf("board-filters")}
-      className="max-[1361px]:wide:in-[.b-board.b-open]:hidden"
+      className="max-[1280px]:wide:in-[.b-board.b-open]:hidden"
       inSheet={inSheet}
       onClear={filterChips(query, words).length ? () => onChange(CLEAR_FILTERS) : null}
     >

@@ -2,6 +2,7 @@ import { gunzipSync } from "node:zlib";
 import JSZip from "jszip";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { USER_AGENT } from "@/features/jobs/lib/posting/fetch";
+import { GOOGLE_FEED_URL, parseGoogleCareers } from "./parsers/google-careers";
 import { parseJobtech } from "./parsers/jobtech";
 import { MPSV_DUMP_URL, parseMpsv } from "./parsers/mpsv";
 import { nhsJobsUrl, parseNhsJobs } from "./parsers/nhs-jobs";
@@ -140,6 +141,17 @@ export async function readMpsv(get: RegisterFetch): Promise<RawJob[]> {
   const body = await get.bytes(url, REGISTER_LIMITS.mpsvMaxBytes);
   const json = body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body;
   return parseMpsv(JSON.parse(json.toString("utf8")) as unknown);
+}
+
+// Every open job in one file, after its host's robots.txt.
+export async function readGoogleCareers(get: RegisterFetch): Promise<RawJob[]> {
+  const robots = await get.text(new URL("/robots.txt", GOOGLE_FEED_URL), "text");
+  if (!robotsAllows(robots, USER_AGENT.split("/")[0]!, GOOGLE_FEED_URL.pathname))
+    throw new JobReadError("blocked", { detail: "robots" });
+  const jobs = parseGoogleCareers(await get.text(GOOGLE_FEED_URL, "xml"));
+  // An empty file is a fault there, not the end of every job.
+  if (jobs.length === 0) throw new FeedShapeError("google");
+  return jobs;
 }
 
 const DAY_MS = 86_400_000;
@@ -366,5 +378,7 @@ export function readRegister(
       return readTaiwanJobs(get, now, deadline);
     case "nhsjobs":
       return readNhsJobs(get, deadline);
+    case "google":
+      return readGoogleCareers(get);
   }
 }

@@ -1,3 +1,5 @@
+import { offsetMinutes } from "@/lib/day-start";
+
 export type Zone = { label: string } & ({ timeZone: string } | { fixed: number });
 
 export type TimeRule =
@@ -5,22 +7,6 @@ export type TimeRule =
   | { kind: "within"; zone: Zone; hours: number }
   | { kind: "overlap"; zone: Zone; hours: number | null }
   | { kind: "zone"; zones: Zone[] };
-
-export function offsetMinutes(timeZone: string, at: number): number | null {
-  try {
-    const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
-      .formatToParts(at)
-      .find((part) => part.type === "timeZoneName")?.value;
-    if (!name) return null;
-    if (name === "GMT") return 0;
-    const match = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(name);
-    if (!match) return null;
-    const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
-    return match[1] === "-" ? -minutes : minutes;
-  } catch {
-    return null;
-  }
-}
 
 export function zoneOffset(zone: Zone, at: number): number | null {
   return "fixed" in zone ? zone.fixed : offsetMinutes(zone.timeZone, at);

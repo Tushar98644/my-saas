@@ -1,6 +1,5 @@
-import { newId, type Project } from "../schema";
+import { LIMITS, newId, type Project } from "../schema";
 import { bulletText, findLinks, isLinkText } from "../sections";
-import { LIMITS } from "./limits";
 import { clip, continues, finishBullets, isTitleLike, segmentsOf, stripDates } from "./text";
 
 const LINK_WORDS =

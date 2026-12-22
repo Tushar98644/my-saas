@@ -1,9 +1,9 @@
 "use client";
 
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useAppQueryClient } from "@/lib/queries/client";
-import { bestQuery, fitAboutKey, fitQuery, type FitAbout } from "../data/queries";
+import { bestQuery, fitAboutKey, fitQuery, showsFit, type FitAbout } from "../data/queries";
 import { queryParams, type BoardBestResponse, type BoardFit, type BoardQuery } from "../data/types";
 
 // The signed-in person's fit for the jobs on the page (GET /api/board/fit). userId null: nobody's to show.
@@ -18,26 +18,33 @@ export type FitState = {
   locked: boolean;
 };
 
-export function useFit(ids: readonly string[], userId: string | null): FitState {
+// ids null: the page's jobs are still on their way. `company`: whose page it is, for its founders.
+export function useFit(
+  ids: readonly string[] | null,
+  userId: string | null,
+  company?: string,
+): FitState {
   const client = useAppQueryClient();
   // Written by the answers themselves (queries.ts), so without a resume the next page of jobs asks nothing.
   const about = useQuery<FitAbout>(
     { queryKey: fitAboutKey(userId ?? ""), queryFn: skipToken },
     client,
   ).data;
-  const key = ids.slice(0, MAX_IDS).join(",");
+  const key = ids && ids.slice(0, MAX_IDS).join(",");
+  // Before any effect asks who is looking (use-me.ts), so the first question is one for both.
+  useLayoutEffect(() => showsFit(key, company), [key, company]);
   const { data } = useQuery(
     {
-      ...fitQuery(userId ?? "", key),
-      enabled: userId !== null && key !== "" && about?.hasResume !== false,
+      ...fitQuery(userId ?? "", key ?? ""),
+      enabled: userId !== null && !!key && about?.hasResume !== false,
     },
     client,
   );
   return useMemo(
     () => ({
       fits: new Map(userId ? data?.fits.map((fit) => [fit.id, fit]) : []),
-      hasResume: userId === null ? null : (about?.hasResume ?? null),
-      locked: userId !== null && !!about?.locked,
+      hasResume: userId === null ? null : ((about ?? data)?.hasResume ?? null),
+      locked: userId !== null && !!(about ?? data)?.locked,
     }),
     [userId, data, about],
   );

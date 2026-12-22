@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
-import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
-import type { KnownResumes, PutResumeOptions, ResumeList } from "./api-types";
+import { fakeAccount, memoryStorage, resume } from "@/features/resume/lib/test-helpers";
 import {
   knownVersions,
   releaseBackedUp,
@@ -12,7 +11,7 @@ import {
   type DeletedElsewhere,
   type SyncApi,
 } from "./cloud-sync";
-import { createLedger, type LedgerStorage, type SyncLedger } from "./ledger";
+import { createLedger, type SyncLedger } from "./ledger";
 
 const tab = vi.hoisted(() => ({ elsewhere: false }));
 vi.mock("@/features/resume/lib/store/studio-storage", async (importOriginal) => ({
@@ -30,71 +29,6 @@ function inAnotherTab(change: () => void) {
   } finally {
     tab.elsewhere = false;
   }
-}
-
-function memoryStorage(): LedgerStorage {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-  };
-}
-
-function resume(title: string, updatedAt: number): Resume {
-  return { ...emptyResume(updatedAt), title };
-}
-
-function fakeAccount(initial: Resume[] = [], deleted: string[] = []) {
-  const cloud = new Map(initial.map((r) => [r.id, structuredClone(r)]));
-  const tombstones = new Set(deleted);
-  const failures: Partial<Record<keyof SyncApi, ApiClientError>> = {};
-  const takeFailure = (name: keyof SyncApi) => {
-    const failure = failures[name];
-    delete failures[name];
-    if (failure) throw failure;
-  };
-  // Like the route: resumes at the version the browser named come back as ids only.
-  const api = {
-    listResumes: vi.fn(async (known?: KnownResumes): Promise<ResumeList> => {
-      takeFailure("listResumes");
-      const all = [...cloud.values()];
-      const same = (r: Resume) => known?.[r.id] === r.updatedAt;
-      return {
-        ok: true as const,
-        resumes: all.filter((r) => !same(r)).map((r) => structuredClone(r)),
-        deletedIds: [...tombstones],
-        unchanged: all.filter(same).map((r) => r.id),
-      };
-    }),
-    putResume: vi.fn(async (next: Resume, options?: PutResumeOptions) => {
-      takeFailure("putResume");
-      if (tombstones.has(next.id)) return { ok: true as const, deleted: true };
-      const current = cloud.get(next.id);
-      const base = options?.base;
-      if (current?.updatedAt === next.updatedAt) return { ok: true as const, deleted: false };
-      if (current && (next.updatedAt < current.updatedAt || (base !== undefined && base !== current.updatedAt))) {
-        return { ok: true as const, deleted: false, stale: true };
-      }
-      cloud.set(next.id, structuredClone(next));
-      return { ok: true as const, deleted: false };
-    }),
-    deleteResume: vi.fn(async (id: string) => {
-      takeFailure("deleteResume");
-      if (!cloud.delete(id)) throw new ApiClientError("not_found", "Not found.", 404);
-      tombstones.add(id);
-      return { ok: true as const };
-    }),
-  } satisfies SyncApi;
-  const queueFailure = (name: keyof SyncApi, error: ApiClientError) => {
-    failures[name] = error;
-  };
-  const deleteElsewhere = (id: string) => {
-    cloud.delete(id);
-    tombstones.add(id);
-  };
-  return { api, cloud, tombstones, queueFailure, deleteElsewhere };
 }
 
 const running: CloudSync[] = [];
@@ -379,7 +313,10 @@ describe("startCloudSync with deletions from another device", () => {
     expect(api.deleteResume).not.toHaveBeenCalled();
     expect(ledger.ownerOf(deletedThere.id)).toBeUndefined();
     expect(ledger.buried(USER)).toEqual([]);
-    expect(onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({ ids: [deletedThere.id], wasActive: false });
+    expect(onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({
+      ids: [deletedThere.id],
+      wasActive: false,
+    });
   });
 
   it("says when the open resume was the one deleted", async () => {
@@ -441,7 +378,8 @@ describe("startCloudSync with deletions from another device", () => {
     store().addResume(mine);
     const { api, cloud } = fakeAccount();
     api.listResumes.mockImplementationOnce(
-      async () => ({ ok: true, resumes: [] }) as unknown as Awaited<ReturnType<SyncApi["listResumes"]>>,
+      async () =>
+        ({ ok: true, resumes: [] }) as unknown as Awaited<ReturnType<SyncApi["listResumes"]>>,
     );
 
     await start(api, createLedger(memoryStorage())).flush();
@@ -505,7 +443,12 @@ describe("releaseBackedUp", () => {
     start(api, createLedger(storage), null);
     const listed = await api.listResumes();
     const versions = new Map(listed.resumes.map((r) => [r.id, r.updatedAt]));
-    releaseBackedUp({ userId: USER, store: useStudioStore, ledger: createLedger(storage), cloud: versions });
+    releaseBackedUp({
+      userId: USER,
+      store: useStudioStore,
+      ledger: createLedger(storage),
+      cloud: versions,
+    });
     expect(local()[only.id]).toBeUndefined();
     await vi.advanceTimersByTimeAsync(5_000);
     expect(createLedger(storage).buried(USER)).toEqual([]);
@@ -753,9 +696,12 @@ describe("startCloudSync as the page closes", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(api.listResumes).toHaveBeenCalledTimes(2);
-    expect(api.putResume).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: mine.id }), {
-      base: undefined,
-    });
+    expect(api.putResume).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: mine.id }),
+      {
+        base: undefined,
+      },
+    );
     expect(cloud.has(mine.id)).toBe(true);
   });
 });
@@ -781,7 +727,9 @@ describe("startCloudSync with edits on two devices", () => {
     store().addResume(cv);
     const { api, cloud } = fakeAccount([cv]);
     const onConflict = vi.fn();
-    const sync = start(api, createLedger(memoryStorage()), USER, undefined, undefined, { onConflict });
+    const sync = start(api, createLedger(memoryStorage()), USER, undefined, undefined, {
+      onConflict,
+    });
     await sync.flush();
 
     cloud.set(cv.id, { ...cv, title: "Edited on the laptop", updatedAt: 2_000 });
@@ -802,7 +750,9 @@ describe("startCloudSync with edits on two devices", () => {
     store().addResume(cv);
     const { api, cloud } = fakeAccount([cv]);
     const onConflict = vi.fn();
-    const sync = start(api, createLedger(memoryStorage()), USER, undefined, undefined, { onConflict });
+    const sync = start(api, createLedger(memoryStorage()), USER, undefined, undefined, {
+      onConflict,
+    });
     await sync.flush();
 
     const send = api.putResume.getMockImplementation()!;
@@ -828,7 +778,11 @@ describe("startCloudSync with edits on two devices", () => {
     const { api, cloud } = fakeAccount([cv]);
     await start(api, createLedger(memoryStorage())).flush();
 
-    cloud.set(cv.id, { ...cv, title: "From a clock running ahead", updatedAt: Date.now() + 60 * 60_000 });
+    cloud.set(cv.id, {
+      ...cv,
+      title: "From a clock running ahead",
+      updatedAt: Date.now() + 60 * 60_000,
+    });
     store().updateResume(cv.id, (r) => ({ ...r, title: "Edited here" }));
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS * 2);
 

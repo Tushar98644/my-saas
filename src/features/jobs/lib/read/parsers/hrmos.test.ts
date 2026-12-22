@@ -54,6 +54,7 @@ describe("HRMOS careers pages", () => {
         validThrough: null,
         url: "https://hrmos.co/pages/example/jobs/1990037319695679488",
         text: "募集背景 新しい製品",
+        excerpt: true,
       },
       expect.objectContaining({
         title: "店舗スタッフ",

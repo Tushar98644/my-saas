@@ -6,11 +6,15 @@ import {
   ASHBY_BOARD,
   ASHBY_JOB_ID,
   ASHBY_JSON_LD,
+  GEM_JOB,
+  GEM_JOB_ID,
   GREENHOUSE_JOB,
   htmlPage,
   jsonLdScript,
   LEVER_POSTING,
   LONG_POST,
+  personioFeed,
+  SUCCESSFACTORS_PAGE,
 } from "./test-fixtures";
 import { fakeNet } from "./test-network";
 import { parseJobLink } from "./url";
@@ -45,6 +49,8 @@ beforeEach(() => {
     "careers.airbnb.com",
     "stripe.com",
     "jobs.example.com",
+    "api.gem.com",
+    "acme.jobs.personio.de",
   ]) {
     fakeNet.resolve(host, "93.184.216.34");
   }
@@ -102,6 +108,54 @@ describe("readJob on job boards", () => {
     expect(await read(page)).toMatchObject({ source: "ashby", location: "Remote · Europe" });
     expect(fakeNet.urls()).toEqual([page, "https://api.ashbyhq.com/posting-api/job-board/linear"]);
     expect(ASHBY_BOARD_MAX_BYTES).toBeGreaterThan(14 * 1024 * 1024);
+  });
+
+  it("reads a Gem job from its API, which gives the one job, and never its page", async () => {
+    const api = `https://api.gem.com/job_board/v0/acme-labs/job_posts/${GEM_JOB_ID}`;
+    fakeNet.json(api, GEM_JOB);
+    const posting = await read(`https://jobs.gem.com/acme-labs/${GEM_JOB_ID}?source=x`);
+    expect(posting).toMatchObject({
+      url: `https://jobs.gem.com/acme-labs/${GEM_JOB_ID}`,
+      title: "Backend Engineer",
+      company: "Acme Labs",
+      firstPostedAt: Date.UTC(2026, 11, 1, 9),
+    });
+    expect(posting.location).toContain("Boston, MA");
+    expect(posting.text).toContain("- Design and build APIs in TypeScript and Go");
+    expect(fakeNet.urls()).toEqual([api]);
+
+    expect(await reasonOf(read("https://jobs.gem.com/acme-labs/am9icG9zdDrGone"))).toBe(
+      "not_found",
+    );
+    fakeNet.json(api, { ...GEM_JOB, title: null });
+    expect(await reasonOf(read(`https://jobs.gem.com/acme-labs/${GEM_JOB_ID}`))).toBe(
+      "unreachable",
+    );
+  });
+
+  it("asks Personio for a job's text in English, then once more in the employer's own language", async () => {
+    const xml = (url: string, texts: Record<string, string>) =>
+      fakeNet.route(url, { headers: { "content-type": "text/xml" }, body: personioFeed(texts) });
+    const own = "https://acme.jobs.personio.de/xml";
+    const english = `${own}?language=en`;
+    xml(english, { "11": LONG_POST, "12": "", "13": "" });
+    xml(own, { "11": "", "12": LONG_POST, "13": "" });
+
+    const first = await read("https://acme.jobs.personio.de/job/11");
+    expect(first).toMatchObject({ company: "Acme GmbH", title: "Engineer 11" });
+    expect(fakeNet.urls()).toEqual([english]);
+
+    fakeNet.requests.length = 0;
+    const second = await read("https://acme.jobs.personio.de/job/12?language=en");
+    expect(second.text).toContain("We are looking for a backend engineer");
+    // Its page is empty in English too.
+    expect(second.url).toBe("https://acme.jobs.personio.de/job/12");
+    expect(fakeNet.urls()).toEqual([english, own]);
+
+    expect(await reasonOf(read("https://acme.jobs.personio.de/job/13"))).toBe("no_text");
+    fakeNet.requests.length = 0;
+    expect(await reasonOf(read("https://acme.jobs.personio.de/job/99"))).toBe("not_found");
+    expect(fakeNet.urls()).toEqual([english]);
   });
 });
 
@@ -211,6 +265,63 @@ describe("postingFromHtml", () => {
       title: "Backend Engineer",
       company: "Acme",
     });
+  });
+
+  it("reads a SuccessFactors page's post, not its cookie notice, its menu or its buttons", () => {
+    const posting = postingFromHtml(SUCCESSFACTORS_PAGE, url);
+    expect(posting.source).toBe("page");
+    expect(posting.text).toMatch(/^About the role\n\nWe are looking for a backend engineer/);
+    expect(posting.text).toMatch(/Apply by the end of March\.$/);
+
+    const plain = SUCCESSFACTORS_PAGE.replace(' itemprop="description"', "");
+    expect(postingFromHtml(plain, url).text).toBe(posting.text);
+  });
+
+  it("leaves the notice and the menu out of a page that doesn't mark its post", () => {
+    const html = SUCCESSFACTORS_PAGE.replace(' itemprop="description"', "").replace(
+      ' class="jobdescription"',
+      "",
+    );
+    const { text } = postingFromHtml(html, url);
+    expect(text).toContain("We are looking for a backend engineer");
+    expect(text).not.toMatch(/cookie|View all jobs/i);
+    // A page with nothing but its notice has no post.
+    const empty = html.replace(/<div id="innershell">[\s\S]*<\/aside><\/div>/, "");
+    expect(reasonSync(() => postingFromHtml(empty, url))).toBe("no_text");
+  });
+
+  it("keeps a whole page whose outer box only says that it has a cookie notice", () => {
+    for (const name of ["page has-cookie-banner", "no-cookie-notice", "hasCookieBar"]) {
+      const html = htmlPage({ body: `<div class="${name}">${LONG_POST}</div>` });
+      expect(postingFromHtml(html, url).text).toContain("We are looking for a backend engineer");
+    }
+  });
+
+  it("takes every part of a marked post once, and the whole page when other names hold some of it", () => {
+    const posting = (inside: string) =>
+      postingFromHtml(
+        htmlPage({
+          body: `<p>Menu</p><div itemscope itemtype="https://schema.org/JobPosting">${inside}</div>`,
+        }),
+        url,
+      ).text;
+    const post = `<div itemprop="description">${LONG_POST}</div>`;
+    const more = `<div itemprop="description"><p>We pay for your train ticket.</p></div>`;
+    const alone = posting(post);
+    expect(alone).toMatch(/^About the role/);
+    expect(posting(post + more + post)).toBe(`${alone}\n\nWe pay for your train ticket.`);
+
+    const employer = `<div itemprop="hiringOrganization" itemscope itemtype="https://schema.org/Organization"><div itemprop="description">${"We make bridges. ".repeat(30)}</div></div>`;
+    expect(posting(employer + post)).toBe(alone);
+
+    const needs = `<h3>You bring</h3><ul itemprop="qualifications"><li>Years of Rust</li></ul>`;
+    expect(posting(post + needs)).toMatch(/^Menu[^]+You bring\n\n- Years of Rust$/);
+  });
+
+  it("takes a description outside a JobPosting for no post, and isn't misled by a picture's class", () => {
+    const about = `<div itemscope itemtype="https://schema.org/Organization"><div itemprop="description">${"We make bridges. ".repeat(30)}</div></div>`;
+    const html = htmlPage({ body: `<img class="cookie-banner" src="x.png">${about}${LONG_POST}` });
+    expect(postingFromHtml(html, url).text).toContain("We are looking for a backend engineer");
   });
 
   it("treats a thin page as couldn't read, and names bot checks and login walls", () => {

@@ -30,7 +30,7 @@ const CHOICE_COLUMNS = {
   closedAt: userSettings.marketingPromptClosedAt,
 };
 
-function updatesOf(
+export function updatesOf(
   row: { createdAt: number; optInAt: number | null; closedAt: number | null },
   now: number,
 ): EmailUpdates {

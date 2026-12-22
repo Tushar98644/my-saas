@@ -1,115 +1,157 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { SiteButton } from "@/components/site/button";
+import { useId, useRef, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ANSWER_LIST,
+  Answer,
+  ExampleTag,
+  FieldHint,
+  StaleWords,
+  WORK_BOX,
+  Workbench,
+  WorkActions,
+  WorkForm,
+  showAnswer,
+} from "@/features/tools/components/shared/workbench";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { formatFor } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { contentLangOf } from "@/i18n/languages";
+import { cn } from "@/lib/utils";
 import { SCAM_MAX_CHARS, checkScamFlags, type ScamHit } from "@/features/tools/lib/scam/flags";
-
-const STEPS = ["site", "call", "search", "never", "report"] as const;
 
 export function ScamCheckTool({ t, locale }: { t: Messages["scamCheck"]["tool"]; locale: Locale }) {
   const format = formatFor(locale);
+  const formId = useId();
   const [text, setText] = useState("");
-  const [hits, setHits] = useState<ScamHit[] | null>(null);
+  const [checked, setChecked] = useState<{ text: string; hits: ScamHit[] } | null>(null);
   const [empty, setEmpty] = useState(false);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const answerRef = useRef<HTMLElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const lang = contentLangOf(locale) ?? "en";
 
+  // A box that was typed in gets the focus without coming back into view on a phone, so it is scrolled to as well.
+  function toBox() {
+    boxRef.current?.focus({ preventScroll: true });
+    requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: "nearest" }));
+  }
+
   function run(value: string) {
+    setEmpty(!value.trim());
     if (!value.trim()) {
-      setEmpty(true);
-      setHits(null);
+      toBox();
       return;
     }
-    setEmpty(false);
-    setHits(checkScamFlags(value, lang));
+    setChecked({ text: value, hits: checkScamFlags(value, lang) });
+    requestAnimationFrame(() => {
+      // "Check again" went with the old answer: a keyboard goes on from the new one.
+      if (document.activeElement === document.body)
+        summaryRef.current?.focus({ preventScroll: true });
+      showAnswer(answerRef.current);
+    });
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    run(text);
-  }
+  // Until there is an answer: two of the signs in the sample.
+  const hits = checked?.hits ?? checkScamFlags(t.sampleText, lang).slice(0, 2);
+  const stale = checked !== null && checked.text !== text;
+  const error = empty && !text.trim() ? t.empty : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <form onSubmit={submit} className="flex flex-col gap-4">
+    <Workbench>
+      <WorkForm
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(text);
+        }}
+      >
         <Field
           label={t.label}
-          hint={fmt(t.hint, { max: format.number(SCAM_MAX_CHARS) })}
-          error={empty ? t.empty : undefined}
+          error={error}
+          hint={
+            error ? null : (
+              <FieldHint text={t.hint} length={text.length} max={SCAM_MAX_CHARS} format={format} />
+            )
+          }
         >
           <Textarea
-            rows={8}
+            ref={boxRef}
+            className={WORK_BOX}
             maxLength={SCAM_MAX_CHARS}
             placeholder={t.placeholder}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-3">
-          <SiteButton type="submit">{t.submit}</SiteButton>
-          {text ? (
-            <SiteButton
-              variant="quiet"
-              onClick={() => {
-                setText("");
-                setHits(null);
-              }}
-            >
-              {t.sample.clear}
-            </SiteButton>
-          ) : (
-            <SiteButton
-              variant="quiet"
-              onClick={() => {
-                setText(t.sampleText);
-                run(t.sampleText);
-              }}
-            >
-              {t.sample.try}
-            </SiteButton>
-          )}
-          <p className="text-sm text-muted">{t.privacy}</p>
-        </div>
-      </form>
+        <WorkActions
+          submit={t.submit}
+          example={
+            text
+              ? {
+                  label: t.sample.clear,
+                  onClick: () => {
+                    setText("");
+                    setChecked(null);
+                    setEmpty(false);
+                    toBox();
+                  },
+                }
+              : {
+                  label: t.sample.try,
+                  onClick: () => {
+                    setText(t.sampleText);
+                    run(t.sampleText);
+                  },
+                }
+          }
+        />
+      </WorkForm>
 
-      {hits ? (
-        <section
-          aria-live="polite"
-          className="rounded-2xl border border-border bg-surface-muted p-5"
-        >
-          <h2 className="text-base font-semibold text-ink">{t.result.title}</h2>
-          <p className="mt-2 text-sm text-ink">
-            {hits.length ? format.plural(t.result.summary, hits.length) : t.result.clean}
+      <Answer
+        ref={answerRef}
+        id="scam-answer"
+        title={t.result.title}
+        tag={checked ? null : <ExampleTag>{t.example}</ExampleTag>}
+      >
+        {checked ? (
+          // Out of date takes the count's place, so the list under it stays put while someone types.
+          <p
+            ref={summaryRef}
+            tabIndex={-1}
+            className={cn(
+              "text-sm/6 text-pretty outline-hidden",
+              stale ? "text-muted" : "font-medium text-ink",
+            )}
+          >
+            {stale ? (
+              <StaleWords text={t.stale.text} again={t.stale.again} form={formId} />
+            ) : hits.length ? (
+              format.plural(t.result.summary, hits.length)
+            ) : (
+              t.result.clean
+            )}
           </p>
-          {hits.length ? (
-            <ul className="mt-4 flex flex-col gap-4">
-              {hits.map((hit) => (
-                <li key={hit.flag} className="border-b border-border pb-4">
-                  <h3 className="text-sm font-semibold text-fail-ink">{t.flags[hit.flag].title}</h3>
-                  <p className="mt-1 text-sm text-ink">{t.flags[hit.flag].why}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {fmt(t.result.found, {
-                      found: format.list(hit.found.map((item) => `"${item}"`)),
-                    })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <h3 className="mt-5 text-sm font-semibold text-ink">{t.next.title}</h3>
-          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink">
-            {STEPS.map((step) => (
-              <li key={step}>{t.next.steps[step]}</li>
+        ) : null}
+        {hits.length ? (
+          <ul className={ANSWER_LIST}>
+            {hits.map((hit) => (
+              <li key={hit.flag} className="flex flex-col gap-0.5">
+                <h3 className="font-semibold text-fail-ink">{t.flags[hit.flag].title}</h3>
+                <p className="text-pretty">{t.flags[hit.flag].why}</p>
+                <p className="text-[13px]/5 text-pretty wrap-anywhere text-muted">
+                  {fmt(t.result.found, {
+                    found: format.list(hit.found.map((words) => fmt(t.result.quote, { words }))),
+                  })}
+                </p>
+              </li>
             ))}
-          </ol>
-        </section>
-      ) : null}
-    </div>
+          </ul>
+        ) : null}
+      </Answer>
+    </Workbench>
   );
 }

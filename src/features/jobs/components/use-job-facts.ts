@@ -70,7 +70,7 @@ export function useJobFacts(
 // "$120k–150k", "₹80k a month": the pay as the post gives it.
 export function payLine(pay: JobFacts["pay"], { cards }: JobsMessages): string | null {
   if (!pay) return null;
-  const text = moneyText(pay);
+  const text = pay.from ? fmt(cards.from, { pay: moneyText(pay) }) : moneyText(pay);
   switch (pay.period) {
     case "month":
       return fmt(cards.perMonth, { pay: text });

@@ -116,7 +116,7 @@
     },
     "startup": {
       "title": "What counts as a startup",
-      "text": "A company on Otto's startup list, whose job boards come from Y Combinator's public company list (active companies of 1,000 people or fewer), the public portfolio pages of accelerators and venture investors, and company job boards found in Common Crawl with 150 open jobs or fewer and at least a quarter of roles in engineering, data, design or product. Schools, hospitals, governments, agencies, banks, funds and about 500 public or large employers are left out by name. Every other employer counts as another company."
+      "text": "A startup, or a company of any size or age that investors funded. The list comes from public records of funding rounds, Y Combinator's public company list, the public portfolio pages of accelerators and venture investors, and company job boards found in Common Crawl with 150 open jobs or fewer and at least a quarter of roles in engineering, data, design or product. Schools, hospitals, governments, agencies and charities are left out. Every other employer counts as another company."
     },
     "window": {
       "title": "The 90-day rule",

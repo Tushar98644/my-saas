@@ -80,7 +80,8 @@ export type ScanArrays = {
   board: Uint16Array;
   // least(posted, seen) in minutes, as packs.ts hot posted.
   posted: Int32Array;
-  // packs.ts hotFacts: flags (13 bits) | hybrid | family << 14 | level << 19 | min years << 22.
+  // packs.ts hotFacts: flags (13 bits) | hybrid | family << 14 | level << 19 | min years << 22 |
+  // said on-site << 27 | visa mark << 28.
   facts: Int32Array;
   occ: Int32Array;
   city: Int32Array;

@@ -24,8 +24,8 @@ export function dayIn(at: number, timeZone: string): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-// Minutes ahead of UTC at that moment.
-function offsetMinutes(timeZone: string, at: number): number | null {
+// Minutes ahead of UTC at that moment; null for a zone nobody knows.
+export function offsetMinutes(timeZone: string, at: number): number | null {
   try {
     const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
       .formatToParts(at)

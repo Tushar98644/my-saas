@@ -11,7 +11,7 @@ import {
   type EligibilityTone,
 } from "../match";
 import type { JobPost } from "../page/post";
-import { answersBody, fillBlock, type FormPanel } from "./fill-view";
+import { answersBody, esc, fillBlock, type FormPanel } from "./fill-view";
 import { icon } from "./icons";
 import { ottoHead } from "./otto";
 
@@ -67,15 +67,6 @@ const RULE_WORDS: Record<EligibilityRule, MessageKey> = {
   time_zone: "ruleTimeZone",
   work_type: "ruleWorkType",
 };
-
-function esc(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function head(meta: string, mode: Mode): string {
   const toggle =

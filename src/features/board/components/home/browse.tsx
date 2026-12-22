@@ -4,9 +4,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FREE_JOB_MATCHES } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
-import { WORK_KINDS } from "@/features/board/lib/kinds";
+import { WORK_KINDS, type WorkKind } from "@/features/board/lib/kinds";
 import type { StartupLinks } from "@/features/board/lib/startup-links";
-import { EMPLOYMENT_TYPES, SENIORITIES } from "@/features/jobs/lib/types";
+import { BOARD_LEVELS, EMPLOYMENT_TYPES } from "@/features/jobs/lib/types";
 import { WORKPLACES } from "../search/address";
 import { Flag } from "../ui/flag";
 import { type Picture, Sketch } from "../search/picks";
@@ -129,14 +129,16 @@ export function Browse({
 
   const some = (choices: Choice[]) => choices.filter(({ n }) => n > 0);
   const most = (choices: Choice[]) => some(choices).sort((x, y) => y.n - x.n);
-  const kinds = most(
-    WORK_KINDS.map((kind) => ({
-      key: kind,
-      label: words.kind(kind),
-      n: facets?.role?.[kind] ?? 0,
-      patch: { role: [kind] },
-    })),
-  );
+  const kindOf = (key: string, label: string, role: WorkKind[]) => ({
+    key,
+    label,
+    n: role.reduce((n, kind) => n + (facets?.role?.[kind] ?? 0), 0),
+    patch: { role },
+  });
+  const kinds = most([
+    kindOf("tech", t.tech, ["engineering", "data"]),
+    ...WORK_KINDS.map((kind) => kindOf(kind, words.kind(kind), [kind])),
+  ]);
   const countries = some(
     (facets?.country ?? []).map(({ code, n }) => ({
       key: code,
@@ -149,13 +151,13 @@ export function Browse({
   const ways = some([
     ...WORKPLACES.map((place) => ({
       key: place,
-      label: words.workplace(place),
+      label: words.workplaceChoice(place),
       n: facets?.workplace[place] ?? 0,
       patch: { workplace: [place] },
     })),
-    ...SENIORITIES.map((level) => ({
+    ...BOARD_LEVELS.map((level) => ({
       key: level,
-      label: words.level(level),
+      label: words.levelChoice(level),
       n: facets?.level[level] ?? 0,
       patch: { level: [level] },
     })),

@@ -43,20 +43,10 @@ export type Planned =
 
 export type PostContext = { title: string; company: string; location: string; text: string };
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const MONTHS =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
 
 function norm(text: string): string {
   return text

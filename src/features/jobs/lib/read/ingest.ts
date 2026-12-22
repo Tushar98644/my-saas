@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { safeFetch, USER_AGENT } from "@/features/jobs/lib/posting/fetch";
 import { log } from "@/lib/log";
-import { DAY_MS, HOUR_MS } from "@/lib/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/lib/time";
 import {
   FeedShapeError,
   parseAshby,
@@ -33,7 +33,7 @@ import { easycruitListUrl, parseEasycruit } from "./parsers/easycruit";
 import { pageupFeedUrl, parsePageup } from "./parsers/pageup";
 import { parseSoftgarden, softgardenListUrl } from "./parsers/softgarden";
 import { jazzhrCompanyName, jazzhrListUrl, parseJazzhr } from "./parsers/jazzhr";
-import { joinLocation } from "./parsers/shared";
+import { withPlace } from "./parsers/shared";
 import { jobscoreCompanyName, jobscoreFeedUrl, parseJobscore } from "./parsers/jobscore";
 import { phenomSite, SF_HOST, workdayBoard } from "./careers";
 import { phenomSearchUrl } from "./parsers/phenom";
@@ -43,13 +43,13 @@ import { manatalListUrl, parseManatal } from "./parsers/manatal";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
 import { readRegister, readTrudvsem, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
-import { jobPlaceTokens } from "../facts/job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "../match/match-index";
 import { readHrmos } from "./hrmos";
 import { readTalentsoft } from "./talentsoft";
 import { talentsoftHost, talentsoftListUrl } from "./parsers/talentsoft";
 import { readPhenom } from "./phenom";
 import { readSuccessFactors } from "./successfactors";
+import { readWorkdayPosts, type WorkdayPosts } from "./workday-posts";
 import { fullReadDay, isShardStop, onItsDay, readWorkday, WORKDAY_LIMITS } from "./workday";
 import {
   refreshVisaRegisters,
@@ -57,7 +57,7 @@ import {
   visaCheckedAt,
 } from "../facts/visa-registers";
 import { BOARD_SEEDS, STAPPLY_SEEDS, WORLDWIDE_SEEDS } from "./seeds";
-import { stapplyReads } from "./stapply";
+import { stapplyReads, WHOLE_FILES } from "./stapply";
 import {
   boardFailed,
   dueAgain,
@@ -96,6 +96,8 @@ export const INGEST_LIMITS = {
   // were skipped as too large until 2026-12-20.
   ciMaxBytes: 128 * 1024 * 1024,
   ciTimeoutMs: 90_000,
+  // A SuccessFactors site's job feed: Wipro's took 105 s (2026-12-22).
+  sfFeedMs: 4 * MINUTE_MS,
   // More workers would outrun the 5-connection database pool.
   workers: 4,
   // Workers a Workday site may hold while other boards wait; it spends most of a read waiting on its own host.
@@ -111,6 +113,11 @@ export const INGEST_LIMITS = {
   quietAfterMs: 45 * DAY_MS,
   quietRefreshAfterMs: 68 * HOUR_MS,
   himalayasPages: 10,
+  // CI only: every new job, then, with a key, one 4-day slice of the last 60 days, the next one each day: every job is
+  // seen again within 15 days. 20 jobs and 1 s a page: a busy day posts about 4,400, so up to 18 minutes.
+  himalayasSliceMs: 4 * DAY_MS,
+  himalayasSlices: 15,
+  himalayasMs: 20 * MINUTE_MS,
   jobicyPages: 25,
   // 500 a page; the API answers at most 10,000 rows a query.
   usajobsPages: 20,
@@ -317,14 +324,10 @@ export function pacer(spacing: Record<string, number>, fallback: number, shardPa
 
 type Pace = ReturnType<typeof pacer>;
 
-// JazzHR's 7,000 careers pages too (a robots.txt and a page each): half of them a day. A Phenom site lists every job
-// on every read (its search isn't by date), so it waits two days too, as an HRMOS page and a Talentsoft site do.
+// A Phenom site lists every job on every read (its search isn't by date), so it waits two days too, as an HRMOS page and
+// a Talentsoft site do.
 const refreshAfter = (source: BoardSource) =>
-  source === "workday" ||
-  source === "jazzhr" ||
-  source === "phenom" ||
-  source === "hrmos" ||
-  source === "talentsoft"
+  source === "workday" || source === "phenom" || source === "hrmos" || source === "talentsoft"
     ? INGEST_LIMITS.workdayRefreshAfterMs
     : INGEST_LIMITS.refreshAfterMs;
 
@@ -377,12 +380,15 @@ async function getText(
   deadline: number,
   json?: unknown,
   headers?: Record<string, string>,
+  timeoutMs?: number,
 ) {
   await pace(url);
+  const limits = answerLimits(STORE_LIMITS.worldwide);
   const res = await safeFetch(url, {
     kind,
     deadline,
-    ...answerLimits(STORE_LIMITS.worldwide),
+    ...limits,
+    timeoutMs: timeoutMs ?? limits.timeoutMs,
     json,
     headers,
   });
@@ -502,21 +508,41 @@ type RunState = {
   shardPosts: Map<string, { left: number }>;
   worldwide: boolean;
   workdayAll: boolean;
+  // Posts of the run's Workday sites from a file.
+  workdayPosts: () => Promise<WorkdayPosts | null>;
 };
 
 const newRunState = (worldwide: boolean, workdayAll = false): RunState => ({
+  workdayPosts: async () => null,
   robots: new Map(),
   shardPosts: new Map(),
   worldwide,
   workdayAll,
 });
 
-// robots.txt for a source without a documented feed (JazzHR), once a run per host; a missing file allows all.
+// Careers pages on the employer's own host, where the employer can close robots.txt to everyone (Teamtailor and Pinpoint
+// ones do). Asked on the board's weekday, before its first read, and each day while its last read failed, also when its
+// jobs come from Stapply's file: one that forbids us is asked again but not read. The systems with one host for all are checked by hand (docs/job-sources.md).
+const EMPLOYER_HOSTS: ReadonlySet<BoardSource> = new Set([
+  "teamtailor",
+  "pinpoint",
+  "recruitee",
+  "personio",
+  "zoho",
+  "hirehive",
+  "jazzhr",
+]);
+
+// robots.txt, once a run per host; a missing file, or a web page in its place, allows all.
 async function hostAllows(url: URL, pace: Pace, deadline: number, run: RunState) {
   let pending = run.robots.get(url.host);
   if (!pending) {
     pending = getText(new URL("/robots.txt", url), "text", pace, deadline).catch((error) => {
-      if (error instanceof JobReadError && error.reason === "not_found") return null;
+      if (
+        error instanceof JobReadError &&
+        (error.reason === "not_found" || error.detail === "text/html")
+      )
+        return null;
       throw error;
     });
     run.robots.set(url.host, pending);
@@ -559,6 +585,7 @@ async function readBoard(
         full: !run.worldwide || run.workdayAll || fullReadDay(token, now, readBefore),
         posts,
         robots: run.robots,
+        filed: run.workdayPosts,
       },
     );
   }
@@ -595,7 +622,11 @@ async function readBoard(
     const { raws, partial, incremental } = await readSuccessFactors(
       url.hostname,
       company,
-      { text: (page) => getText(page, "html", pace, deadline) },
+      {
+        text: (page) => getText(page, "html", pace, deadline),
+        feed: (page) =>
+          getText(page, "xml", pace, deadline, undefined, undefined, INGEST_LIMITS.sfFeedMs),
+      },
       (ids) => storedHashes(db, { source, board: token }, ids),
       // CI: the newest jobs daily, the whole list on the site's own weekday.
       {
@@ -695,16 +726,6 @@ function add(totals: Totals, stats: SaveStats) {
   totals.skipped += stats.skipped;
 }
 
-// A post that names no place is in the employer's one country, so it shows only to people who can work there.
-export function withPlace(raws: RawJob[], place: string | undefined): RawJob[] {
-  if (!place) return raws;
-  return raws.map((raw) =>
-    jobPlaceTokens(raw.location).some((token) => token !== "*")
-      ? raw
-      : { ...raw, location: joinLocation([raw.location, place]) },
-  );
-}
-
 function shardOf(token: string): string | null {
   try {
     return workdayShard(workdayBoard(token).host);
@@ -751,6 +772,49 @@ async function readUsajobs(access: UsajobsAccess, pace: Pace, deadline: number) 
     if (result.count < USAJOBS_PAGE_SIZE || page * USAJOBS_PAGE_SIZE >= result.total) break;
   }
   return raws;
+}
+
+// The feed is newest first, and a cursor is a place in it, "time|id": a walk can start at any time. `within`: the slice
+// read whole, so a job we hold from then that it left out has closed (they close about 4 in 10 before their end date).
+export async function readHimalayas(
+  get: (url: URL) => Promise<unknown>,
+  lastFetchedAt: number | null,
+  now: number,
+  deadline: number,
+  keyed: boolean,
+): Promise<{ raws: RawJob[]; within?: readonly [number, number] }> {
+  const raws: RawJob[] = [];
+  const until = Math.min(deadline, now + INGEST_LIMITS.himalayasMs);
+  // Back from one time to another, and how far it got: the newest job of the last page, so one odd date can't jump.
+  const walk = async (from: number, to: number) => {
+    let cursor: string | null =
+      from === now ? "" : Buffer.from(`${new Date(from).toISOString()}|0`).toString("base64url");
+    let at = from;
+    while (cursor !== null && at > to && Date.now() < until) {
+      const url = new URL("https://himalayas.app/jobs/api?limit=20");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      const page = parseHimalayas(await get(url));
+      raws.push(...page.jobs);
+      cursor = page.jobs.length > 0 ? page.nextCursor : null;
+      if (cursor) at = Math.min(at, Math.max(...page.jobs.map((job) => job.postedAt ?? at)));
+    }
+    return at;
+  };
+  await walk(now, (lastFetchedAt ?? now - DAY_MS) - 6 * HOUR_MS);
+  // Without a key they allow less and don't say how much (429 after 416 pages, 2026-12-22): only the new jobs, and as
+  // nothing then says which older ones closed, none is kept past 30 days.
+  if (!keyed) return { raws, within: [0, now - STORE_LIMITS.feedMaxAgeMs] };
+  const { himalayasSliceMs: slice, himalayasSlices: slices } = INGEST_LIMITS;
+  const from = now - (Math.floor(now / DAY_MS) % slices) * slice;
+  try {
+    const reached = await walk(from, from - slice);
+    // A job changed meanwhile has moved to the front.
+    await walk(now, now - HOUR_MS);
+    return Date.now() < until ? { raws, within: [reached, from] } : { raws };
+  } catch (error) {
+    log.warn("jobs.himalayas_cut", { jobs: raws.length }, error);
+    return { raws };
+  }
 }
 
 async function readFeed(
@@ -912,15 +976,29 @@ async function readFeeds(
     try {
       // A register is read whole: saved as a snapshot, so what it dropped closes.
       const get = registerFetch(pace, deadline);
+      const key = env().HIMALAYAS_API_KEY;
+      const headers = key ? { Authorization: `Bearer ${key}` } : undefined;
+      const himalayas =
+        source === "himalayas" && worldwide
+          ? await readHimalayas(
+              (url) => getJson(url, pace, deadline, undefined, headers),
+              feed.lastFetchedAt,
+              Date.now(),
+              deadline,
+              key !== undefined,
+            )
+          : null;
       const lists =
         source === "trudvsem"
           ? await readTrudvsem(get, Date.now(), deadline)
           : new Map([
               [
                 FEED_TOKEN,
-                isRegister(source)
-                  ? await readRegister(source, get, Date.now(), deadline)
-                  : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages),
+                himalayas
+                  ? himalayas.raws
+                  : isRegister(source)
+                    ? await readRegister(source, get, Date.now(), deadline)
+                    : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages),
               ],
             ]);
       for (const board of boards) {
@@ -928,6 +1006,7 @@ async function readFeeds(
           totals,
           await sink.save({ source, board }, lists.get(board) ?? [], Date.now(), {
             snapshot: isRegister(source),
+            within: himalayas?.within,
             dedupe,
             room,
           }),
@@ -981,10 +1060,14 @@ export async function runJobsIngest(
   const collect = options.collect;
   const sink = collect?.sink ?? databaseSink(db);
   const run = newRunState(worldwide, options.workdayAll);
+  const fileSeeds =
+    worldwide && !options.seeds
+      ? [...STAPPLY_SEEDS, ...seeds.filter((seed) => WHOLE_FILES.has(seed.ats))]
+      : [];
   const fromFile = stapplyReads(
-    worldwide && !options.seeds ? STAPPLY_SEEDS : [],
+    fileSeeds,
     async (ats) => {
-      const tokens = STAPPLY_SEEDS.filter((seed) => seed.ats === ats).map((seed) => seed.token);
+      const tokens = fileSeeds.filter((seed) => seed.ats === ats).map((seed) => seed.token);
       const [row] = await db
         .select({ jobs: sql<number>`coalesce(sum(${jobBoards.openJobs}), 0)::int` })
         .from(jobBoards)
@@ -1042,6 +1125,8 @@ export async function runJobsIngest(
         source: jobBoards.source,
         token: jobBoards.token,
         lastFetchedAt: jobBoards.lastFetchedAt,
+        lastStatus: jobBoards.lastStatus,
+        openJobs: jobBoards.openJobs,
       })
       .from(jobBoards)
       .where(inArray(jobBoards.source, [...BOARD_SOURCES]))
@@ -1056,6 +1141,20 @@ export async function runJobsIngest(
           now - board.lastFetchedAt >= dueAfter(board)),
     )
     .slice(0, options.maxBoards ?? Number.POSITIVE_INFINITY);
+  const dueWorkday = queue.flatMap(({ source, token }) =>
+    source === "workday" ? [workdayBoard(token)] : [],
+  );
+  // Only with the CI job database: elsewhere a site keeps 100 jobs, and their posts are read from it. Read beside the
+  // sites' lists; the first site with a job to look up waits for it.
+  let closePosts = () => {};
+  if (worldwide && !options.seeds && dueWorkday.length > 0) {
+    const reading = readWorkdayPosts(dueWorkday, now).then((posts) => {
+      say(`Workday posts from the file: ${posts?.size ?? 0}`);
+      return posts;
+    });
+    run.workdayPosts = () => reading;
+    closePosts = () => void reading.then((posts) => posts?.close());
+  }
   say(`${queue.length} boards due, ${quiet.size} quiet ones read every third day`);
 
   const feeds =
@@ -1098,15 +1197,26 @@ export async function runJobsIngest(
       const shard = source === "workday" ? shardOf(board.token) : null;
       // Workday answers for a shard of its sites, the other systems for their whole host.
       const answers = source === "workday" ? shard : boardHost(source, board.token);
-      // Left due: the next run reads it.
-      if (answers && stoppedShards.has(answers)) {
-        stopped = true;
-        continue;
-      }
       if (source === "workday") workdayBusy += 1;
       const started = Date.now();
       try {
-        const listed = await fromFile(source, board.token);
+        const refused = answers !== null && stoppedShards.has(answers);
+        const asks =
+          EMPLOYER_HOSTS.has(source) &&
+          ((board.lastStatus ?? "failed") === "failed" ||
+            fullReadDay(board.token, started, board.lastFetchedAt));
+        if (
+          asks &&
+          !refused &&
+          !(await hostAllows(boardUrl(source, board.token), pace, deadline, run))
+        )
+          throw new JobReadError("blocked", { detail: "robots" });
+        const listed = asks && refused ? null : await fromFile(source, board.token, board.openJobs);
+        // Left due: the next run reads it.
+        if (!listed && refused) {
+          stopped = true;
+          continue;
+        }
         const read: BoardRead = listed
           ? { raws: listed, partial: false }
           : await readBoard(
@@ -1180,6 +1290,7 @@ export async function runJobsIngest(
     feeds.then(() => say("feeds read")),
     ...Array.from({ length: options.workers ?? INGEST_LIMITS.workers }, worker),
   ]);
+  closePosts();
   say(`boards read: ${totals.boards}, ${totals.added} added, ${totals.updated} updated`);
   if (stoppedShards.size > 0) say(`Stopped for this run: ${[...stoppedShards].join(", ")}`);
   if (collect) {

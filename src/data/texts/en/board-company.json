@@ -64,8 +64,7 @@
     },
     "two": "Hiring in {first} and {second}.",
     "more": "Hiring in {first}, {second} and other cities.",
-    "remote": "Every job is remote.",
-    "onsite": "Every job is on-site."
+    "remote": "Every job is remote."
   },
   "similar": "Companies with similar jobs",
   "hireFor": "What they hire for",

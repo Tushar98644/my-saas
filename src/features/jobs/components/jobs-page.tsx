@@ -91,7 +91,6 @@ import { useJobActions } from "./use-job-actions";
 import { pageFilters, useJobMatches } from "./use-job-matches";
 import { useAppliedPrompts } from "./use-opened-jobs";
 import { useLinkedJob } from "./use-linked-job";
-import { useWiderCount, WIDER_BELOW, widerWorthIt } from "./use-wider-count";
 import { appliedFor, matchingResumeId, moreWithProCopy, tailoredFor } from "./view";
 
 const matchDeck = lazyModule(() => import("./match-deck"));
@@ -220,12 +219,7 @@ export function JobsPage() {
   }, [state.status, page, pages]);
   const locked = data?.locked === true;
   const free = pro === false || locked;
-  const wider = useWiderCount(
-    userId,
-    body,
-    workProfile,
-    !free && !wide && state.status === "ready" && state.data.matching < WIDER_BELOW,
-  );
+  const wider = (!free && state.status === "ready" && state.data.anywhere) || 0;
   const pageJobIds = useMemo(() => data?.jobs.map((job) => job.id) ?? null, [data]);
   const mapJobs = useMemo(
     () =>
@@ -404,7 +398,7 @@ export function JobsPage() {
         {fmt(t.page.backTo, { place: homeName })}
       </button>
     </p>
-  ) : data && lookingFor && wider !== null && widerWorthIt(data.matching, wider) ? (
+  ) : data && lookingFor && wider >= Math.max(data.matching * 2, data.matching + 20) ? (
     <p className="text-sm/6 text-muted">
       {fmt(t.page.inPlace, {
         count: format.number(data.matching),

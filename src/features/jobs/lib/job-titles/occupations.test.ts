@@ -47,7 +47,7 @@ describe("classifyTitle", () => {
     ["Barista", "35-3023.01"],
     ["Server", "35-3031.00"],
     ["Restaurant Manager", "11-9051.00"],
-    ["Shift Supervisor", "35-1012.00"],
+    ["Restaurant Shift Supervisor", "35-1012.00"],
     ["Night Auditor", "43-4081.00"],
     ["Truck Driver CDL-A - Home Weekly", "53-3032.00"],
     ["HGV Class 1 Driver", "53-3032.00"],

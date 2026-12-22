@@ -12,6 +12,7 @@ import {
   FLAG,
   langCodes,
   LANG_SHIFT,
+  matchLevel,
   packMajor,
   packMinor,
   packOccupation,
@@ -45,7 +46,7 @@ import {
   CANDIDATE_POOL,
   copyRows,
   DEFAULT_SKILL_WEIGHT,
-  FRESH_FOR_MS,
+  SHOWN_FOR_MS,
   jobCounts,
   listingRows,
   matchesWords,
@@ -161,6 +162,14 @@ export const REBUILD_LIMITS = { finishMs: 60_000 } as const;
 // rules, the city readings or the skill names reaches every job within a month. Monthly, not weekly (2026-12-18): a
 // full build sends 200-400 MB, and the month's egress was on pace for 6.5-7.5 GB of Supabase Free's 5 GB.
 export const FULL_REBUILD_DATE = 1;
+// Bump when a stored job's own fields give another answer than before (titles to fields, remote, visa marks): the next
+// build then settles every job again, whatever the date. 1: 2026-12-22.
+export const RULES_VERSION = 1;
+
+async function builtByTheseRules(db: Db): Promise<boolean> {
+  const [row] = await db.select({ rules: jobCountsRow.rules }).from(jobCountsRow).limit(1);
+  return row?.rules === RULES_VERSION;
+}
 
 export type RebuildStats = {
   full: boolean;
@@ -190,7 +199,8 @@ export async function rebuildMatchIndex(
   const whole =
     full ||
     new Date(now).getUTCDate() === FULL_REBUILD_DATE ||
-    (await readStoredCounts(db)) === null;
+    (await readStoredCounts(db)) === null ||
+    !(await builtByTheseRules(db));
   const recoded = await recodeTitles(db, until);
   const built = await buildMatchIndex(db, now, whole);
   const companiesWritten = await rebuildCompanies(db, built.slots);
@@ -291,8 +301,8 @@ async function buildMatchIndex(
 ): Promise<{ matchable: number; slots: CompanySlot[]; read: number; written: number }> {
   builtCache = null;
   // Every board, or most days only those the build would set differently now: a part marked dirty (a title's
-  // occupation newly read, a board renamed, every part the migration that made the packs wrote), or a job past 90
-  // days still marked. A board's every write settles it (store.ts saveJobs, removeJobs), so a lead or copy that
+  // occupation newly read, a board renamed, every part the migration that made the packs wrote), or a job too
+  // old to show still marked. A board's every write settles it (store.ts saveJobs, removeJobs), so a lead or copy that
   // closed needs nothing here.
   const unshown = REBUILD_FLAGS | FLAG.dirty;
   const boards = whole
@@ -346,6 +356,7 @@ async function buildMatchIndex(
     matchable,
     checkedAt: read?.at ?? null,
     builtAt: now,
+    ...(whole ? { rules: RULES_VERSION } : {}),
   };
   await db
     .insert(jobCountsRow)
@@ -436,6 +447,8 @@ type Scored = { id: number; score: number; near: boolean; posted: number; groups
 // all of them, the search words too). One unnest per array in the select list: they run in step, as a multi-array
 // unnest in FROM does, at about half its cost (2026-12-18). An opening carries its copies'
 // cities.
+// codes.ts matchLevel: a job with no stated level is read as mid.
+const LEVEL_SQL = `(array[${[0, 1, 2, 3, 4, 5, 6, 7].map(matchLevel).join(",")}])[((facts >> ${FACTS_SHIFT.level}) & 7) + 1]`;
 type ScanColumn = "places" | "city" | "copy_cities" | "location" | "company";
 function scanSource(extra: ReadonlySet<ScanColumn>, leadsOnly: boolean): SQL {
   const more = (["places", "city", "copy_cities", "location", "company"] as const).filter(
@@ -444,7 +457,7 @@ function scanSource(extra: ReadonlySet<ScanColumn>, leadsOnly: boolean): SQL {
   // Once built, a part's leads come first (packs.ts packBoard): only they are unnested.
   const take = (column: string) => (leadsOnly ? `p.${column}[1:p.leads]` : `p.${column}`);
   return sql.raw(`(select board, id, posted, occ, facts & 16383 as flags,
-      (facts >> ${FACTS_SHIFT.family}) & 31 as family, (facts >> ${FACTS_SHIFT.level}) & 7 as level,
+      (facts >> ${FACTS_SHIFT.family}) & 31 as family, ${LEVEL_SQL} as level,
       (facts >> ${FACTS_SHIFT.minYears}) & 31 as min_years, skills::smallint[] as skills${more.map((column) => `, ${column}`).join("")}
     from (select p.board, unnest(${take("ids")}) as id, unnest(${take("posted")}) as posted,
       unnest(${take("facts")}) as facts, unnest(${take("occ")}) as occ, unnest(${take("skills")}) as skills${more
@@ -470,7 +483,8 @@ function copyFits(
   if (filters.workMode === "onsite" && (row.remote || hybridIn(row.location))) return false;
   if (near && !near.has(row.city) && !(row.city === 0 && inArea?.(row))) return false;
   if (filters.role && row.family !== filters.role) return false;
-  if (filters.level && !LEVEL_SENIORITIES[filters.level].includes(row.seniority)) return false;
+  if (filters.level && !LEVEL_SENIORITIES[filters.level].includes(row.seniority ?? "mid"))
+    return false;
   if (filters.postedWithin && row.postedAt < now - filters.postedWithin * 24 * 60 * 60 * 1_000)
     return false;
   return [filters.q, filters.place].every((text) => matchesWords(row, queryWords(text)));
@@ -556,7 +570,7 @@ function scoredSource(
   const conditions: SQL[] = [
     // Before the first rebuild has marked openings, every fresh job that isn't filler stands alone.
     built ? sql`(l.flags & ${FLAG.lead}) <> 0` : sql`(l.flags & ${FLAG.evergreen}) = 0`,
-    sql`l.posted >= ${toMinutes(now - FRESH_FOR_MS)}`,
+    sql`l.posted >= ${toMinutes(now - SHOWN_FOR_MS)}`,
     sql`(h.found > 0 or l.family = any(${intArray(reachFamilies)}::int[])
       or l.occ = any(${intArray(occCodes)}::int[]) or (l.occ / 100000) = any(${intArray(minorCodes)}::int[]))`,
     sql`(k.kind >= ${KIND.same}::float8 or h.found >= 2)`,
@@ -710,7 +724,7 @@ function fileScored(
   const langs = query.langs ? new Set(langCodes(query.langs)) : null;
   const maxYears = query.seniority ? LEVEL_MAX_YEARS[query.seniority] : null;
   const remoteFlag = built ? FLAG.openingRemote : FLAG.remote;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = toMinutes(now - SHOWN_FOR_MS);
   const since = filters.postedWithin
     ? toMinutes(now - filters.postedWithin * 24 * 60 * 60 * 1_000)
     : null;
@@ -748,7 +762,7 @@ function fileScored(
     const posted = scan.posted[i]!;
     if (posted < fresh) continue;
     const family = (facts >> FACTS_SHIFT.family) & 31;
-    const jobLevel = (facts >> FACTS_SHIFT.level) & 7;
+    const jobLevel = matchLevel((facts >> FACTS_SHIFT.level) & 7);
     const minYears = (facts >> FACTS_SHIFT.minYears) & 31;
     const occ = scan.occ[i]!;
     const minor = Math.trunc(occ / 100000);

@@ -293,7 +293,9 @@ describe("packed job store", () => {
       code: mine.map((job) => (job.code ? Buffer.from(job.code).toString("base64") : "")),
     };
     const bytes = Buffer.concat([Buffer.of(0), Buffer.from(JSON.stringify(plain))]);
-    expect(decodeCold(bytes, hot)).toEqual(mine);
+    // A part written before its posts' first lines were kept.
+    expect(mine.some((job) => job.opening)).toBe(true);
+    expect(decodeCold(bytes, hot)).toEqual(mine.map((job) => ({ ...job, opening: "" })));
     expect(readDocs(Uint8Array.from([0, 1, 0x81, 0x01]))).toEqual([0, 2, 132]);
   });
 });

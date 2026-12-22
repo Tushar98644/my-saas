@@ -144,61 +144,53 @@ export const HERO_BUTTONS_CLASSES =
   "flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center";
 export const HERO_NOTE_CLASSES = "max-w-prose text-sm/6 text-pretty text-subtle";
 
-export type CheckCtaProps = {
-  title?: string;
-  children?: ReactNode;
-  className?: string;
-} & CheckButtonsProps;
-
+// The two free checks, offered in the middle of a product page: quieter than the page's own button.
 export function CheckCta({
-  title = "See how your resume reads",
-  children = "Compare your resume with a job post, or see the text hiring software pulls from your file. Both are free, with no card.",
-  className,
+  title,
   labels,
   href,
-}: CheckCtaProps) {
+  children,
+}: {
+  title: string;
+  labels: { match: string; check: string };
+  href: Localize;
+  children: ReactNode;
+}) {
+  const checks = [
+    { path: SEO_PATHS.jobMatch, label: labels.match },
+    { path: ROUTES.studio, label: labels.check },
+  ];
   return (
     <section
       aria-labelledby="check-cta-title"
-      className={cn(k.cta, "grid-cols-1 justify-items-start max-sm:grid-cols-1", className)}
+      className={cn(
+        k.panel,
+        "grid gap-x-12 gap-y-4 p-6 max-sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center",
+      )}
     >
-      <h2 id="check-cta-title" className={H2_CLASSES}>
-        {title}
-      </h2>
-      <p className={cn(k.body, "max-w-prose")}>{children}</p>
-      <CheckButtons className="mt-3" labels={labels} href={href} />
+      <div>
+        <h2 id="check-cta-title" className="font-display text-[22px]/[1.25] text-balance text-ink">
+          {title}
+        </h2>
+        <p className={cn(k.body, "mt-1 max-w-prose")}>{children}</p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {checks.map(({ path, label }) => (
+          <IntentLink
+            key={path}
+            href={href(path)}
+            // As wide as the card on a phone, where a long label takes two lines.
+            className={siteButton({
+              variant: "ghost",
+              className:
+                "max-sm:h-auto max-sm:py-2.5 max-sm:text-center max-sm:leading-tight max-sm:text-balance max-sm:whitespace-normal",
+            })}
+          >
+            {label}
+          </IntentLink>
+        ))}
+      </div>
     </section>
-  );
-}
-
-type CheckButtonsProps = {
-  labels?: { match: string; check: string };
-  href?: Localize;
-};
-
-const ENGLISH_CHECK_LABELS = { match: "Match my resume to a job", check: "Check my resume" };
-
-function CheckButtons({
-  className,
-  labels = ENGLISH_CHECK_LABELS,
-  href = (path) => path,
-}: { className?: string } & CheckButtonsProps) {
-  return (
-    <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center", className)}>
-      <IntentLink
-        href={href(SEO_PATHS.jobMatch)}
-        className={siteButton({ size: "lg", className: "w-full sm:w-auto" })}
-      >
-        {labels.match}
-        <Icon name="arrow" />
-      </IntentLink>
-      <IntentLink
-        href={href(ROUTES.studio)}
-        className={siteButton({ variant: "ghost", size: "lg", className: "w-full sm:w-auto" })}
-      >
-        {labels.check}
-      </IntentLink>
-    </div>
   );
 }
 
@@ -221,17 +213,17 @@ export function RelatedLinks({
           <li key={link.href}>
             <IntentLink
               href={link.href}
-              className="group flex min-h-16 items-center justify-between gap-6 rounded-lg py-5"
+              className="group flex items-center justify-between gap-6 rounded-lg py-4"
             >
-              <span className="flex flex-col gap-1">
-                <span className="text-[17px]/7 font-semibold tracking-[-0.015em] text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-(--line-2)">
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[16px]/6 font-semibold text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-(--line-2)">
                   {link.title}
                 </span>
-                <span className="text-[15px]/[1.6] text-pretty text-muted">{link.text}</span>
+                <span className={k.body}>{link.text}</span>
               </span>
               <Icon
                 name="arrow"
-                className="size-5 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                className="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
               />
             </IntentLink>
           </li>

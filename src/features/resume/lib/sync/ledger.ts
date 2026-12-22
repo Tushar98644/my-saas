@@ -24,7 +24,7 @@ type LedgerData = {
   synced: Map<string, number>;
 };
 
-const STORAGE_KEY = "otto-sync-v1";
+export const SYNC_LEDGER_KEY = "otto-sync-v1";
 const MAX_TOMBSTONES = 200;
 
 // Changes a full storage couldn't save, shared so every ledger in the page, like sign-out's, sees them.
@@ -145,7 +145,7 @@ function save(storage: LedgerStorage | null, data: LedgerData) {
 function read(storage: LedgerStorage | null): LedgerData | null {
   if (!storage) return null;
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(SYNC_LEDGER_KEY);
     if (!raw) return emptyData();
     const parsed: unknown = JSON.parse(raw);
     return {
@@ -161,7 +161,7 @@ function read(storage: LedgerStorage | null): LedgerData | null {
 function write(storage: LedgerStorage, data: LedgerData): boolean {
   try {
     storage.setItem(
-      STORAGE_KEY,
+      SYNC_LEDGER_KEY,
       JSON.stringify({
         v: 1,
         owners: [...data.owners],

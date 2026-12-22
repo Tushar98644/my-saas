@@ -11,14 +11,15 @@ import {
   unpackOccupation,
 } from "./codes";
 import { jobCity } from "../facts/job-city";
+import { remoteNow } from "../facts/workplace";
 import { searchText } from "../read/normalize";
-import { occupationOf, readTitle } from "../job-titles";
-import { FRESH_FOR_MS, type PackJob } from "./packs";
+import { occupationOf, readJob, readTitle } from "../job-titles";
+import { SHOWN_FOR_MS, type PackJob } from "./packs";
 import { familyFits } from "../match/roles";
 
 // What the match index build sets on a board's jobs, worked out with every write of the board (store.ts saveJobs)
 // and by the daily build for boards it marks (match-index.ts): which copy leads each opening and carries every copy's
-// places, each job's kind from its title, its city and its search words. A job past 90 days or a general application
+// places, each job's kind from its title, its city and its search words. A general application
 // leads and follows nothing.
 
 // Past this the title's nearest occupation names it, for titles the rules can't read.
@@ -93,7 +94,7 @@ export async function allSkillNames(db: Db): Promise<Map<number, string>> {
 export function isShown(job: Pick<PackJob, "flags" | "posted" | "seen">, now: number): boolean {
   return (
     (job.flags & FLAG.evergreen) === 0 &&
-    Math.min(job.posted, job.seen) >= toMinutes(now - FRESH_FOR_MS)
+    Math.min(job.posted, job.seen) >= toMinutes(now - SHOWN_FOR_MS)
   );
 }
 
@@ -107,10 +108,19 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
   const groups = new Map<number, PackJob[]>();
   for (const job of jobs) if (!job.code) job.code = ctx.titleKinds.get(job.tid)?.code ?? null;
   const shown = jobs.filter((job) => isShown(job, now));
+  for (const job of shown)
+    job.flags = remoteNow(job, (job.flags & FLAG.remote) !== 0)
+      ? job.flags | FLAG.remote
+      : job.flags & ~FLAG.remote;
   for (const job of shown) {
-    let kind = kinds.get(job.title);
+    // Its skills tell what an engineer works on when the title doesn't.
+    const key = readTitle(job.title).unsaid ? `${job.title}|${job.skills}` : job.title;
+    let kind = kinds.get(key);
     if (kind === undefined) {
-      const read = readTitle(job.title);
+      const read = readJob(
+        job.title,
+        job.skills.flatMap((sid) => ctx.skillName.get(sid) ?? []),
+      );
       const stored = ctx.titleKinds.get(job.tid);
       if (!read.occupation && !stored) kind = null;
       else {
@@ -118,7 +128,7 @@ export function settleBoard(jobs: PackJob[], ctx: SettleContext, now: number): n
         const family = read.family && familyFits(read.family, occ) ? read.family : null;
         kind = { occ: packOccupation(occ), family: familyCode(family) };
       }
-      kinds.set(job.title, kind);
+      kinds.set(key, kind);
     }
     if (kind) {
       job.occ = kind.occ;

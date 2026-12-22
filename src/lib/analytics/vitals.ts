@@ -8,8 +8,10 @@ let started = false;
 
 // A sample of page loads, for the page they landed on; the library loads only for those, once idle.
 export function startVitals(route: string, sample = Math.random()): void {
-  if (started || sample >= SAMPLE_RATE) return;
+  if (started) return;
+  // Drawn once: a document may show many pages, and only the one it opened with was loaded.
   started = true;
+  if (sample >= SAMPLE_RATE) return;
   const metrics: Record<string, number> = {};
   const keep = ({ name, value }: Metric) => {
     metrics[name] = name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value);

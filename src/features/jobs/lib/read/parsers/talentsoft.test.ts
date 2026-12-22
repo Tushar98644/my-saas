@@ -37,7 +37,7 @@ describe("Talentsoft career sites", () => {
       title: "Expert & Conseil H/F",
       location: "Rennes",
       remote: false,
-      employmentType: "full_time",
+      employmentType: null,
       postedAt: Date.UTC(2026, 11, 18),
       validThrough: null,
       url: "https://exemple-recrute.talent-soft.com/offre-de-emploi/emploi-poste-h-f_2334.aspx",

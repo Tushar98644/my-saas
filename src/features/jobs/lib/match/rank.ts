@@ -42,7 +42,7 @@ import {
   skipsJob,
 } from "../store/events";
 import { historyFor } from "../store/history";
-import { MAJOR_GROUPS, OCCUPATIONS, occupationOf, readTitle } from "../job-titles";
+import { MAJOR_GROUPS, OCCUPATIONS, occupationOf, readJob } from "../job-titles";
 import { readKnown, type KnownAccount } from "./known";
 import { matchCacheKey, readMatchCache, writeMatchCache, type ShownLog } from "./match-cache";
 import {
@@ -115,9 +115,10 @@ export function occupationOption(code: string | null): OccupationOption | null {
     : null;
 }
 
-export function withOccupation(lookingFor: LookingFor): LookingFor {
+export function withOccupation(lookingFor: LookingFor, skills: readonly string[]): LookingFor {
   const occupation =
-    lookingFor.occupation ?? (lookingFor.title ? readTitle(lookingFor.title).occupation : null);
+    lookingFor.occupation ??
+    (lookingFor.title ? readJob(lookingFor.title, skills).occupation : null);
   const family =
     lookingFor.family && familyFits(lookingFor.family, occupation) ? lookingFor.family : null;
   return { ...lookingFor, occupation, family };
@@ -223,6 +224,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
   const langs = request.langs ?? null;
   const lookingFor = withOccupation(
     request.lookingFor ?? lookingForOf(request.profile, request.workProfile),
+    request.profile.skills,
   );
   const person = personFrom(request.profile, lookingFor, OCCUPATIONS);
   const shown = {
@@ -230,7 +232,7 @@ export async function rankJobs(db: Db, request: RankRequest): Promise<RankResult
     occupation: occupationOption(lookingFor.occupation),
     roles: roleOptions(request.profile).map((role) => ({
       ...role,
-      occupation: occupationOption(readTitle(role.title).occupation),
+      occupation: occupationOption(readJob(role.title, request.profile.skills).occupation),
     })),
   };
   const profileReady = request.workProfile !== null && isProfileStarted(request.workProfile);
@@ -570,7 +572,7 @@ function titleKind(
 }
 
 function factsOf(row: CandidateRow, kind: PooledOpening["kind"] = null): MatchableJob {
-  const read = kind ?? { ...readTitle(row.title), zone: null };
+  const read = kind ?? { ...readJob(row.title, row.keywords), zone: null };
   const occupation = occupationOf(read.occupation);
   return {
     title: row.title,

@@ -31,7 +31,8 @@ type Reply = {
   body: string;
   bytes?: Buffer;
 };
-type Robots = { body: string | null; paceMs: number };
+// down: the host didn't answer, which says nothing about what it allows.
+type Robots = { body: string | null; paceMs: number; down?: boolean };
 export type PageRequest = {
   accept?: string;
   post?: { type: string; body: string };
@@ -174,7 +175,7 @@ export class PoliteFetcher {
         return closed;
       }
     } catch {
-      // Unreachable: nothing is allowed this run.
+      return { ...closed, down: true };
     }
     return closed;
   }
@@ -186,7 +187,11 @@ export class PoliteFetcher {
       const { host } = url;
       if (!this.robots.has(host)) this.robots.set(host, this.readRobots(url));
       const robots = await this.robots.get(host)!;
-      if (robots.body === null) throw new JobReadError("blocked", { detail: "robots_unread" });
+      if (robots.body === null) {
+        // Asked again at the next page: one lost connection had closed Wikidata's mirror for a whole run.
+        if (robots.down) this.robots.delete(host);
+        throw new JobReadError("blocked", { detail: "robots_unread" });
+      }
       if (!robotsAllows(robots.body, AGENT, url.pathname + url.search))
         throw new JobReadError("blocked", { detail: "robots" });
       await this.turn(host, robots.paceMs);

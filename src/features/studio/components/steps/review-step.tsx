@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, FilePlus, Info, Upload } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { roomForResume } from "@/features/account/components/upgrade/pro-tools";
@@ -28,7 +28,6 @@ import {
   type ResumeReview,
   type ReviewItem,
 } from "@/features/resume/lib/lint/review";
-import { localizeReview } from "@/features/resume/lib/lint/review-text";
 import { nextPlan, PLANS, PRO_TRIAL } from "@/config/plans";
 import { useFormat, useLocale, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -86,7 +85,7 @@ export function ReviewStep() {
   const locale = useLocale();
   const checkText = useCheckText();
   const review = useMemo(
-    () => (resume ? localizeReview(reviewResume(resume), lint, locale) : null),
+    () => (resume ? reviewResume(resume, lint, locale) : null),
     [resume, lint, locale],
   );
   const studio = useMessages("studio");
@@ -197,14 +196,14 @@ export function ReviewStep() {
             <span>
               {t.basicReader}{" "}
               {upgradeTo ? (
-                <Link
+                <ViewLink
                   href={upgradeLink(me, upgradeTo, ROUTES.studio)}
                   className="font-medium text-ink underline decoration-border-strong underline-offset-4 hover:decoration-ink"
                 >
                   {(user?.plan ?? "free") === "free" && me?.billing.trial !== false
                     ? fmt(t.trialForAi, { plan: PLANS[PRO_TRIAL.plan].name, days: PRO_TRIAL.days })
                     : t.upgradeForAi}
-                </Link>
+                </ViewLink>
               ) : (
                 fmt(t.aiBack, { when: resetWhenIn(studio.usage, format, me?.period) })
               )}

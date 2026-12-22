@@ -13,11 +13,13 @@ vi.mock("@/features/companies/lib/facts/logos", () => ({
 }));
 vi.mock("@/features/jobs/lib/files/read", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  jobFiles: async () => {
+  newestFiles: async () => {
     started.push("jobs");
     await gate.wait;
-    return { version: "1", meta: { at: 1, visa: [] }, boards: new Map() };
+    return { version: "1", read: async () => null };
   },
+  // A run without the board's own files.
+  jobFiles: async () => ({ version: "1", meta: { at: 1, visa: [] }, boards: new Map() }),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
@@ -34,18 +36,20 @@ describe("a cold server's reads", () => {
 
   it("asks for every word of a search at once, and keeps the jobs that have them all", async () => {
     const docs: Record<string, number[]> = { senior: [0, 1, 3], nurse: [1, 2, 3], berlin: [1, 3] };
+    // As packs.ts readDocs reads them: the docs skipped before each.
+    const packed = (list: number[]) =>
+      Uint8Array.from(list, (doc, i) => doc - (list[i - 1] ?? -1) - 1);
     const asked: string[] = [];
     let answer = () => {};
     const answered = new Promise<void>((resolve) => (answer = resolve));
     const data = {
       version: "words",
       scan: { n: 4 },
-      rowOf: (id: number) => id,
-      chunkIds: async () => [0, 1, 2, 3],
-      docsOf: async (word: string) => {
+      docRows: async () => Int32Array.of(0, 1, 2, 3),
+      postings: async (word: string) => {
         asked.push(word);
         await answered;
-        return docs[word] ?? [];
+        return docs[word] ? [packed(docs[word])] : [];
       },
     } as unknown as BoardData;
     const rows = qRowsFor(data, "senior nurse berlin");

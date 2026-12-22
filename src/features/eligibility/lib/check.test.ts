@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkEligibility } from "./check";
 import { findPlaces } from "./places";
 import { emptyWorkProfile, type WorkProfile } from "./profile";
-import { findTimeRule, formatHours, formatOffset, gapMinutes, offsetMinutes } from "./time";
+import { findTimeRule, formatHours, formatOffset, gapMinutes } from "./time";
+import { offsetMinutes } from "@/lib/day-start";
 import type { EligibilityFinding, EligibilityRule } from "./types";
 
 const NOW = Date.UTC(2026, 10, 9, 12);

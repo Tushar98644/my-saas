@@ -5,7 +5,8 @@ import { useState } from "react";
 import { APP_PATHS, SiteNav, type NavPage } from "@/features/board/components/ui/site-nav";
 import { LazyFeedbackDialog } from "@/features/feedback/components/lazy-feedback-dialog";
 import { ROUTES } from "@/components/site/routes";
-import type { SessionUser } from "@/features/auth/lib/types";
+import { useMe } from "@/features/account/components/use-me";
+import { canOpen, openView, useAddress } from "./open-view";
 import { preloadPageCode } from "./page-code";
 import { prefetchPageData } from "./prefetch";
 
@@ -19,14 +20,17 @@ function activeSection(pathname: string): NavPage {
 }
 
 // The board's nav on every app page, so the board and the app read as one site.
-export function DashboardNav({ user }: { user: SessionUser }) {
-  const pathname = usePathname();
+export function DashboardNav() {
+  const { user } = useMe();
+  const { path } = useAddress(usePathname());
   const [feedback, setFeedback] = useState(false);
   return (
     // The board's tokens without a box of its own, so the nav still sticks to the window.
     <div className="board b-nav-host contents min-h-0">
       <SiteNav
-        active={activeSection(pathname)}
+        active={activeSection(path)}
+        onOpen={openView}
+        held={canOpen}
         onFeedback={() => setFeedback(true)}
         onIntent={(href) => {
           prefetchPageData(href, user);

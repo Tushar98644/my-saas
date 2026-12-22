@@ -6,9 +6,8 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -44,18 +43,12 @@ export function parsePinpoint(json: unknown, company: string, host: string): Raw
     const place = job.location;
     const town = [place?.city?.trim(), place?.province?.trim()].filter(Boolean).join(", ");
     const where = town || place?.name?.trim() || "";
-    const workplace = job.workplace_type?.toLowerCase();
-    const remote = workplace === "remote" || REMOTE_WORDS.test(where);
     return [
       {
         externalId: String(job.id),
         company,
         title: job.title.trim(),
-        location: joinLocation([
-          remote && !REMOTE_WORDS.test(where) ? "Remote" : workplace === "hybrid" ? "Hybrid" : null,
-          where,
-        ]),
-        remote,
+        ...placed(job.workplace_type, [where]),
         employmentType: typeFrom(job.employment_type),
         postedAt: null,
         validThrough: toTime(job.deadline_at),

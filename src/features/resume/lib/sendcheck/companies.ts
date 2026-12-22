@@ -19,26 +19,9 @@ const PHRASES: readonly RegExp[] = [
 ];
 
 const NOT_COMPANIES = new Set(
-  [
-    "a",
-    "an",
-    "hiring",
-    "hiring manager",
-    "i",
-    "it",
-    "my",
-    "our",
-    "recruiting",
-    "team",
-    "that",
-    "the",
-    "their",
-    "these",
-    "this",
-    "us",
-    "you",
-    "your",
-  ].map(companyKey),
+  "a, an, hiring, hiring manager, i, it, my, our, recruiting, team, that, the, their, these, this, us, you, your"
+    .split(", ")
+    .map(companyKey),
 );
 
 function sameCompany(a: string, b: string): boolean {

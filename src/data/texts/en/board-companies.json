@@ -9,7 +9,7 @@
     "pay": "Best usual pay",
     "name": "A to Z"
   },
-  "startup": "Startup",
+  "startup": "Startup or funded",
   "countries": {
     "one": "{count} country",
     "other": "{count} countries"

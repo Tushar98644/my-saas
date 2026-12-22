@@ -36,7 +36,8 @@ const JOB = {
   multi_location: ["Pune, Mahārāshtra, India", "Basel, Basel-City, Switzerland"],
   type: "Full time",
   postedDate: "2026-08-25T00:00:00.000+0000",
-  descriptionTeaser: "Architect and manage access control in a global healthcare company.",
+  descriptionTeaser:
+    "Architect and manage access&nbsp;<b>control</b> in a global healthcare company.",
   applyUrl: "https://example.wd3.myworkdayjobs.com/ext/job/1",
 };
 
@@ -80,6 +81,7 @@ describe("Phenom search pages", () => {
         validThrough: null,
         url: "https://careers.example.com/global/en/job/ROCHGLOBAL202604110330EXTERNALENGLOBAL/Senior-Cybersecurity-Analyst-Policy-Based-Access",
         text: "Architect and manage access control in a global healthcare company.",
+        excerpt: true,
       },
     ]);
   });

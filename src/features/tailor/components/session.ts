@@ -2,6 +2,7 @@ import { TEXT_LIMITS } from "@/config/plans";
 import type { TailorResult } from "@/lib/ai/types";
 import type { JobPosting, JobSource } from "@/lib/api/types";
 import { readJsonItem, removeItem, writeItem, writeJsonItem } from "@/lib/browser-storage";
+import { createListeners } from "@/lib/listeners";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { ScreeningQuestion } from "@/features/jobs/lib/ats/types";
 import type { RequirementChoice, TailorChoices } from "./apply";
@@ -241,13 +242,10 @@ export type QueuedJob = {
 };
 
 let queuedVersion = 0;
-const queueListeners = new Set<() => void>();
+const queue = createListeners();
 
 // Lets an open Tailor step pick up a job queued while it shows, such as from a /studio?job= link.
-export function subscribeQueuedJob(listener: () => void): () => void {
-  queueListeners.add(listener);
-  return () => queueListeners.delete(listener);
-}
+export const subscribeQueuedJob = queue.subscribe;
 
 export function queuedJobVersion(): number {
   return queuedVersion;
@@ -257,7 +255,7 @@ export function queueJobForTailor(job: QueuedJob): void {
   const queued = { ...job, text: job.text.slice(0, TEXT_LIMITS.jobPostChars) };
   if (!writeJsonItem(QUEUE_KEY, queued, "session")) return;
   queuedVersion += 1;
-  for (const listener of queueListeners) listener();
+  queue.notify();
 }
 
 export function peekQueuedJob(): QueuedJob | null {

@@ -1,7 +1,7 @@
 "use client";
 
 import { picture } from "@/lib/assets/pictures";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useNow } from "@/features/studio/components/use-now";
 import { useFormat, useMessages } from "@/i18n/client";
 import type { StudioActions } from "../use-studio-actions";
@@ -27,9 +27,9 @@ function StepLink({ view, className }: { view: StepView; className: string }) {
       {view.cta}
     </a>
   ) : (
-    <Link className={className} href={view.href}>
+    <ViewLink className={className} href={view.href}>
       {view.cta}
-    </Link>
+    </ViewLink>
   );
 }
 

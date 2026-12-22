@@ -32,11 +32,12 @@ export async function fetchAllApplications(): Promise<Application[]> {
   return items;
 }
 
-// Asked again on every visit: a letter or a move made elsewhere belongs in it.
+// Asked again on every visit: a letter or a move made elsewhere belongs in it. Leaving doesn't stop it (no signal): the
+// answer is kept for the way back, and POST /api/start's is read only once.
 export const applicationThreadQuery = (userId: string, id: string) =>
   queryOptions({
     queryKey: queryKeys.applicationThread(userId, id),
-    queryFn: async ({ signal }) => (await api.applicationThread(id, signal)).thread,
+    queryFn: async () => (await api.applicationThread(id)).thread,
     staleTime: 0,
   });
 

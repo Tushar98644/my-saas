@@ -12,7 +12,9 @@ production can load them from the public R2 bucket's CDN (`data.ottosensei.com`)
     `picture()` (`src/lib/assets/pictures.ts`). The version comes from what the pictures hold, so a changed one is a new address.
 - **Small drawings:** a page that lists many loads one picture of them all (`<ToolDrawing>`). After adding or redrawing
   one, run `node scripts/assets/drawings/tool-sets.mjs`.
-- **Stays on the site:** `flags.svg` and `flags-local.svg` (a browser draws an SVG symbol from no other site), the tab icon, the home screen icon and the PDF fonts.
+- **Flags:** a browser draws an SVG symbol from no other site, so `flags.svg` is read from the CDN once and put into the page (`src/features/board/components/ui/flag.tsx`).
+- **Stays on the site:** the home screen icon and the PDF fonts.
+- **Pages kept in the browser:** with the CDN on, public pages may be shown again for 30 minutes without a request (`src/lean/app/route.ts`). After the first deploy with it, check one with `curl -I`: Vercel may answer with a header of its own.
 - **Safe to deploy:** the upload runs before Vercel puts the deployment live. If a file can't be uploaded, or the CDN
   doesn't serve it the way a page needs, the build fails and the old deployment stays.
 - **Packed here, once:** scripts, styles and drawings go up Brotli'd at the tightest level, a tenth to a sixth smaller than Vercel's own packing.

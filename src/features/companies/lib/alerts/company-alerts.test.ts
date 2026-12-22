@@ -254,6 +254,16 @@ describe("the daily company alert run", () => {
     expect(sender.calls[1]!.messages[0]?.subject).toBe("1 new job at Stripe");
   });
 
+  it("never calls an old post new, though Otto first read it today", async () => {
+    await confirmAlert(await getDb(), await signUp("ada@example.com", "stripe"), NOW - 2 * DAY);
+    const old = { ...job(1), postedAt: NOW - 200 * DAY };
+    const fresh = job(2);
+    const sender = fakeSender();
+    const seen = { [old.id]: NOW - HOUR, [fresh.id]: NOW - HOUR };
+    await run(NOW, deps(sender, seen, { stripe: page("stripe", "Stripe", [old, fresh]) }));
+    expect(sender.calls[0]!.messages[0]?.subject).toBe("1 new job at Stripe");
+  });
+
   it("puts all of an address's companies in one email of at most 10 jobs, and sends nothing when nothing is new", async () => {
     const db = await getDb();
     const many = Array.from({ length: 12 }, (_, n) => job(n + 1, "figma"));

@@ -217,6 +217,15 @@ function fgtsRules(): string[][] {
   ]);
 }
 
+// The row each answer comes down to.
+const LABOR_MAIN: Record<LaborKind, string> = {
+  rescisao: "net",
+  ferias: "net",
+  "hora-extra": "total",
+  fgts: "balance",
+  "decimo-terceiro": "net",
+};
+
 export async function renderSalaryLabor(kind: LaborKind, assets: LeanAssets): Promise<string> {
   const w = BR_LABOR_WORDS[kind];
   const { fields, values } = EXAMPLES[kind](new Date());
@@ -233,11 +242,10 @@ export async function renderSalaryLabor(kind: LaborKind, assets: LeanAssets): Pr
     values: { salary: whole(salary), ...values },
     form: {
       id: LABOR_FORM_ID[kind],
-      says: { e: c.empty },
-      title: w.form.title,
+      says: { e: c.empty, order: c.order },
+      name: w.form.title,
       fields: worded(fields, w.form),
-      hint: w.form.hint,
-      result: c.result,
+      main: LABOR_MAIN[kind],
       labels: w.rows,
       rows: Object.fromEntries(LABOR_ROWS[kind].map((row) => [row, brl(example.rows[row] ?? 0)])),
       note: example.note,
@@ -248,6 +256,7 @@ export async function renderSalaryLabor(kind: LaborKind, assets: LeanAssets): Pr
         intro={w.rulesIntro}
         head={w.rulesHead}
         rows={kind === "fgts" ? fgtsRules() : w.rules}
+        text={kind !== "fgts"}
       />,
     ],
     links: [

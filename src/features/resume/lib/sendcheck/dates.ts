@@ -1,3 +1,5 @@
+import { SHORT_MONTHS } from "../date-words";
+
 export type MonthSpan = {
   earliest: number;
   latest: number;
@@ -52,23 +54,8 @@ export function monthOf(epochMs: number): number {
   return monthIndex(date.getUTCFullYear(), date.getUTCMonth());
 }
 
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 export function monthLabel(index: number): string {
-  return `${MONTH_NAMES[index % 12]} ${Math.floor(index / 12)}`;
+  return `${SHORT_MONTHS[index % 12]} ${Math.floor(index / 12)}`;
 }
 
 export function spanLabel(date: MonthSpan): string {

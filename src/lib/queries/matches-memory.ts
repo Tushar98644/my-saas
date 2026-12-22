@@ -3,7 +3,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import type { JobMatchesResponse } from "@/features/jobs/lib/types";
-import { JOB_MATCHES } from "./keys";
+import { FIT_KEY, JOB_MATCHES } from "./keys";
 import { JOB_MATCHES_STALE_MS } from "./options";
 
 // The opening Jobs list last shown in this browser, so a reload while it's still fresh shows it at once.
@@ -58,4 +58,5 @@ export function recallMatches(client: QueryClient, userId: string, now = Date.no
 
 export function forgetMatches(): void {
   removeItem(KEY);
+  removeItem(FIT_KEY, "session");
 }

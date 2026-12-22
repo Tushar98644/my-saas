@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { StatedType } from "../facts/job-type";
 import { CONTENT_LANGS, type ContentLang } from "@/i18n/languages";
 import {
   EMPLOYMENT_TYPES,
@@ -112,8 +113,13 @@ export const familyCode = (family: RoleFamily | null) =>
   family ? ROLE_FAMILIES.indexOf(family) + 1 : 0;
 export const familyOf = (code: number): RoleFamily | null => ROLE_FAMILIES[code - 1] ?? null;
 
-export const levelCode = (seniority: Seniority) => SENIORITIES.indexOf(seniority);
-export const seniorityOf = (code: number): Seniority => SENIORITIES[code] ?? "mid";
+// A job whose level nothing says. The board shows none; matching reads it as mid (matchLevel).
+export const LEVEL_UNSTATED = 6;
+export const levelCode = (seniority: Seniority | null) =>
+  seniority ? SENIORITIES.indexOf(seniority) : LEVEL_UNSTATED;
+export const matchLevel = (code: number) =>
+  code === LEVEL_UNSTATED ? SENIORITIES.indexOf("mid") : code;
+export const seniorityOf = (code: number): Seniority | null => SENIORITIES[code] ?? null;
 
 // Listing flags: what the read set (low bits), what the rebuild set, the job type in bits 6-8 and
 // the post's language in bits 9-11 (0: not known, read as English; 6: another one). Bit 12, dirty, marks a job written since the
@@ -129,15 +135,23 @@ export const FLAG = {
 } as const;
 export const REBUILD_FLAGS = FLAG.lead | FLAG.openingRemote | FLAG.copy | FLAG.hasCopies;
 const TYPE_SHIFT = 6;
+export const TYPE_BITS = 7 << TYPE_SHIFT;
 export const LANG_SHIFT = 9;
+// Open to both hours: the board lists it under full-time and part-time; elsewhere it has no one type.
+export const FULL_OR_PART = 6;
 
 export function readFlags(input: {
   remote: boolean;
   evergreen: boolean;
-  employmentType: EmploymentType | null;
+  employmentType: StatedType | null;
   lang?: PostLang | null;
 }): number {
-  const type = input.employmentType ? EMPLOYMENT_TYPES.indexOf(input.employmentType) + 1 : 0;
+  const type =
+    input.employmentType === "full_or_part"
+      ? FULL_OR_PART
+      : input.employmentType
+        ? EMPLOYMENT_TYPES.indexOf(input.employmentType) + 1
+        : 0;
   return (
     (input.remote ? FLAG.remote : 0) |
     (input.evergreen ? FLAG.evergreen : 0) |
@@ -146,15 +160,16 @@ export function readFlags(input: {
   );
 }
 
+export const typeCodeOf = (flags: number): number => (flags >> TYPE_SHIFT) & 7;
 export const employmentTypeOf = (flags: number): EmploymentType | null =>
-  EMPLOYMENT_TYPES[((flags >> TYPE_SHIFT) & 7) - 1] ?? null;
+  EMPLOYMENT_TYPES[typeCodeOf(flags) - 1] ?? null;
+export const statedTypeOf = (flags: number): StatedType | null =>
+  typeCodeOf(flags) === FULL_OR_PART ? "full_or_part" : employmentTypeOf(flags);
 
 // "other": sure to be none of the languages a person can choose, so no choice keeps it.
 export type PostLang = ContentLang | "other";
 export const langCode = (lang: PostLang | null) =>
   lang === "other" ? CONTENT_LANGS.length + 1 : lang ? CONTENT_LANGS.indexOf(lang) + 1 : 0;
-export const langOfFlags = (flags: number): ContentLang | null =>
-  CONTENT_LANGS[((flags >> LANG_SHIFT) & 7) - 1] ?? null;
 
 // The codes a language choice keeps; English keeps posts of no known language too.
 export function langCodes(langs: readonly ContentLang[]): number[] {

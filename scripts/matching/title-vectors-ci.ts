@@ -1,6 +1,5 @@
 // The daily workflow's title vector and match index steps, on GitHub's runner straight against the
 // database, so Vercel spends none of its daily CPU on them (src/features/jobs/lib/match/title-vectors-ci.ts):
-//   bun scripts/matching/title-vectors-ci.ts collected DIR OUT.json          the collectors' new jobs' titles with no code yet
 //   bun scripts/matching/title-vectors-ci.ts waiting OUT.json [--limit N]   the titles still waiting, as {"keys": [...]}
 //   bun scripts/matching/title-vectors-ci.ts save VECTORS.json               what scripts/matching/title-vectors.py embed wrote
 //   bun scripts/matching/title-vectors-ci.ts rebuild                         the match index and counts

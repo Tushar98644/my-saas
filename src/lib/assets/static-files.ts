@@ -105,6 +105,21 @@ export async function uploadStaticFiles(
   return stats;
 }
 
+// The finished pages' script under the one name they know (src/lean/paths.ts LIVE_SCRIPT), written over by each deploy, and
+// so kept an hour, not a year. Its later parts are named from its own folder.
+export async function uploadLiveScript(file: string, store: StaticStore): Promise<void> {
+  const cache = "public, max-age=3600, stale-while-revalidate=86400, no-transform";
+  await store.put(
+    `${LEAN_ASSET_PREFIX}${path.basename(file)}`,
+    brotliCompressSync(await readFile(file)),
+    {
+      type: "text/javascript; charset=utf-8",
+      cache,
+      encoding: "br",
+    },
+  );
+}
+
 // Deletes the files that no deploy of the last KEPT_DAYS, nor any of the last KEPT_DEPLOYS, was built with.
 export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Promise<number> {
   const deploys = (await store.list(DEPLOYS_PREFIX)).map(({ key }) => key).sort();
@@ -122,7 +137,9 @@ export async function pruneStaticFiles(store: StaticStore, now = Date.now()): Pr
       for (const file of JSON.parse(list.toString("utf8")) as string[]) used.add(file);
     },
   );
-  const dead = (await listStatic(store)).filter(({ key }) => !used.has(key));
+  // A finished company page may be older than any deploy kept here: its fonts and drawings stay (15 small files).
+  const paged = (key: string) => key.startsWith(LEAN_ASSET_PREFIX) && !/\.(js|css)$/.test(key);
+  const dead = (await listStatic(store)).filter(({ key }) => !used.has(key) && !paged(key));
   await eachAtOnce(dead, ({ key }) => store.delete(key));
   await eachAtOnce(old, (key) => store.delete(key));
   return dead.length;

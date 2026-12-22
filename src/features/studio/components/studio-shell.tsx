@@ -4,11 +4,14 @@ import {
   memo,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
 } from "react";
+import { usePathname } from "next/navigation";
+import { startApp } from "@/features/dashboard/components/start";
 import { useAccountGate } from "@/features/account/components/account-gate";
 import { UpgradePromptHost } from "@/features/account/components/upgrade/upgrade-prompt";
 import { refreshMe } from "@/features/account/components/use-me";
@@ -56,6 +59,11 @@ export function StudioShell() {
   const gate = useAccountGate();
   const { requireUser } = gate;
   const t = useMessages("studio");
+  const pathname = usePathname();
+  // Before the first effects ask who is here and what they keep (dashboard/components/ask-start.ts).
+  useLayoutEffect(() => {
+    if ("ottoStart" in window) startApp(pathname, false);
+  }, [pathname]);
   useCloudSync();
   useOttoLoadingScreen(useFirstLoadPending(), t.loading.resumes);
   useAccountEmailPrefill(t.accountEmailAdded);

@@ -1,7 +1,7 @@
 /** @jsxImportSource @/lean */
 // The resume examples (/resume-examples and one page per role) as plain HTML, as the App Router pages printed them,
 // written to public/_l/p by scripts/site-build/lean-build.ts (docs/page-weight/REPORT.md 5, wave 4). The resume itself is drawn
-// at build time by the share page's own component (ResumeWeb), so it reads exactly as the studio's web view.
+// at build time by ResumeWeb, from the same layout and themes as the PDF.
 import { createElement } from "react";
 import { ResumeWeb } from "@/features/resume/components/web/resume-web";
 import { toolFrame } from "@/components/site/tool-frame";
@@ -21,25 +21,21 @@ import { exampleHeadlineIn, exampleMeta, examplesIndexMeta } from "@/components/
 import { lineCheckNote } from "@/components/marketing/line-check";
 import type { LeanAssets } from "../assets";
 import { Fragment, raw, type Html } from "../jsx-runtime";
-import { LOGO_SRC } from "../shell";
-import { MoreTools } from "../tool-parts";
+import { LOGO } from "@/lib/assets/logo";
+import { MoreTools, ToolClosing, ToolHead } from "../tool-parts";
 import {
-  Band,
-  CheckCta,
-  Crumbs,
   crumbsJsonLd,
   Em,
-  FaqList,
+  FaqColumns,
   guideContext,
-  Intro,
   leanFile,
   LinkCards,
-  NoteRows,
   Related,
   relatedIn,
   renderGuide,
   rich,
   textLink,
+  type LeanNote,
 } from "./guide-parts";
 
 const EXAMPLES_PATH = SEO_PATHS.resumeExamples;
@@ -78,10 +74,24 @@ function StartButton({
   label: string;
 }): Html {
   return (
-    <button type="button" class="b p l" data-h={studioExampleHref(locale, example.slug)}>
+    <button type="button" class="b p" data-h={studioExampleHref(locale, example.slug)}>
       {label}
       <span class="sr">: {example.role}</span>
     </button>
+  );
+}
+
+// Short notes in hairline rows (Notes in components/marketing/feature-page.tsx). `two`: in the page's two halves.
+function Notes({ notes, two = false }: { notes: readonly LeanNote[]; two?: boolean }): Html {
+  return (
+    <ul role="list" class={two ? "nl d" : "nl"}>
+      {notes.map((note) => (
+        <li>
+          <h3>{note.title}</h3>
+          <p>{note.text}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -114,46 +124,53 @@ export async function renderExamplesIndex(locale: Locale, assets: LeanAssets): P
     ),
   }));
   const main = (
-    <div class="gu">
-      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} back={frame.back} />
-      <Intro
+    <Fragment>
+      <ToolHead
+        back={frame.back}
         art={frame.art}
-        eyebrow={t.eyebrow}
         title={
           <Fragment>
             {t.title} <Em>{fmt(t.titleEm, { count: format.number(examples.length) })}</Em>
           </Fragment>
         }
-        lead={[t.intro]}
+        lead={t.intro}
+        free={t.eyebrow}
+        facts={t.facts}
       />
-      <section aria-labelledby="examples-title" class="hl">
-        <h2 id="examples-title" class="sr">
-          {t.listTitle}
-        </h2>
-        <LinkCards
-          cards={examples.map((example) => ({
-            href: href(examplePath(example.slug)),
-            title: example.role,
-            text: example.card,
-          }))}
-        />
-      </section>
-      <Band />
-      <section aria-labelledby="how-made-title">
-        <h2 id="how-made-title">{t.howTitle}</h2>
-        <NoteRows notes={how} />
-      </section>
-      <div class="s">
-        <CheckCta ctx={ctx} title={t.ctaTitle} text={t.ctaText} />
-      </div>
-      <div class="s">
+      <div class="qc">
+        <section aria-labelledby="examples-title">
+          <h2 id="examples-title" class="sr">
+            {t.listTitle}
+          </h2>
+          <LinkCards
+            cards={examples.map((example) => ({
+              href: href(examplePath(example.slug)),
+              title: example.role,
+              text: example.card,
+            }))}
+          />
+        </section>
+        <section aria-labelledby="how-made-title">
+          <h2 id="how-made-title">{t.howTitle}</h2>
+          <Notes two notes={how} />
+        </section>
+        <ToolClosing
+          otto={assets.otto.read}
+          alt=""
+          title={t.ctaTitle}
+          note={rich(t.ctaText, { link: textLink(href(ROUTES.studio)) })}
+        >
+          <a class="b g" href={href(SEO_PATHS.jobMatch)}>
+            {product.common.checkButtons.match}
+          </a>
+        </ToolClosing>
+        <MoreTools frame={frame} />
         <Related
           title={product.common.keepReading}
-          links={await relatedIn(ctx, ["builder", "templates", "jobMatch", "ats"])}
+          links={await relatedIn(ctx, ["builder", "templates", "ats"])}
         />
       </div>
-      <MoreTools frame={frame} />
-    </div>
+    </Fragment>
   );
   return renderGuide({
     ctx,
@@ -176,16 +193,12 @@ function formatNote(example: RoleExample, t: ExampleWords): string {
   });
 }
 
-// The share page's resume (ResumeWeb) drawn once at build time, its few utility classes swapped for site.css's:
+// The resume (ResumeWeb) drawn once at build time, its few utility classes swapped for site.css's:
 // the page column (.rv), the sr-only name heading and the right-hand dates from sm up.
 async function resumeHtml(example: RoleExample): Promise<Html> {
   const { renderToStaticMarkup } = await import("react-dom/server");
   const markup = renderToStaticMarkup(
-    createElement(ResumeWeb, {
-      resume: exampleResume(example, 0),
-      headingLevel: 3,
-      linked: false,
-    }),
+    createElement(ResumeWeb, { resume: exampleResume(example, 0) }),
   );
   return raw(
     markup
@@ -209,7 +222,7 @@ function Lines({
   return (
     <section aria-labelledby="lines-title">
       <h2 id="lines-title">{t.linesTitle}</h2>
-      <p class="i">{t.linesIntro}</p>
+      <p>{t.linesIntro}</p>
       <ul role="list" class="ln">
         {example.lines.map((line) => (
           <li>
@@ -219,7 +232,7 @@ function Lines({
                 {line.weak}
               </p>
               <div class="on">
-                <img src={LOGO_SRC} alt="" width="20" height="20" loading="lazy" />
+                <img src={LOGO} alt="" width="20" height="20" loading="lazy" />
                 <p>
                   <b>Otto</b> · {t.lineCheck}
                 </p>
@@ -242,12 +255,13 @@ export async function renderExample(
   example: RoleExample,
   assets: LeanAssets,
 ): Promise<string> {
-  const [ctx, all, lint, examples, resume] = await Promise.all([
+  const [ctx, all, lint, examples, resume, frame] = await Promise.all([
     guideContext(locale),
     loadMessages(locale, "resumeExamples"),
     loadMessages(locale, "lint"),
     examplesIn(locale),
     resumeHtml(example),
+    toolFrame(locale, "resumeExamples"),
   ]);
   const { href, product } = ctx;
   const t = all.example;
@@ -261,73 +275,77 @@ export async function renderExample(
     (english) => examples.find((other) => other.slug === english.slug) ?? [],
   );
   const main = (
-    <div class="gu">
-      <Crumbs label={product.common.breadcrumb} crumbs={crumbs} />
-      <Intro eyebrow={t.eyebrow} title={exampleHeadlineIn(all, example)} lead={[example.intro]} />
-      <div class="ha">
+    <Fragment>
+      <ToolHead
+        back={{ href: href(RESUME_EXAMPLES_PAGE.path), label: all.crumb }}
+        art={frame.art}
+        title={exampleHeadlineIn(all, example)}
+        lead={example.intro}
+        free={t.eyebrow}
+        facts={t.startNote}
+      >
         <StartButton locale={locale} example={example} label={t.start} />
-        <p>{t.startNote}</p>
-      </div>
-
-      <section aria-labelledby="example-title" class="hl">
-        <h2 id="example-title" class="sr">
-          {t.resumeTitle}
-        </h2>
-        <div class="rp">
-          {resume}
-          <p>
-            {example.person} {formatNote(example, t)}
-          </p>
+      </ToolHead>
+      <div class="qc">
+        <div class="rx">
+          <section aria-labelledby="example-title">
+            <h2 id="example-title" class="sr">
+              {t.resumeTitle}
+            </h2>
+            {resume}
+            <p class="nn">
+              {example.person} {formatNote(example, t)}
+            </p>
+          </section>
+          <section aria-labelledby="skills-title">
+            <h2 id="skills-title">{t.skillsTitle}</h2>
+            <dl class="dr">
+              {example.skills.map((group) => (
+                <div>
+                  <dt>{group.label}</dt>
+                  <dd>{group.items.join(", ")}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>{t.titlesLabel}</dt>
+                <dd>{fmt(t.titles, { titles: example.titles.join(", ") })}</dd>
+              </div>
+            </dl>
+            <p class="nn">{rich(t.skillsIntro, { link: textLink(href(RELATED.jobMatch.href)) })}</p>
+          </section>
         </div>
-      </section>
 
-      <Band />
+        <Lines example={example} t={t} locale={locale} lint={lint} />
 
-      <Lines example={example} t={t} locale={locale} lint={lint} />
+        <div class="hv">
+          <section aria-labelledby="tips-title">
+            <h2 id="tips-title">{t.tipsTitle}</h2>
+            <Notes notes={example.tips} />
+          </section>
+          <section aria-labelledby="mistakes-title">
+            <h2 id="mistakes-title">{t.mistakesTitle}</h2>
+            <Notes notes={example.mistakes} />
+          </section>
+        </div>
 
-      <section aria-labelledby="skills-title" class="s">
-        <h2 id="skills-title">{t.skillsTitle}</h2>
-        <p class="i">{rich(t.skillsIntro, { link: textLink(href(RELATED.jobMatch.href)) })}</p>
-        <dl class="dr">
-          {example.skills.map((group) => (
-            <div>
-              <dt>{group.label}</dt>
-              <dd>{group.items.join(", ")}</dd>
-            </div>
-          ))}
-          <div>
-            <dt>{t.titlesLabel}</dt>
-            <dd>{fmt(t.titles, { titles: example.titles.join(", ") })}</dd>
-          </div>
-        </dl>
-      </section>
+        <section aria-labelledby="example-faq-title">
+          <h2 id="example-faq-title">{product.common.questions}</h2>
+          <FaqColumns items={example.faq} />
+        </section>
 
-      <section aria-labelledby="tips-title" class="s">
-        <h2 id="tips-title">{t.tipsTitle}</h2>
-        <NoteRows notes={example.tips} />
-      </section>
+        <ToolClosing
+          otto={assets.otto.point}
+          alt={t.otto}
+          title={t.closingTitle}
+          note={
+            <Fragment>
+              {t.closingText} {rich(t.blank, { link: textLink(href(ROUTES.studio)) })}
+            </Fragment>
+          }
+        >
+          <StartButton locale={locale} example={example} label={t.start} />
+        </ToolClosing>
 
-      <section aria-labelledby="mistakes-title" class="s">
-        <h2 id="mistakes-title">{t.mistakesTitle}</h2>
-        <NoteRows notes={example.mistakes} />
-      </section>
-
-      <section aria-labelledby="example-faq-title" class="s qa">
-        <h2 id="example-faq-title">{product.common.questions}</h2>
-        <FaqList items={example.faq} />
-      </section>
-
-      <Band />
-
-      <section aria-labelledby="example-end-title" class="ce">
-        <img src={assets.otto.point ?? ""} alt={t.otto} width="144" height="144" loading="lazy" />
-        <h2 id="example-end-title">{t.closingTitle}</h2>
-        <p>{t.closingText}</p>
-        <StartButton locale={locale} example={example} label={t.start} />
-        <p>{rich(t.blank, { link: textLink(href(ROUTES.studio)) })}</p>
-      </section>
-
-      <div class="s">
         <Related
           title={t.moreTitle}
           links={[
@@ -340,7 +358,7 @@ export async function renderExample(
           ]}
         />
       </div>
-    </div>
+    </Fragment>
   );
   return renderGuide({
     ctx,

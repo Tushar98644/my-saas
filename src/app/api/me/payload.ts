@@ -8,6 +8,7 @@ import type { AccountBilling, SessionUser } from "@/features/auth/lib/types";
 import { billingMode, trialAvailableFor } from "@/features/billing/lib";
 import { creditOf } from "@/features/billing/lib/credit";
 import { isDodoId } from "@/features/billing/lib/dodo-status";
+import { firstMonthOpen, firstMonthShown } from "@/features/billing/lib/first-month";
 import { getBillingRecord, type BillingRecord } from "@/features/billing/lib/entitlements";
 import { billingOffer, creditOffered, trialOffered } from "@/features/billing/lib/intervals";
 import { emailFingerprint } from "@/features/billing/lib/trial";
@@ -45,12 +46,14 @@ export async function mePayload(
   const mode = billingMode();
   const meters = user && (known ?? (await readMeters(user)));
   const trials = meters?.trials;
-  const [trial, record] = user
+  const history = billing && { ...billing, trials };
+  const [trial, firstMonth, record] = user
     ? await Promise.all([
-        trialAvailableFor(user, billing && { ...billing, trials }),
+        trialAvailableFor(user, history),
+        firstMonthOpen(user, history),
         mode === "dodo" ? getBillingRecord(user, billing) : null,
       ])
-    : [trialOffered(), null];
+    : [trialOffered(), firstMonthShown(), null];
   const state = user && meters ? usageStateOf(user, meters.now, meters.counts) : null;
   const credit =
     user && meters && creditOffered()
@@ -65,6 +68,7 @@ export async function mePayload(
       mode,
       offer: billingOffer(),
       trial,
+      ...(firstMonth ? { firstMonth } : {}),
       ...billingHold(record),
       ...(credit ? { credit } : {}),
     },

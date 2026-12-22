@@ -17,6 +17,8 @@ export type AccountArrival = {
   upgrade: boolean;
   plan: PaidPlanId | null;
   interval: BillingInterval | null;
+  // The first-month price was shown before signing in.
+  first: boolean;
   checkout: "success" | "cancelled" | null;
   topup: "success" | "cancelled" | null;
   portalMock: boolean;
@@ -27,6 +29,7 @@ const ARRIVAL_PARAMS = [
   "upgrade",
   "plan",
   "interval",
+  "first",
   "checkout",
   "topup",
   "trial",
@@ -45,6 +48,7 @@ function readArrival(searchParams: Pick<URLSearchParams, "get">): AccountArrival
     upgrade: searchParams.get("upgrade") === "1",
     plan: oneOf(searchParams.get("plan"), PAID_PLANS),
     interval: oneOf(searchParams.get("interval"), BILLING_INTERVALS),
+    first: searchParams.get("first") === "1",
     checkout: checkout === "success" || checkout === "cancelled" ? checkout : null,
     topup: topup === "success" || topup === "cancelled" ? topup : null,
     portalMock: searchParams.get("portal") === "mock",

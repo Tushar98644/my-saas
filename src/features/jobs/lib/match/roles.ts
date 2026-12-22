@@ -1,7 +1,16 @@
+import {
+  aboutWhat,
+  isGeneric,
+  isProduct,
+  namesHard,
+  namesOther,
+  technical,
+} from "../job-titles/software";
 import { englishTitle } from "../job-titles/translate";
-import type { RoleFamily, Seniority } from "../types";
+import type { RoleFamily } from "../types";
 
-// The role is the title's first part with a named kind ("Software Engineer, Compliance" is engineering).
+// The role is the title's first part with a named kind ("Software Engineer, Compliance" is engineering). Software and
+// IT are told from other engineers in job-titles/software.ts.
 const FAMILY_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   [
     "design",
@@ -9,15 +18,15 @@ const FAMILY_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   ],
   [
     "marketing",
-    /\b(?:marketing|marketer|growth (?:manager|lead|marketer)|seo|sem|content (?:writer|strategist|lead|manager|designer)|copywriter|brand (?:manager|lead|strategist)|communications|social media|demand gen\w*|lifecycle|pr manager)\b/g,
+    /\b(?:marketing(?: engineer| support(?: \w+)?)?|marketer|growth (?:manager|lead|marketer)|seo|sem|content (?:writer|strategist|lead|manager|designer)|copywriter|brand (?:manager|lead|strategist)|communications|social media|demand gen\w*|lifecycle|pr manager)\b/g,
   ],
   [
     "sales",
-    /\b(?:sales(?: engineer(?:ing)?)?|presales|pre-sales|account (?:executive|manager)|ae|sdr|bdr|business development|account director|partnerships?|revenue|go[- ]to[- ]market|gtm)\b/g,
+    /\b(?:(?:sales|presales|pre-sales)(?: \w+)? engineer(?:ing)?|(?:gtm|go[- ]to[- ]market) engineer(?:ing)?|sales|presales|pre-sales|account (?:executive|manager)|ae|sdr|bdr|business develop(?:ment|er)|account director|partnerships?|revenue|go[- ]to[- ]market|gtm)\b/g,
   ],
   [
     "data",
-    /\b(?:data (?:scientist|science|analyst|analytics|engineer(?:ing)?|architect)|analytics(?: engineer)?|machine learning(?: engineer(?:ing)?)?|(?:ml(?:ops)?|ai|ai\/ml|bi) engineer(?:ing)?|research scientist|applied scientist|statistician|business intelligence(?: developer| engineer)?|bi (?:analyst|developer)|quantitative|quant)\b/g,
+    /\b(?:data (?:scientist|science|(?:quality )?analyst|analytics|engineer(?:ing)?|architect)|analytics(?: engineer)?|machine learning(?: engineer(?:ing)?)?|(?:ml(?:ops)?|ai|ai\/ml|bi) engineer(?:ing)?|research scientist|applied scientist|statistician|(?:gis|geospatial)(?: data)? (?:analyst|specialist|technician|scientist)|business intelligence(?: developer| engineer)?|bi (?:analyst|developer)|quantitative|quant)\b/g,
   ],
   [
     "product",
@@ -33,15 +42,11 @@ const FAMILY_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
   ],
   [
     "finance",
-    /\b(?:finance|financial|accountant|accounting|controller|fp&a|tax(?: compliance)?|payroll|treasury|audit(?:or)?|bookkeep\w*|billing specialist|accounts? (?:payable|receivable)|equity administration|stock (?:plan|administration)|credit analyst|underwrit\w*)\b/g,
+    /\b(?:finance|financial|accountant|accounting|(?<!\b(?:inventory|stocks?|stores|production|manufacturing|transport|traffic|pest|maintenance|document|quality|materials?|fleet|warehouse|logistics|planning|operations?|product|flight|network|system|mrp|crew|security|parts|package|train) )controller|fp&a|tax(?: compliance)?|payroll|treasury|audit(?:or)?|bookkeep\w*|billing specialist|accounts? (?:payable|receivable)|equity administration|stock (?:plan|administration)|credit analyst|underwrit\w*)\b/g,
   ],
   [
     "legal",
     /\b(?:counsel|legal(?: engineer(?:ing)?)?|lawyer|attorney|paralegal|compliance|privacy officer|kyc|aml|sanctions)\b/g,
-  ],
-  [
-    "engineering",
-    /\b(?:engineer(?:ing)?|developer|programmer|swe|sde|sre|devops|architect|full[- ]?stack|front[- ]?end|back[- ]?end|ios|android|qa|tester|test automation|cto|tech lead|technical lead|systems? administrator|sysadmin|database administrator)\b/g,
   ],
   ["operations", /\b(?:chief of staff|office manager|executive assistant)\b/g],
 ];
@@ -52,10 +57,13 @@ const GENERIC_RULES: readonly (readonly [RoleFamily, RegExp])[] = [
     "operations",
     /\b(?:operations|ops|program manager|project manager|strategy|business analyst|coordinator|administrator)\b/g,
   ],
-  ["marketing", /\b(?:ads|paid media|media buyer|campaigns?)\b/g],
+  ["marketing", /\b(?:ads|paid media|media (?:buyer|plann(?:er|ing)|strategist)|campaigns?)\b/g],
   ["people", /\b(?:benefits|compensation|workplace)\b/g],
   ["sales", /\b(?:relationship manager|country manager|account lead)\b/g],
-  ["data", /\b(?:analyst|data manager)\b/g],
+  [
+    "data",
+    /\b(?:data (?:manager|management|lead|governance|quality|strategy|steward(?:ship)?|solutions?|insights?|annotat(?:or|ion)|label(?:er|ing))|(?:ai|artificial intelligence|gen ?ai)(?: (?:and |& )?automation)? (?:lead|evaluator|manager|specialist|strategist|strategy|consultant|expert|governance|transformation|adoption|enablement|solutions?|research(?:er)?|intern|trainer))\b/g,
+  ],
 ];
 
 const TITLE_PARTS = /\s+[-–—|@•·:]\s+|\s+at\s+|\s*@\s*|\s*[,;|[\]{}]\s*/;
@@ -63,36 +71,84 @@ const BRACKETED = /\(([^)]*)\)/g;
 
 type Rules = readonly (readonly [RoleFamily, RegExp])[];
 
+type Named = { family: RoleFamily; end: number };
+
 // Within a part the head noun wins ("Python Finance Developer" is engineering); a tie goes to the earlier rule.
-function lastNamed(text: string, rules: Rules): RoleFamily | null {
-  let best: { family: RoleFamily; end: number } | null = null;
+function lastNamed(text: string, rules: Rules): Named | null {
+  let best: Named | null = null;
   for (const [family, rule] of rules) {
     for (const match of text.matchAll(rule)) {
       const end = match.index + match[0].length;
       if (!best || end > best.end) best = { family, end };
     }
   }
-  return best?.family ?? null;
+  return best;
 }
+
+export type TitleRole = {
+  family: RoleFamily | null;
+  // An engineer the title doesn't call a software one: of something else, or of what it leaves unsaid.
+  engineer?: "other" | "unsaid";
+  // A later part of the title says software: the job, unless the first names another.
+  late?: true;
+};
+// "Cyber Security - Account Executive"
+const SELLS_OR_HIRES =
+  /\b(?:account (?:executive|manager)|sales (?:manager|executive|representative|director)|recruiter)\b/;
+const DATA_WORDS = /\bdata\b|\banalytics\b|\bmachine learning\b/;
+const NO_ROLE: TitleRole = { family: null };
 
 // A title in another language is read in its English words first ("Gerente de Ventas").
-export function roleFamily(title: string): RoleFamily | null {
+export function titleRole(title: string): TitleRole {
   const english = englishTitle(title);
-  return (english === title ? null : familyOf(english)) ?? familyOf(title);
+  const read = english === title ? NO_ROLE : roleOf(english);
+  return read === NO_ROLE ? roleOf(title) : read;
 }
 
-function familyOf(title: string): RoleFamily | null {
+export const roleFamily = (title: string): RoleFamily | null => titleRole(title).family;
+
+function roleOf(title: string): TitleRole {
   const text = title.toLowerCase();
   const asides = [...text.matchAll(BRACKETED)].map((match) => match[1]!);
   const parts = [...text.replace(BRACKETED, " ").split(TITLE_PARTS), ...asides]
     .map((part) => part.trim())
-    .filter(Boolean);
-  for (const part of parts) {
-    const family = lastNamed(part, FAMILY_RULES);
-    if (family) return family;
+    .filter((part) => /[^\d\s.,#+-]/.test(part));
+  let generic = true;
+  let other = false;
+  let late: true | undefined;
+  let vague = true;
+  for (const [i, part] of parts.entries()) {
+    const tech = other ? null : technical(part);
+    const named = lastNamed(part, FAMILY_RULES);
+    // "Technical Writer - Cybersecurity" names its job first.
+    if (tech?.about && !generic) late ||= (vague && i < parts.length - asides.length) || undefined;
+    else if (tech?.about && parts.slice(i + 1).some((later) => SELLS_OR_HIRES.test(later)))
+      continue;
+    else if (tech && (tech.sure || !named || tech.end > named.end)) {
+      const of =
+        tech.kind === "software"
+          ? "soft"
+          : tech.hard
+            ? "hard"
+            : (aboutWhat(parts.join(" ")) ?? (tech.founding ? "soft" : null));
+      // "Data Scientist Engineer"
+      if (!of && named?.family === "data" && DATA_WORDS.test(part)) return { family: "data" };
+      return of === "soft"
+        ? { family: "engineering" }
+        : { family: null, engineer: of === "hard" ? "other" : "unsaid" };
+    }
+    if (named) return { family: named.family };
+    generic &&= isGeneric(part);
+    other ||= namesOther(part);
+    vague &&= !namesHard(part) && !GENERIC_RULES.some(([, rule]) => part.search(rule) !== -1);
   }
-  for (const [family, rule] of GENERIC_RULES) if (text.search(rule) !== -1) return family;
-  return null;
+  // "Manager, IT Operations"
+  if (parts[1] && isGeneric(parts[0]!) && technical(`${parts[0]} ${parts[1]}`)?.kind === "software")
+    return { family: "engineering" };
+  if (parts[0] && isProduct(parts[0])) return { family: "engineering" };
+  const named = GENERIC_RULES.find(([, rule]) => text.search(rule) !== -1)?.[0] ?? null;
+  if (late) return { family: named, late };
+  return named ? { family: named } : NO_ROLE;
 }
 
 const OFFICE = [
@@ -321,6 +377,69 @@ export function skillsFamily(skills: readonly string[]): RoleFamily | null {
   return !second || first[1] >= SKILLS_GUESS.lead * second[1] ? first[0] : null;
 }
 
+// How far a skill says that a job makes software (or works with data). Python and SQL are said in every lab too, so
+// together they count for two at most.
+const MOST_COMMON = 2;
+// One of these is as good as all: a sales post names every cloud, a lender's both phones.
+const ALIKE = [
+  ["AWS", "Azure", "Google Cloud"],
+  ["iOS", "Android"],
+  ["HTML", "CSS", "Sass"],
+  ["SOC 2", "ISO 27001"],
+] as const;
+const SKILL_POINTS = new Map<
+  string,
+  readonly ["software" | "common" | "data" | "physical", number]
+>();
+for (const [kind, points, skills] of [
+  [
+    "software",
+    4,
+    "Distributed systems,Kubernetes,Kafka,Microservices,React,Next.js,Node.js,Terraform,PostgreSQL,SIEM,Splunk,Penetration testing,OWASP,Spring Boot,Django,LangChain,Serverless,GraphQL",
+  ],
+  [
+    "software",
+    2,
+    "AWS,Azure,Google Cloud,Docker,Pulumi,Ansible,Helm,CI/CD,GitHub Actions,Jenkins,CircleCI,Java,JavaScript,React Native,Nuxt,Angular,Svelte,Redux,Webpack,Vite,Tailwind CSS,Sass,HTML,CSS,NestJS,Express.js,Flask,FastAPI," +
+      "Ruby on Rails,Laravel,.NET,ASP.NET,gRPC,REST,RabbitMQ,Redis,MySQL,SQLite,MongoDB,DynamoDB,Cassandra,Elasticsearch,OpenSearch,ClickHouse,Nginx,Prometheus,Grafana,OpenTelemetry,Datadog,Threat modeling,IAM,SOC 2,ISO 27001," +
+      "PowerShell,Kotlin,Swift,Scala,Rust,Elixir,Erlang,Haskell,Clojure,PHP,Ruby,Bash,iOS,Android,SwiftUI,Jetpack Compose,Flutter,Dart,Cypress,Playwright,Jest,Storybook,Three.js,WebGL,WebAssembly,LLMs,RAG",
+  ],
+  ["common", 1, "Python,SQL,TypeScript,Linux,Git,Go,C#,Scrum,Data modeling"],
+  [
+    "data",
+    2,
+    "Machine learning,Deep learning,PyTorch,TensorFlow,Keras,scikit-learn,NLP,Computer vision,Reinforcement learning,MLOps,Hugging Face,Spark,dbt,Hadoop,Redshift,ETL,Pandas,NumPy,Jupyter,Data warehousing,Snowflake,Databricks,BigQuery",
+  ],
+  // "InDesign" is also read in "in design", and SEM is a microscope there.
+  ["physical", 2, "MATLAB,InDesign,SEM"],
+] as const)
+  for (const skill of skills.split(",")) SKILL_POINTS.set(skill, [kind, points]);
+
+// The points a post's skills must have where its title says too little: an engineer's of anything, and any other's.
+export const ENGINEER_POINTS = 4;
+export const ANY_POINTS = 8;
+
+export function technicalFamily(
+  skills: readonly string[],
+  least: number,
+): "engineering" | "data" | null {
+  const sum = { software: 0, common: 0, data: 0, physical: 0 };
+  const said = new Set(skills);
+  if (least === ANY_POINTS)
+    for (const group of ALIKE)
+      for (const skill of group.filter((one) => said.has(one)).slice(1)) said.delete(skill);
+  for (const skill of said) {
+    const [kind, points] = SKILL_POINTS.get(skill) ?? ["common", 0];
+    sum[kind] += points;
+  }
+  const software = sum.software - sum.physical;
+  const data = sum.data - sum.physical;
+  if (data >= least && data >= software) return "data";
+  return software > 0 && software + Math.min(sum.common, MOST_COMMON) >= least
+    ? "engineering"
+    : null;
+}
+
 export function familyFits(family: RoleFamily, occupation: string | null): boolean {
   if (occupation === null) return true;
   return FAMILY_OCCUPATIONS[family].some((prefix) => occupation.startsWith(prefix));
@@ -336,7 +455,7 @@ const PICKED_KIND: Record<RoleFamily, readonly string[]> = {
   support: ["43-4", "15-123", "41-X101"],
   operations: ["11-1", "13-1082", "13-1111", "13-1199", "43-6", "43-1011"],
   people: ["13-107", "13-114", "13-1151", "11-31"],
-  finance: ["13-2", "11-3031", "43-3"],
+  finance: ["13-2", "11-3031", "43-3", "15-2011"],
   legal: ["23-", "13-1041", "11-9199.02"],
 };
 
@@ -377,122 +496,4 @@ export function narrowestFamily(occupation: string): RoleFamily | null {
   return best;
 }
 
-const DIRECTOR =
-  /\b(?:director|dir|head of|vp|svp|evp|vice president|chief|cto|ceo|coo|cfo|cmo|cpo|founding (?:lead|head))\b/;
-// "Assistant Director", "Deputy Head": a step below director.
-const UNDER_DIRECTOR = /\b(?:assistant|deputy) (?:director|dir|vp|vice president|head)\b/;
-const PEOPLE_MANAGER =
-  /\b(?:engineering|design|sales|support|recruiting|people|team|group|qa|security|sales development|customer success) manager\b|\bmanager(?: i{1,3})?,? (?:engineering|software|design|sales|sales development|commercial sales|customer success|support|solutions engineering)\b/;
-const LEAD =
-  /\b(?:principal|lead|architect|distinguished|fellow|group product manager|tech lead)\b/;
-// "Staff" is a level ("Staff Engineer", "Staff Account Executive"), but not for accountants, nurses, lawyers or
-// writers: a "Staff Accountant" is an early-career accountant, a "Staff Nurse" a nurse.
-const STAFF_LEVEL =
-  /(?<!\b(?:kitchen|wait|support|medical|office|retail|warehouse|event|events|seasonal|general|clinical|nursing|teaching|crew|team|hotel|store|floor|bar|cleaning|catering)\s)\bstaff\s+[a-z]/;
-const STAFF_ROLE =
-  /\b(?:accountants?|accounting|auditors?|tax|bookkeepers?|assistants?|nurses?|rn|lpn|nursing|pharmacists?|physicians?|psychiatr\w*|psychologists?|therapists?|clinicians?|attorneys?|counsel|lawyers?|paralegals?|writers?|reporters?|photographers?|members?)\b/;
-const STAFF_JUNIOR = /\bstaff (?:accountant|auditor|accounting|tax|assistant|bookkeeper)s?\b/;
-const SENIOR = /\b(?:senior|sr\.?|snr|iii|iv|level 3)\b/;
-// Junior even in a manager's title ("Junior Sales Manager").
-const JUNIOR_WORD = /\b(?:junior|jr\.?|entry[- ]level|trainee|apprentice)\b/;
-const JUNIOR =
-  /\b(?:junior|jr\.?|entry[- ]level|graduate|grad|new grad|associate|apprentice|trainee|i|level 1)\b/;
-const INTERN =
-  /\b(?:intern|internship|co-?op|working student|placement student|werkstudent\w*|praktik(?:um|ant\w*))\b/;
-// Individual contributors: never lead or director unless the title also says lead, head or principal.
-const INDIVIDUAL =
-  /\b(?:representative|rep|specialist|analyst|coordinator|assistant|administrator|agent|clerk|technician|advisor|consultant)s?\b/;
-const SAYS_LEAD = /\b(?:lead|head|principal)\b/;
-// "Executive Assistant to the CEO", "Analyst, Office of the CFO": the boss named is not the job.
-const SUPPORTING = /\s(?:to|for|supporting|reporting to|office of)\s.*$/;
-// Managers of accounts, partners, a product or a community, not of people ("Partner Development Manager").
-const ACCOUNT_MANAGER =
-  /\b(?:account|accounts|territory|channel|partner|partnerships?|affiliate|community|social media|content|case|relationship|client|customer success|success|property|office|events?|campaigns?|product|program|project)(?:\s+[a-z&]+)?\s+manager\b/;
-const MANAGES = /\b(?:manager|supervisor|lead|leader|head|teamlead|leiter|leiterin|leitung)\b/;
-
-function titleText(title: string): string {
-  return englishTitle(title)
-    .toLowerCase()
-    .replace(/\s*[(),|/]\s*/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function seniorityOf(title: string): Seniority {
-  const text = titleText(title);
-  if (INTERN.test(text)) return "intern";
-  const individual = INDIVIDUAL.test(text);
-  const core = individual ? text.replace(SUPPORTING, "") : text;
-  if (DIRECTOR.test(core)) return UNDER_DIRECTOR.test(core) ? "lead" : "director";
-  if (JUNIOR_WORD.test(text)) return "junior";
-  if (STAFF_JUNIOR.test(text)) return SENIOR.test(text) ? "mid" : "junior";
-  const lead =
-    LEAD.test(core) ||
-    (STAFF_LEVEL.test(core) && !STAFF_ROLE.test(core)) ||
-    PEOPLE_MANAGER.test(core);
-  if (lead && (!individual || SAYS_LEAD.test(core))) return "lead";
-  if (SENIOR.test(text)) return "senior";
-  if (JUNIOR.test(text.replace(/\bi\b(?!\s*$)/g, ""))) return "junior";
-  return "mid";
-}
-
-// A job's level: its title's, else the level its board gives, but a board's "director" or "manager" counts only for
-// a title that manages (boards file sales representatives and analysts as directors), and its "intern" only for a
-// job it also files as an internship (boards file any entry-level job as one).
-export function jobSeniority(
-  title: string,
-  board: Seniority | null | undefined,
-  internship = false,
-): Seniority {
-  const fromTitle = seniorityOf(title);
-  if (fromTitle !== "mid" || !board) return fromTitle;
-  if (board === "intern") return internship ? "intern" : "junior";
-  if (board !== "lead" && board !== "director") return board;
-  const text = titleText(title);
-  if (INDIVIDUAL.test(text) || ACCOUNT_MANAGER.test(text)) return "mid";
-  return MANAGES.test(text) ? "lead" : "mid";
-}
-
-export const SENIORITY_RANK: Record<Seniority, number> = {
-  intern: 0,
-  junior: 1,
-  mid: 2,
-  senior: 3,
-  lead: 4,
-  director: 5,
-};
-
-export function seniorityForYears(years: number): Seniority {
-  if (years < 2) return "junior";
-  if (years < 5) return "mid";
-  return "senior";
-}
-
-const YEARS =
-  /\b(?:at least|minimum(?: of)?|min\.?)?\s*(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|to)\s*\d{1,2}\s*)?(?:\+\s*)?(?:years?|yrs?)\b(?:\s+of)?(?:\s+[\w/&+.-]+){0,5}?\s+(?:experience|exp\b)/gi;
-
-// "5+ años de experiencia", "3 anos de experiência", "5 ans d'expérience", "mindestens 5 Jahre Berufserfahrung",
-// and the other way round: "experiencia mínima de 3 años", "Erfahrung von mindestens 3 Jahren".
-const YEAR_WORDS = String.raw`(?:años|anos|ans|années|annees|jahren?)`;
-const EXPERIENCE_WORDS = String.raw`(?:experiencias?|experiência|experiencia|expériences?|\p{L}*erfahrung(?:en)?)`;
-const AT_LEAST = String.raw`(?:al menos|como m[ií]nimo|m[ií]nimo(?: de)?|m[aá]s de|pelo menos|no m[ií]nimo|mais de|au moins|minimum(?: de)?|plus de|mindestens|mind\.|über|mehr als)`;
-const YEARS_COUNT = String.raw`(\d{1,2})\s*\+?\s*(?:(?:-|–|a|à|bis|ou|o|e|y)\s*\d{1,2}\s*)?\+?`;
-const YEARS_THEN_EXPERIENCE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?:${AT_LEAST}\s+)?${YEARS_COUNT}\s*${YEAR_WORDS}(?!\p{L})(?:\s+(?:o|ou|oder)\s+(?:m[aá]s|mais|plus|mehr))?(?:(?:\s+|\s*['’]\s*)[\p{L}\p{N}/&+.-]+){0,6}?(?:\s+|\s*['’]\s*)${EXPERIENCE_WORDS}(?!\p{L})`,
-  "giu",
-);
-const EXPERIENCE_THEN_YEARS = new RegExp(
-  String.raw`(?<!\p{L})${EXPERIENCE_WORDS}(?:\s+\p{L}+){0,3}?\s*(?:[(:]\s*)?(?:(?:de|von|du|d['’])\s*)?(?:${AT_LEAST}\s+)?${YEARS_COUNT}\s*${YEAR_WORDS}(?!\p{L})`,
-  "giu",
-);
-
-export function minYearsOf(text: string): number | null {
-  let min: number | null = null;
-  for (const pattern of [YEARS, YEARS_THEN_EXPERIENCE, EXPERIENCE_THEN_YEARS]) {
-    for (const match of text.matchAll(pattern)) {
-      const years = Number(match[1]);
-      if (years >= 1 && years <= 20 && (min === null || years < min)) min = years;
-    }
-  }
-  return min;
-}
+export { jobSeniority, minYearsOf, SENIORITY_RANK, seniorityForYears, seniorityOf } from "./level";

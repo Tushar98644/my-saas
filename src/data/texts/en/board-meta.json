@@ -23,8 +23,8 @@
     "description": "Look up what a job pays by title and place, from the pay that companies post on their open jobs. See the middle pay, the range and each level."
   },
   "pricing": {
-    "title": "Pricing: free to browse, Pro to apply",
-    "description": "10 pages of every search are free with an account. Pro opens all pages and apply links, tailors your resume and fills in the forms. Pay for a week, a month or three."
+    "title": "Pricing: Pro from {week} a week, cancel anytime",
+    "description": "Pro opens the apply link on every job, tailors your resume and fills in the forms. {week} a week, {month} a month or {threeMonths} for 3 months. Searching is free."
   },
   "extension": {
     "title": "Chrome extension that fills in job forms",

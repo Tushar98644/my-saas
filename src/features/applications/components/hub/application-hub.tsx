@@ -1,8 +1,9 @@
 "use client";
 
+import { openView } from "@/features/dashboard/components/open-view";
 import { useQuery } from "@tanstack/react-query";
 import { PenLine, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { deleteWithUndo } from "@/features/applications/components/undo";
@@ -102,13 +103,17 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
     setWriting((current) => ({ key: (current?.key ?? 0) + 1, open: true }));
   }
 
+  const go = (href: string) => {
+    if (!openView(href)) router.push(href);
+  };
+
   function remove(target: Application) {
     deleteWithUndo(target, {
       title: hub.deleted,
       cantDelete: hub.cantDelete,
-      onUndo: () => router.push(applicationHref(target.id)),
+      onUndo: () => go(applicationHref(target.id)),
     });
-    router.push(ROUTES.dashboardApplications);
+    go(ROUTES.dashboardApplications);
   }
 
   const next = application ? nextStep(application.status) : null;
@@ -122,12 +127,12 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <Link
+        <ViewLink
           href={ROUTES.dashboardApplications}
           className="text-[15px]/6 font-medium text-(--paint-blue-ink) underline-offset-3 hover:underline"
         >
           {hub.back}
-        </Link>
+        </ViewLink>
         {application ? (
           <div className="mt-3.5 flex flex-wrap items-start justify-between gap-x-7 gap-y-4.5 max-sm:mt-1">
             <div className="flex min-w-0 flex-[1_1_26rem] items-start gap-5 max-sm:basis-full max-sm:gap-3.5">
@@ -194,12 +199,12 @@ export function ApplicationHub({ applicationId }: { applicationId: string }) {
           variant="warn"
           title={hub.missing}
           action={
-            <Link
+            <ViewLink
               href={ROUTES.dashboardApplications}
               className="text-sm font-medium text-ink underline"
             >
               {hub.backTo}
-            </Link>
+            </ViewLink>
           }
         >
           {hub.missingBody}

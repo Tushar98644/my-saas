@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { browserStorage, readItem } from "@/lib/browser-storage";
+import { createListeners } from "@/lib/listeners";
 import type { Resume } from "@/features/resume/lib/schema";
 import { matchesSeenBefore } from "./matches-seen";
 
@@ -10,7 +11,7 @@ import { matchesSeenBefore } from "./matches-seen";
 type FirstMatchesState = "pending" | "opened" | "done";
 
 const keyOf = (userId: string) => `otto.first-matches.${userId}`;
-const listeners = new Set<() => void>();
+const { notify, subscribe } = createListeners({ storage: true });
 // Read once per page load, so the place line stays put after the matches mark themselves seen.
 const visits = new Map<string, boolean>();
 // Resumes read in while signed in: nothing else is under way, so the studio may leave at once.
@@ -37,7 +38,7 @@ function write(userId: string, state: FirstMatchesState): void {
   } catch {
     return;
   }
-  for (const listener of listeners) listener();
+  notify();
 }
 
 // A resume with no title and no skills (one started from scratch) has nothing to match yet.
@@ -64,15 +65,6 @@ export function markFirstMatchesOpened(userId: string): void {
 export function finishFirstMatches(userId: string): void {
   visits.set(userId, false);
   write(userId, "done");
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
 }
 
 export function useFirstMatchesPending(userId: string | null): boolean {

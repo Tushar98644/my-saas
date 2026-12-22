@@ -619,8 +619,8 @@ describe("the refresh", () => {
     const look = (jobs: number) =>
       run({
         state: new Map(),
-        companies: [{ slug: "region-beta", name, jobs }],
-        postingOf: async () => ({ page: null, token: "", texts: [], country: "SE" }),
+        companies: [{ slug: "region-beta", name, jobs, country: "SE" }],
+        postingOf: async () => ({ page: null, token: "", texts: [] }),
       }).then((state) => state.get("region-beta"));
     items(["Q5"]);
     const found = await look(300);
@@ -680,8 +680,8 @@ describe("the refresh", () => {
       founders: [{ name: "Ada Lovelace" }, { name: "Grace Hopper" }],
     });
     fakeNet.html("https://acme.com/", HOME);
-    fakeNet.route(WIKIDATA_ENDPOINT, { status: 500 });
-    const without = await run({ state: new Map() });
+    const ask = () => Promise.reject(new Error("down"));
+    const without = await run({ state: new Map(), ask });
     expect(without.get("acme")).toMatchObject({ at: 1, about: { website: "https://acme.com" } });
     expect(dueCompanies([...companies, { slug: "new", name: "New", jobs: 1 }], without, 1)).toEqual(
       [{ slug: "new", name: "New", jobs: 1 }],

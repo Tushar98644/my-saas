@@ -283,7 +283,7 @@ function companyAlert(): void {
   const form = document.querySelector<HTMLFormElement>("form[data-ca]");
   if (!form) return;
   import("./company-alert").then(
-    ({ wireCompanyAlert }) => wireCompanyAlert(form),
+    ({ wireCompanyAlert }) => wireCompanyAlert(form, track),
     () => {},
   );
 }

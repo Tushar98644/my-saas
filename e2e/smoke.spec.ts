@@ -10,7 +10,7 @@ test("the home page loads @mobile", async ({ page }) => {
 test("the pricing page loads", async ({ page }) => {
   await page.goto("/pricing");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Free to browse. Pro to apply." }),
+    page.getByRole("heading", { level: 1, name: /^Apply to any of [\d,]+ open jobs$/ }),
   ).toBeVisible();
 });
 

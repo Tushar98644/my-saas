@@ -1,19 +1,14 @@
-import { dayMarked, recordActivity } from "@/lib/analytics/activity";
-import { beaconEvent, BeaconSchema } from "@/lib/analytics/beacon";
-import { posthogKey } from "@/lib/analytics/config";
-import type { ServerEventProps } from "@/lib/analytics/events";
+import { calendarDay, isCounted, markingDay, trackAppView } from "@/lib/analytics/activity";
+import { beaconEvent, BeaconSchema, linkEvents } from "@/lib/analytics/beacon";
 import { dashboardSection } from "@/lib/analytics/landing";
-import { trackingRefusedByHeaders } from "@/lib/analytics/privacy";
-import { captureBatch, type BatchEvent } from "@/lib/analytics/server";
-import { afterResponse } from "@/lib/api/after-response";
+import { captureBatch } from "@/lib/analytics/server";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
-import { currentUserIdHint, getCurrentUser } from "@/features/auth/lib/session";
+import { currentUserIdHint, signedIn } from "@/features/auth/lib/session";
 import { burstAllowed } from "@/lib/limits/burst-limit";
 import { appUrl } from "@/lib/env";
 import { clientIp, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
-import { isAutomatedAgent } from "@/lib/analytics/agents";
 import { withApiLocale } from "@/lib/api/localize";
 
 export const runtime = "nodejs";
@@ -26,14 +21,7 @@ const NOT_NOTED = { noted: false, identified: false };
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const blocked = rejectCrossSite(req) ?? rejectNonJson(req);
   if (blocked) return blocked;
-  // Crawlers, speed tests and headless browsers aren't visitors; PostHog can't tell without the agent.
-  if (
-    !posthogKey() ||
-    trackingRefusedByHeaders(req.headers) ||
-    isAutomatedAgent(req.headers.get("user-agent"))
-  ) {
-    return ok(NOT_NOTED, { headers: NO_STORE });
-  }
+  if (!isCounted(req)) return ok(NOT_NOTED, { headers: NO_STORE });
   if (!burstAllowed(`activity:${clientIp(req)}`, PER_MINUTE, 60_000)) {
     return fail("rate_limited", "Too many at once. Try again in a minute.", 429, {
       ...NO_STORE,
@@ -44,55 +32,35 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   if (!body.ok) return fail("bad_request", "That didn't look right.", 400, NO_STORE);
   const beacon = body.data;
   try {
-    const appView = beacon.items.find(
-      (item) => item.type === "view" && dashboardSection(item.route) !== null,
-    );
-    const mustLink = beacon.visitor !== undefined && beacon.linked !== true;
+    const { visitor, linked, session, items } = beacon;
     // The session's own claim names who is looking; the full check only where a row is written or ids are linked.
     const hint = await currentUserIdHint();
-    const now = Date.now();
-    const writes =
-      hint !== null &&
-      appView?.type === "view" &&
-      !dayMarked(hint, now, appView.timeZone || undefined);
-    const verify = hint !== null && (writes || mustLink);
-    const user = verify ? await getCurrentUser() : null;
-    const userId = verify ? (user?.id ?? null) : hint;
+    const views = items.flatMap((item) => {
+      if (hint === null || item.type !== "view" || item.opened) return [];
+      const section = dashboardSection(item.route);
+      return section ? [{ section, email: item.email, timeZone: item.timeZone }] : [];
+    });
+    const timeZone = views.find((view) => view.timeZone)?.timeZone;
+    const day = timeZone ? calendarDay(Date.now(), timeZone) : null;
+    const mustLink = hint !== null && visitor !== undefined && linked !== true;
+    const account = day || mustLink ? await signedIn(markingDay(day)) : null;
+    const userId = day || mustLink ? (account?.user.id ?? null) : hint;
 
     const context = {
-      distinctId: userId ?? beacon.visitor ?? crypto.randomUUID(),
+      distinctId: userId ?? visitor ?? crypto.randomUUID(),
       anonymous: userId === null,
-      session: beacon.session,
+      session,
       origin: appUrl(),
     };
-    const events: BatchEvent[] = beacon.items.map((item) => beaconEvent(item, context));
-    const visitor = mustLink ? beacon.visitor : undefined;
-    const identified = user !== null && visitor !== undefined;
-    if (user && visitor) {
-      const signedIn: ServerEventProps["signed_in"] = { plan: user.plan };
-      events.unshift(
-        { event: "$identify", distinctId: user.id, properties: { $anon_distinct_id: visitor } },
-        { event: "signed_in", distinctId: user.id, properties: signedIn },
+    const identified = mustLink && account !== null;
+    captureBatch([
+      ...(identified ? linkEvents(account.user, visitor) : []),
+      ...items.map((item) => beaconEvent(item, context)),
+    ]);
+    if (userId && burstAllowed(`activity:user:${userId}`, PER_MINUTE, 60_000))
+      views.forEach((view, index) =>
+        trackAppView(userId, view, day, index === 0 ? account?.rows.marked : []),
       );
-    }
-    captureBatch(events);
-
-    if (userId && appView?.type === "view") {
-      const section = dashboardSection(appView.route);
-      if (section && burstAllowed(`activity:user:${userId}`, PER_MINUTE, 60_000)) {
-        const view = {
-          section,
-          ...(appView.timeZone ? { timeZone: appView.timeZone } : {}),
-          ...(appView.email ? { email: appView.email } : {}),
-        };
-        await afterResponse([
-          () =>
-            recordActivity(userId, view, now).catch((error: unknown) =>
-              log.warn("analytics.activity_failed", {}, error),
-            ),
-        ]);
-      }
-    }
     return ok({ noted: true, identified }, { headers: NO_STORE });
   } catch (error) {
     log.warn("analytics.activity_failed", {}, error);

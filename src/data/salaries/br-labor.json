@@ -7,8 +7,8 @@
     "decimo-terceiro": "calculadora-decimo-terceiro"
   },
   "common": {
-    "updated": "Atualizado em 16/12/2026, com as tabelas de 2026 do INSS (Portaria Interministerial MPS/MF nº 13/2026) e do imposto de renda (Lei 15.270/2025).",
-    "result": "Resultado",
+    "updated": "Tabelas de 2026, conferidas em 16/12/2026.",
+    "order": "Use uma data depois da admissão.",
     "empty": "Preencha o salário (e as datas) para ver o resultado.",
     "rulesHead": ["Regra", "Como é"],
     "faqTitle": "Perguntas frequentes",
@@ -23,9 +23,8 @@
     "rescisao": {
       "title": "Calculadora de rescisão 2026: CLT, aviso prévio e multa FGTS",
       "description": "Calcule a rescisão CLT de 2026: saldo de salário, aviso prévio, 13º, férias, INSS, IR e multa do FGTS. {salary} com {years} anos de casa: {net} líquidos.",
-      "eyebrow": "Rescisão CLT",
       "h1": "Calculadora de rescisão trabalhista 2026",
-      "lead": "Escolha o tipo de saída, as datas e o salário e veja cada verba da rescisão: saldo de salário, aviso prévio, 13º, férias com 1/3, os descontos de INSS e IR e a multa do FGTS.",
+      "lead": "Veja cada verba da sua rescisão, os descontos de INSS e IR e a multa do FGTS.",
       "form": {
         "title": "Calcule a sua rescisão",
         "fields": {
@@ -51,7 +50,10 @@
             "n": "Não cumprido por mim (pedido de demissão)"
           }
         },
-        "hint": "Saldo do FGTS: opcional, veja no app FGTS; em branco, a calculadora estima. O aviso indenizado vale na dispensa sem justa causa e no acordo."
+        "hints": {
+          "v": "O aviso indenizado vale na dispensa sem justa causa e no acordo.",
+          "g": "Opcional, veja no app FGTS. Em branco, a calculadora estima."
+        }
       },
       "rows": {
         "saldo": "Saldo de salário",
@@ -159,9 +161,8 @@
     "ferias": {
       "title": "Calculadora de férias 2026: 1/3, abono e descontos CLT",
       "description": "Calcule as férias CLT de 2026 com o 1/3, a venda de 10 dias (abono), INSS e imposto de renda. Com salário de {salary}, 30 dias dão {net} líquidos.",
-      "eyebrow": "Férias CLT",
       "h1": "Calculadora de férias 2026",
-      "lead": "Digite o salário e os dias de férias e veja o valor com o 1/3 constitucional, o abono de quem vende 10 dias e os descontos de INSS e imposto de renda, com as tabelas de 2026.",
+      "lead": "Veja o valor das suas férias com o 1/3, o abono de 10 dias e os descontos de INSS e IR.",
       "form": {
         "title": "Calcule as suas férias",
         "fields": {
@@ -177,7 +178,9 @@
             "1": "Sim"
           }
         },
-        "hint": "Média: opcional. Horas extras, adicional noturno e comissões do período aquisitivo entram pela média (CLT, art. 142)."
+        "hints": {
+          "m": "Opcional. Horas extras, adicional noturno e comissões do período aquisitivo entram pela média (CLT, art. 142)."
+        }
       },
       "rows": {
         "ferias": "Férias",
@@ -275,9 +278,8 @@
     "hora-extra": {
       "title": "Calculadora de hora extra 2026: 50%, 100%, noturna e DSR",
       "description": "Calcule a hora extra CLT de 2026 a 50% e 100%, adicional noturno e DSR, nos divisores 220, 210 (42 horas) e 200. 10 horas a 50% com {salary}: {at50}.",
-      "eyebrow": "Hora extra CLT",
       "h1": "Calculadora de hora extra 2026",
-      "lead": "Digite o salário e as horas e veja o valor da hora, as horas extras a 50% e a 100%, o adicional noturno e o reflexo no descanso semanal remunerado (DSR), com o divisor da jornada de 42 horas.",
+      "lead": "Veja o valor da hora, as extras a 50% e a 100%, o adicional noturno e o DSR.",
       "form": {
         "title": "Calcule as suas horas extras",
         "fields": {
@@ -296,7 +298,10 @@
             "220": "44 horas (220)"
           }
         },
-        "hint": "Dias úteis vão de segunda a sábado; use os do mês das horas extras. Convenções coletivas podem dar percentuais maiores."
+        "hints": {
+          "h": "Convenções coletivas podem dar percentuais maiores.",
+          "u": "De segunda a sábado, no mês das horas extras."
+        }
       },
       "rows": {
         "hour": "Valor da hora",
@@ -388,9 +393,8 @@
     "fgts": {
       "title": "Calculadora FGTS 2026: depósito mensal, multa e saque",
       "description": "Calcule o FGTS de 2026: 8% do salário por mês, saldo estimado, multa de 40% ou 20% e saque-aniversário. Salário de {salary} por {months} meses: {balance}.",
-      "eyebrow": "FGTS",
       "h1": "Calculadora de FGTS 2026",
-      "lead": "Digite o salário e os meses de trabalho e veja o depósito mensal de 8%, o saldo estimado com juros de 3% ao ano, a multa de 40% (ou 20% no acordo) e quanto sai no saque-aniversário.",
+      "lead": "Veja o depósito mensal, o saldo estimado, a multa e o saque-aniversário.",
       "form": {
         "title": "Calcule o seu FGTS",
         "fields": {
@@ -404,7 +408,9 @@
             "a": "Jovem aprendiz (2%)"
           }
         },
-        "hint": "Estimativa com o salário de hoje em todos os meses, sem saques, sem TR e sem distribuição de lucros."
+        "hints": {
+          "b": "Estimativa com o salário de hoje em todos os meses, sem saques, sem TR e sem distribuição de lucros."
+        }
       },
       "rows": {
         "monthly": "Depósito mensal",
@@ -468,9 +474,8 @@
     "decimo-terceiro": {
       "title": "Calculadora de décimo terceiro 2026: 1ª e 2ª parcela",
       "description": "Calcule o 13º salário de 2026: 1ª parcela até 30/11, 2ª até 20/12 com INSS e IR, e os meses proporcionais. Um 13º de {salary} dá {net} líquidos.",
-      "eyebrow": "13º salário",
       "h1": "Calculadora de décimo terceiro salário 2026",
-      "lead": "Digite o salário e os meses trabalhados no ano e veja o 13º bruto, a 1ª parcela sem descontos, o INSS e o imposto de renda, já com a redução de 2026, e a 2ª parcela.",
+      "lead": "Veja o 13º bruto, a 1ª e a 2ª parcela e os descontos de INSS e imposto de renda.",
       "form": {
         "title": "Calcule o seu 13º",
         "fields": {
@@ -478,7 +483,9 @@
           "n": "Meses trabalhados no ano",
           "d": "Dependentes"
         },
-        "hint": "Conta como mês inteiro o mês com 15 dias ou mais de trabalho (Lei 4.090/1962)."
+        "hints": {
+          "n": "Conta como mês inteiro o mês com 15 dias ou mais de trabalho (Lei 4.090/1962)."
+        }
       },
       "rows": {
         "gross": "13º bruto",

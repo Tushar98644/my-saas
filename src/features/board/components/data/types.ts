@@ -1,8 +1,9 @@
+import type { MeResponse } from "@/lib/api/types";
 import type { WorkKind } from "@/features/board/lib/kinds";
-import type { EmploymentType, Seniority } from "@/features/jobs/lib/types";
+import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 
-// The public board's shapes, as GET /api/board returns them. Apply links and post text are never here.
+// The public board's shapes, as GET /api/board returns them. Apply links and whole posts are never here.
 export type Workplace = "remote" | "hybrid" | "onsite";
 export type Posted = "any" | "24h" | "7d" | "30d";
 
@@ -13,6 +14,8 @@ export type BoardPay = {
   currency: string;
   period: string;
   ote?: boolean;
+  // Only the least is known: "From $20 an hour".
+  from?: boolean;
 };
 
 export type BoardJob = {
@@ -38,7 +41,14 @@ export type BoardJob = {
   history?: { posts: number; since: string };
   // Its pay against the median for its role, level and currency (pct: +12 is 12% above), from n jobs.
   usual?: { pct: number; role: string; n: number };
+  // Its description's first lines, as anyone may read them, and whether there is more (openingLines). Empty and not cut:
+  // it has no description. Absent: ask for them.
+  first?: [text: string, cut: boolean];
 };
+
+// Whether opening a job asks for its description: not when it has none, nor for a visitor whose lines came with it.
+export const asksPost = ({ first }: BoardJob, signedIn: boolean) =>
+  !first || (signedIn && (first[0] !== "" || first[1]));
 
 // GET /api/board/fit: how well the jobs on a page fit the signed-in person's resume.
 export type BoardFit = {
@@ -51,7 +61,17 @@ export type BoardFit = {
   notes: string[];
 };
 // locked (Free): only the day's best matches have a fit; the others' scores are never sent.
-export type BoardFitResponse = { hasResume: boolean; locked: boolean; fits: BoardFit[] };
+export type BoardFitResponse = {
+  hasResume: boolean;
+  locked: boolean;
+  fits: BoardFit[];
+  // Pro: the ids of the jobs they saved.
+  saved?: string[];
+  // Pro, asked with &founders=<company>: its founders.
+  founders?: CompanyFounders;
+};
+// The same with GET /api/me's answer beside it.
+export type BoardFitAndMe = { fit: BoardFitResponse | null; me: MeResponse };
 // ?best=1: the person's best matches over every open job. more: how many further ones Pro shows.
 export type BoardBestResponse = BoardFitResponse & {
   jobs: BoardJob[];
@@ -64,7 +84,7 @@ export type BoardBestResponse = BoardFitResponse & {
 
 export type BoardFacets = {
   posted: Record<Posted, number>;
-  level: Partial<Record<Seniority, number>>;
+  level: Partial<Record<BoardLevel, number>>;
   workplace: Record<Workplace, number>;
   region: Partial<Record<Region, number>>;
   pay: number;
@@ -143,7 +163,7 @@ export type BoardQuery = {
   q: string;
   where: string;
   posted: Posted;
-  level: Seniority[];
+  level: BoardLevel[];
   workplace: Workplace[];
   region: Region[];
   pay: boolean;
@@ -158,7 +178,7 @@ export type BoardQuery = {
   type?: EmploymentType[];
   startup?: boolean;
   country?: string[];
-  // Kinds of role (WORK_KINDS, with KIND_LABELS for their names).
+  // Kinds of role (WORK_KINDS).
   role?: WorkKind[];
   // The job open on the page (its public id), for a link to it.
   job?: string;
@@ -295,7 +315,14 @@ export type CompanyDetail = {
   placesAre?: "cities" | "countries";
   remoteShare?: number;
   pay?: { currency: string; n: number; median: number; p25: number; p75: number } | null;
-  about?: { summary?: string; website?: string; founded?: number; hq?: string; industry?: string };
+  about?: {
+    summary?: string;
+    website?: string;
+    founded?: number;
+    hq?: string;
+    industry?: string;
+    size?: string;
+  };
   // How many founders we know; their names come from /founders, for Pro only.
   founders?: { locked: true; count: number };
 };

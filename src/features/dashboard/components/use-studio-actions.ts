@@ -53,8 +53,15 @@ export function useStudioActions() {
   const addResume = useStudioStore((s) => s.addResume);
   const plan = usePlan();
 
+  // On the first press inside the page, not for everyone who only looks: it is three requests.
   useEffect(() => {
-    router.prefetch(ROUTES.studio);
+    const warm = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest?.("main button, main a")) return;
+      document.removeEventListener("pointerdown", warm, true);
+      router.prefetch(ROUTES.studio);
+    };
+    document.addEventListener("pointerdown", warm, { capture: true, passive: true });
+    return () => document.removeEventListener("pointerdown", warm, true);
   }, [router]);
 
   const go = useCallback(

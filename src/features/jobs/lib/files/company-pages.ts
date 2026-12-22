@@ -45,7 +45,3 @@ export function liveCompanyPages(): Promise<ReadonlySet<string> | null> {
   live = { at: Date.now(), slugs };
   return slugs;
 }
-
-export const forgetLivePages = () => {
-  live = null;
-};

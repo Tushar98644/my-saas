@@ -5,10 +5,9 @@ import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import {
   FeedShapeError,
   httpsLink,
-  joinLocation,
   levelFrom,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -31,6 +30,7 @@ const RecruiteeOffer = z.object({
   location: nullishString,
   remote: z.boolean().nullish(),
   hybrid: z.boolean().nullish(),
+  on_site: z.boolean().nullish(),
   employment_type_code: nullishString,
   experience_code: nullishString,
   published_at: nullishString,
@@ -59,16 +59,15 @@ export function recruiteeJob(offer: unknown, company: string, account: string): 
     : httpsLink(job.careers_url);
   if (!url || (job.status && job.status !== "published")) return null;
   const place = job.location?.trim() ?? "";
-  const remote = job.remote === true || REMOTE_WORDS.test(place);
   return {
     externalId: String(job.id),
     company,
     title: job.title.trim(),
-    location: joinLocation([remote ? "Remote" : job.hybrid ? "Hybrid" : null, place]),
-    remote,
-    employmentType: /fixed_term/.test(job.employment_type_code ?? "")
-      ? "contract"
-      : typeFrom(job.employment_type_code),
+    // One job may tick several: from home on some days, or a choice, is hybrid.
+    ...placed(job.hybrid ? "Hybrid" : job.remote ? "Remote" : job.on_site ? "Onsite" : null, [
+      place,
+    ]),
+    employmentType: typeFrom(job.employment_type_code),
     postedAt: recruiteeTime(job.published_at) ?? recruiteeTime(job.created_at),
     validThrough: recruiteeTime(job.close_at),
     url,

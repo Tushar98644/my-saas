@@ -1,7 +1,6 @@
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
-import type { EmploymentType } from "@/features/jobs/lib/types";
 import type { JobPage } from "../paged";
-import { FeedShapeError, REMOTE_WORDS } from "./shared";
+import { FeedShapeError, REMOTE_WORDS, typeFrom } from "./shared";
 
 // An employer's career site on Talentsoft (Cegid), the hiring system of many large French employers and public bodies:
 // `{company}.talent-soft.com/offre-de-emploi/liste-offres.aspx`, about 10 jobs a page with title, day, contract and
@@ -19,15 +18,9 @@ const CARD = /<(?:div|li)[^>]*class="[^"]*(?:ts-offer-card|ts-offer-list-item)[ 
 const LINK =
   /<a[^>]*href="(?:https:\/\/[a-z0-9.-]+)?(\/[a-z-]+\/[a-z]+-[^"?#]*_(\d{1,12})\.aspx)[^"]*"[^>]*>([\s\S]*?)<\/a>/;
 
-const CONTRACTS: readonly [RegExp, EmploymentType][] = [
-  [/\bstage\b|stagiaire/i, "internship"],
-  [/int[ée]rim/i, "temporary"],
-  [/\bCDD\b|dur[ée]e d[ée]termin[ée]e|vacation/i, "contract"],
-  [/\bCDI\b|ind[ée]termin[ée]e/i, "full_time"],
-];
-// Contracts that are none of the board's kinds: still no place.
-const OTHER_CONTRACT =
-  /alternance|apprentissage|professionnalisation|\bVIE\b|fonctionnaire|contractuel|titulaire|temps (?:plein|partiel|complet)/i;
+// The card's line for the contract, which is no place. "CDI" says nothing about the hours.
+const CONTRACT =
+  /\bstage\b|stagiaire|int[ée]rim|\bCD[DI]\b|dur[ée]e (?:in)?d[ée]termin[ée]e|vacation|alternance|apprentissage|professionnalisation|\bVIE\b|fonctionnaire|contractuel|titulaire|temps (?:plein|partiel|complet)/i;
 
 // France's regions and departments, which many sites give as the place.
 const FRENCH_AREAS = new Set(
@@ -86,9 +79,7 @@ export function parseTalentsoft(html: string, company: string, token: string): J
     if (!link || !name) return [];
     const list = card.slice(0, card.indexOf("</ul>") + 1);
     const facts = [...list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((fact) => clean(fact[1]!));
-    const contract = facts.find(
-      (fact) => CONTRACTS.some(([word]) => word.test(fact)) || OTHER_CONTRACT.test(fact),
-    );
+    const contract = facts.find((fact) => CONTRACT.test(fact));
     const place = facts.findLast(
       (fact) => fact && fact !== contract && !/^r[ée]f/i.test(fact) && !ANY_DAY.test(fact),
     );
@@ -100,7 +91,7 @@ export function parseTalentsoft(html: string, company: string, token: string): J
         title: name,
         location,
         remote: REMOTE_WORDS.test(location),
-        employmentType: CONTRACTS.find(([word]) => word.test(contract ?? ""))?.[1] ?? null,
+        employmentType: typeFrom(contract),
         postedAt: facts.map((fact) => dayOf(fact, french)).find((day) => day !== null) ?? null,
         validThrough: null,
         url: `https://${talentsoftHost(token)}${link[1]!}`,

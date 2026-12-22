@@ -16,14 +16,11 @@ import { byText, type Entry, type Key } from "./suggest-match";
 export type SuggestIndex = {
   what: Key[];
   where: Key[];
-  // Role names, whole ("chief of staff"), and the words in them.
-  roles: ReadonlySet<string>;
-  roleWords: ReadonlySet<string>;
-  // Every company name's first words, two or more, as far as its whole name ("bank of", "bank of london").
-  companyStarts: ReadonlySet<string>;
-  // Words a query may use rightly: role, skill and company words, with the jobs behind them.
-  words(): ReadonlyMap<string, { weight: number; known: boolean }>;
+  words(): Spellings;
 };
+
+// Words a query may use rightly: role, skill and company words, with the jobs behind them.
+export type Spellings = ReadonlyMap<string, { weight: number; known: boolean }>;
 
 const SHORT_NAMES: Record<string, string> = {
   ai: "AI",
@@ -171,6 +168,52 @@ function allRoleNames(): RoleName[] {
   return roleNames;
 }
 
+// Role names, whole ("chief of staff"), and the words in them.
+let known: { roles: ReadonlySet<string>; words: ReadonlySet<string> } | null = null;
+export function knownRoles() {
+  if (known) return known;
+  const roles = new Set<string>();
+  const words = new Set<string>();
+  for (const { name } of allRoleNames()) {
+    roles.add(name);
+    const last = name.slice(name.lastIndexOf(" ") + 1);
+    if (PLAIN_ROLES.has(last)) roles.add(last);
+    for (const word of PLAIN_ROLES.has(name) ? [name] : name.split(" ")) words.add(word);
+    if (PLAIN_ROLES.has(last)) words.add(last);
+  }
+  known = { roles, words };
+  return known;
+}
+
+// The names of the companies with open jobs, a line each, as search words.
+const companyTexts = new WeakMap<Prepared, string>();
+export function companyText(prep: Prepared): string {
+  let text = prep.ready?.companyText ?? companyTexts.get(prep);
+  if (text === undefined) {
+    const open = new Uint8Array(prep.companyList.length);
+    const fresh = oldestShown(prep.data);
+    for (const i of prep.order) {
+      if (prep.data.scan.posted[i]! < fresh) break;
+      if (prep.companyOf[i]! >= 0) open[prep.companyOf[i]!] = 1;
+    }
+    const names = prep.companyList.map(({ name }, at) =>
+      open[at] === 1 ? searchWords(plainName(name)) : "",
+    );
+    text = `\n${names.filter(Boolean).join("\n")}\n`;
+    companyTexts.set(prep, text);
+  }
+  return text;
+}
+
+const MAX_START = 6;
+// Whether these words, two or more, start a company's name or are all of it: "bank of", "bank of london".
+export function startsCompany(prep: Prepared, words: string): boolean {
+  const size = words.split(" ").length;
+  if (size < 2 || size > MAX_START) return false;
+  const text = companyText(prep);
+  return text.includes(`\n${words}\n`) || text.includes(`\n${words} `);
+}
+
 const MAX_LABEL = 80;
 
 export function buildSuggestIndex(prep: Prepared): SuggestIndex {
@@ -209,19 +252,15 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
       keys.push({ text: other, entry, first: true, exact: other.length <= 3 });
   };
 
-  const roles = new Set<string>();
-  const roleWords = new Set<string>();
   const aliasesOf = new Map<string, string[]>();
   for (const [alias, name] of Object.entries(ROLE_ALIASES))
     aliasesOf.set(name, [...(aliasesOf.get(name) ?? []), alias]);
   const openRoles: { name: string; weight: number }[] = [];
   const plain = new Map<string, Set<number>>();
   for (const { name, label, occ, share, main } of allRoleNames()) {
-    roles.add(name);
     const last = name.slice(name.lastIndexOf(" ") + 1);
     if (PLAIN_ROLES.has(last)) (plain.get(last) ?? plain.set(last, new Set()).get(last)!).add(occ);
     if (PLAIN_ROLES.has(name)) continue;
-    for (const word of name.split(" ")) roleWords.add(word);
     const weight = (perOcc.get(occ) ?? 0) * share;
     if (weight === 0) continue;
     openRoles.push({ name, weight });
@@ -231,23 +270,17 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
   for (const [name, occs] of plain) {
     let weight = 0;
     for (const occ of occs) weight += perOcc.get(occ) ?? 0;
-    roles.add(name);
-    roleWords.add(name);
     if (weight === 0) continue;
     openRoles.push({ name, weight });
     add(what, { kind: "role", label: labelOf(name), weight, popular: false }, name);
   }
 
-  const companyStarts = new Set<string>();
   const openCompanies: { name: string; weight: number }[] = [];
   prep.companyList.forEach(({ name: posted }, at) => {
     if (perCompany[at] === 0) return;
     const label = plainName(posted);
     const name = searchWords(label);
     if (!name) return;
-    const words = name.split(" ").slice(0, 6);
-    for (let size = 2; size <= words.length; size++)
-      companyStarts.add(words.slice(0, size).join(" "));
     openCompanies.push({ name, weight: perCompany[at]! });
     add(what, { kind: "company", label, weight: perCompany[at]!, popular: false }, name);
   });
@@ -291,9 +324,6 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
   return {
     what,
     where,
-    roles,
-    roleWords,
-    companyStarts,
     words() {
       if (words) return words;
       const out = new Map<string, { weight: number; known: boolean }>();
@@ -321,6 +351,9 @@ export function buildSuggestIndex(prep: Prepared): SuggestIndex {
 }
 
 const built = new WeakMap<Prepared, SuggestIndex>();
+
+export const spellings = (prep: Prepared): Spellings =>
+  prep.ready?.spellings ?? suggestIndexFor(prep).words();
 
 // The run's index, built on its first use.
 export function suggestIndexFor(prep: Prepared): SuggestIndex {

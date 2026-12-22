@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { SF_HOST } from "../careers";
+import { contentHash } from "../normalize";
 import { readSuccessFactors } from "../successfactors";
 import {
+  feedJobs,
   parseSfFeed,
   parseSfSearch,
   sfCompanyName,
@@ -38,7 +40,9 @@ const page = (rows: string[], from: number, total: number) => `<html><body>
 const TILES = `<ul id="job-tile-list">
 <li class="job-tile job-id-1450000001" data-url="/job/Berlin-Data-Analyst/1450000001/">
   <a class="jobTitle-link" href="/job/Berlin-Data-Analyst/1450000001/">Data Analyst (m/w/d)</a>
+  <span id="job-1450000001-desktop-section-location-label" aria-describedby="job-1450000001-desktop-section-location-value" class="section-label">Standort</span>
   <div id="job-1450000001-desktop-section-location-value" class="section-value">Berlin, DE, 10115</div>
+  <span id="job-1450000001-desktop-section-date-label" aria-describedby="job-1450000001-desktop-section-date-value" class="section-label">Datum</span>
   <div id="job-1450000001-desktop-section-date-value" class="section-value">20.12.2026</div>
 </li></ul><span class="paginationLabel">Ergebnisse <b>1 – 1</b> von <b>1</b></span>`;
 
@@ -52,7 +56,7 @@ describe("SuccessFactors search pages", () => {
           row(
             "1441110833",
             "Coordinator HR Services - Contract",
-            "St. Louis, MO, US, 63102",
+            'St. Louis, MO, US, 63102 <small class="nobr">+2 more&hellip;</small>',
             "Dec 20, 2026",
           ),
         ],
@@ -107,7 +111,29 @@ describe("SuccessFactors search pages", () => {
     expect(sfPlace("Ludwigshafen, DE")).toBe("Ludwigshafen, Germany");
     expect(sfPlace("Vevey, VD, CH, 1800")).toBe("Vevey, VD, Switzerland");
     expect(sfPlace("Remote")).toBe("Remote");
-    expect(sfPlace("DE")).toBe("DE");
+    for (const [place, read] of [
+      ["Mainz, DE 55129", "Mainz, Germany"],
+      ["Blenheim, Marlborough, NZL, 7201", "Blenheim, Marlborough, New Zealand"],
+      ["NL", "Netherlands"],
+      ["DE", "Germany"],
+      ["CA", "CA"],
+    ])
+      expect(sfPlace(place!)).toBe(read);
+  });
+
+  it("knows a US state written without its country", () => {
+    for (const [place, read] of [
+      ["Atlanta, GA", "Atlanta, GA, United States"],
+      ["Irvine, CA", "Irvine, CA, United States"],
+      ["Wilmington, DE 19801", "Wilmington, DE, United States"],
+      ["Berlin, DE", "Berlin, Germany"],
+      ["Bobenheim-Roxheim, DE", "Bobenheim-Roxheim, Germany"],
+      ["Montreal, CA", "Montreal, Canada"],
+      ["Ontario, CA", "Ontario, Canada"],
+      ["Berlin, DEU", "Berlin, Germany"],
+      ["Amsterdam, NL", "Amsterdam, Netherlands"],
+    ])
+      expect(sfPlace(place!)).toBe(read);
   });
 
   it("takes only a career site's host as a token", () => {
@@ -131,8 +157,14 @@ describe("SuccessFactors job feed", () => {
     expect(post.text).toContain("Grow the brand with doctors.");
     expect(post.text).toContain("Visit clinics");
     expect(post.text).not.toContain("<p>");
-    expect(post.validThrough).toBe(Date.parse("2027-01-19T23:59:59Z"));
     expect(sfCompanyName(FEED)).toBe("Example");
+  });
+
+  it("reads the same job the next day, though the feed's end date moves on a day", () => {
+    const read = (xml: string) => feedJobs(parseSfFeed(xml, HOST), "Example").map(contentHash);
+    const tomorrow = FEED.replace("2027-01-19", "2027-01-20");
+    expect(tomorrow).not.toBe(FEED);
+    expect(read(tomorrow)).toEqual(read(FEED));
   });
 
   it("makes a list entry whole with its post", () => {
@@ -168,10 +200,16 @@ describe("readSuccessFactors", () => {
   it("reads every page of a site not read yet, then the feed", async () => {
     const all = ids(0, 25);
     const { asked, text } = site(all);
-    const read = await readSuccessFactors(HOST, "Example", { text }, async () => new Map(), {
-      deadline: Date.now() + 60_000,
-      full: false,
-    });
+    const read = await readSuccessFactors(
+      HOST,
+      "Example",
+      { text, feed: text },
+      async () => new Map(),
+      {
+        deadline: Date.now() + 60_000,
+        full: false,
+      },
+    );
     expect(read.raws.map((job) => job.externalId)).toEqual(all);
     expect(read.incremental).toBe(false);
     expect(read.company).toBe("Example");
@@ -186,19 +224,34 @@ describe("readSuccessFactors", () => {
     const read = await readSuccessFactors(
       HOST,
       "Example",
-      { text },
+      { text, feed: text },
       async (wanted) => new Map(wanted.filter((id) => stored.has(id)).map((id) => [id, 1])),
       { deadline: Date.now() + 60_000, full: false },
     );
     expect(asked.filter((path) => path.startsWith("/search/"))).toHaveLength(2);
+    expect(asked.at(-1)).toBe("/sitemal.xml");
     expect(read.raws).toHaveLength(20);
+    expect(read.incremental).toBe(true);
+  });
+
+  it("doesn't ask for the feed on a day without a new job", async () => {
+    const { asked, text } = site(ids(0, 40));
+    const read = await readSuccessFactors(
+      HOST,
+      "Example",
+      { text, feed: text },
+      async (wanted) => new Map(wanted.map((id) => [id, 1])),
+      { deadline: Date.now() + 60_000, full: false },
+    );
+    expect(asked).toHaveLength(1);
+    expect(read.raws).toHaveLength(10);
     expect(read.incremental).toBe(true);
   });
 
   it("takes the feed as the list when the search page is a script widget", async () => {
     const widget = `<html><script src="/platform/js/j2w/j2w.fallbacks.js"></script><div id="root"></div></html>`;
     const text = async (url: URL) => (url.pathname === "/sitemal.xml" ? FEED : widget);
-    const read = await readSuccessFactors(HOST, "X", { text }, async () => new Map(), {
+    const read = await readSuccessFactors(HOST, "X", { text, feed: text }, async () => new Map(), {
       deadline: Date.now() + 60_000,
       full: false,
     });
@@ -215,6 +268,25 @@ describe("readSuccessFactors", () => {
     expect(read.incremental).toBe(false);
   });
 
+  it("takes the feed when the page shows a total but hardly any rows, and fails when that feed does", async () => {
+    const rows = (n: number) =>
+      ids(0, n).map((id) => row(id, "Buyer", "Paris, FR", "Dec 20, 2026"));
+    const read = (n: number, feed: () => Promise<string>) =>
+      readSuccessFactors(
+        HOST,
+        "X",
+        { text: async () => page(rows(n), 1, 170), feed },
+        async () => new Map(),
+        { deadline: Date.now() + 60_000, full: true },
+      );
+    for (const n of [0, 1])
+      expect((await read(n, async () => FEED)).raws.map((job) => job.externalId)).toEqual([
+        "1453727533",
+      ]);
+    // Not an empty site: that would close every job we hold.
+    await expect(read(0, () => Promise.reject(new JobReadError("timeout")))).rejects.toThrow();
+  });
+
   it("keeps what it listed when a later page is refused, and the feed is optional", async () => {
     const all = ids(0, 30);
     const text = async (url: URL) => {
@@ -227,10 +299,16 @@ describe("readSuccessFactors", () => {
         30,
       );
     };
-    const read = await readSuccessFactors(HOST, "Example", { text }, async () => new Map(), {
-      deadline: Date.now() + 60_000,
-      full: true,
-    });
+    const read = await readSuccessFactors(
+      HOST,
+      "Example",
+      { text, feed: text },
+      async () => new Map(),
+      {
+        deadline: Date.now() + 60_000,
+        full: true,
+      },
+    );
     expect(read.raws).toHaveLength(10);
     expect(read.incremental).toBe(true);
     expect(read.raws.every((job) => job.listingOnly)).toBe(true);

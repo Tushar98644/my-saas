@@ -1,28 +1,24 @@
 import type { Format } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@/lib/time";
 
 export type DashboardMessages = Messages["dashboard"];
 export type JobsMessages = Messages["jobs"];
 export type ApplicationsMessages = Messages["applications"];
 export type LettersMessages = Messages["letters"];
 
-const SECOND = 1_000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
 const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * DAY],
-  ["month", 30 * DAY],
-  ["week", 7 * DAY],
-  ["day", DAY],
-  ["hour", HOUR],
-  ["minute", MINUTE],
+  ["year", 365 * DAY_MS],
+  ["month", 30 * DAY_MS],
+  ["week", 7 * DAY_MS],
+  ["day", DAY_MS],
+  ["hour", HOUR_MS],
+  ["minute", MINUTE_MS],
 ];
 
 const AUTO = { numeric: "auto" } as const;
 
-// "2 hours ago" in the reader's language, as studio/relative-time words it in English.
+// "2 hours ago" in the reader's language, or `justNow` under 45 seconds.
 export function relativeTime(
   format: Format,
   justNow: string,
@@ -30,7 +26,7 @@ export function relativeTime(
   now: number,
 ): string {
   const elapsed = now - timestamp;
-  if (!Number.isFinite(elapsed) || elapsed < 45 * SECOND) return justNow;
+  if (!Number.isFinite(elapsed) || elapsed < 45_000) return justNow;
   for (const [unit, size] of UNITS) {
     if (elapsed >= size) return format.relativeTime(-Math.floor(elapsed / size), unit, AUTO);
   }

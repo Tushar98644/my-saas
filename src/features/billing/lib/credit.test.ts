@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AI_TOKEN_BUDGETS, PLANS } from "@/config/plans";
 import { creditCents } from "@/config/topup";
 import { getDb } from "@/db/client";
@@ -142,6 +142,9 @@ describe("buying credit", () => {
     );
     expect(second).toEqual({ outcome: "already_paid" });
     expect(await balanceOf(pro.id)).toBe(1000);
+    // "This month" is counted from the clock.
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    onTestFinished(() => void vi.restoreAllMocks());
     expect((await mePayload(pro)).billing.credit?.monthCents).toBe(1000);
   });
 

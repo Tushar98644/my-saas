@@ -32,6 +32,7 @@ const WARM_CALLS: ReadonlyArray<readonly ["get" | "post" | "put" | "patch", stri
     "/api/resumes",
   ].map((url) => ["get", url] as const),
   ...[
+    "/api/start",
     "/api/fix",
     "/api/tailor",
     "/api/check",

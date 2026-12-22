@@ -51,7 +51,7 @@ const FIELDS: Record<InLabourKind, FieldRule[]> = {
   hike: [
     { name: "a", value: "12,00,000" },
     { name: "p", type: "select", value: "year", options: ["year", "month"] },
-    { name: "h", value: "10" },
+    { name: "h", type: "int", step: "any", value: "10", min: -100, max: 1000 },
     { name: "n", value: "" },
   ],
   leave: [
@@ -116,6 +116,13 @@ const VALUES: Record<InLabourKind, () => Record<string, string | number>> = {
   },
 };
 
+// The row each answer comes down to.
+const IN_LABOUR_MAIN: Record<InLabourKind, string> = {
+  gratuity: "gratuity",
+  hike: "to",
+  leave: "payout",
+};
+
 export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Promise<string> {
   const path = inLabourPath(kind);
   const w = IN_LABOUR_META[kind];
@@ -132,12 +139,13 @@ export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Pr
     script: assets.scripts.inLabour,
     words: { ...c, ...w },
     values,
-    leadClass: "l",
+    tool: "inHand",
     form: {
       id: IN_LABOUR_FORM_ID[kind],
       says: { e: c.empty },
       fields: worded(FIELDS[kind], w.form),
-      result: c.result,
+      name: w.h1,
+      main: IN_LABOUR_MAIN[kind],
       labels: w.rows,
       rows: Object.fromEntries(IN_LABOUR_ROWS[kind].map((row) => [row, example.rows[row] ?? ""])),
       note: example.note,
@@ -147,7 +155,7 @@ export async function renderInLabour(kind: InLabourKind, assets: LeanAssets): Pr
         title={w.rulesTitle}
         head={w.rulesHead}
         rows={w.rules.map((row) => row.map((cell) => fmt(cell, values)))}
-        bare
+        text
       />,
     ],
     links: [

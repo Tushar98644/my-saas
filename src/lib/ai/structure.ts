@@ -7,6 +7,7 @@ import {
   DEFAULT_SECTION_ORDER,
   EXTRA_KINDS,
   EXTRA_KIND_LABELS,
+  LIMITS,
   MAX_EXTRA_ITEMS,
   MAX_EXTRA_SECTIONS,
   newId,
@@ -32,31 +33,6 @@ export type StructureResult = {
 
 const MIN_AI_CHARS = 40;
 const MAX_NOVEL_WORD_SHARE = 0.15;
-
-const LIMIT = {
-  text: 200,
-  label: 100,
-  url: 500,
-  email: 254,
-  phone: 50,
-  date: 50,
-  summary: 3_000,
-  bullet: 1_000,
-  item: 100,
-  links: 10,
-  experience: 40,
-  experienceBullets: 40,
-  education: 20,
-  educationBullets: 20,
-  projects: 30,
-  projectBullets: 20,
-  skillGroups: 30,
-  skillItems: 100,
-  certifications: 40,
-  extraTitle: 100,
-  extraDetail: 500,
-  extraBullets: 20,
-} as const;
 
 // A fresh schema per field keeps the JSON schema inline instead of full of shared $refs.
 const str = (description?: string) => (description ? z.string().describe(description) : z.string());
@@ -130,7 +106,7 @@ type ParsedResume = z.infer<typeof ParsedResumeSchema>;
 function toBullets(texts: readonly string[], max: number): Bullet[] {
   return texts
     .map((text) => oneLine(text))
-    .map((line) => clip(bulletText(line) ?? line, LIMIT.bullet))
+    .map((line) => clip(bulletText(line) ?? line, LIMITS.bullet))
     .filter(Boolean)
     .slice(0, max)
     .map((text) => ({ id: newId(), text }));
@@ -138,13 +114,13 @@ function toBullets(texts: readonly string[], max: number): Bullet[] {
 
 function toItems(items: readonly string[]): string[] {
   return items
-    .map((item) => clip(item, LIMIT.item))
+    .map((item) => clip(item, LIMITS.item))
     .filter(Boolean)
-    .slice(0, LIMIT.skillItems);
+    .slice(0, LIMITS.skillItems);
 }
 
 function extraTitle(kind: ExtraKind, title: string): string {
-  const own = clip(headingTitle(title), LIMIT.extraTitle);
+  const own = clip(headingTitle(title), LIMITS.extraTitle);
   if (own) return own;
   return kind === "custom" ? "Additional information" : EXTRA_KIND_LABELS[kind];
 }
@@ -158,11 +134,11 @@ function toExtras(parsed: ParsedResume): ExtraSection[] {
       items: section.items
         .map((item) => ({
           id: newId(),
-          title: clip(item.title, LIMIT.text),
-          subtitle: clip(item.subtitle, LIMIT.text),
-          date: clip(item.date, LIMIT.date),
-          detail: clip(oneLine(item.detail), LIMIT.extraDetail),
-          bullets: toBullets(item.bullets, LIMIT.extraBullets),
+          title: clip(item.title, LIMITS.text),
+          subtitle: clip(item.subtitle, LIMITS.text),
+          date: clip(item.date, LIMITS.date),
+          detail: clip(oneLine(item.detail), LIMITS.extraDetail),
+          bullets: toBullets(item.bullets, LIMITS.extraBullets),
         }))
         .filter((item) => item.title || item.subtitle || item.detail || item.bullets.length > 0)
         .slice(0, MAX_EXTRA_ITEMS),
@@ -176,47 +152,47 @@ function toResume(parsed: ParsedResume, now: number): Resume {
   const experience = parsed.experience
     .map((job) => ({
       id: newId(),
-      company: clip(job.company, LIMIT.text),
-      title: clip(job.title, LIMIT.text),
-      location: clip(job.location, LIMIT.text),
-      startDate: clip(job.startDate, LIMIT.date),
-      endDate: clip(job.endDate, LIMIT.date),
-      bullets: toBullets(job.bullets, LIMIT.experienceBullets),
+      company: clip(job.company, LIMITS.text),
+      title: clip(job.title, LIMITS.text),
+      location: clip(job.location, LIMITS.text),
+      startDate: clip(job.startDate, LIMITS.date),
+      endDate: clip(job.endDate, LIMITS.date),
+      bullets: toBullets(job.bullets, LIMITS.experienceBullets),
     }))
     .filter((job) => job.company || job.title || job.bullets.length > 0);
   const education = parsed.education
     .map((school) => ({
       id: newId(),
-      school: clip(school.school, LIMIT.text),
-      degree: clip(school.degree, LIMIT.text),
-      field: clip(school.field, LIMIT.text),
-      location: clip(school.location, LIMIT.text),
-      startDate: clip(school.startDate, LIMIT.date),
-      endDate: clip(school.endDate, LIMIT.date),
-      bullets: toBullets(school.bullets, LIMIT.educationBullets),
+      school: clip(school.school, LIMITS.text),
+      degree: clip(school.degree, LIMITS.text),
+      field: clip(school.field, LIMITS.text),
+      location: clip(school.location, LIMITS.text),
+      startDate: clip(school.startDate, LIMITS.date),
+      endDate: clip(school.endDate, LIMITS.date),
+      bullets: toBullets(school.bullets, LIMITS.educationBullets),
     }))
     .filter((entry) => entry.school || entry.degree || entry.field || entry.bullets.length > 0);
   const projects = parsed.projects
     .map((project) => ({
       id: newId(),
-      name: clip(project.name, LIMIT.text),
-      link: clip(project.link, LIMIT.url),
-      bullets: toBullets(project.bullets, LIMIT.projectBullets),
+      name: clip(project.name, LIMITS.text),
+      link: clip(project.link, LIMITS.url),
+      bullets: toBullets(project.bullets, LIMITS.projectBullets),
     }))
     .filter((project) => project.name || project.link || project.bullets.length > 0);
   const skills = parsed.skills
     .map((group) => ({
       id: newId(),
-      label: clip(group.label, LIMIT.label),
+      label: clip(group.label, LIMITS.label),
       items: toItems(group.items),
     }))
     .filter((group) => group.items.length > 0);
   const certifications = parsed.certifications
     .map((cert) => ({
       id: newId(),
-      name: clip(cert.name, LIMIT.text),
-      issuer: clip(cert.issuer, LIMIT.text),
-      date: clip(cert.date, LIMIT.date),
+      name: clip(cert.name, LIMITS.text),
+      issuer: clip(cert.issuer, LIMITS.text),
+      date: clip(cert.date, LIMITS.date),
     }))
     .filter((cert) => cert.name);
 
@@ -225,26 +201,26 @@ function toResume(parsed: ParsedResume, now: number): Resume {
     version: 1,
     title: "Imported resume",
     basics: {
-      name: clip(basics.name, LIMIT.text),
-      headline: clip(basics.headline, LIMIT.text),
-      email: clip(basics.email, LIMIT.email),
-      phone: clip(basics.phone, LIMIT.phone),
-      location: clip(basics.location, LIMIT.text),
+      name: clip(basics.name, LIMITS.text),
+      headline: clip(basics.headline, LIMITS.text),
+      email: clip(basics.email, LIMITS.email),
+      phone: clip(basics.phone, LIMITS.phone),
+      location: clip(basics.location, LIMITS.text),
       links: basics.links
         .map((link) => ({
           id: newId(),
-          label: clip(link.label, LIMIT.label),
-          url: clip(link.url, LIMIT.url),
+          label: clip(link.label, LIMITS.label),
+          url: clip(link.url, LIMITS.url),
         }))
         .filter((link) => link.url)
-        .slice(0, LIMIT.links),
+        .slice(0, LIMITS.links),
     },
-    summary: clip(parsed.summary, LIMIT.summary),
-    experience: experience.slice(0, LIMIT.experience),
-    education: education.slice(0, LIMIT.education),
-    projects: projects.slice(0, LIMIT.projects),
-    skills: skills.slice(0, LIMIT.skillGroups),
-    certifications: certifications.slice(0, LIMIT.certifications),
+    summary: clip(parsed.summary, LIMITS.summary),
+    experience: experience.slice(0, LIMITS.experience),
+    education: education.slice(0, LIMITS.education),
+    projects: projects.slice(0, LIMITS.projects),
+    skills: skills.slice(0, LIMITS.skillGroups),
+    certifications: certifications.slice(0, LIMITS.certifications),
     extras: toExtras(parsed),
     sectionOrder: [...DEFAULT_SECTION_ORDER],
     source: "import",

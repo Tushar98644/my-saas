@@ -22,6 +22,7 @@ export default async function NoticePeriodPage() {
     tool: "noticePeriod",
     path: PATH,
     t,
+    privacy: t.privacy,
     stage: <NoticePeriodTool t={t.tool} locale={locale} />,
     faq: faqItems(en.faq, t.faq),
   });

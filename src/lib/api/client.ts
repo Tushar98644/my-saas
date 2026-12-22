@@ -197,7 +197,9 @@ export const api = {
       keepalive,
     }),
   extensionConnection: (signal?: AbortSignal) =>
-    request<ExtensionConnectionResponse>("/api/account/extension", { cache: "no-store", signal }),
+    seeded("extension", () =>
+      request<ExtensionConnectionResponse>("/api/account/extension", { cache: "no-store", signal }),
+    ),
   connectExtension: () => request<ExtensionConnectResponse>("/api/account/extension", postJson({})),
   disconnectExtension: () =>
     request<{ ok: true; revoked: number }>("/api/account/extension", { method: "DELETE" }),
@@ -255,11 +257,18 @@ export const api = {
             return next.cursor === cursor ? next.page : null;
           },
         ),
-  applicationThread: (id: string, signal?: AbortSignal) =>
-    request<ApplicationThreadResponse>(`/api/applications/${encodeURIComponent(id)}`, {
-      cache: "no-store",
-      signal,
-    }),
+  applicationThread: (id: string) =>
+    seeded(
+      "applicationThread",
+      () =>
+        request<ApplicationThreadResponse>(`/api/applications/${encodeURIComponent(id)}`, {
+          cache: "no-store",
+        }),
+      (body) => {
+        const one = body as ApplicationThreadResponse;
+        return one.thread.application.id === id ? one : null;
+      },
+    ),
   createApplication: (body: CreateApplicationBody) =>
     request<ApplicationResponse>("/api/applications", postJson(body)),
   updateApplication: (id: string, body: UpdateApplicationBody) =>
@@ -278,10 +287,16 @@ export const api = {
     plan: CheckoutRequestBody["plan"] = "pro",
     interval: CheckoutRequestBody["interval"] = "month",
     next?: string | null,
+    firstMonth = false,
   ) =>
     request<UrlResponse>(
       "/api/billing/checkout",
-      postJson({ plan, interval, ...(next ? { next } : {}) } satisfies CheckoutRequestBody),
+      postJson({
+        plan,
+        interval,
+        ...(firstMonth ? { firstMonth } : {}),
+        ...(next ? { next } : {}),
+      } satisfies CheckoutRequestBody),
     ),
   feedback: (body: FeedbackRequestBody) => request<EmptyOk>("/api/feedback", postJson(body)),
   portal: () => request<UrlResponse>("/api/billing/portal", { method: "POST" }),
@@ -305,7 +320,9 @@ export const api = {
   saveSetupDefaults: (body: SetupDefaults) =>
     request<SetupDefaultsResponse>("/api/setup/defaults", postJson(body)),
   emailUpdates: () =>
-    request<EmailUpdatesResponse>("/api/notifications/updates", { cache: "no-store" }),
+    seeded("emailUpdates", () =>
+      request<EmailUpdatesResponse>("/api/notifications/updates", { cache: "no-store" }),
+    ),
   saveEmailUpdates: (body: EmailUpdatesBody) =>
     request<EmailUpdatesResponse>("/api/notifications/updates", postJson(body, "PUT")),
 };

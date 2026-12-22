@@ -1,19 +1,20 @@
 import HEADINGS from "@/data/resume/headings.json";
 import type { ExtraKind, SectionKey } from "./schema";
 
-// Spanish, Portuguese, French and German words for the import parser in sections.ts.
+// English, Spanish, Portuguese, French and German words for the import parser in sections.ts.
+// English comes first, so it wins a tie.
 
 type HeadingKind = SectionKey | "other";
 
 export type HeadingLanguage = {
-  phrases: Partial<Record<HeadingKind, readonly string[]>>;
-  heads: Readonly<Record<string, HeadingKind>>;
+  phrases: Partial<Record<HeadingKind, string>>;
+  heads: Partial<Record<HeadingKind, string>>;
   modifiers: string;
   // Generic one-word headings that count only in capitals or with a colon.
   weak: string;
-  extras: Partial<Record<ExtraKind, readonly string[]>>;
-  extraHeads: Readonly<Record<string, ExtraKind | null>>;
-  dropped: readonly string[];
+  extras: Partial<Record<ExtraKind, string>>;
+  extraHeads: Partial<Record<ExtraKind | "null", string>>;
+  dropped: string;
 };
 
-export const HEADING_LANGUAGES = Object.values(HEADINGS) as unknown as readonly HeadingLanguage[];
+export const HEADING_LANGUAGES: readonly HeadingLanguage[] = Object.values(HEADINGS);

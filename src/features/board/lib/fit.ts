@@ -2,6 +2,7 @@ import { hasProTools, type PlanId } from "@/config/plans";
 import type { Db } from "@/db/client";
 import { together, type RowsOf } from "@/db/together";
 import type { Locale } from "@/i18n/config";
+import type { MeResponse } from "@/lib/api/types";
 import { loadMessages } from "@/i18n/messages";
 import { knownTimeZone } from "@/lib/day-start";
 import { settingsPart } from "@/features/account/lib/settings";
@@ -10,6 +11,7 @@ import { workProfileOf } from "@/features/eligibility/lib/records";
 import {
   familyOf,
   listingIdOf,
+  matchLevel,
   publicJobId,
   unpackOccupation,
 } from "@/features/jobs/lib/store/codes";
@@ -25,7 +27,7 @@ import {
   type MatchableJob,
   type MatchPerson,
 } from "@/features/jobs/lib/match/match";
-import { OCCUPATIONS, occupationOf, readTitle } from "@/features/jobs/lib/job-titles";
+import { OCCUPATIONS, occupationOf, readJob } from "@/features/jobs/lib/job-titles";
 import {
   levelFactor,
   levelGap,
@@ -81,7 +83,11 @@ export type BoardFitResponse = {
   // Free: fits holds only today's best matches; every other job's score stays on the server.
   locked: boolean;
   fits: BoardFit[];
+  // Pro: the ids of the jobs they saved.
+  saved?: string[];
 };
+// ?me=1: GET /api/me's answer beside it; fit null when only that half could be read.
+export type BoardFitAndMe = { fit: BoardFitResponse | null; me: Omit<MeResponse, "ok"> };
 
 // "Best fit" over every open job. On Free: today's matches and how many more there are.
 export type BoardBestResponse = BoardFitResponse & {
@@ -112,12 +118,12 @@ export function jobFit(
   job: { id: string; title: string; keywords: string[]; level: number; minYears: number },
   weight: (skill: string) => number,
 ): BoardFit {
-  const read = readTitle(job.title);
+  const read = readJob(job.title, job.keywords);
   const occupation = occupationOf(read.occupation);
   const facts: MatchableJob = {
     title: job.title,
     keywords: job.keywords,
-    seniority: SENIORITIES[job.level] ?? "mid",
+    seniority: SENIORITIES[job.level] ?? null,
     minYears: job.minYears > 0 ? job.minYears : null,
     family: read.family,
     occupation: occupation?.code ?? null,
@@ -215,7 +221,7 @@ function quickFit(prep: Prepared, person: MatchPerson, weight: (skill: string) =
     return (
       SCORE_WEIGHTS.role * Math.min(1, role.kind) +
       SCORE_WEIGHTS.skills * skillScore +
-      SCORE_WEIGHTS.level * (levels[prep.level[row]!] ?? 1) * role.zone
+      SCORE_WEIGHTS.level * (levels[matchLevel(prep.level[row]!)] ?? 1) * role.zone
     );
   };
 }
@@ -264,7 +270,7 @@ type Known = NonNullable<Awaited<ReturnType<typeof personOf>>>;
 
 async function readerOf(db: Db, known: Known, now: number) {
   const [data, skills] = await Promise.all([boardData(db), readSkills(db).catch(() => null)]);
-  const lookingFor = withOccupation(known.lookingFor);
+  const lookingFor = withOccupation(known.lookingFor, known.profile.skills);
   const person = personFrom(known.profile, lookingFor, OCCUPATIONS);
   const weight = (skill: string) => skills?.weights.get(skill) ?? DEFAULT_SKILL_WEIGHT;
   return { data, lookingFor, person, weight, prep: preparedFor(data, now) };
@@ -278,9 +284,9 @@ async function fitsOf(db: Db, known: Known, publicIds: readonly string[], now: n
     const row = data.rowOf(id);
     return row >= 0 && prep.shown[row] === 1 ? [{ id, row }] : [];
   });
-  const cards = wanted.length > 0 ? await data.cards(wanted.map(({ id }) => id)) : new Map();
+  const cards = wanted.length > 0 ? await data.cards(wanted.map(({ row }) => row)) : new Map();
   return wanted.flatMap(({ id, row }) => {
-    const card = cards.get(id);
+    const card = cards.get(row);
     if (!card) return [];
     const job = jobOfRow(prep, row, publicJobId(id), displayTitle(card.title));
     return [jobFit(person, lookingFor, job, weight)];
@@ -353,11 +359,11 @@ async function searchBest(
     every: true,
   });
   const near = closestRows(found.every ?? [], quickFit(prep, person, weight), FIT_RANKED);
-  const cards = await data.cards(near.map((row) => data.scan.id[row]!));
+  const cards = await data.cards(near);
   const fits = new Map<number, BoardFit>();
   for (const row of near) {
     const id = data.scan.id[row]!;
-    const card = cards.get(id);
+    const card = cards.get(row);
     if (!card) continue;
     const job = jobOfRow(prep, row, publicJobId(id), displayTitle(card.title));
     fits.set(row, jobFit(person, lookingFor, job, weight));

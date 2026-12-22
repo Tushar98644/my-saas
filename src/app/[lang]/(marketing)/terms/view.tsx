@@ -6,6 +6,7 @@ import {
   AI_TOKEN_BUDGETS,
   applicationLimit,
   FEATURES,
+  FIRST_MONTH,
   FREE_JOB_MATCHES,
   PLAN_ORDER,
   PLANS,
@@ -44,6 +45,8 @@ const OPEN_DATA_LINKS = [
   SOURCE_INFO.taiwanjobs.termsUrl,
   SOURCE_INFO.seasonaljobs.homeUrl,
   SOURCE_INFO.trudvsem.homeUrl,
+  "https://www.peopledatalabs.com/data-lab/dataset/company-dataset",
+  "https://creativecommons.org/licenses/by/4.0/",
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -249,6 +252,14 @@ function termsSections({ t, format, href }: TermsProps): LegalSection[] {
               threeMonths: usd(format, PRICES_USD.pro["3month"]),
             })}
           </li>
+          {FIRST_MONTH.on ? (
+            <li>
+              {fmt(payments.firstMonth, {
+                price: usd(format, FIRST_MONTH.priceUsd),
+                month: usd(format, PRICES_USD.pro.month),
+              })}
+            </li>
+          ) : null}
           {/* The $1 trial is off (trialSwitch); its terms show again only while it is sold. */}
           {trialOffered() ? (
             <li>

@@ -4,7 +4,7 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { OttoNote } from "@/components/mascot/otto-note";
 import { countText } from "@/features/studio/components/count";
-import { relativeTimeIn } from "@/features/studio/components/relative-time";
+import { relativeTime } from "@/features/dashboard/components/i18n";
 import { useNow } from "@/features/studio/components/use-now";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -186,7 +186,7 @@ function VersionRow({
 }) {
   const studio = useMessages("studio");
   const t = studio.versions;
-  const when = relativeTimeIn(useFormat(), studio.justNow, version.savedAt, now);
+  const when = relativeTime(useFormat(), studio.justNow, version.savedAt, now);
   return (
     <li className="flex items-center gap-2 py-3">
       <div className="min-w-0 flex-1">

@@ -298,10 +298,6 @@ function proofIn(
   return { status: "missing", line: null, via: null };
 }
 
-export function findProof(resume: Resume, requirement: TailorRequirement): Proof {
-  return proofIn(resumeLines(resume), requirement, undefined);
-}
-
 export function withVerifiedQuotes(
   resume: Resume,
   requirements: readonly TailorRequirement[],

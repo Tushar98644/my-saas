@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { forgetKept } from "@/lib/queries/kept";
 import { refreshMe, signedInUserId, useMe } from "@/features/account/components/use-me";
 import { noteFirstResume } from "@/features/onboarding/components/setup/first-matches";
 import { toast } from "@/components/ui/toast";
 import { resetUser } from "@/lib/analytics/client";
 import { api } from "@/lib/api/client";
-import { browserStorage } from "@/lib/browser-storage";
+import { browserStorage, removeItem } from "@/lib/browser-storage";
+import { FIT_KEY } from "@/lib/queries/keys";
 import { forgetMatches } from "@/lib/queries/matches-memory";
 import {
   flushStudio,
@@ -71,7 +73,11 @@ const syncApi: SyncApi = {
     }
     return api.listResumes(known);
   },
-  putResume: (resume, options) => api.putResume(resume, options),
+  putResume: (resume, options) => {
+    // What the job list last said of the resume is no longer true.
+    removeItem(FIT_KEY, "session");
+    return api.putResume(resume, options);
+  },
   deleteResume: (id) => api.deleteResume(id),
 };
 
@@ -154,6 +160,13 @@ function subscribeFirstRead(listener: () => void) {
   };
 }
 
+// This browser holds resumes of this account and of nobody else.
+function holdsOnly(userId: string): boolean {
+  const ledger = createLedger(browserStorage());
+  const owners = Object.keys(useStudioStore.getState().resumes).map((id) => ledger.ownerOf(id));
+  return owners.includes(userId) && owners.every((of) => of === undefined || of === userId);
+}
+
 // serverUserId: a user the server already checked, so /api/me isn't waited for.
 export function useFirstLoadPending(serverUserId?: string | null): boolean {
   const hydrated = useStudioHydrated();
@@ -164,7 +177,10 @@ export function useFirstLoadPending(serverUserId?: string | null): boolean {
     () => false,
   );
   const signedIn = user !== null || (loading && Boolean(serverUserId));
-  return !hydrated || (loading && !serverUserId) || (signedIn && !readDone);
+  const userId = user?.id ?? null;
+  // Theirs from the last visit show at once; the first read then brings what changed elsewhere.
+  const here = useMemo(() => hydrated && userId !== null && holdsOnly(userId), [hydrated, userId]);
+  return !hydrated || (loading && !serverUserId) || (signedIn && !readDone && !here);
 }
 
 export function useCloudSync(signedInAs?: string): void {
@@ -239,6 +255,7 @@ export async function signOutAndRelease(userId: string): Promise<{ kept: number 
   await api.logout();
   resetUser();
   forgetMatches();
+  forgetKept();
   try {
     if (!useStudioStore.persist.hasHydrated()) await useStudioStore.persist.rehydrate();
     session.end();

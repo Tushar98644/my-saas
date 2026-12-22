@@ -5,6 +5,7 @@ name: Company details
 # hiring pages and sites and from Wikidata, written beside the job files. Apart from daily.yml: it waits on other
 # sites for hours, and must not hold up the job database's save. It saves as it goes, so a run that stops goes on the
 # next day. The schedule is off until the repository variable COMPANY_FACTS is 1.
+# On Mondays a first pass fills every company at once from open data (src/features/companies/lib/facts/bulk.ts).
 # Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and CRON_SECRET, as in daily.yml.
 
 on:
@@ -14,12 +15,16 @@ on:
     inputs:
       limit:
         description: Companies to look at
-        default: "6000"
+        default: "12000"
       minutes:
         description: Minutes the read may take
         default: "180"
       without_logo:
         description: Only companies that have no logo yet
+        type: boolean
+        default: false
+      first_pass:
+        description: First fill every company from open data, as on Mondays
         type: boolean
         default: false
 
@@ -45,15 +50,29 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun-version: 1.4.4
+      # 2.4 GB, read as a stream. Without it the run goes on as on any other day.
+      - name: Company file
+        id: file
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          FILE: ${{ runner.temp }}/companies.json.gz
+          FIRST_PASS: ${{ inputs.first_pass }}
+          SOURCE: https://huggingface.co/datasets/andreaaltomani/company-dataset/resolve/0689a4c96cd3156b43d298860d5b6f29e82432bd/free_company_dataset.json.gz
+        run: |
+          if [ "$FIRST_PASS" != "true" ] && { [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$(date -u +%u)" != "1" ]; }; then exit 0; fi
+          curl -sSL --fail --retry 10 --retry-delay 10 --retry-all-errors -C - -o "$FILE" "$SOURCE"
+          echo "args=--first-pass $FILE" >> "$GITHUB_OUTPUT"
       - name: Company details
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          LIMIT: ${{ inputs.limit || '6000' }}
+          LIMIT: ${{ inputs.limit || '12000' }}
           MINUTES: ${{ inputs.minutes || '180' }}
           ONLY: ${{ inputs.without_logo && '--without-logo' || '' }}
-        run: bun scripts/jobs/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES" $ONLY
+          FIRST: ${{ steps.file.outputs.args }}
+        run: bun scripts/jobs/company-facts.ts --limit "$LIMIT" --minutes "$MINUTES" $ONLY $FIRST
       # The run before today's is read by nobody by now (docs/job-files.md "Two runs at most").
       - name: Old job files
         if: ${{ always() }}

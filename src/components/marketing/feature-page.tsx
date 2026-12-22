@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { Otto, type OttoPose } from "@/components/mascot/otto";
+import type { OttoPose } from "@/components/mascot/otto";
+import { breadcrumbJsonLd } from "@/content/json-ld";
+import { JsonLd } from "@/components/site/json-ld";
+import { appUrl } from "@/lib/env";
 import { IntentLink } from "@/components/site/intent-link";
 import { ROUTES } from "@/components/site/routes";
 import { siteButton } from "@/components/site/button";
@@ -10,22 +13,11 @@ import { fmt } from "@/i18n/format";
 import type { Localize } from "@/i18n/pages";
 import { cn } from "@/lib/utils";
 import type { RelatedLink } from "@/content/pages";
-import {
-  Band,
-  Breadcrumbs,
-  CheckCta,
-  H2_CLASSES,
-  HERO_ACTIONS_CLASSES,
-  HERO_BUTTONS_CLASSES,
-  HERO_NOTE_CLASSES,
-  PAGE_CLASSES,
-  PageIntro,
-  RelatedLinks,
-} from "./guide-parts";
-import { type FaqItem, FaqList } from "./faq-list";
-import { type Note, NoteRows } from "./note-rows";
+import { CheckCta, HERO_BUTTONS_CLASSES, RelatedLinks } from "./guide-parts";
+import { FaqColumns, type FaqItem } from "./faq-list";
+import type { Note } from "./note-rows";
 import { PLAN_NAMES, type ProductMessages } from "./product-copy";
-import { MoreTools, ToolArt } from "./section";
+import { MoreTools, ToolClosing, ToolHero, ToolSection } from "./section";
 
 // The words a product page shares with llms-full.txt.
 export type FeatureContent = {
@@ -47,66 +39,36 @@ export type FeaturePageProps = {
   crumb: string;
   eyebrow: string;
   title: ReactNode;
+  // The product itself, drawn with an example, straight under the title.
+  stage?: ReactNode;
   content: FeatureContent;
   action: FeatureAction;
   planNote: string;
   check: { title: string; text: string };
-  closing: { title: string; pose: OttoPose; art: string };
+  closing: { title: string; note: string; pose: OttoPose; art: string };
   related: readonly RelatedLink[];
 };
 
-function Actions({
-  t,
-  href,
-  action,
-  note,
-}: Pick<FeaturePageProps, "t" | "href" | "action"> & { note: string }) {
+// Notes in one of the page's two halves: each title over its text, between hairlines.
+export function Notes({ notes, numbered = false }: { notes: readonly Note[]; numbered?: boolean }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <div className={HERO_ACTIONS_CLASSES}>
-      <div className={HERO_BUTTONS_CLASSES}>
-        <IntentLink
-          href={href(action.href)}
-          className={siteButton({ size: "lg", className: "w-full sm:w-auto" })}
-        >
-          {action.label}
-          <Icon name="arrow" />
-        </IntentLink>
-        <IntentLink
-          href={href(ROUTES.pricing)}
-          className={siteButton({ variant: "ghost", size: "lg", className: "w-full sm:w-auto" })}
-        >
-          {fmt(t.seePlan, { pro: PLAN_NAMES.pro })}
-        </IntentLink>
-      </div>
-      <p className={HERO_NOTE_CLASSES}>{note}</p>
-    </div>
+    <List role="list" className={k.rows}>
+      {notes.map(({ title, text }, index) => (
+        <li key={title} className="flex flex-col gap-0.5 py-4">
+          <h3 className="text-[16px]/6 font-semibold text-ink">
+            {numbered ? `${index + 1}. ` : null}
+            {title}
+          </h3>
+          <p className={k.body}>{text}</p>
+        </li>
+      ))}
+    </List>
   );
 }
 
-function ClosingPanel({
-  href,
-  closing,
-  action,
-  note,
-}: Pick<FeaturePageProps, "href" | "closing" | "action"> & { note: string }) {
-  return (
-    <section aria-labelledby="feature-end-title" className={k.cta}>
-      <Otto pose={closing.pose} size={144} title={closing.art} className={k.ctaOtto} />
-      <h2 id="feature-end-title" className={cn(k.h2, k.ctaTitle)}>
-        {closing.title}
-      </h2>
-      <IntentLink
-        href={href(action.href)}
-        className={siteButton({ size: "lg", className: k.ctaAction })}
-      >
-        {action.label}
-        <Icon name="arrow" />
-      </IntentLink>
-      <p className={cn(k.ctaNote, "text-subtle")}>{note}</p>
-    </section>
-  );
-}
-
+// A product page in the same frame as the tools' own (tool-page.tsx): the title block with the page's buttons, what it
+// does beside how it works, the free checks, its questions, then one line with a button and three more tools.
 export function FeaturePage({
   frame,
   t,
@@ -115,6 +77,7 @@ export function FeaturePage({
   crumb,
   eyebrow,
   title,
+  stage,
   content,
   action,
   planNote,
@@ -123,59 +86,70 @@ export function FeaturePage({
   related,
   language,
 }: FeaturePageProps) {
+  const crumbs = [
+    { name: t.home, path: href(ROUTES.home) },
+    { name: crumb, path: href(path) },
+  ];
   return (
-    <div className={PAGE_CLASSES}>
-      <Breadcrumbs
-        back={frame.back}
-        language={language}
-        label={t.breadcrumb}
-        crumbs={[
-          { name: t.home, path: href(ROUTES.home) },
-          { name: crumb, path: href(path) },
-        ]}
-      />
-      <PageIntro art={<ToolArt src={frame.art} />} eyebrow={eyebrow} title={title}>
-        <p>{content.intro}</p>
-      </PageIntro>
-      <Actions t={t} href={href} action={action} note={planNote} />
-
-      <Band />
-
-      <section aria-labelledby="features-title">
-        <h2 id="features-title" className={H2_CLASSES}>
-          {content.featuresTitle}
-        </h2>
-        <NoteRows notes={content.features} className="mt-8" />
-      </section>
-
-      <section aria-labelledby="steps-title" className="mt-16">
-        <h2 id="steps-title" className={H2_CLASSES}>
-          {t.howItWorks}
-        </h2>
-        <NoteRows notes={content.steps} numbered className="mt-8" />
-      </section>
-
-      <CheckCta className="mt-16" title={check.title} labels={t.checkButtons} href={href}>
-        {check.text}
-      </CheckCta>
-
-      <section
-        aria-labelledby="feature-faq-title"
-        className="mt-16 grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)]"
+    <>
+      <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), language)} />
+      <ToolHero
+        frame={frame}
+        eyebrow={eyebrow}
+        privacy={planNote}
+        title={title}
+        actions={
+          <div className={cn(HERO_BUTTONS_CLASSES, "mt-5")}>
+            <IntentLink
+              href={href(action.href)}
+              className={siteButton({ size: "lg", className: "w-full sm:w-auto" })}
+            >
+              {action.label}
+              <Icon name="arrow" />
+            </IntentLink>
+            <IntentLink
+              href={href(ROUTES.pricing)}
+              className={siteButton({
+                variant: "ghost",
+                size: "lg",
+                className: "w-full sm:w-auto",
+              })}
+            >
+              {fmt(t.seePlan, { pro: PLAN_NAMES.pro })}
+            </IntentLink>
+          </div>
+        }
       >
-        <h2 id="feature-faq-title" className={H2_CLASSES}>
-          {t.questions}
-        </h2>
-        <FaqList items={content.faq} />
-      </section>
-
-      <Band />
-
-      <ClosingPanel href={href} closing={closing} action={action} note={planNote} />
-
-      <MoreTools frame={frame} className="mt-16" />
-
-      <RelatedLinks className="mt-16" title={t.keepReading} links={related} />
-    </div>
+        {content.intro}
+      </ToolHero>
+      <div className="container-page flex flex-col gap-14 pt-8 pb-16 max-sm:gap-10 max-sm:pt-5 max-sm:pb-12">
+        {stage}
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+          <ToolSection id="features-title" title={content.featuresTitle}>
+            <Notes notes={content.features} />
+          </ToolSection>
+          <ToolSection id="steps-title" title={t.howItWorks}>
+            <Notes notes={content.steps} numbered />
+          </ToolSection>
+        </div>
+        <CheckCta title={check.title} labels={t.checkButtons} href={href}>
+          {check.text}
+        </CheckCta>
+        <ToolSection id="feature-faq-title" title={t.questions}>
+          <FaqColumns items={content.faq} />
+        </ToolSection>
+        <ToolClosing
+          titleId="feature-end-title"
+          title={closing.title}
+          art={closing.art}
+          note={closing.note}
+          href={href(action.href)}
+          action={action.label}
+          variant="primary"
+        />
+        <MoreTools frame={frame} />
+        <RelatedLinks title={t.keepReading} links={related} />
+      </div>
+    </>
   );
 }

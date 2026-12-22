@@ -12,16 +12,15 @@ import { loadMessages } from "@/i18n/messages";
 import type { LeanAssets } from "../assets";
 import { Fragment } from "../jsx-runtime";
 import {
+  Beside,
   each,
   LinkLine,
-  PayHead,
   Questions,
   renderPayPage,
-  Ruled,
+  Section,
   SourceList,
   Steps,
   Table,
-  WideTable,
 } from "./salary-parts";
 
 export const SALARY_WEEK_SLUG = "jornada-42-horas";
@@ -44,7 +43,10 @@ export const weekCell = (week: CltWeek, today: CltWeek) => (
 );
 
 export async function renderSalaryWeek(assets: LeanAssets): Promise<string> {
-  const { amount } = await loadMessages(LOCALE, "salaryCalculator");
+  const [{ amount }, { tools }] = await Promise.all([
+    loadMessages(LOCALE, "salaryCalculator"),
+    loadMessages(LOCALE, "freeTools"),
+  ]);
   const today = cltWeekOn(new Date());
   const hour42 = cltHour(EXAMPLE, 210);
   const values = {
@@ -62,56 +64,45 @@ export async function renderSalaryWeek(assets: LeanAssets): Promise<string> {
     path: payAmountPath(SALARY_WEEK_SLUG),
     meta: { title: w.title, description: w.description, absoluteTitle: true },
     assets,
-    main: (href) => (
-      <Fragment>
-        <PayHead eyebrow={w.eyebrow} title={w.h1} lead={fmt(w.lead, values)} basis={w.updated} />
-        <div class="w">
-          <Ruled
-            parts={[
-              <Steps title={w.changesTitle} items={w.changes} plain />,
-              <section class="f g1">
-                <div>
-                  <h2>{w.tableTitle}</h2>
-                  <p>{CLT_WORDS.intro}</p>
-                </div>
-                <Table
-                  head={[CLT_WORDS.week, CLT_WORDS.divisor, fmt(w.tableHour, values)]}
-                  rows={CLT_WEEKS.map((week) => [
-                    weekCell(week, today),
-                    String(week.divisor),
-                    brl(cltHour(EXAMPLE, week.divisor)),
-                  ])}
-                />
-              </section>,
-              <Steps title={w.stepsTitle} items={w.steps} values={values}>
-                <LinkLine link={[href(SEO_PATHS.salaryCalculator), w.calcLink]} />
-              </Steps>,
-              <WideTable
-                title={w.salariesTitle}
-                head={[
-                  w.salary,
-                  ...CLT_WEEKS.map(({ hours, divisor }) => `${hours} h (÷ ${divisor})`),
-                ]}
-                rows={SALARIES.map((salary) => [
-                  <a href={href(payAmountPath(`${salary}-a-month`))}>
-                    {salary === MINIMUM_WAGE
-                      ? fmt(w.minimum, { salary: whole(salary) })
-                      : whole(salary)}
-                  </a>,
-                  ...CLT_WEEKS.map(({ divisor }) => brl(cltHour(salary, divisor))),
-                ])}
-                bare
-              />,
-              <Questions title={w.faqTitle} items={w.faq} values={values} />,
-              <section class="f n">
-                <h2>{w.sourcesTitle}</h2>
-                <SourceList sources={w.sources} />
-                <LinkLine link={[href(SEO_PATHS.salaryCalculator), amount.back]} />
-              </section>,
-            ]}
+    parent: [SEO_PATHS.salaryCalculator, tools.salaryCalculator.name],
+    title: w.h1,
+    lead: fmt(w.lead, values),
+    updated: w.updated,
+    main: (href) => [
+      <Steps title={w.stepsTitle} items={w.steps} values={values}>
+        <LinkLine link={[href(SEO_PATHS.salaryCalculator), w.calcLink]} />
+      </Steps>,
+      <Steps title={w.changesTitle} items={w.changes} plain />,
+      <Beside>
+        <Section title={w.tableTitle} intro={CLT_WORDS.intro}>
+          <Table
+            head={[CLT_WORDS.week, CLT_WORDS.divisor, fmt(w.tableHour, values)]}
+            rows={CLT_WEEKS.map((week) => [
+              weekCell(week, today),
+              String(week.divisor),
+              brl(cltHour(EXAMPLE, week.divisor)),
+            ])}
           />
-        </div>
-      </Fragment>
-    ),
+        </Section>
+        <Section title={w.salariesTitle}>
+          <Table
+            head={[w.salary, ...CLT_WEEKS.map(({ hours, divisor }) => `${hours} h (÷ ${divisor})`)]}
+            rows={SALARIES.map((salary) => [
+              <a href={href(payAmountPath(`${salary}-a-month`))}>
+                {salary === MINIMUM_WAGE
+                  ? fmt(w.minimum, { salary: whole(salary) })
+                  : whole(salary)}
+              </a>,
+              ...CLT_WEEKS.map(({ divisor }) => brl(cltHour(salary, divisor))),
+            ])}
+          />
+        </Section>
+      </Beside>,
+      <Questions title={w.faqTitle} items={w.faq} values={values} />,
+      <Section title={w.sourcesTitle}>
+        <SourceList sources={w.sources} />
+        <LinkLine link={[href(SEO_PATHS.salaryCalculator), amount.back]} />
+      </Section>,
+    ],
   });
 }

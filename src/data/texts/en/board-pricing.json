@@ -1,34 +1,21 @@
 {
-  "h1": "Free to browse. Pro to apply.",
-  "lede": "The first 10 pages of every search are free with an account, for as long as you like. When you are ready to apply, Pro opens all pages and the links, tailors your resume and fills in the forms.",
-  "free": "Free",
-  "freeGets": {
-    "jobs": "The first 10 pages of every search, with full descriptions",
-    "pages": "Every company, what jobs pay, and the map",
-    "fit": "The {count} jobs that fit your resume best",
-    "resume": {
-      "one": "{count} saved resume, tailored to {tailor} jobs a month",
-      "other": "{count} saved resumes, tailored to {tailor} jobs a month"
-    },
-    "track": "A list of every job you applied to",
-    "tools": "All the free tools, no account needed"
-  },
+  "h1": "Apply to every job you like",
+  "h1Count": "Apply to any of {count} open jobs",
+  "lede": "Searching is free. Pro opens the apply link on every job, straight to the original post.",
+  "counts": "{today} new today, from {companies} companies.",
+  "free": "Searching stays free",
+  "freeLine": "Search, company pages, what jobs pay, the map and all the free tools, for as long as you like.",
   "browse": "Browse jobs",
-  "proGets": {
-    "fit": "Every job that fits your resume, not just {count}",
-    "links": "The apply link on every job, straight to the original post",
-    "resumes": "{count} resumes a month, each tailored to one job",
-    "letters": "{count} cover letters and form answers a month",
-    "forms": "Application forms filled in Chrome; you check and send",
-    "saved": "Saved jobs, so you can come back to them",
-    "formats": "All {formats} formats, {resumes} resumes and Word downloads"
-  },
   "usd": "Prices are in US dollars.",
   "questions": "Questions",
   "faq": {
     "cancel": {
       "q": "How do I cancel?",
       "a": "From your account page, anytime. You keep your plan until the end of the period you paid for, and you won't be charged again."
+    },
+    "first": {
+      "q": "How does the first-month price work?",
+      "a": "If you have never paid for Pro, your first month is {first}. It then renews at {price} a month until you cancel. It works once per account, on the 1 month plan."
     },
     "tax": {
       "q": "Will I pay tax on top?",

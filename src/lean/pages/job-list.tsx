@@ -3,7 +3,13 @@
 // jobs pages' look: the newest jobs, who is hiring, what it pays, and the lists next to this one. In English only.
 // Written to R2 by src/features/jobs/lib/files/job-lists.ts; the output depends only on the arguments.
 import { picture } from "@/lib/assets/pictures";
-import { LEVEL_LABEL, moneyText, payText, titleText } from "@/features/board/components/ui/format";
+import {
+  LEVEL_LABEL,
+  moneyText,
+  payText,
+  shortDay,
+  titleText,
+} from "@/features/board/components/ui/format";
 import { logoLetter } from "@/features/board/components/ui/logo-letter";
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
@@ -40,7 +46,6 @@ const LINKS = 12;
 const HUB_CITIES = 24;
 const IMAGE = picture("/board/map.avif");
 
-const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
 const LONG_DAY: Intl.DateTimeFormatOptions = {
   month: "long",
   day: "numeric",
@@ -64,7 +69,7 @@ const boardLink = (params: Readonly<Record<string, string>>) =>
 
 const placeOf = (job: BoardJob) => {
   const parts = job.place.split(" · ").map((part) => part.trim());
-  return parts.find((part) => part && !/^(remote|hybrid)$/i.test(part)) ?? "";
+  return parts.find((part) => part && !/^(remote|hybrid|on-?site)$/i.test(part)) ?? "";
 };
 
 // One job: the row opens it on the board, inside this same search.
@@ -124,7 +129,7 @@ function Row({
         {way ? <span>{way}</span> : null}
         {pay ? <em>{pay}</em> : null}
       </p>
-      <time datetime={job.postedAt.slice(0, 10)}>{format.date(Date.parse(job.postedAt), DAY)}</time>
+      <time datetime={job.postedAt.slice(0, 10)}>{shortDay(format, Date.parse(job.postedAt))}</time>
     </li>
   );
 }

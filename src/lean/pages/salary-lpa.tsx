@@ -3,7 +3,6 @@
 // 12-lpa-in-hand-salary) and the hub with its calculator (/salary-to-hourly-calculator/in-hand-salary-calculator),
 // written to public/_l/p/en/salary by src/lean/build.ts beside the pay amount pages. The sums and their
 // sources are src/features/salaries/lib/in-tax.ts; the words and addresses src/features/salaries/lib/in-copy.ts.
-import { toolFrame } from "@/components/site/tool-frame";
 import { BRAND } from "@/config/brand";
 import {
   checkedOn,
@@ -21,41 +20,42 @@ import {
   IN_LPAS,
   IN_RULES,
   inHand,
+  inHandRows,
   LAKH,
   lpaSlug,
   nearbyLpas,
+  parseCtc,
   rupees,
 } from "@/features/salaries/lib/in-tax";
 import { fmt } from "@/i18n/fmt";
+import { loadMessages } from "@/i18n/messages";
 import { appUrl } from "@/lib/env";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import type { LeanAssets } from "../assets";
-import { Fragment } from "../jsx-runtime";
-import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 import {
   AMOUNT_ROUTE,
-  Card,
+  Beside,
+  Calculator,
   each,
   LinkLine,
   LinkList,
+  Note,
   Pairs,
-  PayHead,
   Questions,
   renderPayPage,
-  Result,
-  Ruled,
+  Section,
   SourceList,
   Steps,
   Table,
   WideTable,
 } from "./salary-parts";
 
+const CHECKED = fmt(W.checked, { ...IN_HAND_VALUES, checked: checkedOn(IN_CHECKED) });
+
 const Sources = () => (
-  <section class="f n">
-    <h2>{W.sources}</h2>
+  <Section title={W.sources}>
     <SourceList sources={IN_SOURCES} />
-    <p>{fmt(W.checked, { ...IN_HAND_VALUES, checked: checkedOn(IN_CHECKED) })}</p>
-  </section>
+  </Section>
 );
 
 export function renderLpaPage(lpa: number, assets: LeanAssets): Promise<string> {
@@ -93,61 +93,56 @@ export function renderLpaPage(lpa: number, assets: LeanAssets): Promise<string> 
     route: AMOUNT_ROUTE,
     meta: { title: meta.title, description: meta.description },
     assets,
-    main: () => (
-      <Fragment>
-        <PayHead
-          eyebrow={w.eyebrow}
-          title={fmt(w.h1, values)}
-          lead={meta.answer}
-          basis={fmt(w.fullPf, values)}
-        />
-        <div class="w">
-          <Ruled
-            parts={[
-              <section class="f g1">
-                <div>
-                  <h2>{w.breakdown}</h2>
-                  <Pairs rows={keys.map((key) => [fmt(labels[key], values), amounts[key]])} />
-                </div>
-                <div>
-                  <h2>{w.regimes}</h2>
-                  <Table
-                    head={w.regimesHead.map((cell) => fmt(cell, values))}
-                    rows={w.regimesRows.map((row) => row.map((cell) => fmt(cell, values)))}
-                  />
-                  <p>{W.oldNote}</p>
-                </div>
-              </section>,
-              <Steps title={W.how} items={w.steps} values={values}>
-                <LinkLine link={[IN_HAND_HUB_PATH, w.ownCtc]} />
-              </Steps>,
-              <Questions
-                title={W.questions}
-                items={[before, tax === 0 ? noTax : due, gap >= 0 ? newWins : oldWins, fullPf]}
-                values={values}
-              />,
-              <section class="f n">
-                <h2>{w.nearby}</h2>
-                <LinkList
-                  links={nearbyLpas(lpa).map((other) => [
-                    lpaSlug(other),
-                    fmt(w.h1, { name: lpaName(other) }),
-                  ])}
-                />
-                <LinkLine link={[IN_HAND_HUB_PATH, w.all]} />
-              </section>,
-              <Sources />,
-            ]}
+    tool: "inHand",
+    parent: [IN_HAND_HUB_PATH, W.hub.h1],
+    title: fmt(w.h1, values),
+    lead: meta.answer,
+    updated: CHECKED,
+    main: () => [
+      <div class="k">
+        <section>
+          <h2>{w.breakdown}</h2>
+          <Pairs rows={keys.map((key) => [fmt(labels[key], values), amounts[key]])} />
+        </section>
+        <section>
+          <h2>{w.regimes}</h2>
+          <Table
+            head={w.regimesHead.map((cell) => fmt(cell, values))}
+            rows={w.regimesRows.map((row) => row.map((cell) => fmt(cell, values)))}
           />
-        </div>
-      </Fragment>
-    ),
+          <Note>{W.oldNote}</Note>
+          <Note>{fmt(w.fullPf, values)}</Note>
+          <LinkLine link={[IN_HAND_HUB_PATH, w.ownCtc]} />
+        </section>
+      </div>,
+      <Steps title={W.how} items={w.steps} values={values} />,
+      <Questions
+        title={W.questions}
+        items={[before, tax === 0 ? noTax : due, gap >= 0 ? newWins : oldWins, fullPf]}
+        values={values}
+      />,
+      <Beside>
+        <Section title={w.nearby}>
+          <LinkList
+            links={nearbyLpas(lpa).map((other) => [
+              lpaSlug(other),
+              fmt(w.h1, { name: lpaName(other) }),
+            ])}
+          />
+          <LinkLine link={[IN_HAND_HUB_PATH, w.all]} />
+        </Section>
+        <Sources />
+      </Beside>,
+    ],
   });
 }
 
+// What the calculator's empty box answers for, and shows.
+const EXAMPLE = "12,00,000";
+
 export async function renderInHandHub(assets: LeanAssets): Promise<string> {
+  const t = await loadMessages("en", "salaryCalculator");
   const w = W.hub;
-  const frame = await toolFrame("en", "inHand");
   const { newRegime, oldRegime, professionalTax } = IN_RULES;
   const values = {
     ...IN_HAND_VALUES,
@@ -165,6 +160,9 @@ export async function renderInHandHub(assets: LeanAssets): Promise<string> {
     description: IN_HUB_META.description,
   };
 
+  const example = inHandRows(inHand(parseCtc(EXAMPLE) ?? LAKH));
+  const rows = Object.entries(w.rows).map(([key, label]) => ({ key, label, value: example[key] }));
+
   return renderPayPage({
     locale: "en",
     path: IN_HAND_HUB_PATH,
@@ -173,72 +171,54 @@ export async function renderInHandHub(assets: LeanAssets): Promise<string> {
     assets,
     scripts: [assets.scripts.inHand],
     jsonLd: [freeToolJsonLd(app, appUrl(), "en")],
-    main: () => (
-      <Fragment>
-        <header class="h">
-          <ToolBack back={frame.back} />
-          <p>{w.eyebrow}</p>
-          <h1>{w.h1}</h1>
-          <p class="l">{fmt(w.lead, values)}</p>
-          <ToolArt art={frame.art} />
-        </header>
-        <div class="w">
-          <Ruled
-            parts={[
-              <Card>
-                <form
-                  class="z"
-                  data-l={w.rows}
-                  data-e={w.empty}
-                  data-x={fmt(w.tooHigh, values)}
-                  data-n={w.note}
-                >
-                  <div class="g3">
-                    <label>
-                      {w.ctc}
-                      <input name="a" placeholder="12,00,000" />
-                    </label>
-                    <label>
-                      {w.pf}
-                      <select name="p">
-                        <option value="ceiling" selected>
-                          {fmt(w.pfCeiling, values)}
-                        </option>
-                        <option value="basic">{w.pfBasic}</option>
-                      </select>
-                    </label>
-                    <label>
-                      {w.pt}
-                      <input name="t" value={String(professionalTax)} />
-                    </label>
-                  </div>
-                  <Result title={w.result}>
-                    <p class="e">{w.empty}</p>
-                  </Result>
-                </form>
-              </Card>,
-              <WideTable
-                title={w.table}
-                intro={values.basis}
-                head={w.tableHead}
-                rows={IN_LPAS.map((lpa) => {
-                  const pay = inHand(lpa * LAKH);
-                  const full = inHand(lpa * LAKH, { pf: "basic" });
-                  return [
-                    <a href={lpaSlug(lpa)}>{lpaName(lpa)}</a>,
-                    ...[pay.month, pay.oldMonth, full.month].map(rupees),
-                  ];
-                })}
-                bare
-              />,
-              <Steps title={W.how} items={w.assumptions} values={values} plain />,
-              <Questions title={W.questions} items={w.faq} values={values} />,
-              <Sources />,
-            ]}
-          />
-        </div>
-      </Fragment>
-    ),
-    after: <MoreTools frame={frame} />,
+    tool: "inHand",
+    title: w.h1,
+    lead: w.lead,
+    updated: CHECKED,
+    main: () => [
+      <Calculator
+        id="ih"
+        says={{ e: w.empty, i: w.tooHigh, n: w.note }}
+        tool={t.tool}
+        name={w.h1}
+        fields={[
+          { name: "a", label: w.ctc, placeholder: EXAMPLE, hint: w.ctcHint },
+          {
+            name: "p",
+            label: w.pf,
+            type: "select",
+            value: "ceiling",
+            options: [
+              ["ceiling", fmt(w.pfCeiling, values)],
+              ["basic", w.pfBasic],
+            ],
+          },
+          { name: "t", label: w.pt, type: "int", max: 2500, value: String(professionalTax) },
+        ]}
+        answer={{
+          title: rows[0]!.label,
+          example: t.tool.example,
+          main: rows[0]!,
+          rows: rows.slice(1),
+          note: w.note,
+        }}
+      />,
+      <WideTable
+        title={w.table}
+        intro={values.basis}
+        head={w.tableHead}
+        rows={IN_LPAS.map((lpa) => {
+          const pay = inHand(lpa * LAKH);
+          const full = inHand(lpa * LAKH, { pf: "basic" });
+          return [
+            <a href={lpaSlug(lpa)}>{lpaName(lpa).replace(" ", "\u00a0")}</a>,
+            ...[pay.month, pay.oldMonth, full.month].map(rupees),
+          ];
+        })}
+      />,
+      <Steps title={W.how} items={w.assumptions} values={values} plain />,
+      <Questions title={W.questions} items={w.faq} values={values} />,
+      <Sources />,
+    ],
   });
 }

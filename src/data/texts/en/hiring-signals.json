@@ -3,10 +3,11 @@
     "title": "Hiring signals: which companies are hiring for a role",
     "description": "See which companies posted openings for a role or skill in the last {days} days, from employers' own career sites. Free in Claude and ChatGPT through {connector}."
   },
-  "eyebrow": "For founders who sell to companies",
+  "eyebrow": "Free, no sign-in",
   "title": "See who's hiring",
   "titleEm": "for a role or skill",
-  "intro": "Hiring for a role can be a sign that a company needs tools for that team. Type a role or a skill and see which companies posted matching openings in the last {days} days, how many, and where their careers page is.",
+  "intro": "See which companies posted openings for a role in the last {days} days, and how many.",
+  "audience": "For founders who sell to companies.",
   "example": {
     "title": "A live example",
     "intro": "The {rows} companies with the most matching openings for three searches, from employers' career sites that {brand} reads. This page updates once a day.",
@@ -27,6 +28,7 @@
   },
   "how": {
     "title": "What it shows",
+    "intro": "Hiring for a role can be a sign that a company needs tools for that team.",
     "items": {
       "count": {
         "title": "How many openings",

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { JobPosting } from "@/lib/api/types";
-import { parsePersonio, parseWorkable, recruiteeJob } from "@/features/jobs/lib/read/parsers";
+import {
+  parseGem,
+  parsePersonio,
+  parseWorkable,
+  recruiteeJob,
+} from "@/features/jobs/lib/read/parsers";
 import { JobReadError } from "./errors";
 import { safeFetch } from "./fetch";
 import { decodeEntities, htmlToText, scanPage } from "./html";
@@ -270,6 +275,38 @@ export function personioPosting(xml: string, host: string, id: string, url: URL)
   });
 }
 
+export function gemPosting(json: unknown, board: string, url: URL): JobPosting {
+  const [job] = parseGem([json], board);
+  if (!job) throw shapeError("gem");
+  return buildPosting({
+    url: linkOr(job.url, url),
+    source: "page",
+    title: job.title,
+    company: humanizeSlug(board),
+    location: job.location,
+    text: job.text,
+    firstPostedAt: job.postedAt,
+  });
+}
+
+// "/{board}/{job}" on Gem's own site.
+export function gemJob(url: URL): { board: string; id: string } | null {
+  if (url.hostname !== "jobs.gem.com") return null;
+  const match = /^\/([\w.-]{1,100})\/([\w-]{8,100})(?:\/|$)/.exec(url.pathname);
+  return match ? { board: match[1]!, id: match[2]! } : null;
+}
+
+// Its job pages are empty until their scripts run, and answer 404 to a plain reader; its API gives the one job.
+export async function readGem(
+  { board, id }: { board: string; id: string },
+  url: URL,
+  deadline: number,
+): Promise<JobPosting> {
+  const api = new URL(`https://api.gem.com/job_board/v0/${board}/job_posts/${id}`);
+  const res = await safeFetch(api, { kind: "json", deadline });
+  return gemPosting(parseJson(res.body, "gem"), board, url);
+}
+
 export async function readWorkable(
   account: string,
   shortcode: string,
@@ -301,7 +338,16 @@ export async function readPersonio(
   url: URL,
   deadline: number,
 ): Promise<JobPosting> {
-  const feed = new URL(`https://${host}/xml?language=en`);
-  const res = await safeFetch(feed, { kind: "xml", deadline, maxBytes: ACCOUNT_FEED_MAX_BYTES });
-  return personioPosting(res.body, host, id, url);
+  const read = async (feed: string) => {
+    const at = new URL(`https://${host}/${feed}`);
+    const res = await safeFetch(at, { kind: "xml", deadline, maxBytes: ACCOUNT_FEED_MAX_BYTES });
+    return personioPosting(res.body, host, id, url);
+  };
+  // Every job is in both feeds, but its text only in the one of its language: English, or the employer's own.
+  try {
+    return await read("xml?language=en");
+  } catch (error) {
+    if (!(error instanceof JobReadError) || error.reason !== "no_text") throw error;
+  }
+  return { ...(await read("xml")), url: `https://${host}/job/${id}` };
 }

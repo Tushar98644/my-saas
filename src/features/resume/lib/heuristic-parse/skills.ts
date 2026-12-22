@@ -1,6 +1,5 @@
-import { newId, type Certification, type SkillGroup } from "../schema";
+import { LIMITS, newId, type Certification, type SkillGroup } from "../schema";
 import { bulletText, findDateRanges, findDates } from "../sections";
-import { LIMITS } from "./limits";
 import { clip } from "./text";
 
 const GROUP_LABEL = /^([^:\t]{1,40}):\s*(.+)$/;

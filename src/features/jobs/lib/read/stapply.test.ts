@@ -98,8 +98,92 @@ describe("stapplyJob", () => {
     // A long `raw` arrives cut short.
     const cut = row({ description: "The job.", raw: '{"additionalPlain": "Apply n' });
     expect(stapplyJob("lever", cut, "Acme", "acme")?.text).toBe("The job.");
-    const gem = stapplyJob("gem", row({ posted_at: "2026-12-01T08:00:00" }), "Acme", "acme");
-    expect(gem?.postedAt).toBe(Date.parse("2026-12-01T08:00:00Z"));
+    const zoneless = row({ posted_at: "2026-12-01T08:00:00", is_remote: true });
+    expect(stapplyJob("teamtailor", zoneless, "Acme", "acme")).toMatchObject({
+      postedAt: Date.parse("2026-12-01T08:00:00Z"),
+      remote: true,
+    });
+  });
+
+  it("reads Personio's offices, and its kind of job and hours in the employer's language", () => {
+    const job = (employment_type: string, schedule: string) =>
+      stapplyJob(
+        "personio",
+        row({
+          ats_id: "2846271",
+          location: "Media Markt, Solingen,Berlin",
+          raw: JSON.stringify({ employment_type, schedule }),
+        }),
+        "Acme",
+        "acme",
+      );
+    expect(job("Ausbildung/Trainee", "Vollzeit")).toMatchObject({
+      location: "Media Markt, Solingen · Berlin",
+      // An apprenticeship or a trainee post, which is not an internship.
+      employmentType: "full_time",
+      seniority: null,
+      url: "https://acme.jobs.personio.de/job/2846271?language=en",
+    });
+    expect(
+      [
+        ["Festanstellung", "Voll- oder Teilzeit"],
+        ["Permanent employee", "Full-time"],
+        ["Werkstudierende", "Teilzeit"],
+        ["Befristet", "Vollzeit"],
+        ["Freelancing", "Vollzeit"],
+      ].map(([kind, hours]) => job(kind!, hours!)?.employmentType),
+    ).toEqual(["full_or_part", "full_time", "part_time", "temporary", "contract"]);
+  });
+
+  it("reads Workable's places and level, and JazzHR's as its own page does, with the post", () => {
+    const workable = row({
+      ats_id: "EA1240B875",
+      commitment: "Contract",
+      locations: JSON.stringify([{ city: "Pune", region: "MH", country_iso: "IN" }]),
+      raw: JSON.stringify({ experience: "Entry level" }),
+    });
+    expect(stapplyJob("workable", workable, "Acme", "acme")).toMatchObject({
+      location: "Pune, MH, India",
+      employmentType: "contract",
+      seniority: "junior",
+    });
+    const jazzhr = row({
+      ats_id: "VkMgZv3GI7",
+      title: "3K/Pre-K lead - East, don't wait",
+      employment_type: "FULL_TIME",
+      description: "**Teach** the youngest.",
+    });
+    expect(stapplyJob("jazzhr", jazzhr, "Acmeco", "acmeco")).toMatchObject({
+      company: "Acme",
+      url: "https://acmeco.applytojob.com/apply/VkMgZv3GI7/3KPreK-Lead-East-Dont-Wait",
+      employmentType: "full_time",
+      postedAt: null,
+      text: "Teach the youngest.",
+    });
+  });
+
+  it("reads softgarden's address as a town in Germany, and Jobvite's hybrid jobs and run-on titles", () => {
+    const softgarden = (location: string) =>
+      stapplyJob("softgarden", row({ location, commitment: "PART_TIME" }), "Acme", "acme");
+    expect(
+      softgarden("Hannoversche Straße 10, 26384 Wilhelmshaven, Niedersachsen, DE; Schleife, DE"),
+    ).toMatchObject({
+      location: "Wilhelmshaven, Niedersachsen, Germany · Schleife, Germany",
+      employmentType: "part_time",
+    });
+    expect(softgarden("DE")!.location).toBe("Germany");
+    const jobvite = (title: string, location: string) =>
+      stapplyJob("jobvite", row({ title, location, is_remote: true }), "Acme", "acme");
+    expect(jobvite("Clerk", "Hybrid Remote , Fremont,\n California")).toMatchObject({
+      location: "Hybrid · Fremont, California",
+      remote: false,
+    });
+    expect(jobvite("Technical Advisor Remote,\n Spain", "Remote,\n Spain")).toMatchObject({
+      title: "Technical Advisor",
+      location: "Remote · Spain",
+      remote: true,
+    });
+    expect(jobvite("Clerk", "Remote , 3 Locations")!.location).toBe("Remote");
   });
 });
 
@@ -115,22 +199,25 @@ describe("snapshotUsable", () => {
 });
 
 describe("readStapply", () => {
-  it("reads the asked boards' recent jobs under our own name for the company", async () => {
+  it("reads the asked boards' open jobs, old ones too, under our own name for the company", async () => {
     const jobs = await readStapply(
       "ashby",
       ACME,
       0,
       NOW,
       files([
-        row(),
+        row({ location: "München" }),
         row({ ats_id: "old", posted_at: "2026-09-01T08:00:00+00:00" }),
         row({ ats_id: "stale", posted_at: null, is_stale: true }),
         row({ ats_id: "kept", fetched_at: "2026-12-10T08:00:00+00:00" }),
         row({ ats_id: "other", url: `https://jobs.ashbyhq.com/other/${ID}` }),
       ]),
     );
-    expect([...jobs.keys()]).toEqual(["acme"]);
-    expect(jobs.get("acme")).toMatchObject([{ externalId: ID, company: "Acme Inc" }]);
+    expect([...jobs!.keys()]).toEqual(["acme"]);
+    expect(jobs!.get("acme")).toMatchObject([
+      { externalId: ID, company: "Acme Inc", location: "München · Germany" },
+      { externalId: "old" },
+    ]);
   });
 
   it("finds a Workable board by its company's name, never by one two boards share", async () => {
@@ -145,21 +232,21 @@ describe("readStapply", () => {
       NOW,
       files([row(posting), row({ ...posting, company: "Twin" })]),
     );
-    expect([...jobs.keys()]).toEqual(["acme-1"]);
-    expect(jobs.get("acme-1")?.[0]?.url).toBe("https://apply.workable.com/acme-1/j/D7C890D403/");
+    expect([...jobs!.keys()]).toEqual(["acme-1"]);
+    expect(jobs!.get("acme-1")?.[0]?.url).toBe("https://apply.workable.com/acme-1/j/D7C890D403/");
   });
 
-  it("gives nothing, so every board is read live, when the file is gone, breaks or lost half its jobs", async () => {
+  it("gives nothing when the file is gone, breaks or lost half its jobs", async () => {
     const read = (held: number, more?: Partial<StapplyFiles>) =>
       readStapply("ashby", ACME, held, NOW, files([row()], more));
-    expect((await read(2)).size).toBe(1);
-    expect((await read(3)).size).toBe(0);
-    expect((await read(0, { manifest: async () => null })).size).toBe(0);
+    expect((await read(2))?.size).toBe(1);
+    expect(await read(3)).toBeNull();
+    expect(await read(0, { manifest: async () => null })).toBeNull();
     const cut = async function* () {
       yield* [];
       throw new Error("fetch failed 404");
     };
-    expect((await read(0, { rows: cut })).size).toBe(0);
+    expect(await read(0, { rows: cut })).toBeNull();
   });
 });
 
@@ -181,6 +268,35 @@ describe("stapplyReads", () => {
     expect(await read("ashby", "seeded-elsewhere")).toBeNull();
     expect(await read("workday", "acme")).toBeNull();
     expect(opened).toBe(1);
+  });
+
+  it("reads live when the file can't be used, but Personio waits: a feed turned off would close its jobs", async () => {
+    const seed = { token: "acme", company: "Acme" };
+    const seeds = [
+      { ...seed, ats: "ashby" as const },
+      { ...seed, ats: "personio" as const },
+    ];
+    const gone = files([], { manifest: async () => null });
+    const read = stapplyReads(seeds, async () => 1, NOW, gone);
+    expect(await read("ashby", "acme")).toBeNull();
+    await expect(read("personio", "acme")).rejects.toMatchObject({ reason: "unreachable" });
+  });
+
+  it("never asks Jobvite for a board by the file's name for it: one the file lacks waits", async () => {
+    const seeds = [{ ats: "jobvite" as const, token: "acme", company: "Acme" }];
+    const manifest = async () => ({ ...MANIFEST, by_ats: { jobvite: { rows: 1 } } });
+    const read = stapplyReads(seeds, async () => 0, NOW, files([], { manifest }));
+    await expect(read("jobvite", "acme")).rejects.toMatchObject({ reason: "unreachable" });
+  });
+
+  it("takes a Workable board's old posts too, but asks the board itself when a tenth of its jobs is gone", async () => {
+    const seeds = [{ ats: "workable" as const, token: "acme-1", company: "Acme" }];
+    const rows = ["D7C890D403", "D7C890D404"].map((id) =>
+      row({ url: `https://apply.workable.com/j/${id}`, ats_id: id, posted_at: "2025-01-05" }),
+    );
+    const read = () => stapplyReads(seeds, async () => 2, NOW, files(rows));
+    expect(await read()("workable", "acme-1", 2)).toHaveLength(2);
+    expect(await read()("workable", "acme-1", 3)).toBeNull();
   });
 });
 

@@ -14,12 +14,13 @@ import { JobMore } from "./job-more";
 import { FitBadge, FitRing, FIT_SHOWN, fitLevel, PILL, SaveButton } from "./job-row";
 import { BOARD_PATHS, tailorHref, useBoardHref } from "../ui/links";
 import { Logo } from "../ui/logo";
-import { openProSheet, PRO_FROM_PERIOD } from "../pro/pro-sheet";
+import { openProSheet } from "../pro/pro-sheet";
 import { matchedSkills, SAMPLE_RESUME, sampleFit } from "../tour/sample-resume";
 import { CloseIcon } from "../ui/sheet";
 import type { BoardFit, BoardJob } from "../data/types";
 import { btn } from "../ui/ui";
 import { useApplyLink } from "./use-saved";
+import { useSettledValue } from "../search/use-settled";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords, USUAL_NEAR, type BoardWords } from "../ui/words";
 
@@ -85,6 +86,26 @@ function usualLine(words: BoardWords, job: BoardJob, usual: NonNullable<BoardJob
   );
 }
 
+// Reading a post counts against an hourly limit, so running down the list with the arrow keys reads only the job the
+// person stops at, and its company. A job opened any other way is read at once.
+const ARROW_WAIT_MS = 250;
+function useMayRead(id: string): boolean {
+  const [byArrow, setByArrow] = useState(false);
+  const settled = useSettledValue(id, ARROW_WAIT_MS);
+  useEffect(() => {
+    const note = (event: KeyboardEvent | PointerEvent) =>
+      setByArrow("key" in event && (event.key === "ArrowDown" || event.key === "ArrowUp"));
+    // Heard before the list itself hears it and opens the next job.
+    window.addEventListener("keydown", note, true);
+    window.addEventListener("pointerdown", note, true);
+    return () => {
+      window.removeEventListener("keydown", note, true);
+      window.removeEventListener("pointerdown", note, true);
+    };
+  }, []);
+  return !byArrow || settled === id;
+}
+
 type Fit = {
   // The tour's sample resume is on, in place of the person's own.
   sample: boolean;
@@ -98,11 +119,13 @@ function JobTab({
   job,
   fit: { sample, own, score, have },
   fitLocked,
+  mayRead,
   onOpenJob,
 }: {
   job: BoardJob;
   fit: Fit;
   fitLocked: boolean;
+  mayRead: boolean;
   onOpenJob?: (job: BoardJob) => void;
 }) {
   const words = useBoardWords();
@@ -229,13 +252,13 @@ function JobTab({
       ) : (
         <>
           <FullPost
-            key={job.id}
-            id={job.id}
+            job={job}
+            mayRead={mayRead}
             signInHref={linkTo(BOARD_PATHS.signIn, {
               next: linkTo(BOARD_PATHS.jobs, { job: job.id }),
             })}
           />
-          <JobCompany job={job} />
+          {mayRead ? <JobCompany job={job} /> : null}
           <JobMore job={job} onOpen={onOpenJob} />
         </>
       )}
@@ -349,6 +372,7 @@ export function JobPanel({
   const t = words.t.panel;
   const { pro } = useViewer();
   const openApplyLink = useApplyLink(job.id);
+  const mayRead = useMayRead(job.id);
   // Another job starts on its first tab, with the apply window closed.
   const [at, setAt] = useState<{ job: string; tab: Tab; applying: boolean } | null>(null);
   const { tab, applying } = at?.job === job.id ? at : { tab: "job", applying: false };
@@ -369,7 +393,7 @@ export function JobPanel({
     <>
       <aside
         id="board-panel"
-        className="sticky top-[calc(var(--navH)_+_8px)] flex max-h-[calc(100dvh_-_var(--navH)_-_24px)] animate-[board-panel-in_0.5s_cubic-bezier(0.2,0.8,0.2,1)_backwards] flex-col overflow-hidden rounded-2xl bg-white shadow-lift in-[.b-job-sheet]:static in-[.b-job-sheet]:max-h-none in-[.b-job-sheet]:min-h-0 in-[.b-job-sheet]:flex-1 in-[.b-job-sheet]:animate-none in-[.b-job-sheet]:rounded-none in-[.b-job-sheet]:shadow-none"
+        className="sticky top-[calc(var(--navH)_+_8px)] flex max-h-[calc(100dvh_-_var(--navH)_-_24px)] flex-col overflow-hidden rounded-2xl bg-white shadow-lift in-[.b-job-sheet]:static in-[.b-job-sheet]:max-h-none in-[.b-job-sheet]:min-h-0 in-[.b-job-sheet]:flex-1 in-[.b-job-sheet]:rounded-none in-[.b-job-sheet]:shadow-none"
         aria-label={job.title}
       >
         <div className="b-p-head flex items-start gap-3.5 pt-5 pr-5 pb-3 pl-5.5 max-sm:in-[.b-job-sheet]:px-4 max-sm:in-[.b-job-sheet]:pt-4 max-sm:in-[.b-job-sheet]:pb-2.5 [&_h2]:m-0 [&_h2]:font-title [&_h2]:text-[30px] [&_h2]:leading-[1.08] [&_h2]:font-normal [&_h2]:text-balance max-sm:in-[.b-job-sheet]:[&_h2]:text-[26px] [&_p]:mt-1.25 [&_p]:text-[13.5px] [&_p]:text-neutral-600">
@@ -405,9 +429,7 @@ export function JobPanel({
               id="panel-pro"
               type="button"
               className={MAIN_BUTTON}
-              onClick={() =>
-                openProSheet(fmt(t.applyPro, { company: job.company }), PRO_FROM_PERIOD)
-              }
+              onClick={() => openProSheet(fmt(t.applyPro, { company: job.company }))}
             >
               <LockIcon />
               {t.getLink}
@@ -454,7 +476,13 @@ export function JobPanel({
           className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5.5 pt-4.5 pb-5.5 max-sm:in-[.b-job-sheet]:p-4"
         >
           {tab === "job" ? (
-            <JobTab job={job} fit={fit} fitLocked={fitLocked} onOpenJob={onOpenJob} />
+            <JobTab
+              job={job}
+              fit={fit}
+              fitLocked={fitLocked}
+              mayRead={mayRead}
+              onOpenJob={onOpenJob}
+            />
           ) : tab === "apply" ? (
             <ApplyTab job={job} onApply={() => show("apply", true)} />
           ) : sample ? (

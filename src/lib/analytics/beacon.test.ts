@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { beaconEvent, BeaconSchema, type Beacon, type BeaconItem } from "./beacon";
+import { beaconEvent, BeaconSchema, KeptNotesSchema, type Beacon, type BeaconItem } from "./beacon";
 import {
   flushBeacon,
   resetAnalyticsForTests,
@@ -7,6 +7,7 @@ import {
   track,
   trackPageView,
 } from "./client";
+import { NOTES_KEY } from "./keys";
 import { captureBatch } from "./server";
 
 vi.mock("./config", () => ({
@@ -54,7 +55,12 @@ beforeEach(() => {
   win = Object.assign(new EventTarget(), {
     navigator,
     localStorage,
-    location: { search: "", hostname: "otto.test", href: "https://otto.test/pricing" },
+    location: {
+      search: "",
+      hostname: "otto.test",
+      pathname: "/pricing",
+      href: "https://otto.test/pricing",
+    },
     innerHeight: 800,
     scrollY: 0,
     setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
@@ -102,28 +108,40 @@ describe("what the browser sends", () => {
     expect(sent).toEqual([]);
   });
 
-  it("goes at once for a named event, a page of the app and a visitor not linked to their account yet", async () => {
+  it("goes at once for a named event only; a page of the app waits for its end too", async () => {
     trackPageView("/pricing", "/pricing");
     track("upgrade_clicked", {} as never);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(types(0)).toEqual(["view", "event"]);
+    expect(sent[0]!.by).toBe("fetch");
 
-    trackPageView("/dashboard/jobs", "/dashboard/jobs");
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(types(1)).toEqual(["leave", "view"]);
-
-    // The answers above linked them.
     page.cookie = "otto_si=aaaaaaaa";
+    trackPageView("/dashboard/jobs", "/dashboard/jobs");
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(sent).toHaveLength(1);
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(types(1)).toEqual(["leave", "view", "leave"]);
+    expect(sent[1]!.by).toBe("beacon");
+  });
+
+  it("is nothing for an app page POST /api/start counted: how it was left waits for the next one", async () => {
+    page.cookie = "otto_si=aaaaaaaa";
+    Object.assign(win, { ottoOpened: "/pricing" });
+    trackPageView("/dashboard/jobs", "/dashboard/jobs");
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual([]);
+    const { items } = KeptNotesSchema.parse(JSON.parse(kept.get(NOTES_KEY)!));
+    expect(items.map(({ type }) => type)).toEqual(["view", "leave"]);
+
+    // More pages than that one, or notes nobody has read yet, are a call of their own.
     trackPageView("/map", "/map");
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(sent).toHaveLength(2);
-    kept.clear();
-    resetAnalyticsForTests();
-    trackPageView("/map", "/map");
-    win.dispatchEvent(new Event("keydown"));
-    await vi.advanceTimersByTimeAsync(2_000);
-    expect(types(2)).toEqual(["view"]);
-    expect(sent.every(({ by }) => by === "fetch")).toBe(true);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    hide();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(types(0)).toEqual(["view", "leave"]);
   });
 
   it("keeps a page read for longer than a visit's pause in the visit it began in", async () => {

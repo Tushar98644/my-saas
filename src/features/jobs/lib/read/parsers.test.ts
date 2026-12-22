@@ -67,9 +67,9 @@ describe("parseLever", () => {
       externalId: "2a55d6c9-c564-443a-be3e-a3851db5a93b",
       company: "Spotify",
       title: "Backend Engineer, Platform",
-      location: "Stockholm · Hybrid",
+      location: "Hybrid · Stockholm",
       remote: false,
-      employmentType: "full_time",
+      employmentType: null,
       postedAt: 1792767640768,
     });
     expect(job!.text).toContain("What You'll Do\n- Build services in Java and Scala.");
@@ -148,7 +148,7 @@ describe("parseWorkable", () => {
       employmentType: "full_time",
       postedAt: Date.parse("2026-09-23"),
       url: "https://apply.workable.com/blueground/j/DF694D45CA/",
-      seniority: "junior",
+      seniority: null,
     });
     expect(jobs[0]!.text).toContain("- Track turnover in Excel and Salesforce.");
     expect(jobs[1]).toMatchObject({
@@ -184,7 +184,7 @@ describe("parseRecruitee", () => {
     expect(jobs[0]!.text).toContain("You have 8+ years of experience in security engineering.");
     expect(jobs[1]).toMatchObject({
       remote: true,
-      employmentType: "contract",
+      employmentType: "temporary",
       seniority: "junior",
       validThrough: Date.parse("2026-12-31T23:59:00Z"),
     });
@@ -268,7 +268,8 @@ describe("parseGem", () => {
     expect(jobs[0]!.text).not.toContain("<");
     expect(jobs[1]).toMatchObject({
       title: "Software Engineer - Internship (Summer 2027)",
-      location: "New York, United States · Los Angeles, United States · Austin, United States",
+      location:
+        "Onsite · New York, United States · Los Angeles, United States · Austin, United States",
       remote: false,
       employmentType: "internship",
     });
@@ -296,7 +297,7 @@ describe("parsePinpoint", () => {
     expect(jobs[0]!.text).toContain("Young Adult Programs & Services team");
     expect(jobs[0]!.text).toContain("Required Education & Certifications");
     expect(jobs[1]).toMatchObject({
-      location: "Long Island City, New York",
+      location: "Onsite · Long Island City, New York",
       employmentType: "part_time",
       validThrough: Date.parse("2026-11-29T23:59:59-05:00"),
     });
@@ -390,7 +391,7 @@ describe("parseTeamtailor", () => {
       externalId: "8896098",
       company: "Acme",
       title: "Backend Engineer & Platform",
-      location: "Stockholm, Sweden · Berlin, Germany",
+      location: "Hybrid · Stockholm, Sweden · Berlin, Germany",
       remote: false,
       postedAt: Date.parse("2026-12-16T12:55:49Z"),
       url: "https://careers.acme.com/jobs/8896098-backend-engineer",

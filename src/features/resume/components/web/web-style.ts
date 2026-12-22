@@ -28,7 +28,12 @@ export function points(value: number): string {
   return `calc(${value} * var(--pt))`;
 }
 
-export function webStyle(style: PdfStyle | undefined, omit: readonly string[] = []): CSSProperties {
+// `mini` is the picture on a resume card: one pixel a point, and a rule as thin as the PDF's.
+export function webStyle(
+  style: PdfStyle | undefined,
+  omit: readonly string[] = [],
+  mini = false,
+): CSSProperties {
   if (!style) return {};
   const css: Record<string, string | number> = {};
   const skip = new Set(omit);
@@ -50,12 +55,12 @@ export function webStyle(style: PdfStyle | undefined, omit: readonly string[] = 
         return;
       }
       // A 0.5pt hairline would round away on some screens.
-      css[key] = `max(1px, ${points(value)})`;
+      css[key] = mini ? value : `max(1px, ${points(value)})`;
       css[key === "borderTopWidth" ? "borderTopStyle" : "borderBottomStyle"] = "solid";
       return;
     }
     if (LENGTHS.has(key) && typeof value === "number") {
-      css[key] = points(value);
+      css[key] = mini ? value : points(value);
       return;
     }
     if (typeof value === "string" || typeof value === "number") css[key] = value;

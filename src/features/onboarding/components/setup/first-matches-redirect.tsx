@@ -1,5 +1,6 @@
 "use client";
 
+import { openView } from "@/features/dashboard/components/open-view";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useMe } from "@/features/account/components/use-me";
@@ -38,7 +39,7 @@ export function FirstMatchesRedirect({
     const open = (auto: boolean) => {
       markFirstMatchesOpened(userId);
       track("jobs_opened", { from: "first_resume", auto });
-      router.push(ROUTES.dashboardJobs);
+      if (!openView(ROUTES.dashboardJobs)) router.push(ROUTES.dashboardJobs);
     };
     if (unprefixedPath(pathname) === ROUTES.dashboardJobs) {
       markFirstMatchesOpened(userId);

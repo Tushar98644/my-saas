@@ -33,16 +33,6 @@ export type ResignationWords = Messages["resignationLetter"]["letter"];
 
 export type ResignationLetter = { subject: string; body: string };
 
-export function resignationReady(input: ResignationInput): boolean {
-  const needed = [
-    input.name,
-    input.company,
-    input.role,
-    ...(input.immediate ? [] : [input.lastDay]),
-  ];
-  return needed.every((value) => value.trim());
-}
-
 export function resignationLetter(
   words: ResignationWords,
   input: ResignationInput,

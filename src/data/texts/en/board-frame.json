@@ -10,6 +10,8 @@
     "map": "Map",
     "tools": "Tools",
     "pricing": "Pricing",
+    "proFrom": "Pro from {price} a week",
+    "firstMonth": "First month for {price}",
     "signIn": "Sign in",
     "addResume": "Add my resume",
     "saved": "Saved",
@@ -28,12 +30,37 @@
   "pro": {
     "title": "Get Pro",
     "already": "You're already on Pro. Everything on the board is open to you.",
-    "why": "Pro finds every job that fits your resume and helps you apply.",
-    "get1": "Every job that fits your resume, not just {count} a day",
-    "get2": "{resumes} tailored resumes and {letters} cover letters a month",
-    "get3": "Application forms filled in from your resume in Chrome; you check and send",
-    "get4": "The apply link on every job",
-    "get5": "Saved jobs, so you can come back to them",
+    "why": "Get the apply link on every job",
+    "gets": {
+      "links": {
+        "pro": "The apply link on every job",
+        "free": "On Free: no apply links"
+      },
+      "fit": {
+        "pro": "Every job that fits your resume",
+        "free": "On Free: {count} a day"
+      },
+      "tailor": {
+        "pro": "{count} resumes a month, each tailored to one job",
+        "free": "On Free: {count} a month"
+      },
+      "letters": {
+        "pro": "{count} cover letters and form answers a month",
+        "free": "On Free: none"
+      },
+      "forms": {
+        "pro": "Job forms filled in from your resume in Chrome; you check and send",
+        "free": "On Free: you type them in"
+      },
+      "pages": {
+        "pro": "Every page of every search, and saved jobs",
+        "free": "On Free: the first {count} pages"
+      },
+      "formats": {
+        "pro": "All {formats} formats, {resumes} resumes and Word downloads",
+        "free": "On Free: {formats} formats"
+      }
+    },
     "howLong": "How long do you need it?",
     "period": {
       "week": "1 week",
@@ -41,23 +68,33 @@
       "3month": "3 months"
     },
     "renews": {
-      "week": "Renews every week until you cancel, anytime from your account. Taxes may apply.",
-      "month": "Renews every month until you cancel, anytime from your account. Taxes may apply.",
-      "3month": "Renews every 3 months until you cancel, anytime from your account. Taxes may apply."
+      "week": "{price} now, then {price} every week until you cancel. Taxes may apply.",
+      "month": "{price} now, then {price} every month until you cancel. Taxes may apply.",
+      "3month": "{price} now, then {price} every 3 months until you cancel. Taxes may apply."
     },
-    "perWeek": "About {price} a week",
+    "perDay": "About {price} a day",
     "closed": "Pro can't be bought right now. Please try again later.",
-    "signIn": "Sign in to get Pro",
     "opening": "Opening checkout…",
     "per": {
       "week": "for 1 week",
       "month": "a month",
       "3month": "for 3 months"
     },
-    "adds": "Everything in Free, and:",
-    "suggested": "Suggested",
+    "adds": "What Pro opens",
+    "popular": "Popular",
     "save": "Save {amount}",
-    "get": "Get Pro for {period}",
-    "comeBack": "You come back to this page after signing in."
+    "get": "Get Pro for {price}",
+    "comeBack": "You sign in first, then come back to this page",
+    "first": {
+      "tag": "First month",
+      "then": "Then {price} a month",
+      "per": "for the first month",
+      "renews": "{first} for the first month, then {price} every month until you cancel. Taxes may apply.",
+      "over": "The first-month price is for people new to Pro. For this account it's {price} a month."
+    },
+    "safe": {
+      "cancel": "Cancel anytime and keep Pro until the time you paid for ends",
+      "card": "You pay on the {merchant} page. We never see your full card number"
+    }
   }
 }

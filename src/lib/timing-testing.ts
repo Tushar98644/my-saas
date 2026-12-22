@@ -18,9 +18,6 @@ export async function cpuMsAsync(run: () => Promise<unknown>): Promise<number> {
   return spentSince(started);
 }
 
-// vi.waitFor options for a condition behind a dynamic import, which a busy machine can hold up for seconds.
-export const WAIT_FOR_IMPORT = { timeout: 20_000 };
-
 // Rate limits count per fixed clock window, so a loop that ran across a window's end would start a fresh count.
 export function freezeClock(): void {
   vi.useFakeTimers({ toFake: ["Date"] });

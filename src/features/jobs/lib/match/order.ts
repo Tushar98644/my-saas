@@ -89,8 +89,8 @@ export function linearScore(parts: ScoreParts): number {
   );
 }
 
-export function levelGap(person: Seniority | null, job: Seniority): number {
-  return person === null ? 0 : SENIORITY_RANK[job] - SENIORITY_RANK[person];
+export function levelGap(person: Seniority | null, job: Seniority | null): number {
+  return person === null ? 0 : SENIORITY_RANK[job ?? "mid"] - SENIORITY_RANK[person];
 }
 
 export function levelFactor(gap: number): number {

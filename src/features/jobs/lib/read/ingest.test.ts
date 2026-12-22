@@ -8,16 +8,20 @@ import * as schema from "@/db/schema";
 import { companyVisa, jobBoards, jobCountsRow } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
+import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { fakeNet } from "@/features/jobs/lib/posting/test-network";
 import {
   boardUrl,
   INGEST_LIMITS,
   ingestConnections,
   paceKey,
+  readHimalayas,
   runJobsIngest,
   usajobsUrl,
-  withPlace,
 } from "./ingest";
+import { withPlace } from "./parsers/shared";
+import { sfFeedUrl, sfSearchUrl } from "./parsers/successfactors";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { STORE_LIMITS } from "../store/store";
 import { onItsDay, WORKDAY_LIMITS } from "./workday";
 import { listingRows } from "./records";
@@ -117,6 +121,119 @@ function internet() {
   });
   fakeNet.json("https://jobicy.com/api/jobs?count=100", JOBICY_PAGE);
 }
+
+// Its unit tests hand the feed over as text: only here is it served as XML, which our fetch refuses as a web page. Every
+// site without rows in its search page read as empty until 2026-12-22.
+describe("a SuccessFactors site", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("lists its jobs from the XML feed when its search page has no rows, and once, not anew each day", async () => {
+    await resetDb();
+    internet();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const host = "jobs.example.com";
+    fakeNet.resolve(host, "93.184.216.34");
+    fakeNet.route(`https://${host}/robots.txt`, {
+      headers: { "content-type": "text/plain" },
+      body: "User-agent: *\nDisallow: /services/",
+    });
+    fakeNet.html(sfSearchUrl(host), '<script src="/platform/js/j2w/j2w.js"></script>');
+    // One day's read; the feed says every job ends 30 days from today.
+    const read = async (day: number, text: string) => {
+      vi.setSystemTime(NOW + day * DAY_MS);
+      const ends = new Date(NOW + (day + 30) * DAY_MS).toISOString().slice(0, 10);
+      fakeNet.route(sfFeedUrl(host), {
+        headers: { "content-type": "text/xml;charset=UTF-8" },
+        body:
+          `<rss><channel><item><title>Buyer (Berlin, DE)</title><description>${text}</description>` +
+          `<g:id>1234567</g:id><g:expiration_date>${ends}</g:expiration_date><g:location>Berlin, DE</g:location>` +
+          `<link>https://${host}/job/Berlin-Buyer/1234567/</link></item></channel></rss>`,
+      });
+      const { stats } = await runJobsIngest(context(), {
+        ...OPTIONS,
+        seeds: [{ ats: "successfactors", token: host, company: "Example" }],
+        feeds: false,
+        everyBoard: true,
+      });
+      const [job] = await storedJobs();
+      return { ...stats, title: job!.title, location: job!.location, postedAt: +job!.postedAt };
+    };
+    const job = { title: "Buyer", location: "Berlin, Germany", postedAt: NOW };
+    expect(await read(0, "Buys things.")).toMatchObject({ ...job, added: 1 });
+    expect(await read(1, "Buys things.")).toMatchObject({ ...job, added: 0, updated: 0 });
+    // The feed has no day of posting: the job keeps the day we first saw it, also when its text changes.
+    expect(await read(2, "Buys more.")).toMatchObject({ ...job, added: 0, updated: 1 });
+  });
+});
+
+describe("readHimalayas", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A job every 6 hours for 60 days, newest first, 20 a page.
+  const page = (cursor: string | null) => {
+    const before = cursor ? Date.parse(atob(cursor).split("|")[0]!) : NOW;
+    const start = Math.ceil((NOW - before) / (6 * HOUR_MS));
+    const jobs = Array.from({ length: Math.min(20, 240 - start) }, (_, at) => ({
+      guid: `https://himalayas.app/jobs/${start + at}`,
+      title: "Engineer",
+      companyName: "Acme",
+      pubDate: (NOW - (start + at) * 6 * HOUR_MS) / 1_000,
+    }));
+    const next = NOW - (start + 20) * 6 * HOUR_MS;
+    return {
+      jobs,
+      nextCursor: start + 20 < 240 ? btoa(`${new Date(next).toISOString()}|0`) : null,
+    };
+  };
+  const cursorOf = (url: URL) => url.searchParams.get("cursor");
+
+  it("reads the new jobs and the day's slice of older ones, and says which times it read whole", async () => {
+    const urls: URL[] = [];
+    const get = async (url: URL) => {
+      urls.push(url);
+      return page(cursorOf(url));
+    };
+    const slice = (Math.floor(NOW / DAY_MS) % 15) * 4 * DAY_MS;
+    const { raws, within } = await readHimalayas(get, NOW - DAY_MS, NOW, NOW + DAY_MS, true);
+    expect(within).toEqual([NOW - slice - 5 * DAY_MS, NOW - slice]);
+    const ages = new Set(raws.map((raw) => NOW - raw.postedAt!));
+    for (let age = slice; age <= slice + 4 * DAY_MS && age < 60 * DAY_MS; age += 6 * HOUR_MS)
+      expect(ages).toContain(age);
+    expect(ages).toContain(DAY_MS);
+    expect(urls.filter((url) => !cursorOf(url))).toHaveLength(2);
+  });
+
+  it("without a key reads only the new jobs, and lets go of those past 30 days", async () => {
+    const get = async (url: URL) => page(cursorOf(url));
+    const { raws, within } = await readHimalayas(get, NOW - DAY_MS, NOW, NOW + DAY_MS, false);
+    expect(raws).toHaveLength(40);
+    expect(within).toEqual([0, NOW - 30 * DAY_MS]);
+  });
+
+  it("answers only for the times it saw when the feed ends early", async () => {
+    const get = async (url: URL) =>
+      cursorOf(url) ? { jobs: [], nextCursor: null } : page(cursorOf(url));
+    const { within } = await readHimalayas(get, NOW - DAY_MS, NOW, NOW + DAY_MS, true);
+    expect(within![0]).toBe(within![1]);
+  });
+
+  it("keeps what it read, and closes nothing, when the older part breaks off", async () => {
+    let asked = 0;
+    const get = async (url: URL) => {
+      if ((asked += 1) > 2) throw new JobReadError("unreachable");
+      return page(cursorOf(url));
+    };
+    const { raws, within } = await readHimalayas(get, NOW - DAY_MS, NOW, NOW + DAY_MS, true);
+    expect(raws).toHaveLength(40);
+    expect(within).toBeUndefined();
+  });
+});
 
 describe("runJobsIngest", () => {
   beforeEach(async () => {
@@ -313,6 +430,26 @@ describe("runJobsIngest", () => {
     expect((await storedJobs()).filter((job) => job.source === "workable")).toHaveLength(kept);
   });
 
+  it("stops reading an employer whose own robots.txt forbids it, and keeps its jobs", async () => {
+    const seeds = SEEDS.filter((seed) => seed.ats === "recruitee");
+    const offers = boardUrl("recruitee", "bunq");
+    const robots = new URL("/robots.txt", offers).toString();
+    await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+    expect(fakeNet.urls()).toEqual([robots, offers.toString()]);
+    const kept = (await storedJobs()).length;
+    fakeNet.route(robots, {
+      headers: { "content-type": "text/plain" },
+      body: "User-agent: *\nDisallow: /\n",
+    });
+    for (const days of [8, 9, 10]) {
+      vi.setSystemTime(NOW + days * DAY_MS);
+      const { stats } = await runJobsIngest(context(), { ...OPTIONS, seeds, feeds: false });
+      expect(stats).toMatchObject({ boards: 0, boardsFailed: 1, closed: 0 });
+    }
+    expect(fakeNet.urls().slice(2)).toEqual([robots, robots, robots]);
+    expect(await storedJobs()).toHaveLength(kept);
+  });
+
   it("stops at the deadline and leaves the rest for the next run", async () => {
     const outcome = await runJobsIngest(
       { now: Date.now(), deadline: Date.now() - 1 },
@@ -400,6 +537,7 @@ describe("runJobsIngest on Gem, Pinpoint and Jobvite boards", () => {
       "https://api.gem.com/job_board/v0/function-health/job_posts/",
       "https://app.jobvite.com/CompanyJobs/Xml.aspx?c=qKr9VfwZ",
       "https://nypl.pinpointhq.com/postings.json",
+      "https://nypl.pinpointhq.com/robots.txt",
     ]);
     const saved = await storedJobs();
     expect(saved.map((job) => job.source).sort()).toEqual([

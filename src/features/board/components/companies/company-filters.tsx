@@ -25,7 +25,7 @@ type Flag = (typeof FLAGS)[number];
 const labelsOf = (words: BoardWords, t: Messages["boardCompanies"]) => ({
   list: {
     role: (value) => words.kind(value as WorkKind) ?? value,
-    workplace: (value) => words.workplace(value as Workplace) ?? value,
+    workplace: (value) => words.workplaceChoice(value as Workplace) ?? value,
     country: words.country,
     level: (value) => words.level(value as Seniority) ?? value,
     type: (value) => words.type(value as EmploymentType) ?? value,

@@ -3,36 +3,42 @@ import { compressors } from "hyparquet-compressors";
 import { z } from "zod";
 import { countryName, isCountryCode } from "@/features/eligibility/lib/places";
 import { roleFamily } from "@/features/jobs/lib/match/roles";
+import { JobReadError } from "@/features/jobs/lib/posting/errors";
 import { USER_AGENT } from "@/features/jobs/lib/posting/fetch";
 import { toTime } from "@/features/jobs/lib/posting/posting";
+import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import type { BoardSeed, BoardSource } from "../types";
-import {
-  parseAshby,
-  parseGem,
-  parseGreenhouse,
-  parseLever,
-  parsePinpoint,
-  parseRecruitee,
-  parseWorkable,
-  type RawJob,
-} from "./parsers";
-import { joinLocation, REMOTE_WORDS, typeFrom } from "./parsers/shared";
+import { parseAshby, parseGreenhouse, parseLever, parseWorkable, type RawJob } from "./parsers";
+import { joinLocation, REMOTE_WORDS, typeFrom, withPlace } from "./parsers/shared";
 
 // Whole hiring systems from one file each: Stapply's daily snapshot (data.stapply.ai, CC0 1.0, robots.txt welcomes
 // automated reads; docs/job-sources.md, "Bulk boards from Stapply"). Only systems we may read ourselves.
-export const STAPPLY_SOURCES = [
+const FILE_SOURCES = [
   "greenhouse",
   "lever",
   "ashby",
   "workable",
   "teamtailor",
-  "recruitee",
   "personio",
+  "jazzhr",
+  "softgarden",
+  "jobvite",
+] as const;
+type FileSource = (typeof FILE_SOURCES)[number];
+// Read from their file for every board of ours, not only the ones on Stapply's list, because asking each one takes an
+// hour or more: Workable refuses us after about 500 reads, JazzHR has 7,000 sites and Teamtailor 3,000.
+export const WHOLE_FILES: ReadonlySet<BoardSource> = new Set(["workable", "teamtailor", "jazzhr"]);
+// The files name these systems' employers, and each is read live: Pinpoint's and Gem's rows lose places and pay our own
+// parsers get, and the others answer a whole board in a few requests.
+export const STAPPLY_SOURCES = [
+  ...FILE_SOURCES,
   "pinpoint",
   "gem",
-  "jazzhr",
+  "talentsoft",
+  "pageup",
+  "hrmos",
 ] as const;
 export type StapplySource = (typeof STAPPLY_SOURCES)[number];
 
@@ -75,6 +81,7 @@ const COLUMNS = [
   "fetched_at",
   "is_stale",
   "location",
+  "country_iso",
   "is_remote",
   "workplace_type",
   "employment_type",
@@ -114,7 +121,7 @@ const country = (iso: string | undefined) => (iso && isCountryCode(iso) ? countr
 
 // A row put back in the shape its own system answers in, so our parser makes the job it would make from a live read.
 const SHAPED: Record<
-  Exclude<StapplySource, "teamtailor" | "personio" | "jazzhr">,
+  "greenhouse" | "lever" | "ashby" | "workable",
   (row: StapplyRow, company: string, token: string) => RawJob[]
 > = {
   greenhouse: (row, company) =>
@@ -129,6 +136,8 @@ const SHAPED: Record<
             first_published: row.posted_at,
             updated_at: row.source_updated_at,
             application_deadline: row.application_deadline,
+            // The employer's own fields: "Workplace Type", "Employment Type".
+            metadata: parsed<{ metadata?: unknown }>(row.raw, {}).metadata,
           },
         ],
       },
@@ -204,62 +213,6 @@ const SHAPED: Record<
       company,
       token,
     ),
-  recruitee: (row, company, token) =>
-    parseRecruitee(
-      {
-        offers: [
-          {
-            id: row.ats_id,
-            slug: /\/o\/([^/?#]+)/.exec(row.url)?.[1],
-            title: row.title,
-            careers_url: row.url,
-            location: row.location,
-            remote: row.is_remote,
-            hybrid: row.workplace_type === "hybrid",
-            employment_type_code: parsed<{ employment_type_code?: string }>(row.raw, {})
-              .employment_type_code,
-            published_at: utc(row.posted_at),
-            close_at: utc(row.application_deadline),
-            salary: { ...salary(row), period: row.salary_period },
-          },
-        ],
-      },
-      company,
-      token,
-    ),
-  pinpoint: (row, company, token) =>
-    parsePinpoint(
-      {
-        data: [
-          {
-            id: row.ats_id,
-            title: row.title,
-            url: row.url,
-            employment_type: row.employment_type,
-            workplace_type: row.workplace_type,
-            deadline_at: row.application_deadline,
-            location: { name: row.location },
-          },
-        ],
-      },
-      company,
-      `${token}.pinpointhq.com`,
-    ),
-  gem: (row, company) =>
-    parseGem(
-      [
-        {
-          id: row.ats_id,
-          title: row.title,
-          absolute_url: row.url,
-          location: { name: row.location?.replace(/\bUSA$/, "United States") },
-          location_type: parsed<{ locationType?: string }>(row.raw, {}).locationType,
-          employment_type: row.employment_type,
-          first_published_at: utc(row.posted_at),
-        },
-      ],
-      company,
-    ),
 };
 
 function salary(row: StapplyRow) {
@@ -271,8 +224,34 @@ function salary(row: StapplyRow) {
   };
 }
 
+// The salary fields of a file whose own parser reads none; without them the post's text is read (normalize.ts).
+function statedPay(row: StapplyRow): Pick<RawJob, "pay"> {
+  const pay = payFromFields(salary(row));
+  return pay ? { pay } : {};
+}
+
+// Personio's kind of job and hours, worded in the employer's language, as our parser reads the feed's codes.
+function personioType(row: StapplyRow): RawJob["employmentType"] {
+  const raw = parsed<{ employment_type?: string; schedule?: string }>(row.raw, {});
+  const kind = raw.employment_type ?? "";
+  if (/^(?:Werkstud|Working)/.test(kind)) return "part_time";
+  // Not "Ausbildung/Trainee": an apprentice is no intern.
+  if (/prak|pr[aá]cticas|intern|becario|stagiai/i.test(kind)) return "internship";
+  if (/^Freelanc/.test(kind)) return "contract";
+  if (/^(?:Tempor|Befristet$|Fixed-term)|bepaalde tijd$|determinada$/.test(kind))
+    return "temporary";
+  return typeFrom(raw.schedule);
+}
+
+// "Hannoversche Straße 10, 26384 Wilhelmshaven, Niedersachsen, DE": the town, and Germany, not Delaware.
+function townOf(place: string): string {
+  const [, town = place, code] =
+    /^(?:.*?, (?=\d{4,5} ))?(?:\d{4,5} )?(.*?)(?:(?:^|, )([A-Z]{2}))?$/.exec(place) ?? [];
+  return [town, country(code)].filter(Boolean).join(", ");
+}
+
 // Markdown as the plain text our own reader makes of the same post (posting/html.ts htmlToText).
-const plainText = (markdown: string) =>
+export const plainText = (markdown: string) =>
   markdown
     .replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g, "$1")
     .replace(/<([^<>\s]+)>/g, "$1")
@@ -288,7 +267,7 @@ const plainText = (markdown: string) =>
     .trim();
 
 export function stapplyJob(
-  source: StapplySource,
+  source: FileSource,
   row: StapplyRow,
   company: string,
   token: string,
@@ -297,14 +276,22 @@ export function stapplyJob(
   const closing =
     source === "lever" ? parsed<{ additionalPlain?: string }>(row.raw, {}).additionalPlain : "";
   const text = plainText([row.description, closing].filter(Boolean).join("\n\n"));
-  if (source !== "teamtailor" && source !== "personio" && source !== "jazzhr") {
+  if (
+    source === "greenhouse" ||
+    source === "lever" ||
+    source === "ashby" ||
+    source === "workable"
+  ) {
     const [job] = SHAPED[source](row, company, token);
     return job ? { ...job, text } : null;
   }
   // Personio joins its offices with a bare comma.
-  const places = (row.location ?? "").split(source === "personio" ? /,(?! )/ : "; ");
+  const places = (row.location ?? "")
+    .replace(/\s+/g, " ")
+    .split(source === "personio" ? /,(?! )/ : "; ")
+    .map((place) => (source === "softgarden" ? townOf(place) : place));
   const location = joinLocation(places.slice(0, 3));
-  const title = row.title.trim();
+  const title = row.title.replace(/\s+/g, " ").trim();
   const job = {
     externalId: row.ats_id,
     company,
@@ -317,23 +304,48 @@ export function stapplyJob(
     url: row.url,
     text,
   };
-  if (source === "teamtailor") return { ...job, remote: job.remote || row.is_remote === true };
-  if (source === "personio")
+  if (source === "softgarden") return { ...job, employmentType: typeFrom(row.commitment) };
+  if (source === "jobvite") {
+    // "Hybrid Remote , Fremont, California", "Remote , 3 Locations"; a few titles run on into it on a second line.
+    const [, kind = "", place = ""] =
+      /^((?:Hybrid )?Remote)?\s*,?\s*(.*)$/i.exec(location.replace(/\d+ Locations$/, "")) ?? [];
+    const hybrid = /^hybrid/i.test(kind);
     return {
       ...job,
+      title:
+        /\n/.test(row.title) && title.endsWith(location)
+          ? title.slice(0, -location.length).trim()
+          : title,
+      location: joinLocation([hybrid ? "Hybrid" : kind, place]),
+      remote: !hybrid && (job.remote || row.is_remote === true),
       employmentType: typeFrom(row.employment_type),
+      ...statedPay(row),
+    };
+  }
+  if (source === "teamtailor") return { ...job, remote: job.remote || row.is_remote === true };
+  if (source === "personio") {
+    const employmentType = personioType(row);
+    return {
+      ...job,
+      employmentType,
+      seniority: employmentType === "internship" ? "intern" : null,
       url: `https://${token}.jobs.personio.de/job/${row.ats_id}?language=en`,
     };
-  // As JazzHR's own list (parsers/jazzhr.ts): no date or post, and the title in the link.
+  }
+  // As JazzHR's own page (parsers/jazzhr.ts), with the post and kind of job it lacks: the name the employer gives there
+  // (our list has only its address), no date, and the title in the link.
   const slug = title
     .replace(/(?<=^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase())
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^\p{L}\p{N}\s]+/gu, "")
+    .trim()
+    .replace(/\s+/g, "-");
   return {
     ...job,
+    company: row.company || company,
+    employmentType: typeFrom(row.employment_type),
+    ...statedPay(row),
     postedAt: null,
     url: `https://${token}.applytojob.com/apply/${row.ats_id}/${slug}`,
-    text: "",
   };
 }
 
@@ -345,10 +357,14 @@ const BOARD_LINK: Partial<Record<StapplySource, RegExp>> = {
   ashby: /^https:\/\/jobs\.ashbyhq\.com\/([^/?#]+)/,
   gem: /^https:\/\/jobs\.gem\.com\/([^/?#]+)/,
   teamtailor: /^https:\/\/([a-z0-9-]+)\.teamtailor\.com\//,
-  recruitee: /^https:\/\/([a-z0-9-]+)\.recruitee\.com\//,
   personio: /^https:\/\/([a-z0-9-]+)\.jobs\.personio\.(?:de|com)\//,
   pinpoint: /^https:\/\/([a-z0-9-]+)\.pinpointhq\.com\//,
   jazzhr: /^https:\/\/([a-z0-9-]+)\.applytojob\.com\//,
+  softgarden: /^https:\/\/([a-z0-9-]+)\.(?:career\.)?softgarden\.(?:de|io)\//,
+  jobvite: /^https:\/\/jobs\.jobvite\.com\/([^/?#]+)\/job\//,
+  talentsoft: /^https:\/\/([a-z0-9-]+)\.talent-soft\.com\//,
+  pageup: /^https:\/\/careers\.pageuppeople\.com\/(\d+)\/cw\//,
+  hrmos: /^https:\/\/hrmos\.co\/pages\/([^/?#]+)\//,
 };
 
 type Named = { ats: string; name: string; slug: string };
@@ -366,8 +382,9 @@ export async function boardReader(source: StapplySource, files: StapplyFiles) {
   const slugs = new Map<string, string | null>();
   for await (const rows of files.rows<Named>("companies.parquet", ["ats", "name", "slug"]))
     for (const { ats, name, slug } of rows)
-      // Our Pinpoint parser takes only jobs on Pinpoint's own host.
-      if (ats === source && source !== "pinpoint") slugs.set(name, slugs.has(name) ? null : slug);
+      // Our Pinpoint parser takes only jobs on Pinpoint's own host, and a PageUp slug isn't its client number.
+      if (ats === source && source !== "pinpoint" && source !== "pageup")
+        slugs.set(name, slugs.has(name) ? null : slug);
   return (row: Pick<StapplyRow, "url" | "company">): string | null => {
     const token = BOARD_LINK[source]?.exec(row.url)?.[1] ?? slugs.get(row.company);
     if (!token || !/^[a-z0-9][\w.-]{0,99}$/i.test(token.replaceAll("%20", "-"))) return null;
@@ -428,22 +445,25 @@ const Manifest = z.object({
 });
 
 // Whether a system's file is there and at most 3 days old.
-export function snapshotUsable(manifest: unknown, source: StapplySource, now: number): boolean {
+export function snapshotUsable(
+  manifest: unknown,
+  source: StapplySource | "workday",
+  now: number,
+): boolean {
   const { data } = Manifest.safeParse(manifest);
   const at = toTime(data?.stale_sources[source] ?? data?.generated_at);
   return Boolean(data?.by_ats[source]?.rows) && at !== null && now - at <= SNAPSHOT_MAX_AGE_MS;
 }
 
-// Every job from the last 90 days of these boards (token to company), by token. A board that isn't in the answer is
-// read live, and so is every one when the file is missing, old, or holds under half of the `held` jobs we have from it:
-// a bad snapshot never closes a job.
+// Every open job of these boards (token to company), by token; null when the file is missing, old, or holds under half of the
+// `held` jobs we have from it: a bad snapshot never closes a job.
 export async function readStapply(
-  source: StapplySource,
+  source: FileSource,
   boards: ReadonlyMap<string, string>,
   held: number,
   now: number,
   files: StapplyFiles = STAPPLY_FILES,
-): Promise<Map<string, RawJob[]>> {
+): Promise<Map<string, RawJob[]> | null> {
   const jobs = new Map<string, RawJob[]>();
   let count = 0;
   try {
@@ -451,7 +471,6 @@ export async function readStapply(
     const boardOf = await boardReader(source, files);
     const wants = (row: StapplyRow) =>
       !row.is_stale &&
-      now - (toTime(utc(row.posted_at)) ?? now) <= FRESH_MS &&
       now - (toTime(row.fetched_at) ?? 0) <= SNAPSHOT_MAX_AGE_MS &&
       Boolean(row.title) &&
       boards.has(boardOf(row) ?? "");
@@ -460,9 +479,11 @@ export async function readStapply(
         const token = boardOf(row)!;
         const job = stapplyJob(source, row, boards.get(token)!, token);
         if (!job) continue;
+        // Many towns are unknown to our place reader ("München"): there the row's country says which one.
+        const placed = withPlace([job], country(row.country_iso ?? undefined));
         const list = jobs.get(token);
-        if (list) list.push(job);
-        else jobs.set(token, [job]);
+        if (list) list.push(...placed);
+        else jobs.set(token, placed);
         count += 1;
       }
     if (count * 2 < held) throw new Error(`${count} jobs, ${held} held`);
@@ -470,22 +491,24 @@ export async function readStapply(
   } catch (error) {
     const reason = error instanceof Error ? error.message.slice(0, 200) : "unknown";
     log.warn("jobs.stapply_skipped", { source, reason });
-    return new Map();
+    return null;
   }
 }
 
-// For a run: the file's jobs of a board on the Stapply list, or null when it's to be read live. A system's file is read
-// once, when its first board is due, and a board's jobs are let go of once taken.
+// For a run: the file's jobs of a board on the Stapply list, or null when it's to be read live: the file doesn't have it,
+// or can't be used. A system's file is read once, when its first board is due, and a board's jobs are let go of once
+// taken.
 export function stapplyReads(
   seeds: readonly BoardSeed[],
-  held: (source: StapplySource) => Promise<number>,
+  held: (source: FileSource) => Promise<number>,
   now: number,
   files: StapplyFiles = STAPPLY_FILES,
 ) {
   const lists = Map.groupBy(seeds, ({ ats }) => ats);
-  const reads = new Map<BoardSource, Promise<Map<string, RawJob[]>>>();
-  return async (ats: BoardSource, token: string): Promise<RawJob[] | null> => {
-    const source = STAPPLY_SOURCES.find((one) => one === ats);
+  const reads = new Map<BoardSource, ReturnType<typeof readStapply>>();
+  // `open`: the jobs we hold from the board.
+  return async (ats: BoardSource, token: string, open = 0): Promise<RawJob[] | null> => {
+    const source = FILE_SOURCES.find((one) => one === ats);
     const list = lists.get(ats);
     if (!source || !list?.some((seed) => seed.token === token)) return null;
     const read =
@@ -501,9 +524,16 @@ export function stapplyReads(
       );
     reads.set(ats, read);
     const boards = await read;
-    const jobs = boards.get(token) ?? null;
-    boards.delete(token);
-    return jobs;
+    // Three in four of these Personio employers have its feed off, and two "not found" answers close a board's jobs: with
+    // no file to read, they wait for the next one. The file's Jobvite and softgarden names are no address our own reader
+    // could ask, so a board it lacks waits too.
+    const named = source === "jobvite" || source === "softgarden";
+    if (named ? !boards?.has(token) : !boards && source === "personio")
+      throw new JobReadError("unreachable", { detail: "stapply_file" });
+    const jobs = boards?.get(token) ?? null;
+    boards?.delete(token);
+    // The file lacks some of a few boards' jobs: one that seems to have lost over a tenth is asked itself.
+    return WHOLE_FILES.has(source) && jobs && jobs.length < open * 0.9 ? null : jobs;
   };
 }
 

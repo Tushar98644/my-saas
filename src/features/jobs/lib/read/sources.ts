@@ -8,6 +8,8 @@ export type SourceInfo = {
   termsUrl: string;
   republish: boolean;
   liveText: boolean;
+  // Its jobs have no description, so opening one asks for none (match/paywall.ts NO_POST).
+  noPost?: true;
 };
 
 export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
@@ -287,7 +289,17 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     name: "Работа в России",
     homeUrl: "https://trudvsem.ru",
     termsUrl: "https://trudvsem.ru/opendata",
+    noPost: true,
     republish: true,
+    liveText: false,
+  },
+  // Google's own careers feed (Google, YouTube, DeepMind): robots.txt allows it. Link out only (docs/job-sources.md,
+  // 2026-12-22).
+  google: {
+    name: "Google Careers",
+    homeUrl: "https://www.google.com/about/careers/applications/",
+    termsUrl: "https://policies.google.com/terms",
+    republish: false,
     liveText: false,
   },
 };

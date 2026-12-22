@@ -245,7 +245,7 @@ const SEEDED_NAMES = new Set(
 
 // Second boards, job boards, staffing and participant pools: not one employer's own openings.
 const NOT_EMPLOYER =
-  /staffing|recruit|recrut|bemanning|personaldienst|personalvermittl|zeitarbeit|detacher|uitzend|\binterim|\b(?:hr|rh)\b|randstad|talent (partners|community|network|pool|solutions|acquisition)|\btalent\b|personnel|headhunt|job ?board|jobs? (portal|network|abroad)|employment|workforce|manpower|outsourc|\bagency\b|consultancy|consulting group|\bhire\b|hiring|\bgig (work|jobs|economy|platform|marketplace)\b|freelance|\bclients?\b|referral|general application|\binternal\b|\btest\b|\bsandbox\b|\bdemo\b|prolific academic|participant|american ?income ?life|adjuster|inspections$|^aflac|globe ?life|primerica/i;
+  /staffing|recruit|recrut|rekryt|henkilöstö|personalberat|personalmanagement|ärztevermittl|executive search|search group|\bhires\b|bemanning|personaldienst|personalvermittl|zeitarbeit|detacher|uitzend|\binterim|\b(?:hr|rh)\b|randstad|talent (partners|community|network|pool|solutions|acquisition)|\btalent\b|personnel|headhunt|job ?board|jobs? (portal|network|abroad)|employment|workforce|manpower|outsourc|\bagency\b|consultancy|consulting group|\bhire\b|hiring|\bgig (work|jobs|economy|platform|marketplace)\b|freelance|\bclients?\b|referral|general application|\binternal\b|\btest\b|\bsandbox\b|\bdemo\b|prolific academic|participant|american ?income ?life|adjuster|inspections$|^aflac|globe ?life|primerica/i;
 // The same kind under names that don't say so, found by reading the biggest boards.
 const NOT_EMPLOYER_TOKENS = new Set(
   `teamtailor:migen teamtailor:eworgmbh teamtailor:gendajob teamtailor:worksterjobs lever:destinationknot
@@ -256,7 +256,15 @@ const NOT_EMPLOYER_TOKENS = new Set(
    workable:fuku workable:apt-resources workable:raydar workable:wealthbridge-financial-group
    workable:mediix-recruitment greenhouse:prolificacademicltd greenhouse:oosmanagementcorp greenhouse:liquidpersonnel
    greenhouse:hrtechx greenhouse:privateequityinsights ashby:bjakcareer pinpoint:trilongroup gem:testbox-buffer4
-   gem:testbox-buffer5 gem:blazetalent gem:ketchtalent gem:ssg personio:suhm-ventures`.split(/\s+/),
+   gem:testbox-buffer5 gem:blazetalent gem:ketchtalent gem:ssg personio:suhm-ventures
+   personio:element-personalberatung personio:internaljobsatro personio:dreibrueder-peoplex-gmbh personio:talentandcare
+   workable:joss-search workable:staff4me workable:talentspoc-llc workable:tcw jazzhr:appcast jazzhr:jobtarget
+   jazzhr:myjobhelper jazzhr:intuit jazzhr:jazzhrenablement jazzhr:resourcingedgenfrdemo jazzhr:focusstaff
+   jazzhr:hrxservices jazzhr:zenefits1 jazzhr:omegahires
+   teamtailor:talentflow teamtailor:talentx teamtailor:headhuntersperu teamtailor:lhigroup teamtailor:methodjob
+   jobvite:lhhcareers jobvite:medicushcs jobvite:myhrpartnerinc jobvite:buckman jobvite:shutterflyinc hrmos:athuman
+   hrmos:tempstaff hrmos:yamatohc softgarden:prs-personal talentsoft:allianceemploi-career
+   teamtailor:clefjob teamtailor:jobsbynordics teamtailor:jobsolutionsweden`.split(/\s+/),
 );
 
 type Candidate = { ats: BoardSource; token: string; seen: number };
@@ -323,6 +331,8 @@ async function readCrawl(crawl: string, systems: BoardSource[]) {
       await sleep(1_000);
     }
 }
+
+const OWN_SITES: BoardSource[] = ["teamtailor", "pinpoint", "softgarden", "talentsoft"];
 
 class Stop extends Error {}
 const pace = pacer({ ...HOST_SPACING_MS, "apply.workable.com": 5_000 }, 1_000, true);
@@ -506,6 +516,18 @@ function startup(board: Probe, yc: Map<string, YcCompany>): Partial<BoardSeed> {
     : {};
 }
 
+// Boards that show a bigger one's jobs again (VINCI's brands, JBS's), found by comparing their titles, and Talentsoft
+// sites whose list page says noindex.
+const LEFT_OUT = new Set(
+  `softgarden:omexom softgarden:actemium softgarden:ves-ia
+   softgarden:vinci-energies-deutschland-building-solutions-gmbh jobvite:pilgrims jobvite:empirepacking jobvite:ookla
+   jobvite:everyday-health-professional jobvite:ziff-davis-shopping jobvite:torexgold-sp talentsoft:enedis-recrute
+   talentsoft:edf-recrute talentsoft:dexia-career talentsoft:howdens-career talentsoft:mnt-coll
+   talentsoft:acareer-mobility talentsoft:ars-la-reunion-recrute talentsoft:cfaointernalcareers`.split(
+    /\s+/,
+  ),
+);
+
 // The live boards no list has: one a company, the one with the most recent jobs. Each of a Workday employer's sites
 // lists its own.
 function choose(): Probe[] {
@@ -515,7 +537,10 @@ function choose(): Probe[] {
   for (const [key, board] of probes) {
     const { ats, token, name, fresh, places } = board;
     if (fresh < 1 || SEEDED.has(key) || (only && !only.includes(ats))) continue;
-    if (!name || NOT_EMPLOYER.test(name) || NOT_EMPLOYER_TOKENS.has(key)) continue;
+    if (!name || NOT_EMPLOYER.test(name) || NOT_EMPLOYER_TOKENS.has(key) || LEFT_OUT.has(key))
+      continue;
+    // PageUp in the US is mostly its public universities (docs/job-sources.md, "Left out").
+    if (ats === "pageup" && ["US", undefined].includes(most(places)[0]?.[0])) continue;
     if (/recruit|staffing/i.test(token.replace("zohorecruit", ""))) continue;
     if (countries && !countries.includes(most(places)[0]?.[0] ?? "")) continue;
     const company = ats === "workday" ? key : norm(name) || key;
@@ -570,10 +595,19 @@ async function main() {
   );
   if (!has("--write")) return;
   const yc = await ycCompanies();
-  const seeds = chosen.map((board): BoardSeed => {
-    const { ats, token, name } = board;
-    return { ats, token, company: name, ...startup(board, yc) };
-  });
+  // An employer can keep robots off its own site: the probe asks first, a row from a file hasn't.
+  const open = await Promise.all(
+    chosen.map(
+      ({ ats, token }) =>
+        !has("--stapply") || !OWN_SITES.includes(ats) || allowed(boardUrl(ats, token)),
+    ),
+  );
+  const seeds = chosen
+    .filter((_, at) => open[at])
+    .map((board): BoardSeed => {
+      const { ats, token, name } = board;
+      return { ats, token, company: name, ...startup(board, yc) };
+    });
   const target = has("--stapply") ? "stapply" : "worldwide";
   writeFileSync(seedFile(target), seedLines([...readSeeds(target), ...seeds]));
   console.log(`Added ${seeds.length} boards to the ${target} list.`);

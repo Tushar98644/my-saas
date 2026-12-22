@@ -1,21 +1,19 @@
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, type Db } from "@/db/client";
-import { jobPacks, jobPosts, titles } from "@/db/schema";
+import { jobPacks, jobPosts } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
-import { titleId } from "../match/title-vectors";
-import { parseTitleVectorsStep, runTitleVectorsStep } from "../match/title-vectors-ci";
+import { tradeTitles } from "../match/title-vectors-ci";
 import { unpackPost } from "../store/post-bytes";
 import { saveJobs, syncBoards } from "../store/store";
 import { storedJobs } from "../test-fixtures";
 import {
   applyCollected,
-  collectedTitles,
   collectFiles,
+  COLLECTORS,
   endRecord,
   fileSink,
   RowsLostError,
@@ -53,7 +51,12 @@ const board = (last: RawJob[]) => [
   ...last,
 ];
 const READS = [
-  { at: NOW - DAY, raws: board([raw("5", "Data Engineer", "Another one, with Airflow.")]) },
+  {
+    at: NOW - DAY,
+    raws: board([
+      raw("5", "Data Engineer", `With Airflow. ${"It runs all night. ".repeat(9)}The end.`),
+    ]),
+  },
   // One changed, one new, one gone, the rest as they were.
   {
     at: NOW,
@@ -85,7 +88,7 @@ describe("the collectors' files", () => {
   afterAll(() => rm(dir, { recursive: true, force: true }));
   beforeEach(resetDb);
 
-  it("save what reading straight into the database saves, and carry no post's text", async () => {
+  it("save what reading straight into the database saves, and carry no more of a post than its first lines", async () => {
     const db = await getDb();
     const scope = { source: "greenhouse" as const, board: "acme" };
     const feed = { source: "remoteok" as const, board: "" };
@@ -107,12 +110,7 @@ describe("the collectors' files", () => {
       endRecord(file, 1, {});
       const files = collectFiles(path.dirname(file));
       expect(files).toEqual([file]);
-      expect(readFileSync(file, "utf8")).not.toContain("Another one");
-      expect((await collectedTitles(files)).sort()).toEqual(
-        day === 0
-          ? ["account executive", "backend engineer", "data engineer", "nurse"]
-          : ["backend engineer", "senior backend engineer", "welder"],
-      );
+      expect(readFileSync(file, "utf8")).not.toContain("The end.");
       const stats = await applyCollected(db, files, {
         seeds: SEEDS,
         deadline: Date.now() + 60_000,
@@ -122,22 +120,30 @@ describe("the collectors' files", () => {
       expect(stats.after).toBe((await storedJobs(db)).length);
     }
     expect(await everything(db)).toEqual(direct);
+    // Day two's file says nothing of job 3's post, which hadn't changed, and job 1's had.
+    const openings = new Map(direct.jobs.map(({ ext, opening }) => [ext, opening]));
+    expect(openings.get("3")).toBe(`0${ABOUT} Python and Spark.`);
+    expect(openings.get("1")).toBe(`0${ABOUT} Go and Rust. You have 8+ years of experience.`);
 
-    // The titles embedded beside the merge: those with no code yet.
-    const out = path.join(dir, "titles.json");
-    await db
-      .update(titles)
-      .set({ code: Buffer.alloc(64, 1) })
-      .where(eq(titles.id, titleId("welder")));
-    await runTitleVectorsStep(
-      db,
-      parseTitleVectorsStep(["collected", path.join(dir, "day-1"), out])!,
-      NOW,
+    // Beside the merge: what title-vectors.py follow has done is saved, and the rest listed for it again.
+    const trade = path.join(dir, "titles");
+    await mkdir(trade);
+    const code = Buffer.alloc(256, 1).toString("base64");
+    await writeFile(
+      path.join(trade, "block-0.json"),
+      JSON.stringify({ dims: 256, vectors: [["welder", code, [], []]] }),
     );
-    expect(JSON.parse(readFileSync(out, "utf8")).keys.sort()).toEqual([
-      "backend engineer",
-      "senior backend engineer",
-    ]);
+    expect(await tradeTitles(db, trade)).toBe(1);
+    expect(await readdir(trade)).toEqual(["waiting.json"]);
+    const { keys } = JSON.parse(readFileSync(path.join(trade, "waiting.json"), "utf8"));
+    expect(keys).toContain("senior backend engineer");
+    expect(keys).not.toContain("welder");
+  });
+
+  it("come from as many collectors as the workflow starts", () => {
+    const workflow = readFileSync(".github/workflows/daily.yml", "utf8");
+    const started = [...workflow.matchAll(/- collector: (\d+)/g)].map(([, id]) => Number(id));
+    expect(started).toEqual([...COLLECTORS].sort());
   });
 
   it("refuse a merge that leaves another number of jobs than its own sums say", async () => {

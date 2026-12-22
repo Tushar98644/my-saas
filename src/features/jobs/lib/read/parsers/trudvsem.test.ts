@@ -35,6 +35,7 @@ describe("parseTrudvsemVacancy", () => {
       location: "Kazan, Russia",
       remote: false,
       employmentType: "part_time",
+      seniority: null,
       postedAt: Date.parse("2026-12-01T08:53:26Z"),
       validThrough: null,
       url: FIELDS.vacancyUrl,
@@ -69,6 +70,14 @@ describe("parseTrudvsemVacancy", () => {
     );
     expect(parseTrudvsemVacancy(record({ latitude: null }))?.location).toBe("Russia");
     expect(nearestRussianCity(55.75, 37.62)?.ascii).toBe("Moscow");
+  });
+
+  it("takes no years asked as entry level only where no training is asked either", () => {
+    const level = (experienceRequirements: string, educationType: string) =>
+      parseTrudvsemVacancy(record({ experienceRequirements, educationType }))?.seniority;
+    expect(level("0", "Общее образование")).toBe("junior");
+    expect(level("0", "Высшее образование — специалитет, магистратура")).toBeNull();
+    expect(level("3", "Среднее профессиональное образование")).toBe("mid");
   });
 
   it("reads remote work", () => {

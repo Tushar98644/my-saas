@@ -27,6 +27,7 @@ import { TOPUP_LIMITS } from "@/config/topup";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { SessionUser } from "@/features/auth/lib/types";
+import { useFirstMonth } from "@/features/billing/components/first-month";
 import { isKeptTool } from "@/features/billing/lib/usage/plan-limits-copy";
 import { TRASH_DAYS } from "@/features/resume/lib/store/history";
 import { periodNoun, usageCopy } from "@/features/billing/lib/usage/usage-copy";
@@ -131,6 +132,7 @@ export function UpgradeDialog({
   const current: PlanId = user?.plan ?? "free";
   const trialOnOffer = current === "free" && me?.billing.trial === true;
   const onTrial = user !== null && isTrialing(user);
+  const first = useFirstMonth() && current === "free" && !trialOnOffer;
   const paymentIssue = user !== null && me?.billing.paymentIssue === true;
   const resumeFirst = user !== null && current !== "free" && me?.billing.cancelScheduled === true;
   const offer = upgradeOffer({
@@ -217,7 +219,7 @@ export function UpgradeDialog({
     setChosen(card.plan);
     const from = next ?? returnPathHere();
     if (user) {
-      void checkout.go(card.plan, card.interval, from);
+      void checkout.go(card.plan, card.interval, from, first && card.interval === "month");
       return;
     }
     setStartedOn(from);
@@ -225,6 +227,8 @@ export function UpgradeDialog({
   }
 
   function handleSignedIn(signedIn: SessionUser) {
+    // As shown before signing in: the checkout refuses it if this account can't have it.
+    const firstMonth = first && target?.interval === "month";
     setStage("pitch");
     const step = afterUpgradeSignIn(signedIn.plan, target?.plan ?? null);
     if (step === "already") {
@@ -238,7 +242,9 @@ export function UpgradeDialog({
       close();
       return;
     }
-    if (step === "checkout" && target) void checkout.go(target.plan, target.interval, back);
+    if (step === "checkout" && target) {
+      void checkout.go(target.plan, target.interval, back, firstMonth);
+    }
   }
 
   const billingOff = mode === "disabled";
@@ -254,6 +260,7 @@ export function UpgradeDialog({
         pendingPlan={checkout.pending ? (chosen ?? target?.plan ?? null) : null}
         disabled={loading}
         feature={about}
+        first={first}
       />
       <BillingNote mode={mode} />
       {creditLine}
@@ -301,7 +308,7 @@ export function UpgradeDialog({
       body: (
         <SignInForm
           autoFocus
-          next={upgradeHref(target.plan, target.interval, back)}
+          next={upgradeHref(target.plan, target.interval, back, first)}
           onSignedIn={handleSignedIn}
         />
       ),

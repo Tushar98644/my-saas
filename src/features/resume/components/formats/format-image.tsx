@@ -14,6 +14,7 @@ import {
   FIRST_TRY,
   FORMAT_IMAGE_HEIGHT,
   FORMAT_IMAGE_WIDTH,
+  formatImageSrc,
   loadedBroken,
   previewSrc,
   tryAgain,
@@ -116,7 +117,16 @@ export function FormatImage({
     onError: failed,
     className: cn("h-auto w-full bg-surface", className),
   };
-  if (late) return <LateImage src={source.src} {...shown} />;
+  // The small page first, the one drawn for sharp screens once the page is used.
+  if (late)
+    return (
+      <LateImage
+        {...shown}
+        srcSet={undefined}
+        src={tried === FIRST_TRY ? formatImageSrc(info.id, 400) : source.src}
+        sharp={formatImageSrc(info.id, 800)}
+      />
+    );
   return (
     // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP with its own fallbacks
     <img key={source.src} ref={watch} src={source.src} {...shown} alt={label} />

@@ -27,9 +27,12 @@ export function useSearchParams(): URLSearchParams {
   return useMemo(() => new URLSearchParams(search), [search]);
 }
 
+// Shown in this document where it can be (../switch.ts).
+const here = (href: string, kind: "push" | "replace") =>
+  (globalThis as { lightGo?: (href: string, kind: string) => boolean }).lightGo?.(href, kind);
 const router = {
-  push: (href: string) => window.location.assign(href),
-  replace: (href: string) => window.location.replace(href),
+  push: (href: string) => void (here(href, "push") || window.location.assign(href)),
+  replace: (href: string) => void (here(href, "replace") || window.location.replace(href)),
   refresh: () => window.location.reload(),
   back: () => window.history.back(),
   forward: () => window.history.forward(),

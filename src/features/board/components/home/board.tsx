@@ -77,7 +77,8 @@ export function JobBoard({
           className={cn(
             "b-board grid grid-cols-[220px_minmax(0,1fr)_300px] items-start gap-7 pt-5 pb-6 max-wide:grid-cols-1 max-wide:pt-3 max-sm:pt-1.5",
             openJob &&
-              "b-open wide:gap-6 wide:max-[1361px]:grid-cols-[minmax(0,1fr)_minmax(0,580px)] min-[1361px]:grid-cols-[220px_minmax(0,1fr)_minmax(0,600px)]",
+              !narrow &&
+              "b-open wide:max-[1280px]:grid-cols-[minmax(0,1fr)_540px] min-[1280px]:grid-cols-[220px_minmax(0,1fr)_clamp(480px,39vw,600px)]",
           )}
         >
           <FilterSide

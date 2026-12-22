@@ -9,30 +9,23 @@ import {
   saveSettings,
   SETTINGS_VERSION,
   settingsUnchanged,
+  SHARED_COLUMNS,
+  type SharedSettingsRow,
 } from "@/features/account/lib/settings";
 import type { AccountId } from "@/features/auth/lib/session";
-import { toStored, WORK_COLUMNS, type StoredWorkProfile } from "@/features/eligibility/lib/records";
-import { emptyWorkProfile, type WorkRegion } from "@/features/eligibility/lib/profile";
-import { NO_CHOICE } from "@/features/jobs/lib/types";
+import { workProfileOf, type StoredWorkProfile } from "@/features/eligibility/lib/records";
+import type { WorkRegion } from "@/features/eligibility/lib/profile";
 import type { Locale } from "@/i18n/config";
 import { fillDefaults } from "./defaults";
 import { NO_SETUP, type AccountSetup, type AccountSetupChange } from "./types";
 import type { SetupDefaultsSchema } from "./validation";
 
-const SETUP_COLUMNS = {
-  setupStepAt: userSettings.setupStepAt,
-  setupStepOutcome: userSettings.setupStepOutcome,
-  checklistHiddenAt: userSettings.checklistHiddenAt,
-  setupDefaultsAt: userSettings.setupDefaultsAt,
-  setupLookingForAt: userSettings.setupLookingForAt,
-  countryGuess: userSettings.countryGuess,
-  countryGuessFrom: userSettings.countryGuessFrom,
-  regionGuess: userSettings.regionGuess,
-};
+export async function readAccountSetup(userId: string): Promise<AccountSetup> {
+  return setupOf((await readSharedSettings(userId)).settings);
+}
 
-type Row = Pick<typeof userSettings.$inferSelect, keyof typeof SETUP_COLUMNS>;
-
-function toSetup(row: Row): AccountSetup {
+export function setupOf(row: SharedSettingsRow | null): AccountSetup {
+  if (!row) return NO_SETUP;
   return {
     stepAt: row.setupStepAt,
     stepOutcome: row.setupStepOutcome,
@@ -44,14 +37,6 @@ function toSetup(row: Row): AccountSetup {
         ? { country: row.countryGuess, from: row.countryGuessFrom, region: row.regionGuess }
         : null,
   };
-}
-
-export async function readAccountSetup(userId: string): Promise<AccountSetup> {
-  return setupOf((await readSharedSettings(userId)).settings);
-}
-
-export function setupOf(settings: Row | null): AccountSetup {
-  return settings ? toSetup(settings) : NO_SETUP;
 }
 
 export type SaveAccountSetupResult =
@@ -72,8 +57,8 @@ export async function saveAccountSetup(
     ...(change.guess === undefined ? {} : NO_GUESS),
     updatedAt: now,
   };
-  const row = await saveSettings(userId, set, SETUP_COLUMNS);
-  return row ? { status: "saved", setup: toSetup(row) } : { status: "no_user" };
+  const row = await saveSettings(userId, set, SHARED_COLUMNS);
+  return row ? { status: "saved", setup: setupOf(row) } : { status: "no_user" };
 }
 
 type RightColumns = Pick<
@@ -92,8 +77,7 @@ export type SaveSetupDefaultsResult =
   { status: "saved"; setup: AccountSetup; work: StoredWorkProfile } | { status: "no_user" };
 
 const DEFAULTS_COLUMNS = {
-  ...SETUP_COLUMNS,
-  ...WORK_COLUMNS,
+  ...SHARED_COLUMNS,
   locale: userSettings.locale,
   version: SETTINGS_VERSION,
 };
@@ -140,9 +124,7 @@ async function fillFrom(
   row: DefaultsRow | null,
   { userId, body, locale, now, tx }: Fill,
 ): Promise<Extract<SaveSetupDefaultsResult, { status: "saved" }> | null> {
-  const work: StoredWorkProfile = row
-    ? toStored(row)
-    : { profile: emptyWorkProfile(), updatedAt: null, lookingFor: NO_CHOICE };
+  const work = workProfileOf(row);
   const setup = setupOf(row);
   const fill = fillDefaults(
     { ...work, defaultsAt: setup.defaultsAt, lookingForAt: setup.lookingForAt },
@@ -179,8 +161,8 @@ async function fillFrom(
       ...(ran && locale && !row?.locale ? { locale } : {}),
       updatedAt: now,
     },
-    { ...SETUP_COLUMNS, ...WORK_COLUMNS },
+    SHARED_COLUMNS,
     { onlyIf: settingsUnchanged(row?.version ?? null), db: tx },
   );
-  return saved && { status: "saved", setup: toSetup(saved), work: toStored(saved) };
+  return saved && { status: "saved", setup: setupOf(saved), work: workProfileOf(saved) };
 }

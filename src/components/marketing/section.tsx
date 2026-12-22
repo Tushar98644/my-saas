@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import type { OttoPose } from "@/components/mascot/otto";
+import { Otto, type OttoPose } from "@/components/mascot/otto";
 import { OttoClient } from "@/components/mascot/otto-client";
 import { IntentLink } from "@/components/site/intent-link";
 import { siteButton } from "@/components/site/button";
 import { Icon } from "@/components/site/icons";
 import { k } from "@/components/site/kit";
-import { ART_HEIGHT, ART_WIDTH, type ToolFrame } from "@/components/site/tool-art";
+import { ART_HEIGHT, ART_WIDTH, artEdge, type ToolFrame } from "@/components/site/tool-art";
+import { LateImage } from "@/components/ui/late-image";
 import { cn } from "@/lib/utils";
 import { displayItalic } from "./display-italic";
 import { type FaqItem, FaqList } from "./faq-list";
@@ -27,10 +28,9 @@ export function Frames({ children, className }: { children: ReactNode; className
 
 export function FrameGap() {
   return (
-    <div
-      aria-hidden="true"
-      className="mx-[max(var(--px),calc((100%-1160px)/2))] border-t border-border"
-    />
+    <div aria-hidden="true" className="container-page">
+      <div className="border-t border-border" />
+    </div>
   );
 }
 
@@ -78,13 +78,13 @@ export function FramedCells({
   );
 }
 
-// The way back to Tools, just above a tool's title, so the title still lines up with the board's.
+// The way back to Tools, on its own line above a tool's title.
 function ToolBack({ back }: { back: ToolFrame["back"] }) {
   return (
     <a
       href={back.href}
       data-tool-back=""
-      className="-mb-2 -ml-[3px] inline-flex h-7 items-center gap-1 rounded-md text-[14.5px] font-medium text-muted hover:text-ink max-sm:-mb-2.5 max-sm:h-11"
+      className="-ml-[3px] inline-flex h-7 items-center gap-1 rounded-md text-[14.5px] font-medium text-muted hover:text-ink max-sm:h-11"
     >
       <Icon name="chev" className="rotate-180" />
       {back.label}
@@ -92,12 +92,13 @@ function ToolBack({ back }: { back: ToolFrame["back"] }) {
   );
 }
 
-// A tool's own pen picture, at the right of its title; phones leave it out.
+// A tool's own pen picture at the end of its title's row, its ink on the page's edge; phones leave it out.
 export function ToolArt({ src }: { src: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already the right size and format
     <img
-      className="mr-5.5 h-auto w-31 max-sm:hidden"
+      className="h-auto w-24 flex-none self-end max-sm:hidden"
+      style={{ translate: artEdge(src) }}
       src={src}
       width={ART_WIDTH}
       height={ART_HEIGHT}
@@ -108,32 +109,116 @@ export function ToolArt({ src }: { src: string }) {
 
 export const HERO_PAD = "pt-7.5 pb-8.5 max-sm:pt-[18px] max-sm:pb-5";
 
-// A tool's page title, kept short so the tool under it shows on the first screen.
+// A tool's title block: the way back, the title, one line on what you get, and one quiet line of facts (what it costs,
+// where your text goes). Short, so the tool under it is on the first screen.
 export function ToolHero({
   frame,
   eyebrow,
+  privacy,
   title,
   titleEm,
+  actions,
   children,
 }: {
-  frame?: ToolFrame;
+  frame: ToolFrame;
   eyebrow: string;
-  title: string;
-  titleEm: string;
+  privacy?: string;
+  title: ReactNode;
+  titleEm?: string;
+  // The buttons of a page that has no tool of its own under its title.
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <header className={cn("container-page", k.hero, HERO_PAD, frame && "pt-0.5 max-sm:pt-0")}>
-      <div className={k.heroText}>
-        {frame ? <ToolBack back={frame.back} /> : null}
-        <h1>
-          {title} <em className={displayItalic.className}>{titleEm}</em>
+    <header className="container-page flex justify-between gap-10 pt-3 pb-6 max-sm:pt-0.5 max-sm:pb-5">
+      <div className="min-w-0">
+        <ToolBack back={frame.back} />
+        <h1 className="mt-2.5 max-sm:mt-0.5">
+          {title}
+          {titleEm ? <em className={displayItalic.className}> {titleEm}</em> : null}
         </h1>
-        <p className={cn(k.lead, "max-w-[62ch]")}>{children}</p>
-        <p className={k.eyebrow}>{eyebrow}</p>
+        <p className={cn(k.lead, "mt-2.5 max-w-[800px]")}>{children}</p>
+        <p className="mt-2 text-[14px]/[1.5] text-pretty text-muted">
+          <span className="mr-3 font-medium text-ink">{eyebrow}</span>
+          {privacy}
+        </p>
+        {actions}
       </div>
-      {frame ? <ToolArt src={frame.art} /> : null}
+      <ToolArt src={frame.art} />
     </header>
+  );
+}
+
+// A titled part of a tool's page under the tool, on the page's own edges.
+export function ToolSection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className={k.h2}>
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+// Otto's one line and one button at the end of a tool's page. For an action a phone can't take (installing Otto for
+// Chrome) phones leave the whole line out.
+export function ToolClosing({
+  titleId,
+  title,
+  art,
+  note,
+  href,
+  action,
+  variant = "ghost",
+  desktopOnly = false,
+}: {
+  titleId: string;
+  title: string;
+  art: string;
+  note: string;
+  href: string;
+  action: string;
+  // primary on a page whose own main action this repeats.
+  variant?: "primary" | "ghost";
+  desktopOnly?: boolean;
+}) {
+  return (
+    <section
+      aria-labelledby={titleId}
+      className={cn(
+        k.panel,
+        "flex flex-wrap items-center gap-x-5 gap-y-4 px-6 py-4 max-sm:p-4",
+        desktopOnly && "max-sm:hidden",
+      )}
+    >
+      <Otto pose="read" size={144} title={art} className="-ml-2 size-14 flex-none" />
+      <div className="min-w-0 flex-1 sm:basis-80">
+        <h2 id={titleId} className="font-display text-[22px]/[1.25] text-balance text-ink">
+          {title}
+        </h2>
+        <p className="mt-0.5 text-[14px]/[1.45] text-pretty text-muted">{note}</p>
+      </div>
+      <IntentLink
+        href={href}
+        className={siteButton({
+          variant,
+          className:
+            "max-sm:h-auto max-sm:w-full max-sm:py-2.5 max-sm:leading-tight max-sm:whitespace-normal",
+        })}
+      >
+        {action}
+        <Icon name="arrow" />
+      </IntentLink>
+    </section>
   );
 }
 
@@ -163,16 +248,14 @@ export function MoreTools({ frame, className }: { frame: ToolFrame; className?: 
           <li key={tool.href}>
             <IntentLink
               href={tool.href}
-              className="grid h-full grid-cols-[56px_minmax(0,1fr)] items-center gap-4 rounded-2xl bg-surface px-[18px] py-4 shadow-(--ring) transition-shadow hover:shadow-[0_0_0_1px_var(--ink)]"
+              className="grid h-full grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-2xl bg-surface px-[18px] py-4 shadow-(--ring) transition-shadow hover:shadow-[0_0_0_1px_var(--ink)]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-              <img
+              <LateImage
                 src={tool.art}
                 width={ART_WIDTH}
                 height={ART_HEIGHT}
                 alt=""
-                loading="lazy"
-                className="h-auto w-14"
+                className="h-auto w-14 self-center"
               />
               <span className="grid gap-0.5">
                 <b className="text-[15.5px]/[1.4] font-semibold tracking-[-0.005em] text-ink">
@@ -185,23 +268,6 @@ export function MoreTools({ frame, className }: { frame: ToolFrame; className?: 
         ))}
       </ul>
     </section>
-  );
-}
-
-// The tool itself, on one white card under the title: on a wide screen what you fill in is on the left and what you
-// get on the right, so the answer shows without scrolling.
-export function ToolStage({ children }: { children: ReactNode }) {
-  return (
-    <div className="container-page pb-(--py)">
-      <div
-        className={cn(
-          k.panel,
-          "px-8 pt-7 pb-7.5 max-sm:px-4 max-sm:pt-[18px] max-sm:pb-5 [&_p]:max-w-[78ch] min-[1000px]:[&>div:has(>section[aria-live])]:items-start min-[1000px]:[&>div:has(>section[aria-live])>:not(section)]:mb-5 min-[1000px]:[&>div>section[aria-live]]:self-stretch",
-        )}
-      >
-        {children}
-      </div>
-    </div>
   );
 }
 
@@ -239,8 +305,6 @@ export type ClosingCtaProps = {
   variant?: "primary" | "ghost";
   // Hidden on phones, for an action they can't take there (installing Otto for Chrome).
   desktopOnly?: boolean;
-  // On a tool's page: three more tools under it.
-  frame?: ToolFrame;
 };
 
 export function ClosingCta({
@@ -253,10 +317,9 @@ export function ClosingCta({
   note,
   variant = "primary",
   desktopOnly = false,
-  frame,
 }: ClosingCtaProps) {
-  const closing = (
-    <section aria-labelledby={titleId} className={frame ? undefined : "container-page py-(--py)"}>
+  return (
+    <section aria-labelledby={titleId} className="container-page py-(--py)">
       <div className={k.cta}>
         <OttoClient pose={pose} size={144} title={art} className={k.ctaOtto} />
         <h2 id={titleId} className={cn(k.h2, k.ctaTitle)}>
@@ -276,12 +339,5 @@ export function ClosingCta({
         {note ? <p className={cn(k.ctaNote, "text-muted")}>{note}</p> : null}
       </div>
     </section>
-  );
-  if (!frame) return closing;
-  return (
-    <div className="container-page flex flex-col gap-11 pt-(--py) pb-24">
-      {closing}
-      <MoreTools frame={frame} />
-    </div>
   );
 }

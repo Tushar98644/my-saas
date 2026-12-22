@@ -4,7 +4,7 @@ import { packedJobs } from "@/db/schema";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { FLAG, listingIdOf } from "../store/codes";
 import { searchDocs } from "../store/packs";
-import { FRESH_FOR_MS, listingRows, queryWords, type CandidateRow } from "../read/records";
+import { SHOWN_FOR_MS, listingRows, queryWords, type CandidateRow } from "../read/records";
 import { linkRequired } from "../match/paywall";
 import { sourceCredit } from "../read/sources";
 import type { EmploymentType, Seniority } from "../types";
@@ -20,7 +20,7 @@ export type PublicJob = {
   location: string;
   remote: boolean;
   employmentType: EmploymentType | null;
-  seniority: Seniority;
+  seniority: Seniority | null;
   postedAt: string;
   skills: string[];
   // The job's page on the board, where Pro opens the posting; the posting itself where its source's terms need that.
@@ -108,7 +108,7 @@ export async function publicRow(db: Db, id: string, now: number): Promise<Candid
   const [row] = await listingRows(db, [listing]);
   if (!row || row.source === HIDDEN_SOURCE) return null;
   if ((row.flags & (FLAG.evergreen | FLAG.copy)) !== 0) return null;
-  if (Math.min(row.postedAt, row.firstSeenAt) < now - FRESH_FOR_MS) return null;
+  if (Math.min(row.postedAt, row.firstSeenAt) < now - SHOWN_FOR_MS) return null;
   return row;
 }
 

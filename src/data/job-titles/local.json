@@ -1,0 +1,458 @@
+[
+  {
+    "code": "15-1252.00",
+    "family": "engineering",
+    "words": "-informatik, -informatiker, -informatikerin, -softwareentwicklung, testautomatiserare, testmanager, testleiter, systemutvecklare, systemudvikler, systemutvikler, programista, programistka, programátor, programátorka, vývojář, vývojářka, techlead, programmerare, softwarekonsulent, kravanalytiker, kravledare, consultant fonctionnel, consultante fonctionnelle, consultant technico-fonctionnel, applikationsspecialist, software-entwickler, applicatiespecialist, sap-berater, développeur, développeuse"
+  },
+  {
+    "code": "15-1232.00",
+    "family": "engineering",
+    "words": "ict-supporter, netwerkspecialist, informatiemanager, technicien informatique, informaticien, informaticienne, teknisk supportspecialist, pc-techniker, -itsupport, helpdeskmedewerker, informatyk, it-tekniker, ittekniker, it-specialista, applikationsspezialist, applicatiebeheerder, systeembeheerder, systemadministratör, správce sítě, systemtekniker, it-konsulent, it-konsult, it-medarbejder"
+  },
+  {
+    "code": "15-2051.00",
+    "family": "data",
+    "words": "-datenanalyse, datavetare, datanalytiker, datový analytik"
+  },
+  {
+    "code": "17-2199.00",
+    "words": "produktentwickler, produktutvecklare, produktudvikler, produktutvikler, produktontwikkelaar, productontwikkelaar, elprojektör, vva-projektör, projektör, -projektör, elektrische netze, feldtechniker geotechnik, bureau d'études, chargé d'études techniques, instrumentation, essais, planör, ressortingenieur, bouwkundig adviseur, inbedrijfsteller, -ingenieurwesen, -elektrotechnik, -maschinenbau, -verfahrenstechnik, -automatisierungstechnik, -informationstechnik, -elektrokonstruktion, konstruktion, konstrukteur, -konstruktör, -konstruktor, -konstruktorka, konstruktér, inżynier, inżynierka, inženýr, inženýrka, -ingeniør, -ingenjör, projektant, projektantka, projekteringsleder, byggledare, -planprüfer, werktuigbouwkundige, werkvoorbereider, dessinateur, dessinatrice, projeteur, projeteuse, dibujante, delineante, desenhista, projetista, progettista, disegnatore, disegnatrice, tekenaar, engenheiro, engenheira"
+  },
+  {
+    "code": "17-1022.00",
+    "words": "geodet, geometra, géomètre, topógrafo, topografo, vermessungstechniker, mättekniker, landmåler, landmeter"
+  },
+  {
+    "code": "29-1141.00",
+    "words": "-notfallpflege, spezialpflege, ibode, iade, fachperson gesundheit, fachfrau gesundheit, fachmann gesundheit, hemsjukvård, hemsjukvården, ssk, manager verpleging, stationsschwester, intensivpflege, sjukvården, pflegefachperson, pflegefachkraft, -pflegefachkraft, pflegefachfrau, pflegefachmann, -krankenpfleger, -krankenpflegerin, -krankenschwester, wohnbereichsleitung, wohnbereichsleiter, stationsleitung, pflegedienstleitung, praxisanleiter, anästhesiepflege, -intensivpflege, -sjuksköterska, -sjuksköterskor, sykepleier, sykepleiere, -sygeplejerske, -sygeplejersker, sjukvårdsrådgivare, verpleegkundige, -verpleegkundige, pielęgniarka, pielęgniarz, zdravotní sestra, infirmière, infirmier, puériculteur, puéricultrice, cadre de santé, enfermera, enfermero, enfermagem, enfermeiro, enfermeira, enfermería, infermiere, infermiera, infirmiers"
+  },
+  {
+    "code": "31-1131.00",
+    "words": "gesundheits- und pflegeassistenz, pflegehilfe, pflegefachassistenz, pflegefachassistent, pflegefachassistentin, pflegefachhelfer, pflegeassistent, pflegeassistenten, pflegeassistentin, pflegeassistenz, pflegehelfer, pflegehelferin, pflegehilfskraft, -undersköterska, -undersköterskor, -sjukvårdsbiträde, -vårdbiträde, vårdbiträden, helsefagarbeider, sosu-assistent, sosu-hjælper, verzorgende, -verzorgende, opiekun medyczny, aide-soignant, aide-soignante, ošetřovatel, ošetřovatelka, operatore socio sanitario, técnico de enfermagem, auxiliar de enfermagem, auxiliar de enfermería, tcae"
+  },
+  {
+    "code": "29-1229.00",
+    "words": "arbeidsarts, keuringsarts, kinderarts, verzekeringsarts, praticien spécialiste, assistant spécialiste, parodontoloog, orthodontist, tandreglering, pedodonti, specialisttandvård, -facharzt, -fachärztin, -oberarzt, -oberärztin, -assistenzarzt, -assistenzärztin, -chefarzt, -chefärztin, -arzt, -ärztin, -läkare, överläkare, specialistläkare, lege, overlege, -overlæge, læge, lekarz, lekarka, lékař, lékařka, médecin, médecins, praticien hospitalier, médico, médica, medico, basisarts, anios, aios, huisarts, medisch specialist, psychiater, psykiatriker, psykiater, -psychiater, psichiatra, gastroenterolog, radiolog, kardiolog, anästhesist, anestesista, pediatra, ortopeda, bedrijfsarts, tandläkare, -tandläkare, zahnarzt, zahnärztin, tannlege, tandlæge, tandarts, dentista, stomatolog, chirurgien-dentiste, odontólogo, odontóloga"
+  },
+  {
+    "code": "29-1051.00",
+    "words": "apotheker, apothekerin, apotekare, apoteker, farmaceut, farmaceutka, apoteksfarmaceut, pharmacien, pharmacienne, farmacéutico, farmacéutica, farmacêutico, farmacêutica, farmacista, magister farmacji"
+  },
+  {
+    "code": "29-2052.00",
+    "words": "pharmacie, apotekschef, apotekmedarbeider, apotekstekniker, technik farmaceutyczny, technik farmacji, pta, pharmazeutisch technische assistentin, -apotheke, préparateur en pharmacie, préparatrice en pharmacie, auxiliar de farmacia, apothekersassistent, apothekersassistente"
+  },
+  {
+    "code": "29-1123.00",
+    "words": "naprapat, osteopat, osteopath, beeldend therapeut, kiropraktor, chiropraktor, chiropraticien, ostéopathe, -physiotherapeut, -physiotherapeutin, physiotherapie, -fysioterapeut, fysioterapeut, fysioterapeuter, fysiotherapeut, fizjoterapeuta, fizjoterapeutka, fyzioterapeut, fyzioterapeutka, kinésithérapeute, masseur-kinésithérapeute, fisioterapeuta, fisioterapista, ergoterapeut, -arbetsterapeut, ergotherapeut, ergotherapeutin, ergotherapie, ergothérapeute, logopäde, logopädin, logopädie, logoped, logopeda, logopedist, orthophoniste, psychomotricien, psychomotricienne, psychomotorisch therapeut"
+  },
+  {
+    "code": "19-3033.00",
+    "words": "psykolog, psychologe, psychologin, psycholog, psycholożka, psychologue, psicólogo, psicóloga, psicologo, psicologa, gz-psycholoog, psycholoog, systeemtherapeut, contextueel therapeut, psychotherapeut, psychotherapeutin, psykoterapeut, psychoterapeuta, gz psycholoog, vaktherapeut"
+  },
+  {
+    "code": "29-1292.00",
+    "words": "tandhygienist, tannpleier, dentalhygienikerin, dentalhygieniker, mondhygiënist"
+  },
+  {
+    "code": "31-9091.00",
+    "words": "praxisassistentin, praxisassistent, zmv, zmp, zahnmedizinische verwaltungsassistentin, zahnmedizinische prophylaxeassistentin, tandsköterka, agent de stérilisation, stérilisation, anästhesietechnischer assistent, anästhesietechnischen assistenten, ota, medizinische fachangestellte, tandsköterska, tandsköterskor, zahnmedizinische fachangestellte, tandartsassistent, tandartsassistente, doktersassistent, doktersassistente, medizinischer fachangestellter, tannhelsesekretær, klinikassistent, assistant dentaire, assistante dentaire, assistente alla poltrona, asystentka stomatologiczna"
+  },
+  {
+    "code": "29-2012.00",
+    "words": "biomedicinsk analytiker, bioanalytiker, biologiste, technicien de laboratoire, technicienne de laboratoire, labormedizin, bioquímico, bioquímica, laborant medyczny"
+  },
+  {
+    "code": "29-2034.00",
+    "words": "-röntgensjuksköterska, radiologie, mtr, mtra, manipulateur en électroradiologie, manipulateur radio, manipulatrice radio, radiographer, elektroradiolog, radiologieassistent, técnico de radiología"
+  },
+  {
+    "code": "29-1031.00",
+    "words": "-diätassistent, diätassistentin, diätologe, dietist, diëtist, dietetyk, dietetyczka, diététicien, diététicienne, nutricionista, dietista, ernährungsberater, ernährungsberaterin"
+  },
+  {
+    "code": "29-2081.00",
+    "words": "augenoptiker, augenoptikerin, augenoptik, optiker, optikerin, optometrist, optometrista, opticien, opticienne, optyk, ottico, optometrie"
+  },
+  {
+    "code": "29-1131.00",
+    "words": "tierarzt, tierärztin, veterinär, veterinärer, dyrlæge, dyrlege, weterynarz, lekarz weterynarii, vétérinaire, veterinario, veterinaria, dierenarts"
+  },
+  {
+    "code": "29-2056.00",
+    "words": "djursjukskötare, djurvårdare, tiermedizinische fachangestellte, tfa, veterinærsygeplejerske, dyrepleier, auxiliar veterinario, auxiliaire vétérinaire"
+  },
+  {
+    "code": "29-2043.00",
+    "words": "-notfallsanitäter, -rettungssanitäter, rettungsassistent, rettungsdienst, ambulanssjukvårdare, ambulansearbeider, ratownik medyczny, ambulancier, ambulancière"
+  },
+  {
+    "code": "21-1029.00",
+    "words": "familjehemskonsulent, ungdomsbehandlare, samhällsvägledare, skyddat boende, ungdomshem, familjehem, protection de l'enfance, insertion sociale, intervenant éducatif, intervenante éducative, médiateur, médiatrice, travailleur social, travailleuse sociale, assistant familial, wohnheim, einrichtungsleitung, begeleiding, -sozialpädagoge, -sozialpädagogin, -sozialpädagogen, -sozialarbeiter, -sozialarbeiterin, sozialarbeit, -socialsekreterare, behandlingspedagog, behandlingspedagoger, behandlingsassistent, socionom, kurator, familjerådgivare, familjebehandlare, socialrådgiver, sosionom, miljøterapeut, miljøarbeider, miljøassistent, maatschappelijk werker, assistant de service social, assistante de service social, assistant social, assistante sociale, assistant service social, éducateur spécialisé, éducatrice spécialisée, éducateurs spécialisés, moniteur-éducateur, monitrice-éducatrice, educateur specialise, trabajador social, trabajadora social, assistente sociale, assistente social, pracownik socjalny, sociální pracovník, sociální pracovnice, jugendhilfe, jugendreferent, jugendreferentin, heilerziehungspfleger, heilerziehungspflegerin, wohngruppe, jobbcoach, arbetsterapeut, enhetschef lss, verksamhetspedagog, wijkteamprofessional, jeugdhulpverlener, jeugdzorgwerker, gezinshuisouder, intervenant social, intervenante sociale, educador social, educatore, educatrice"
+  },
+  {
+    "code": "31-1122.00",
+    "words": "särskilt boende, gruppbostad, gruppbostäder, vårdare, hvb, boende för äldre, daglig verksamhet, vårdbiträde hemtjänst, fachperson betreuung, fachfrau betreuung, fachmann betreuung, betreuerin, -betreuer senioren, servicehus, stödboende, äldreboende, demensboende, -betreuungskraft, betreuungsassistent, alltagsbegleiter, alltagsbegleiterin, -haushaltshilfe, seniorenbetreuung, altenpfleger, altenpflegerin, altenpflegehelfer, personlig assistent, personliga assistenter, -assistansbolaget, personlig assistans, hemtjänst, hemtjänsten, stödassistent, stödassistenter, stödpedagog, stödpersonal, boendestödjare, boendestöd, boendehandledare, boendeassistent, -hemvårdare, omsorg, omsorgsassistent, äldreomsorg, äldreomsorgen, lss, omvårdnadspersonal, avlösare, ledsagare, kontaktperson, bpa-assistent, bpa assistent, bpa, brukerstyrt personlig assistent, brukerstyrt personlige assistenter, thuishulp, thuiszorg, huishoudelijke hulp, persoonlijk begeleider, begeleider, woonbegeleider, auxiliaire de vie, aide à domicile, aide a domicile, intervenant à domicile, accompagnant éducatif et social, ayuda a domicilio, ayuda domicilio, cuidador, cuidadora, gerocultor, gerocultora, badante, cuidador de idosos, opiekun, opiekunka, opiekun osób starszych, pečovatel, pečovatelka, asa/oss, assistente domiciliare, medewerker zorg, zorg medewerker, weekendmedewerker zorg, dagbesteding"
+  },
+  {
+    "code": "39-9011.00",
+    "words": "-kinderbetreuung, -kinderbetreuer, kinderbetreuerin, babysitter, tagesmutter, barnvakt, nounou, garde d'enfants, garde denfants, niñera, tata, niania, oppas, fritidsledare, ungdomsledare, animateur périscolaire, animatrice périscolaire, animateur enfance, barnledare"
+  },
+  {
+    "code": "39-5012.00",
+    "words": "-friseur, friseurin, friseure, frisör, frisørsvend, frisør, fryzjer, fryzjerka, kadeřník, kadeřnice, coiffeur, coiffeuse, peluquero, peluquera, parrucchiere, parrucchiera, cabeleireiro, cabeleireira, kapper, kapster"
+  },
+  {
+    "code": "39-5094.00",
+    "words": "massörer, nagelterapeut, nagelteknolog, nageldesigner, fransstylist, fotvårdsterapeut, podologin, podologe, fußpfleger, pédicure, kosmetiker, kosmetikerin, hudterapeut, hudvårdsterapeut, kosmetyczka, kosmetolog, esthéticien, esthéticienne, esteticista, estetista, schoonheidsspecialist, schoonheidsspecialiste, spa praticien, spa praticienne, manicure, massör, massøren, massagista, masajista, massaggiatore, nageldesignerin"
+  },
+  {
+    "code": "39-9031.00",
+    "words": "ungdomsinstruktörer, gruppträning, instruktörer, sporttrainer, sport- und gesundheitstrainer, fußballtrainer, simskola, moniteur sportif, animateur sportif, bäderbetriebe, -fitnesstrainer, fitnesstrainerin, gruppträningsinstruktör, gymnastikledare, dansledare, tränare, tränarare, simlärare, simskolelärare, badvakt, badvärd, idrottsledare, gyminstruktör, trener personalny, instruktor fitness, bademeister, rettungsschwimmer, schwimmlehrer, schwimmmeister, fachangestellter für bäderbetriebe, maître-nageur, maitre nageur sauveteur, éducateur sportif, éducatrice sportive, coach sportif, coach sportive, socorrista, monitor de natación, monitor deportivo, zwemonderwijzer, sportinstructeur, idrottsarbetare, gymmedarbetare, groepslesinstructeur, lifeguard"
+  },
+  {
+    "code": "25-2011.00",
+    "words": "puériculture, fritidshem, fritidshemmet, vikarie förskola, kinderdagverblijf, pädagogischer mitarbeiter, pädagogische mitarbeiterin, pädagogische fachkraft, pädagogische fachkräfte, -erzieher, -erzieherin, -erzieherinnen, erziehern, kinderpfleger, kinderpflegerin, kitabegleitung, kita-leitung, kitaleitung, kita, kindertagesstätte, -förskollärare, förskola, förskolor, barnskötare, barnskötaren, barnehagelærer, barnehageassistent, pedagogisk leder, pædagogmedhjælper, pædagog, pædagogisk assistent, pedagogisk medewerker, pedagogisch medewerker, pedagogisch professional, educador de infancia, educadora de infância, auxiliaire de puériculture, éducateur de jeunes enfants, éducatrice de jeunes enfants, crèche, nauczyciel przedszkola, učitel mateřské školy, educatrice nido, técnico educación infantil, educador infantil, educadora infantil"
+  },
+  {
+    "code": "25-2031.00",
+    "words": "assistant pédagogique, pflegepädagoge, pflegepädagogin, opleidingsinstructeur, vakinstructeur, utbildningsledare, -lehrer, -lehrerin, -lehrkraft, -lehrkräfte, -lehrperson, -lärare, -lärarvikarie, lärarvikarier, resurspedagog, elevassistent, elevassistenter, pedagogisk resurs, elevresurs, fritidspedagog, lærer, lærervikar, lærarar, faglærer, nauczyciel, nauczycielka, učitel, učitelka, lektor, lektorka, enseignant, enseignante, professeur, professeure, docente, profesor, profesora, professor, maestro, maestra, insegnante, leerkracht, docent, onderwijsassistent, vakleerkracht, onderwijskundig, schulbegleiter, schulbegleitung, schulassistenz, unterrichtshilfe, nachhilfelehrer, dozent, dozentin, kursleiter, kursleiterin, cirkelledare, formateur, formatrice, formador, formadora, formatore, föreläsare, timlärare, monitor escolar, acompañante escolar, universitair docent, hochschullehrer, lærarvikar, speciallärare, specialpedagog, modersmålslärare, studiehandledare, aesh"
+  },
+  {
+    "code": "11-9032.00",
+    "words": "schulleitung, schulleiter, schulleiterin, skolchef, rektor, biträdande rektor, directeur de crèche, directrice de crèche, director de colegio, schooldirecteur, rector, dyrektor szkoły, ředitel školy, chef d'établissement"
+  },
+  {
+    "code": "19-4099.00",
+    "words": "biolog, geolog, hydrogeolog, limnolog, ekolog, kommunekolog, mikrobiolog, metallograf, biologe, biologin, geologe, geologin, biologo, geólogo, géologue, géophysicien, radiopharmaceutiques, revisor técnico, wissenschaftliche mitarbeit, promotionsstelle, promotion, -wissenschaftlicher mitarbeiter, wissenschaftliche mitarbeiterin, wissenschaftler, wissenschaftlerin, doktorand, doktorandin, -doktorander, postdoktor, postdoc, amanuens, phd-stipendiat, stipendiat, ph.d.-stipendiat, promovendus, promovendi, onderzoeker, forskare, forsker, forskningsassistent, forskningsingenjör, chercheur, chercheuse, doctorant, doctorante, post-doctorat, post-doctorant, investigador, investigadora, pesquisador, pesquisadora, ricercatore, ricercatrice, dottorando, assegnista di ricerca, naukowiec, adiunkt, výzkumný pracovník, vědecký pracovník, asistent naukowy, asystent naukowy"
+  },
+  {
+    "code": "19-4099.01",
+    "words": "messlabor, laborassistenz, analytik, -analytik, laborkraft, laboratorium, laborant, laborantin, laborantka, -laborant, laboratorieassistent, laboratorietekniker, laboratorieingenjör, laborant analytik, analista de laboratorio, ayudante de laboratorio, técnico de laboratorio, auxiliar de laboratorio, laboratorista, analista de laboratório, técnico de laboratório, tecnico di laboratorio, analista di laboratorio, laborantti, kemist, chemiker, chemikerin, chemielaborant, biologielaborant, chemik, laboratoriummedewerker, analist laboratorium, metrolog, technicien qualité laboratoire"
+  },
+  {
+    "code": "23-1011.00",
+    "words": "ochrony danych, -rechtsanwalt, -rechtsanwältin, -jurist, -juristin, juristen, volljurist, volljuristin, syndikusrechtsanwalt, datenschutzbeauftragter, datenschutzbeauftragte, prawnik, prawniczka, radca prawny, adwokat, aplikant, aplikantka, advokat, advokatfullmektig, advokatfuldmægtig, anklager, specialanklagere, advocaat, juriste, avocat, avocate, abogado, abogada, avvocato, legale interno, praticante avvocato, advogado, advogada, právník, právnička"
+  },
+  {
+    "code": "23-2011.00",
+    "words": "rechtsanwaltsfachangestellte, rechtsanwaltsfachangestellter, notarfachangestellte, notarfachangestellter, notarfachwirt, notariatsmitarbeiter, notarfachkraft, clerc de notaire, assistant juridique, assistante juridique, asystent prawny, asystentka prawna, advokatsekreterare, juridisk assistent, tramitador, referendar, referendariat"
+  },
+  {
+    "code": "13-1071.00",
+    "words": "eignungsdiagnostik, personalleiter, personalleitung, hr-chef, responsable rh, responsable ressources humaines, directeur hrm, gestionnaire de formation, salarisprofessional, bemanningscentrum, bemanningschef, personalsachbearbeitung, personalreferent, personalreferentin, personalsachbearbeiter, personalsachbearbeiterin, personalwesen, personalkoordination, personalentwicklung, personalberater, personalberaterin, personaldisponent, personaldisponentin, personalmanagement, recruiterin, rekryterare, rekryterar, hr-partner, hr-konsult, hr-specialist, personalkonsulent, rekrutterer, rekrutteringskonsulent, bemanningsadministratör, bemanningskoordinator, bemanningsassistent, bemanningskonsulent, rekruter, rekruterka, kadr, kadry, specjalista ds. kadr i płac, personalista, personalistka, náborář, náborářka, chargé de recrutement, chargée de recrutement, gestionnaire paie, gestionnaire de paie, gestionnaire rh, recursos humanos, rrhh, relaciones laborales, capacitación, risorse umane, selezionatore, personeelsadviseur, hr-adviseur, hr-medewerker, p&o adviseur, intercedent, recrutador, recrutadora, departamento pessoal, payrollmedewerker, salarisadministrateur, lönespecialist, lönekonsult, löneadministratör, lønmedarbejder, entgeltabrechner, entgeltabrechnung, lohnbuchhalter, lohnbuchhalterin, lohnbuchhaltung, re-integratieconsultant"
+  },
+  {
+    "code": "13-2011.00",
+    "words": "ifip, contrôle de gestion, loonheffingen, samenstelpraktijk, fiscalist, belastingadviseur, technicien comptes, -buchhalter, -buchhalterin, -buchhaltung, rechnungswesen, wirtschaftsprüfer, wirtschaftsprüferin, wirtschaftsprüfung, wirtschaftsprüfungsassistent, steuerfachangestellte, steuerfachangestellter, steuerfachwirt, steuerberater, steuerberaterin, steuerberatung, lohnsteuerberatung, bilanzbuchhalter, bilanzbuchhalterin, controllerin, -controlling, redovisningsekonom, redovisningsekonomer, redovisningskonsult, ekonomiassistent, ekonom, ekonomer, -ekonom, revisor, revisorer, revisorassistent, regnskapsmedarbeider, regnskapsfører, regnskapskonsulent, regnskabsassistent, regnskabsmedarbejder, bogholder, økonomimedarbejder, økonomikonsulent, księgowy, księgowa, księgowości, audytor, kontroler finansowy, kontrolerka finansowa, kontroling, účetní, comptable, comptables, comptabilité, contrôleur de gestion, contrôleuse de gestion, expert-comptable, auditeur, auditrice, gestionnaire comptable, contable, contabilidad, contador, contadora, contábil, contabilidade, contabilista, facturación, facturas, auditor interno, contabile, contabilità, ragioniere, ragioniera, controllo di gestione, revisore, boekhouder, boekhoudster, administrateur boekhouding, assistent-accountant, financieel administrateur, financieel medewerker, projectcontroller, btw specialist, przyjatych faktur, faktur, egresos"
+  },
+  {
+    "code": "13-2052.00",
+    "words": "privatrådgivare, privatrådgivare bank, firmenkunden, privatkunden, rachat de crédit, finansiell rådgivning, conseiller en clientèle bancaire, -bankberatung, investmentberatung, vermögensberater, vermögensberaterin, vermögensmanagement, vermögensverwaltung, finanzberater, finanzberaterin, bankkaufmann, bankkauffrau, bankkaufleute, baufinanzierung, wertpapiere, firmenkundenberater, privatkundenberater, digitale filiale, bankrådgivare, kundrådgivare bank, bankrådgiver, finansiell rådgiver, privatrådgiver, doradca bankowy, doradczyni bankowa, bankowości, doradca klientów zamożnych, doradczyni klientów zamożnych, doradca klientów indywidualnych, doradca firm, bankéř, bankéřka, osobní bankéř, investiční specialista, hypoteční specialista, conseiller en gestion de patrimoine, conseillère en gestion de patrimoine, gestion de patrimoine, conseiller clientèle, conseiller clientèle particuliers, regroupement de crédits, conseiller patrimonial, banquier, banquero, banquera, asesor financiero, asesora financiera, tarjetas de crédito, asesor de créditos, consulente finanziario, gestione crediti, consultor financeiro, linhas financeiras, hypotheekadviseur, financieel adviseur"
+  },
+  {
+    "code": "13-2051.00",
+    "words": "-finanzanalyst, finansanalytiker, analityk finansowy, analityk kredytowy, analista financiero, analista finanziario, analista financeiro, trésorier, trésorière, tesorería, tesoreria, financements, riesgos financieros, zarządzania ryzykiem, oceny ryzyka, risikomanager, risikocontrolling, kreditanalyst, kreditmanagement, kreditcontroller"
+  },
+  {
+    "code": "13-1031.00",
+    "words": "indemnisation, gestionnaire indemnisation, schaden, skadereglerare, skadehandläggare, skadeadministratör, skaderådgivare, schadenregulierer, schadensachbearbeiter, schadensachbearbeiterin, skadebehandler, taksator, schadebehandelaar, sinistres, gestionnaire sinistres, gestion sinistres, siniestros, sinistros, gestore sinistri, likwidator szkód, underwriter, versicherungskaufmann versicherungsfachwirt"
+  },
+  {
+    "code": "41-3021.00",
+    "words": "verzekeringsconsultant, agenturinhaber, versicherungsexperte, assurances, assurance vie, versicherungskaufmann, versicherungskauffrau, versicherungskaufleute, versicherungsvertreter, versicherungsvertreterin, versicherungsberater, versicherungsfachmann, versicherungsfachfrau, agenturpartner, agenturnachfolger, generalagentur, -generalvertretung, versicherungsagentur, försäkringsrådgivare, försäkringssäljare, forsikringsrådgiver, forsikringsselger, agent ubezpieczeniowy, ubezpieczeń, pojišťovací poradce, conseiller en assurance, conseillère en assurance, conseiller en assurances, conseiller clients en assurance, courtier en assurances, agente de seguros, asesor de seguros, corretor de seguros, seguros, consulente assicurativo, verzekeringsadviseur"
+  },
+  {
+    "code": "41-4012.00",
+    "words": "försäljning, företagsrådgivare, conseiller technique commercial, sectoraccount, accounthouder, -vertriebsmitarbeiter, -vertriebsmitarbeiterin, -vertriebler, vertrieblerin, -vertriebsleiter, vertriebsleiterin, -vertriebsleitung, vertriebsprojekte, vertriebsberater, -vertrieb, -außendienst, außendienstmitarbeiter, außendienstpartner, handelsvertreter, handelsvertreterin, verkaufsberater, verkaufsberaterin, verkaufsleiter, verkaufsleiterin, pharmaberater, pharmaberaterin, pharmareferent, -säljare, säljledare, säljchef, säljande, försäljningschef, försäljningsledare, försäljningsagenter, mötesbokare, kundansvarig, telefonsäljare, fältsäljare, selger, selgere, superselger, salgskonsulent, salgkonsulent, salgsleder, salgstrainee, salgsdirektør, salgsansvarlig, salgsrepresentant, salgsmedarbeider, sælger, sælgere, ekstern sælger, kundeansvarlig, kundeansvarlige, przedstawiciel handlowy, przedstawicielka handlowa, handlowiec, sprzedaży, doradca klienta, doradczyni klienta, doradca klienta biznesowego, obchodní zástupce, obchodní zástupkyně, obchodník, obchodní manažer, prodejce, obchodní poradce, verkoper, verkoopadviseur, buitendienst, binnendienst, commercieel medewerker, commercial itinérant, commercial sédentaire, commercial terrain, commerciale itinérante, technico-commercial, technico-commerciale, technico commercial, chargé d'affaires, chargée d'affaires, attaché commercial, attachée commerciale, comercial, asesor comercial, asesora comercial, ejecutivo de ventas, ejecutivo comercial, ejecutiva comercial, ventas, vendedor externo, representante de ventas, representante comercial, representante de farmacias, promotor de ventas, televendas, vendas, consultor de vendas, consultor comercial, consultora comercial, executivo de contas, agente di commercio, agente commerciale, venditore, venditrice, funzionario commerciale, account commerciale, consulente commerciale, informatore scientifico, isf, delegato commerciale, promotor, promotora"
+  },
+  {
+    "code": "41-9031.00",
+    "family": "sales",
+    "words": "vertriebsingenieur, vertriebsingenieurin, försäljningsingenjör, teknisk säljare, teknisk sælger, inżynier sprzedaży, ingénieur commercial, ingénieure commerciale, ingénieur d'affaires, ingénieure d'affaires, ingeniero comercial, ingeniero de ventas, technisch verkoper, affärsutvecklare, geschäftsentwickler, forretningsudvikler, forretningsutvikler"
+  },
+  {
+    "code": "43-4051.00",
+    "words": "-kundenbetreuer, -kundenbetreuerin, -kundenbetreuung, -kundenservice, kundendienstberater, kundenberatung, kundenberater, kundenberaterin, kundservice, kundtjänst, kundtjänstmedarbetare, kundmottagare, kundsupport, kundservicemedarbetare, kundeservice, kundeservicemedarbeider, kundebehandler, kundeveileder, kunderådgiver, kunderådgivere, kundeservicemedarbejder, obsługi klienta, obsługi klientów, infolinii, zákaznického centra, zákaznický servis, zákaznické podpory, klantenservice, klantenservicemedewerker, klantadviseur, klantcontact, callcenteragent, conseiller clientèle à distance, téléconseiller, téléconseillère, conseiller client, chargé de clientèle, chargée de clientèle, relation client, service client, atención al cliente, atencion a clientes, servicio al cliente, teleoperador, teleoperadora, atendimento ao cliente, atendente, apoio ao cliente, relacionamento com o cliente, assistenza clienti, servizio clienti, supporto clienti, addetto call center, operatore telefonico, telefonoperatør, telefonoperatører, consumer care medewerker"
+  },
+  {
+    "code": "13-1161.00",
+    "family": "marketing",
+    "words": "-marketingmanager, marknadsförare, marknadskoordinator, marknadsassistent, marknadschef, marknadsansvarig, kommunikatör, kommunikatörer, pressekreterare, kommunikationsansvarig, kommunikationschef, kommunikasjonsrådgiver, markedskoordinator, markedsfører, marketingmedarbejder, specjalista ds. marketingu, marketingu, marketingový specialista, chargé de communication, chargée de communication, responsable communication, webmarketing, chef de produit, cheffe de produit, webredakteur, communicatieadviseur, comunicación, mercadeo, mercadotecnia, comunicação, comunicazione, addetto stampa, addetto marketing, öffentlichkeitsarbeit, pressesprecher, pressesprecherin, unternehmenskommunikation"
+  },
+  {
+    "code": "27-1024.00",
+    "family": "design",
+    "words": "-grafiker, -grafikerin, grafikdesigner, mediengestalter, mediengestalterin, formgivare, grafisk designer, grafisk formgivare, grafik komputerowy, projektant graficzny, grafik, graphiste, infographiste, diseñador, diseñadora, grafico, designer gráfico, vormgever, dtp-er"
+  },
+  {
+    "code": "27-3041.00",
+    "words": "-redakteur, -redakteurin, journalist, journalisten, redaktör, redaktør, redaktor, redaktorka, dziennikarz, rédacteur, rédactrice, journaliste, periodista, redactor, redactora, giornalista, redattore, jornalista, redator, redacteur, übersetzer, übersetzerin, dolmetscher, dolmetscherin, översättare, tolk, tolkar, tłumacz, tłumaczka, překladatel, tlumočník, traducteur, traductrice, interprète, traductor, traductora, intérprete, traduttore, vertaler, bibliothekar, fotograf, fotografin, fotografer, photographe, fotógrafo, fotografo, tontechniker, veranstaltungstechniker, ljudtekniker, kirchenmusiker, organist, kantor, musiker, stämledare, musikledare, musicien, schauspieler, skådespelare"
+  },
+  {
+    "code": "13-1082.00",
+    "words": "-projektleiter, -projektleiterin, projektleitung, projektmanager, projektmanagerin, projektmanagement, projektassistenz, projektledare, projektkoordinator, projektplanerare, prosjektleder, prosjektledere, prosjektkoordinator, projektleder, projektledere, projektkoordinátor, projektový manažer, projektová manažerka, kierownik projektu, kierowniczka projektu, koordynator projektu, chef de projet, cheffe de projet, chef de projets, jefe de proyecto, jefe de proyectos, gestor de proyectos, coordinador de proyectos, planeador de proyectos, project manageur, gerente de projetos, gestor de projetos, coordenador de projetos, projectmanager, projectleider, projectcoördinator, projectondersteuner, responsabile di progetto, capo progetto"
+  },
+  {
+    "code": "13-1023.00",
+    "words": "approvisionneur, approvisionneuse, assortimentsmanager, tendermanager, inköpschef, upphandlingschef, -einkäufer, -einkäuferin, -einkauf, inköpare, inköpsassistent, upphandlare, innkjøper, indkøber, zakupów, kupiec, nákupčí, acheteur, acheteuse, comprador, compradora, compras, responsabile acquisti, buyer junior, ufficio acquisti, inkoper, inkoop, kategoriansvarig, repuestos"
+  },
+  {
+    "code": "13-1111.00",
+    "words": "unternehmensberater, unternehmensberaterin, unternehmensberatung, organisationskonsult, managementkonsult, consultor de negocio"
+  },
+  {
+    "code": "11-1021.00",
+    "words": "geschäftsführer, geschäftsführerin, geschäftsleiter, niederlassungsleiter, niederlassungsleiterin, betriebsleiter, betriebsleiterin, standortleiter, standortleitung, affärschef, platschef, verkställande direktör, daglig leder, avdelingsleder, afdelingsleder, dyrektor oddziału, dyrektor zarządzający, výkonný ředitel, directeur d'agence, directrice d'agence, responsable d'agence, directeur général, directeur régional, director general, gerente general, gerente geral, direttore generale, bedrijfsleider, vestigingsmanager, directeur d'exploitation, driftledare, verksamhetschef, verksamhetsledare"
+  },
+  {
+    "code": "41-1011.00",
+    "words": "-filialleiter, -filialleiterin, -filialleitung, marktleiter, marktleiterin, marktleitung, storeleiter, rayonleiter, rayonleiterin, abteilungsleiter verkauf, butikschef, butikschefer, butiksansvarig, butikksjef, butikkleder, butiksleder, varehuschef, funktionsleder, zástupce vedoucího prodejny, vedoucí prodejny, manažer prodejny, kierownik sklepu, kierownika sklepu, kierowniczka sklepu, zastępca kierownika sklepu, menedżer marketu, responsable de magasin, responsable magasin, responsable de boutique, directeur de magasin, directrice de magasin, adjoint magasin, responsable de rayon, chef de rayon, encargado de tienda, encargada de tienda, responsable de tienda, gerente de tienda, jefe de tienda, gerente de loja, encarregado de loja, chefe de loja, chefe de secção, direttore punto vendita, responsabile punto vendita, responsabile negozio, store manager italia, supermarktmanager, winkelmanager, filiaalmanager, rayonmanager, teamleider winkel, franchisenehmer"
+  },
+  {
+    "code": "41-2031.00",
+    "words": "fleuriste, blomsterdekoratör, florist, floristin, winkelbediende, démonstrateur, démonstratrice, reservdelsman, reservdelssäljare, bedientheke, frische- und bedientheke, gemüse, färskvaror, extrahjälp butik, boutique, -verkoopmedewerker, verkoop, fachberater verkauf, retail employee, centro comercial, c comercial, -verkäufer, -verkäuferin, -verkäufern, -verkaufstalent, verkauf, einzelhandel, einzelhandelskaufmann, einzelhandelskauffrau, detailhandelsfachfrau, detailhandelsfachmann, detailhandelsassistent, handelsfachwirt, filiale, filialmitarbeiter, -getränkemarkt, -backwaren, frischetheke, feinkost, regalbetreuer, regalauffüller, warenverräumung, warenverräumer, warenverräumerin, verkaufsmitarbeiter, verkaufshilfe, verkaufsaushilfe, verkaufskraft, obst und gemüse, kaufhaus, butik, butiken, -butik, butiksmedarbetare, butikssäljare, butiksbiträde, butikskonsulent, butiksarbetare, delikatessmedarbetare, butikkmedarbeider, butikkselger, butikkassistent, butiksassistent, butiksmedhjælper, salgsassistent, ungarbejder, superbrugsen, kvickly, 365discount, kiwi, sprzedawca, sprzedawczyni, sprzedawca-kasjer, pracownik sklepu, pracownica sklepu, pracowniczka sklepu, sklepu, asystent klienta, doradca drogeryjny, konsultantka drogeryjna, prodavač, prodavačka, prodavač/ka, prodeje, asistent prodeje, vendeur, vendeuse, conseiller de vente, conseillère de vente, employé de libre-service, employé libre service, employé commercial, employée commerciale, employé de rayon, employé polyvalent de magasin, employé de magasin, hôte de caisse, hôtesse de caisse, hôte de vente, conseiller vente, animateur des ventes, dependiente, dependienta, vendedor de tienda, vendedora de tienda, empleado de tienda, empleada de tienda, vendedor, vendedora, asesor de moda, florista, tienda, operador de loja, operador loja, operadora de loja, operador/a loja, assistente de loja, vendedor de loja, atendente de loja, loja, balconista, repositor, repositora, talho, frutaria, peixaria, denim advisor, commesso, commessa, addetto vendite, addetta vendite, addetti vendita, addetto alle vendite, addetto vendita, salumeria, macelleria, ortofrutta, polleria, banco gastronomia, scaffalista, scaffalatura, winkelmedewerker, verkoopmedewerker, verkoopster, vulploegmedewerker, vakkenvuller, winkelhulp, shopmedewerker, bakkerijmedewerker, servicemedarbejder, -filiaalmedewerker, filiaalmedewerker, versmedewerker, medewerker non-food, medewerker food, -winkelmedewerker"
+  },
+  {
+    "code": "41-2011.00",
+    "words": "-kassierer, -kassiererin, kassenkraft, kassenmitarbeiter, kasse, kassamedarbetare, kasjer, kasjerka, pokladní, caissier, caissière, cajero, cajera, personal de cajas, cassiere, cassiera, capo casse, operador de caixa, operadora de caixa, operador caixas, kassamedewerker, caissiers"
+  },
+  {
+    "code": "35-2014.00",
+    "words": "küchenhelfer, küchenhelferin, systemgastronomiepraktiker, systemgastronomie, fachmann für systemgastronomie, fachfrau für systemgastronomie, chocolatier, måltidsenheten, måltidspersonal, köksbiträdare, frukostpersonal, kökspersonal, alimentaire et cuisine, -koch, -köchin, köche, küchenhilfe, küchenhilfen, küchenkraft, -küche, küchenmitarbeiter, spülkraft, spüler, spülhilfe, beikoch, jungkoch, gastronomie, -gastronomie, gastronomiemitarbeiter, kock, kockar, -kock, köksbiträde, köksbiträden, köket, köksmästare, måltidsbiträde, diskare, pizzabagare, restaurangbiträde, restaurangbiträden, restaurangmedarbetare, bistromedarbetare, kokk, kokker, kjøkkenassistent, kjøkkenmedarbeider, kok, køkkenassistent, køkkenmedhjælper, kucharz, kucharka, pomoc kuchenna, restauracji, pracownik restauracji, pizzer, kuchař, kuchařka, pomocný kuchař, šéfkuchař, restaurace, kfc, burger king, pizza hut, cuisinier, cuisinière, commis de cuisine, chef de partie, second de cuisine, plongeur, plongeuse, équipier polyvalent restauration, équipier de restauration, aide de cuisine, aide cuisine, agent de restauration, employé polyvalent de restauration, employé de restauration, pizzaiolo, cocinero, cocinera, ayudante de cocina, auxiliar de cocina, jefe de cocina, fregador, friegaplatos, cocina, cozinheiro, cozinheira, ajudante de cozinha, auxiliar de cozinha, copeiro, copeira, cuoco, cuoca, aiuto cuoco, commis di cucina, lavapiatti, addetto alla ristorazione, addetto ristorazione, addetta ristorazione, ristorazione, pasticciere, pasticciera, keukenhulp, keukenmedewerker, zelfstandig werkend kok, afwasser, afwashulp, cateringmedewerker, horecamedewerker, horeca, cateringmanager"
+  },
+  {
+    "code": "35-3031.00",
+    "words": "-kellner, -kellnerin, servicekraft, servicekräfte, restaurantfachmann, restaurantfachfrau, chef de rang, barkeeper, servitris, servitriser, servitör, servitörer, serveringspersonal, bartendrar, servitør, servitører, tjener, tjenere, kelner, kelnerka, barman, barmanka, číšník, číšnice, serveur, serveuse, commis de salle, barmaid, camarero, camarera, mesero, mesera, garçom, garçonete, empregado de mesa, empregada de mesa, cameriere, cameriera, barista, baristy, bediening, medewerker bediening, gastheer, ober, cafetaria, cafeteria"
+  },
+  {
+    "code": "11-9051.00",
+    "words": "küchenleitung, köksansvarig, kökschef, frukostansvarig, frukostansvariga, måltidschef, -restaurantleiter, restaurantleiterin, restaurantleitung, restaurantmanager, küchenchef, küchenleiter, restaurangchef, restaurantsjef, restaurantchef, kierownik restauracji, vedoucí restaurace, responsable de restaurant, directeur de restaurant, gerente de restaurante, direttore di ristorante"
+  },
+  {
+    "code": "43-4081.00",
+    "words": "hotellvärd, hotellvärdinna, frukostvärd, frukostvärdinna, husfru, gästservice, rezeptionist, rezeptionistin, hotelfachmann, hotelfachfrau, hotelfachkraft, hotelkaufmann, receptionist hotell, hotellreceptionist, hotellreceptionister, hotellmedarbetare, réceptionniste, réceptionniste de nuit, jefe de recepción, recepcionista de hotel, recepción, addetto al ricevimento, portiere di notte, portiere notturno, receptionniste, nachtportier, gouvernante d'hôtel, conserje"
+  },
+  {
+    "code": "37-2012.00",
+    "words": "hauswirtschaftliche, hauswirtschaftliche hilfskraft, hauswirtschaftliche hilfskräfte, zimmermädchen, zimmerreinigung, roomboy, hausdame, hauswirtschaft, -hauswirtschafter, hauswirtschafterin, hauswirtschaftskraft, hauswirtschaftshelfer, hotellstädare, stuepige, pokojowa, pokojówka, pokojská, femme de chambre, valet de chambre, gouvernante, camarera de pisos, camarista, camareira, governanta, cameriera ai piani, governante, kamermeisje, supervisor de pisos"
+  },
+  {
+    "code": "37-2011.00",
+    "words": "-gebäudereinigung, städledare, bettenaufbereitung, snöskottning, snöskottningsuppdrag, propreté, nettoyage, -reinigungskraft, -reinigungskräfte, -raumpfleger, raumpflegerin, reinigung, reinigungsmitarbeiter, gebäudereiniger, unterhaltsreinigung, glasreiniger, städare, -städare, städning, hemstädning, städuppdrag, -lokalvårdare, lokalvård, städpersonal, sanerare, sanering, rengøringsassistent, rengøringsmedarbejder, rengøring, renholder, renhold, renholdere, renholdsmedarbeider, sprzątaczka, sprzątacz, sprzątania, sprzątająca, osoba sprzątająca, serwis sprzątający, czyszczenia technicznego, uklízeč, uklízečka, úklid, agent d'entretien, agente d'entretien, agent de nettoyage, agent de propreté, agent de service, agent des services hospitaliers, technicien de surface, laveur de vitres, limpiador, limpiadora, limpieza, auxiliar de limpieza, auxiliar de limpeza, faxineiro, faxineira, limpeza, addetto alle pulizie, addetta alle pulizie, addetti pulizie, pulizie, schoonmaker, schoonmaakster, schoonmaak, schoonmaakmedewerker, glazenwasser, huishoudelijk medewerker, facilitair medewerker, wäscherei, tvätteri"
+  },
+  {
+    "code": "37-3011.00",
+    "words": "gräsklippning, utemiljö, espaces verts, agent des espaces verts, grönyteskötare, stadsgroen, groenvoorziening, -gärtner, -gärtnerin, gartenbau, -gartenhelfer, grünpflege, landschaftsgärtner, landschaftspfleger, garten- und landschaftsbau, galabau, trädgårdsarbetare, trädgårdsmästare, trädgårdsuppdrag, trädgård, trädgårdsanläggare, parkarbetare, anleggsgartner, anlægsgartner, ogrodnik, zahradník, jardinier, jardinière, paysagiste, jardinero, jardinera, jardineiro, jardineria, giardiniere, hovenier, tuinman, groendienst, medewerker groen"
+  },
+  {
+    "code": "33-9032.00",
+    "words": "säkerhetsvakt, säkerhetsvakter, säkerhetsskyddsspecialist, contrôle frontière, contrôle transfrontière, hondengeleider, sicherheitsmitarbeitende, mitarbeiter sicherheit, sicherheitsmitarbeiter, sicherheitsmitarbeiterin, sicherheitsdienst, -sicherheitskraft, sicherheitspersonal, wachmann, objektschutz, revierfahrer, -detektiv, ladendetektiv, werkschutz, väktare, ordningsvakt, skyddsvakt, provvakt, trygghetsvärd, larmpatrull, vekter, vektere, mobilvekter, vagt, vagter, pracownik ochrony, ochroniarz, ochrony, kwalifikowany pracownik ochrony, ostraha, strážný, bezpečnostní pracovník, agent de sécurité, agente de sécurité, agent de sûreté, surveillant de nuit, veilleur de nuit, vigilante, vigilante de seguridad, vigilancia, guardia de seguridad, vigia, porteiro, addetto alla sicurezza, guardia giurata, beveiliger, beveiligingsbeambte, beveiliging, boa, medewerker beveiligen, medewerker beveiliging"
+  },
+  {
+    "code": "33-2011.00",
+    "words": "feuerwehrmann, feuerwehr, brandman, räddningstjänst, sapeur-pompier, agent de sécurité incendie, ssiap, bombero, brandmeister, brandweer"
+  },
+  {
+    "code": "33-3051.00",
+    "words": "polizist, polizei, polizeivollzugsdienst, polis, poliser, policjant, policista, gardien de la paix, garde-frontière, kriminalvårdare, justizvollzug, justizvollzugsbeamter, penitentiair inrichtingswerker, surveillant pénitentiaire, commissariato"
+  },
+  {
+    "code": "41-9022.00",
+    "words": "développeur foncier, développeuse foncière, projectontwikkelaar, immobilienmakler, immobilienmaklerin, immobilienberater, immobilienberaterin, fastighetsmäklare, mäklarassistent, eiendomsmegler, ejendomsmægler, agent nieruchomości, doradca ds. nieruchomości, realitní makléř, agent immobilier, agente immobilière, conseiller immobilier, conseillère immobilière, négociateur immobilier, négociatrice immobilière, négociateur en immobilier, conseiller en immobilier, agente inmobiliario, asesor inmobiliario, asesora inmobiliaria, corretor de imóveis, consultor imobiliário, agente immobiliare, consulente immobiliare, makelaar"
+  },
+  {
+    "code": "41-9021.00",
+    "words": "weg-verwalter, liegenschaftsmanager, liegenschaftsverwalter, vermietung, gestion locative, objektsansvarig, bostadsuthyrare, uthyrare, vastgoed, immobilienverwalter, immobilienverwaltung, immobilienmanager, immobilienkaufmann, immobilienkauffrau, immobilienkaufleute, immobilienwirtschaft, hausverwalter, hausverwaltung, wohnungsverwalter, property-verwalter, fastighetsförvaltare, bostadsförvaltare, förvaltare fastighet, driftansvarig fastighet, eiendomsforvalter, zarządca nieruchomości, správce nemovitostí, gestionnaire de copropriété, gestionnaire locatif, gestionnaire locative, gestionnaire de patrimoine immobilier, gestionnaire immobilier, gestionnaire d'immeubles, chargé de gestion locative, verhuurmedewerker, vastgoedbeheerder, vastgoedmanager, valuador inmobiliario, clienti immobili"
+  },
+  {
+    "code": "45-2092.00",
+    "words": "pflanzenschutzberater, skogshuggare, skogsvårdare, avverkning, landwirt, landwirtin, landwirtschaft, -landwirt, erntehelfer, tierwirt, melker, lantbrukare, lantbruksarbetare, djurskötare, lantarbetare, klövvårdare, landmand, driftsleder landbrug, gårdsarbeider, rolnik, pracownik gospodarstwa, traktorzysta, zemědělec, ouvrier agricole, ouvrière agricole, agent d'élevage, salarié agricole, vendangeur, saisonnier agricole, chauffeur agricole, tractorista, peón agrícola, operario agrícola, agropecuarias, agropecuario, trabalhador rural, tratorista, operaio agricolo, bracciante agricolo, agronom, agronomo, agrónomo, agrônomo, agronome, medewerker glastuinbouw, forstwirt, skogsarbetare, skogsmaskinförare, bûcheron, veehouderij"
+  },
+  {
+    "code": "39-2021.00",
+    "words": "tierpfleger, tierpflegerin, hundskötare, hundförare, toiletteur, toiletteur canin, toiletteuse, groomer canino, peluquero canino, tosador, dierenverzorger, dyrepasser, soigneur animalier"
+  },
+  {
+    "code": "47-2111.00",
+    "words": "elektroinstallateure, elektroinstallateurin, elektrotechniker, electronicien, électronicien, courant fort, courant faible, installatietechniek, -elektriker, -elektrikerin, elektrikere, -elektroniker, elektronikerin, elektroinstallateur, elektromonteur, elektrofachkraft, elektroniker für, elmontör, elmontörer, -elmontör, elinstallatör, eltekniker, elektriska installationer, elektrikeruppdrag, elmontage, elektryk, elektromechanik, elektromonter, elektrikář, elektrotechnik, elektromontér, électricien, électricienne, électriciens, électrotechnicien, électromécanicien, électromécanicienne, electricista, eletricista, electromecánico, eletromecânico, elettricista, elettricisti, elettromeccanico, elektricien, elektromecanicien, elektriciteit"
+  },
+  {
+    "code": "47-2152.00",
+    "words": "-anlagenmechaniker, -installateur, sanitärinstallateur, heizungsbauer, heizungsmonteur, klempner, -rörmokare, vvs-montör, vvs montör, vvs, vvs-tekniker, rørlegger, rørleggere, vvs-montør, blikkenslager, hydraulik, monter instalacji sanitarnych, instalatér, topenář, plombier, plombière, chauffagiste, plombier-chauffagiste, fontanero, plomero, encanador, bombeiro hidráulico, canalizador, idraulico, loodgieter, cv-monteur, installatiemonteur"
+  },
+  {
+    "code": "49-9021.00",
+    "words": "-kälteanlagenbauer, kältetechniker, klimatechniker, kylmontör, kyltekniker, kuldemontør, kølemontør, chłodnictwa, frigoriste, technicien cvc, climatisation, técnico de climatización, refrigeración, técnico de refrigeração, frigorista, koeltechnicus"
+  },
+  {
+    "code": "47-2061.00",
+    "words": "bauwerksabdichter, isolierer, industrie-isolierer, stensättare, ställningsarbetare, yrkesarbetare, håltagning, handwerker, fachhandwerker, facharbeiter, bauhof, chantier, agent de démantèlement, bâtiment, preparateur tuyauterie, -bauhelfer, bauarbeiter, -maurer, maurerin, -betonbauer, straßenbauer, -straßenbau, -gleisbau, gleisbauer, -tiefbau, tiefbauer, -hochbau, hochbaufacharbeiter, straßenwärter, straßenwärterin, -asphaltkolonne, rohrleitungsbau, rohrleitungsbauer, rohrbau, kanalbauer, -dachdecker, gerüstbauer, trockenbauer, estrichleger, fliesenleger, bodenleger, abdichter, -baggerfahrer, polier, vorarbeiter, facharbeiter bau, apparatebauer, anlagenbauer, snickare, -snickare, byggnadsarbetare, byggarbetare, betongarbetare, betongare, armerare, murare, golvläggare, mattläggare, plattsättare, takläggare, takmontör, plåtslagare, ställningsbyggare, anläggningsarbetare, anläggare, markarbetare, rivningsarbetare, rivning, beläggningsarbetare, asbestsanerare, grävmaskinist, maskinförare, bergarbetare, träarbetare, håltagare, tømrer, tømrere, snekker, betongarbeider, forskalingssnekker, murer, gulvlegger, gulvleggere, anleggsarbeider, anleggsarbeidere, taktekker, stillasarbeider, jord- og betonarbejder, struktør, murarz, dekarz, cieśla, zbrojarz, betoniarz, robotnik budowlany, robotnik drogowy, robotnik torowy, brukarz, glazurnik, pracownik budowlany, operator koparki, koparki, zedník, tesař, pokrývač, stavební dělník, maçon, maçonne, couvreur, couvreuse, carreleur, plaquiste, façadier, étancheur, coffreur, bancheur, terrassier, charpentier, menuisier, menuisière, menuisier poseur, constructeur de route, conducteur d'engins, canalisateur, solier, ouvrier du btp, ouvrier polyvalent du bâtiment, peintre en bâtiment, albañil, peón de obra, oficial de obra, carpintero, encofrador, ferrallista, ayudante de obra, pedreiro, servente de obras, servente, carpinteiro, ajudante de obras, armador de ferragens, pintor de obras, muratore, carpentiere, operaio edile, manovale, piastrellista, falegname, metselaar, timmerman, stratenmaker, grondwerker, dakdekker, stukadoor, tegelzetter, vakman gww, gww, bouwvakker, steigerbouwer, machinist grondverzet, wegenbouw"
+  },
+  {
+    "code": "47-2141.00",
+    "words": "måleriuppdrag, industrilackerare, -lackerare, oberflächenbeschichtung, -maler, malerin, -lackierer, lackiererin, målare, -målare, maler, malere, malarz, lakiernik, malíř, lakýrník, peintre, pintor, pintora, imbianchino, verniciatore, schilder, spuiter"
+  },
+  {
+    "code": "11-9021.00",
+    "words": "-bauüberwachung, études de prix, chargé d'études de prix, kalkylchef, kalkulator, chargé d'appels d'offres, werfleider, -bauleiter, -bauleiterin, bauleitung, -bauüberwacher, platschef bygg, platschefer, arbetsledare bygg, blockchef, produktionschef bygg, produktionsledare bygg, anleggsleder, byggeleder, byggeplassleder, kierownik budowy, kierowniczka budowy, kierownik robót, budowy, stavbyvedoucí, conducteur de travaux, conductrice de travaux, chef de chantier, cheffe de chantier, jefe de obra, encargado de obra, residente de obra, mestre de obras, encarregado de obras, encarregado de obra, direttore lavori, direzione lavori, direttore di cantiere, capocantiere, capo cantiere, uitvoerder, kalkylator, kalkulator bau, bauprojektleiter"
+  },
+  {
+    "code": "49-9071.00",
+    "words": "gebäudetechnik, gebäudeautomation, versorgungstechnik, betriebsunterhalt, automatiker, maschinenmechanik, werkstattleiter, technicien levage, technicien de montage, metaalbewerking, storingstechnicus, regeltechnieker, technieker, meet- en regeltechnicus, alltiallo, maskinreparatör, téléphonie, -instandhaltung, instandhalter, -betriebsschlosser, -industriemechaniker, industriemechanikerin, -mechatroniker, mechatronikerin, -servicetechniker, servicetechnikerin, -monteur, monteurin, -montagehelfer, -schlosser, schlosserin, -mechaniker, mechanikerin, haustechniker, haustechnik, hausmeister, hausmeisterin, hausbetreuer, hauswart, hauswartin, haustechnischer dienst, -tekniker, servicetekniker, drifttekniker, -fastighetstekniker, fastighetsskötare, fastighetsservice, vaktmästare, -underhållstekniker, underhållsmekaniker, underhållsmontör, -reparatör, -mekaniker, montör, montörer, -montör, montør, montører, vaktmester, driftstekniker, pedel, maskinmester, utrzymania ruchu, mechanik, konserwator, serwisant, serwisantka, monter, ślusarz, ślusarka, automatyk, údržbář, údržbářka, servisní technik, zámečník, mechanik strojů, údržby, technicien de maintenance, technicienne de maintenance, technicien maintenance, agent de maintenance, agent technique polyvalent, maintenance industrielle, technicien sav, technicien itinérant, technicien d'intervention, homme d'entretien, mécanicien, mécanicienne, serrurier, ajusteur, técnico de mantenimiento, técnico mantenimiento, mantenimiento, operario de mantenimiento, servicios postventa, mecánico, mecánica, cerrajero, técnico instalador, montador, manutenção, técnico de manutenção, mecânico, serralheiro, instalador, técnico de instalações, manutentore, manutenzione, addetto alla manutenzione, meccanico, montatore, onderhoudsmonteur, onderhoudstechnicus, onderhoudsmedewerker, servicemonteur, servicetechnicus, storingsmonteur, technicus, bovenleiding, huismeester, conciërge, servicetechnik, instandhaltungstechnik, instandhaltungstechniker"
+  },
+  {
+    "code": "49-3023.00",
+    "words": "kfz-mechatroniker, kfz mechatroniker, kfz-mechaniker, kraftfahrzeugmechatroniker, karosseriebauer, zweiradmechatroniker, fahrradmechaniker, fahrradwerkstatt, reifenmonteur, landmaschinenmechatroniker, nutzfahrzeugmechatroniker, bilmekaniker, fordonstekniker, fordonsmekaniker, lastbilsmekaniker, däckverkstad, däckskiftare, däckmontör, hjulskiftare, bilvårdare, bilrekondare, besiktningstekniker, besiktingstekniker, bilskadereparatör, bilplåtslagare, cykelmekaniker, automechanik, automechanička, mechanik samochodowy, mechanik pojazdów, blacharz, mechanik maszyn rolniczych, mécanicien automobile, mécanicien poids lourds, mécanicien vl, mécanicien pl, carrossier, mécanicien agricole, technicien automobile, mecánico automotriz, mecânico automotivo, mecânico de automóveis, chapeiro de veículos, funileiro, meccanico auto, meccatronico, carrozziere, gommista, autotechnicus, automonteur, autoschadehersteller, fietsenmaker"
+  },
+  {
+    "code": "51-9199.00",
+    "words": "pharmawerker, klärwärter, kraftwerker, fertigungssteuerer, reinraum, brauer, optikbeschichter, spritzguss, procestechnicus, förpackningsarbete, plastarbetare, bonneterie, tricoteur, tricoteuse, conditionnement, opérateur conditionnement, joaillier, joaillière, sertisseur, outils coupants, produktionsplanerare, polisseur, foderproduktion, produzione, --operatör, --operatørr, --operatør, --operatörer, -produktion, -herstellung, -produktionsmitarbeiter, -produktionsmitarbeiterin, -produktionshelfer, produktionshelferin, produktionsfachkraft, fertigungsmitarbeiter, -fertigung, helfer produktion, mitarbeiter produktion, mitarbeiter in der produktion, -maschinenbediener, maschinenbedienerin, -maschinenführer, -maschinenführerin, -anlagenführer, -anlagenführerin, maschinen- und anlagenführer, anlagenbediener, anlagenfahrer, einrichter, -verfahrensmechaniker, verfahrenstechnologe, verfahrenstechnologen, medientechnologe, medientechnologin, -lebensmitteltechnik, lebensmitteltechniker, fachkraft für lebensmitteltechnik, chemikant, chemikantin, pharmakant, pharmakantin, gießereimechaniker, produktionsmedarbetare, produktionstekniker, -processoperatör, processoperatör, processoperatörer, -maskinoperatör, industriarbetare, industrimedarbetare, montagearbetare, ställare, fabriksarbetare, ytbehandlare, produksjonsmedarbeider, produksjonsoperatør, prosessoperatør, produktionsmedarbejder, procesoperatør, opstiller, industrioperatør, mejerist, tarmteknikerlærling, slagter, slaktare, pracownik produkcji, pracownica produkcji, pracowniczka produkcji, produkcji, operator maszyn, operator linii, linii produkcyjnej, operator cnc, brygadzista, výroby, dělník, dělnice, operátor výroby, operátorka výroby, obsluha linky, obsluha strojů, seřizovač, manipulační dělník, mistr výroby, opérateur de production, opératrice de production, opérateur production, agent de production, agent de fabrication, opérateur de fabrication, conducteur de ligne, conductrice de ligne, conducteur de machine, conducteur de machines, conduite de machines, conducteur machine, opérateur sur ligne, ouvrier de production, ouvrier d'usine, pilote de ligne, pontier, pontier forge, operario de producción, operaria de producción, operador de producción, operario producción, operario, operaria, peón industrial, operador de máquina, operador de máquinas, operador de maquinaria, producción, manipulador, manipuladora, envasador, empaquetador, empaquetadora, empacador, operador de produção, operadora de produção, auxiliar de produção, ajudante de produção, operador de moagem, moagem, operador de fábrica, auxiliar de fabricação, operador industrial, operario fabril, operário, operária, auxiliar de embalagem, embalagem, operaio, operaia, operai, addetto alla produzione, addetto produzione, addetti alla produzione, montaggio, assemblaggio, confezionamento, addetto macchine, productiemedewerker, productiemedewerkers, procesoperator, proces operator, inpakker, operator verpakking, slager, slachthuismedewerker, machineoperator"
+  },
+  {
+    "code": "51-4121.00",
+    "words": "smed, plåtarbetare, plåtslagare industri, chaudronnerie, svetsning, metallbauer, metallbauerin, -schweißer, schweißerin, svetsare, -svetsare, sveiser, sveisere, svejser, spawacz, spawaczka, svářeč, svářečka, soudeur, soudeuse, soudeur tig, chaudronnier, chaudronnière, tuyauteur, soldador, soldadora, calderero, tubero, caldeireiro, saldatore, saldatrice, lasser, pijpfitter, constructiebankwerker"
+  },
+  {
+    "code": "51-4041.00",
+    "words": "-zerspanungsmechaniker, -zerspanungsmechanikerin, cnc-fräser, cnc-dreher, cnc fräser, cnc dreher, dreher, fräser, werkzeugmacher, werkzeugmechaniker, feinwerkmechaniker, cnc-operatör, cnc-operatørr, svarvare, fräsare, slipare, kantpressoperatör, verktygsmakare, cnc-operatør, maskinarbejder, tokarz, frezer, szlifierz, obráběč, obráběč kovů, soustružník, frézař, brusič, nástrojař, tourneur, fraiseur, tourneur fraiseur, usineur, usineuse, usinage, opérateur commande numérique, opérateur régleur, régleur, tornero, fresador, operador cnc, matricero, torneiro, torneiro mecânico, ferramenteiro, tornitore, fresatore, attrezzista, verspaner, cnc-draaier, cnc-frezer"
+  },
+  {
+    "code": "51-9061.00",
+    "words": "qualitätsprüfer, qualitätsprüferin, qualitätskontrolle, wareneingangsprüfer, kvalitetskontrollant, kvalitetstekniker, kontroler jakości, kontrolerka jakości, kontrola jakości, kontrolor kvality, contrôleur qualité, contrôleuse qualité, contrôle qualité, inspector de calidad, control de calidad, inspetor de qualidade, controle de qualidade, addetto controllo qualità, controllo qualità, kwaliteitscontroleur"
+  },
+  {
+    "code": "51-6052.00",
+    "words": "schneider, schneiderin, näher, näherin, maßschneider, sömmerska, skräddare, krawcowa, krawiec, szwaczka, švadlena, couturier, couturière, piqueuse, mécanicien en confection, costurera, costurero, costureira, sarta, sarto, cucito, naaister, coupeur"
+  },
+  {
+    "code": "51-3011.00",
+    "words": "-bäcker, -bäckerin, hausbäckerei, konditor, konditorin, bageri, -bagare, bagare, baker, bakere, piekarz, cukiernik, pekař, pekařka, cukrář, cukrářka, boulanger, boulangère, pâtissier, pâtissière, panadero, panadera, pastelero, pastelera, padeiro, padeira, confeiteiro, confeiteira, panettiere, panettiera, bakker, banketbakker"
+  },
+  {
+    "code": "53-3032.00",
+    "words": "-berufskraftfahrer, -kraftfahrer, -kraftfahrerin, lkw-fahrer, lkw fahrer, lkw-fahrerin, -fahrer, -fahrerin, lastbilschaufför, lastbilsförare, -chaufför, chaufförer, chafför, -förare, bärgare, sjåfør, sjåfører, -sjåfør, lastebilsjåfør, chauffør, chauffører, kierowca, kierowcy, řidič, řidička, řidiče, chauffeur poids lourd, chauffeur spl, chauffeur pl, conducteur poids lourd, conducteur routier, conductrice routière, conducteur spl, chauffeur-livreur, chauffeur livreur, chauffeur, chauffeuse, conductor, conductora, chofer, chófer, camionero, operador de tractocamión, motorista, motorista carreteiro, caminhoneiro, autista, autisti, autista patente, camionista, vrachtwagenchauffeur, -chauffeur"
+  },
+  {
+    "code": "53-3033.00",
+    "words": "tidningsdistributör, tidningsdistributörer, tidningsutdelare, postsorteerder, poststelle, brevutdelare, transportör, -kurierfahrer, -auslieferungsfahrer, -zusteller, zustellerin, paketzusteller, briefzusteller, postbote, kurier, kurierin, -brevbärare, tidningsbud, budbilsförare, budförare, postbud, avisbud, pakkebud, doręczyciel, listonosz, kurýr, kurýrka, roznos letáků, roznos, doručovatel, doručovatelka, facteur, factrice, livreur, livreuse, coursier, agent de messagerie, distributeur, repartidor, repartidora, mensajero, cartero, entregador, entregadora, distribuidor, distribuidora, carteiro, estafeta, corriere, fattorino, postino, volantinaggio, alle consegne, addetto consegne, bezorger, bezorgers, pakketbezorger, postbezorger, maaltijdbezorger, bezorgservice, koerier"
+  },
+  {
+    "code": "53-3052.00",
+    "words": "-busfahrer, -busfahrerin, bussförare, busschaufför, bussjåfør, buschauffør, kierowca autobusu, řidič autobusu, conducteur de bus, conductrice de bus, conducteur receveur, conducteur de car, conductor de autobús, motorista de autocarro, motorista de ônibus, autista di linea, buschauffeur, linienführer, linienfahrer, taxi, taxiförare, taxichaufför, chauffeur de taxi"
+  },
+  {
+    "code": "53-4011.00",
+    "words": "-lokführer, -lokführerin, lokförare, triebfahrzeugführer, lokfører, lokomotivfører, maszynista, strojvedoucí, conducteur de train, conducteur de tramway, maquinista, macchinista, treinmachinist, straßenbahnfahrer, zugbegleiter, stellwerkangestellte, stellwerk, zugverkehrsleiter, fahrdienstleiter, tågvärd, tågklarerare"
+  },
+  {
+    "code": "53-7065.00",
+    "words": "-betriebslogistik, containerlossare, containerlossning, flyttkarl, flyttmedarbetare, flyttpersonal, bijrijder, umzugshelfer, déménageur, déménageuse, verhuizer, quai, -lagermitarbeiter, -lagermitarbeiterin, -lagerhelfer, -lagerarbeiter, -lagerist, -lageristin, -lager, fachkraft für lagerlogistik, fachlagerist, lagerlogistik, -kommissionierer, -kommissioniererin, kommissionierung, -wareneingang, -warenausgang, warenannahme, versand, versandmitarbeiter, versandhelfer, staplerfahrer, -staplerfahrer, gabelstaplerfahrer, -logistikmitarbeiter, logistikhelfer, sortierer, sortiererin, paketsortierer, verlader, lagerarbetare, lagermedarbetare, lagerpersonal, lagerbiträde, terminalarbetare, truckförare, orderplockare, varumottagning, varumottagare, utlastningsmedarbetare, lageransvarig, lagermedarbeider, lagerarbeider, lageroperatør, terminalarbeider, truckfører, lagermedarbejder, lagerassistent, pladsmedarbejder, terminalmedarbejder, plukker, magazynier, magazynierka, magazynu, magazynowych, pracownik magazynu, pakowacz, kompletacja, operator wózka widłowego, wózka widłowego, sortowni, skladník, skladnice, skladnik, operátor skladu, expedice, řidič vzv, manipulant, balič, zboží, préparateur de commandes, préparatrice de commandes, magasinier, magasinière, magasinier cariste, cariste, manutentionnaire, agent logistique, agent de quai, agent de tri, réceptionnaire, logistique, mozo de almacén, moza de almacén, mozo almacén, operario de almacén, almacenista, almacén, carretillero, carretillera, montacarguista, estibador, encargado de bodega, auxiliar de bodega, bodeguero, bodega, picador, cargue y descargue, auxiliar logístico, auxiliar de almacén, almoxarife, estoquista, auxiliar de estoque, operador de empilhadeira, empilhadeira, empilhador, operador de armazém, operador logístico, auxiliar de logística, conferente, expedição, separador, armazém, carregador, ponte rolante, magazziniere, magazziniera, addetto al magazzino, addetto magazzino, mulettista, carrellista, picking, accettazione merci, scorte, gestore di stock, magazijnmedewerker, magazijnmedewerkers, magazijn, orderpicker, orderpickers, heftruckchauffeur, reachtruckchauffeur, logistiek medewerker, medewerker logistiek, expeditiemedewerker, emballage, expeditie medewerker, medewerker expeditie, medewerker retouren, depotmedewerker, logistikzentrum"
+  },
+  {
+    "code": "43-5011.00",
+    "words": "trafikplanerare, planerare transport, efterfrågeplanerare, varuflödesplanerare, ressourcenplaner, -spedition, -speditionslogistik, spediteur, spediteurin, speditionskaufmann, speditionskauffrau, kaufmann für spedition und logistikdienstleistung, -disponent, -disponentin, disposition, fuhrparkmanager, fuhrpark, transportledare, trafikledare, speditör, transportplanerare, logistiker, logistikkoordinator, speditør, transportplanlegger, trafikkleder, spedytor, spedytorka, dyspozytor, dyspozytorka, spedycji, logistyk, specjalista ds. logistyki, frachtu, dispečer, dispečerka, dispečer/ka, speditér, logistik, affréteur, affréteuse, agent de transit, exploitant transport, exploitante transport, gestionnaire transport, déclarant en douane, jefe de tráfico, agente de tráfico, coordinador logístico, comercio exterior, despachante aduaneiro, analista de transporte, analista de logística, importação, exportação, impiegato logistica, spedizioniere, transportplanner, planner transport, expediteur, declarant"
+  },
+  {
+    "code": "53-2031.00",
+    "words": "flugbegleiter, flugbegleiterin, kabinenbesatzung, steward, stewardessa, stevard, hôtesse de l'air, tripulante de cabina, comissário de bordo, assistente di volo"
+  },
+  {
+    "code": "43-9061.00",
+    "words": "arkivassistent, arkivarie, archiviste, archivist, documentaliste, agent instructeur, instructeur demandes, naturalisations, naturalisation, titres de séjour, bestuursondersteuner, bedrijfsassistent, schoolsecretariaat, -sachbearbeiter, -sachbearbeiterin, -sachbearbeitung, -bürokraft, bürokaufmann, bürokauffrau, kaufmann für büromanagement, kauffrau für büromanagement, kaufleute für büromanagement, büromanagement, bürohilfe, büroassistenz, verwaltungsfachangestellte, verwaltungsfachangestellter, verwaltungsmitarbeiter, verwaltungskraft, verwaltungsangestellte, -verwaltung, auftragsabwicklung, administrationsassistent, administratör, -administratör, -administratörer, handläggare, -handläggare, registrator, kontorist, kontorsassistent, administrasjonsmedarbeider, saksbehandler, kontormedarbeider, administrativ medarbejder, kontorassistent, kontorelev, sagsbehandler, borgerservice, pracownik biurowy, pracownik biura, pracownica biurowa, administracji, administracyjna, administracyjno-biurowa, specjalista ds. administracji, administrativní pracovník, administrativní pracovnice, administrativa, administrativo, administratif, administrative et comptable, assistant administratif, assistante administrative, agent administratif, agente administrative, employé administratif, gestionnaire administratif, gestionnaire administrative, secrétariat, auxiliar administrativo, auxiliar administrativa, asistente administrativo, asistente administrativa, auxiliar admtvo, archivo, assistente administrativo, assistente administrativa, técnico administrativo, secretariado, impiegato, impiegata, impiegato amministrativo, impiegata amministrativa, addetto amministrativo, ufficio, administratief medewerker, administratief medewerkster, medewerker administratie, administratie, secretarieel medewerker, back-office medarbetare, back office-medarbetare, backofficemedewerker, frontoffice, konttorityöntekijä, secretariaatsmedewerker, -secretariaatsmedewerker, informatiebeheer, ordermanagement"
+  },
+  {
+    "code": "43-6014.00",
+    "words": "team assistenz, assistant-e de direction, bestuurssecretaresse, assistant de gestion, assistante de gestion, -sekretär, -sekretärin, sekretariat, -sekretariat, assistenz der geschäftsführung, assistentin der geschäftsleitung, assistenz der geschäftsleitung, vorstandsassistenz, chefsekretärin, teamassistenz, teamassistent, teamassistentin, chefssekreterare, sekreterare, medicinsk sekreterare, direktionssekretær, sekretær, sekretarka, sekretariatu, asystentka zarządu, asystent zarządu, asystentka biura, asistentka, asistentka ředitele, sekretářka, secrétaire, secrétaires, assistant de direction, assistante de direction, secrétaire médicale, secretaria, secretario, asistente de dirección, secretária, secretário, segretaria, segretario, segretaria di direzione, secretaresse, directiesecretaresse, managementassistent, managementassistente"
+  },
+  {
+    "code": "43-4171.00",
+    "words": "empfangsmitarbeiter, empfangsmitarbeiterin, empfangskraft, empfang, empfangsdame, receptionist reception, konferensvärd, resepsjonist, recepcjonista, recepcjonistka, recepční, agent d'accueil, agente d'accueil, hôte d'accueil, hôtesse d'accueil, chargé d'accueil, chargée d'accueil, accueil, recepcionista, telefonista, addetto alla reception, receptionist, centralinista, centralino, accoglienza, baliemedewerker, receptioniste, telefoniste"
+  },
+  {
+    "code": "19-2041.00",
+    "words": "ochrony środowiska, environmentalista"
+  },
+  {
+    "code": "39-4031.00",
+    "words": "begravningsrådgivare, ceremonivärd, ceremonivärdar, bestattungsfachkraft, bestatter, begravningsentreprenör, bedemand, conseiller funéraire, agent funéraire, fonus, uitvaartverzorger"
+  },
+  {
+    "code": "21-2011.00",
+    "words": "komminister, präst, kyrkoherde, diakon, pfarrer, pfarrerin, pastor, pastoralreferent, prest, kapelan, seelsorger, aumônier"
+  },
+  {
+    "code": "25-4022.00",
+    "words": "bibliothécaire, bibliotekarie, bibliotekar, bibliothecaris, bibliotecario, bibliotecaria, bibliotekarz"
+  },
+  {
+    "code": "15-2011.00",
+    "words": "actuaire, aktuar, aktuarin, aktuarie, aktuariat, actuaris, actuario, aktuariusz"
+  },
+  {
+    "code": "19-5011.00",
+    "words": "préventeur, préventrice, qhse, hse-koordinator, arbeitssicherheit, fachkraft für arbeitssicherheit, sicherheitsfachkraft, gefahrstoffbeauftragter, veiligheidskundige, kma-ansvarig, coordonnateur sps, arbetsmiljöingenjör, bhp, specjalista ds. bhp, prevencionista, prevención de riesgos, segurança do trabalho"
+  },
+  {
+    "code": "27-1025.00",
+    "words": "innenarchitekt, innenarchitektin, innenarchitektur, inredare, inredningsarkitekt, architecte d'intérieur, architetto di interni, interieuradviseur, interieurarchitect"
+  },
+  {
+    "code": "27-1022.00",
+    "words": "styliste, modéliste, modedesigner, stilista, styliste modéliste"
+  },
+  {
+    "code": "27-2012.00",
+    "words": "-medienproduktion, -filmproduktion, -videoproduktion, -audioproduktion, medieproduktion"
+  },
+  {
+    "code": "27-4021.00",
+    "words": "videograf, videografin, videoproduzent, filmare, videofilmer, vidéaste, konstmodeller"
+  },
+  {
+    "code": "11-X101.00",
+    "family": "product",
+    "words": "-produktmanagement, produktmanager, produktmanagerin"
+  },
+  {
+    "code": "11-9199.00",
+    "words": "betriebswirt, betriebswirtin, betriebswirtschaft, bwl, wirtschaft"
+  },
+  {
+    "code": "13-1151.00",
+    "words": "opleidingsontwikkelaar, personalentwickler, kompetensutvecklare"
+  },
+  {
+    "code": "43-3031.00",
+    "words": "crediteurenadministratie, debiteurenadministratie, financiële administratie"
+  },
+  {
+    "code": "35-3023.00",
+    "words": "ontbijt medewerker, ontbijtmedewerker, f&b medewerker"
+  },
+  {
+    "code": "31-9095.00",
+    "words": "apotheekmedewerker, apotheek ondersteunende"
+  },
+  {
+    "code": "17-2141.00",
+    "words": "inżynier mechanik, inżynierka mechaniczka, inżynier mechaniczka, strojní inženýr, gépészmérnök"
+  },
+  {
+    "code": "17-2071.00",
+    "words": "inżynier elektryk, inżynierka elektryczka, inżynier automatyk"
+  },
+  {
+    "code": "17-2112.00",
+    "words": "inżynier produkcji, inżynier procesu, inżynier jakości"
+  },
+  {
+    "code": "17-2051.00",
+    "words": "inżynier budowy, inżynierka budowy"
+  },
+  {
+    "code": "15-1211.00",
+    "family": "engineering",
+    "words": "it analytik, it analytička, it analityk"
+  }
+]

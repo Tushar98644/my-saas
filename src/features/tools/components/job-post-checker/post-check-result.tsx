@@ -1,182 +1,173 @@
-import { Alert } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ANSWER_NOTE, AnswerPart } from "@/features/tools/components/shared/workbench";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
 import type en from "@/data/texts/en/job-post-checker.json";
 import {
   POST_CHECK_LIMITS,
-  type JobPostCheckResponse,
+  type PostCheck,
   type SkillShare,
   type YearsComparison,
 } from "@/features/jobs/lib/facts/post-check-types";
+import { cn } from "@/lib/utils";
 
 export type PostCheckerWords = Pick<typeof en, "tool" | "families" | "levels">;
 type ResultWords = PostCheckerWords["tool"]["result"];
 
+// A comparison and what it was made from: the years the post asks for, and whether there was a post or only a title.
+export type Compared = { check: PostCheck; asked: number | null; posted: boolean };
+
 const BUCKETS = ["upToOne", "two", "threeToFour", "fivePlus"] as const;
+const bucketOf = (years: number) =>
+  years < 2 ? "upToOne" : years < 3 ? "two" : years < 5 ? "threeToFour" : "fivePlus";
 
 const percent = (format: Format, share: number) => format.number(share / 100, { style: "percent" });
 
-function YearsCard({
+// What similar posts ask for, with this post's own row in ink.
+function Years({
   years,
   asked,
+  posted,
+  example,
   t,
   format,
 }: {
   years: YearsComparison;
   asked: number | null;
+  posted: boolean;
+  example: boolean;
   t: ResultWords["years"];
   format: Format;
 }) {
+  const own = posted ? bucketOf(asked ?? 0) : null;
   return (
-    <Card className="shadow-(--sh-1) ring-1 ring-(--line)">
-      <CardHeader>
-        <CardTitle className="font-semibold tracking-[-0.015em]">{t.title}</CardTitle>
-        <CardDescription className="text-base/7 text-ink">
-          {asked === null ? t.none : format.plural(t.asked, asked)}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {asked !== null && years.atLeastAsked !== null ? (
-          <p className="text-sm/6 text-ink">
-            {fmt(t.atLeast, { share: percent(format, years.atLeastAsked) })}
-          </p>
-        ) : null}
-        <div className="flex flex-col gap-3">
-          {BUCKETS.map((bucket) => (
-            <Progress
-              key={bucket}
-              label={t.buckets[bucket]}
-              value={years.buckets[bucket]}
-              valueText={percent(format, years.buckets[bucket])}
-              size="sm"
-            />
-          ))}
-        </div>
-        <p className="text-sm/6 text-muted">
-          {fmt(t.naming, { share: percent(format, years.naming) })}{" "}
-          {years.median === null ? t.noMedian : format.plural(t.median, years.median)}
+    <AnswerPart
+      title={t.title}
+      note={`${fmt(t.naming, { share: percent(format, years.naming) })} ${
+        years.median === null ? t.noMedian : format.plural(t.median, years.median)
+      }`}
+    >
+      {posted ? (
+        <p className="text-sm/6 text-pretty text-ink">
+          {asked === null ? t.none : format.plural(t.asked, asked)}{" "}
+          {years.atLeastAsked === null
+            ? null
+            : fmt(t.atLeast, { share: percent(format, years.atLeastAsked) })}
         </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function SkillList({
-  skills,
-  title,
-  t,
-  format,
-}: {
-  skills: SkillShare[];
-  title: string;
-  t: ResultWords["skills"];
-  format: Format;
-}) {
-  if (skills.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <h4 className="text-sm font-medium text-ink">{title}</h4>
-      <ul className="flex flex-wrap gap-2">
-        {skills.map((skill) => (
+      ) : null}
+      <ul className="grid grid-cols-[auto_minmax(15%,1fr)_auto] gap-x-3 gap-y-1.5 text-sm/6">
+        {BUCKETS.map((bucket) => (
           <li
-            key={skill.name}
-            className="flex items-baseline gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-sm"
+            key={bucket}
+            className={cn(
+              "col-span-3 grid grid-cols-subgrid items-center text-ink",
+              bucket === own && "font-semibold",
+            )}
           >
-            <span className="sr-only">
-              {fmt(t.share, { name: skill.name, share: percent(format, skill.share) })}
-            </span>
-            <span aria-hidden className="text-ink">
-              {skill.name}
-            </span>
-            <span aria-hidden className="text-muted tabular-nums">
-              {percent(format, skill.share)}
+            <span>{t.buckets[bucket]}</span>
+            <span
+              aria-hidden
+              className={cn(
+                "h-2 rounded-full",
+                years.buckets[bucket] > 0 && "min-w-[3px]",
+                bucket === own && !example ? "bg-ink" : "bg-subtle/45",
+              )}
+              style={{ width: `${years.buckets[bucket]}%` }}
+            />
+            <span className="text-right tabular-nums">
+              {percent(format, years.buckets[bucket])}
             </span>
           </li>
         ))}
       </ul>
-    </div>
+    </AnswerPart>
   );
 }
 
-function SkillsCard({
-  skills,
-  t,
-  format,
-}: {
-  skills: SkillShare[];
-  t: ResultWords["skills"];
-  format: Format;
-}) {
-  const missing = skills.filter((skill) => !skill.named);
-  const named = skills.filter((skill) => skill.named);
+function Skills({ skills, format }: { skills: SkillShare[]; format: Format }) {
   return (
-    <Card className="shadow-(--sh-1) ring-1 ring-(--line)">
-      <CardHeader>
-        <CardTitle className="font-semibold tracking-[-0.015em]">{t.title}</CardTitle>
-        <CardDescription>{skills.length > 0 ? t.intro : t.none}</CardDescription>
-      </CardHeader>
-      {skills.length > 0 ? (
-        <CardContent className="flex flex-col gap-4">
-          <SkillList skills={missing} title={t.missing} t={t} format={format} />
-          {missing.length === 0 ? <p className="text-sm/6 text-ink">{t.allNamed}</p> : null}
-          <SkillList skills={named} title={t.named} t={t} format={format} />
-        </CardContent>
-      ) : null}
-    </Card>
+    <ul className="grid gap-x-8 text-sm/6 text-ink *:border-b *:border-border *:first:border-t sm:grid-cols-2 sm:*:nth-2:border-t">
+      {skills.map((skill) => (
+        <li key={skill.name} className="flex items-start justify-between gap-4 py-2">
+          <span className="min-w-0">{skill.name}</span>
+          <span className="flex-none tabular-nums">{percent(format, skill.share)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function PostCheckResult({
-  response,
+  compared: { check, asked, posted },
+  example,
   words,
   days,
   format,
 }: {
-  response: JobPostCheckResponse;
+  compared: Compared;
+  example: boolean;
   words: PostCheckerWords;
   days: number;
   format: Format;
 }) {
-  const { tool: t } = words;
-  const { check, read } = response;
-  if (!check) {
-    return (
-      <Alert variant="info" title={t.noFamily.title}>
-        {t.noFamily.body}
-      </Alert>
-    );
-  }
-  if (check.similar === null) {
-    return (
-      <Alert variant="info" title={t.notEnough.title}>
-        {fmt(t.notEnough.body, { min: format.number(POST_CHECK_LIMITS.minSimilar) })}
-      </Alert>
-    );
-  }
+  const t = words.tool.result;
+  const kind = fmt(t.kind, {
+    family: words.families[check.family],
+    level: words.levels[check.level],
+  });
+  const missing = check.skills.filter((skill) => !skill.named);
+  const named = check.skills.filter((skill) => skill.named);
+  // With only a title there is no post to hold them against.
+  const groups = posted
+    ? [
+        { title: t.skills.missing, skills: missing },
+        { title: t.skills.named, skills: named },
+      ].filter((group) => group.skills.length)
+    : [{ title: t.skills.title, skills: check.skills }];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 text-sm">
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          <div className="flex gap-2">
-            <dt className="text-muted">{t.result.family}</dt>
-            <dd className="font-medium text-ink">{words.families[check.family]}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="text-muted">{t.result.level}</dt>
-            <dd className="font-medium text-ink">{words.levels[check.level]}</dd>
-          </div>
-        </dl>
-        <p className="font-medium text-ink">{format.plural(t.result.similar, check.similar)}</p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {check.years ? (
-          <YearsCard years={check.years} asked={read.asked} t={t.result.years} format={format} />
-        ) : null}
-        <SkillsCard skills={check.skills} t={t.result.skills} format={format} />
-      </div>
-      <p className="text-sm text-subtle">{fmt(t.result.source, { days: format.number(days) })}</p>
-    </div>
+    <>
+      <p className="flex flex-wrap justify-between gap-x-4 text-sm/6">
+        <span className="font-semibold text-ink">{kind}</span>
+        {check.similar === null ? null : (
+          <span className="text-muted tabular-nums">
+            {format.plural(t.similar, check.similar, { days: format.number(days) })}
+          </span>
+        )}
+      </p>
+      {check.similar === null ? (
+        <p className="text-sm/6 text-pretty text-ink">
+          {fmt(t.notEnough, { min: format.number(POST_CHECK_LIMITS.minSimilar) })}
+        </p>
+      ) : (
+        <>
+          {check.years ? (
+            <Years
+              years={check.years}
+              asked={asked}
+              posted={posted}
+              example={example}
+              t={t.years}
+              format={format}
+            />
+          ) : null}
+          {check.skills.length ? (
+            <>
+              {groups.map((group) => (
+                <AnswerPart key={group.title} title={group.title}>
+                  {posted && missing.length === 0 ? (
+                    <p className="text-sm/6 text-ink">{t.skills.allNamed}</p>
+                  ) : null}
+                  <Skills skills={group.skills} format={format} />
+                </AnswerPart>
+              ))}
+              <p className={cn(ANSWER_NOTE, "-mt-2")}>{t.skills.note}</p>
+            </>
+          ) : (
+            <AnswerPart title={t.skills.title}>
+              <p className="text-sm/6 text-ink">{t.skills.none}</p>
+            </AnswerPart>
+          )}
+        </>
+      )}
+    </>
   );
 }

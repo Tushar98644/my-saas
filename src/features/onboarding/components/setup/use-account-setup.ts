@@ -5,6 +5,7 @@ import { useSessionUserId } from "@/features/account/components/sign-in/session-
 import { useMe } from "@/features/account/components/use-me";
 import { api } from "@/lib/api/client";
 import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
+import { createListeners } from "@/lib/listeners";
 import type { WeakLineTarget } from "@/features/onboarding/lib/checklist";
 import {
   NO_SETUP,
@@ -36,18 +37,11 @@ const IDLE: Snapshot = {
 
 let snapshot: Snapshot = IDLE;
 let inflight: { userId: string; promise: Promise<void> } | null = null;
-const listeners = new Set<() => void>();
+const { notify, subscribe } = createListeners();
 
 function setSnapshot(next: Snapshot) {
   snapshot = next;
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  notify();
 }
 
 const keyOf = (userId: string) => `otto.setup.${userId}`;

@@ -1,7 +1,8 @@
-import { and, desc, eq, getTableColumns, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { applications, writings } from "@/db/schema";
-import { part, selecting, together } from "@/db/together";
+import { part, selecting, type RowsOf } from "@/db/together";
+import type { AccountId } from "@/features/auth/lib/session";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { lockJob } from "@/features/jobs/lib/match/paywall";
 import { listingRows, snapshotRow } from "@/features/jobs/lib/read/records";
@@ -12,14 +13,11 @@ import { APPLICATION_COLUMNS, toApplication } from "./records";
 
 const THREAD_WRITINGS = 50;
 
-export async function getApplicationThread(
-  userId: string,
-  id: string,
-  full: boolean,
-): Promise<ApplicationThread | null> {
-  const db = await getDb();
-  const own = and(eq(applications.userId, userId), eq(applications.id, id));
-  const { found, letters } = await together(db, {
+// One application with its letters, as parts of the statement that finds the account. Without an id, which is also an
+// address that is none, they find nothing.
+export function threadReads(userId: AccountId, id: string | null) {
+  const own = id ? and(eq(applications.userId, userId), eq(applications.id, id)) : sql`false`;
+  return {
     found: part(
       {
         ...APPLICATION_COLUMNS,
@@ -48,14 +46,20 @@ export async function getApplicationThread(
         .orderBy(desc(writings.createdAt), desc(writings.id))
         .limit(THREAD_WRITINGS),
     ),
-  });
+  };
+}
+
+export async function threadOf(
+  { found, letters }: RowsOf<ReturnType<typeof threadReads>>,
+  full: boolean,
+): Promise<ApplicationThread | null> {
   const [row] = found;
   if (!row) return null;
   const { statusHistory, storedJob, ...columns } = row;
   const application = toApplication(columns);
 
   const listing = application.jobId ? listingIdOf(application.jobId) : null;
-  const [listed] = listing === null ? [] : await listingRows(db, [listing]);
+  const [listed] = listing === null ? [] : await listingRows(await getDb(), [listing]);
 
   // A job that's gone shows as the application kept it.
   const jobRow =

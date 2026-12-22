@@ -18,7 +18,7 @@ const attribute = (block: string, name: string) =>
 
 const TYPES = {
   internship: "internship",
-  "fixed-term-contract": "contract",
+  "fixed-term-contract": "temporary",
   contract: "contract",
   temporary: "temporary",
   parttime: "part_time",

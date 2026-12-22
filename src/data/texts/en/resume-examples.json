@@ -10,10 +10,11 @@
   "headline": "{role} resume example",
   "crumb": "Resume examples",
   "index": {
-    "eyebrow": "Resume examples",
+    "eyebrow": "Free, no sign-in",
     "title": "Resume examples",
     "titleEm": "for {count} jobs.",
-    "intro": "Complete resumes for jobs people search for most, in India and abroad, from nurses and teachers to software engineers, cashiers and electricians. Each one shows stronger lines, the skills to list and the mistakes to skip.",
+    "intro": "Whole resumes with stronger lines, the skills to list and the mistakes to skip.",
+    "facts": "Every name, company and number is invented.",
     "listTitle": "Examples",
     "howTitle": "How these examples are made",
     "how": {
@@ -39,12 +40,12 @@
       }
     },
     "ctaTitle": "No example for your job?",
-    "ctaText": "Upload the resume you have to see what hiring software reads, or match it to a job post. Both are free, with no card."
+    "ctaText": "<link>Upload the resume you have</link> to see what hiring software reads, or match it to a job post."
   },
   "example": {
-    "eyebrow": "Resume example",
+    "eyebrow": "Free, no card",
     "start": "Start from this example",
-    "startNote": "Opens in the studio as your own resume. Free, no card.",
+    "startNote": "Opens in the studio as your own resume.",
     "resumeTitle": "The example resume",
     "formatFree": "Shown in the {name} format, free to download as a PDF.",
     "formatPro": "Shown in the {name} format, which comes with {pro}. On {free} it downloads in {fallback}.",

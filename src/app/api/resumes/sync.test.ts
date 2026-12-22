@@ -10,13 +10,21 @@ import type {
   PutResumeResult,
   ResumeList,
 } from "@/features/resume/lib/sync/api-types";
-import { startCloudSync, type CloudSync, type SyncApi } from "@/features/resume/lib/sync/cloud-sync";
-import { createLedger, type LedgerStorage } from "@/features/resume/lib/sync/ledger";
+import {
+  startCloudSync,
+  type CloudSync,
+  type SyncApi,
+} from "@/features/resume/lib/sync/cloud-sync";
+import { createLedger } from "@/features/resume/lib/sync/ledger";
+import { memoryStorage } from "@/features/resume/lib/test-helpers";
 
 import { DELETE, PUT } from "./[id]/route";
 import { GET, POST } from "./route";
 
-vi.mock("next/headers", async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock);
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
 
 type StudioStore = typeof useStudioStore;
 
@@ -56,16 +64,6 @@ function routeApi() {
       return unwrap<EmptyOk>(await DELETE(req, context(id)));
     }),
   } satisfies SyncApi;
-}
-
-function memoryStorage(): LedgerStorage {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-  };
 }
 
 async function freshStore(): Promise<StudioStore> {
@@ -171,7 +169,10 @@ describe("resume deletions across devices", () => {
     expect(phone.store.getState().activeId).toBe(cover.id);
     expect(uploadedIds(phone.api)).not.toContain(cv.id);
     expect(phone.api.deleteResume).not.toHaveBeenCalled();
-    expect(phone.onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({ ids: [cv.id], wasActive: true });
+    expect(phone.onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({
+      ids: [cv.id],
+      wasActive: true,
+    });
     expect(await cloudState()).toEqual({ ids: [cover.id], deletedIds: [cv.id] });
   });
 
@@ -195,7 +196,10 @@ describe("resume deletions across devices", () => {
     expect(uploadedIds(phone.api)).toEqual([cv.id]);
     expect(phone.store.getState().resumes[cv.id]).toBeUndefined();
     expect(phone.store.getState().activeId).toBe(other.id);
-    expect(phone.onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({ ids: [cv.id], wasActive: false });
+    expect(phone.onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith({
+      ids: [cv.id],
+      wasActive: false,
+    });
     expect(phone.api.deleteResume).not.toHaveBeenCalled();
     expect(await cloudState()).toEqual({ ids: [other.id], deletedIds: [cv.id] });
 
@@ -229,9 +233,13 @@ describe("a resume edited on two devices before they synced", () => {
     const now = Date.now();
 
     vi.setSystemTime(now + 1_000);
-    phone.store.getState().updateResume(cv.id, (r) => ({ ...r, summary: "Written offline on the phone" }));
+    phone.store
+      .getState()
+      .updateResume(cv.id, (r) => ({ ...r, summary: "Written offline on the phone" }));
     vi.setSystemTime(now + 2_000);
-    laptop.store.getState().updateResume(cv.id, (r) => ({ ...r, summary: "Written on the laptop" }));
+    laptop.store
+      .getState()
+      .updateResume(cv.id, (r) => ({ ...r, summary: "Written on the laptop" }));
     await laptopSession.flush();
     await phoneSession.flush();
     expect(await summaryOf(cv.id)).toBe("Written on the laptop");
@@ -251,7 +259,9 @@ describe("a resume edited on two devices before they synced", () => {
     vi.setSystemTime(now + 10 * 60_000);
     phone.store.getState().updateResume(cv.id, (r) => ({ ...r, summary: "Phone, clock ahead" }));
     vi.setSystemTime(now + 1_000);
-    laptop.store.getState().updateResume(cv.id, (r) => ({ ...r, summary: "Written on the laptop" }));
+    laptop.store
+      .getState()
+      .updateResume(cv.id, (r) => ({ ...r, summary: "Written on the laptop" }));
     await laptopSession.flush();
     await phoneSession.flush();
     expect(await summaryOf(cv.id)).toBe("Written on the laptop");

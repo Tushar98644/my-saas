@@ -1,10 +1,11 @@
 /** @jsxImportSource @/lean */
-// The "Updated <date> · Source: <link>" line under a salary amount page's answer, on the pages whose numbers come
-// from a tax or labour table: the day those tables were last checked against the official source (the same date and
+// The "Updated <date>. Source: <link>." line under a salary amount page's own country's table, on the pages whose numbers
+// come from a tax or labour table: the day those tables were last checked against the official source (the same date and
 // address the sums cite in src/features/salaries/lib), never the build day, so it moves only when the tables do.
 import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import type { PayAmount } from "@/features/salaries/lib/amounts";
+import { Note } from "./salary-parts";
 
 type PaySource = { checked: string; name: string; href?: string };
 
@@ -63,9 +64,9 @@ export function PaySourceLine({ locale, item }: { locale: Locale; item: PayAmoun
     timeZone: "UTC",
   });
   return (
-    <p class="ps">
-      {words.updated} <time datetime={source.checked}>{date}</time> · {words.source}{" "}
-      {source.href ? <a href={source.href}>{source.name}</a> : source.name}
-    </p>
+    <Note>
+      {words.updated} <time datetime={source.checked}>{date}</time>. {words.source}{" "}
+      {source.href ? <a href={source.href}>{source.name}</a> : source.name}.
+    </Note>
   );
 }

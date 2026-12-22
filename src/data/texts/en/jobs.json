@@ -74,9 +74,9 @@
     "anyMode": "Any",
     "remoteMode": "Remote",
     "hybrid": "Hybrid",
-    "onsite": "On-site",
+    "onsite": "On-site or not stated",
     "hiring": "Only companies hiring now",
-    "startup": "Only startups",
+    "startup": "Only startups and funded companies",
     "near": "Location",
     "within": "Distance",
     "anyDistance": "Any distance",
@@ -106,7 +106,7 @@
     "active": "Filters on",
     "removeFilter": "Remove filter: {filter}",
     "hiringChip": "Hiring now",
-    "startupChip": "Startups",
+    "startupChip": "Startups and funded",
     "eligibleChip": "Jobs I can take"
   },
   "company": {
@@ -126,8 +126,8 @@
       "other": "{count} hybrid"
     },
     "onsite": {
-      "one": "{count} on-site",
-      "other": "{count} on-site"
+      "one": "{count} on-site or not stated",
+      "other": "{count} on-site or not stated"
     },
     "careers": "Careers page",
     "linkedin": "{company} on LinkedIn",
@@ -183,7 +183,7 @@
     "blocked": "Likely blocked",
     "andMore": "and {count} more",
     "closed": "This job has closed",
-    "startup": "Startup",
+    "startup": "Startup or funded",
     "yc": "YC {batch}",
     "found": "Found in your resume",
     "notFound": "Not found",
@@ -272,6 +272,7 @@
     "perWeek": "{pay} a week",
     "perDay": "{pay} a day",
     "perHour": "{pay} an hour",
+    "from": "From {pay}",
     "remote": "Remote",
     "hybrid": "Hybrid",
     "onsite": "On-site",

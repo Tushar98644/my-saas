@@ -14,14 +14,13 @@ type Faq = { question: string; answer: string };
 export type LaborWords = {
   title: string;
   description: string;
-  eyebrow: string;
   h1: string;
   lead: string;
   form: {
     title: string;
     fields: Record<string, string>;
     options?: Record<string, Record<string, string>>;
-    hint?: string;
+    hints: Record<string, string>;
   };
   rows: Record<string, string>;
   exampleTitle: string;

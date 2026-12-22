@@ -58,6 +58,12 @@ export function perWeekUsd(plan: PaidPlanId, interval: BillingInterval): number 
   return Math.round((PRICES_USD[plan][interval] / WEEKS[interval]) * 100) / 100;
 }
 
+// And by the day: $20 a month is $0.66 a day.
+const DAYS: Record<BillingInterval, number> = { week: 7, month: 365 / 12, "3month": 365 / 4 };
+export function perDayUsd(plan: PaidPlanId, interval: BillingInterval): number {
+  return Math.round((PRICES_USD[plan][interval] / DAYS[interval]) * 100) / 100;
+}
+
 export function perMonth(plan: PaidPlanId): string {
   return usd.format(perMonthUsd(plan));
 }

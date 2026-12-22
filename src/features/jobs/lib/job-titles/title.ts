@@ -62,6 +62,7 @@ const SPELLING: Record<string, string> = {
 
 const SHORTHAND: Record<string, string[]> = {
   mgr: ["manager"],
+  kam: ["key", "account", "manager"],
   mngr: ["manager"],
   asst: ["assistant"],
   assoc: ["associate"],

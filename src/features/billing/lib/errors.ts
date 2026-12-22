@@ -4,6 +4,7 @@ export type BillingErrorCode =
   | "already_subscribed"
   | "change_not_offered"
   | "refused"
+  | "offer_unavailable"
   | "payment_overdue"
   | "credit_not_on_plan"
   | "credit_full"

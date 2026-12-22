@@ -1,14 +1,16 @@
 "use client";
 
-import { memo } from "react";
+import { memo, type PointerEvent } from "react";
 import { fmt } from "@/i18n/fmt";
+import { useAppQueryClient } from "@/lib/queries/client";
 import { cn } from "@/lib/utils";
+import { postQuery } from "../data/queries";
 import { BookmarkIcon } from "../ui/icons";
 import { useSavedJob } from "./use-saved";
 import { useViewer } from "../search/use-viewer";
 import { titleText } from "../ui/format";
 import { Logo } from "../ui/logo";
-import type { BoardJob } from "../data/types";
+import { asksPost, type BoardJob } from "../data/types";
 import { useBoardWords } from "../ui/words";
 
 // The open job's second button.
@@ -70,7 +72,7 @@ export function SaveButton({ job, full = false }: { job: BoardJob; full?: boolea
                 "bg-pen-50 text-pen-700 shadow-[inset_0_0_0_1px_var(--color-pen-200)] [--fill:1] hover:shadow-[inset_0_0_0_1px_var(--color-pen-200)]",
             )
           : cn(
-              "grid size-8 cursor-pointer place-items-center rounded-lg text-soft hover:bg-pen-50 hover:text-neutral-950 in-[.b-board.b-open]:ml-auto max-sm:-my-2.5 max-sm:ml-auto max-sm:size-11",
+              "grid size-8 cursor-pointer place-items-center rounded-lg text-soft hover:bg-pen-50 hover:text-neutral-950 max-sm:-my-2.5 max-sm:ml-auto max-sm:size-11",
               saved && "text-pen-700 [--fill:1] hover:text-pen-700",
             )
       }
@@ -84,6 +86,10 @@ export function SaveButton({ job, full = false }: { job: BoardJob; full?: boolea
   );
 }
 
+// Shown only next to an open job, where the list is narrow.
+const BESIDE = "hidden flex-none whitespace-nowrap tabular-nums in-[.b-open]:inline";
+
+// A row is as tall beside an open job as without one, so opening a job moves nothing in the list.
 // Kept as it is while the board around it changes (typing in the search box): give it an onOpen that stays the same.
 export const JobRow = memo(function JobRow({
   job,
@@ -107,7 +113,15 @@ export const JobRow = memo(function JobRow({
 }) {
   const words = useBoardWords();
   const { t, ago } = words;
-  const { pro } = useViewer();
+  const { user, loading, pro } = useViewer();
+  const client = useAppQueryClient();
+  // The mouse going down is already a choice, so the description is asked for before the click ends. A finger may only
+  // be scrolling, and a pointer passing over chooses nothing.
+  const ask = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || event.button !== 0 || event.ctrlKey) return;
+    if (loading || !asksPost(job, !!user)) return;
+    void client.prefetchQuery(postQuery(job.id, user ? { id: user.id, pro } : null));
+  };
   const showFit = fit !== null && fit >= FIT_SHOWN;
   const chips = [
     job.workplace ? words.workplace(job.workplace) : null,
@@ -127,12 +141,10 @@ export const JobRow = memo(function JobRow({
   const payNote = job.pay?.ote ? t.pay.oteShort : undefined;
   return (
     <article
-      data-flip={job.id}
       data-job={job.id}
       className={cn(
-        "b-row relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-3.5 border-b border-rule bg-white px-5 py-3.75 transition-[background-color] duration-150 hover:bg-[#f7f8fc] in-[.b-board.b-open]:grid-cols-[40px_minmax(0,1fr)] max-sm:grid-cols-[36px_minmax(0,1fr)] max-sm:gap-3 max-sm:px-(--edge) sm:in-[.b-board:not(.b-open)]:py-4.25 [&:has(.b-jt_button:focus-visible)]:shadow-[inset_0_0_0_2px_var(--color-pen-500)] [@media(hover:none)]:hover:bg-transparent",
-        own &&
-          "b-row-own grid-cols-[minmax(0,1fr)_auto] in-[.b-board.b-open]:grid-cols-[minmax(0,1fr)_auto] max-sm:grid-cols-1",
+        "b-row relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-start gap-3.5 border-b border-rule bg-white px-5 py-3.75 transition-[background-color] duration-150 hover:bg-[#f7f8fc] max-sm:grid-cols-[36px_minmax(0,1fr)] max-sm:gap-3 max-sm:px-(--edge) sm:py-4.25 [&:has(.b-jt_button:focus-visible)]:shadow-[inset_0_0_0_2px_var(--color-pen-500)] [@media(hover:none)]:hover:bg-transparent",
+        own && "b-row-own grid-cols-[minmax(0,1fr)_auto] max-sm:grid-cols-1",
         selected &&
           "b-sel bg-pen-50 before:absolute before:inset-y-0 before:left-0 before:hidden before:w-0.75 before:rounded-none before:bg-pen-600 hover:bg-pen-50",
         seen && "b-seen",
@@ -140,15 +152,22 @@ export const JobRow = memo(function JobRow({
     >
       {own ? null : <Logo company={job.company} src={job.logo} />}
       <div className="min-w-0">
-        <h3 className="b-jt line-clamp-2 text-[15.5px] leading-[1.3] font-semibold tracking-[-0.01em] max-sm:text-[15.5px] sm:in-[.b-board:not(.b-co-board)]:text-[14.5px]">
+        <h3 className="b-jt flex items-baseline gap-3 text-[15.5px] leading-[1.3] font-semibold tracking-[-0.01em] max-sm:text-[15.5px] sm:in-[.b-board:not(.b-co-board)]:text-[14.5px]">
           <button
-            className="cursor-pointer text-left after:absolute after:inset-0 focus-visible:outline-none in-[.b-row:hover]:underline in-[.b-row:hover]:decoration-[#c9c9c9] in-[.b-row:hover]:underline-offset-3 in-[.b-seen]:text-[#616161] [.b-seen.b-sel_&]:text-neutral-950 [@media(hover:none)]:in-[.b-row:hover]:no-underline"
+            className="line-clamp-2 min-w-0 flex-1 cursor-pointer text-left after:absolute after:inset-0 focus-visible:outline-none in-[.b-row:hover]:underline in-[.b-row:hover]:decoration-[#c9c9c9] in-[.b-row:hover]:underline-offset-3 in-[.b-seen]:text-[#616161] sm:line-clamp-1 [.b-seen.b-sel_&]:text-neutral-950 [@media(hover:none)]:in-[.b-row:hover]:no-underline"
             type="button"
             aria-current={selected || undefined}
+            onPointerDown={ask}
             onClick={() => onOpen(job.id)}
           >
             {titleText(job.title)}
           </button>
+          {/* Next to an open job the list is narrow: the age and the pay close its two lines. */}
+          <span
+            className={cn(BESIDE, "text-[12.5px]", job.isNew ? "text-pen-600" : "text-[#616161]")}
+          >
+            {ago(job.postedAt)}
+          </span>
         </h3>
         <div className="mt-0.5 flex items-baseline gap-3 truncate text-[13.5px] text-neutral-600 max-sm:line-clamp-2 max-sm:block max-sm:whitespace-normal sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] max-sm:[&>*+*]:ml-2">
           {own ? null : companyHref ? (
@@ -171,36 +190,41 @@ export const JobRow = memo(function JobRow({
           </span>
           {/* Wide lists: one line of facts, with the pay in its own column on the right. */}
           {wide.length || history ? (
-            <span className="flex-none text-[#616161] in-[.b-board.b-open]:hidden in-[.b-city-board]:hidden max-sm:hidden">
+            <span className="flex-none text-[#616161] in-[.b-open]:hidden max-sm:hidden">
               {[...wide, history].filter(Boolean).join(", ")}
             </span>
           ) : null}
+          {pay ? (
+            <b className={cn(BESIDE, "ml-auto font-semibold text-neutral-950")} title={payNote}>
+              {pay}
+            </b>
+          ) : null}
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-neutral-600 max-sm:mt-1 max-sm:gap-x-3 max-sm:gap-y-1 max-sm:text-[13px] max-sm:leading-5 sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] sm:in-[.b-board:not(.b-open)]:hidden">
+        {/* Phones: the rest of the facts, and the age, on a third line. */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-5 text-neutral-600 sm:hidden">
           {pay ? (
             <span
-              className="inline-flex h-auto flex-none items-center rounded-md text-[13.5px] font-semibold whitespace-nowrap text-neutral-950 tabular-nums max-sm:h-auto max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:text-[13px] max-sm:font-semibold sm:in-[.b-board:not(.b-co-board)]:text-[12.5px] sm:in-[.b-city-board]:hidden"
+              className="flex-none font-semibold whitespace-nowrap text-neutral-950 tabular-nums"
               title={payNote}
             >
               {pay}
             </span>
           ) : null}
           {chips.length ? (
-            <span className="flex-none text-[13.5px] whitespace-nowrap text-[#5a5a5a] sm:in-[.b-board:not(.b-co-board)]:text-[12.5px]">
+            <span className="flex-none text-[13.5px] whitespace-nowrap text-[#5a5a5a]">
               {chips.join(", ")}
             </span>
           ) : null}
-          {/* Phones: the age sits on this line; wider screens show it on the right. */}
           <span
             className={cn(
-              "hidden flex-none whitespace-nowrap max-sm:inline max-sm:text-[#616161] wide:in-[.b-board.b-open]:inline wide:in-[.b-board.b-open]:text-[13px] sm:[.b-board:not(.b-co-board)_&]:text-[12px]",
-              job.isNew && "font-medium text-pen-600 max-sm:text-pen-600",
+              "flex-none whitespace-nowrap",
+              job.isNew ? "font-medium text-pen-600" : "text-[#616161]",
             )}
           >
             {ago(job.postedAt)}
           </span>
           {history ? (
-            <span className="flex-none text-[12.5px] whitespace-nowrap text-[#616161] sm:in-[.b-board:not(.b-co-board)]:text-[12.5px]">
+            <span className="flex-none text-[12.5px] whitespace-nowrap text-[#616161]">
               {history}
             </span>
           ) : null}
@@ -208,15 +232,15 @@ export const JobRow = memo(function JobRow({
       </div>
       <div
         className={cn(
-          "pointer-events-none relative z-1 flex min-h-10 flex-row items-center gap-2.5 text-right in-[.b-board.b-open]:col-start-2 in-[.b-board.b-open]:-mt-0.5 in-[.b-board.b-open]:min-h-0 in-[.b-board.b-open]:justify-start in-[.b-board.b-open]:gap-2 in-[.b-board.b-open]:in-[.b-row.b-row-own]:col-start-1 max-sm:col-start-2 max-sm:-mt-0.5 max-sm:min-h-0 max-sm:justify-start max-sm:gap-2 [&>*]:pointer-events-auto max-sm:[.b-row.b-row-own_&]:col-start-1",
-          !showFit && !pro && "max-sm:hidden wide:in-[.b-board.b-open]:hidden",
+          "pointer-events-none relative z-1 flex min-h-10 flex-row items-center gap-2.5 text-right max-sm:col-start-2 max-sm:-mt-0.5 max-sm:min-h-0 max-sm:justify-start max-sm:gap-2 [&>*]:pointer-events-auto max-sm:[.b-row.b-row-own_&]:col-start-1",
+          !showFit && !pro && "in-[.b-open]:hidden max-sm:hidden",
         )}
       >
         {showFit ? <FitBadge fit={fit} /> : null}
-        <span className="grid justify-items-end gap-0.5">
+        <span className="grid justify-items-end gap-0.5 in-[.b-open]:hidden">
           {pay ? (
             <b
-              className="text-[14.5px] font-semibold tracking-[-0.005em] whitespace-nowrap text-neutral-950 tabular-nums in-[.b-board.b-open]:hidden max-sm:hidden sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"
+              className="text-[14.5px] font-semibold tracking-[-0.005em] whitespace-nowrap text-neutral-950 tabular-nums max-sm:hidden sm:in-[.b-board:not(.b-co-board)]:text-[13.5px]"
               title={payNote}
             >
               {pay}
@@ -224,7 +248,7 @@ export const JobRow = memo(function JobRow({
           ) : null}
           <span
             className={cn(
-              "text-[13px] whitespace-nowrap text-[#616161] max-sm:hidden wide:in-[.b-board.b-open]:hidden sm:in-[.b-board:not(.b-co-board)]:text-[12px] [&::first-letter]:uppercase",
+              "text-[13px] whitespace-nowrap text-[#616161] max-sm:hidden sm:in-[.b-board:not(.b-co-board)]:text-[12px] [&::first-letter]:uppercase",
               job.isNew && "font-medium text-pen-600",
             )}
           >

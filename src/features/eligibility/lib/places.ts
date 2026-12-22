@@ -216,9 +216,9 @@ const CODE_PATTERNS: Array<[RegExp, string]> = [
   [/(?<![A-Za-z.])(?:U\.K\.|UK)(?![A-Za-z])/g, "GB"],
 ];
 
-const US_STATES =
+export const US_STATES =
   "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY";
-const PROVINCES = "ON BC QC AB MB SK NS NB PE YT NT NU";
+export const PROVINCES = "ON BC QC AB MB SK NS NB PE YT NT NU";
 const STATE_PATTERN = new RegExp(
   `,\\s*(${US_STATES.replace(/ /g, "|")}|${PROVINCES.replace(/ /g, "|")})\\b`,
   "g",

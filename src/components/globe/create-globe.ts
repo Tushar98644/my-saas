@@ -6,12 +6,11 @@ import {
   canSpin,
   cityFeatures,
   fitGlobeZoom,
+  GLOBE_COLORS,
   GLOBE_STYLE_URL,
   GLOBE_ZOOM,
   type GlobeCity,
   globeStyle,
-  type GlobePalette,
-  paletteFor,
   SPIN,
   spansWorld,
   spunLng,
@@ -39,8 +38,6 @@ export type GlobeOptions = {
   // The hover tip's lines for a city or a group of cities.
   tip: (roles: number, label: string | null) => [string, string];
   tipClass?: string;
-  // Known at the start (the public globe): the globe first faces their middle.
-  cities?: readonly GlobeCity[];
 };
 
 export type Globe = {
@@ -59,7 +56,7 @@ const FRAME_PADDING = { top: 72, bottom: 56, left: 48, right: 56 };
 
 const stillMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function tipBox(title: string, line: string): HTMLElement {
+export function tipBox(title: string, line: string): HTMLElement {
   const box = document.createElement("div");
   const name = document.createElement("b");
   name.textContent = title;
@@ -69,7 +66,7 @@ function tipBox(title: string, line: string): HTMLElement {
   return box;
 }
 
-function addLayers(map: maplibregl.Map, palette: GlobePalette) {
+function addLayers(map: maplibregl.Map) {
   map.addSource(SOURCE, {
     type: "geojson",
     data: cityFeatures([]),
@@ -84,7 +81,7 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
     type: "circle",
     source: SOURCE,
     paint: {
-      "circle-color": palette.ink,
+      "circle-color": GLOBE_COLORS.ink,
       "circle-opacity": 0.1,
       "circle-blur": 0.6,
       "circle-translate": [0, 1.5],
@@ -98,8 +95,8 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
     source: SOURCE,
     filter: ["has", "point_count"],
     paint: {
-      "circle-color": palette.surface,
-      "circle-stroke-color": palette.hairline,
+      "circle-color": GLOBE_COLORS.surface,
+      "circle-stroke-color": GLOBE_COLORS.hairline,
       "circle-stroke-width": 1,
       "circle-radius": radius,
     },
@@ -110,8 +107,8 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
     source: SOURCE,
     filter: ["!", ["has", "point_count"]],
     paint: {
-      "circle-color": palette.bubble,
-      "circle-stroke-color": palette.surface,
+      "circle-color": GLOBE_COLORS.bubble,
+      "circle-stroke-color": GLOBE_COLORS.surface,
       "circle-stroke-width": 2,
       "circle-radius": radius,
     },
@@ -122,8 +119,8 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
     source: SOURCE,
     filter: ["==", ["get", "key"], ""],
     paint: {
-      "circle-color": palette.picked,
-      "circle-stroke-color": palette.surface,
+      "circle-color": GLOBE_COLORS.ink,
+      "circle-stroke-color": GLOBE_COLORS.surface,
       "circle-stroke-width": 3,
       "circle-radius": ["+", 2, radius],
     },
@@ -140,7 +137,7 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
       "text-ignore-placement": true,
     },
     paint: {
-      "text-color": ["case", ["has", "point_count"], palette.ink, palette.surface],
+      "text-color": ["case", ["has", "point_count"], GLOBE_COLORS.ink, GLOBE_COLORS.surface],
     },
   });
 }
@@ -148,9 +145,8 @@ function addLayers(map: maplibregl.Map, palette: GlobePalette) {
 // A MapLibre globe with one bubble per city, grouped while far away. The page around it owns its panel and list.
 export function createGlobe(options: GlobeOptions): Globe {
   const { element, words } = options;
-  const palette = paletteFor(document.documentElement.classList.contains("dark"));
   const box = element.getBoundingClientRect();
-  const first = startCenter(options.cities ?? []);
+  const first = startCenter([]);
   const map = new maplibregl.Map({
     container: element,
     center: [first.lng, first.lat],
@@ -175,9 +171,7 @@ export function createGlobe(options: GlobeOptions): Globe {
       "CooperativeGesturesHandler.MobileHelpText": words.twoFingers,
     },
   });
-  map.setStyle(GLOBE_STYLE_URL, {
-    transformStyle: (previous, next) => globeStyle(previous, next, palette),
-  });
+  map.setStyle(GLOBE_STYLE_URL, { transformStyle: globeStyle });
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -187,7 +181,7 @@ export function createGlobe(options: GlobeOptions): Globe {
   );
   map.getCanvas().setAttribute("aria-label", words.label);
 
-  let cities: readonly GlobeCity[] = options.cities ?? [];
+  let cities: readonly GlobeCity[] = [];
   let loaded = false;
   const tip = new maplibregl.Popup({
     closeButton: false,
@@ -249,7 +243,7 @@ export function createGlobe(options: GlobeOptions): Globe {
 
   const ready = new Promise<void>((resolve) => {
     map.on("load", () => {
-      addLayers(map, palette);
+      addLayers(map);
       loaded = true;
       (map.getSource(SOURCE) as GeoJSONSource).setData(cityFeatures(cities));
       resolve();

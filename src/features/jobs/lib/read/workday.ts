@@ -1,7 +1,8 @@
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
-import { contentHash } from "./normalize";
+import { contentHash, olderHash } from "./normalize";
 import {
   countryFacet,
+  filedWorkdayJob,
   isTargetCountry,
   parseWorkdayJob,
   parseWorkdayList,
@@ -20,6 +21,7 @@ import {
 import type { WorkdayBoard } from "./careers";
 import type { RawJob } from "./parsers";
 import { robotsAllows } from "./robots";
+import type { WorkdayPosts } from "./workday-posts";
 import { STORE_LIMITS } from "../store/store";
 import { DAY_MS } from "@/lib/time";
 
@@ -51,6 +53,8 @@ export type WorkdayReadOptions = {
   posts?: { left: number };
   // robots.txt by host, once a run: a tenant's sites share their host.
   robots?: Map<string, Promise<string | null>>;
+  // Posts from a file, asked before the site; null without one.
+  filed?: () => Promise<WorkdayPosts | null>;
 };
 
 // A Cloudflare challenge or a 429 from a Workday shard: the whole shard is done for the run (one probe
@@ -243,7 +247,7 @@ export async function readWorkday(
   company: string,
   get: WorkdayFetch,
   storedHashes: (externalIds: string[]) => Promise<Map<string, number>>,
-  { readAt, deadline, full = true, posts: shardPosts, robots }: WorkdayReadOptions,
+  { readAt, deadline, full = true, posts: shardPosts, robots, filed }: WorkdayReadOptions,
 ): Promise<WorkdayRead> {
   if (!(await allowed(board, get, robots))) throw new JobReadError("blocked", { detail: "robots" });
   const known: Known = (listings) =>
@@ -259,6 +263,9 @@ export async function readWorkday(
   const stored = await storedHashes(listed.map(({ raw }) => raw.externalId));
   // CI: a job the posts can't reach this run still goes in from its list entry (store.ts listOnlyRows).
   const listOnly = STORE_LIMITS.listOnlyRows;
+  const wanting = listed.some(({ raw }) => stored.get(raw.externalId) !== contentHash(raw));
+  const file = wanting ? ((await filed?.()) ?? null) : null;
+  // Counted from here, as the first sites wait minutes for the file.
   const stopAt = Math.min(
     deadline - WORKDAY_LIMITS.saveMarginMs,
     Date.now() + WORKDAY_LIMITS.readMs,
@@ -278,11 +285,24 @@ export async function readWorkday(
   let postsDone = false;
   for (const { listing, raw } of listed) {
     const known = stored.has(raw.externalId);
-    if (stored.get(raw.externalId) === contentHash(raw)) {
+    const hash = stored.get(raw.externalId);
+    if (hash === contentHash(raw)) {
       raws.push(raw);
       continue;
     }
     if (!known && kept.has(twin(listing))) continue;
+    const post = file?.find(board, listing.externalPath);
+    const whole = post && filedWorkdayJob(post, board, listing, company, readAt);
+    if (whole) {
+      raws.push(whole);
+      kept.add(twin(listing));
+      continue;
+    }
+    // Its post was read by older rules: no request to read it again, only the file does.
+    if (hash === olderHash(raw)) {
+      raws.push(raw);
+      continue;
+    }
     const budgetGone = shardPosts !== undefined && shardPosts.left <= 0;
     if (postsDone || budgetGone || posts >= WORKDAY_LIMITS.postsPerRead || Date.now() >= stopAt) {
       postsDone = true;

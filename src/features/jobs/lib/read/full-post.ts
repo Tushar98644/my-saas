@@ -57,6 +57,7 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "taiwanjobs":
     case "nhsjobs":
     case "trudvsem":
+    case "google":
       return null;
   }
 }
@@ -76,10 +77,6 @@ function liveTarget(job: Stored): JobTarget | null {
 // Whether readFullPost asks the board, so a null posting means that read failed.
 export function readsLive(job: Stored): boolean {
   return liveTarget(job) !== null;
-}
-
-export async function fullPostText(job: Stored, now = Date.now()): Promise<string> {
-  return (await readFullPost(job, now)).text;
 }
 
 export async function readFullPost(job: Stored, now = Date.now()): Promise<FullPost> {

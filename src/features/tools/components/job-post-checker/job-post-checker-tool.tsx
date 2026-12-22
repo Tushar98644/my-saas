@@ -1,32 +1,69 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SiteButton } from "@/components/site/button";
-import { Icon } from "@/components/site/icons";
-import { Alert } from "@/components/ui/alert";
+import { useId, useRef, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+import {
+  Answer,
+  ExampleTag,
+  FieldHint,
+  StaleNote,
+  WORK_BOX,
+  Workbench,
+  WorkActions,
+  WorkError,
+  WorkForm,
+  showAnswer,
+} from "@/features/tools/components/shared/workbench";
+import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
 import {
   POST_CHECK_LIMITS,
   type JobPostCheckResponse,
 } from "@/features/jobs/lib/facts/post-check-types";
 import { LEVELS, ROLE_FAMILIES, type Level, type RoleFamily } from "@/features/jobs/lib/types";
-import { PostCheckResult, type PostCheckerWords } from "./post-check-result";
+import { PostCheckResult, type Compared, type PostCheckerWords } from "./post-check-result";
 
 const JOB_POST_CHECKER_API = "/api/job-post-checker";
 
 type Failure = keyof PostCheckerWords["tool"]["errors"];
 
-export type CheckInput = {
+type CheckInput = {
   title: string;
   post: string;
   family: RoleFamily | "";
   level: Level | "";
+};
+
+const MIN_TITLE = 2;
+
+const EMPTY: CheckInput = { title: "", post: "", family: "", level: "" };
+
+// The checker's own answer for the example post on 22 December 2026, less one skill, shown until there is another.
+const EXAMPLE: Compared = {
+  asked: 5,
+  posted: true,
+  check: {
+    family: "engineering",
+    level: "senior",
+    similar: 21752,
+    years: {
+      naming: 28,
+      median: 5,
+      buckets: { upToOne: 72, two: 1, threeToFour: 5, fivePlus: 21 },
+      atLeastAsked: 21,
+    },
+    skills: [
+      { name: "Python", share: 22, named: true },
+      { name: "AWS", share: 17, named: true },
+      { name: "CI/CD", share: 17, named: false },
+      { name: "Kubernetes", share: 13, named: false },
+      { name: "TypeScript", share: 11, named: false },
+      { name: "Azure", share: 10, named: false },
+    ],
+  },
 };
 
 function checkBody(input: CheckInput): string {
@@ -44,84 +81,135 @@ function failureOf(status: number): Failure {
   return "failed";
 }
 
-const titleMissing = (title: string) => title.trim().length < 2;
-
 export function JobPostCheckerTool({
   words,
-  locale = DEFAULT_LOCALE,
+  locale,
   days,
 }: {
   words: PostCheckerWords;
-  locale?: Locale;
+  locale: Locale;
   days: number;
 }) {
   const t = words.tool;
   const format = formatFor(locale);
-  const [input, setInput] = useState<CheckInput>({ title: "", post: "", family: "", level: "" });
-  const [submitted, setSubmitted] = useState(false);
+  const formId = useId();
+  const lineId = useId();
+  const [input, setInput] = useState(EMPTY);
   const [checking, setChecking] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [result, setResult] = useState<JobPostCheckResponse | null>(null);
+  // `body`: what was sent, so a change since then shows.
+  const [wrong, setWrong] = useState<{ field: "title" | "family"; body: string } | null>(null);
+  const [checked, setChecked] = useState<{ compared: Compared; body: string } | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  const resultRef = useRef<HTMLDivElement>(null);
-  const titleError = submitted && titleMissing(input.title) ? t.jobTitle.missing : null;
-
-  useEffect(() => {
-    if (!result) return;
-    resultRef.current?.scrollIntoView({ block: "start" });
-    resultRef.current?.focus({ preventScroll: true });
-  }, [result]);
+  const familyRef = useRef<HTMLSelectElement>(null);
+  const answerRef = useRef<HTMLElement>(null);
+  const latest = useRef(0);
 
   const edit = (change: Partial<CheckInput>) => setInput((current) => ({ ...current, ...change }));
+  const body = checkBody(input);
+  // Only a title ends "no title"; any change may settle the role family.
+  const stillWrong =
+    wrong?.field === "title" ? input.title.trim().length < MIN_TITLE : wrong?.body === body;
+  const error = stillWrong ? wrong?.field : null;
 
-  async function check(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitted(true);
-    if (titleMissing(input.title)) {
+  async function compare(next: CheckInput) {
+    const id = ++latest.current;
+    const body = checkBody(next);
+    setFailure(null);
+    setWrong(null);
+    if (next.title.trim().length < MIN_TITLE) {
+      setWrong({ field: "title", body });
       titleRef.current?.focus();
       return;
     }
     setChecking(true);
-    setFailure(null);
+    let answer: JobPostCheckResponse | Failure;
     try {
       const res = await fetch(JOB_POST_CHECKER_API, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: checkBody(input),
+        body,
       });
-      if (!res.ok) {
-        setFailure(failureOf(res.status));
-        return;
-      }
-      setResult((await res.json()) as JobPostCheckResponse);
+      answer = res.ok ? ((await res.json()) as JobPostCheckResponse) : failureOf(res.status);
     } catch {
-      setFailure("failed");
-    } finally {
-      setChecking(false);
+      answer = "failed";
+    }
+    // Cleared or asked again meanwhile.
+    if (id !== latest.current) return;
+    setChecking(false);
+    if (typeof answer === "string") {
+      setFailure(answer);
+    } else if (!answer.check) {
+      setWrong({ field: "family", body });
+      // What is wrong stands between the title and this box, so both come into view.
+      familyRef.current?.focus({ preventScroll: true });
+      titleRef.current?.scrollIntoView({ block: "nearest" });
+    } else {
+      const { check, read } = answer;
+      setChecked({
+        compared: { check, asked: read.asked, posted: next.post.trim() !== "" },
+        body,
+      });
+      requestAnimationFrame(() => showAnswer(answerRef.current));
     }
   }
 
+  function clear() {
+    latest.current++;
+    setInput(EMPTY);
+    setChecking(false);
+    setFailure(null);
+    setWrong(null);
+    setChecked(null);
+    titleRef.current?.focus();
+  }
+
+  function trySample() {
+    const sample = { ...EMPTY, title: t.sample.title, post: t.sample.post };
+    setInput(sample);
+    void compare(sample);
+  }
+
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      <form onSubmit={(event) => void check(event)} noValidate className="flex flex-col gap-4">
-        <p className="flex items-start gap-2 text-sm text-muted">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-pass" aria-hidden />
-          {t.privacy}
-        </p>
-        <Field label={t.jobTitle.label} error={titleError}>
-          <Input
-            ref={titleRef}
-            value={input.title}
-            maxLength={POST_CHECK_LIMITS.titleChars}
-            autoComplete="off"
-            placeholder={t.jobTitle.placeholder}
-            onChange={(event) => edit({ title: event.target.value })}
-          />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t.family.label}>
+    <Workbench>
+      <WorkForm
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!checking) void compare(input);
+        }}
+      >
+        <div className="flex flex-wrap gap-x-4 gap-y-5">
+          <Field label={t.jobTitle.label} className="w-full">
+            <Input
+              ref={titleRef}
+              className="scroll-mt-40"
+              value={input.title}
+              maxLength={POST_CHECK_LIMITS.titleChars}
+              autoComplete="off"
+              placeholder={t.jobTitle.placeholder}
+              invalid={error === "title"}
+              aria-describedby={lineId}
+              onChange={(event) => edit({ title: event.target.value })}
+            />
+          </Field>
+          <div className="-mt-3 w-full">
+            {error ? (
+              <WorkError id={lineId}>
+                {error === "title" ? t.jobTitle.missing : t.family.unread}
+              </WorkError>
+            ) : (
+              <p id={lineId} className="text-sm text-muted">
+                {t.jobTitle.hint}
+              </p>
+            )}
+          </div>
+          <Field label={t.family.label} className="w-full sm:w-[calc(50%-8px)]">
             <Select
+              ref={familyRef}
               value={input.family}
+              invalid={error === "family"}
+              aria-describedby={error === "family" ? lineId : undefined}
               onChange={(event) => edit({ family: event.target.value as RoleFamily | "" })}
             >
               <option value="">{t.family.read}</option>
@@ -132,7 +220,7 @@ export function JobPostCheckerTool({
               ))}
             </Select>
           </Field>
-          <Field label={t.level.label}>
+          <Field label={t.level.label} className="w-full sm:w-[calc(50%-8px)]">
             <Select
               value={input.level}
               onChange={(event) => edit({ level: event.target.value as Level | "" })}
@@ -146,27 +234,56 @@ export function JobPostCheckerTool({
             </Select>
           </Field>
         </div>
-        <Field label={t.post.label} hint={t.post.hint}>
+        <Field
+          label={t.post.label}
+          hint={
+            <FieldHint
+              text={t.post.hint}
+              length={input.post.length}
+              max={POST_CHECK_LIMITS.postChars}
+              format={format}
+            />
+          }
+        >
           <Textarea
+            className={WORK_BOX}
             value={input.post}
-            rows={8}
             maxLength={POST_CHECK_LIMITS.postChars}
+            placeholder={t.post.placeholder}
             onChange={(event) => edit({ post: event.target.value })}
           />
         </Field>
-        <div className="sm:mt-2">
-          <SiteButton type="submit" size="lg" loading={checking} className="w-full sm:w-auto">
-            {t.submit}
-            <Icon name="arrow" />
-          </SiteButton>
-        </div>
-      </form>
-      {failure ? <Alert variant="error">{t.errors[failure]}</Alert> : null}
-      {result ? (
-        <div ref={resultRef} tabIndex={-1} className="scroll-mt-24 outline-hidden">
-          <PostCheckResult response={result} words={words} days={days} format={format} />
-        </div>
-      ) : null}
-    </div>
+        <WorkActions
+          submit={t.submit}
+          loading={checking}
+          problem={failure ? t.errors[failure] : null}
+          example={
+            checked || Object.values(input).some(Boolean)
+              ? { label: t.sample.clear, onClick: clear }
+              : { label: t.sample.try, onClick: trySample }
+          }
+        />
+      </WorkForm>
+
+      <Answer
+        ref={answerRef}
+        id="post-answer"
+        title={t.result.title}
+        tag={checked ? null : <ExampleTag>{t.example}</ExampleTag>}
+      >
+        {checked && checked.body !== body ? (
+          <StaleNote text={t.stale.text} again={t.stale.again} form={formId} />
+        ) : null}
+        <PostCheckResult
+          // A new answer is drawn anew, so it is read out whole.
+          key={checked?.body}
+          compared={checked?.compared ?? EXAMPLE}
+          example={!checked}
+          words={words}
+          days={days}
+          format={format}
+        />
+      </Answer>
+    </Workbench>
   );
 }

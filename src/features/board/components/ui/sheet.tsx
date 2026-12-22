@@ -1,12 +1,20 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import { useSettledValue } from "../search/use-settled";
 import { cn } from "@/lib/utils";
 import { btn, ICON_BUTTON } from "./ui";
 import { useBoardWords } from "./words";
 
 // Below this width the board is one column: the menu, filters and an open job move into sheets.
-const NARROW = "(max-width: 1100px)";
+export const NARROW = "(max-width: 1100px)";
 
 const watchWidth = (changed: () => void) => {
   const width = window.matchMedia(NARROW);
@@ -20,6 +28,8 @@ export const useNarrow = (): boolean =>
     () => window.matchMedia(NARROW).matches,
     () => false,
   );
+
+const SHEET_OUT_MS = 180;
 
 // A modal sheet on the native <dialog>: focus stays inside, Escape closes, the page behind does not scroll.
 // "side" slides in from the right (full width on a phone); "full" covers the screen.
@@ -39,12 +49,15 @@ export function Sheet({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A side sheet slides out with what it held.
+  const held = useSettledValue(open, kind === "side" ? SHEET_OUT_MS : 0);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
 
-  useEffect(() => {
+  // Before the paint, so the movement that opens it (lib/smoothly.ts) sees it open.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) {
@@ -63,11 +76,12 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={label}
+      style={{ "--sheet-out": `${SHEET_OUT_MS}ms` } as CSSProperties}
       className={cn(
         "max-h-none max-w-none overscroll-contain bg-white font-board text-neutral-950 [&::backdrop]:bg-neutral-950/32",
         kind === "full"
-          ? "fixed inset-0 h-dvh w-[100vw] animate-[board-fade_0.18s_ease-out]"
-          : "fixed inset-y-0 right-0 left-auto h-dvh w-[min(400px,100vw)] animate-[board-sheet-in_0.28s_cubic-bezier(0.2,0.8,0.2,1)] shadow-pop",
+          ? "fixed inset-0 h-dvh w-[100vw]"
+          : "fixed inset-y-0 right-0 left-auto h-dvh w-[min(400px,100vw)] translate-x-full shadow-pop transition-[translate,display,overlay] [transition-behavior:allow-discrete] duration-(--sheet-out) ease-move backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:[transition-behavior:allow-discrete] backdrop:duration-(--sheet-out) open:translate-x-0 open:duration-240 open:backdrop:opacity-100 starting:open:translate-x-full starting:open:backdrop:opacity-0",
         className,
       )}
       onCancel={(e) => {
@@ -79,7 +93,7 @@ export function Sheet({
         if (kind === "side" && e.target === e.currentTarget) close.current();
       }}
     >
-      {open ? children : null}
+      {open || held ? children : null}
     </dialog>
   );
 }

@@ -25,10 +25,13 @@ export function Pages({
   page,
   pages,
   onTurn,
+  onNear,
 }: {
   page: number;
   pages: number;
   onTurn: (page: number) => void;
+  // On the way to Next: its page can be asked for already.
+  onNear?: (page: number) => void;
 }) {
   const { t, n } = useBoardWords();
   return (
@@ -77,6 +80,8 @@ export function Pages({
         className={cn(BUTTON, "px-3.5")}
         disabled={page >= pages}
         aria-label={t.jobs.next}
+        onPointerEnter={() => page < pages && onNear?.(page + 1)}
+        onFocus={() => onNear?.(page + 1)}
         onClick={() => onTurn(page + 1)}
       >
         <span className="max-sm:hidden">{t.jobs.next}</span>

@@ -23,7 +23,7 @@ const { exportJobFiles } = await import("@/features/jobs/lib/files/export");
 const { buildPages } = await import("@/features/jobs/lib/files/pages");
 const { bucketName } = await import("@/features/jobs/lib/files/layout");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
-const { liveRun, pruneBuckets } = await import("@/features/jobs/lib/files/prune");
+const { pruneBuckets, runsInUse } = await import("@/features/jobs/lib/files/prune");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const { egressLine } = await import("@/features/jobs/lib/store/egress");
 
@@ -62,14 +62,13 @@ async function main() {
       process.exit(1);
     }
     const client = new R2Client(config, { usageBucket: bucketName("private") });
-    // Every run's files but the live one's go first (prune.ts), so the guard counts what stays and R2 never holds
-    // more than the live run and this one. With no latest.json nothing is deleted.
-    const live = await liveRun(client);
-    if (live)
+    // The files of every run the site no longer reads go first (prune.ts), so the guard counts what stays.
+    const used = await runsInUse(client);
+    if (used)
       await pruneBuckets(
         client,
-        (run) => run !== live.version,
-        (line) => console.log(`job files: ${live.version} is live; ${line}`),
+        (run) => !used.uses(run),
+        (line) => console.log(`job files: ${used.live.version} is live; ${line}`),
       );
     sink = r2Sink(client);
   }
@@ -81,7 +80,8 @@ async function main() {
     now,
     run,
     pages: process.argv.includes("--no-pages") ? null : buildPages,
-    log: (line) => console.log(`job files: ${line}`),
+    log: (line) =>
+      console.log(`job files: [${Math.round((Date.now() - started) / 1000)}s] ${line}`),
     jobDb: jobDbDir() ? { kind: "ci", runs: Number(process.env.JOB_DB_RUNS ?? 0) || 0 } : undefined,
   });
   // The workflow's job database is only read: shut it down cleanly before the marker goes to the app's database.

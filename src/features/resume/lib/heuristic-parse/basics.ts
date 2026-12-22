@@ -1,6 +1,5 @@
-import { newId, type Basics } from "../schema";
+import { LIMITS, newId, type Basics } from "../schema";
 import { findEmail, findLinks, findPhone, isLinkText, type FoundLink } from "../sections";
-import { LIMITS } from "./limits";
 import { clip, isProse, segmentsOf } from "./text";
 import { isLocation } from "./words";
 

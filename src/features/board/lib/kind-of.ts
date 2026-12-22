@@ -7,7 +7,7 @@ import { kindCode, type WorkKind } from "./kinds";
 // Hands-on work: the occupation says it whatever the title's words suggested (a shop's "Sales Associate" is not a
 // sales rep). The longest start that fits wins.
 const FIRST: Partial<Record<WorkKind, readonly string[]>> = {
-  healthcare: ["29", "31"],
+  healthcare: ["29", "31", "19-303"],
   care: ["21", "39", "31-112"],
   education: ["25"],
   science: ["19"],
@@ -15,12 +15,13 @@ const FIRST: Partial<Record<WorkKind, readonly string[]>> = {
   factory: ["51"],
   // "Technical Designer" reads as a pattern maker's.
   design: ["51-6092"],
-  driving: ["53", "43-5011", "43-5021", "43-5071"],
-  retail: ["41-1011", "41-2"],
+  driving: ["53", "43-5011", "43-5021", "43-5032", "43-5071"],
+  retail: ["41-1011", "41-2", "27-1026"],
   food: ["35", "39-6", "43-4081"],
   cleaning: ["37"],
-  security: ["33"],
-  property: ["41-9021", "41-9022"],
+  // Guards, and the people who keep a site or its workers safe.
+  security: ["33", "19-5", "11-3013.01", "13-1199.07"],
+  property: ["41-9021", "41-9022", "11-9141"],
   farming: ["45", "39-2"],
   // Secretaries, assistants and receptionists.
   office: ["43-6", "43-4171", "43-9061"],
@@ -30,12 +31,13 @@ const FIRST: Partial<Record<WorkKind, readonly string[]>> = {
 const NEXT: Partial<Record<WorkKind, readonly string[]>> = {
   hardware: ["17", "11-9041"],
   healthcare: ["11-9111"],
+  care: ["11-9151"],
   education: ["11-903"],
   science: ["11-9121"],
   trades: ["11-9021"],
   driving: ["11-3071"],
   // Performers, journalists, editors, interpreters and camera crews; the rest of 27 is design and marketing.
-  media: ["27-1013", "27-2", "27-302", "27-3041", "27-309", "27-4"],
+  media: ["27-1013", "27-2", "27-302", "27-304", "27-309", "27-4"],
   food: ["11-9051", "11-9081"],
 };
 // What is left when neither the title nor the occupation names a kind.

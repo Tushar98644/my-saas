@@ -116,8 +116,8 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
     metaValues: each(mxnWhole, { monthly: EXAMPLE.monthly, net: pay.net }),
     form: {
       id: "fq",
-      says: { e: form.empty, y: notes.years, n: notes.noSeniority },
-      title: form.title,
+      says: { e: form.empty, order: form.order, y: notes.years, n: notes.noSeniority },
+      name: form.title,
       fields: [
         { name: "m", label: form.monthly, value: EXAMPLE.monthly.toLocaleString("es-MX") },
         { name: "s", label: form.start, type: "date", value: EXAMPLE.start },
@@ -144,7 +144,7 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
         int("a", form.aguinaldoDays, 15, 15, 90),
         int("q", form.premium, 25, 25, 200),
       ],
-      result: form.result,
+      main: "net",
       labels: w.rows,
       rows: shown.amounts,
       note: fmt(notes.years, values),
@@ -155,6 +155,7 @@ export function renderSalaryMxFiniquito(assets: LeanAssets): Promise<string> {
         intro={w.rulesIntro}
         head={w.rulesHead}
         rows={w.rules.map(({ item, resign, fired, law }) => [item, resign, fired, law])}
+        text
       />,
       <Halves
         halves={[
@@ -226,14 +227,14 @@ export function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
     values,
     form: {
       id: "ag",
-      says: { e: form.empty, i: w.notes.isr96, f: fmt(w.notes.free, values), d: w.deadline },
-      title: form.title,
+      says: { e: form.empty, r: w.notes.isr96, f: fmt(w.notes.free, values), d: w.deadline },
+      name: form.title,
       fields: [
         { name: "m", label: form.monthly, value: AGUINALDO_EXAMPLE.toLocaleString("es-MX") },
         { name: "d", label: form.days, type: "int", min: 15, max: 90, value: "15" },
         { name: "w", label: form.worked, type: "int", min: 1, max: 365, value: "365" },
       ],
-      result: form.result,
+      main: "net",
       labels: w.rows,
       rows: amounts,
       // The art. 96 comparison, or why nothing is withheld, and the deadline.
@@ -259,6 +260,7 @@ export function renderSalaryMxAguinaldo(assets: LeanAssets): Promise<string> {
         intro={w.isrMethod}
         head={w.rulesHead}
         rows={w.rules.map(({ item, value, law }) => [item, fmt(value, values), law])}
+        text
       />,
     ],
     links: linksTo(MX_FINIQUITO_SLUG, MX_LABOR_LINKS.finiquito),

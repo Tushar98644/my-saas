@@ -1,49 +1,63 @@
 "use client";
 
-import { FileText, RotateCcw, ScanSearch, ShieldCheck } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { OttoNote } from "@/components/mascot/otto-note";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { TEXT_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
+import type { Messages } from "@/i18n/messages";
+import { MessagesContext } from "@/i18n/provider";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
 import type { MatchCheck } from "@/features/match-check/lib/check";
+import { focusUpload } from "@/features/tools/components/shared/upload-box";
+import {
+  FieldHint,
+  StaleWords,
+  TwoInputs,
+  WorkActions,
+} from "@/features/tools/components/shared/workbench";
 import type { FileFixWords } from "@/features/match-check/lib/facts";
 import type { MatchScore } from "@/features/match-check/lib/score";
-import { matchOtto, type MatchCheckMessages } from "@/features/match-check/lib/copy";
+import { matchHeadline, matchOtto, type MatchCheckMessages } from "@/features/match-check/lib/copy";
+import { scoreLabel } from "@/features/match-check/lib/score-copy";
 import { JOB_MATCH_PARAM } from "@/content/paths";
 import {
   jobDraft,
   jobLinkParam,
   postProblem,
-  privacyNote,
   resumeProblem,
   type JobMode,
   type ResumeMode,
 } from "./inputs";
 import { JobPostCard } from "./job-post-card";
+import { type Example, MatchExample } from "./match-example";
 import { MatchResult } from "./match-result";
-import type { StudioHandoff } from "./open-studio";
 import { ResumeCard } from "./resume-card";
-import { readResumeFile, type UploadState } from "./resume-upload";
+import { readResumeFile, type ResumeFile } from "./resume-file";
 import type { SampleTexts } from "./sample";
-import { ExtensionCta } from "./extension-cta";
-import { TextHint } from "./text-hint";
 import { useJobLink } from "./use-job-link";
 
 type Result = {
   check: MatchCheck;
   score: MatchScore | null;
+  // What was checked, and the ways in it came by.
   resume: string;
   job: string;
-  handoff: StudioHandoff;
+  mode: ResumeMode;
+  jobMode: JobMode;
+  sample: boolean;
 };
 type Typed = { mode: ResumeMode; resume: string; jobMode: JobMode; job: string };
 
 const loadChecker = () => import("@/features/match-check/lib/from-text");
 const loadSample = () => import("./sample");
+// Ahead of the press. A file that didn't load is asked for again then, and says so.
+const warm = (load: () => Promise<unknown>) => () => void load().catch(() => undefined);
+const warmChecker = warm(loadChecker);
+const warmSample = warm(loadSample);
+
+// The words of the file box's own checks.
+export type FileWords = Pick<Messages["ui"], "dropOne" | "fileCheck">;
 
 // The page passes its language's words and locale from the server; the browser gets no other messages.
 // `fileFixes`: the file checks' fixes in the reader's language, for the score's list of changes.
@@ -51,15 +65,25 @@ export function JobMatchTool({
   t,
   locale = DEFAULT_LOCALE,
   fileFixes,
+  fileWords,
+  example,
 }: {
   t: MatchCheckMessages;
   locale?: Locale;
   fileFixes?: FileFixWords;
+  fileWords: FileWords;
+  // The sample's own result, shown until there is one.
+  example: Example;
 }) {
   const format = formatFor(locale);
+  const formId = useId();
+  const provided = useMemo(
+    () => ({ locale, messages: { ui: fileWords as Messages["ui"] } }),
+    [locale, fileWords],
+  );
   const [mode, setMode] = useState<ResumeMode>("paste");
   const [resumeText, setResumeText] = useState("");
-  const [upload, setUpload] = useState<UploadState>({ status: "idle" });
+  const [upload, setUpload] = useState<ResumeFile>({ status: "idle" });
   const [jobMode, setJobMode] = useState<JobMode>("paste");
   const [jobText, setJobText] = useState("");
   const [sample, setSample] = useState<SampleTexts | null>(null);
@@ -72,13 +96,19 @@ export function JobMatchTool({
   const jobRef = useRef<HTMLTextAreaElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const uploadRef = useRef<HTMLDivElement>(null);
   const uploadId = useRef(0);
-  const focusPost = useRef(false);
+  const fileRead = useRef<Promise<ResumeFile> | null>(null);
+  // The box to go to once its tab is open.
+  const goTo = useRef<JobMode | null>(null);
 
-  function showPost() {
-    focusPost.current = true;
-    setJobMode("paste");
+  function openPost(next: JobMode) {
+    setJobMode(next);
+    const box = (next === "paste" ? jobRef : linkRef).current;
+    if (box) box.focus();
+    else goTo.current = next;
   }
+  const showPost = () => openPost("paste");
 
   const reader = useJobLink({
     onRead: setJobText,
@@ -89,10 +119,38 @@ export function JobMatchTool({
     t,
   });
 
+  // Errors come with a press of the button, and only for the ways in open at the time.
+  const changeMode = (next: ResumeMode) => {
+    setMode(next);
+    setSubmitted(false);
+  };
+  const changeJobMode = (next: JobMode) => {
+    setJobMode(next);
+    setSubmitted(false);
+  };
+
+  // With a link the post is the one it leads to, whatever is in the other tab.
+  const linked = reader.read?.ok ? reader.read.text : null;
+  const link = reader.link.trim();
+  const jobProblem =
+    jobMode === "paste"
+      ? postProblem(jobText, t, format)
+      : linked !== null
+        ? postProblem(linked, t, format)
+        : link
+          ? null
+          : t.link.problems.empty;
   const resumeError = submitted ? resumeProblem(mode, resumeText, upload, t) : null;
-  const jobError = submitted ? postProblem(jobText, t, format) : null;
+  const jobError = submitted ? jobProblem : null;
   const resumeUsed = mode === "upload" ? (upload.status === "read" ? upload.text : "") : resumeText;
-  const stale = result !== null && (result.resume !== resumeUsed || result.job !== jobText);
+  const jobUsed = jobMode === "link" ? (linked ?? link) : jobText;
+  // An empty box in a tab that was only looked at changes nothing.
+  const changed = (now: string, was: string, sameTab: boolean) =>
+    now !== was && (sameTab || now !== "");
+  const stale =
+    result !== null &&
+    (changed(resumeUsed, result.resume, mode === result.mode) ||
+      changed(jobUsed, result.job, jobMode === result.jobMode));
   const usingSample =
     sample !== null && mode === "paste" && resumeText === sample.resume && jobText === sample.job;
 
@@ -103,9 +161,10 @@ export function JobMatchTool({
   }, [result]);
 
   useEffect(() => {
-    if (!focusPost.current) return;
-    focusPost.current = false;
-    jobRef.current?.focus();
+    const box = goTo.current && (goTo.current === "paste" ? jobRef : linkRef).current;
+    if (!box) return;
+    goTo.current = null;
+    box.focus();
   });
 
   function readPastedLink(link: string) {
@@ -128,32 +187,32 @@ export function JobMatchTool({
   async function readFile(file: File) {
     const id = ++uploadId.current;
     setUpload({ status: "reading", file });
-    const next = await readResumeFile(file, t);
+    const reading = readResumeFile(file, t);
+    fileRead.current = reading;
+    const next = await reading;
     if (id === uploadId.current) setUpload(next);
   }
 
   async function run(
-    resume: string,
-    job: string,
-    handoff: StudioHandoff,
+    { resume, job, mode, jobMode, sample }: Omit<Result, "check" | "score">,
+    posting: ReturnType<typeof jobDraft>,
     report: RecruiterReport | null = null,
   ) {
+    const { matchFromText } = await loadChecker();
+    const { check, score } = matchFromText(resume, job, {
+      top: t.result.places.top,
+      job: { title: posting.title, location: posting.posting?.location },
+      file: report ? { checks: report.checks, fixes: fileFixes } : null,
+    });
+    setResult({ check, score, resume, job, mode, jobMode, sample });
+  }
+
+  // One press at a time; whatever stops it is said above the button.
+  async function working(work: () => Promise<void>) {
     setChecking(true);
     setFailed(false);
     try {
-      const { matchFromText } = await loadChecker();
-      const { check, score } = matchFromText(resume, job, {
-        top: t.result.places.top,
-        job: { title: handoff.job.title, location: handoff.job.posting?.location },
-        file: report ? { checks: report.checks, fixes: fileFixes } : null,
-      });
-      setResult({
-        check,
-        score,
-        resume,
-        job,
-        handoff,
-      });
+      await work();
     } catch {
       setFailed(true);
     } finally {
@@ -163,49 +222,50 @@ export function JobMatchTool({
 
   async function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (checking) return;
     setSubmitted(true);
-    const needsRead =
-      jobMode === "link" &&
-      reader.read?.ok !== true &&
-      (reader.link.trim() !== "" || jobText.trim() === "");
+    const unread = jobMode === "link" && linked === null && link !== "";
     if (resumeProblem(mode, resumeText, upload, t)) {
       // The link is read meanwhile, so the post is ready by the time the resume is.
-      if (needsRead) void reader.readLink();
+      if (unread) void reader.readLink();
       if (mode === "paste") resumeRef.current?.focus();
+      else focusUpload(uploadRef.current);
       return;
     }
-    let job = jobText;
-    let read = reader.latest;
-    if (needsRead) {
-      setChecking(true);
-      const outcome = await reader.readLink();
-      setChecking(false);
-      if (!outcome) {
+    if (jobProblem) {
+      (jobMode === "paste" ? jobRef : linkRef).current?.focus();
+      return;
+    }
+    await working(async () => {
+      const [file, outcome] = await Promise.all([
+        mode === "upload" && upload.status === "reading" ? fileRead.current : upload,
+        unread ? reader.readLink() : { text: linked ?? jobText, read: reader.latest },
+      ]);
+      const uploaded = mode === "upload" ? (file?.status === "read" ? file : null) : undefined;
+      if (uploaded === null) {
+        focusUpload(uploadRef.current);
+        return;
+      }
+      if (!outcome || postProblem(outcome.text, t, format)) {
         linkRef.current?.focus();
         return;
       }
-      job = outcome.text;
-      read = outcome.read;
-    }
-    if (postProblem(job, t, format)) {
-      if (jobMode === "paste") jobRef.current?.focus();
-      else linkRef.current?.focus();
-      return;
-    }
-    const uploaded = mode === "upload" && upload.status === "read" ? upload : null;
-    const draft = jobDraft(job, read);
-    await run(
-      resumeUsed,
-      job,
-      uploaded
-        ? { file: uploaded.file, job: draft }
-        : { text: resumeUsed, sample: resumeUsed === sample?.resume, job: draft },
-      uploaded?.report ?? null,
-    );
+      await run(
+        {
+          resume: uploaded?.text ?? resumeText,
+          job: jobMode === "paste" ? jobText : outcome.text,
+          mode,
+          jobMode,
+          sample: false,
+        },
+        jobDraft(jobMode === "paste" ? jobText : outcome.text, outcome.read),
+        uploaded?.report,
+      );
+    });
   }
 
   async function trySample() {
-    try {
+    await working(async () => {
       const texts = (await loadSample()).sampleTexts();
       const own =
         resumeText.trim() !== "" ||
@@ -221,14 +281,20 @@ export function JobMatchTool({
       setResumeText(texts.resume);
       setJobText(texts.job);
       setSubmitted(false);
-      await run(texts.resume, texts.job, {
-        text: texts.resume,
-        sample: true,
-        job: jobDraft(texts.job, null),
-      });
-    } catch {
-      setFailed(true);
-    }
+      await run(
+        { ...texts, mode: "paste", jobMode: "paste", sample: true },
+        jobDraft(texts.job, null),
+      );
+    });
+  }
+
+  // The same resume with the next post.
+  function nextJob() {
+    setJobText("");
+    reader.edit("");
+    setResult(null);
+    setSubmitted(false);
+    openPost(jobMode);
   }
 
   function leaveSample() {
@@ -242,41 +308,40 @@ export function JobMatchTool({
     resumeRef.current?.focus();
   }
 
+  const secondButton = usingSample
+    ? { label: typed ? t.sample.putBack : t.sample.clear, onClick: leaveSample }
+    : result && !result.sample
+      ? { label: t.sample.next, onClick: nextJob }
+      : {
+          label: t.sample.try,
+          onPointerEnter: warmSample,
+          onFocus: warmSample,
+          onClick: () => void trySample(),
+        };
+
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      <form onSubmit={(event) => void check(event)} noValidate className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <p className="flex items-start gap-2 text-sm text-muted">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-pass" aria-hidden />
-            {privacyNote(mode, jobMode, t)}
-          </p>
-          {usingSample ? (
-            <Button variant="ghost" size="sm" onClick={leaveSample}>
-              <RotateCcw />
-              {typed ? t.sample.putBack : t.sample.clear}
-            </Button>
-          ) : (
-            <Button
-              variant="secondary"
-              size="sm"
-              onPointerEnter={() => void loadSample().catch(() => undefined)}
-              onFocus={() => void loadSample().catch(() => undefined)}
-              onClick={() => void trySample()}
-            >
-              <FileText />
-              {t.sample.try}
-            </Button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:gap-6 lg:grid-cols-2">
+    <MessagesContext value={provided}>
+      <div className="flex flex-col gap-6 max-sm:gap-4">
+        <TwoInputs
+          id={formId}
+          onSubmit={(event) => void check(event)}
+          actions={
+            <WorkActions
+              submit={t.submit}
+              loading={checking}
+              problem={failed ? `${t.failed.title}. ${t.failed.body}` : null}
+              example={secondButton}
+            />
+          }
+        >
           <ResumeCard
             mode={mode}
-            onModeChange={setMode}
+            onModeChange={changeMode}
             text={resumeText}
             onTextChange={setResumeText}
             error={resumeError}
             hint={
-              <TextHint
+              <FieldHint
                 text={t.resume.hint}
                 length={resumeText.trim().length}
                 max={TEXT_LIMITS.resumeChars}
@@ -284,21 +349,22 @@ export function JobMatchTool({
               />
             }
             textRef={resumeRef}
+            uploadRef={uploadRef}
             upload={upload}
             onFile={(file) => void readFile(file)}
             onReject={(message) => setUpload({ status: "failed", message })}
-            onFocus={() => void loadChecker()}
+            onFocus={warmChecker}
             t={t}
             format={format}
           />
           <JobPostCard
             mode={jobMode}
-            onModeChange={setJobMode}
+            onModeChange={changeJobMode}
             text={jobText}
             onTextChange={setJobText}
             error={jobError}
             hint={
-              <TextHint
+              <FieldHint
                 text={t.post.hint}
                 length={jobText.trim().length}
                 max={TEXT_LIMITS.jobPostChars}
@@ -308,46 +374,53 @@ export function JobMatchTool({
             textRef={jobRef}
             linkRef={linkRef}
             reader={reader}
-            onFocus={() => void loadChecker()}
+            onFocus={warmChecker}
             onShowText={showPost}
-            onPasteLink={readPastedLink}
+            onPasteLink={(pasted) => {
+              openPost("link");
+              readPastedLink(pasted);
+            }}
             t={t}
           />
-        </div>
-        <div className="max-sm:sticky max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:z-10 max-sm:rounded-2xl max-sm:bg-surface max-sm:p-1.5 max-sm:shadow-float max-sm:ring-1 max-sm:ring-ink/5 sm:mt-2">
-          <Button type="submit" size="lg" loading={checking} className="w-full sm:w-auto">
-            <ScanSearch />
-            {t.submit}
-          </Button>
-        </div>
-      </form>
+        </TwoInputs>
 
-      {failed ? (
-        <Alert variant="error" title={t.failed.title}>
-          {t.failed.body}
-        </Alert>
-      ) : null}
-      {result ? (
-        <div
-          ref={resultRef}
-          tabIndex={-1}
-          className="flex scroll-mt-24 flex-col gap-4 outline-hidden"
-        >
-          <OttoNote message={matchOtto(result.check, t, format)} />
-          {stale ? (
-            <Alert variant="warn" title={t.stale.title}>
-              {t.stale.body}
-            </Alert>
-          ) : null}
-          <MatchResult
-            check={result.check}
-            score={result.score}
-            t={t}
-            format={format}
-            footer={<ExtensionCta t={t} />}
-          />
-        </div>
-      ) : null}
-    </div>
+        {result ? (
+          <div
+            ref={resultRef}
+            role="region"
+            aria-label={
+              result.score
+                ? scoreLabel(result.score, t, format)
+                : matchHeadline(result.check, t, format)
+            }
+            tabIndex={-1}
+            className="flex scroll-mt-23 flex-col gap-4 outline-hidden max-sm:scroll-mt-18"
+          >
+            {result.score ? (
+              // Out of date, Otto says that in the same place, so the result under it stays where it is.
+              <OttoNote
+                live={stale}
+                message={
+                  stale ? (
+                    <StaleWords text={t.stale.text} again={t.stale.again} form={formId} />
+                  ) : (
+                    matchOtto(result.check, t, format)
+                  )
+                }
+              />
+            ) : null}
+            <MatchResult
+              check={result.check}
+              score={result.score}
+              onPastePost={showPost}
+              t={t}
+              format={format}
+            />
+          </div>
+        ) : (
+          <MatchExample example={example} t={t} format={format} />
+        )}
+      </div>
+    </MessagesContext>
   );
 }

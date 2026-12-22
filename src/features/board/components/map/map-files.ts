@@ -5,9 +5,7 @@ import { picture } from "@/lib/assets/pictures";
 export const WORLD_URL = picture("/board/world.json");
 // The countries in view when the map opens, made from the one above by scripts/assets/globe.mjs.
 export const GLOBE_URL = picture("/board/globe.json");
-export const FLAGS_URL = "/board/flags.svg";
-// The Free tools page's four, cut from it: 2 KB in place of 32.
-export const LOCAL_FLAGS_URL = "/board/flags-local.svg";
+export const FLAGS_URL = picture("/board/flags.svg");
 
 // How many cities the list shows at first, and what the page says of the others until it is used.
 export const CITIES_LISTED = 40;
@@ -26,8 +24,8 @@ export const globeWidth = (width: number, height: number) =>
   Math.min(width * 1.3, height * 1.45) || 600;
 
 // Our own copy (scripts/assets/city-pictures.ts), or Commons', which makes its thumbnails at a few set widths.
-// The soft ones are for a page's first load, half as wide.
-const WIDTHS = { listSoft: 60, list: 120, wideSoft: 250, wide: 500 };
+// The soft ones are for a page's first load.
+const WIDTHS = { listSoft: 60, list: 120, wideSoft: 120, wide: 500 };
 const OWN = { listSoft: "-small", list: "-small", wideSoft: "-soft", wide: "" };
 export const photoAt = ({ small }: { small: string }, size: keyof typeof WIDTHS) =>
   small.startsWith("/board/")

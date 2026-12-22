@@ -1,5 +1,5 @@
 import { WORK_KINDS } from "@/features/board/lib/kinds";
-import { EMPLOYMENT_TYPES, SENIORITIES } from "@/features/jobs/lib/types";
+import { BOARD_LEVELS, EMPLOYMENT_TYPES } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 import {
   EMPTY_QUERY,
@@ -45,7 +45,7 @@ export function queryFromAddress(search: string): BoardQuery {
     q: words("q"),
     where: words("where"),
     posted: some("posted", POSTED)[0] ?? "any",
-    level: some("level", SENIORITIES),
+    level: some("level", BOARD_LEVELS),
     workplace: some("workplace", WORKPLACES),
     region: some("region", REGIONS),
     type: some("type", EMPLOYMENT_TYPES),
@@ -66,7 +66,7 @@ export function setJobInAddress(id: string | null, push = false) {
   const url = new URL(window.location.href);
   if (id) url.searchParams.set("job", id);
   else url.searchParams.delete("job");
-  if (push) window.history.pushState(null, "", url);
+  if (push) window.history.pushState(window.history.state, "", url);
   else window.history.replaceState(window.history.state, "", url);
 }
 

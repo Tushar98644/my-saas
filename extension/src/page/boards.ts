@@ -1,3 +1,4 @@
+import { webUrl } from "@/features/extension/lib/urls";
 import { all, firstBlock, firstText, oneLine, parentOf, type Page, type PageNode } from "./dom";
 import type { PostFields } from "./post";
 
@@ -51,15 +52,6 @@ const foundit: SplitBoard = {
 
 const BOARDS: readonly SplitBoard[] = [foundit];
 
-function parse(input: string): URL | null {
-  try {
-    const url = new URL(input);
-    return url.protocol === "https:" || url.protocol === "http:" ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 function boardOf(url: URL): SplitBoard | null {
   const host = url.hostname.toLowerCase();
   return BOARDS.find((board) => board.host.test(host)) ?? null;
@@ -67,20 +59,20 @@ function boardOf(url: URL): SplitBoard | null {
 
 // Whether the address is a split-view board's (watched for picks like a job site is).
 export function isSplitBoard(input: string): boolean {
-  const url = parse(input);
+  const url = webUrl(input);
   return url !== null && boardOf(url) !== null;
 }
 
 // A split-view board's list page, where the job shown last stays while the next one loads.
 export function isBoardList(input: string): boolean {
-  const url = parse(input);
+  const url = webUrl(input);
   const board = url ? boardOf(url) : null;
   return Boolean(url && board?.isList(url));
 }
 
 // The job a split-view board's panel shows, or null when this isn't one (or the panel is still loading).
 export function readBoardPost(page: Page): BoardPost | null {
-  const url = parse(page.url);
+  const url = webUrl(page.url);
   const board = url ? boardOf(url) : null;
   return url && board ? board.read(page, url) : null;
 }

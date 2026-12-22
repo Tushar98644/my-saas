@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
 import { roomForApplication } from "@/features/account/components/upgrade/pro-tools";
@@ -346,12 +346,12 @@ export function ApplicationsBoard({
             {board.hints[name]}
           </p>
           {name === "to_apply" ? (
-            <Link
+            <ViewLink
               href={ROUTES.dashboardJobs}
               className={cn(STEP_PILL, "mx-2 mt-2.5 mb-1 self-start bg-white max-lg:mx-0")}
             >
               {page.ways.jobsCta}
-            </Link>
+            </ViewLink>
           ) : null}
         </>
       );

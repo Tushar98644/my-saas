@@ -1,4 +1,5 @@
 import { JobReadError } from "@/features/jobs/lib/posting/errors";
+import { fill, rank, writeSummary } from "./bulk";
 import { companyDomain, domainFits, nameHints, registrable } from "./domain";
 import type { Page, PageRequest } from "./fetch";
 import {
@@ -12,7 +13,7 @@ import {
 import { parseHtml, type Doc } from "./html";
 import { compact, coreName } from "./names";
 import { logoVersion, readJobPageLogo, readKnownIcon, readLogo, WORD_RATIO } from "./logo";
-import { aboutPages, careersPage, foundersOn, isCompanySite, siteFacts } from "./site";
+import { aboutPages, careersPage, isCompanySite, siteFacts, siteFounders } from "./site";
 import {
   applyRemovals,
   companyRemoved,
@@ -22,15 +23,15 @@ import {
   writeState,
   type FactStore,
 } from "./store";
-import type { CompanyAbout, FactsRecord, Founder, Removals } from "./types";
+import type { FactsRecord, Removals } from "./types";
 import {
   askWikidata,
   matchNamed,
   namedQuery,
-  WIKIDATA_BATCH,
-  WIKIDATA_ENDPOINT,
+  wikidataAsk,
   type Ask,
   type Named,
+  type NamedMatch,
   type Wanted,
   type WikidataMatch,
 } from "./wikidata";
@@ -38,7 +39,8 @@ import {
 // The company refresh (scripts/jobs/company-facts.ts): the companies looked at longest ago first, in batches. The state is
 // saved as it goes, so a run that stops carries on where it was.
 
-export type Company = { slug: string; name: string; jobs: number };
+// country: where most of its jobs are (ISO code), to tell it from a namesake abroad.
+export type Company = { slug: string; name: string; jobs: number; country?: string };
 // A company's own page on a hiring system (a job source) and its id there.
 export type Hiring = { source: string; token: string };
 type Posting = {
@@ -51,18 +53,18 @@ type Posting = {
   hiring?: Hiring;
   // For a job from a shared board that gives the employer's logo: that board and the job's id there.
   ad?: Hiring;
-  // Where nearly all its jobs are (ISO code), to tell it from a namesake abroad.
-  country?: string;
 };
 export type Fetcher = { page(url: string | URL, request?: PageRequest): Promise<Page> };
 
-const SAVE_EVERY = 120;
+// Each save writes every state file (64). A normal run (12,000 companies) saves once, at its end, to stay under 200 writes.
+const SAVE_EVERY = 15_000;
 // Most wait for their turn at the same few hiring systems (fetch.ts: one request a second a host).
 const WORKERS = 12;
-// Groups read side by side: a slow site holds up only its own group. Each website still waits its turn.
+// Groups read side by side: a slow site holds up only its own group. Each website still waits its turn. A group is one
+// question to Wikidata, whose mirror needs about as long for 400 companies as for 40.
 const GROUPS = 4;
-// The mirror can take many seconds over 40 companies; after this many batches without an answer it is left alone.
-const WIKIDATA_TIMEOUT_MS = 45_000;
+const GROUP_SIZE = 400;
+// After this many batches without an answer the mirror is left alone.
 const WIKIDATA_FAILURES = 3;
 // A small firm can share its name with a known one: only an employer with this many open jobs is looked up by name.
 const NAMED_JOBS = 20;
@@ -95,13 +97,13 @@ const temporary = (error: unknown) =>
 async function readSite(
   company: Company,
   posting: Posting,
-  known: string | undefined,
+  before: FactsRecord | undefined,
   fetcher: Fetcher,
 ): Promise<SiteRead> {
   let asked: Promise<Page> | null = null;
   const jobPage = () => (asked ??= fetcher.page(posting.page!));
   const own = await readHiring(posting.hiring ?? posting.ad, fetcher);
-  const read = await readOwnSite(company, posting, known, own, fetcher, jobPage);
+  const read = await readOwnSite(company, posting, before, own, fetcher, jobPage);
   const logo = own.logo?.square ? own.logo.picture : (read.logo ?? own.logo?.picture);
   const site = logo ? { ...read, logo } : read;
   if (site.logo || !posting.page) return site;
@@ -139,23 +141,27 @@ async function readHiring(hiring: Hiring | undefined, fetcher: Fetcher): Promise
   }
 }
 
-// The company's name with .com, only when that site links to this very hiring page, at home or on its careers page:
-// a name alone can be somebody else's. unread: a site is there but refuses bots, so it said neither yes nor no.
+// The website the first pass found by name (hint), or the company's name with .com, only when that site links to this
+// very hiring page, at home or on its careers page: a name alone can be somebody else's. unread: a site is there but refuses bots, so it said neither yes nor no.
 async function guessedDomain(
   company: Company,
   hiring: Hiring,
+  hint: string | undefined,
   fetcher: Fetcher,
 ): Promise<{ domain: string | null; unread: boolean }> {
   let unread = false;
-  for (const label of new Set([compact(coreName(company.name)), compact(company.name)])) {
-    if (!/^[a-z0-9]{4,40}$/.test(label)) continue;
+  const labels = [compact(coreName(company.name)), compact(company.name)];
+  const own = labels
+    .filter((label) => /^[a-z0-9]{4,40}$/.test(label))
+    .map((label) => `${label}.com`);
+  for (const domain of new Set([...(hint ? [hint] : []), ...own])) {
     try {
-      const home = await fetcher.page(`https://${label}.com/`);
-      if (registrable(home.url.hostname) !== `${label}.com`) continue;
-      if (linksToHiring(home.body, hiring)) return { domain: `${label}.com`, unread };
+      const home = await fetcher.page(`https://${domain}/`);
+      if (registrable(home.url.hostname) !== domain) continue;
+      if (linksToHiring(home.body, hiring)) return { domain, unread };
       const careers = careersPage(parseHtml(home.body), home.url);
       if (careers && linksToHiring((await fetcher.page(careers)).body, hiring))
-        return { domain: `${label}.com`, unread };
+        return { domain, unread };
     } catch (error) {
       unread ||= error instanceof JobReadError && error.reason === "blocked";
     }
@@ -166,12 +172,17 @@ async function guessedDomain(
 async function readOwnSite(
   company: Company,
   posting: Posting,
-  known: string | undefined,
+  before: FactsRecord | undefined,
   hiring: HiringRead,
   fetcher: Fetcher,
   jobPage: () => Promise<Page>,
 ): Promise<SiteRead> {
   const none: SiteRead = { domain: null, home: null, docs: [], failed: false };
+  // A website found by name only is a hint until it links to the company's hiring page. With no such page, only
+  // Wikidata's is taken as it is.
+  const byName = rank(before?.sources.website ?? "") > (posting.hiring ? 0 : 1);
+  const known = byName ? undefined : before?.domain;
+  const hint = byName ? before?.domain : before?.hint;
   const names = nameHints(company.name, posting.token);
   let found = companyDomain([...posting.texts, posting.page ?? "", hiring.html], names);
   const still = known ? domainFits(known, names) : 0;
@@ -187,7 +198,7 @@ async function readOwnSite(
   // A job from a shared board has no hiring page to check a site against: only Wikidata can tell.
   let unread = !posting.hiring;
   if (!found && posting.hiring) {
-    const guessed = await guessedDomain(company, posting.hiring, fetcher);
+    const guessed = await guessedDomain(company, posting.hiring, hint, fetcher);
     if (guessed.domain) found = { domain: guessed.domain, fit: 2 };
     unread = guessed.unread;
   }
@@ -231,95 +242,53 @@ async function readOwnSite(
   return { domain, home: home.url.hostname, docs, logo, failed };
 }
 
-function writtenSummary(name: string, about: CompanyAbout): string | undefined {
-  const parts = [
-    about.founded ? `was founded in ${about.founded}` : "",
-    about.hq ? `is based in ${about.hq}` : "",
-  ].filter(Boolean);
-  return parts.length === 2 ? `${name} ${parts.join(" and ")}.` : undefined;
-}
-
 function recordOf(
   company: Company,
   site: SiteRead,
   wikidata: WikidataMatch | undefined,
+  before: FactsRecord | undefined,
+  answered: boolean,
   now: number,
 ): FactsRecord {
-  const sources: Record<string, string> = {};
-  const about: CompanyAbout = {};
-  const founders = new Map<string, Founder>();
-  const own = siteFacts(site.docs, company.name, now);
-  const ownPage = site.docs[0]?.url ?? "";
-  if (site.domain) {
-    about.website = `https://${site.home ?? site.domain}`;
-    sources.website = ownPage || (site.guess ? wikidata!.item : "job post");
-  }
-  for (const key of ["founded", "hq"] as const) {
-    const fromSite = own[key];
-    const value = fromSite?.value ?? wikidata?.about[key];
-    if (value === undefined) continue;
-    Object.assign(about, { [key]: value });
-    sources[key] = fromSite?.url ?? wikidata!.item;
-  }
-  for (const key of ["summary", "industry"] as const) {
-    const value = wikidata?.about[key];
-    if (!value) continue;
-    about[key] = value;
-    sources[key] = wikidata!.item;
-  }
-  if (!about.summary) {
-    const summary = writtenSummary(company.name, about);
-    if (summary) {
-      about.summary = summary;
-      sources.summary = "written from founded and hq";
-    }
-  }
-  // The home page often quotes other companies' founders: only the pages about the company name people, except in
-  // the home page's structured data.
-  for (const [at, { url, doc }] of site.docs.entries())
-    for (const founder of foundersOn(at === 0 ? { ...doc, texts: [] } : doc, company.name)) {
-      const before = founders.get(compact(founder.name));
-      // A fuller role or a link from a second page completes the first.
-      founders.set(compact(founder.name), {
-        name: before?.name ?? founder.name,
-        role: before && before.role.length >= founder.role.length ? before.role : founder.role,
-        ...((before?.profile ?? founder.profile)
-          ? { profile: before?.profile ?? founder.profile }
-          : {}),
-      });
-      sources[`founder:${before?.name ?? founder.name}`] ??= url;
-    }
-  for (const founder of wikidata?.founders ?? []) {
-    const before = founders.get(compact(founder.name));
-    if (!before) sources[`founder:${founder.name}`] = wikidata!.item;
-    founders.set(
-      compact(founder.name),
-      before
-        ? { ...before, ...(before.profile || !founder.profile ? {} : { profile: founder.profile }) }
-        : founder,
-    );
-  }
-  return {
+  const record: FactsRecord = {
     at: now,
     ...(site.domain ? { domain: site.domain } : {}),
-    about,
-    founders: [...founders.values()],
-    sources,
+    about: {},
+    founders: [],
+    sources: {},
   };
+  const { about, sources } = record;
+  const own = siteFacts(site.docs, company.name, now);
+  if (site.domain) {
+    about.website = `https://${site.home ?? site.domain}`;
+    sources.website = site.docs[0]?.url ?? (site.guess ? wikidata!.item : "job post");
+  }
+  for (const key of ["founded", "hq"] as const) {
+    const fact = own[key];
+    if (!fact) continue;
+    Object.assign(about, { [key]: fact.value });
+    sources[key] = fact.url;
+  }
+  for (const { url, ...founder } of siteFounders(site.docs, company.name))
+    fill(record, { item: url, about: {}, founders: [founder] });
+  if (wikidata) fill(record, wikidata);
+  // What the first pass found before is kept, unless the website turned out to be another. Where Wikidata was asked
+  // again just now, its new answer replaces the old one.
+  if (before && (!site.domain || site.domain === before.domain))
+    for (const [field, item] of Object.entries(before.sources)) {
+      if (rank(item) !== 2 && (rank(item) !== 1 || (answered && (site.domain ?? site.guess))))
+        continue;
+      const value = before.about[field as keyof FactsRecord["about"]];
+      fill(record, {
+        item,
+        about: value === undefined ? {} : { [field]: value },
+        founders: before.founders.filter(({ name }) => `founder:${name}` === field),
+      });
+      if (field === "website") record.domain ??= before.domain;
+    }
+  writeSummary(company.name, record);
+  return record;
 }
-
-const wikidataAsk =
-  (fetcher: Fetcher): Ask =>
-  async (query) =>
-    JSON.parse(
-      (
-        await fetcher.page(WIKIDATA_ENDPOINT, {
-          accept: "application/sparql-results+json",
-          post: { type: "application/sparql-query", body: query },
-          timeoutMs: WIKIDATA_TIMEOUT_MS,
-        })
-      ).body,
-    );
 
 // Never looked at first (most open jobs first), then the oldest.
 export function dueCompanies(
@@ -344,6 +313,8 @@ export type RefreshOptions = {
   removals: Removals;
   store: FactStore;
   fetcher: Fetcher;
+  // Asks Wikidata's mirror; the first pass's, so the two keep one pace.
+  ask?: Ask;
   limit: number;
   // Look only at companies without a logo.
   withoutLogo?: boolean;
@@ -374,7 +345,7 @@ export async function refreshCompanies(
       !(options.withoutLogo && state.get(company.slug)?.logo),
   );
   const due = dueCompanies(open, state, options.limit);
-  const ask = wikidataAsk(fetcher);
+  const ask = options.ask ?? wikidataAsk(fetcher);
   let dirty = new Set<number>();
   let done = 0;
   let unsaved = 0;
@@ -383,7 +354,7 @@ export async function refreshCompanies(
   let saving = Promise.resolve();
   let asking: Promise<unknown> = Promise.resolve();
   const group = async (asked: readonly Company[]) => {
-    const sites = new Map<string, { site: SiteRead; token: string; country?: string }>();
+    const sites = new Map<string, { site: SiteRead; token: string }>();
     const queue = [...asked];
     await Promise.all(
       Array.from({ length: WORKERS }, async () => {
@@ -391,8 +362,8 @@ export async function refreshCompanies(
           // One company whose jobs can't be read now is left for the next run; the others go on.
           try {
             const posting = await options.postingOf(company);
-            const site = await readSite(company, posting, state.get(company.slug)?.domain, fetcher);
-            sites.set(company.slug, { site, token: posting.token, country: posting.country });
+            const site = await readSite(company, posting, state.get(company.slug), fetcher);
+            sites.set(company.slug, { site, token: posting.token });
           } catch (error) {
             log(`company facts: ${company.slug} skipped (${String(error)})`);
           }
@@ -432,22 +403,22 @@ export async function refreshCompanies(
     const matches = await answer;
     // No hiring page and no website: a big public employer still has one entry under its exact name.
     const unknown = batch.flatMap((company): Named[] => {
-      const { site, country } = sites.get(company.slug)!;
+      const { site } = sites.get(company.slug)!;
       return matches &&
-        country &&
+        company.country &&
         !site.logo &&
         !site.domain &&
         !matches.has(company.slug) &&
         company.jobs >= NAMED_JOBS
-        ? [{ slug: company.slug, name: company.name, country }]
+        ? [{ slug: company.slug, name: company.name, country: company.country }]
         : [];
     });
-    let named = new Map<string, string>();
+    let named = new Map<string, NamedMatch>();
     if (unknown.length > 0) {
       const found = asking.then(() =>
         ask(namedQuery(unknown)).then(
           (reply) => matchNamed(unknown, reply),
-          () => new Map<string, string>(),
+          () => new Map<string, NamedMatch>(),
         ),
       );
       asking = found;
@@ -465,7 +436,7 @@ export async function refreshCompanies(
       const match = matches?.get(company.slug);
       // Wikidata gives this name and this website to one organization: the guess was right.
       const site = match && !read.domain ? { ...read, domain: read.guess! } : read;
-      const commons = match?.logo ?? named.get(company.slug);
+      const commons = match?.logo ?? named.get(company.slug)?.logo;
       if (!site.logo && commons)
         site.logo = (await readHiringLogo([commons], fetcher, WORD_RATIO))?.picture;
       await icon(company, site);
@@ -474,9 +445,10 @@ export async function refreshCompanies(
       const record =
         site.failed && before && misses < MAX_MISSES
           ? { ...before, at: now(), misses }
-          : matches
-            ? recordOf(company, site, match, now())
-            : { ...(before ?? recordOf(company, site, undefined, now())), at: LOOK_AGAIN };
+          : {
+              ...recordOf(company, site, match, before, matches !== null, now()),
+              ...(matches ? {} : { at: LOOK_AGAIN }),
+            };
       // A site read whose icon didn't answer this time keeps the logo it had.
       const logo = site.logo ? logoVersion(site.logo) : undefined;
       if (logo && logo !== before?.logo) await putLogo(store, company.slug, site.logo!);
@@ -503,8 +475,8 @@ export async function refreshCompanies(
     Array.from({ length: GROUPS }, async () => {
       while (next < due.length && now() < deadline) {
         const at = next;
-        next += WIKIDATA_BATCH;
-        await group(due.slice(at, at + WIKIDATA_BATCH));
+        next += GROUP_SIZE;
+        await group(due.slice(at, at + GROUP_SIZE));
       }
     }),
   );

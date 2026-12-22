@@ -5,10 +5,9 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   levelFrom,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   placeWithCountry,
   type RawJob,
@@ -58,17 +57,14 @@ export function parseJobscore(json: unknown, company: string): RawJob[] {
     const workplace = (job.remote ?? "").split("|")[0]!.trim().toLowerCase();
     const where =
       job.location?.trim() || [job.city?.trim(), job.state?.trim()].filter(Boolean).join(", ");
-    const remote = workplace === "yes" || REMOTE_WORDS.test(where);
     return [
       {
         externalId: job.id,
         company,
         title: job.title.trim(),
-        location: joinLocation([
-          remote && !REMOTE_WORDS.test(where) ? "Remote" : workplace === "hybrid" ? "Hybrid" : null,
+        ...placed(workplace === "yes" ? "Remote" : workplace, [
           placeWithCountry(where, job.country),
         ]),
-        remote,
         employmentType: typeFrom(job.job_type),
         seniority: levelFrom(job.experience_level),
         postedAt: toTime(job.opened_date ?? job.created_on),

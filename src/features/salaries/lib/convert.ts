@@ -16,14 +16,6 @@ export const SCHEDULE_LIMITS = {
   weeksPerYear: { min: 1, max: 52 },
 } as const satisfies Record<keyof WorkSchedule, { min: number; max: number }>;
 
-export function validSchedule(schedule: WorkSchedule): boolean {
-  return (Object.keys(SCHEDULE_LIMITS) as (keyof WorkSchedule)[]).every((key) => {
-    const value = schedule[key];
-    const { min, max } = SCHEDULE_LIMITS[key];
-    return Number.isFinite(value) && value >= min && value <= max;
-  });
-}
-
 // How many of each period fit in a working year.
 function perYear(
   period: PayPeriod,

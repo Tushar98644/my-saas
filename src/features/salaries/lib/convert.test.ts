@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SCHEDULE, payIn, validSchedule } from "./convert";
+import { payIn } from "./convert";
 
 describe("payIn", () => {
   it("turns a $52,000 salary into $25 an hour on a 40-hour, 52-week year", () => {
@@ -26,14 +26,5 @@ describe("payIn", () => {
     for (const [period, value] of Object.entries(pay)) {
       expect(payIn(value, period as keyof typeof pay).month).toBeCloseTo(4200, 6);
     }
-  });
-});
-
-describe("validSchedule", () => {
-  it("accepts the default and rejects out-of-range values", () => {
-    expect(validSchedule(DEFAULT_SCHEDULE)).toBe(true);
-    expect(validSchedule({ ...DEFAULT_SCHEDULE, hoursPerWeek: 0 })).toBe(false);
-    expect(validSchedule({ ...DEFAULT_SCHEDULE, weeksPerYear: 53 })).toBe(false);
-    expect(validSchedule({ ...DEFAULT_SCHEDULE, daysPerWeek: Number.NaN })).toBe(false);
   });
 });

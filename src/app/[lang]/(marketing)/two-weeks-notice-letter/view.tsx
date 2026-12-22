@@ -23,6 +23,7 @@ export default async function TwoWeeksNoticePage() {
     tool: "twoWeeksNotice",
     path: PATH,
     t: { ...t, title, titleEm, intro },
+    privacy: t.privacy,
     stage: <ResignationLetterTool t={t.tool} words={t.letter} locale={locale} startInDays={14} />,
     faq: [...faqItems(en.twoWeeks.faq, faq), ...faqItems(en.faq, t.faq)],
   });

@@ -1,4 +1,5 @@
 import {
+  LIMITS,
   EXTRA_KIND_LABELS,
   MAX_EXTRA_ITEMS,
   newId,
@@ -15,7 +16,6 @@ import {
   type SectionBlock,
 } from "../sections";
 import { CORPORATE_SUFFIX, parseExperience } from "./experience";
-import { LIMITS } from "./limits";
 import { splitList } from "./skills";
 import {
   clip,

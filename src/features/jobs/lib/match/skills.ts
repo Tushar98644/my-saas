@@ -246,6 +246,12 @@ for (const skill of VOCABULARY) {
 }
 const MAX_TOKENS = longestTerm + 1;
 
+// "TS/SCI" is a clearance, and "careers in design" no program.
+const NOT_NAMED: Readonly<Record<string, (span: string, after: string) => boolean>> = {
+  TypeScript: (span, after) => span === "TS" && /^\s*\/\s*SCI\b|^\s+clearance\b/i.test(after),
+  InDesign: (span) => /\s/.test(span),
+};
+
 function casedOk(span: string, entry: Entry): boolean {
   if (entry.cased === "exact") return entry.spellings.includes(span);
   if (entry.cased === "capital") return /^\p{Lu}/u.test(span);
@@ -312,7 +318,11 @@ export function findSkills(text: string, max = Number.POSITIVE_INFINITY): string
         (token.value.endsWith("js") ? ENTRIES.get(squashed.slice(0, -2)) : undefined);
       if (!entry) continue;
       const span = text.slice(first.start, token.end);
-      if (isPlausible(text, first.start, token.end, entry.label) && casedOk(span, entry)) {
+      if (
+        isPlausible(text, first.start, token.end, entry.label) &&
+        casedOk(span, entry) &&
+        !NOT_NAMED[entry.label]?.(span, text.slice(token.end, token.end + 12))
+      ) {
         hits.push({ entry, start: first.start, end: token.end });
       }
     }

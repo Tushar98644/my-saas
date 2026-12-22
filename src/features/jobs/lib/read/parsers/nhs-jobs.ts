@@ -24,15 +24,12 @@ function field(block: string, tag: string): string {
   return (cdata ? cdata[1]! : decodeEntities(raw)).replace(/\s+/g, " ").trim();
 }
 
-// Contract types; how many hours a week is not in the feed.
+// Contract types; how many hours a week is not in the feed, so "Permanent" gives none.
 const TYPES: Record<string, EmploymentType> = {
-  permanent: "full_time",
   "fixed-term": "temporary",
   secondment: "temporary",
   bank: "temporary",
   locum: "contract",
-  apprenticeship: "internship",
-  training: "internship",
 };
 
 // "£25,760.00 to £27,476.00" a year, "£14.50 to £16.50" an hour, "£25564.50", "Negotiable".

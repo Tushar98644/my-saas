@@ -8,6 +8,7 @@ import { TEST_ASSETS } from "@/lean/assets";
 import companyRow from "@/lean/fixtures/company.json";
 import { renderCompany } from "@/lean/pages/company";
 import { LIVE_SCRIPT } from "@/lean/paths";
+import { sheetInside } from "@/lean/sheet";
 import { resetEnvForTests } from "@/lib/env";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { exportCompanyHtml, MANIFEST, pageFile } from "./company-html";
@@ -76,10 +77,11 @@ describe("finished company pages", () => {
 
   it("writes each page in every language exactly as the site prints it, after the files it links to", async () => {
     const stats = await run(set(company("acme"), company("globex")));
+    const inside = await sheetInside(FILE_ASSETS, publicDir);
     expect(stats).toMatchObject({ companies: 2, pages: 10, written: 10, waiting: 0, gone: 0 });
     for (const [locale, segment] of ENABLED_LOCALES.map((l) => [l, l.toLowerCase()] as const))
       expect((await page(`${segment}/acme`)).replace(/<!--\/?email_off-->/g, "")).toBe(
-        await renderCompany(locale, company("acme"), FILE_ASSETS, { alerts: true }),
+        inside(await renderCompany(locale, company("acme"), FILE_ASSETS, { alerts: true })),
       );
     expect(puts[0]).toBe("pages/assets/s.00000000.css");
     expect(puts.at(-1)).toBe(MANIFEST);

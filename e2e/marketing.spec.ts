@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { BRAND } from "@/config/brand";
+import { TRANSITION_CUT_SHORT } from "@/lib/observability/config";
 import { expect, stubMap, test } from "./fixtures";
 
 type PublicPage = { name: string; path: string; heading: string | RegExp };
@@ -22,7 +23,7 @@ const CITY: PublicPage = { name: "city", path: "/map/berlin", heading: "Jobs in 
 const PRICING: PublicPage = {
   name: "pricing",
   path: "/pricing",
-  heading: "Free to browse. Pro to apply.",
+  heading: "Apply to any of",
 };
 const EXTENSION: PublicPage = {
   name: "Chrome extension",
@@ -192,6 +193,9 @@ const FOOTER_LINKS: readonly FooterLink[] = [
   { label: "Acceptable use", to: ACCEPTABLE_USE },
 ];
 
+// The menus' link to the pricing page.
+const OFFER = /^(Pro from|First month for) \$\d+/;
+
 const PHONE = { width: 390, height: 844 };
 
 // Console errors, uncaught errors, failed requests and error responses the page runs into.
@@ -200,7 +204,11 @@ function watchForProblems(page: Page, { navigates = false } = {}): string[] {
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(`console error: ${message.text()}`);
   });
-  page.on("pageerror", (error) => problems.push(`uncaught error: ${error.message}`));
+  page.on("pageerror", (error) => {
+    // Leaving a page while it is still blending in is fine.
+    if (!TRANSITION_CUT_SHORT.test(error.message))
+      problems.push(`uncaught error: ${error.message}`);
+  });
   page.on("requestfailed", (request) => {
     const reason = request.failure()?.errorText ?? "unknown";
     // Leaving a page cancels what it was still fetching; nothing went wrong.
@@ -345,7 +353,7 @@ test.describe("navigation", () => {
       await expect(mainNav(page).getByRole("link")).toHaveText(NAV_LINKS);
     }
 
-    await header(page).getByRole("link", { name: "Pricing", exact: true }).click();
+    await header(page).getByRole("link", { name: OFFER }).click();
     await expectOn(page, PRICING);
     await header(page).getByRole("link", { name: "Sign in", exact: true }).click();
     await expectOn(page, SIGN_IN);
@@ -569,7 +577,7 @@ test.describe("on a 390px phone", () => {
     await openMenu(page);
     await expect(mainNav(page).getByRole("link")).toHaveText([
       ...NAV_LINKS,
-      "Pricing",
+      OFFER,
       "Add my resume",
       "Sign in",
     ]);
@@ -593,7 +601,7 @@ test.describe("on a 390px phone", () => {
     const menu = page.getByRole("dialog", { name: "Menu" });
     await expect(menu.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
       ...NAV_LINKS,
-      "Pricing",
+      OFFER,
     ]);
     await expect(menu.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Add my resume" })).toBeVisible();

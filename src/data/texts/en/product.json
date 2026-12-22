@@ -47,11 +47,12 @@
     "eyebrow": "Free resume builder",
     "title": "A resume builder",
     "titleEm": "that shows what software reads.",
-    "intro": "Start from a file, a blank page or an example. Otto checks every line, shows the text hiring software pulls from your file, and the PDF is free to download.",
+    "intro": "Start from a file, a blank page or an example. Otto checks every line, and the PDF is free.",
+    "privacy": "No account needed. Your resume is saved in your browser.",
     "action": "Build my resume",
     "seeExamples": "See resume examples",
     "stepsTitle": "How Otto builds and checks a resume",
-    "stepsIntro": "Five steps in the studio. Stop after any of them; your resume is saved in your browser as you go.",
+    "stepsIntro": "Five steps in the studio. Stop after any of them.",
     "steps": {
       "start": {
         "title": "Start from what you have",
@@ -174,7 +175,7 @@
       "description": "Track every job application on one board, with the resume you sent, follow-up reminders and interview dates. See which resume gets you interviews."
     },
     "crumb": "Job application tracker",
-    "eyebrow": "Application tracker",
+    "eyebrow": "Free with an account",
     "title": "A job application tracker",
     "titleEm": "that reminds you to follow up.",
     "action": "Track my applications",
@@ -189,14 +190,15 @@
     },
     "closing": {
       "title": "Every application, on one board.",
+      "note": "Add the jobs you've already applied to, and Otto tells you when to follow up.",
       "art": "Otto the otter, reading a job application"
     },
-    "intro": "Log every job you apply to on one board, with the resume you sent, a reminder to follow up and the interview date.",
+    "intro": "Every job you apply to on one board, with the resume you sent and when to follow up.",
     "featuresTitle": "What the tracker keeps for you",
     "features": {
       "board": {
-        "title": "One board, from To apply to Offer",
-        "text": "Jobs you save wait in To apply. Drag each card to Applied, Interviewing and Offer as you hear back, and to Closed when it ends."
+        "title": "One board, from Saved to Offer",
+        "text": "Jobs you save wait in Saved. Drag each card to Applied, Interview and Offer as you hear back, and to Closed when it ends."
       },
       "resume": {
         "title": "The resume you sent",
@@ -237,6 +239,16 @@
       "versions": {
         "question": "Can I see which resume gets interviews?",
         "answer": "Yes. Each application shows the resume you sent and the stage it reached, so you can see which version got you the interview."
+      }
+    },
+    "board": {
+      "example": "Example",
+      "resume": "Analyst resume",
+      "roles": {
+        "analyst": "Data analyst",
+        "senior": "Senior data analyst",
+        "product": "Product analyst",
+        "operations": "Operations analyst"
       }
     }
   }

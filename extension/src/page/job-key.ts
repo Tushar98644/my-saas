@@ -1,4 +1,4 @@
-import { canonicalJobUrl, jobSiteOf } from "@/features/extension/lib/urls";
+import { canonicalJobUrl, jobSiteOf, webUrl } from "@/features/extension/lib/urls";
 
 // What stays the same across a job's post, its apply steps and its sign-in page, so the badge keeps the job it found.
 
@@ -13,28 +13,19 @@ const REDIRECT_PARAMS = [
 const APPLY_TAIL =
   /\/(?:apply|applications?(?:\/new)?|apply-now|applynow|applyManually|autofillWithResume|useMyLastApplication|confirmation|thanks|thank-you)(?:\/.*)?$/i;
 
-function parse(input: string): URL | null {
-  try {
-    const url = new URL(input);
-    return url.protocol === "https:" || url.protocol === "http:" ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 // A sign-in step names the job it goes back to: "/login?redirect=/en-US/site/job/…/apply".
 function redirectTarget(url: URL): URL | null {
   for (const name of REDIRECT_PARAMS) {
     const value = url.searchParams.get(name);
     if (!value) continue;
-    const target = parse(new URL(value, url.origin).href);
+    const target = webUrl(new URL(value, url.origin).href);
     if (target && target.origin === url.origin && target.href !== url.href) return target;
   }
   return null;
 }
 
 function jobKey(input: string, depth = 0): string | null {
-  const url = parse(input);
+  const url = webUrl(input);
   if (!url) return null;
   const back = depth === 0 ? redirectTarget(url) : null;
   if (back) return jobKey(back.href, depth + 1);

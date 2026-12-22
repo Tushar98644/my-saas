@@ -7,7 +7,7 @@ import { icon } from "./icons";
 
 export type FormPanel = { allowed: boolean; state: FillState };
 
-const esc = (value: string) =>
+export const esc = (value: string) =>
   value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -15,20 +15,7 @@ const esc = (value: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const CURRENCIES = [
-  "INR",
-  "USD",
-  "EUR",
-  "GBP",
-  "CAD",
-  "AUD",
-  "SGD",
-  "AED",
-  "JPY",
-  "CHF",
-  "SEK",
-  "NZD",
-];
+const CURRENCIES = "INR USD EUR GBP CAD AUD SGD AED JPY CHF SEK NZD".split(" ");
 const PERIODS: [Pay["period"], MessageKey][] = [
   ["year", "perYear"],
   ["month", "perMonth"],

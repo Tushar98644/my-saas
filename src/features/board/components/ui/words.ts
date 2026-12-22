@@ -9,9 +9,9 @@ import type { Messages } from "@/i18n/messages";
 import { rich, type RichTags } from "@/i18n/rich";
 import type { MessageValue, PluralForms } from "@/i18n/types";
 import type { WorkKind } from "@/features/board/lib/kinds";
-import type { EmploymentType, Seniority } from "@/features/jobs/lib/types";
+import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
-import { moneyText } from "./format";
+import { moneyText, shortDay } from "./format";
 import type { BoardJob, BoardPay, Workplace } from "../data/types";
 
 // The board's words for one language: its messages, and the job facts (pay, age, place) written with them.
@@ -54,13 +54,13 @@ function wordsFor(locale: Locale, t: Messages["board"], live = true) {
       (fullYear && period === "year")
         ? fmt(t.pay[period], { pay: amount })
         : amount;
-    return value.ote ? fmt(t.pay.ote, { pay: text }) : text;
+    const least = value.from ? fmt(t.pay.from, { pay: text }) : text;
+    return value.ote ? fmt(t.pay.ote, { pay: least }) : least;
   };
   // One yearly amount, such as a median.
   const yearly = (amount: number, currency: string) =>
     pay({ min: amount, max: amount, currency, period: "year" });
-  const day = (iso: string) =>
-    format.date(new Date(iso), { month: "short", day: "numeric", timeZone: "UTC" });
+  const day = (iso: string) => shortDay(format, Date.parse(iso));
   return {
     t,
     locale,
@@ -82,6 +82,11 @@ function wordsFor(locale: Locale, t: Messages["board"], live = true) {
     kindInText: (value: WorkKind) => (locale === "de" ? kind(value) : lowerFirst(kind(value))),
     level: (value: Seniority) => t.level[value],
     workplace: (value: Workplace) => t.workplace[value],
+    // As a filter: "onsite" also holds the jobs that say nothing of where the work is done.
+    workplaceChoice: (value: Workplace) =>
+      value === "onsite" ? t.filters.onsite : t.workplace[value],
+    levelChoice: (value: BoardLevel) =>
+      value === "unstated" ? t.filters.levelUnstated : t.level[value],
     type: (value: EmploymentType) => t.type[value],
     region: (value: Region) => t.region[value],
     ago: (iso: string, now = Date.now()) => {
@@ -91,6 +96,7 @@ function wordsFor(locale: Locale, t: Messages["board"], live = true) {
       const hours = Math.round(minutes / 60);
       if (hours < 24) return fmt(t.ago.hours, { count: n(hours) });
       const days = Math.round(hours / 24);
+      if (days > 90) return day(iso);
       return days === 1 ? t.ago.yesterday : format.plural(t.ago.days, days);
     },
     // "Posted 3 times since Sep 4", or "Open since Jul 2".

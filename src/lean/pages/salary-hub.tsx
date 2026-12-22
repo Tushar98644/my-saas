@@ -2,7 +2,6 @@
 // The salary hub (/salary-to-hourly-calculator) as plain HTML: the calculator, its questions and links to all
 // 270 amount pages, as the App Router page printed them, written to public/_l/p by scripts/site-build/lean-build.ts
 // (docs/page-weight/REPORT.md 5, wave 2).
-import { toolFrame } from "@/components/site/tool-frame";
 import { BRAND } from "@/config/brand";
 import { SEO_PATHS } from "@/content/paths";
 import en from "@/data/texts/en/salary-calculator.json";
@@ -12,7 +11,6 @@ import { LABOR_KINDS } from "@/features/salaries/lib/br-labor-form";
 import { BR_LABOR_SLUG, BR_LABOR_WORDS } from "@/features/salaries/lib/br-labor-words";
 import { BR_NET_SLUG, BR_NET_WORDS } from "@/features/salaries/lib/br-net-words";
 import { cltWeekOn } from "@/features/salaries/lib/clt";
-import { PAY_PERIODS } from "@/features/salaries/lib/convert";
 import { ES_NET_SLUG, ES_NET_WORDS } from "@/features/salaries/lib/es-net-words";
 import {
   IN_HAND_HUB_SLUG,
@@ -21,7 +19,7 @@ import {
   IN_LINKS_TITLE,
 } from "@/features/salaries/lib/in-copy";
 import { IN_LABOUR_KINDS } from "@/features/salaries/lib/in-labour";
-import { CLT_WORDS, PAGAS_WORDS } from "@/features/salaries/lib/local-words";
+import { CLT_WORDS } from "@/features/salaries/lib/local-words";
 import {
   MX_AGUINALDO_SLUG,
   MX_AGUINALDO_WORDS,
@@ -38,16 +36,14 @@ import { appUrl } from "@/lib/env";
 import { freeToolJsonLd } from "@/lib/seo/json-ld";
 import type { LeanAssets } from "../assets";
 import { Fragment } from "../jsx-runtime";
-import { MoreTools, ToolArt, ToolBack } from "../tool-parts";
 import {
-  Card,
-  LinkLine,
+  Beside,
+  Calculator,
   LinkList,
-  PayFields,
+  payForm,
   Questions,
   renderPayPage,
-  Result,
-  Ruled,
+  Section,
   type PageLink,
 } from "./salary-parts";
 import { SALARY_WEEK_SLUG } from "./salary-week";
@@ -87,18 +83,16 @@ const LOCAL: Partial<Record<Locale, { title: string; text?: string; links: PageL
 };
 
 export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promise<string> {
-  const [t, locales, frame] = await Promise.all([
+  const [t, locales] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
     publishedLocales(SALARY_HUB_PATH),
-    toolFrame(locale, "salaryCalculator"),
   ]);
   const app = {
     name: fmt(t.toolName, { brand: BRAND.name }),
     path: localizedPath(locale, SALARY_HUB_PATH),
     description: t.intro,
   };
-  const { tool, common } = t;
-  const brazil = locale === "pt-BR";
+  const { common } = t;
   const local = LOCAL[locale];
   const byPeriod = (period: "hour" | "year") =>
     payAmountsFor(locale).filter((item) => item.period === period);
@@ -116,72 +110,44 @@ export async function renderSalaryHub(locale: Locale, assets: LeanAssets): Promi
     assets,
     scripts: [assets.calc],
     jsonLd: [freeToolJsonLd(app, appUrl(), locale)],
-    main: (href) => (
+    title: (
       <Fragment>
-        <header class="h">
-          <ToolBack back={frame.back} />
-          <p>{t.eyebrow}</p>
-          <h1>
-            {t.title} <em class="display-em">{t.titleEm}</em>
-          </h1>
-          <p class="l">{t.intro}</p>
-          <ToolArt art={frame.art} />
-        </header>
-        <div class="w">
-          <Ruled
-            parts={[
-              <Card>
-                <form
-                  class="z"
-                  data-l={PAY_PERIODS.map((period) => tool.result.rows[period]).join("|")}
-                  data-i={tool.invalid}
-                  data-n={tool.result.note}
-                  data-c={brazil ? CLT_WORDS.calc.rows : undefined}
-                  data-p={locale === "es" ? PAGAS_WORDS.row : undefined}
-                >
-                  {/* Brazil's calculator starts on the legal week of the day the page is built. */}
-                  <PayFields
-                    tool={tool}
-                    locale={locale}
-                    clt={brazil ? cltWeekOn(new Date()) : null}
-                  />
-                  <Result title={tool.result.title}>
-                    <p class="e">{tool.empty}</p>
-                  </Result>
-                </form>
-              </Card>,
-              <Questions title={t.faqTitle} items={FAQ_ORDER.map((key) => t.faq[key])} />,
-              local ? (
-                <section class="f n">
-                  <h2>{local.title}</h2>
-                  {local.text ? <p>{local.text}</p> : null}
-                  {local.links.map(([slug, text]) => (
-                    <LinkLine link={[href(payAmountPath(slug)), text]} />
-                  ))}
-                </section>
-              ) : null,
-              <section class="f c">
-                <h2>{common.title}</h2>
-                {amounts.map(([title, items]) =>
-                  items.length ? (
-                    <Fragment>
-                      <h3>{title}</h3>
-                      <LinkList
-                        links={items.map((item) => [
-                          href(payAmountPath(item.slug)),
-                          amountLabel(t.amount, item, locale),
-                        ])}
-                      />
-                    </Fragment>
-                  ) : null,
-                )}
-              </section>,
-            ]}
-          />
-        </div>
+        {t.title} <em class="display-em">{t.titleEm}</em>
       </Fragment>
     ),
-    after: <MoreTools frame={frame} />,
+    lead: t.intro,
+    main: (href) => [
+      // Brazil's calculator starts on the legal week of the day the page is built.
+      <Calculator
+        {...payForm({ t, locale, clt: locale === "pt-BR" ? cltWeekOn(new Date()) : null })}
+      />,
+      local ? (
+        <Section title={local.title} intro={local.text}>
+          <LinkList links={local.links.map(([slug, text]) => [href(payAmountPath(slug)), text])} />
+        </Section>
+      ) : null,
+      <Questions title={t.faqTitle} items={FAQ_ORDER.map((key) => t.faq[key])} />,
+      <Section title={common.title}>
+        <Beside>
+          {amounts.map(([title, items]) =>
+            items.length ? (
+              <div class="fq">
+                <details>
+                  <summary>{title}</summary>
+                  <LinkList
+                    grid
+                    links={items.map((item) => [
+                      href(payAmountPath(item.slug)),
+                      amountLabel(t.amount, item, locale),
+                    ])}
+                  />
+                </details>
+              </div>
+            ) : null,
+          )}
+        </Beside>
+      </Section>,
+    ],
   });
 }
 

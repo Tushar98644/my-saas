@@ -39,3 +39,6 @@ export function traceSampleRate(): number | undefined {
 export function serverRuntime(): SentryRuntime {
   return process.env.NEXT_RUNTIME === "edge" ? "edge" : "nodejs";
 }
+
+// The blend from one page to the next ended early (another click, a hidden tab): the page itself is fine.
+export const TRANSITION_CUT_SHORT = /view transition|transition was (aborted|skipped)/i;

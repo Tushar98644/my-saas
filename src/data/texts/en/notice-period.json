@@ -7,11 +7,12 @@
   "eyebrow": "Free, no sign-in",
   "title": "When is your",
   "titleEm": "last working day?",
-  "intro": "Enter the day you hand in your notice and how long your notice period is. Otto works out your last day, the weekday it falls on and the working days left.",
+  "intro": "Enter the day you give notice and your notice period to see your last day.",
+  "privacy": "Worked out in your browser. Nothing you enter is sent.",
   "tool": {
-    "given": "Day you give notice",
+    "given": "Day you resign",
     "amount": "Notice period",
-    "unit": "In",
+    "unit": "Unit",
     "units": {
       "days": "Days",
       "weeks": "Weeks",
@@ -21,19 +22,16 @@
     "countFirstDayHint": "Many employers in India count it this way, so the period ends a day earlier. Check your contract or HR policy.",
     "result": {
       "title": "Your last working day",
-      "calendar": {
-        "one": "{count} calendar day of notice",
-        "other": "{count} calendar days of notice"
-      },
-      "working": {
-        "one": "{count} working day, Monday to Friday",
-        "other": "{count} working days, Monday to Friday"
-      },
-      "weekend": "It falls on a weekend, so your last day at work may be the Friday before. Ask HR.",
-      "note": "Public holidays aren't taken out. Your contract decides how notice is counted."
+      "calendar": "Calendar days",
+      "working": "Working days, Monday to Friday",
+      "note": "If you also work weekends, your last day is the day notice ends. Public holidays aren't taken out, and your contract decides how notice is counted.",
+      "ends": "Notice ends"
     },
-    "empty": "Pick the day you give notice and a notice period.",
-    "invalid": "Use a notice period of 1 to 365 days, 52 weeks or 12 months."
+    "limit": {
+      "days": "From 1 to 365 days.",
+      "weeks": "From 1 to 52 weeks.",
+      "months": "From 1 to 12 months."
+    }
   },
   "faqTitle": "About notice periods",
   "faq": {
@@ -60,8 +58,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Leaving for something better? See jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Leaving for something better?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

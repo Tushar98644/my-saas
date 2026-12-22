@@ -3,7 +3,6 @@ import { COUNTRY_CODES, countryName } from "@/features/eligibility/lib/places";
 import { cityById } from "@/features/jobs/lib/geo/cities";
 import {
   boardOfId,
-  employmentTypeOf,
   fromMinutes,
   listingIdOf,
   publicJobId,
@@ -11,15 +10,23 @@ import {
 } from "@/features/jobs/lib/store/codes";
 import { occupationOf, readTitle, wordsBesideOccupation } from "@/features/jobs/lib/job-titles";
 import { companySlug, plainName } from "@/features/jobs/lib/companies/public-pages";
-import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
-import { DAY_MS } from "@/lib/time";
+import {
+  EMPLOYMENT_TYPES,
+  SENIORITIES,
+  type EmploymentType,
+  type Seniority,
+} from "@/features/jobs/lib/types";
+import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { isOteCode } from "@/features/jobs/lib/facts/pay";
+import { isFromCode, isOteCode } from "@/features/jobs/lib/facts/pay";
+import { HOT_ONSITE } from "@/features/jobs/lib/store/packs";
 import { companyKey } from "@/features/jobs/lib/facts/visa";
-import { boardData, type BoardCard, type BoardData } from "./data";
+import { PARTS, partsFor } from "./board-file";
+import { boardData, dataOfScan, type BoardCard, type BoardData, type RowFacts } from "./data";
 import {
   BOARD_MAX_PAGE,
   BOARD_PAGE_SIZE,
+  canonicalQuery,
   WORKPLACES,
   type BoardQuery,
   type Workplace,
@@ -31,8 +38,11 @@ import { loadLogos, logoOf } from "@/features/companies/lib/facts/logos";
 import { payOfRow, type BoardPay } from "./pay";
 import { displayPlace, displayTitle, plainRole, titleKey } from "./display";
 import { usualPayOf, type UsualPay } from "./usual-pay";
+import { openingOf } from "@/features/jobs/lib/match/paywall";
 import { historyFor } from "@/features/jobs/lib/store/history";
 import {
+  listBoard,
+  pageOf,
   prepareBoard,
   preparedFor,
   relaxCounts,
@@ -40,6 +50,8 @@ import {
   searchBoard,
   whereTest,
   type BoardFacets,
+  type BoardFilters,
+  type BoardListing,
   type BoardResult,
   type PayByLevel,
   type RelaxFilter,
@@ -50,8 +62,8 @@ import {
 } from "./search";
 
 // The public job board (GET /api/board, /api/board/[id]): anyone may search every open job. Only what a public
-// page may show leaves here: never an apply link, a board job id, the job's board or its post text (Pro only:
-// src/features/jobs/lib/match/paywall.ts). Each job is built field by field, so nothing else can slip in.
+// page may show leaves here: never an apply link, a board job id, the job's board or more of its post than the first
+// lines (src/features/jobs/lib/match/paywall.ts). Each job is built field by field, so nothing else can slip in.
 
 export type { BoardPay } from "./pay";
 
@@ -80,6 +92,8 @@ export type BoardJob = {
   history?: BoardHistory;
   // Its pay against the usual pay for its occupation, level and currency (usual-pay.ts), when 10+ jobs make a median.
   usual?: UsualPay;
+  // Its description's first lines and whether there is more (paywall.ts openingOf): never the rest of it.
+  first?: [text: string, cut: boolean];
 };
 
 export type BoardHistory = { posts: number; since: string };
@@ -133,16 +147,32 @@ export type BoardCompany = {
 
 const SKILLS = 5;
 
-function placeOf(prep: Prepared, row: number, card: BoardCard | undefined): string {
-  if (card?.location) {
-    const city = prep.data.scan.city[row]!;
-    return displayPlace(card.location, { city: prep.cityCountry[row]! >= 0 ? city : 0 });
+// What a row says beside its title, from the scan; a board file keeps it with the titles (board-file.ts).
+export function rowFacts(prep: Prepared, row: number, location = ""): RowFacts {
+  const { scan, skillNames } = prep.data;
+  const skills: string[] = [];
+  for (let k = scan.skillAt[row]!; k < scan.skillAt[row + 1]! && skills.length < SKILLS; k++) {
+    const skill = skillNames.get(scan.skills[k]!);
+    if (skill) skills.push(skill);
   }
-  const city = cityById(prep.data.scan.city[row]!);
-  const code = prep.country[row]! >= 0 ? COUNTRY_CODES[prep.country[row]!]! : null;
+  return {
+    id: scan.id[row]!,
+    company: prep.nameOf(row),
+    place: placeOf(prep, row, location),
+    skills,
+    usual: usualPayOf(prep, row),
+    onsite: (scan.facts[row]! & HOT_ONSITE) !== 0,
+  };
+}
+
+function placeOf(prep: Prepared, row: number, location: string): string {
+  const { scan } = prep.data;
+  if (location)
+    return displayPlace(location, { city: prep.cityCountry[row]! >= 0 ? scan.city[row]! : 0 });
+  const city = cityById(scan.city[row]!);
   if (city) return `${city.name}, ${countryName(city.country)}`;
-  if (code) return countryName(code);
-  return prep.placeTokens[prep.data.scan.places[row]!]!.includes("*") ? "Anywhere" : "";
+  if (prep.country[row]! >= 0) return countryName(COUNTRY_CODES[prep.country[row]!]!);
+  return prep.placeTokens[scan.places[row]!]!.includes("*") ? "Anywhere" : "";
 }
 
 export function boardJobOf(
@@ -151,38 +181,36 @@ export function boardJobOf(
   card: BoardCard | undefined,
   now: number,
 ): BoardJob {
-  const { scan, skillNames } = prep.data;
-  const name = plainName(prep.names[row] ?? "");
-  const skills: string[] = [];
-  for (let k = scan.skillAt[row]!; k < scan.skillAt[row + 1]! && skills.length < SKILLS; k++) {
-    const skill = skillNames.get(scan.skills[k]!);
-    if (skill) skills.push(skill);
-  }
+  const { scan } = prep.data;
+  const facts = card?.facts ?? rowFacts(prep, row, card?.location);
+  const name = plainName(facts.company);
   const posted = scan.posted[row]!;
-  const workplace = prep.workplace[row]!;
+  const said = WORKPLACES[prep.workplace[row]! - 1] ?? null;
   // The job's own first sighting stands in for a history key the cap dropped (history.ts historyFor).
   const own = fromMinutes(posted);
   const first = card?.first ? Math.min(fromMinutes(card.first), own) : own;
   const history = boardHistory(card?.posts ?? 1, first, now);
-  const usual = usualPayOf(prep, row);
+  const { usual } = facts;
+  const opening = openingOf(card?.opening);
   return {
-    id: publicJobId(scan.id[row]!),
+    id: publicJobId(facts.id),
     title: card ? displayTitle(card.title) : "",
     company: name,
     companySlug: companySlug(name) || null,
     logo: logoOf(companySlug(name)),
-    place: placeOf(prep, row, card),
+    place: facts.place,
     country: prep.country[row]! >= 0 ? COUNTRY_CODES[prep.country[row]!]! : null,
-    workplace: workplace > 0 ? WORKPLACES[workplace - 1]! : null,
+    workplace: said === "onsite" && !facts.onsite ? null : said,
     level: SENIORITIES[prep.level[row]!] ?? null,
-    type: employmentTypeOf(scan.facts[row]!),
+    type: EMPLOYMENT_TYPES[prep.type[row]! - 1] ?? null,
     pay: payOfRow(scan, row),
     postedAt: new Date(fromMinutes(posted)).toISOString(),
-    skills,
+    skills: facts.skills,
     isNew: posted >= toMinutes(now - DAY_MS),
     visa: prep.visa[row] === 1,
     ...(history ? { history } : {}),
     ...(usual ? { usual } : {}),
+    ...(opening ? { first: opening } : {}),
   };
 }
 
@@ -193,7 +221,29 @@ export async function boardPage(
   asked: BoardQuery,
   now = Date.now(),
 ): Promise<BoardResponse> {
-  return boardPageOf(db, preparedFor(await boardData(db), now), asked, now);
+  return boardPageOf(db, preparedFor(await boardData(db, partsFor(asked)), now), asked, now);
+}
+
+// The searches asked last, whole: the next page of one is a slice of it. An hour, as "last 24 hours" moves on.
+const LISTED = 40;
+const listed = new WeakMap<Prepared, Map<string, { at: number; listing: BoardListing }>>();
+
+async function listingOf(
+  prep: Prepared,
+  query: BoardQuery,
+  now: number,
+  filtersOf: () => Promise<BoardFilters>,
+): Promise<BoardListing> {
+  const kept = listed.get(prep) ?? new Map<string, { at: number; listing: BoardListing }>();
+  listed.set(prep, kept);
+  const key = canonicalQuery({ ...query, page: 1, job: "" });
+  const known = kept.get(key);
+  kept.delete(key);
+  const fresh = known && now >= known.at && now - known.at < HOUR_MS;
+  const entry = fresh ? known : { at: now, listing: listBoard(prep, await filtersOf()) };
+  kept.set(key, entry);
+  if (kept.size > LISTED) kept.delete(kept.keys().next().value!);
+  return entry.listing;
 }
 
 export async function boardPageOf(
@@ -205,25 +255,23 @@ export async function boardPageOf(
   const { data } = prep;
   const understood = understand(prep, asked);
   const query = understood ? { ...asked, q: understood.what, where: understood.where } : asked;
-  const qRows = await qRowsFor(data, query.q);
   const rank = roleRankOf(query.q);
-  const where = whereTest(prep, query.where);
-  const filters = { query, qRows, where, now, rank };
-  const result = searchBoard(prep, filters);
+  const filtersOf = async (): Promise<BoardFilters> => {
+    await data.load(partsFor(query));
+    const qRows = await qRowsFor(data, query.q);
+    return { query, qRows, where: whereTest(prep, query.where), now, rank };
+  };
+  const listing = await listingOf(prep, query, now, filtersOf);
+  const result = pageOf(listing, query.page);
+  const few = query.page === 1 && result.total < RELATED_UNDER ? await filtersOf() : null;
   const fixed =
-    query.q && query.page === 1 && result.total < FEW_JOBS
-      ? await correctedQuery(prep, filters, result.total)
+    few && query.q && result.total < FEW_JOBS
+      ? await correctedQuery(prep, few, result.total)
       : null;
-  const relax = result.total === 0 ? relaxCounts(prep, filters) : [];
-  const windowRows = [...result.before, ...result.rows, ...result.after];
-  const ids = windowRows.map((row) => data.scan.id[row]!);
-  const cards = ids.length > 0 ? await data.cards(ids) : new Map<number, BoardCard>();
-  await withDbHistory(db, cards, now);
-  const shown = prep.hasRep ? foldedRows(prep, result) : groupRepeats(prep, result, cards);
+  const relax = result.total === 0 ? relaxCounts(prep, few ?? (await filtersOf())) : [];
+  const { shown, cards } = await shownRows(db, prep, result, now);
   const related =
-    rank && query.page === 1 && result.total < RELATED_UNDER
-      ? await relatedJobs(prep, query, rank, where, result.rows, now)
-      : undefined;
+    few && rank ? await relatedJobs(prep, query, rank, few.where, result.rows, now) : undefined;
   return {
     total: result.total,
     page: query.page,
@@ -247,6 +295,22 @@ export async function boardPageOf(
   };
 }
 
+// A page's rows with their repeats folded, and the cards of those it shows.
+async function shownRows(
+  db: Db,
+  prep: Prepared,
+  result: Pick<BoardResult, "rows" | "before" | "after" | "folded">,
+  now: number,
+): Promise<{ shown: Shown[]; cards: Map<number, BoardCard> }> {
+  const folded = prep.hasRep ? foldedRows(prep, result) : null;
+  const rows = folded
+    ? folded.flatMap(({ row, payFrom }) => (payFrom === undefined ? [row] : [row, payFrom]))
+    : [...result.before, ...result.rows, ...result.after];
+  const cards = rows.length > 0 ? await prep.data.cards(rows) : new Map<number, BoardCard>();
+  await withDbHistory(db, prep, cards, now);
+  return { shown: folded ?? groupRepeats(prep, result, cards), cards };
+}
+
 // A job whose card is missing (a run being replaced) is left out rather than shown without a title.
 function shownJobs(
   prep: Prepared,
@@ -256,13 +320,14 @@ function shownJobs(
 ): BoardJob[] {
   const { scan } = prep.data;
   return shown.flatMap(({ row, places, payFrom }) => {
-    const card = cards.get(scan.id[row]!);
+    const card = cards.get(row);
     if (!card) return [];
     const job = boardJobOf(prep, row, card, now);
     if (places > 0) job.places = places;
     if (payFrom !== undefined) {
       job.pay = payOfRow(scan, payFrom);
-      const usual = usualPayOf(prep, payFrom);
+      const facts = cards.get(payFrom)?.facts;
+      const usual = facts ? facts.usual : usualPayOf(prep, payFrom);
       if (usual) job.usual = usual;
     }
     return [job];
@@ -277,23 +342,25 @@ export async function jobsOfRows(
   folded: BoardResult["folded"],
   now: number,
 ): Promise<BoardJob[]> {
-  const cards = await prep.data.cards(rows.map((row) => prep.data.scan.id[row]!));
-  await withDbHistory(db, cards, now);
-  const shown = prep.hasRep
-    ? foldedRows(prep, { rows, folded })
-    : groupRepeats(prep, { rows, before: [], after: [] }, cards);
+  const { shown, cards } = await shownRows(db, prep, { rows, before: [], after: [], folded }, now);
   return shownJobs(prep, shown, cards, now);
 }
 
 // The database load's cards carry no history: reposts from job_history (history.ts historyFor).
-async function withDbHistory(db: Db, cards: Map<number, BoardCard>, now: number): Promise<void> {
-  const ids = [...cards].filter(([, card]) => card.posts === undefined).map(([id]) => id);
-  if (ids.length === 0) return;
-  const notes = await historyFor(db, ids.map(publicJobId), now);
-  for (const id of ids) {
-    const note = notes.get(publicJobId(id));
+async function withDbHistory(
+  db: Db,
+  prep: Prepared,
+  cards: Map<number, BoardCard>,
+  now: number,
+): Promise<void> {
+  const rows = [...cards].filter(([, card]) => card.posts === undefined).map(([row]) => row);
+  if (rows.length === 0) return;
+  const idOf = (row: number) => publicJobId(prep.data.scan.id[row]!);
+  const notes = await historyFor(db, rows.map(idOf), now);
+  for (const row of rows) {
+    const note = notes.get(idOf(row));
     if (note)
-      cards.set(id, { ...cards.get(id)!, posts: note.posts, first: toMinutes(note.firstAt) });
+      cards.set(row, { ...cards.get(row)!, posts: note.posts, first: toMinutes(note.firstAt) });
   }
 }
 
@@ -301,12 +368,10 @@ async function withDbHistory(db: Db, cards: Map<number, BoardCard>, now: number)
 // count of other places among its folded postings (by city, else by place text).
 export function foldedRows(prep: Prepared, result: Pick<BoardResult, "rows" | "folded">): Shown[] {
   const { scan } = prep.data;
-  const placeOf = (row: number) =>
-    scan.city[row]! > 0 ? `c${scan.city[row]}` : `l${scan.location[row]}:${scan.places[row]}`;
   return result.rows.map((row) => {
     const others = result.folded.get(row);
     if (!others) return { row, places: 0 };
-    const places = new Set([row, ...others].map(placeOf));
+    const places = new Set([row, ...others].map(prep.spotOf));
     // A leader without pay shows a folded posting's (the same job, so the same range).
     const paid = scan.payCode[row] !== 0 ? row : (others.find((o) => scan.payCode[o] !== 0) ?? row);
     return { row, places: places.size - 1, ...(paid !== row ? { payFrom: paid } : {}) };
@@ -337,9 +402,9 @@ export function groupRepeats(
 ): Shown[] {
   const { scan } = prep.data;
   const keyOf = (row: number) => {
-    const card = cards.get(scan.id[row]!);
+    const card = cards.get(row);
     if (!card) return null;
-    return `${prep.companyOf[row]! >= 0 ? prep.companyOf[row] : prep.names[row]}|${titleKey(card.title, card.location)}`;
+    return `${prep.companyOf[row]! >= 0 ? prep.companyOf[row] : prep.nameOf(row)}|${titleKey(card.title, card.location)}`;
   };
   const earlier = new Map<string, number[]>();
   for (const row of result.before) {
@@ -370,7 +435,7 @@ export function groupRepeats(
         : (rows.find((row) => scan.payCode[row] !== 0) ?? rows[0]!);
     const places = new Set(
       rows.map((row) => {
-        const card = cards.get(scan.id[row]!);
+        const card = cards.get(row);
         return scan.city[row]! > 0 ? `c${scan.city[row]}` : (card?.location ?? "").toLowerCase();
       }),
     );
@@ -395,7 +460,7 @@ async function relatedJobs(
   // Only a clear role has nearby ones: every other word must be one that jobs use.
   const beside = wordsBesideOccupation(query.q);
   if (!beside) return undefined;
-  const uses = await Promise.all(beside.map((word) => prep.data.docsOf(word)));
+  const uses = await Promise.all(beside.map((word) => prep.data.postings(word)));
   if (uses.some((docs) => docs.length === 0)) return undefined;
   // The O*NET minor group ("29-1" of "29-1141"): packed / 1e5 of the full code, / 1e3 of rank's.
   const minor = Math.floor(rank.occupation / 1_000);
@@ -415,13 +480,12 @@ async function relatedJobs(
   });
   const rows = result.rows.slice(0, RELATED_JOBS);
   if (rows.length === 0) return undefined;
-  const ids = rows.map((row) => scan.id[row]!);
-  const cards = await prep.data.cards(ids);
+  const cards = await prep.data.cards(rows);
   const role = occupationOf(readTitle(query.q).occupation)?.name ?? "";
   return {
     role: plainRole(role),
     jobs: rows.flatMap((row) => {
-      const card = cards.get(scan.id[row]!);
+      const card = cards.get(row);
       return card ? [boardJobOf(prep, row, card, now)] : [];
     }),
   };
@@ -435,7 +499,7 @@ export async function boardJobById(
 ): Promise<BoardJob | null> {
   const id = listingIdOf(publicId.trim());
   if (id === null) return null;
-  const data = await boardData(db);
+  const data = await boardData(db, [...PARTS.list, "id", "byId"]);
   return listedJob(preparedFor(data, now), id, now);
 }
 
@@ -444,7 +508,7 @@ async function listedJob(prep: Prepared, id: number, now: number): Promise<Board
   const row = data.rowOf(id);
   if (row < 0 || prep.shown[row] !== 1) return null;
   if (data.scan.posted[row]! < oldestShown(data)) return null;
-  const card = (await data.cards([id])).get(id);
+  const card = (await data.cards([row])).get(row);
   return card ? boardJobOf(prep, row, card, now) : null;
 }
 
@@ -480,7 +544,7 @@ async function dataOfOne(id: number): Promise<BoardData | null> {
   const board = run.boards.get(boardOfId(id));
   const company = companyKey(job.company || (board?.company ?? ""));
   const { title, location, history } = job;
-  return {
+  return dataOfScan({
     version: `job:${run.version}:${id}`,
     updatedAt: run.meta.at,
     scan: scanOf([job]),
@@ -494,16 +558,14 @@ async function dataOfOne(id: number): Promise<BoardData | null> {
         .filter(([key]) => key === company)
         .map(([key, ukSponsor, h1bYear]) => [key, { ukSponsor, h1bYear }]),
     ),
-    docsOf: async () => [],
-    chunkIds: async () => [],
-    cards: async () => new Map([[id, { title, location, ...history }]]),
-  };
+    cards: async () => new Map([[0, { title, location, ...history }]]),
+  });
 }
 
 // What only the other jobs tell of the one in `prep`: how its pay compares (usual-pay.ts), and the country of a place
 // that names none (search.ts prepareBoard, from its employer's other jobs).
 function needsTheList({ data: { scan }, country, region, workplace }: Prepared): boolean {
   const pay = scan.payCode[0]!;
-  const compared = pay !== 0 && !isOteCode(pay) && scan.occ[0]! > 0;
+  const compared = pay !== 0 && !isOteCode(pay) && !isFromCode(pay) && scan.occ[0]! > 0;
   return compared || (country[0]! < 0 && region[0] === 0 && workplace[0] !== 1);
 }

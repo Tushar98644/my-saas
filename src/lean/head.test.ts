@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import type { LeanAssets } from "./assets";
-import { headTags, PREFETCH_RULES } from "./head";
+import { headTags } from "./head";
+import { inPagePath } from "./paths";
+import { IN_PAGE_PREFETCH_RULES, PREFETCH_RULES } from "./prefetch";
 
 // Node has the browser's URLPattern; lib.dom doesn't type it yet.
 declare const URLPattern: new (pattern: string, base: string) => { test(url: string): boolean };
@@ -15,7 +17,7 @@ const matches = (pattern: string, href: string) =>
 const prefetched = (href: string) =>
   matches(all.href_matches, href) && !none.not.href_matches.some((one) => matches(one, href));
 
-it("fetches ahead the site's own plain pages, never an API, the app, sign-in, a query, a file or another site", () => {
+it("fetches ahead the site's own plain pages, the app too, never an API, sign-in, a query, a file or another site", () => {
   for (const href of [
     "/",
     "/map",
@@ -24,18 +26,19 @@ it("fetches ahead the site's own plain pages, never an API, the app, sign-in, a 
     "/es/startup-jobs/remote",
     "/pt-br",
     "/accountant-jobs",
+    // The same file for everyone, and it asks for nothing until it is opened.
+    "/dashboard",
+    "/dashboard/jobs",
+    "/studio",
+    "/pt-br/studio",
   ])
     expect(prefetched(href), href).toBe(true);
   for (const href of [
     "/api/me",
     "/auth/callback",
-    "/dashboard",
-    "/dashboard/jobs",
-    "/studio",
     "/account",
     "/login",
     "/es/login",
-    "/pt-br/studio",
     "/extension/connect",
     "/?q=nurse",
     "/map?page=2",
@@ -48,9 +51,41 @@ it("fetches ahead the site's own plain pages, never an API, the app, sign-in, a 
     expect(prefetched(href), href).toBe(false);
 });
 
+const assets = { css: "/a.css", js: "/a.js", font: "/f", title: "/t" } as LeanAssets;
+const meta = { metadataBase: new URL(BASE) };
+
+it("leaves the pages a light page shows itself to that page, and keeps the rest: on hover, and in lists on the press", () => {
+  const [hover, press] = IN_PAGE_PREFETCH_RULES.prefetch;
+  expect([hover!.eagerness, press!.eagerness]).toEqual(["moderate", "conservative"]);
+  const was = PREFETCH_RULES.prefetch;
+  for (const [at, rule] of [hover!, press!].entries()) {
+    // The same rule, and one more thing it leaves out.
+    expect(rule.where.and.slice(0, -1)).toEqual(was[at]!.where.and);
+    const { not } = rule.where.and.at(-1) as { not: { href_matches: string[] } };
+    const left = (href: string) => not.href_matches.some((one) => matches(one, href));
+    for (const href of ["/", "/es", "/companies", "/pt-br/map", "/map/berlin", "/company/stripe"]) {
+      expect(left(href), href).toBe(true);
+      const [, lang = "en"] = /^\/(es|pt-br)\b/.exec(href) ?? [];
+      expect(inPagePath(href, lang), href).toBe(true);
+    }
+    for (const href of ["/companies/stripe", "/blog/a", "/salary-to-hourly-calculator", "/login"]) {
+      expect(left(href), href).toBe(false);
+      expect(inPagePath(href, "en"), href).toBe(false);
+    }
+  }
+  expect(inPagePath("/es/map", "en")).toBe(false);
+  const html = String(headTags({ meta, assets, inPlace: true }));
+  expect(html).toContain(JSON.stringify(JSON.stringify(IN_PAGE_PREFETCH_RULES)));
+});
+
+it("prints the font faces apart from the page's own styles", () => {
+  const face = '@font-face{font-family:Geist;src:url("/a.woff2")}';
+  const html = String(headTags({ meta, assets, style: `a{color:red}${face}b{top:0}` }));
+  expect(html).toContain(`<style data-faces="">${face}</style><style>a{color:red}b{top:0}</style>`);
+});
+
 it("is asked for only where there is a mouse", () => {
-  const assets = { css: "/a.css", js: "/a.js", font: "/f", title: "/t" } as LeanAssets;
-  const html = String(headTags({ meta: { metadataBase: new URL(BASE) }, assets }));
+  const html = String(headTags({ meta, assets }));
   const [, script] = /<script>(.+?)<\/script>/.exec(html)!;
   const rulesWhen = (hover: boolean) => {
     const added: { type?: string; text?: string }[] = [];

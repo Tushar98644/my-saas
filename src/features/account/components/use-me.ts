@@ -28,6 +28,8 @@ export type MeState = {
 
 const SERVER_STATE: MeState = { status: "idle", me: null };
 const GUESSED_SIGNED_OUT: MeState = { status: "ready", me: null, guessed: true };
+// What /api/me tells everybody who is signed out, when the page carries it (features/account/lib/signed-out.ts).
+const signedOut = () => (globalThis as { lightSignedOut?: Me }).lightSignedOut ?? null;
 const LOADING: MeState = { status: "loading", me: null };
 
 // Pages whose every account read copes with "signed out".
@@ -39,6 +41,9 @@ const SALES_PATHS: ReadonlySet<string> = new Set([
   ROUTES.refunds,
   ROUTES.acceptableUse,
   SEO_PATHS.jobMatch,
+  // Not the tools themselves: their sign-in, upgrade and voice windows read the answer.
+  SEO_PATHS.about,
+  SEO_PATHS.freeTools,
 ]);
 // In any language, and the board's page of one company or one city too.
 function isSalesPath(pathname: string): boolean {
@@ -72,6 +77,18 @@ const NEVER_KEPT: ReadonlySet<string> = new Set([
   ROUTES.dashboardAccount,
 ]);
 let inflight: { version: number; promise: Promise<void> } | null = null;
+
+// A page with a question of its own about the account asks both at once: its next /api/me goes out this way
+// (board/components/data/queries.ts), one request and one read in place of two.
+let askOnce: (() => Promise<MeResponse>) | null = null;
+export function askMeWith(ask: (() => Promise<MeResponse>) | null): void {
+  askOnce = ask;
+}
+function askMe(): Promise<MeResponse> {
+  const ask = askOnce;
+  askOnce = null;
+  return ask ? ask().catch(() => accountApi.me()) : accountApi.me();
+}
 const listeners = new Set<() => void>();
 
 function setState(next: MeState) {
@@ -119,8 +136,7 @@ export function refreshMe(): Promise<void> {
   const asked = version;
   // A guess stays up meanwhile, so the sign-in form never falls back to its skeleton.
   if (!state.me && !state.guessed) setState(LOADING);
-  const promise: Promise<void> = accountApi
-    .me()
+  const promise: Promise<void> = askMe()
     // Once more after a moment: one lost answer would show a member as signed out until a reload.
     .catch(async () => {
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
@@ -190,6 +206,11 @@ export function loadMeFor(pathname: string): void {
     return;
   }
   if (state.status === "idle") {
+    const out = hasSessionHint() || NEVER_KEPT.has(unprefixedPath(pathname)) ? null : signedOut();
+    if (out) {
+      setState({ status: "ready", me: out });
+      return;
+    }
     if (!sales || hasSessionHint()) {
       void refreshMe();
       return;

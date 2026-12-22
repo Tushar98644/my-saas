@@ -11,9 +11,10 @@ const fromDate = (date: Date): CalendarDay => ({
   day: date.getUTCDate(),
 });
 
+// Null while the year is still being typed too (0002).
 export function parseDay(value: string): CalendarDay | null {
   const [year, month, day] = value.split("-").map(Number);
-  return year && month && day ? { year, month, day } : null;
+  return year && year > 999 && month && day ? { year, month, day } : null;
 }
 
 // A month later lands on the same date, or the month's last day when it's shorter (31 January + 1 month = 28 February).
@@ -32,10 +33,11 @@ function addDays(start: CalendarDay, days: number): CalendarDay {
 }
 
 export type NoticeResult = {
+  // The day notice ends, and the last Monday to Friday day up to it.
   lastDay: CalendarDay;
+  lastWorkday: CalendarDay;
   calendarDays: number;
   workingDays: number;
-  weekday: number;
 };
 
 // countFirstDay: the day notice is given is day 1, so the period ends a day earlier, as many employers in India count it.
@@ -58,7 +60,11 @@ export function noticeEnd(
   }
   const calendarDays =
     Math.round((toDate(lastDay).getTime() - toDate(from).getTime()) / 86_400_000) + 1;
-  return { lastDay, calendarDays, workingDays, weekday: toDate(lastDay).getUTCDay() };
+  const weekday = toDate(lastDay).getUTCDay();
+  const friday = addDays(lastDay, weekday === 6 ? -1 : weekday === 0 ? -2 : 0);
+  // Notice given and over within one weekend has no working day before it.
+  const lastWorkday = toDate(friday) < toDate(given) ? lastDay : friday;
+  return { lastDay, lastWorkday, calendarDays, workingDays };
 }
 
 export function dayToDate({ year, month, day }: CalendarDay): Date {

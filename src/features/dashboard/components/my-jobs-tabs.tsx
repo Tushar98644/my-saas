@@ -1,12 +1,10 @@
 "use client";
 
 import { picture } from "@/lib/assets/pictures";
-import Link from "next/link";
 import { ROUTES } from "@/components/site/routes";
 import { useFormat, useMessages } from "@/i18n/client";
 import { useApplications } from "@/features/applications/components/use-applications";
-import { useSettled } from "./hover-intent";
-import { LinkPending } from "./link-pending";
+import { ViewLink } from "./view-link";
 
 // The top of My jobs: its title, then its two sides, the jobs that fit and the ones being applied to. Plain links, so
 // each page stays as it was.
@@ -14,8 +12,6 @@ export function MyJobsHeader({ current }: { current: "matches" | "applications" 
   const { myJobs } = useMessages("dashboard");
   const format = useFormat();
   const { items } = useApplications();
-  // The other tab's page comes in once this one has settled, so a click needs no server trip.
-  const settled = useSettled();
   const tabs = [
     { key: "matches", href: ROUTES.dashboardJobs, label: myJobs.matches, count: 0 },
     {
@@ -36,9 +32,8 @@ export function MyJobsHeader({ current }: { current: "matches" | "applications" 
           <ul className="mt-6.5 -mb-px flex gap-7 max-sm:mt-4">
             {tabs.map((tab) => (
               <li key={tab.key}>
-                <Link
+                <ViewLink
                   href={tab.href}
-                  prefetch={settled}
                   aria-current={current === tab.key ? "page" : undefined}
                   className="relative flex h-11.5 items-center gap-2 border-b-3 border-transparent text-[16px] font-medium whitespace-nowrap text-(--ink-2) transition-[color] hover:text-(--ink) aria-[current=page]:border-(--paint-blue) aria-[current=page]:text-(--ink)"
                 >
@@ -48,8 +43,7 @@ export function MyJobsHeader({ current }: { current: "matches" | "applications" 
                       {format.number(tab.count)}
                     </span>
                   ) : null}
-                  <LinkPending variant="bar" />
-                </Link>
+                </ViewLink>
               </li>
             ))}
           </ul>

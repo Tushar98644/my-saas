@@ -7,6 +7,11 @@ import { findSkills, knownSkills } from "./skills";
 import type { JobMatch } from "../types";
 
 describe("findSkills", () => {
+  it("takes no clearance for TypeScript and no work in design for InDesign", () => {
+    expect(findSkills("Active TS/SCI clearance. A career in design.")).toEqual([]);
+    expect(findSkills("React, TS and InDesign")).toEqual(["React", "TypeScript", "InDesign"]);
+  });
+
   it("finds tools under their usual spellings", () => {
     expect(
       findSkills(

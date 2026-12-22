@@ -41,6 +41,7 @@ describe("parseJazzhr", () => {
       location: "New York, NY",
       remote: false,
       postedAt: null,
+      listingOnly: true,
       url: "https://acme.applytojob.com/apply/WpIfUaLo9Q/Associate-Editor",
     });
     expect(jobs[1]).toMatchObject({ externalId: "6aLF9uOQ3l", remote: true });

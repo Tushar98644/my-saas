@@ -48,8 +48,23 @@ export async function apiJsonOrNull<T>(path: string, signal?: AbortSignal): Prom
   }
 }
 
+// Two questions a page asks at once share a file (a company and its jobs): it is asked for and read once.
+const reading = new Map<string, Promise<unknown>>();
+function publicFile<T>(
+  file: string,
+  signal: AbortSignal | undefined,
+  waitMs: number,
+): Promise<T | null> {
+  const same = reading.get(file) as Promise<T | null> | undefined;
+  // One that gave up says nothing about the file for the other.
+  if (same) return same.catch(() => readFile<T>(file, signal, waitMs));
+  const read = readFile<T>(file, signal, waitMs).finally(() => reading.delete(file));
+  reading.set(file, read);
+  return read;
+}
+
 // A public file as JSON; null when there is none, it is late, or the bucket can't be reached.
-async function publicFile<T>(
+async function readFile<T>(
   file: string,
   signal: AbortSignal | undefined,
   waitMs: number,

@@ -1,5 +1,5 @@
 import { Bell, BellRing, CircleSlash, Clock, FileText, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import type { ReactNode } from "react";
 import { STATUS_ICONS } from "@/features/applications/components/status-menu";
 import { formatDay } from "@/features/dashboard/components/i18n";
@@ -127,14 +127,14 @@ export function CardMarks({
     marks.push({
       key: "letter",
       node: application ? (
-        <Link
+        <ViewLink
           href={`${applicationHref(application.id)}#letters`}
           aria-label={t.card.openLetter}
           className={cn(MARK, PAINT.blue, "font-medium underline-offset-3 hover:underline")}
         >
           <FileText aria-hidden className={MARK_ICON} />
           {t.card.letter}
-        </Link>
+        </ViewLink>
       ) : (
         <Mark paint="blue" icon={FileText}>
           {t.card.letter}

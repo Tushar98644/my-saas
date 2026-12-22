@@ -21,13 +21,13 @@
   "meta": {
     "hubTitle": "Startup jobs: open roles at startups, checked daily",
     "hubDescription": {
-      "one": "{count} open job at a startup, from the startup's own job board and checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
-      "other": "{count} open jobs at startups, from each startup's own job board and checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post."
+      "one": "{count} open job at a startup or funded company, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
+      "other": "{count} open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post."
     },
-    "hubDescriptionNone": "Open jobs at startups, from each startup's own job board and checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
+    "hubDescriptionNone": "Open jobs at startups and funded companies, checked every day. Browse by role, city, remote and Y Combinator, then apply on the original post.",
     "facetDescription": {
-      "one": "{title}: {count} open job right now, from startups' own job boards and checked every day. See which startups are hiring and apply on the original post.",
-      "other": "{title}: {count} open jobs right now, from startups' own job boards and checked every day. See which startups are hiring and apply on the original post."
+      "one": "{title}: {count} open job right now, from the companies' own job boards and checked every day. See who is hiring and apply on the original post.",
+      "other": "{title}: {count} open jobs right now, from the companies' own job boards and checked every day. See who is hiring and apply on the original post."
     },
     "companyTitle": {
       "one": "{company} careers: {count} open job ({month})",
@@ -75,10 +75,10 @@
     "eyebrow": "Startup jobs",
     "all": "All",
     "intro": {
-      "one": "{count} open job at a startup, read every day from the startup's own job board.",
-      "other": "{count} open jobs at startups, read every day from each startup's own job board."
+      "one": "{count} open job at a startup or a company investors funded, read every day from its own job board.",
+      "other": "{count} open jobs at startups and companies investors funded, read every day from their own job boards."
     },
-    "introNone": "Open jobs at startups, read every day from each startup's own job board.",
+    "introNone": "Open jobs at startups and companies investors funded, read every day from their own job boards.",
     "newest": "Newest startup jobs",
     "byRole": "Startup jobs by role",
     "byCity": "Startup jobs by city",
@@ -87,9 +87,9 @@
   },
   "facet": {
     "intros": {
-      "family": "Open {family} roles at startups, read every day from each startup's own job board.",
-      "city": "Open jobs at startups in {city}, read every day from each startup's own job board.",
-      "remote": "Remote jobs at startups, read every day from each startup's own job board.",
+      "family": "Open {family} roles at startups and funded companies, read every day from their own job boards.",
+      "city": "Open jobs at startups and funded companies in {city}, read every day from their own job boards.",
+      "remote": "Remote jobs at startups and funded companies, read every day from their own job boards.",
       "yc": "Open jobs at startups from Y Combinator, read every day from each startup's own job board."
     },
     "newest": "Newest jobs",
@@ -143,7 +143,7 @@
   },
   "company": {
     "eyebrow": "Company",
-    "eyebrowStartup": "Startup",
+    "eyebrowStartup": "Startup or funded company",
     "eyebrowYc": "Y Combinator {batch}",
     "title": "{company} jobs",
     "intro": {
@@ -162,8 +162,8 @@
     "applyTitle": "How to apply to {company} jobs",
     "applySystem": "{company} takes applications through {system}, its hiring system.",
     "applyFeed": "{company}'s jobs here come from {system}, a remote job board.",
-    "applyRemote": "{remote}% of its open jobs are remote and {hybrid}% are hybrid; the rest are on site.",
-    "applyOnSite": "Its open jobs are on site; none say remote or hybrid.",
+    "applyRemote": "{remote}% of its open jobs say they are remote and {hybrid}% hybrid.",
+    "applyOnSite": "None of its open jobs say remote or hybrid.",
     "applyCity": "Most of them are in {city}.",
     "applySteps": "Open a job above to read the whole post and apply on {company}'s own page. Before you send your resume, <link>compare it with the post</link> so the skills it asks for are easy to find.",
     "systemGuide": "How {system} reads your resume",
@@ -219,7 +219,7 @@
     "title": "Keep looking",
     "startupJobs": {
       "title": "Startup jobs",
-      "text": "The newest jobs at startups, by role, city, remote and Y Combinator."
+      "text": "The newest jobs at startups and funded companies, by role, city, remote and Y Combinator."
     },
     "companies": {
       "title": "Companies hiring now",

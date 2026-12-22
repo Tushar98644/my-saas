@@ -31,7 +31,7 @@ export const NURSE_BERLIN: BoardSeed = {
   title: "Registered Nurse",
   location: "Berlin, Germany",
   hoursAgo: 3,
-  text: `${CLINIC}\nSalary: €48,000 - €56,000 per year`,
+  text: `${CLINIC}\nThis is an on-site job.\nSalary: €48,000 - €56,000 per year`,
 };
 
 export const ENGINEER_REMOTE: BoardSeed = {

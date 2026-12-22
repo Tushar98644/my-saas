@@ -8,14 +8,18 @@ import { foldCase } from "@/features/tailor/lib/tokens";
 import { hash32, type PostLang } from "../store/codes";
 import { jobPlaces } from "../facts/job-places";
 import type { RawJob } from "./parsers";
-import { readTitle } from "../job-titles";
+import { joinLocation } from "./parsers/shared";
+import { readJob } from "../job-titles";
+import { keptOpening } from "../match/paywall";
 import { searchWords } from "../match/search-words";
-import { encodePay, payFromText, withOte } from "../facts/pay";
-import { jobSeniority, minYearsOf } from "../match/roles";
-import { locationSaysRemote, titleSaysRemote } from "../facts/workplace";
+import { encodePay, jobPay } from "../facts/pay";
+import { withVisaWords } from "../facts/visa";
+import { jobSeniority, saysNoExperience, yearsAsked } from "../match/level";
+import { jobType, type StatedType } from "../facts/job-type";
+import { namesSay, workplaceLabel, workplaceOf } from "../facts/workplace";
 import { findSkills } from "../match/skills";
 import { titleVectorKey } from "../match/title-vectors";
-import type { EmploymentType, RoleFamily, Seniority } from "../types";
+import type { RoleFamily, Seniority } from "../types";
 
 export const JOB_LIMITS = {
   feedDescriptionChars: 6_000,
@@ -27,7 +31,7 @@ export const JOB_LIMITS = {
   urlChars: 2_048,
 } as const;
 
-// What a listing keeps of a post: the text itself is read once here and dropped (but for feeds).
+// What a listing keeps of a post: the text itself is read once here and dropped but for its first lines (and feeds').
 export type NormalizedJob = {
   externalId: string;
   company: string;
@@ -37,8 +41,9 @@ export type NormalizedJob = {
   // The places it can be taken from (job-places.ts), space-separated.
   places: string;
   remote: boolean;
-  employmentType: EmploymentType | null;
-  seniority: Seniority;
+  employmentType: StatedType | null;
+  // Null: neither the title, the board nor the post says one.
+  seniority: Seniority | null;
   family: RoleFamily | null;
   occupation: string | null;
   minYears: number | null;
@@ -52,6 +57,8 @@ export type NormalizedJob = {
   facts: string;
   // The pay range (pay.ts encodePay): the source's salary fields, else the post's text; "" for none.
   pay: string;
+  // The post's first lines (paywall.ts keptOpening), "" for none.
+  opening: string;
   keywords: string[];
   dedupeKey: number;
   groupKey: number;
@@ -73,7 +80,8 @@ export function searchText(parts: readonly string[]): string {
 
 const COMPANY_SUFFIX =
   /\b(?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|plc|corp|corporation|co|company|labs?|technologies|hq)\b/g;
-const REMOTE_PLACE = /\b(?:remote|anywhere|worldwide|global|fully|hybrid|work from home)\b/g;
+const REMOTE_PLACE =
+  /\b(?:remote|anywhere|worldwide|global|fully|hybrid|on ?site|work from home)\b/g;
 
 export function brandName(company: string): string {
   return searchWords(company).replace(COMPANY_SUFFIX, " ").replace(/\s+/g, " ").trim();
@@ -102,15 +110,22 @@ export function dedupeKey(company: string, title: string, location: string): num
 
 // Bump when normalizing writes something new: every job row is then rewritten (docs/handoff.md §5, database space).
 // 6: the pay range (2026-12-18). 7: levels checked against the title, remote read from the title, OTE pay marked,
-// cities that are only region names dropped (2026-12-19).
-const NORMALIZE_VERSION = "7";
+// cities that are only region names dropped (2026-12-19). 8: remote, hybrid, on-site, level, type, pay and visa read from
+// the whole post (2026-12-22).
+const NORMALIZE_VERSION = "8";
+const VERSION_BEFORE = "7";
+
+const keyHash = (version: string, job: RawJob) =>
+  hash32([version, job.company, job.hashKey].join("\u0000"));
 
 // 32 bits of sha256: a change missed by a collision is 1 in 4 billion.
-export function contentHash(job: RawJob): number {
-  const parts =
-    job.hashKey === undefined ? fieldParts(job) : [NORMALIZE_VERSION, job.company, job.hashKey];
-  return hash32(parts.join("\u0000"));
-}
+export const contentHash = (job: RawJob): number =>
+  job.hashKey === undefined
+    ? hash32(fieldParts(job).join("\u0000"))
+    : keyHash(NORMALIZE_VERSION, job);
+
+// The hash the version before gave a job whose list has no post (Workday).
+export const olderHash = (job: RawJob): number => keyHash(VERSION_BEFORE, job);
 
 function fieldParts(job: RawJob): string[] {
   return [
@@ -240,31 +255,48 @@ export function normalizeJob(
   const keywords = findSkills(`${title}\n${own}`, JOB_LIMITS.keywords + 1)
     .filter((skill) => searchWords(skill) !== brand)
     .slice(0, JOB_LIMITS.keywords);
-  const kind = readTitle(title);
+  const kind = readJob(title, keywords);
+  const type = jobType(title, job.employmentType, own);
+  const years = yearsAsked(own);
   const postedAt = job.postedAt !== null && job.postedAt <= now ? job.postedAt : now;
   const rules = ruleLines(text, JOB_LIMITS.rulesChars);
   const places = jobPlaces(location, rules).join(" ");
+  const { remote } = job;
+  const workplace = workplaceOf({ title, location, remote, text, occupation: kind.occupation });
+  // Remote has its own mark; hybrid and on-site are kept in the place (packs.ts hotFacts), where only the post says so.
+  const said = workplace === "remote" || workplace === namesSay({ title, location });
   return {
     externalId: job.externalId.slice(0, 300),
     company,
     title,
     titleKey: titleVectorKey(title),
-    location,
+    location: said
+      ? location
+      : joinLocation([workplaceLabel(workplace), location.replace(/^(?:Onsite|Remote) · /, "")]),
     places,
-    remote: job.remote || titleSaysRemote(title) || locationSaysRemote(location),
-    employmentType: job.employmentType,
-    seniority: jobSeniority(title, job.seniority, job.employmentType === "internship"),
+    remote: workplace === "remote",
+    employmentType: type,
+    seniority: jobSeniority(title, {
+      board: job.seniority,
+      internship: job.employmentType === "internship",
+      years,
+      open: years === null && saysNoExperience(own),
+    }),
     family: kind.family,
     occupation: kind.occupation,
-    minYears: minYearsOf(own),
+    minYears: years?.least || null,
     lang: postLanguage(title, own),
     postedAt,
     validThrough: job.validThrough,
     url: job.url.slice(0, JOB_LIMITS.urlChars),
     description: textChars > 0 ? capText(text, textChars) : "",
-    facts: postFacts({ location, text: rules }),
-    // The text's own reader leaves on-target amounts out; a board's salary fields may be them.
-    pay: encodePay(job.pay !== undefined ? withOte(job.pay, text) : payFromText(text, places)),
+    facts: withVisaWords(postFacts({ location, text: rules }), {
+      title,
+      occupation: kind.occupation,
+      text,
+    }),
+    pay: encodePay(jobPay(job.pay, text, places, { company, location })),
+    opening: keptOpening(text, job.excerpt),
     keywords,
     dedupeKey: dedupeKey(company, title, location),
     groupKey: groupKey(company, title, location, text),

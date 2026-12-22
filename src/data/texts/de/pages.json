@@ -24,8 +24,8 @@
       "description": "Sieh nach, was ein Job je nach Titel und Ort zahlt, anhand der Gehälter, die Unternehmen in offenen Stellen angeben. Mit Median und jeder Stufe."
     },
     "pricing": {
-      "title": "Preise: kostenlos suchen, mit Pro bewerben",
-      "description": "10 Seiten jeder Suche sind mit Konto kostenlos. Pro öffnet alle Seiten und Links, passt deinen Lebenslauf an und füllt Formulare aus. Ab einer Woche."
+      "title": "Preise: Pro ab {week} pro Woche, jederzeit kündbar",
+      "description": "Pro öffnet den Bewerbungslink bei jedem Job, passt deinen Lebenslauf an und füllt Formulare aus. {week} pro Woche, {month} im Monat, {threeMonths} für 3 Monate."
     },
     "extension": {
       "title": "Chrome-Erweiterung, die Bewerbungen ausfüllt",
@@ -132,6 +132,8 @@
       "map": "Karte",
       "tools": "Tools",
       "pricing": "Preise",
+      "proFrom": "Pro ab {price}/Woche",
+      "firstMonth": "Erster Monat für {price}",
       "signIn": "Anmelden",
       "addResume": "Lebenslauf hinzufügen",
       "saved": "Gespeichert",
@@ -150,12 +152,37 @@
     "pro": {
       "title": "Pro holen",
       "already": "Du hast Pro schon. Hier steht dir alles offen.",
-      "why": "Pro findet jeden Job, der zu deinem Lebenslauf passt, und hilft dir beim Bewerben.",
-      "get1": "Jeder Job, der zu deinem Lebenslauf passt, nicht nur {count} am Tag",
-      "get2": "{resumes} angepasste Lebensläufe und {letters} Anschreiben im Monat",
-      "get3": "Bewerbungsformulare in Chrome mit deinem Lebenslauf ausgefüllt; du prüfst und schickst ab",
-      "get4": "Der Bewerbungslink bei jedem Job",
-      "get5": "Gespeicherte Jobs, damit du sie wiederfindest",
+      "why": "Hol dir den Bewerbungslink bei jedem Job",
+      "gets": {
+        "links": {
+          "pro": "Der Bewerbungslink bei jedem Job",
+          "free": "Kostenlos: keine Bewerbungslinks"
+        },
+        "fit": {
+          "pro": "Jeder Job, der zu deinem Lebenslauf passt",
+          "free": "Kostenlos: {count} am Tag"
+        },
+        "tailor": {
+          "pro": "{count} Lebensläufe im Monat, jeder an einen Job angepasst",
+          "free": "Kostenlos: {count} im Monat"
+        },
+        "letters": {
+          "pro": "{count} Anschreiben und Formularantworten im Monat",
+          "free": "Kostenlos: keine"
+        },
+        "forms": {
+          "pro": "Bewerbungsformulare in Chrome mit deinem Lebenslauf ausgefüllt; du prüfst und schickst ab",
+          "free": "Kostenlos: du tippst selbst"
+        },
+        "pages": {
+          "pro": "Alle Seiten jeder Suche und gespeicherte Jobs",
+          "free": "Kostenlos: die ersten {count} Seiten"
+        },
+        "formats": {
+          "pro": "Alle {formats} Formate, {resumes} Lebensläufe und Word-Downloads",
+          "free": "Kostenlos: {formats} Formate"
+        }
+      },
       "howLong": "Wie lange brauchst du es?",
       "period": {
         "week": "1 Woche",
@@ -163,24 +190,34 @@
         "3month": "3 Monate"
       },
       "renews": {
-        "week": "Verlängert sich jede Woche, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen.",
-        "month": "Verlängert sich jeden Monat, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen.",
-        "3month": "Verlängert sich alle 3 Monate, bis du kündigst. Das geht jederzeit in deinem Konto. Es können Steuern anfallen."
+        "week": "Jetzt {price}, dann {price} jede Woche, bis du kündigst. Es können Steuern anfallen.",
+        "month": "Jetzt {price}, dann {price} jeden Monat, bis du kündigst. Es können Steuern anfallen.",
+        "3month": "Jetzt {price}, dann {price} alle 3 Monate, bis du kündigst. Es können Steuern anfallen."
       },
-      "perWeek": "Etwa {price} pro Woche",
+      "perDay": "Etwa {price} am Tag",
       "closed": "Pro kann gerade nicht gekauft werden. Versuch es später erneut.",
-      "signIn": "Anmelden und Pro holen",
       "opening": "Bezahlseite wird geöffnet…",
       "per": {
         "week": "für 1 Woche",
         "month": "im Monat",
         "3month": "für 3 Monate"
       },
-      "adds": "Alles aus dem kostenlosen Tarif, dazu:",
-      "suggested": "Empfohlen",
+      "adds": "Das öffnet dir Pro",
+      "popular": "Beliebt",
       "save": "{amount} sparen",
-      "get": "Pro für {period} holen",
-      "comeBack": "Nach dem Anmelden kommst du auf diese Seite zurück."
+      "get": "Pro für {price} holen",
+      "comeBack": "Du meldest dich zuerst an und kommst dann hierher zurück",
+      "first": {
+        "tag": "Erster Monat",
+        "then": "Danach {price} im Monat",
+        "per": "für den ersten Monat",
+        "renews": "{first} für den ersten Monat, danach {price} jeden Monat, bis du kündigst. Es können Steuern anfallen.",
+        "over": "Der Preis für den ersten Monat gilt nur, wenn Pro neu für dich ist. Für dieses Konto kostet Pro {price} im Monat."
+      },
+      "safe": {
+        "cancel": "Jederzeit kündbar; Pro bleibt dir bis zum Ende der bezahlten Zeit",
+        "card": "Du zahlst auf der Seite von {merchant}. Deine volle Kartennummer sehen wir nie"
+      }
     }
   },
   "boardSignIn": {
@@ -199,9 +236,9 @@
   },
   "boardTools": {
     "h1": "Kostenlose Tools für deine Jobsuche",
-    "lede": "Wobei brauchst du Hilfe? Diese {count} Tools gehen ohne Konto, außer es steht etwas anderes dabei.",
+    "lede": "{count} kostenlose Tools. Ohne Konto, außer es steht etwas anderes dabei.",
     "find": "Tool finden",
-    "findHint": "Tool finden, zum Beispiel Betrug oder Gehalt",
+    "findHint": "Suche: Betrug oder Gehalt",
     "kinds": "Arten von Tools",
     "all": "Alle",
     "found": {
@@ -209,8 +246,7 @@
       "other": "{count} Tools gefunden"
     },
     "start": "Fang mit einem davon an",
-    "add": "Du gibst",
-    "get": "Du bekommst",
+    "add": "Du gibst:",
     "none": "Kein Tool passt zu „{words}“.",
     "noneIn": "Kein Tool passt zu „{words}“ in „{kind}“.",
     "lookAll": "In allen Tools suchen",
@@ -364,6 +400,7 @@
       }
     },
     "preview": {
+      "example": "Beispiel",
       "resume": {
         "readable": "Text ist lesbar",
         "email": "E-Mail-Adresse gefunden",
@@ -401,9 +438,8 @@
   },
   "boardExtension": {
     "h1": "Bewirb dich auf der Seite des Unternehmens. Otto füllt das Formular aus.",
-    "lede": "Otto für Chrome vergleicht jede Stelle mit deinem Lebenslauf, direkt dort, wo du sie liest. Mit Pro füllt Otto die Bewerbung aus und hängt deinen Lebenslauf an. Du prüfst jede Antwort und schickst selbst ab.",
+    "lede": "Sieh bei jeder Stelle, wie gut du passt. Mit Pro füllt Otto die Bewerbung aus, du prüfst sie.",
     "add": "Zu Chrome hinzufügen, kostenlos",
-    "seeHow": "So funktioniert es",
     "needs": "Du brauchst ein kostenloses Otto-Sensei-Konto. In 9 Sprachen.",
     "again": "Noch einmal",
     "how": "So läuft die Bewerbung",
@@ -421,9 +457,8 @@
         "text": "Jede Antwort bleibt änderbar. Otto schickt nie eine Bewerbung für dich ab."
       }
     },
-    "does": "Was die Erweiterung kann",
-    "free": "Kostenlos",
-    "pro": "Pro",
+    "free": "Das ist kostenlos",
+    "pro": "Das kommt mit Pro dazu",
     "features": {
       "match": {
         "title": "Deine Passung bei jeder Stelle",
@@ -457,36 +492,23 @@
     "browse": "Jobs ansehen"
   },
   "boardPricing": {
-    "h1": "Kostenlos suchen. Mit Pro bewerben.",
-    "lede": "Die ersten 10 Seiten jeder Suche sind mit Konto kostenlos, so lange du willst. Wenn du dich bewerben möchtest, öffnet Pro alle Seiten und die Links, passt deinen Lebenslauf an und füllt die Formulare aus.",
-    "free": "Kostenlos",
-    "freeGets": {
-      "jobs": "Die ersten 10 Seiten jeder Suche, mit vollen Beschreibungen",
-      "pages": "Alle Unternehmen, die Gehälter und die Karte",
-      "fit": "Die {count} Jobs, die am besten zu deinem Lebenslauf passen",
-      "resume": {
-        "one": "{count} gespeicherter Lebenslauf, angepasst an {tailor} Jobs im Monat",
-        "other": "{count} gespeicherte Lebensläufe, angepasst an {tailor} Jobs im Monat"
-      },
-      "track": "Eine Liste aller Jobs, auf die du dich beworben hast",
-      "tools": "Alle kostenlosen Tools, ohne Konto"
-    },
+    "h1": "Bewirb dich auf jeden Job, der dir gefällt",
+    "h1Count": "Bewirb dich auf jeden von {count} offenen Jobs",
+    "lede": "Suchen ist kostenlos. Pro öffnet dir den Bewerbungslink bei jedem Job, direkt zur Original-Anzeige.",
+    "counts": "Heute {today} neue, von {companies} Unternehmen.",
+    "free": "Suchen bleibt kostenlos",
+    "freeLine": "Die Suche, alle Unternehmen, die Gehälter, die Karte und alle kostenlosen Tools, so lange du willst.",
     "browse": "Jobs ansehen",
-    "proGets": {
-      "fit": "Jeder Job, der zu deinem Lebenslauf passt, nicht nur {count}",
-      "links": "Der Bewerbungslink bei jedem Job, direkt zur Original-Anzeige",
-      "resumes": "{count} Lebensläufe im Monat, jeder an einen Job angepasst",
-      "letters": "{count} Anschreiben und Formularantworten im Monat",
-      "forms": "Formulare in Chrome ausgefüllt; du prüfst und schickst ab",
-      "saved": "Gespeicherte Jobs, damit du sie wiederfindest",
-      "formats": "Alle {formats} Formate, {resumes} Lebensläufe und Word-Downloads"
-    },
     "usd": "Preise in US-Dollar.",
     "questions": "Fragen",
     "faq": {
       "cancel": {
         "q": "Wie kündige ich?",
         "a": "Auf deiner Kontoseite, jederzeit. Du behältst deinen Tarif bis zum Ende des bezahlten Zeitraums und es wird nichts mehr abgebucht."
+      },
+      "first": {
+        "q": "Wie funktioniert der Preis für den ersten Monat?",
+        "a": "Wenn du noch nie für Pro bezahlt hast, kostet dein erster Monat {first}. Danach verlängert sich Pro für {price} im Monat, bis du kündigst. Das gilt einmal pro Konto und nur für den Tarif über 1 Monat."
       },
       "tax": {
         "q": "Kommen Steuern dazu?",
@@ -632,7 +654,7 @@
       "pay": "Höchstes übliches Gehalt",
       "name": "A bis Z"
     },
-    "startup": "Start-up",
+    "startup": "Start-up oder finanziert",
     "countries": {
       "one": "{count} Land",
       "other": "{count} Länder"
@@ -737,8 +759,7 @@
       },
       "two": "Stellt in {first} und {second} ein.",
       "more": "Stellt in {first}, {second} und anderen Städten ein.",
-      "remote": "Jeder Job ist remote.",
-      "onsite": "Jeder Job ist vor Ort."
+      "remote": "Jeder Job ist remote."
     },
     "similar": "Unternehmen mit ähnlichen Jobs",
     "hireFor": "Wofür sie einstellen",
@@ -774,6 +795,7 @@
       "day": "{pay} pro Tag",
       "hour": "{pay} pro Stunde",
       "year": "{pay} pro Jahr",
+      "from": "Ab {pay}",
       "ote": "{pay} OTE",
       "oteShort": "Zielgehalt: Grundgehalt plus Provision",
       "oteNote": "OTE ist das Zielgehalt: das Grundgehalt plus die Provision, die du bekommst, wenn du deine Ziele erreichst. Das Grundgehalt allein ist niedriger."
@@ -823,7 +845,7 @@
       "care": "Pflege und Soziales",
       "education": "Unterricht und Bildung",
       "science": "Wissenschaft und Forschung",
-      "hardware": "Ingenieurwesen (ohne Software)",
+      "hardware": "Ingenieurwesen",
       "trades": "Bau und Reparatur",
       "factory": "Fabrik und Produktion",
       "driving": "Fahren und Lager",
@@ -928,7 +950,7 @@
       "alert": "Job-Alarm",
       "saved": "Gespeichert",
       "savedN": "Gespeichert {count}",
-      "savePro": "Jobs speichern gehört zu Pro.",
+      "savePro": "Speichere Jobs, die dir gefallen, und finde sie wieder, mit Pro",
       "sort": "Sortieren",
       "newest": "Neueste",
       "bestPay": "Bestes Gehalt",
@@ -1020,9 +1042,11 @@
       "kind": "Bereich",
       "type": "Anstellungsart",
       "workplace": "Arbeitsort",
+      "onsite": "Vor Ort oder keine Angabe",
+      "levelUnstated": "Stufe nicht angegeben",
       "level": "Stufe",
       "company": "Unternehmen",
-      "startups": "Start-ups",
+      "startups": "Start-ups, finanzierte Firmen",
       "country": "Land",
       "findCountry": "Land suchen",
       "region": "Weltregion",
@@ -1047,7 +1071,7 @@
       "places": "{place} und {count} weitere",
       "applyOn": "Auf der Seite von {company} bewerben",
       "applyFailed": "Der Bewerbungslink wurde nicht geladen.",
-      "applyPro": "Der Bewerbungslink für diesen Job bei {company} gehört zu Pro.",
+      "applyPro": "Hol dir den Bewerbungslink für diesen Job bei {company}",
       "getLink": "Bewerbungslink holen",
       "save": "Speichern",
       "saved": "Gespeichert",
@@ -1093,6 +1117,7 @@
       "industry": "Branche",
       "founded": "Gegründet",
       "office": "Hauptsitz",
+      "size": "Mitarbeitende",
       "openJobs": "Offene Jobs",
       "newWeek": "Neu diese Woche",
       "seeCompany": "{company} ansehen",
@@ -1243,6 +1268,7 @@
       "say11": "Du bist dran. Welchen Job suchst du?"
     },
     "browse": {
+      "tech": "Software, IT und Daten",
       "title": "Alle offenen Jobs durchsuchen",
       "lede": "Wähl etwas aus, und die Liste oben zeigt nur diese Jobs.",
       "kinds": "Nach Art der Arbeit",
@@ -1675,11 +1701,11 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Klingt dein Lebenslauf",
     "titleEm": "nach KI?",
-    "intro": "Füge deinen Lebenslauf ein, und Otto markiert die Wörter und Muster, bei denen Recruiter an einen Chatbot denken, jeweils mit einem klaren Grund. Alles läuft in deinem Browser.",
+    "intro": "Füge deinen Lebenslauf ein und sieh, welche Wörter und Muster nach Chatbot klingen.",
     "tool": {
       "label": "Text deines Lebenslaufs",
       "placeholder": "Füge deinen Lebenslauf ein, oder nur die Zeilen, bei denen du unsicher bist:\nNahtlose Migration maßgeblich vorangetrieben, wodurch die Qualität stieg",
-      "hint": "Bis zu {max} Zeichen. Reiner Text reicht.",
+      "hint": "Reiner Text reicht.",
       "privacy": "Geprüft in deinem Browser. Dein Text verlässt ihn nie.",
       "submit": "Lebenslauf prüfen",
       "sample": {
@@ -1710,7 +1736,12 @@
           "why": "{count} Geviertstriche. Chatbots lieben sie, und kaum jemand tippt sie in einen Lebenslauf. Nimm ein Komma, einen Punkt oder eine neue Zeile."
         }
       },
-      "sampleText": "Nahtlose Migration in die Cloud maßgeblich vorangetrieben, wodurch die Qualität stieg\nGanzheitliche, zukunftsweisende Strategie entwickelt — mit echtem Mehrwert\nMonatliche Cloudkosten um 30 % gesenkt, indem Batch-Jobs auf Spot-Instanzen liefen"
+      "sampleText": "Nahtlose Migration in die Cloud maßgeblich vorangetrieben, wodurch die Qualität stieg\nGanzheitliche, zukunftsweisende Strategie entwickelt — mit echtem Mehrwert\nMonatliche Cloudkosten um 30 % gesenkt, indem Batch-Jobs auf Spot-Instanzen liefen",
+      "example": "Beispiel",
+      "stale": {
+        "text": "Du hast den Text geändert.",
+        "again": "Neu prüfen"
+      }
     },
     "faqTitle": "Zum Check",
     "faq": {
@@ -1741,8 +1772,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Bereit zum Bewerben? Otto findet Jobs, die zu deinem Lebenslauf passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Bereit zum Bewerben?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -2001,7 +2032,8 @@
       "provider": "Wir konnten unseren Zahlungsanbieter nicht erreichen. Bitte versuch es in einer Minute noch mal.",
       "noSubscription": "Du hast noch kein Abo, das du verwalten kannst.",
       "samePlan": "Du hast diesen Tarif schon.",
-      "signInLeft": "Deine Lebensläufe und Daten sind gelöscht, aber wir konnten deine Anmeldung nicht ganz beenden. Versuch es in einer Minute noch mal."
+      "signInLeft": "Deine Lebensläufe und Daten sind gelöscht, aber wir konnten deine Anmeldung nicht ganz beenden. Versuch es in einer Minute noch mal.",
+      "firstMonth": "Der Preis für den ersten Monat gilt für dieses Konto gerade nicht. Es wurde nichts abgebucht. Jetzt siehst du den normalen Preis."
     },
     "account": {
       "email": "Gib eine gültige E-Mail-Adresse ein.",
@@ -2320,18 +2352,19 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Prüf deine Lebenslaufzeilen,",
     "titleEm": "eine nach der anderen.",
-    "intro": "Otto prüft jede Zeile auf einen schwachen Anfang, eine fehlende Zahl oder ein fehlendes Ergebnis, Floskeln, vage Wörter und mehr und sagt dir, warum jeder Hinweis zählt.",
+    "intro": "Sieh, welche Zeilen schwach beginnen, keine Zahl nennen oder Floskeln nutzen.",
     "tool": {
       "label": "Deine Lebenslaufzeilen",
-      "placeholder": "Füge die Zeilen zu einem Job ein, eine pro Zeile:\nVerantwortlich für den Firmenblog\nHalf beim Redesign der Website",
-      "hint": "Bis zu {max} Zeilen. Aufzählungszeichen wie • und - sind kein Problem.",
+      "placeholder": "Füge die Zeilen zu einem Job ein, eine pro Zeile:\n• Verantwortlich für den Firmenblog\n• Half beim Redesign der Website",
+      "hint": "Bis zu {max} Zeilen aus einem Job.",
       "privacy": "Wird in deinem Browser geprüft. Deine Zeilen verlassen ihn nie.",
       "ended": "Diese Zeilen sind aus einem Job, den ich nicht mehr habe",
       "submit": "Zeilen prüfen",
       "sample": {
-        "try": "Mit Beispielzeilen testen",
+        "try": "Beispiel testen",
         "clear": "Leeren"
       },
+      "example": "Beispiel",
       "empty": "Füge mindestens eine Zeile zum Prüfen ein.",
       "failed": {
         "title": "Die Prüfung wurde nicht geladen",
@@ -2394,8 +2427,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Zeilen im Lebenslauf fertig? Otto findet Jobs, die dazu passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Lebenslaufzeilen fertig?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -3211,7 +3244,7 @@
       "submit": "Otto drückt nie auf Absenden. Du prüfst jedes Formular und schickst es selbst ab.",
       "account": "Braucht ein kostenloses {brand}-Konto.",
       "soon": "Bald im Chrome Web Store.",
-      "summary": "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft. Abzeichen, Abgleich und Speichern sind kostenlos; der Check der Arbeitserlaubnis, Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro}."
+      "summary": "Eine Chrome-Erweiterung, die Stellenanzeigen direkt auf der Seite gegen deinen Lebenslauf prüft. Abzeichen, Abgleich, der Check der Arbeitserlaubnis und Speichern sind kostenlos; Mit Otto ausfüllen und Mit Otto entwerfen gehören zu {pro}."
     },
     "mcp": {
       "title": "Otto Jobs in Claude und ChatGPT",
@@ -3241,7 +3274,7 @@
       },
       "score": {
         "question": "Geben die Tools meinem Lebenslauf eine Punktzahl?",
-        "answer": "Nein. Jeder Check nennt einen klaren Grund statt einer Zahl von 100, und keiner kann ein Vorstellungsgespräch versprechen."
+        "answer": "Nur der Job-Abgleich: ein Wert bis 100 für eine Stellenanzeige. Die anderen nennen einen klaren Grund statt einer Zahl, und keiner kann ein Vorstellungsgespräch versprechen."
       },
       "mcp": {
         "question": "Was macht Otto Jobs in Claude oder ChatGPT?",
@@ -3254,10 +3287,11 @@
       "title": "Hiring-Signale: welche Firmen gerade für eine Rolle einstellen",
       "description": "Sieh, welche Firmen in den letzten {days} Tagen Stellen für eine Rolle oder einen Skill ausgeschrieben haben, direkt von ihren eigenen Karriereseiten. Kostenlos in Claude und ChatGPT über {connector}."
     },
-    "eyebrow": "Für Gründer, die an Firmen verkaufen",
+    "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Sieh, wer einstellt",
     "titleEm": "für eine Rolle oder einen Skill",
-    "intro": "Wer für eine Rolle einstellt, braucht oft Werkzeuge für dieses Team. Gib eine Rolle oder einen Skill ein und sieh, welche Firmen in den letzten {days} Tagen passende Stellen ausgeschrieben haben, wie viele und wo ihre Karriereseite ist.",
+    "intro": "Sieh, welche Firmen in den letzten {days} Tagen Stellen für eine Rolle ausgeschrieben haben.",
+    "audience": "Für Gründer, die an Firmen verkaufen.",
     "example": {
       "title": "Ein Live-Beispiel",
       "intro": "Die {rows} Firmen mit den meisten passenden Stellen für drei Suchen, von den Karriereseiten der Arbeitgeber, die {brand} liest. Diese Seite wird einmal am Tag aktualisiert.",
@@ -3278,6 +3312,7 @@
     },
     "how": {
       "title": "Was du siehst",
+      "intro": "Wer für eine Rolle einstellt, braucht oft Werkzeuge für dieses Team.",
       "items": {
         "count": {
           "title": "Wie viele Stellen",
@@ -3399,9 +3434,10 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Die E-Mail nach dem Gespräch,",
     "titleEm": "in einer Minute geschrieben.",
-    "intro": "Wähle die E-Mail, gib ein paar Angaben ein und kopiere eine kurze, höfliche Nachricht: ein Dankeschön, eine Nachfrage, wenn es still geworden ist, oder eine Frage zum Stand deiner Bewerbung.",
+    "intro": "Dankeschön, Nachfrage oder Bewerbungsstand: Angaben eintragen, kurze E-Mail kopieren.",
+    "privacy": "Wird in deinem Browser geschrieben. Nichts, was du eingibst, verlässt ihn.",
     "tool": {
-      "kind": "E-Mail",
+      "kind": "Welche E-Mail",
       "kinds": {
         "thankYou": "Dankeschön nach dem Gespräch",
         "followUp": "Nachfrage, keine Antwort",
@@ -3410,22 +3446,25 @@
       "name": "Dein Name",
       "contact": "Name der Person (optional)",
       "company": "Firma",
-      "role": "Stelle",
-      "day": "Datum des Gesprächs oder der Bewerbung (optional)",
+      "role": "Jobtitel",
+      "day": {
+        "interview": "Datum des Gesprächs (optional)",
+        "application": "Datum der Bewerbung (optional)"
+      },
       "detail": "Ein Thema aus dem Gespräch (optional)",
-      "detailHint": "Ein Thema aus dem Gespräch macht das Dankeschön persönlich, z. B. das neue Reporting-Tool.",
+      "detailHint": "Macht sie persönlich, z. B. das neue Reporting-Tool.",
       "result": {
         "title": "Deine E-Mail",
         "subject": "Betreff",
         "copy": "E-Mail kopieren",
         "copied": "Kopiert",
-        "cantCopy": "Kopieren ging nicht. Markiere die E-Mail und kopiere sie selbst."
+        "cantCopy": "Kopieren ging nicht. Markiere die E-Mail und kopiere sie selbst.",
+        "blanks": "Fülle die Stellen in [Klammern] aus, bevor du die E-Mail abschickst."
       },
-      "empty": "Gib deinen Namen, die Firma und die Stelle ein, um deine E-Mail zu sehen.",
       "timing": {
-        "thankYou": "Schick sie innerhalb eines Tages nach dem Gespräch, eine E-Mail an jede Person, die du getroffen hast.",
-        "followUp": "Warte bis zum genannten Termin oder etwa eine Woche, bevor du nachfragst. Eine Nachfrage reicht.",
-        "checkIn": "Warte ein bis zwei Wochen nach der Bewerbung und schreib, wenn möglich, einer namentlich bekannten Person."
+        "thankYou": "Innerhalb eines Tages nach dem Gespräch, eine E-Mail an jede Person, die dabei war.",
+        "followUp": "Warte bis zum genannten Termin oder etwa eine Woche. Eine Nachfrage reicht.",
+        "checkIn": "Ein bis zwei Wochen nach der Bewerbung, möglichst an eine namentlich bekannte Person."
       }
     },
     "email": {
@@ -3438,7 +3477,7 @@
         "withDay": "vielen Dank für das Gespräch am {day} über die Stelle als {role} bei {company}.",
         "noDay": "vielen Dank für das Gespräch über die Stelle als {role} bei {company}.",
         "detail": "Besonders gefallen hat mir der Austausch über {detail}.",
-        "middle": "Das Gespräch hat mein Interesse an der Stelle noch verstärkt, und ich würde das Team gern unterstützen. Wenn Sie noch etwas von mir brauchen, melden Sie sich gern."
+        "middle": "Das Gespräch hat mein Interesse an der Stelle noch verstärkt, und ich würde das Team gern unterstützen. Wenn Sie noch etwas brauchen, melden Sie sich gern."
       },
       "followUp": {
         "subject": "Nachfrage: Gespräch zur Stelle {role}",
@@ -3478,8 +3517,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Auf der Suche nach dem nächsten Gespräch? Otto findet Jobs, die zu deinem Lebenslauf passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Auf der Suche nach dem nächsten Gespräch?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -3525,7 +3564,8 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Passt dein Lebenslauf",
     "titleEm": "zu diesem Job?",
-    "intro": "Sieh, welche Fähigkeiten die Anzeige nennt, wo dein Lebenslauf jede davon zeigt und was fehlt, mit einer Punktzahl von 0 bis 100, die jeden Punkt zeigt.",
+    "intro": "Sieh, was die Anzeige verlangt, was dein Lebenslauf zeigt und was fehlt.",
+    "privacy": "Eingefügter Text bleibt in deinem Browser. Dateien und Links liest unser Server und verwirft sie dann.",
     "faqTitle": "Was die Prüfung macht",
     "faq": {
       "looksFor": {
@@ -3587,13 +3627,13 @@
     "meta": {
       "hubTitle": "Startup-Jobs: offene Stellen bei Startups, täglich geprüft",
       "hubDescription": {
-        "one": "{count} offene Stelle bei einem Startup, von der eigenen Jobseite des Startups und täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
-        "other": "{count} offene Stellen bei Startups, von der Jobseite jedes Startups und täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige."
+        "one": "{count} offene Stelle bei einem Startup oder einer finanzierten Firma, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
+        "other": "{count} offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige."
       },
-      "hubDescriptionNone": "Offene Stellen bei Startups, von der Jobseite jedes Startups und täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
+      "hubDescriptionNone": "Offene Stellen bei Startups und finanzierten Firmen, täglich geprüft. Stöbere nach Bereich, Stadt, Remote und Y Combinator und bewirb dich in der Originalanzeige.",
       "facetDescription": {
-        "one": "{title}: {count} offene Stelle, von den Jobseiten der Startups und täglich geprüft. Sieh, welche Startups einstellen, und bewirb dich in der Originalanzeige.",
-        "other": "{title}: {count} offene Stellen, von den Jobseiten der Startups und täglich geprüft. Sieh, welche Startups einstellen, und bewirb dich in der Originalanzeige."
+        "one": "{title}: {count} offene Stelle, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer einstellt, und bewirb dich in der Originalanzeige.",
+        "other": "{title}: {count} offene Stellen, von den Jobseiten der Firmen und täglich geprüft. Sieh, wer einstellt, und bewirb dich in der Originalanzeige."
       },
       "companyTitle": {
         "one": "{company} Karriere: {count} offene Stelle ({month})",
@@ -3641,10 +3681,10 @@
       "eyebrow": "Startup-Jobs",
       "all": "Alle",
       "intro": {
-        "one": "{count} offene Stelle bei einem Startup, täglich von der eigenen Jobseite des Startups gelesen.",
-        "other": "{count} offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen."
+        "one": "{count} offene Stelle bei einem Startup oder einer von Investoren finanzierten Firma, täglich von der eigenen Jobseite gelesen.",
+        "other": "{count} offene Stellen bei Startups und von Investoren finanzierten Firmen, täglich von ihren eigenen Jobseiten gelesen."
       },
-      "introNone": "Offene Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
+      "introNone": "Offene Stellen bei Startups und von Investoren finanzierten Firmen, täglich von ihren eigenen Jobseiten gelesen.",
       "newest": "Die neuesten Startup-Jobs",
       "byRole": "Startup-Jobs nach Bereich",
       "byCity": "Startup-Jobs nach Stadt",
@@ -3653,9 +3693,9 @@
     },
     "facet": {
       "intros": {
-        "family": "Offene Stellen im Bereich {family} bei Startups, täglich von der Jobseite jedes Startups gelesen.",
-        "city": "Offene Stellen bei Startups in {city}, täglich von der Jobseite jedes Startups gelesen.",
-        "remote": "Remote-Stellen bei Startups, täglich von der Jobseite jedes Startups gelesen.",
+        "family": "Offene Stellen im Bereich {family} bei Startups und finanzierten Firmen, täglich von ihren eigenen Jobseiten gelesen.",
+        "city": "Offene Stellen bei Startups und finanzierten Firmen in {city}, täglich von ihren eigenen Jobseiten gelesen.",
+        "remote": "Remote-Stellen bei Startups und finanzierten Firmen, täglich von ihren eigenen Jobseiten gelesen.",
         "yc": "Offene Stellen bei Startups aus Y Combinator, täglich von der Jobseite jedes Startups gelesen."
       },
       "newest": "Die neuesten Stellen",
@@ -3709,7 +3749,7 @@
     },
     "company": {
       "eyebrow": "Unternehmen",
-      "eyebrowStartup": "Startup",
+      "eyebrowStartup": "Startup oder finanzierte Firma",
       "eyebrowYc": "Y Combinator {batch}",
       "title": "Jobs bei {company}",
       "intro": {
@@ -3728,8 +3768,8 @@
       "applyTitle": "So bewirbst du dich bei {company}",
       "applySystem": "{company} nimmt Bewerbungen über {system} an, sein Bewerbersystem.",
       "applyFeed": "Die Stellen von {company} hier kommen von {system}, einer Jobbörse für Remote-Arbeit.",
-      "applyRemote": "{remote} % der offenen Stellen sind remote und {hybrid} % hybrid; die übrigen sind vor Ort.",
-      "applyOnSite": "Die offenen Stellen sind vor Ort; keine nennt remote oder hybrid.",
+      "applyRemote": "{remote} % der offenen Stellen sind laut Anzeige remote und {hybrid} % hybrid.",
+      "applyOnSite": "Keine der offenen Stellen nennt remote oder hybrid.",
       "applyCity": "Die meisten sind in {city}.",
       "applySteps": "Öffne oben eine Stelle, um die ganze Anzeige zu lesen und dich auf der Seite von {company} zu bewerben. Bevor du deinen Lebenslauf schickst, <link>vergleiche ihn mit der Anzeige</link>, damit die gefragten Fähigkeiten leicht zu finden sind.",
       "systemGuide": "Wie {system} deinen Lebenslauf liest",
@@ -3785,7 +3825,7 @@
       "title": "Weiter suchen",
       "startupJobs": {
         "title": "Startup-Jobs",
-        "text": "Die neuesten Stellen bei Startups, nach Bereich, Stadt, Remote und Y Combinator."
+        "text": "Die neuesten Stellen bei Startups und finanzierten Firmen, nach Bereich, Stadt, Remote und Y Combinator."
       },
       "companies": {
         "title": "Unternehmen, die jetzt einstellen",
@@ -3812,10 +3852,10 @@
       "description": "Füge eine Stellenanzeige ein und sieh, wie ihre geforderte Berufserfahrung und ihre Fähigkeiten im Vergleich zu ähnlichen offenen Jobs auf derselben Stufe abschneiden. Zahlen aus aktuellen Anzeigen. Kostenlos, ohne Anmeldung."
     },
     "toolName": "Stellenanzeigen-Check von {brand}",
-    "eyebrow": "Kostenlos, für alle, die einstellen",
+    "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Wie steht deine Stellenanzeige",
     "titleEm": "im Vergleich da?",
-    "intro": "Sieh, wie viele Jahre ähnliche offene Anzeigen verlangen und welche Fähigkeiten sie nennen, die deine nicht nennt. Zahlen aus aktuellen Anzeigen, keine Ratschläge.",
+    "intro": "Sieh, welche Erfahrung und Fähigkeiten ähnliche Stellen verlangen und was deiner Anzeige fehlt.",
     "faqTitle": "So funktioniert der Check",
     "faq": {
       "compared": {
@@ -3867,59 +3907,66 @@
       "lead": "Lead und höher"
     },
     "tool": {
-      "privacy": "Deine Anzeige wird auf unserem Server gelesen und dann verworfen.",
+      "privacy": "Für alle, die einstellen. Deine Anzeige wird auf unserem Server gelesen und dann verworfen.",
       "jobTitle": {
         "label": "Jobtitel",
         "placeholder": "Senior Backend-Entwickler:in",
-        "missing": "Gib den Jobtitel ein, zum Beispiel „Produktdesigner:in“."
-      },
-      "post": {
-        "label": "Stellenanzeige oder Anforderungen",
-        "hint": "Optional. Füge die ganze Anzeige ein oder nur, was sie verlangt."
+        "hint": "Otto liest Rollenbereich und Stufe daraus.",
+        "missing": "Gib zuerst den Jobtitel ein."
       },
       "family": {
         "label": "Rollenbereich",
-        "read": "Aus dem Titel lesen"
+        "read": "Aus dem Titel",
+        "unread": "Nicht aus dem Titel erkennbar. Wähl einen Rollenbereich."
       },
       "level": {
         "label": "Stufe",
-        "read": "Aus dem Titel lesen"
+        "read": "Aus dem Titel"
+      },
+      "post": {
+        "label": "Stellenanzeige oder Anforderungen",
+        "placeholder": "Die ganze Anzeige oder nur, was sie verlangt:\n5+ Jahre Erfahrung im Backend.\nPython und PostgreSQL.",
+        "hint": "Optional. Ganz oder in Teilen."
       },
       "submit": "Mit offenen Anzeigen vergleichen",
+      "sample": {
+        "try": "Beispiel testen",
+        "clear": "Leeren",
+        "title": "Senior Backend-Entwickler:in",
+        "post": "Du baust und betreibst die Dienste hinter unserer Buchungs-App, in einem Team von sechs Leuten.\n\nWas du mitbringst:\n- Mindestens 5 Jahre Erfahrung in der Backend-Entwicklung\n- Sehr gute Kenntnisse in Python und PostgreSQL\n- Erfahrung mit AWS und Docker\n- Klares Schreiben: Wir planen in Dokumenten, nicht in Meetings"
+      },
       "errors": {
         "busy": "Das sind viele Checks auf einmal. Versuch es gleich noch einmal.",
         "invalid": "Prüf den Titel und die Anzeige und versuch es dann noch einmal.",
         "failed": "Deine Anzeige konnte gerade nicht verglichen werden. Versuch es in einer Minute noch einmal."
       },
-      "noFamily": {
-        "title": "Otto konnte die Art der Rolle nicht erkennen",
-        "body": "Wähl oben einen Rollenbereich und vergleiche noch einmal."
-      },
-      "notEnough": {
-        "title": "Nicht genug ähnliche Anzeigen",
-        "body": "Weniger als {min} offene Anzeigen passen zu diesem Rollenbereich und dieser Stufe, zu wenige für faire Zahlen. Probier eine benachbarte Stufe oder einen anderen Rollenbereich."
+      "example": "Beispiel",
+      "stale": {
+        "text": "Du hast das Formular seit dieser Prüfung geändert.",
+        "again": "Noch einmal vergleichen"
       },
       "result": {
-        "family": "Rollenbereich",
-        "level": "Stufe",
+        "title": "Im Vergleich",
+        "kind": "{family}, {level}",
         "similar": {
-          "one": "{count} ähnliche offene Anzeige",
-          "other": "{count} ähnliche offene Anzeigen"
+          "one": "{count} ähnliche offene Anzeige der letzten {days} Tage",
+          "other": "{count} ähnliche offene Anzeigen der letzten {days} Tage"
         },
+        "notEnough": "Weniger als {min} offene Anzeigen passen zu diesem Rollenbereich und dieser Stufe, zu wenige für faire Zahlen. Probier eine benachbarte Stufe oder einen anderen Rollenbereich.",
         "years": {
           "title": "Berufserfahrung",
           "asked": {
-            "one": "Deine Anzeige verlangt mindestens {count} Jahr Berufserfahrung.",
-            "other": "Deine Anzeige verlangt mindestens {count} Jahre Berufserfahrung."
+            "one": "Deine Anzeige verlangt mindestens {count} Jahr.",
+            "other": "Deine Anzeige verlangt mindestens {count} Jahre."
           },
           "none": "Deine Anzeige nennt keine Mindestzahl an Jahren.",
-          "atLeast": "{share} der ähnlichen Anzeigen verlangen genauso viele Jahre oder mehr.",
+          "atLeast": "{share} der ähnlichen Anzeigen verlangen genauso viele oder mehr.",
           "naming": "{share} der ähnlichen Anzeigen nennen ein Minimum.",
           "median": {
             "one": "Unter diesen liegt der Median bei {count} Jahr.",
             "other": "Unter diesen liegt der Median bei {count} Jahren."
           },
-          "noMedian": "Zu wenige davon nennen ein Minimum, um einen Median anzugeben.",
+          "noMedian": "Das sind zu wenige für einen Median.",
           "buckets": {
             "upToOne": "Keine oder 1 Jahr",
             "two": "2 Jahre",
@@ -3929,14 +3976,12 @@
         },
         "skills": {
           "title": "Häufige Fähigkeiten",
-          "intro": "Am häufigsten in ähnlichen Anzeigen genannt, mit dem Anteil der Anzeigen, die sie nennen.",
-          "missing": "Nicht in deiner Anzeige",
-          "named": "Auch in deiner Anzeige",
+          "missing": "Häufige Fähigkeiten, die deiner Anzeige fehlen",
+          "named": "Häufige Fähigkeiten in deiner Anzeige",
+          "note": "Der Anteil der ähnlichen Anzeigen, die sie nennen.",
           "allNamed": "Deine Anzeige nennt jede häufige Fähigkeit hier.",
-          "none": "Keine Fähigkeit kommt in diesen Anzeigen oft genug vor, um sie häufig zu nennen.",
-          "share": "{name}, in {share} der Anzeigen"
-        },
-        "source": "Aus offenen Anzeigen, die Otto in den letzten {days} Tagen gelesen hat. Nur Zahlen: kein Text, keine Firma und kein Link eines Jobs."
+          "none": "Keine Fähigkeit kommt in diesen Anzeigen oft genug vor, um sie häufig zu nennen."
+        }
       }
     }
   },
@@ -4016,9 +4061,9 @@
       "anyMode": "Alle",
       "remoteMode": "Remote",
       "hybrid": "Hybrid",
-      "onsite": "Vor Ort",
+      "onsite": "Vor Ort oder keine Angabe",
       "hiring": "Nur Unternehmen, die gerade einstellen",
-      "startup": "Nur Start-ups",
+      "startup": "Nur Start-ups und finanzierte Firmen",
       "near": "Ort",
       "within": "Umkreis",
       "anyDistance": "Jede Entfernung",
@@ -4048,7 +4093,7 @@
       "active": "Aktive Filter",
       "removeFilter": "Filter entfernen: {filter}",
       "hiringChip": "Stellt gerade ein",
-      "startupChip": "Start-ups",
+      "startupChip": "Start-ups, finanzierte Firmen",
       "eligibleChip": "Jobs, die ich annehmen kann"
     },
     "company": {
@@ -4068,8 +4113,8 @@
         "other": "{count} hybrid"
       },
       "onsite": {
-        "one": "{count} vor Ort",
-        "other": "{count} vor Ort"
+        "one": "{count} vor Ort oder ohne Angabe",
+        "other": "{count} vor Ort oder ohne Angabe"
       },
       "careers": "Karriereseite",
       "linkedin": "{company} auf LinkedIn",
@@ -4125,7 +4170,7 @@
       "blocked": "Wahrscheinlich gesperrt",
       "andMore": "und {count} weitere",
       "closed": "Diese Stelle ist geschlossen",
-      "startup": "Start-up",
+      "startup": "Start-up oder finanziert",
       "yc": "YC {batch}",
       "found": "In deinem Lebenslauf gefunden",
       "notFound": "Nicht gefunden",
@@ -4214,6 +4259,7 @@
       "perWeek": "{pay} pro Woche",
       "perDay": "{pay} pro Tag",
       "perHour": "{pay} pro Stunde",
+      "from": "Ab {pay}",
       "remote": "Remote",
       "hybrid": "Hybrid",
       "onsite": "Vor Ort",
@@ -4596,7 +4642,7 @@
         "title": "Der Dienst",
         "asIs": "{brand} findet Jobs, die zu deinem Lebenslauf passen, füllt Bewerbungsformulare aus, die du prüfst und abschickst, und lässt dich deinen Lebenslauf prüfen, bearbeiten und anpassen und als PDF herunterladen. Wir stellen den Dienst so bereit, wie er ist. Wir arbeiten hart daran, ihn korrekt und online zu halten, können aber nicht versprechen, dass er immer fehlerfrei oder verfügbar ist.",
         "guidance": "Ottos Prüfungen und Vorschläge sind eine Orientierungshilfe, keine Garantie. Bewerbermanagementsysteme unterscheiden sich von Arbeitgeber zu Arbeitgeber, und kein Tool kann dir ein Interview oder einen Job versprechen. Du entscheidest, was in deinem Lebenslauf steht, also lies jeden Vorschlag, bevor du ihn übernimmst.",
-        "openData": "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> und <link>NHS Jobs</link> (enthalten Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>), <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums und <link>Работа в России</link> des russischen Föderalen Dienstes für Arbeit und Beschäftigung. Diese Stellen unterstützen {brand} nicht."
+        "openData": "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> und <link>NHS Jobs</link> (enthalten Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>), <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums und <link>Работа в России</link> des russischen Föderalen Dienstes für Arbeit und Beschäftigung. Diese Stellen unterstützen {brand} nicht. Einige Firmendaten stammen aus den freien Firmendaten von <link>People Data Labs</link> (<link>CC BY 4.0</link>); wir haben sie den Arbeitgebern hier zugeordnet und gekürzt."
       },
       "account": {
         "title": "Dein Konto",
@@ -4681,6 +4727,7 @@
       "payments": {
         "title": "Zahlungen und Kündigung",
         "prices": "Pro kostet {week} pro Woche, {month} pro Monat oder {threeMonths} alle 3 Monate. Die Preise sind in US-Dollar, zzgl. etwaiger Steuern an deinem Wohnort.",
+        "firstMonth": "Bietet die Preisseite einen ersten Monat für {price} an, gilt dieser Preis nur für deine erste Zahlung, einmal pro Konto. Danach verlängert sich Pro für {month} pro Monat, bis du kündigst.",
         "trial": "Neue Konten können eine {days}-tägige Pro-Testphase für {price} bekommen, einmal pro Person. Du hinterlegst beim Bezahlen eine Karte, und die {price} (zuzüglich etwaiger Steuern) werden belastet, wenn die Testphase beginnt. Wenn die Testphase endet, startet Pro für {proMonth} pro Monat, außer du kündigst vorher.",
         "merchant": "{disclosure} Für den Kauf gelten außerdem die <link>Käuferbedingungen</link> des Anbieters.",
         "renewal": "Pro verlängert sich am Ende jedes gewählten Zeitraums (1 Woche, 1 Monat oder 3 Monate), bis du kündigst. Kündige jederzeit auf deiner <link>Kontoseite</link>, und du behältst Pro bis zum Ende des bezahlten Zeitraums. Ein Tarif kann seine Laufzeit nicht mitten im Zeitraum ändern: Um eine andere Laufzeit zu zahlen, kündige und wähl sie, wenn dein aktueller Zeitraum endet.",
@@ -5132,14 +5179,12 @@
     "signingIn": "Du wirst angemeldet"
   },
   "matchCheck": {
-    "privacy": {
-      "pasted": "Eingefügter Text wird in deinem Browser geprüft und verlässt ihn nie.",
-      "uploaded": "Die Prüfung läuft in deinem Browser. Nichts wird gespeichert."
-    },
+    "example": "Beispiel",
     "sample": {
       "try": "Mit Beispiel testen",
       "putBack": "Meinen Text zurückholen",
-      "clear": "Beispiel entfernen"
+      "clear": "Beispiel entfernen",
+      "next": "Andere Stelle prüfen"
     },
     "submit": "Passung prüfen",
     "failed": {
@@ -5147,8 +5192,8 @@
       "body": "Prüfe deine Verbindung und versuch es dann noch einmal."
     },
     "stale": {
-      "title": "Du hast den Text seit dieser Prüfung geändert",
-      "body": "Prüfe die Passung noch einmal, um sie zu aktualisieren."
+      "text": "Du hast den Text seit dieser Prüfung geändert.",
+      "again": "Noch einmal prüfen"
     },
     "pasteText": "Text einfügen",
     "resume": {
@@ -5157,9 +5202,8 @@
       "upload": "Datei hochladen",
       "label": "Lebenslauf-Text",
       "placeholder": "Füge deinen Lebenslauf hier ein",
-      "hint": "Kopiere ihn aus deiner Datei oder deinem Profil, mit allen Überschriften.",
+      "hint": "Alles, mit Überschriften.",
       "problems": {
-        "reading": "Einen Moment, Otto liest deine Datei.",
         "noFile": "Wähle deine Lebenslauf-Datei oder füge stattdessen den Text ein.",
         "empty": "Füge zuerst deinen Lebenslauf ein.",
         "short": "Das ist etwas kurz. Füge deinen ganzen Lebenslauf ein.",
@@ -5172,9 +5216,9 @@
       "read": "{words} Wörter gelesen. Wähle eine andere Datei, um sie zu ersetzen.",
       "drop": "Zieh deinen Lebenslauf hierher oder wähle eine Datei",
       "formats": "PDF oder Word (.docx), bis {size}",
-      "kept": "Deine Datei wird auf unserem Server gelesen, um den Text zu bekommen, und dann verworfen. Wir speichern sie nicht.",
       "failed": "Beim Lesen dieser Datei ist etwas schiefgelaufen. Versuch es noch einmal oder füge stattdessen den Text ein.",
-      "pictureOnly": "Diese Datei ist nur ein Bild, also sehen Bewerbermanagementsysteme eine leere Seite. Füge stattdessen den Text deines Lebenslaufs ein."
+      "pictureOnly": "Diese Datei ist nur ein Bild, also sehen Bewerbermanagementsysteme eine leere Seite. Füge stattdessen den Text deines Lebenslaufs ein.",
+      "choose": "Wähle deine Lebenslauf-Datei"
     },
     "post": {
       "title": "Die Stellenanzeige",
@@ -5182,7 +5226,7 @@
       "link": "Link einfügen",
       "label": "Text der Stellenanzeige",
       "placeholder": "Füge die Stellenanzeige oder ihren Link hier ein",
-      "hint": "Füge alles ein: Aufgaben, Anforderungen und Wünschenswertes.",
+      "hint": "Alles, mit Anforderungen.",
       "problems": {
         "empty": "Füge zuerst die Stellenanzeige ein.",
         "short": "Das ist etwas kurz. Füge die ganze Stellenanzeige ein, nicht nur den Titel.",
@@ -5191,7 +5235,7 @@
     },
     "link": {
       "label": "Job-Link",
-      "hint": "Füge den Link ein, und Otto liest ihn sofort. Funktioniert mit den meisten Jobseiten, aber nicht mit LinkedIn oder Indeed.",
+      "hint": "Geht mit den meisten Jobseiten, aber nicht mit LinkedIn oder Indeed.",
       "reading": "Otto liest die Stellenanzeige…",
       "readingStatus": "Otto liest die Stellenanzeige.",
       "readStatus": "Job gelesen: {title}.",
@@ -5207,8 +5251,8 @@
         "empty": "Füge zuerst den Link zur Stellenanzeige ein.",
         "notLink": "Das sieht nicht wie ein Link aus. Kopiere ihn aus der Adressleiste deines Browsers.",
         "tooLong": "Dieser Link ist zu lang. Kopiere die Adresse der Stellenanzeige selbst.",
-        "offline": "Du scheinst offline zu sein. Prüfe deine Verbindung oder füge stattdessen den Jobtext ein.",
-        "failed": "Otto konnte diesen Link gerade nicht lesen. Füge stattdessen den Jobtext ein."
+        "offline": "Du scheinst offline zu sein. Prüfe deine Verbindung.",
+        "failed": "Otto konnte diesen Link gerade nicht lesen."
       }
     },
     "result": {
@@ -5254,10 +5298,10 @@
       },
       "missingHint": "Wenn du sie eingesetzt hast, ergänze eine Zeile, die sagt, wo und was du getan hast. Nutze die Wörter der Anzeige.",
       "asks": {
-        "label": "Außerdem in der Anzeige",
         "title": "Die Anzeige verlangt außerdem",
         "note": "Die Punktzahl liest klare Anforderungen wie „5+ Jahre“ oder „Bachelorabschluss“. Vergleiche diese Zeilen trotzdem mit deinen Zeitangaben und deiner Ausbildung."
-      }
+      },
+      "noneAction": "Ganze Anzeige einfügen"
     },
     "score": {
       "title": "Match-Punktzahl",
@@ -5319,9 +5363,9 @@
         "doctorate": "eine Promotion"
       },
       "fixesTitle": "Steigere deine Punktzahl",
-      "fixesNote": "Ändere nur, was stimmt. Jede Zahl zeigt, was die Punktzahl gewinnen würde.",
+      "fixesNote": "Nenne eine Fähigkeit in einer Zeile über deine Arbeit, und nur, wenn du sie genutzt hast. Jede Zahl zeigt, was die Punktzahl gewinnen würde.",
       "fixes": {
-        "add": "Nenne {skill} in einer Zeile über deine Arbeit, wenn du es genutzt hast",
+        "add": "{skill} ergänzen",
         "show": "Zeig {skill} in einer Zeile über deine Arbeit, nicht nur in einer Liste",
         "title": "Nutze „{title}“ in deiner Kopfzeile, wenn es zu deiner Arbeit passt",
         "degree": "Trag deinen Abschluss unter Ausbildung ein, wenn du {level} hast",
@@ -5348,11 +5392,6 @@
         "one": "Dein Lebenslauf nennt {found} von {count} Fähigkeit aus dieser Anzeige. Hier siehst du, wo.",
         "other": "Dein Lebenslauf nennt {found} von {count} Fähigkeiten aus dieser Anzeige. Hier siehst du, wo."
       }
-    },
-    "extension": {
-      "title": "Prüfe jede Stellenanzeige beim Lesen",
-      "body": "Die Chrome-Erweiterung zeigt dein Match bei einer Stellenanzeige beim Surfen, und Fill with Otto füllt die Bewerbung aus.",
-      "cta": "Otto zu Chrome hinzufügen"
     }
   },
   "matchReasons": {
@@ -5404,33 +5443,31 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Wann ist dein",
     "titleEm": "letzter Arbeitstag?",
-    "intro": "Gib den Tag ein, an dem du kündigst, und wie lang deine Kündigungsfrist ist. Otto rechnet deinen letzten Tag aus, den Wochentag und die verbleibenden Arbeitstage.",
+    "intro": "Gib Kündigungstag und Frist ein und sieh deinen letzten Tag und die verbleibenden Arbeitstage.",
+    "privacy": "Wird in deinem Browser berechnet. Nichts davon wird gesendet.",
     "tool": {
       "given": "Tag der Kündigung",
       "amount": "Kündigungsfrist",
       "unit": "Einheit",
       "units": {
-        "days": "Tagen",
+        "days": "Tage",
         "weeks": "Wochen",
-        "months": "Monaten"
+        "months": "Monate"
       },
       "countFirstDay": "Den Kündigungstag als Tag 1 zählen",
       "countFirstDayHint": "In Deutschland zählt der Tag des Zugangs meist nicht mit. Manche Arbeitgeber im Ausland zählen ihn, dann endet die Frist einen Tag früher.",
       "result": {
         "title": "Dein letzter Arbeitstag",
-        "calendar": {
-          "one": "{count} Kalendertag Kündigungsfrist",
-          "other": "{count} Kalendertage Kündigungsfrist"
-        },
-        "working": {
-          "one": "{count} Arbeitstag, Montag bis Freitag",
-          "other": "{count} Arbeitstage, Montag bis Freitag"
-        },
-        "weekend": "Er fällt auf ein Wochenende, dein letzter Tag im Büro ist dann vielleicht der Freitag davor. Frag die Personalabteilung.",
-        "note": "Feiertage sind nicht abgezogen. Wie die Frist gezählt wird, regelt dein Vertrag."
+        "calendar": "Kalendertage",
+        "working": "Arbeitstage, Montag bis Freitag",
+        "note": "Arbeitest du auch am Wochenende, ist dein letzter Tag das Ende der Frist. Feiertage sind nicht abgezogen, und wie gezählt wird, regelt dein Vertrag.",
+        "ends": "Fristende"
       },
-      "empty": "Wähle den Tag der Kündigung und eine Frist.",
-      "invalid": "Nutze eine Frist von 1 bis 365 Tagen, 52 Wochen oder 12 Monaten."
+      "limit": {
+        "days": "1 bis 365 Tage.",
+        "weeks": "1 bis 52 Wochen.",
+        "months": "1 bis 12 Monate."
+      }
     },
     "faqTitle": "Zur Kündigungsfrist",
     "faq": {
@@ -5457,8 +5494,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Du gehst für etwas Besseres? Sieh Jobs, die zu deinem Lebenslauf passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Du gehst für etwas Besseres?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -5776,11 +5813,12 @@
       "eyebrow": "Kostenloser Lebenslauf-Generator",
       "title": "Ein Lebenslauf-Generator,",
       "titleEm": "der zeigt, was Software liest.",
-      "intro": "Starte mit einer Datei, einer leeren Seite oder einem Beispiel. Otto prüft jede Zeile und zeigt den Text, den Bewerbermanagementsysteme aus deiner Datei ziehen, und das PDF lädst du kostenlos herunter.",
+      "intro": "Starte mit Datei, leerer Seite oder Beispiel. Otto prüft jede Zeile, und das PDF ist kostenlos.",
+      "privacy": "Kein Konto nötig. Dein Lebenslauf wird in deinem Browser gespeichert.",
       "action": "Lebenslauf erstellen",
       "seeExamples": "Beispiele ansehen",
       "stepsTitle": "Wie Otto einen Lebenslauf erstellt und prüft",
-      "stepsIntro": "Fünf Schritte im Studio. Du kannst nach jedem aufhören; dein Lebenslauf wird dabei laufend in deinem Browser gespeichert.",
+      "stepsIntro": "Fünf Schritte im Studio. Du kannst nach jedem aufhören.",
       "steps": {
         "start": {
           "title": "Starte mit dem, was du hast",
@@ -5903,7 +5941,7 @@
         "description": "Verfolge jede Bewerbung auf einem Board, mit dem Lebenslauf, den du geschickt hast, Erinnerungen zum Nachfassen und Interviewterminen. Sieh, welcher Lebenslauf dir Interviews bringt."
       },
       "crumb": "Bewerbungstracker",
-      "eyebrow": "Bewerbungstracker",
+      "eyebrow": "Kostenlos mit Konto",
       "title": "Ein Bewerbungstracker,",
       "titleEm": "der dich ans Nachfassen erinnert.",
       "action": "Bewerbungen verfolgen",
@@ -5918,14 +5956,15 @@
       },
       "closing": {
         "title": "Jede Bewerbung, auf einem Board.",
+        "note": "Trag deine bisherigen Bewerbungen ein, und Otto sagt dir, wann du nachfassen solltest.",
         "art": "Otto, der Otter, liest eine Bewerbung"
       },
-      "intro": "Trag jeden Job, auf den du dich bewirbst, auf einem Board ein, mit dem Lebenslauf, den du geschickt hast, einer Erinnerung zum Nachfassen und dem Interviewtermin.",
+      "intro": "Alle Bewerbungen auf einem Board, mit Lebenslauf und Erinnerung zum Nachfassen.",
       "featuresTitle": "Was der Tracker für dich festhält",
       "features": {
         "board": {
-          "title": "Ein Board, von „Zu bewerben“ bis „Angebot“",
-          "text": "Gespeicherte Jobs warten unter „Zu bewerben“. Zieh jede Karte nach „Beworben“, „Interviews“ und „Angebot“, sobald du Rückmeldung bekommst, und nach „Abgeschlossen“, wenn es vorbei ist."
+          "title": "Ein Board, von „Gemerkt“ bis „Angebot“",
+          "text": "Gespeicherte Jobs warten unter „Gemerkt“. Zieh jede Karte nach „Beworben“, „Interview“ und „Angebot“, sobald du Rückmeldung bekommst, und nach „Abgeschlossen“, wenn es vorbei ist."
         },
         "resume": {
           "title": "Der Lebenslauf, den du geschickt hast",
@@ -5967,6 +6006,16 @@
           "question": "Kann ich sehen, welcher Lebenslauf Interviews bringt?",
           "answer": "Ja. Jede Bewerbung zeigt den Lebenslauf, den du geschickt hast, und die Phase, die sie erreicht hat. So siehst du, welche Version dir das Interview gebracht hat."
         }
+      },
+      "board": {
+        "example": "Beispiel",
+        "resume": "Lebenslauf Analyse",
+        "roles": {
+          "analyst": "Datenanalyst (m/w/d)",
+          "senior": "Senior-Datenanalyst (m/w/d)",
+          "product": "Produktanalyst (m/w/d)",
+          "operations": "Prozessanalyst (m/w/d)"
+        }
       }
     }
   },
@@ -6005,32 +6054,31 @@
       "description": "Lade deinen Lebenslauf als PDF oder Word hoch: Sieh, welchen Text Bewerbersoftware liest und welche Prüfungen er besteht. Ohne Konto, ohne E-Mail."
     },
     "toolName": "Lebenslauf-Check von {brand}",
-    "eyebrow": "Kostenlos. Ohne Konto, ohne E-Mail",
+    "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Kostenloser Lebenslauf-Check:",
     "titleEm": "sieh, wie Bewerbersoftware deine Datei liest",
-    "intro": "Lade deinen Lebenslauf als PDF oder Word-Datei hoch. Der Check holt den Text so heraus wie die meisten Bewerbersysteme und macht {count} Prüfungen an der Datei. Jede ist bestanden, geht besser oder muss behoben werden. Keine Gesamtnote.",
+    "intro": "Lade deine Datei hoch und sieh, was Software liest und was du ändern solltest.",
+    "privacy": "Unser Server liest deine Datei mit festen Regeln, ohne KI, und verwirft sie dann.",
     "tool": {
+      "example": "Beispiel",
+      "checks": "{count} Prüfungen an deiner Datei",
       "label": "Wähle deine Lebenslauf-Datei zum Prüfen",
       "drop": "Zieh deinen Lebenslauf hierher oder klick, um ihn auszuwählen",
+      "choose": "Wähle deine Lebenslauf-Datei",
       "formats": "PDF oder Word (.docx), bis {size} und {pages} Seiten",
       "reading": "{name} wird geprüft …",
-      "kept": "Deine Datei geht an unseren Server, damit ihr Text gelesen werden kann, wird mit festen Regeln geprüft, nicht mit KI, und dann verworfen. Wir speichern sie nicht.",
-      "failed": "Beim Prüfen dieser Datei ist etwas schiefgelaufen. Versuch es in einer Minute noch einmal.",
+      "failed": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
       "limited": "Du hast die kostenlosen Prüfungen für heute aufgebraucht",
       "report": {
-        "title": "Was Bewerbersoftware in {name} sieht",
+        "passed": "Was bestanden ist",
+        "unread": "Prüfungen, die Text brauchen, etwa E-Mail, Telefon, Abschnitte und Daten, liefen nicht.",
         "again": "Andere Datei prüfen"
       },
       "builder": {
-        "title": "Behebe, was der Check gefunden hat",
-        "body": "Das kostenlose Studio liest diese Datei und zeigt diese Prüfungen neben deinem Lebenslauf. Verbessere Zeilen selbst oder mit Otto ({fixes} Zeilenkorrekturen pro Monat kostenlos) und lade dann ein sauberes PDF herunter. Außerdem zeigt es offene Jobs, die zu diesem Lebenslauf passen, ganz ohne Konto.",
-        "cta": "Im Studio beheben",
+        "body": "Das kostenlose Studio zeigt diese Prüfungen neben deinem Lebenslauf, während du ihn bearbeitest. Ganz ohne Konto.",
+        "cta": "Im Studio öffnen",
         "failed": "Das Studio hat sich nicht geöffnet. Prüf deine Verbindung und versuch es noch einmal."
       }
-    },
-    "checks": {
-      "title": "Was der Check prüft",
-      "intro": "{count} Prüfungen an der Datei selbst, dieselben, die das Studio bei jedem Upload macht. Jede sagt, was sie gefunden hat und wie du es behebst."
     },
     "faqTitle": "Fragen zum Check",
     "faq": {
@@ -6043,7 +6091,7 @@
         "answer": "Eine einzelne Zahl würde mehr behaupten, als eine Dateiprüfung weiß. Jedes Bewerbermanagementsystem liest und bewertet Lebensläufe auf seine Art. Deshalb zeigt dir der Check jede Prüfung und den gelesenen Text und überlässt das Urteil dir. Einen Match-Score von 0 bis 100 für eine Stellenanzeige, mit jedem Punkt erklärt, gibt dir der kostenlose Job-Abgleich."
       },
       "readText": {
-        "question": "Was ist „Was das ATS liest“?",
+        "question": "Was ist „Was das Bewerbermanagementsystem liest“?",
         "answer": "Der Text, den der Check aus deiner Datei geholt hat, Zeile für Zeile, in der Reihenfolge, in der er ihn gelesen hat. Die meisten Bewerbermanagementsysteme holen Text ganz ähnlich heraus, auch wenn echte Systeme sich etwas unterscheiden. Fehlt dort etwas oder steht es an der falschen Stelle, lohnt es sich, das zu beheben."
       },
       "stored": {
@@ -6064,14 +6112,14 @@
       },
       "next": {
         "question": "Was passiert nach dem Check?",
-        "answer": "Nichts, außer du willst es. „Im Studio beheben“ öffnet das kostenlose Studio mit deiner Datei. Dort verbesserst du Zeilen selbst oder mit Otto und lädst ein sauberes PDF herunter. Otto findet außerdem jeden Tag Jobs, die zu deinem Lebenslauf passen. Sieh dir an, <link>was Pro bietet</link>."
+        "answer": "Nichts, außer du willst es. „Im Studio öffnen“ öffnet das kostenlose Studio mit deiner Datei. Dort verbesserst du Zeilen selbst oder mit Otto und lädst ein sauberes PDF herunter. Otto findet außerdem jeden Tag Jobs, die zu deinem Lebenslauf passen. Sieh dir an, <link>was Pro bietet</link>."
       }
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Lebenslauf fertig? Finde Jobs, die dazu passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
-      "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
+      "title": "Lebenslauf fertig?",
+      "cta": "Jobs ansehen",
+      "note": "Otto findet jeden Tag Jobs, die dazu passen."
     }
   },
   "resumeExamples": {
@@ -6086,10 +6134,11 @@
     "headline": "Lebenslauf-Beispiel: {role}",
     "crumb": "Lebenslauf-Beispiele",
     "index": {
-      "eyebrow": "Lebenslauf-Beispiele",
+      "eyebrow": "Kostenlos, ohne Anmeldung",
       "title": "Lebenslauf-Beispiele",
       "titleEm": "für {count} Jobs.",
-      "intro": "Vollständige Lebensläufe für die Jobs, nach denen am häufigsten gesucht wird, in Indien und im Ausland, von Pflege und Lehramt bis Softwareentwicklung, Kasse und Elektrohandwerk. Jeder zeigt stärkere Zeilen, die Fähigkeiten, die du nennen solltest, und die Fehler, die du vermeiden solltest.",
+      "intro": "Vollständige Lebensläufe mit stärkeren Zeilen, passenden Fähigkeiten und typischen Fehlern.",
+      "facts": "Alle Namen, Firmen und Zahlen sind erfunden.",
       "listTitle": "Beispiele",
       "howTitle": "So entstehen diese Beispiele",
       "how": {
@@ -6115,12 +6164,12 @@
         }
       },
       "ctaTitle": "Kein Beispiel für deinen Job?",
-      "ctaText": "Lade deinen Lebenslauf hoch und sieh, was Bewerbermanagementsysteme lesen, oder gleiche ihn mit einer Stellenanzeige ab. Beides ist kostenlos, ohne Karte."
+      "ctaText": "<link>Lade deinen Lebenslauf hoch</link> und sieh, was Bewerbermanagementsysteme lesen, oder gleiche ihn mit einer Stellenanzeige ab."
     },
     "example": {
-      "eyebrow": "Lebenslauf-Beispiel",
+      "eyebrow": "Kostenlos, ohne Karte",
       "start": "Mit diesem Beispiel starten",
-      "startNote": "Öffnet sich im Studio als dein eigener Lebenslauf. Kostenlos, ohne Karte.",
+      "startNote": "Öffnet sich im Studio als dein eigener Lebenslauf.",
       "resumeTitle": "Der Beispiel-Lebenslauf",
       "formatFree": "Im Format {name} gezeigt, kostenlos als PDF herunterladbar.",
       "formatPro": "Im Format {name} gezeigt, das es mit {pro} gibt. Bei {free} lädst du es im Format {fallback} herunter.",
@@ -6151,10 +6200,11 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Schreib deine Kündigung",
     "titleEm": "und geh im Guten.",
-    "intro": "Gib ein paar Angaben ein, wähle einen Ton und kopiere ein kurzes, höfliches Schreiben zum Ausdrucken und Unterschreiben. Alles passiert in deinem Browser.",
+    "intro": "Gib ein paar Angaben ein und kopiere ein kurzes Schreiben zum Ausdrucken und Unterschreiben.",
+    "privacy": "Entsteht in deinem Browser. Nichts davon wird gesendet.",
     "tool": {
       "name": "Dein Name",
-      "manager": "Name deiner Führungskraft (optional)",
+      "manager": "Führungskraft (optional)",
       "company": "Firma",
       "role": "Deine Stelle",
       "lastDay": "Dein letzter Arbeitstag",
@@ -6181,8 +6231,7 @@
         "copy": "Schreiben kopieren",
         "copied": "Kopiert",
         "cantCopy": "Kopieren ging nicht. Markiere das Schreiben und kopiere es selbst."
-      },
-      "empty": "Gib Name, Firma, Stelle und letzten Arbeitstag ein, um dein Schreiben zu sehen."
+      }
     },
     "letter": {
       "subject": "Kündigung: {name}, {role}",
@@ -6218,7 +6267,7 @@
       },
       "title": "Deine Kündigung mit Frist,",
       "titleEm": "in einer Minute geschrieben.",
-      "intro": "Dein letzter Tag steht zunächst zwei Wochen ab heute. Passe ihn an deine Frist an, gib Stelle und Firma ein, wähle einen Ton und kopiere ein kurzes, höfliches Schreiben.",
+      "intro": "Prüf deinen letzten Tag (heute plus zwei Wochen) und kopiere das Schreiben.",
       "faq": {
         "what": {
           "question": "Reichen zwei Wochen Kündigungsfrist?",
@@ -6255,8 +6304,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Noch keinen neuen Job? Sieh Jobs, die zu deinem Lebenslauf passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Noch keinen neuen Job?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -6269,8 +6318,8 @@
     "eyebrow": "Lebenslauf-Vorlagen",
     "title": "{count} Lebenslauf-Formate,",
     "titleEm": "jedes einspaltig mit echtem Text.",
-    "intro": "Jedes übernimmt ein weitverbreitetes Lebenslauf-Layout, und jedes PDF wird getestet, indem es zurückgelesen wird. {freeFormats} kannst du kostenlos als PDF herunterladen; die anderen {proCount} gibt es mit {pro}, und du kannst sie vorher mit deinem Lebenslauf ausprobieren.",
-    "tip": "Unsicher? Classic passt zu jeder Stelle. Compact bringt eine lange Laufbahn auf eine Seite.",
+    "intro": "Jedes übernimmt ein weitverbreitetes Layout, und jedes PDF wird durch Zurücklesen getestet.",
+    "planNote": "{freeFormats} sind als PDF kostenlos. Die anderen {proCount} gibt es mit {pro}, ausprobieren kannst du sie vorher.",
     "formatsTitle": "Formate",
     "preview": "Ganze Seite im Format {name} ansehen",
     "use": "Dieses Format verwenden",
@@ -6349,7 +6398,7 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Rechne dein Gehalt um",
     "titleEm": "in einen Stundenlohn.",
-    "intro": "Gib deinen Lohn für einen Zeitraum ein und sieh ihn pro Stunde, Tag, Woche, zwei Wochen, Monat und Jahr. Mit deinen eigenen Stunden und Wochen, direkt in deinem Browser.",
+    "intro": "Sieh deinen Lohn pro Stunde, Tag, Woche, Monat und Jahr, mit deinen eigenen Stunden.",
     "tool": {
       "amount": "Dein Lohn",
       "amountPlaceholder": "52.000",
@@ -6358,7 +6407,7 @@
       "hours": "Stunden pro Woche",
       "days": "Tage pro Woche",
       "weeks": "Bezahlte Wochen im Jahr",
-      "weeksHint": "52, wenn dein Urlaub bezahlt ist. Zieh die Wochen ab, für die du nicht bezahlt wirst.",
+      "weeksHint": "52 bei bezahltem Urlaub.",
       "periods": {
         "hour": "Stunde",
         "day": "Tag",
@@ -6377,10 +6426,14 @@
           "month": "Pro Monat",
           "year": "Pro Jahr"
         },
-        "note": "Brutto, vor Steuern und Abgaben, bei {hours} Stunden pro Woche und {weeks} Wochen. Überstunden und Boni sind nicht eingerechnet."
+        "note": "Brutto, bei {hours} Stunden pro Woche und {weeks} Wochen: {total} Stunden im Jahr. Ohne Überstunden und Boni."
       },
       "empty": "Gib deinen Lohn ein, um ihn für jeden Zeitraum zu sehen.",
-      "invalid": "Nutze 1 bis 100 Stunden pro Woche, 1 bis 7 Tage und 1 bis 52 Wochen."
+      "example": "Beispiel",
+      "privacy": "Wird in deinem Browser berechnet. Nichts davon wird gesendet.",
+      "limits": "Gib {min} bis {max} ein.",
+      "whole": "Gib eine ganze Zahl ein.",
+      "number": "Gib eine Zahl über 0 ein, etwa {example}."
     },
     "faqTitle": "So funktioniert der Rechner",
     "faq": {
@@ -6457,8 +6510,8 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Mehr Stundenlohn im Blick? Finde Jobs, die zu deinem Lebenslauf passen.",
-      "cta": "Jobs ansehen, die zu deinem Lebenslauf passen",
+      "title": "Mehr Stundenlohn im Blick?",
+      "cta": "Jobs ansehen",
       "note": "Otto findet jeden Tag Jobs, die zu deinem Lebenslauf passen."
     }
   },
@@ -6471,18 +6524,18 @@
     "eyebrow": "Kostenlos, ohne Anmeldung",
     "title": "Ist dieser Job",
     "titleEm": "ein Betrug?",
-    "intro": "Füge eine Stellenanzeige, ein Angebot oder eine Nachricht ein. Otto markiert die Zeichen, die falsche Jobs gemeinsam haben, und sagt, was du vor einer Antwort prüfen solltest. Alles läuft in deinem Browser.",
+    "intro": "Füge Anzeige, Angebot oder Recruiter-Nachricht ein und sieh die Warnzeichen.",
     "tool": {
       "label": "Die Anzeige oder Nachricht",
-      "placeholder": "Füge die ganze Anzeige oder Nachricht ein, mit E-Mail-Adressen und Links:\nGlückwunsch, du bist eingestellt! Schreib unserem HR-Team auf Telegram für dein Starterpaket.",
-      "hint": "Bis zu {max} Zeichen.",
+      "placeholder": "Füge alles ein, mit E-Mail-Adressen und Links:\nGlückwunsch, du bist eingestellt! Schreib unserem HR-Team auf Telegram für dein Starterpaket.",
+      "hint": "Alles, mit Links.",
       "privacy": "Geprüft in deinem Browser. Der Text verlässt ihn nie.",
       "submit": "Auf Warnzeichen prüfen",
       "sample": {
         "try": "Beispiel testen",
         "clear": "Leeren"
       },
-      "empty": "Füge eine Anzeige oder Nachricht ein, um sie zu prüfen.",
+      "empty": "Füge eine Anzeige oder Nachricht ein.",
       "result": {
         "title": "Was Otto gefunden hat",
         "summary": {
@@ -6490,7 +6543,8 @@
           "other": "{count} Warnzeichen."
         },
         "clean": "Keins der typischen Warnzeichen. Das beweist nicht, dass der Job echt ist, also mach trotzdem die Prüfungen unten.",
-        "found": "Gefunden: {found}"
+        "found": "Gefunden: {found}",
+        "quote": "„{words}“"
       },
       "flags": {
         "money": {
@@ -6511,7 +6565,7 @@
         },
         "pay": {
           "title": "Verspricht leichtes oder sicheres Geld",
-          "why": "\"Keine Erfahrung nötig\" ist bei Einstiegsjobs normal. Zusammen mit hohem oder garantiertem Verdienst ist es ein typischer Köder."
+          "why": "„Keine Erfahrung nötig“ ist bei Einstiegsjobs normal. Zusammen mit hohem oder garantiertem Verdienst ist es ein typischer Köder."
         },
         "urgency": {
           "title": "Macht Druck",
@@ -6523,7 +6577,7 @@
         },
         "riskyRole": {
           "title": "Eine Stelle, die Betrüger oft nutzen",
-          "why": "Paketweiterleitung, Testkäufe und \"Finanzagenten\" dienen oft dazu, gestohlene Ware oder Geld zu bewegen, und du kannst dafür haften."
+          "why": "Paketweiterleitung, Testkäufe und „Finanzagenten“ dienen oft dazu, gestohlene Ware oder Geld zu bewegen, und du kannst dafür haften."
         }
       },
       "next": {
@@ -6531,12 +6585,17 @@
         "steps": {
           "site": "Such die Stelle auf der Karriereseite der Firma, indem du die Adresse selbst eintippst, nicht über einen Link aus der Anzeige.",
           "call": "Ruf die Firma an oder schreib ihr über die Kontaktdaten auf ihrer eigenen Website und frag, ob Stelle und Recruiter echt sind.",
-          "search": "Such den Firmennamen zusammen mit \"Betrug\" oder \"Erfahrungen\".",
+          "search": "Such den Firmennamen zusammen mit „Betrug“ oder „Erfahrungen“.",
           "never": "Zahl nie etwas, kauf keine Ausrüstung, lös keinen Scheck für sie ein und gib vor einem unterschriebenen Vertrag keine Ausweis- oder Bankdaten heraus.",
           "report": "Ist es ein Betrug, melde ihn der Jobbörse und der Polizei, in Deutschland über die Onlinewache deines Bundeslandes."
         }
       },
-      "sampleText": "Glückwunsch! Nach Prüfung deines Profils bist du als Datenerfasser im Homeoffice sofort eingestellt, ohne Vorstellungsgespräch. Verdiene bis zu 45 € pro Stunde. Kontaktiere unsere Personalabteilung auf Telegram oder unter hr.team.jobs@gmail.com, um heute zu starten. Wir schicken dir einen Scheck, damit du die Ausrüstung kaufen kannst."
+      "sampleText": "Glückwunsch! Nach Prüfung deines Profils bist du als Datenerfasser im Homeoffice sofort eingestellt, ohne Vorstellungsgespräch. Verdiene bis zu 45 € pro Stunde. Kontaktiere unsere Personalabteilung auf Telegram oder unter hr.team.jobs@gmail.com, um heute zu starten. Wir schicken dir einen Scheck, damit du die Ausrüstung kaufen kannst.",
+      "example": "Beispiel",
+      "stale": {
+        "text": "Du hast den Text geändert.",
+        "again": "Neu prüfen"
+      }
     },
     "faqTitle": "Zum Check",
     "faq": {
@@ -6550,7 +6609,7 @@
       },
       "common": {
         "question": "Was ist der häufigste Job-Betrug?",
-        "answer": "Ein falsches Angebot für Homeoffice nach einem \"Gespräch\" per Chat-App, danach ein Scheck für Ausrüstung. Der Scheck platzt, nachdem du Geld an den \"Händler\" geschickt hast."
+        "answer": "Ein falsches Angebot für Homeoffice nach einem „Gespräch“ per Chat-App, danach ein Scheck für Ausrüstung. Der Scheck platzt, nachdem du Geld an den „Händler“ geschickt hast."
       },
       "paid": {
         "question": "Ich habe schon gezahlt oder Daten geteilt. Was jetzt?",
@@ -6563,7 +6622,7 @@
     },
     "closing": {
       "otto": "Otto, der Otter, liest einen Lebenslauf",
-      "title": "Unsicher bei einer Anzeige? Sieh dein Match beim Lesen.",
+      "title": "Ist der Job echt? Sieh, wie gut du passt.",
       "cta": "Otto zu Chrome hinzufügen",
       "note": "Die Erweiterung zeigt dein Match bei jeder Stellenanzeige und füllt die Bewerbung aus."
     }
@@ -6705,15 +6764,15 @@
       "description": "Kostenlose Tools für Studierende und Absolventen: ATS-Check des Lebenslaufs ohne Anmeldung, {matches} passende Jobs am Tag und {tailor} angepasste Versionen im Monat."
     },
     "crumb": "Studierende",
-    "eyebrow": "Für Studierende und Absolventen",
+    "eyebrow": "Kostenlos, ohne Karte",
     "title": "Kostenlose Tools für die Jobsuche, für Studierende",
     "titleEm": "und Absolventen",
-    "intro": "Sieh, wie Bewerbungssoftware deinen Lebenslauf liest, finde Jobs, die zu ihm passen, pass ihn an eine Stellenanzeige an und behalte im Blick, was du verschickst. Kostenlos zum Start, ohne Karte und ohne Zeitlimit.",
+    "intro": "Prüf deinen Lebenslauf, finde passende Jobs, pass ihn an und behalte Bewerbungen im Blick.",
     "action": "Meinen Lebenslauf hochladen",
-    "actionNote": "Der Lebenslauf-Check braucht kein Konto. Für den Rest brauchst du ein kostenloses Konto.",
+    "actionNote": "Lebenslauf-Check, Vorlagen und Beispiel gehen ohne Konto.",
     "toolsTitle": "Was du kostenlos bekommst",
     "noAccount": "Ohne Konto",
-    "freeAccount": "Kostenloses Konto",
+    "freeAccount": "Mit kostenlosem Konto",
     "tools": {
       "checker": {
         "title": "ATS-Check für den Lebenslauf",
@@ -6743,10 +6802,13 @@
     "centres": {
       "title": "Für Career Services an Hochschulen",
       "intro": "Sie können diese Seite gern auf Ihrer Seite mit Karriere-Tools verlinken oder {brand} Ihren Studierenden empfehlen. Für Studierende ist der Start kostenlos, ohne Karte und ohne Zeitlimit.",
-      "blurbTitle": "Eine kurze Beschreibung zum Kopieren",
-      "blurbHint": "Übernehmen Sie sie so auf Ihre Tool-Seite oder passen Sie sie an.",
+      "blurbTitle": "Kurztext zum Kopieren",
+      "blurbHint": "Übernehmen Sie ihn so auf Ihre Tool-Seite oder passen Sie ihn an.",
       "blurb": "{brand} ({url}) bietet kostenlose Tools für die Jobsuche für Studierende und Absolventen. Prüfe ohne Konto, wie Bewerbungssoftware deinen Lebenslauf liest, und melde dich dann kostenlos an, um jeden Tag Jobs zu sehen, die zu deinem Lebenslauf passen, ihn an eine Stelle anzupassen und deine Bewerbungen im Blick zu behalten.",
-      "contact": "Fragen, oder etwas, das Ihre Studierenden brauchen? Schreiben Sie an <link>{email}</link>."
+      "contact": "Fragen, oder etwas, das Ihre Studierenden brauchen? Schreiben Sie an <link>{email}</link>.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "cantCopy": "Kopieren ging nicht. Markieren Sie den Text und kopieren Sie ihn selbst."
     },
     "faqTitle": "Fragen von Studierenden",
     "faq": {
@@ -8544,7 +8606,7 @@
     "offer": {
       "howLong": "Wie lange brauchst du es?",
       "perWeek": "Etwa {price} pro Woche",
-      "suggested": "Empfohlen",
+      "popular": "Beliebt",
       "intervals": {
         "week": "1 Woche",
         "month": "1 Monat",
@@ -8557,8 +8619,17 @@
       },
       "save": "{amount} gespart",
       "noCommitment": {
-        "trial": "Keine Bindung. Jederzeit vor Ende der Testphase kündbar.",
-        "plan": "Keine Bindung. Jederzeit in deinem Konto kündbar."
+        "trial": "Keine Bindung. Jederzeit vor Ende der Testphase kündbar."
+      },
+      "renews": {
+        "week": "Jetzt {price}, dann {price} jede Woche, bis du kündigst. Es können Steuern anfallen.",
+        "month": "Jetzt {price}, dann {price} jeden Monat, bis du kündigst. Es können Steuern anfallen.",
+        "3month": "Jetzt {price}, dann {price} alle 3 Monate, bis du kündigst. Es können Steuern anfallen."
+      },
+      "first": {
+        "tag": "Erster Monat",
+        "then": "Danach {price} im Monat",
+        "renews": "{first} für den ersten Monat, danach {price} jeden Monat, bis du kündigst. Es können Steuern anfallen."
       },
       "highlight": {
         "month": "{count} {label} pro Monat",

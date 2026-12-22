@@ -22,10 +22,8 @@
     }
   ],
   "common": {
-    "eyebrow": "Free tool, India",
-    "updated": "Rules for 2026, checked {checked}.",
+    "updated": "Rules for India in 2026, checked {checked}.",
     "empty": "Enter the amounts to see the result.",
-    "result": "Result",
     "faqTitle": "Questions",
     "linksTitle": "More India calculators",
     "lpa": "12 LPA in hand salary",
@@ -39,7 +37,7 @@
     "description": "Free gratuity calculator for India: 15/26 × last basic + DA × years, 5 year rule, 1 year for fixed term, ₹20 lakh cap and the tax-free amount for 2026.",
     "answer": "Gratuity is 15 days' wages (basic + DA ÷ 26 × 15) for each year of service, a part year over six months counted as a year, after five years (one on a fixed-term contract), up to ₹20 lakh. ₹60,000 a month for 20 years 7 months gives ₹7,26,923, all tax free.",
     "h1": "Gratuity calculator",
-    "lead": "Gratuity is 15 days' wages for every year of service: last basic pay + DA ÷ 26 × 15 × years, a part year over six months counted as a full year. It is due after five years of continuous service (one year on a fixed-term contract), up to {cap}, and that much is tax free.",
+    "lead": "See your gratuity from your last basic pay and years of service, and how much is tax free.",
     "form": {
       "fields": {
         "w": "Last basic + DA a month (₹)",
@@ -63,6 +61,7 @@
       "taxable": "Taxable"
     },
     "exampleTitle": "Example: {wage} a month for {years} years and {months} months",
+    "exampleIntro": "Gratuity is 15 days' wages for every year of service: last basic pay + DA ÷ 26 × 15 × years, a part year over six months counted as a full year. It is due after five years of continuous service (one year on a fixed-term contract), up to {cap}, and that much is tax free.",
     "exampleSteps": [
       "Years counted: {years} years and {months} months is {counted} years, because the last {months} months are more than six.",
       "One year's gratuity: {wage} ÷ 26 × 15 = {yearly}.",
@@ -140,7 +139,7 @@
     "description": "Free salary hike calculator for India: enter your CTC and hike % to see the new CTC and in hand pay a month, or old and new CTC to get the hike %.",
     "answer": "New CTC = current CTC × (1 + hike % ÷ 100); hike % = (new − old) ÷ old × 100. A 10% hike on 12 LPA is ₹13,20,000, ₹10,000 a month more on paper and ₹9,220 a month more in hand (FY 2026-27, new regime).",
     "h1": "Salary hike calculator",
-    "lead": "Enter your CTC and hike % to see your new CTC and how much more you take home each month, or your old and new CTC to get the hike %. New CTC = CTC × (1 + hike ÷ 100). In hand pay is for FY 2026-27, new tax regime.",
+    "lead": "Enter your CTC and hike % for the new CTC and in hand pay, or both CTCs for the hike %.",
     "form": {
       "fields": {
         "a": "Current salary (₹ or lakhs)",
@@ -160,6 +159,7 @@
       "handRise": "More in hand a month"
     },
     "exampleTitle": "Example: a 10% hike on 12 LPA",
+    "exampleIntro": "New CTC = CTC × (1 + hike ÷ 100). In hand pay is for FY 2026-27, new tax regime.",
     "exampleSteps": [
       "New CTC: {from} × 1.10 = {to}, a raise of {raise} a year, {other} a month.",
       "In hand: {handFrom} a month now, {handTo} after, {handRise} more: income tax goes from {taxBefore} to {taxAfter} a year, as taxable income passes the ₹12 lakh rebate limit.",
@@ -199,7 +199,7 @@
     "description": "Free leave encashment calculator for India: basic + DA ÷ 30 × days of leave, and the tax-free amount on retirement or resignation, up to ₹25 lakh.",
     "answer": "Leave encashment is basic + DA ÷ 30 × days of earned leave. On leaving, a non-government employee's is tax free up to the least of the payment, leave at credit (30 days a year at most), ten months' pay and ₹25 lakh. ₹30,000 a month and 320 days give ₹3,20,000, ₹3,00,000 of it tax free.",
     "h1": "Leave encashment calculator",
-    "lead": "Leave encashment is your basic pay + DA ÷ 30 × the days of earned leave you cash in. When you leave a private job, it is tax free up to the least of the payment, your leave at credit (at most 30 days a year of service), ten months' pay and {taxCap}.",
+    "lead": "See what your unused earned leave pays when you cash it in, and how much is tax free.",
     "form": {
       "fields": {
         "w": "Basic + DA a month (₹)",
@@ -222,6 +222,7 @@
       "taxable": "Taxable"
     },
     "exampleTitle": "Example: {days} days on {wage} a month, after {years} years",
+    "exampleIntro": "Leave encashment is your basic pay + DA ÷ 30 × the days of earned leave you cash in. When you leave a private job, it is tax free up to the least of the payment, your leave at credit (at most 30 days a year of service), ten months' pay and {taxCap}.",
     "exampleSteps": [
       "A day's pay: {wage} ÷ 30 = {day}.",
       "Leave encashment: {day} × {days} days = {payout}.",
@@ -273,7 +274,7 @@
     ]
   },
   "inHand": {
-    "checked": "Rules for FY {taxYear} (tax year {taxYear}), checked {checked}.",
+    "checked": "Rules for India, FY {taxYear}, checked {checked}.",
     "basis": "Basic pay at {share} of CTC, EPF at 12% of basic up to the {ceiling} monthly wage ceiling, {professionalTax} professional tax a year, employer EPF inside the CTC, no gratuity or bonus in it.",
     "oldNote": "The old regime here claims only your EPF under section 123 (the old 80C): no HRA, home loan or other savings. With those, it can come out ahead.",
     "sources": "Sources",
@@ -283,7 +284,6 @@
       "title": "{name} in hand salary: {month} a month",
       "description": "{name} in hand salary is {month} a month in FY {taxYear}, new tax regime. See EPF, professional tax and income tax line by line, and the old regime.",
       "answer": "{month} a month in hand, from a CTC of {ctc} a year, under the new tax regime for FY {taxYear}.",
-      "eyebrow": "In hand salary, India",
       "h1": "{name} in hand salary",
       "fullPf": "{basis} EPF on your full basic instead: {fullMonth} a month.",
       "breakdown": "Breakdown, new regime",
@@ -353,19 +353,26 @@
       "description": "Free in hand salary calculator for India: enter your CTC to see your monthly take home pay after EPF, professional tax and income tax, FY {taxYear}.",
       "link": "In hand salary calculator (India)",
       "linksTitle": "India: in hand salary, gratuity, hike and leave",
-      "eyebrow": "Free tool, India",
       "h1": "In hand salary calculator",
-      "lead": "Enter your CTC to see your monthly in hand salary after EPF, professional tax and income tax, under the new and old tax regime for FY {taxYear}.",
+      "lead": "See your monthly pay after EPF, professional tax and income tax, in the new and old regime.",
       "ctc": "CTC a year (₹ or lakhs)",
+      "ctcHint": "12 is read as 12 lakh, ₹12,00,000.",
       "pf": "EPF on",
       "pfCeiling": "{ceiling} ceiling",
       "pfBasic": "Full basic",
       "pt": "Professional tax a year",
       "result": "Your in hand salary",
       "empty": "Enter your CTC to see your in hand salary.",
-      "tooHigh": "Enter a CTC up to ₹50,00,000 and professional tax up to {professionalTax}.",
+      "tooHigh": "Enter a CTC up to ₹50,00,000.",
       "note": "New regime unless marked old. The old regime claims only your EPF.",
-      "rows": "In hand a month|Old regime, a month|In hand a year|Income tax a year|Your EPF a year|Gross salary",
+      "rows": {
+        "month": "In hand a month",
+        "oldMonth": "Old regime, a month",
+        "year": "In hand a year",
+        "tax": "Income tax a year",
+        "employeePf": "Your EPF a year",
+        "gross": "Gross salary"
+      },
       "table": "In hand salary by CTC",
       "tableHead": ["CTC", "New regime", "Old regime", "EPF on full basic"],
       "assumptions": [

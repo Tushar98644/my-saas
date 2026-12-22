@@ -2,6 +2,7 @@
 
 import { ChevronDown, ScanSearch, TriangleExclamationPoint, type LucideIcon } from "lucide-react";
 import { useId, useState, type FormEvent, type RefObject } from "react";
+import { formatDay } from "@/features/dashboard/components/i18n";
 import { EligibilityCard } from "@/features/eligibility/components/eligibility-card";
 import { OttoWorking } from "@/components/mascot/otto-working";
 import { useNow } from "@/features/studio/components/use-now";
@@ -15,7 +16,7 @@ import { TEXT_LIMITS } from "@/config/plans";
 import { useFormat } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import type { Format } from "@/i18n/intl";
-import { DAY_MS } from "@/lib/time";
+import { dayOffset } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { HiringSystemNotes } from "../results/hiring-system-notes";
 import { useJobFormCopy, type JobFormCopy } from "./job-form-copy";
@@ -53,26 +54,10 @@ function postProblem(t: JobFormCopy, format: Format, text: string): string | nul
   return null;
 }
 
-const SHORT_DATE = { month: "short", day: "numeric" } as const;
-const SHORT_DATE_YEAR = { month: "short", day: "numeric", year: "numeric" } as const;
-
-function shortDate(format: Format, time: number, now: number): string {
-  const date = new Date(time);
-  const sameYear = now === 0 || date.getFullYear() === new Date(now).getFullYear();
-  return format.date(date, sameYear ? SHORT_DATE : SHORT_DATE_YEAR);
-}
-
-function daysBetween(from: number, to: number): number {
-  const day = (time: number) => {
-    const date = new Date(time);
-    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  };
-  return Math.round((day(to) - day(from)) / DAY_MS);
-}
-
+// `now` is 0 until the page knows the time (use-now.ts): then the date alone, with no year.
 function postedLine(t: JobFormCopy, format: Format, postedAt: number, now: number): string {
-  const date = shortDate(format, postedAt, now);
-  const days = now === 0 ? -1 : daysBetween(postedAt, now);
+  const date = formatDay(format, postedAt, now || postedAt);
+  const days = now === 0 ? -1 : dayOffset(now, postedAt);
   if (days === 0) return t.postedToday;
   if (days === 1) return t.postedYesterday;
   return days > 1 ? fmt(t.postedDaysAgo, { date, days }) : fmt(t.postedOn, { date });
@@ -88,7 +73,7 @@ function JobCard({ job, link, onPasteInstead, checks }: JobCardProps) {
   const meta = [job.company, job.location].filter(Boolean).join(" · ");
   const closedOn =
     job.closesAt !== null && now !== 0 && job.closesAt < now
-      ? shortDate(format, job.closesAt, now)
+      ? formatDay(format, job.closesAt, now)
       : null;
   return (
     <section

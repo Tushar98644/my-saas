@@ -5,7 +5,6 @@ import type { Db } from "@/db/client";
 import { log } from "@/lib/log";
 import { noteNewPosts, type NewPost } from "../store/history";
 import { databaseSink, refreshVisaIfDue, type IngestSink } from "./ingest";
-import { onItsDay } from "./workday";
 import { workdayBoard } from "./careers";
 import { noteBoardsRead } from "../match/match-index";
 import { boilerplateLines, contentHash, normalizeJob } from "./normalize";
@@ -23,14 +22,18 @@ import {
   type SaveStats,
 } from "../store/store";
 import { packPost } from "../store/post-bytes";
+import type { RawJob } from "./parsers";
 import type { BoardSeed, JobSourceId } from "../types";
 
 // The daily read split over a GitHub Actions matrix (docs/job-files.md, "Collectors"; CI job database only). Each
 // collector owns its hosts, so every host's pace holds inside one process, reads its due boards against a read-only
-// copy of the job database, and writes what it read to a JSON-lines file. The merge job then saves every file through
-// saveJobs, the same path a single run takes, and does the run's closing work once.
+// copy of the job database, and writes what it read to a JSON-lines file. The merge job saves each file through saveJobs,
+// the same path a single run takes, once its collector is done (collect-files.ts arriving), and does the run's closing
+// work once.
 
-export const COLLECTORS = [1, 2, 3, 4, 5, 6] as const;
+// In the order their files are saved: the longest read (the big Workday shards) is the last, so little is left to save
+// after it.
+export const COLLECTORS = [1, 2, 3, 4, 6, 7, 5] as const;
 export type CollectorId = (typeof COLLECTORS)[number];
 
 // The big Workday shards that get collector 5; wd1 and the small ones get 4. Each shard runs side by side with the
@@ -47,10 +50,10 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   pinpoint: 2,
   jobvite: 2,
   recruitee: 3,
-  personio: 3,
+  personio: 7,
   teamtailor: 3,
   homerun: 3,
-  jazzhr: 3,
+  jazzhr: 7,
   zoho: 3,
   jobscore: 3,
   manatal: 3,
@@ -74,6 +77,7 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   taiwanjobs: 6,
   nhsjobs: 6,
   trudvsem: 6,
+  google: 6,
 };
 
 export function collectorOf(source: JobSourceId, token: string): CollectorId {
@@ -86,13 +90,11 @@ export function collectorOf(source: JobSourceId, token: string): CollectorId {
   }
 }
 
-// Whether this collector reads the board today. Workable is one host at 3 s a request: half its boards a day,
-// alternating (each board every other day).
-export function collects(id: CollectorId, now: number) {
-  return (source: JobSourceId, token: string): boolean =>
-    collectorOf(source, token) === id &&
-    (source !== "workable" || token === FEED_TOKEN || onItsDay(token, now));
-}
+// Whether this collector reads the board.
+export const collects =
+  (id: CollectorId) =>
+  (source: JobSourceId, token: string): boolean =>
+    collectorOf(source, token) === id;
 
 type SaveRecord = {
   k: "save";
@@ -101,6 +103,7 @@ type SaveRecord = {
   at: number;
   snap: boolean;
   inc?: boolean;
+  in?: readonly [number, number];
   r: ReadyJob[];
 };
 type FailRecord = { k: "fail"; s: JobSourceId; t: string; st: "not_found" | "failed"; at: number };
@@ -121,7 +124,7 @@ const clearGarbage = () => (globalThis as { Bun?: { gc: (now: boolean) => void }
 export function fileSink(db: Db, file: string): IngestSink {
   const write = (record: CollectRecord) => appendFileSync(file, `${JSON.stringify(record)}\n`);
   return {
-    async save(scope, raws, now, { snapshot, incremental }) {
+    async save(scope, raws, now, { snapshot, incremental, within }) {
       if (raws.length >= LONG_LIST) clearGarbage();
       const board = scope.board || FEED_TOKEN;
       const stored = await storedHashes(
@@ -132,7 +135,7 @@ export function fileSink(db: Db, file: string): IngestSink {
       const texts = raws.filter((raw) => !raw.listingOnly).map((raw) => raw.text);
       const shared = snapshot ? boilerplateLines(texts) : new Set<string>();
       const chars = postChars(scope.source);
-      const r = raws.map((raw): ReadyJob => {
+      const ready = (raw: RawJob): ReadyJob => {
         const held = stored.get(raw.externalId);
         if (raw.listingOnly ? held !== undefined : held === contentHash(raw))
           return { ...raw, text: "", listingOnly: true };
@@ -140,7 +143,13 @@ export function fileSink(db: Db, file: string): IngestSink {
         const { description, ...job } = normalizeJob(raw, now, shared, chars);
         const post = description ? packPost(description).toString("base64") : undefined;
         return { ...raw, text: "", done: { ...job, description: "", post } };
-      });
+      };
+      const r: ReadyJob[] = [];
+      for (const raw of raws) {
+        r.push(ready(raw));
+        // A long list takes a minute or more to work out, and the other boards' requests must not time out meanwhile.
+        if (r.length % 50 === 0) await new Promise((resolve) => setImmediate(resolve));
+      }
       write({
         k: "save",
         s: scope.source,
@@ -148,6 +157,7 @@ export function fileSink(db: Db, file: string): IngestSink {
         at: now,
         snap: snapshot,
         ...(incremental ? { inc: true } : {}),
+        ...(within ? { in: within } : {}),
         r,
       });
       return { ...NO_STATS, seen: raws.length };
@@ -180,17 +190,6 @@ async function* recordsOf(file: string): AsyncGenerator<CollectRecord> {
       log.warn("jobs.collect_bad_line", { file: path.basename(file) });
     }
   }
-}
-
-// The title keys (title-vectors.ts) of the jobs the collectors found new or changed, those of the most jobs first.
-export async function collectedTitles(files: readonly string[]): Promise<string[]> {
-  const jobs = new Map<string, number>();
-  for (const file of files)
-    for await (const record of recordsOf(file))
-      if (record.k === "save")
-        for (const { done } of record.r)
-          if (done?.titleKey) jobs.set(done.titleKey, (jobs.get(done.titleKey) ?? 0) + 1);
-  return [...jobs].sort((a, b) => b[1] - a[1]).map(([key]) => key);
 }
 
 export function collectFiles(dir: string): string[] {
@@ -245,7 +244,7 @@ export function checkRows(stats: MergeStats): void {
 // The merge job: the collectors' reads saved as one run would save them, then the run's closing work.
 export async function applyCollected(
   db: Db,
-  files: readonly string[],
+  files: Iterable<string> | AsyncIterable<string>,
   {
     seeds,
     deadline,
@@ -260,7 +259,7 @@ export async function applyCollected(
 ): Promise<MergeStats> {
   const stats: MergeStats = {
     ...NO_STATS,
-    files: files.length,
+    files: 0,
     cutShort: 0,
     boards: 0,
     boardsFailed: 0,
@@ -281,7 +280,8 @@ export async function applyCollected(
   progress(`boards synced, ${dedupe.size} open jobs keyed, room for ${room.left} more`);
   const sink = databaseSink(db);
   const history: NewPost[] = [];
-  for (const file of files) {
+  for await (const file of files) {
+    stats.files += 1;
     let ended = false;
     let records = 0;
     for await (const record of recordsOf(file)) {
@@ -295,6 +295,7 @@ export async function applyCollected(
             {
               snapshot: record.snap,
               incremental: record.inc === true,
+              within: record.in,
               dedupe,
               room,
               history,

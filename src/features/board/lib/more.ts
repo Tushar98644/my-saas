@@ -89,17 +89,17 @@ export async function boardMore(
   if (row < 0 || prep.shown[row] !== 1) return null;
   if (scan.posted[row]! < oldestShown(data)) return null;
   const { similar, company } = moreRows(prep, row);
-  const cards = await data.cards([row, ...similar, ...company].map((i) => scan.id[i]!));
+  const cards = await data.cards([row, ...similar, ...company]);
   // One row a company and title, as the board folds its pages (board.ts groupRepeats).
   const keyOf = (i: number, card: BoardCard) =>
-    `${prep.companyOf[i]! >= 0 ? prep.companyOf[i] : prep.names[i]}|${titleKey(card.title, card.location)}`;
-  const own = cards.get(id);
+    `${prep.companyOf[i]! >= 0 ? prep.companyOf[i] : prep.nameOf(i)}|${titleKey(card.title, card.location)}`;
+  const own = cards.get(row);
   const seen = new Set(own ? [keyOf(row, own)] : []);
   const jobsOf = (rows: readonly number[]) => {
     const out: BoardJob[] = [];
     for (const i of rows) {
       if (out.length === MORE_MAX) break;
-      const card = cards.get(scan.id[i]!);
+      const card = cards.get(i);
       if (!card || seen.has(keyOf(i, card))) continue;
       seen.add(keyOf(i, card));
       out.push(boardJobOf(prep, i, card, now));

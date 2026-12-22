@@ -9,6 +9,7 @@ import {
   DESIGN_FONTS,
   EXTRA_KINDS,
   EXTRA_KIND_LABELS,
+  LIMITS,
   MAX_EXTRA_ITEMS,
   SECTION_KEYS,
   TEMPLATE_IDS,
@@ -283,4 +284,16 @@ describe("Resume design", () => {
       expect(parsed.data?.design).toBeUndefined();
     }
   });
+});
+
+// A lower limit would cut or refuse resumes people have already saved.
+it("keeps every limit where saved resumes left it", () => {
+  expect(Object.entries(LIMITS).map(([name, max]) => `${name} ${max}`)).toEqual(
+    (
+      "text 200, label 100, url 500, email 254, phone 50, date 50, tech 300, summary 3000, " +
+      "bullet 1000, item 100, links 10, experience 40, experienceBullets 40, education 20, " +
+      "educationBullets 20, projects 30, projectBullets 20, skillGroups 30, skillItems 100, " +
+      "certifications 40, extraTitle 100, extraDetail 500, extraBullets 20"
+    ).split(", "),
+  );
 });

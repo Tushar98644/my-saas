@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import type { ReactNode } from "react";
 import { TEXT_LINK } from "../text-link";
 
@@ -24,9 +24,9 @@ export function HomeSection({
           {title}
         </h2>
         {all ? (
-          <Link href={all.href} className={HOME_LINK}>
+          <ViewLink href={all.href} className={HOME_LINK}>
             {all.label}
-          </Link>
+          </ViewLink>
         ) : null}
       </div>
       {children}

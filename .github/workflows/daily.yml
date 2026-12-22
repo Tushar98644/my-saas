@@ -5,7 +5,8 @@ name: Daily
 # 2. Title vectors: embeds the titles still waiting and saves them straight to the database
 #    (scripts/matching/title-vectors-ci.ts).
 # 2b. Match index: rebuilds the index and counts once, after both, here too. Most days it reads only the openings
-#    with a job written since the last build; the 1st of the month (UTC), or a manual run with "full", read every job.
+#    with a job written since the last build; the 1st of the month (UTC), a manual run with "full", or new label rules
+#    (RULES_VERSION in match-index.ts) read every job.
 # 2c. Company pages: every public company page from today's jobs, in 256 shards (scripts/jobs/company-pages.ts); a
 #    failure keeps yesterday's pages. The site serves them from its own files, copied at each deploy
 #    (scripts/site-build/company-pages-files.ts), so they show on the next deploy. company-pages.yml runs this step alone.
@@ -24,14 +25,16 @@ name: Daily
 # and the job files use this run's own job database, a PGlite folder restored from the private R2 bucket at the
 # start (Job database) and saved back at the end (Save job database), not Supabase. Supabase then gets only
 # people's chosen titles (Title vectors, --app) and the job files marker, so the jobs cost it no egress.
-# With it the job read is also split over the Collect matrix (6 jobs side by side, each owning its hosts so every
+# With it the job read is also split over the Collect matrix (7 jobs side by side, each owning its hosts so every
 # host's pace holds; docs/job-files.md "Collectors"): each reads its boards against a read-only copy of the job
 # database and sends what it read through the private R2 bucket (scripts/jobs/collect-files.ts), never as an artifact:
-# anyone signed in to GitHub can download a public repository's, and the files hold the apply links and posts. The Jobs
-# step of this job then saves every collector's file (--merge). A collector that fails or runs out of time loses only
-# its own boards' reads, kept due for tomorrow.
-# Steps that don't wait on each other share one: the new titles are embedded while the jobs are saved (Jobs), and the
-# files are written side by side (Files, .github/scripts/part.sh). GitHub runs a job's steps one after another.
+# anyone signed in to GitHub can download a public repository's, and the files hold the apply links and posts. The daily
+# job starts beside them: its Jobs step saves each collector's file as soon as that collector is done (--merge --wait),
+# so little is left to save after the slowest. A collector that fails or runs out of time loses only its own boards'
+# reads, kept due for tomorrow.
+# Steps that don't wait on each other share one: titles are embedded while the jobs are read and saved (Jobs), and the
+# files are written side by side, with IndexNow's slow trickle beside them (Files, .github/scripts/part.sh). GitHub
+# runs a job's steps one after another.
 
 on:
   schedule:
@@ -43,10 +46,10 @@ on:
         description: Minutes the job read may take (a first read of new Workday sites needs more)
         default: "20"
       collect_minutes:
-        description: With JOB_DB_IN_CI, minutes each collector may read (scheduled runs take 100)
-        default: "100"
+        description: With JOB_DB_IN_CI, minutes each collector may read (scheduled runs take 85; 200 at most)
+        default: "85"
       workday_all:
-        description: With JOB_DB_IN_CI, read every Workday site's whole list (give collect_minutes 290), not a seventh
+        description: With JOB_DB_IN_CI, read every Workday site's whole list (give collect_minutes 200), not a seventh
         type: boolean
         default: false
       every_board:
@@ -70,7 +73,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # What the buckets hold, listed once for the 5 GB guard of all six collectors: a listing costs R2 about 45 writes.
+  # What the buckets hold, listed once for the 5 GB guard of all seven collectors: a listing costs R2 about 45 writes.
   # Without it each collector lists them itself.
   room:
     name: Room in R2
@@ -83,7 +86,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # Bun alone: the script needs no packages, and every other job waits for this one.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.20
       - name: What the buckets hold
         id: held
         continue-on-error: true
@@ -102,18 +108,18 @@ jobs:
     needs: room
     if: ${{ !cancelled() && vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
     runs-on: ubuntu-latest
-    # The read stops itself at collect_minutes (100, at most 290) and writes its last line; 5 more for a stuck request, up to 30 for
-    # setup, the copy and the upload.
-    timeout-minutes: 340
+    # The read stops itself at collect_minutes (85, at most 200) and writes its last line; 5 more for a stuck request, up
+    # to 30 for setup, the copy and the upload.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        # 1 Workable (one host at 3 s: half its boards a day); 2 Greenhouse, Ashby, Lever, Gem, Pinpoint, Jobvite;
-        # 3 the services with a host per employer (Recruitee, Personio, Teamtailor, Homerun, JazzHR, Zoho, softgarden,
-        # EasyCruit) and PageUp; 4 Workday
-        # wd1 and the small shards; 5 Workday wd5, wd3, wd12, wd103, wd108 (one request at a time per shard, 1.5 s);
+        # 1 Workable (one host at 3 s); 2 Greenhouse, Ashby, Lever, Gem, Pinpoint, Jobvite;
+        # 3 the services with a host per employer (Recruitee, Teamtailor, Homerun, Zoho, softgarden,
+        # EasyCruit) and PageUp; 4 Workday wd1 and the small shards; 5 Workday wd5, wd3, wd12, wd103, wd108 (one request at a time per shard, 1.5 s);
         # 6 the feeds and registers (Himalayas, Remote OK, Jobicy, USAJOBS, JobTech, MPSV) and the SAP SuccessFactors
-        # and Phenom and Talentsoft career sites (each its own host, 1 s a request) and HRMOS (one host). collect.ts COLLECTORS.
+        # and Phenom and Talentsoft career sites (each its own host, 1 s a request) and HRMOS (one host); 7 JazzHR
+        # (0.5 s) and Personio (1 s). Workable's, Teamtailor's and JazzHR's boards come mostly from a file. collect.ts.
         include:
           - collector: 1
             workers: 2
@@ -127,6 +133,8 @@ jobs:
             workers: 16
           - collector: 6
             workers: 10
+          - collector: 7
+            workers: 6
     env:
       JOB_DB_IN_CI: "1"
     steps:
@@ -145,10 +153,14 @@ jobs:
         run: bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
       - name: Read
         continue-on-error: true
-        timeout-minutes: 300
+        timeout-minutes: 210
         env:
+          # Free keys, each source off (USAJOBS) or partly read (Himalayas) without its own (docs/setup.md 10f).
+          HIMALAYAS_API_KEY: ${{ secrets.HIMALAYAS_API_KEY }}
+          USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
+          USAJOBS_EMAIL: ${{ secrets.USAJOBS_EMAIL }}
           DATABASE_URL: ""
-          MINUTES: ${{ inputs.collect_minutes || '100' }}
+          MINUTES: ${{ inputs.collect_minutes || '85' }}
           ALL: ${{ inputs.workday_all && '--workday-all' || '' }}
           EVERY: ${{ inputs.every_board && '--every-board' || '' }}
         run: |
@@ -171,13 +183,17 @@ jobs:
           bun scripts/jobs/collect-files.ts put "$RUNNER_TEMP/collect/collector-${{ matrix.collector }}.jsonl"
 
   daily:
-    # After the collectors (skipped without JOB_DB_IN_CI), whatever they did.
-    needs: collect
+    # Beside the collectors (both skipped without JOB_DB_IN_CI), and it waits for them in its Jobs step.
+    needs: room
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    # Above the steps' own limits added up (15 + 5 + 85 + 20 + 20 + 35 + 40 + 90 + 20 + 2 + 5 x 3 + 10 = 357 minutes),
-    # so a slow day ends a step at its own limit and the rest still run, never the whole run cut off mid-step. Actions
-    # minutes are free for this public repository (a job may run 360).
+    permissions:
+      contents: read
+      # Which collectors are done (collect-files.ts endedJobs).
+      actions: read
+    # Above the steps' own limits added up on a scheduled run (15 + 20 + 138 + 20 + 35 + 20 + 45 + 20 + 2 + 1 + 4 x 3 +
+    # 27 = 355 minutes), so a slow day ends a step at its own limit and the rest still run, never the whole run cut off
+    # mid-step. Actions minutes are free for this public repository (a job may run 360).
     timeout-minutes: 359
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -214,19 +230,7 @@ jobs:
             bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
           fi
 
-      # JOB_DB_IN_CI: the collectors' files (a failed collector may have none).
-      - name: Collected reads
-        id: collected
-        if: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db }}
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/jobs/collect-files.ts get "$RUNNER_TEMP/collect"
-
-      # Before the jobs: their titles are embedded while they are saved.
+      # Before the jobs: titles are embedded while they are read and saved.
       - uses: actions/setup-python@v5
         continue-on-error: true
         with:
@@ -250,15 +254,21 @@ jobs:
         id: jobs
         continue-on-error: true
         # 8K+ boards: Workable alone needs about 60 minutes at its pace, and the services read side by side. With
-        # JOB_DB_IN_CI this saves the collectors' reads (16 minutes for 224,000 new jobs), and checks that the jobs it
-        # leaves are those it had, plus the added, less the closed: else nothing is saved or exported.
-        timeout-minutes: ${{ vars.JOB_DB_IN_CI == '1' && 85 || 100 }}
+        # JOB_DB_IN_CI this waits for the collectors (15 minutes past their limit at most), saves each one's reads (16
+        # minutes in all for 224,000 new jobs), and checks that the jobs it leaves are those it had, plus the added, less
+        # the closed: else nothing is saved or exported. On a scheduled run the merge ends within 175 minutes.
+        timeout-minutes: ${{ vars.JOB_DB_IN_CI == '1' && 260 || 100 }}
         env:
           # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
           DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           MINUTES: ${{ inputs.minutes || '85' }}
           MERGE: ${{ vars.JOB_DB_IN_CI == '1' && !inputs.bootstrap_job_db && '1' || '' }}
+          COLLECT_MINUTES: ${{ inputs.collect_minutes || '85' }}
           TITLE_VECTOR_THREADS: "3"
+          GITHUB_TOKEN: ${{ github.token }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           if [ "$JOB_DB_IN_CI" = "1" ]; then
             [ -n "$JOB_DB_DIR" ] || { echo "::error::No job database (not restored, or it failed its row check); skipped."; exit 1; }
@@ -269,17 +279,20 @@ jobs:
           if [ "$MERGE" = "1" ]; then
             set +e
             source .github/scripts/part.sh
-            # Saving uses one core; the new jobs' titles are embedded on the others until it is done, and the Title
-            # vectors step takes it from there. Without them that step only takes longer.
-            rm -f "$RUNNER_TEMP/jobs-saved"
-            # The titles first: one process opens the job database at a time.
-            if part new_titles 3 'bun scripts/matching/title-vectors-ci.ts collected "$RUNNER_TEMP/collect" collected.json'
-            then
-              part early_titles 80 'python scripts/matching/title-vectors.py embed ~/.cache/jobbert collected.json \
-                "$RUNNER_TEMP/early-vectors.json" --stop "$RUNNER_TEMP/jobs-saved"' &
-            fi
+            # Saving uses one core and mostly waits; the titles still waiting, then each file's new ones, are embedded on
+            # the others until it is done, and the Title vectors step takes it from there.
+            rm -rf "$RUNNER_TEMP/titles" "$RUNNER_TEMP/jobs-saved"
+            mkdir "$RUNNER_TEMP/titles"
+            # The daily job has 6 hours in all: past 200 minutes a collector's reads wait for a re-run.
+            wait=$(((COLLECT_MINUTES < 200 ? COLLECT_MINUTES : 200) + 15))
+            # Saving after the last collector: a run that rewrites every stored job (NORMALIZE_VERSION) takes about 40
+            # minutes for 550,000, and a merge that is cut off saves nothing.
+            save=$((wait > 175 ? 250 - wait : 75))
+            part early_titles $((wait + save + 2)) 'python scripts/matching/title-vectors.py follow ~/.cache/jobbert \
+              "$RUNNER_TEMP/titles" "$RUNNER_TEMP/jobs-saved"' &
             # The visa registers refresh here too when due.
-            part merge 75 'bun scripts/jobs/jobs-ingest-ci.ts --merge "$RUNNER_TEMP/collect" --minutes 65'
+            part merge $((wait + save)) "bun scripts/jobs/jobs-ingest-ci.ts --merge '$RUNNER_TEMP/collect' --wait $wait \
+              --titles '$RUNNER_TEMP/titles' --minutes 65"
             status=$?
             touch "$RUNNER_TEMP/jobs-saved"
             wait
@@ -309,7 +322,7 @@ jobs:
           bun scripts/matching/title-vectors-ci.ts waiting waiting.json
           if [ "$(jq '.keys | length' waiting.json)" != "0" ]; then
             python scripts/matching/title-vectors.py embed ~/.cache/jobbert waiting.json vectors.json \
-              --known "$RUNNER_TEMP/early-vectors.json" --seconds 480
+              --known "$RUNNER_TEMP/titles" --seconds 480
             timeout 300 bun scripts/matching/title-vectors-ci.ts save vectors.json ||
               echo "::warning::Title vectors: the save failed or took over 5 minutes; the titles wait for the next run."
           fi
@@ -360,12 +373,12 @@ jobs:
       - name: Company pages
         id: company_pages
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 20
         env:
           # Empty with JOB_DB_IN_CI: these steps then reach only JOB_DB_DIR, never Supabase.
           DATABASE_URL: ${{ vars.JOB_DB_IN_CI != '1' && secrets.DATABASE_URL || '' }}
           COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
-          COMPANY_PAGES_MINUTES: "30"
+          COMPANY_PAGES_MINUTES: "15"
         run: |
           if [ "$JOB_DB_IN_CI" = "1" ]; then
             [ -n "$JOB_DB_DIR" ] || { echo "::error::No job database (not restored, or it failed its row check); skipped."; exit 1; }
@@ -381,21 +394,18 @@ jobs:
       #   job_files      the job files, what the app reads when JOBS_FROM_FILES is 1. Off until JOB_FILES_EXPORT is 1:
       #                  while the jobs live in Supabase, each export reads the whole job store out of its egress.
       # and once those are written (from them, with no database) and the job database is free again:
-      #   ready_answers  the common searches' answers, the companies' own and the search boxes' names ("Ready answers"),
-      #                  after the lists, by two processes while both fit the runner's 16 GB (to 1.6 million jobs),
-      #                  then by one, as when two fail. Off until READY_ANSWERS is 1.
       #   job_lists      the job list pages ("Job list pages"), on with COMPANY_HTML.
       #   job_db_save    JOB_DB_IN_CI: the job database back to R2 (vacuum, archive, then the pointer; the last 2
       #                  archives kept), after the export so the files and the archive hold the same jobs, whatever
       #                  became of the other parts. A folder that won't open is not saved.
-      # A part that fails leaves what it was replacing: the pointers (latest.json, answers.json) and the manifests are
-      # written last. Without the page build (page_build) the company and list pages stay as they are and the step ends
-      # red; the job files, the answers and the save go on.
+      # A part that fails leaves what it was replacing: the pointer (latest.json) and the manifests are written last.
+      # Without the page build (page_build) the company and list pages stay as they are and the step ends red; the job
+      # files and the save go on.
       - name: Files
         id: files
         if: ${{ !cancelled() }}
         continue-on-error: true
-        timeout-minutes: 90
+        timeout-minutes: 45
         env:
           # Empty with JOB_DB_IN_CI: these scripts then reach only JOB_DB_DIR, never Supabase, but for the job files'
           # marker (APP_DATABASE_URL, given to that one alone).
@@ -404,11 +414,12 @@ jobs:
           HTML: ${{ vars.COMPANY_HTML == '1' && steps.company_pages.outcome == 'success' && '1' || '' }}
           LISTS: ${{ vars.COMPANY_HTML }}
           EXPORT: ${{ vars.JOB_FILES_EXPORT }}
-          ANSWERS: ${{ vars.READY_ANSWERS }}
           SAVE_DB: ${{ vars.JOB_DB_IN_CI == '1' && steps.job_db.outcome == 'success' && '1' || '' }}
           COMPANY_PAGES_CACHE: ${{ runner.temp }}/company-pages
           COMPANY_ALERT_BOX: ${{ vars.COMPANY_ALERT_BOX }}
           NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          # The company and job list pages then take their scripts and fonts from the CDN too (docs/static-files.md).
+          STATIC_FILES_URL: ${{ vars.STATIC_FILES_URL }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -442,14 +453,7 @@ jobs:
             fi
           fi
           if [ "$SAVE_DB" = "1" ] && [ -n "$JOB_DB_DIR" ]; then part job_db_save 15 'bun scripts/db/job-db.ts save --dir "$JOB_DB_DIR"' & fi
-          if [ -n "$written" ]; then
-            # Not beside the answers: with over a million jobs they need most of the runner's memory.
-            if [ "$LISTS" = "1" ]; then part job_lists 15 'bun scripts/jobs/job-lists.ts'; fi
-            if [ "$ANSWERS" = "1" ]; then
-              part ready_answers 40 'bun scripts/jobs/ready-answers.ts --processes 2 ||
-                bun scripts/jobs/ready-answers.ts --processes 1'
-            fi
-          fi
+          if [ -n "$written" ] && [ "$LISTS" = "1" ]; then part job_lists 15 'bun scripts/jobs/job-lists.ts'; fi
           wait
           exit "$broken"
 
@@ -469,10 +473,11 @@ jobs:
           [ -n "$JOB_DB_DIR" ] || { echo "::error::The job database failed its row check; not saved."; exit 1; }
           bun scripts/db/job-db.ts save --dir "$JOB_DB_DIR"
 
-      # Only once every file was merged and the database saved: until then, running the failed jobs again needs them.
+      # Only the files that were merged, and once the database is saved: until then, running the failed jobs again needs
+      # them.
       - name: Drop collected reads
         if: >-
-          ${{ !cancelled() && steps.collected.outcome == 'success' && steps.jobs.outcome == 'success' &&
+          ${{ !cancelled() && steps.jobs.outputs.merge == 'success' &&
           (steps.files.outputs.job_db_save == 'success' || steps.job_db_save.outcome == 'success') }}
         continue-on-error: true
         timeout-minutes: 2
@@ -480,7 +485,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: bun scripts/jobs/collect-files.ts drop
+        run: bun scripts/jobs/collect-files.ts drop "$RUNNER_TEMP/collect"
 
       # Only the site can drop its own cached pages (a Next cache tag), so this call stays. It drops the job
       # pages, not the company pages: those keep their own 3-day timer, as dropping them all daily made most of
@@ -530,11 +535,37 @@ jobs:
           path: .indexnow
           key: indexnow-state-${{ github.run_id }}
           restore-keys: indexnow-state-
-      - name: IndexNow
-        id: indexnow
+      # The two slow ones that nothing waits for, side by side, once all the pages are live:
+      #   indexnow       which pages changed, a hundred a post with a pause between (Bing warns against batches).
+      #   ready_answers  the common searches' answers, the companies' own and the search boxes' names (docs/job-files.md
+      #                  "Ready answers"), from the job files, after the lists: by two processes while both fit the
+      #                  runner's 16 GB (to 1.6 million jobs), then by one, as when two fail. Off until READY_ANSWERS is
+      #                  1. answers.json is written last, so until then, or on a failure, the last run's answers stay.
+      - name: Ready answers and IndexNow
+        id: answers
+        if: ${{ !cancelled() }}
         continue-on-error: true
-        timeout-minutes: 10
-        run: bun scripts/jobs/indexnow.ts --state .indexnow/state.json
+        timeout-minutes: 27
+        env:
+          ANSWERS: ${{ vars.READY_ANSWERS == '1' && steps.files.outputs.job_files == 'success' && '1' || '' }}
+          DATABASE_URL: ""
+          NEXT_PUBLIC_APP_URL: ${{ vars.OTTO_APP_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_READ_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_READ_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_HELD_FILE: ${{ runner.temp }}/r2-held
+        run: |
+          set +e
+          source .github/scripts/part.sh
+          part indexnow 10 'bun scripts/jobs/indexnow.ts --state .indexnow/state.json' &
+          if [ "$ANSWERS" = "1" ]; then
+            part ready_answers 25 'bun scripts/jobs/ready-answers.ts --processes 2 ||
+              bun scripts/jobs/ready-answers.ts --processes 1'
+          fi
+          wait
+          exit 0
       - name: Remember what was sent
         if: ${{ always() && hashFiles('.indexnow/state.json') != '' }}
         continue-on-error: true
@@ -547,7 +578,7 @@ jobs:
         if: ${{ always() }}
         env:
           RESULTS: |
-            Collect|${{ needs.collect.result == 'skipped' && '' || needs.collect.result }}
+            Collect|${{ steps.jobs.outputs.collect }}
             Jobs|${{ steps.jobs.outcome }}
             Title vectors|${{ steps.titles.outcome }}
             Match index|${{ steps.match_index.outcome }}
@@ -555,7 +586,7 @@ jobs:
             Page build|${{ steps.files.outputs.page_build }}
             Company page files|${{ steps.files.outputs.company_html }}
             Job files|${{ steps.files.outputs.job_files }}
-            Ready answers|${{ steps.files.outputs.ready_answers }}
+            Ready answers|${{ steps.answers.outputs.ready_answers }}
             Job list pages|${{ steps.files.outputs.job_lists }}
             Job database|${{ steps.job_db.outcome }}
             Save job database|${{ steps.files.outputs.job_db_save == 'success' && 'success' || steps.job_db_save.outcome }}
@@ -564,7 +595,7 @@ jobs:
             Company alerts|${{ steps.company_alerts.outcome }}
             Trial reminders|${{ steps.trial_reminders.outcome }}
             Optional emails|${{ steps.optional_emails.outcome }}
-            IndexNow|${{ steps.indexnow.outcome }}
+            IndexNow|${{ steps.answers.outputs.indexnow }}
         run: |
           {
             echo "| Step | Result |"

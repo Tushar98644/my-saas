@@ -5,10 +5,13 @@ import {
   currencyOfCode,
   currencyOfCountry,
   currencyPart,
+  isFromCode,
   isOteCode,
+  jobPay,
   withOte,
   decodePay,
   encodePay,
+  PAY_FROM,
   payCodeOf,
   payFromFields,
   payFromText,
@@ -22,6 +25,10 @@ const pay = (currency: string, period: Pay["period"], min: number, max = min): P
   period,
   min,
   max,
+});
+const from = (currency: string, period: Pay["period"], min: number): Pay => ({
+  ...pay(currency, period, min),
+  from: true,
 });
 
 describe("payFromText", () => {
@@ -63,6 +70,77 @@ describe("payFromText", () => {
     ["Salary: €50-60k", "DE", pay("EUR", "year", 50_000, 60_000)],
     ["Salary: €65,000 per year", "IE", pay("EUR", "year", 65_000)],
     ["Base salary: $120,000; OTE: $200,000", "US", pay("USD", "year", 120_000)],
+    ["Salary Range: $24.11 - $29.50", "US", pay("USD", "hour", 24.11, 29.5)],
+    ["Entgeltgruppe TVöD: 3.589 € - 4.163 €", "DE", pay("EUR", "month", 3_589, 4_163)],
+    ["Een salaris tussen € 2770 en € 3590 bruto", "NL", pay("EUR", "month", 2_770, 3_590)],
+    ["Salary: £45,000 - £55,000per annum", "GB", pay("GBP", "year", 45_000, 55_000)],
+    ["The salary is budgeted at $90,000 - $110,000", "US", pay("USD", "year", 90_000, 110_000)],
+    ["Pay Rate: £17 per hour Shift Length: 10 - 12 hours", "GB", pay("GBP", "hour", 17)],
+    ["Working in Québec. Wage: $23.22 - $29.03", "", pay("CAD", "hour", 23.22, 29.03)],
+    [
+      "1. Ausbildungsjahr: 1.200 €\n2. Ausbildungsjahr: 1.325 €",
+      "DE",
+      pay("EUR", "month", 1_200, 1_325),
+    ],
+    [
+      "On-target earnings of $135,000 - $180,000 a year",
+      "US",
+      { ...pay("USD", "year", 135_000, 180_000), ote: true },
+    ],
+    ["Salary from €45.000 per year", "IE", from("EUR", "year", 45_000)],
+    [
+      "Das jährliche Bruttomindestgehalt für diese Position beträgt 34.160 EUR.",
+      "AT",
+      from("EUR", "year", 34_160),
+    ],
+    ["1.122 € pro Monat im 1. Ausbildungsjahr", "DE", from("EUR", "month", 1_122)],
+    ["Pay: $24.81/hr. to $25.84/hr. DOE", "US", pay("USD", "hour", 24.81, 25.84)],
+    [
+      "Salaris tussen €3.589,- en €4.895,- op basis van 36 uur per week",
+      "NL",
+      pay("EUR", "month", 3_589, 4_895),
+    ],
+    ["Pay rate: $18+ an hour", "US", from("USD", "hour", 18)],
+    ["Pay: technician $18/hour, analyst $24/hour", "US", from("USD", "hour", 18)],
+    ["Salary: $180K - $220K OTE", "US", { ...pay("USD", "year", 180_000, 220_000), ote: true }],
+    ["Pay: $21.00/hr\nEarn a $100 Hiring Bonus when you join!", "US", pay("USD", "hour", 21)],
+    ["Benefits: Store discount Wage: $18.50/hour", "CA", pay("CAD", "hour", 18.5)],
+    ["Compensation\n$22.50 per hour", "US", pay("USD", "hour", 22.5)],
+    ["Salary Range\n$\n70,304\n-\n$74,664", "US", pay("USD", "year", 70_304, 74_664)],
+    [
+      "Salary: between CAD $47,544 and CAD $68,329 per year",
+      "CA",
+      pay("CAD", "year", 47_544, 68_329),
+    ],
+    ["£13.95 per hour, £27,202 per annum. Pay weekly", "GB", pay("GBP", "hour", 13.95)],
+    ["Salaris van €4.750- tot €6.000,- per maand", "NL", pay("EUR", "month", 4_750, 6_000)],
+    ["Marktconform salaris (€3.350 - …)", "NL", from("EUR", "month", 3_350)],
+    ["Pay range: Minimum: $26.82 Maximum: $41.57", "US", pay("USD", "hour", 26.82, 41.57)],
+    ["Hourly Pay: $24.50 hourly up to $80,000 annually", "US", from("USD", "hour", 24.5)],
+    ["Compensation:\n$130 per day\n$150 per day (with a degree)", "US", from("USD", "day", 130)],
+    [
+      "Base Salary: $75,000-$95,000/yr DOE. Total Compensation Potential: $150,000-$300,000",
+      "US",
+      pay("USD", "year", 75_000, 95_000),
+    ],
+    ["Gross monthly salary: EUR 4300. Annual bonus of up to 10%", "LV", pay("EUR", "month", 4_300)],
+    ["Minimum Salary:\nzł182,004 Annual", "PL", from("PLN", "year", 182_004)],
+    ["Fourchette de salaire\n> 50 K€", "FR", from("EUR", "year", 50_000)],
+    ["Salary: $80,000.00-$90,000.00 + DOE", "US", pay("USD", "year", 80_000, 90_000)],
+    [
+      "Rémunération fixe : 1 897,35 € brut mensuel Rémunération variable : +10%",
+      "FR",
+      pay("EUR", "month", 1_897.35),
+    ],
+    ["Gross Weekly Rate: $51hr", "US", pay("USD", "hour", 51)],
+    ["Hourly rate: $30.00 per hour and up", "US", from("USD", "hour", 30)],
+    ["Work from home role, pay $25 per hour", "US", pay("USD", "hour", 25)],
+    [
+      "Pay: £14.80 per hour whilst in training then £17.39 per hour",
+      "GB",
+      pay("GBP", "hour", 17.39),
+    ],
+    ["Retribuzione lorda annua non inferiore a € 38.145,83", "IT", from("EUR", "year", 38_145.83)],
   ])("%s", (text, places, expected) => {
     expect(payFromText(text, places)).toEqual(expected);
   });
@@ -74,6 +152,26 @@ describe("payFromText", () => {
       "Zone 2: $135,000 - $162,000",
     ].join("\n");
     expect(payFromText(text, "US")).toEqual(pay("USD", "year", 135_000, 180_000));
+  });
+
+  it("reads a post that has no line breaks", () => {
+    const filler = "You will help our guests and keep the shop floor tidy every day. ".repeat(20);
+    const post = `${filler}Compensation: $19.50 - $23.00 per hour. ${filler}Get a $500 referral bonus. ${filler}`;
+    expect(payFromText(post, "US")).toEqual(pay("USD", "hour", 19.5, 23));
+    expect(payFromText(`${filler}Earn a $500 sign-up bonus. ${filler}`, "US")).toBeNull();
+  });
+
+  it("settles a dollar by who posted the job", () => {
+    const text = "Pay range: $18.90 - $19.90 per hour";
+    const canada = pay("CAD", "hour", 18.9, 19.9);
+    const store = { company: "The Home Depot Canada", location: "Kamloops store" };
+    expect(payFromText(text, "", store)).toEqual(canada);
+    expect(payFromText(text, "US CA", { company: "COBS", location: "Surrey, BC, CA" })).toEqual(
+      canada,
+    );
+    expect(payFromText(text, "US", { company: "Acme", location: "Austin, TX" })).toEqual(
+      pay("USD", "hour", 18.9, 19.9),
+    );
   });
 
   it.each([
@@ -90,7 +188,6 @@ describe("payFromText", () => {
     ["stipend", "Compensation includes a $1,500 annual stipend."],
     ["bonus", "Salary plus a signing bonus of $10,000"],
     ["up to", "Salary: up to £60,000"],
-    ["from", "Salary from €45.000 per year"],
     ["no currency", "Salary: 120,000 - 150,000"],
     ["no pay word", "$120,000 - $150,000"],
     ["wide range", "Salary range: $50,000 - $250,000"],
@@ -103,14 +200,39 @@ describe("payFromText", () => {
     ["equity only", "Compensation: 0.5% - 1% equity"],
     ["PHP word", "PHP developer salary 120.000 - 150.000 per month"],
     ["monthly yearly mix", "Salary $120,000 - $150,000 paid monthly"],
-    [
-      "minimum (EU directive)",
-      "For this role, the minimum gross annual base salary is EUR 32,480.",
-    ],
-    ["Mindestgehalt", "Das jährliche Bruttomindestgehalt für diese Position beträgt 34.160 EUR."],
+    ["overtime", "Pay: overtime at $32 per hour"],
+    ["an average", "The 2025 average salary was $313,350"],
+    ["a top seller's pay", "Pay: top performers earn from $150,000 a year"],
+    ["pay for a piece", "Pay: $35 per session"],
+    ["two weeks' pay", "Salary: $2,000 - $2,400 bi-weekly"],
     [
       "variable pay",
       "Performance-based variable (30%): EUR 10,800 gross annually, paid quarterly.",
+    ],
+    ["an unknown unit", "Compensation: $45 per sit"],
+    ["half a number", "Salary Range: $99, 782 - $124,727"],
+    ["a hiring bonus", "Earn a $100 Hiring Bonus when you join our family of great pay"],
+    ["a first month's bonus", "We pay you weekly. $50 welcome bonus after your first month"],
+    ["a shift differential", "Pay: weekend shifts receive a $4.00 per hour differential"],
+    [
+      "an average of earnings",
+      "Pay: contractors typically earn the equivalent of $25–$35 per hour",
+    ],
+    ["pay with tips", "Excellent pay, for every hour worked ($43-57/h including tips)"],
+    ["pay per visit", "Pay Per Visit/Unit Rate $33.00 - $47.00"],
+    ["pay per draw", "Pay: $50 base rate per completed draw"],
+    ["a food budget", "Great pay and a $50 a day food delivery budget"],
+    ["insurance", "Pay and medical: employee coverage starting at $30 per week"],
+    ["the minimum wage of the law", "Pay is never below the federal minimum of $7.25 per hour"],
+    ["less than a year's pay", "Salary Range: 2,000 - 2,500 USD (gross, annually)"],
+    ["a work trial", "Great pay. Paid work trial (2–5 days, $500/day, travel covered)"],
+    ["a meal allowance", "Pay: £10 on shift meal allowance per hour"],
+    ["a number in pieces", "The salary range is $\n105\n,\n2\n00 - $\n150\n,000 per year"],
+    ["pay for training", "Pay rate during training of $14.04 per hour"],
+    ["what the best reach", "Our compensation: top sellers reach $130k a year"],
+    [
+      "a range the employer disowns",
+      "The pay range provided is not indicative of our actual pay range. Pay: $20 - $30 per hour",
     ],
   ])("leaves out %s", (_, text) => {
     expect(payFromText(text, text.includes("mensuales") ? "MX" : "US")).toBeNull();
@@ -133,9 +255,22 @@ describe("source fields", () => {
     ).toBeNull();
     expect(payFromFields({ min: 2000, max: 2500, currency: "USD", period: "BW" })).toBeNull();
     expect(payFromFields({ min: 0, max: 0, currency: "USD", period: "year" })).toBeNull();
-    expect(payFromFields({ min: 100000, max: null, currency: "USD", period: "year" })).toBeNull();
+    expect(payFromFields({ min: 100000, max: null, currency: "USD", period: "year" })).toEqual(
+      from("USD", "year", 100_000),
+    );
+    expect(payFromFields({ min: null, max: 100000, currency: "USD", period: "year" })).toBeNull();
     expect(payFromFields({ min: 100000, max: 90000, currency: "USD", period: "year" })).toBeNull();
     expect(payFromFields({ min: 100000, max: 110000, currency: "XYZ", period: "year" })).toBeNull();
+  });
+
+  it("keep a floor only while the post states no range", () => {
+    const floor = from("USD", "year", 90_000);
+    expect(jobPay(floor, "Salary: $90,000 - $110,000 a year", "US")).toEqual(
+      pay("USD", "year", 90_000, 110_000),
+    );
+    expect(jobPay(floor, "Salary from $80,000 a year", "US")).toEqual(floor);
+    expect(jobPay(null, "Salary: $90,000 - $110,000 a year", "US")).toBeNull();
+    expect(jobPay(undefined, "Salary: $90,000 - $110,000 a year", "US")?.max).toBe(110_000);
   });
 
   it("names periods", () => {
@@ -195,6 +330,16 @@ describe("on-target earnings and other currencies", () => {
     expect(withOte(base, "Base + commission")?.ote).toBe(true);
     expect(withOte(base, "We value remote work and quote accurately.")?.ote).toBeUndefined();
     expect(withOte(null, "OTE")).toBeNull();
+  });
+
+  it("keeps a floor's mark apart from the currency and the OTE mark", () => {
+    const floor = from("RUB", "month", 40_000);
+    expect(encodePay(floor)).toBe("RUBm40000f");
+    expect(decodePay("RUBm40000f")).toEqual(floor);
+    expect(decodePay("USDy90000fo")).toEqual({ ...from("USD", "year", 90_000), ote: true });
+    const code = payCodeOf(floor);
+    expect([isFromCode(code), isOteCode(code), currencyOfCode(code)]).toEqual([true, false, "RUB"]);
+    expect(isFromCode(payCodeOf(pay("RUB", "month", 1, 1)) | PAY_FROM)).toBe(true);
   });
 
   it("converts at the fixed rates and knows each country's currency", () => {

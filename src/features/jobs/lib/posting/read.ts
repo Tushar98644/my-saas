@@ -1,6 +1,8 @@
 import type { JobPosting } from "@/lib/api/types";
 import {
+  gemJob,
   readAshby,
+  readGem,
   readGreenhouse,
   readLever,
   readPersonio,
@@ -44,7 +46,7 @@ export function postingFromHtml(html: string, url: URL): JobPosting {
   if (job && realLength(job.text) >= MIN_TEXT_CHARS)
     return buildPosting({ ...job, url, source: "jsonld" });
 
-  const text = [page.main, page.article, page.body].find(
+  const text = [page.main, page.article, page.post, page.body].find(
     (candidate) => realLength(candidate) >= MIN_TEXT_CHARS,
   );
   if (!text) {
@@ -79,6 +81,8 @@ async function readPage(
   deadline: number,
 ): Promise<JobPosting> {
   const { url, greenhouseId, ashbyId } = target;
+  const gem = gemJob(url);
+  if (gem) return readGem(gem, url, deadline);
   const tried = new Set<string>();
   // Greenhouse job ids are unique across boards, so a guessed board holding this id is right.
   const guess = greenhouseId ? companyLabel(url.hostname) : null;

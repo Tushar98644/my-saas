@@ -5,8 +5,9 @@
 //   bun scripts/jobs/company-facts.ts --dir out --limit 40        that folder (removals read from it too); the jobs come
 //                                                            from JOB_FILES_DIR, e.g. .jobs-data
 //   --without-logo   only the companies that have no logo yet
-// Stop it any time: the state is saved every 120 companies and the next run goes on from there.
-export {};
+//   --first-pass companies.json.gz   first fills every company from open data: that file (bulk.ts) and Wikidata
+// Stop it any time: the state is saved every 5,000 companies and the next run goes on from there.
+import type { FactsRecord } from "@/features/companies/lib/facts/types";
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(name);
@@ -26,11 +27,14 @@ process.env.R2_READ_SECRET_ACCESS_KEY ||= process.env.R2_SECRET_ACCESS_KEY ?? ""
 const { companyIndexFor } = await import("@/features/board/lib/companies");
 const { boardData } = await import("@/features/board/lib/data");
 const { preparedFor } = await import("@/features/board/lib/search");
+const { firstPass, readPdl } = await import("@/features/companies/lib/facts/bulk");
+const { foundersPass } = await import("@/features/companies/lib/facts/bulk-founders");
 const { PoliteFetcher } = await import("@/features/companies/lib/facts/fetch");
 const { sameName } = await import("@/features/companies/lib/facts/names");
 const { refreshCompanies } = await import("@/features/companies/lib/facts/refresh");
 const { localStore, parseRemovals, publishFacts, r2Store, readState, REMOVALS_KEY } =
   await import("@/features/companies/lib/facts/store");
+const { wikidataAsk } = await import("@/features/companies/lib/facts/wikidata");
 const { COUNTRY_CODES } = await import("@/features/eligibility/lib/places");
 const { FEED_SOURCES, REGISTER_SOURCES } = await import("@/features/jobs/lib/types");
 const { unbrotli } = await import("@/features/jobs/lib/files/format");
@@ -67,18 +71,59 @@ async function main() {
   const { scan } = ix.prep.data;
   const { boards } = await jobRun();
   const at = new Map<string, number>();
+  // The country of most of a company's jobs.
+  const countryAt = (g: number) => {
+    const jobs = new Map<number, number>();
+    for (const row of ix.rows.subarray(ix.rowsAt[g]!, ix.rowsAt[g + 1]!)) {
+      const code = ix.prep.country[row]!;
+      if (code >= 0) jobs.set(code, (jobs.get(code) ?? 0) + 1);
+    }
+    const [most] = [...jobs].sort((a, b) => b[1] - a[1]);
+    return most && COUNTRY_CODES[most[0]];
+  };
   const companies = Array.from(ix.byJobs, (g) => {
     const slug = ix.prep.slugs[g]!;
     at.set(slug, g);
-    return { slug, name: ix.names[g]!, jobs: ix.jobs[g]! };
+    const rows = ix.rows.subarray(ix.rowsAt[g]!, ix.rowsAt[g + 1]!);
+    const startup = rows.some((row) => ix.prep.startup[row] === 1);
+    return { slug, name: ix.names[g]!, jobs: ix.jobs[g]!, country: countryAt(g), startup };
   });
   const fetcher = new PoliteFetcher();
+  const having = (test: (record: FactsRecord) => unknown) =>
+    [...state.values()].filter(test).length;
+  const counts = () =>
+    `website ${having((r) => r.about.website)}, description ${having((r) => r.about.summary)}, ` +
+    `founded ${having((r) => r.about.founded)}, HQ ${having((r) => r.about.hq)}, ` +
+    `industry ${having((r) => r.about.industry)}, size ${having((r) => r.about.size)}, ` +
+    `logo ${having((r) => r.logo)}, founders ${having((r) => r.founders.length)}`;
+  const ask = wikidataAsk(fetcher);
+  const file = arg("--first-pass");
+  if (file) {
+    console.log(`first pass, before: ${counts()}`);
+    const pdl = await readPdl(file, companies);
+    console.log(`first pass: file read in ${Math.round((Date.now() - started) / 1000)}s`);
+    await firstPass({ companies, state, ask, pdl, now: started, log: console.log });
+    console.log(`first pass, after: ${counts()}`);
+  }
+  // Nothing once every website was read again: startups first, then the most open jobs, at most half the run.
+  const people = await foundersPass({
+    companies: [...companies].sort((a, b) => Number(b.startup) - Number(a.startup)),
+    state,
+    removals,
+    fetcher,
+    deadline: started + minutes * 30_000,
+    log: console.log,
+  });
+  console.log(
+    `founders: ${people.found} of ${people.read} websites name them, ${people.left} left`,
+  );
   const result = await refreshCompanies({
     companies,
     state,
     removals,
     store,
     fetcher,
+    ask,
     limit,
     withoutLogo: process.argv.includes("--without-logo"),
     deadline: started + minutes * 60_000,
@@ -98,15 +143,7 @@ async function main() {
       const ad = jobs
         .map((job) => /^https:\/\/arbetsformedlingen\.se\/.*?\/(\d+)\/?$/.exec(job.url ?? "")?.[1])
         .find(Boolean);
-      const abroad = new Map<number, number>();
-      for (const row of rows) {
-        const code = ix.prep.country[row]!;
-        abroad.set(code, (abroad.get(code) ?? 0) + 1);
-      }
-      const [most] = [...abroad].sort((a, b) => b[1] - a[1]);
-      const country = most && most[1] >= rows.length * 0.8 ? COUNTRY_CODES[most[0]] : undefined;
       return {
-        ...(country ? { country } : {}),
         page: first?.url || null,
         texts: [...posts.values()].map((bytes) => unbrotli(bytes).toString("utf8")),
         token: first ? (boards.get(scan.board[own[0]!]!)?.token ?? "") : "",
@@ -116,13 +153,9 @@ async function main() {
     },
   });
   const bytes = await publishFacts(store, state);
-  const all = [...state.values()];
-  const having = (test: (record: (typeof all)[number]) => unknown) => all.filter(test).length;
   console.log(
-    `company facts: ${result.done} read (${fetcher.requests} requests), ${all.length} of ${companies.length} companies known; ` +
-      `website ${having((r) => r.about.website)}, description ${having((r) => r.about.summary)}, ` +
-      `founded ${having((r) => r.about.founded)}, HQ ${having((r) => r.about.hq)}, industry ${having((r) => r.about.industry)}, ` +
-      `logo ${having((r) => r.logo)}, founders ${having((r) => r.founders.length)} (with a profile ${having((r) => r.founders.some((f) => f.profile))}); ` +
+    `company facts: ${result.done} read (${fetcher.requests} requests), ${state.size} of ${companies.length} companies known; ` +
+      `${counts()} (with a profile ${having((r) => r.founders.some((f) => f.profile))}); ` +
       `${Math.round(bytes / 1024)} KB published in ${Math.round((Date.now() - started) / 1000)}s.`,
   );
 }

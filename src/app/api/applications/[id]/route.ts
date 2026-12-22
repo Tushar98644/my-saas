@@ -1,4 +1,5 @@
-import { bodyOf, userRoute } from "@/features/auth/lib/user-route";
+import { accountRoute, bodyOf, userRoute } from "@/features/auth/lib/user-route";
+import type { AccountId } from "@/features/auth/lib/session";
 import { trackStatusChanges } from "@/lib/analytics/retention";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import {
@@ -11,7 +12,7 @@ import { ApplicationIdSchema } from "@/features/applications/lib/validation";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { INVALID, NOT_FOUND, SIGN_IN } from "../messages";
 import { deleteApplication, updateApplication } from "../records";
-import { getApplicationThread } from "../thread";
+import { threadOf, threadReads } from "../thread";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,17 +25,18 @@ function isApplicationId(id: string): boolean {
   return ApplicationIdSchema.safeParse(id).success;
 }
 
-export const GET = userRoute(
+export const GET = accountRoute(
   {
     signIn: SIGN_IN,
     name: "applications.thread",
     failed: "Couldn't load that application. Please try again.",
+    readsFor: async (_req: Request, { params }: Context) => {
+      const { id } = await params;
+      return (userId: AccountId) => threadReads(userId, isApplicationId(id) ? id : null);
+    },
   },
-  async (user, _req: Request, { params }: Context) => {
-    const { id } = await params;
-    const thread = isApplicationId(id)
-      ? await getApplicationThread(user.id, id, seesFullJobs(user))
-      : null;
+  async ({ user, rows }) => {
+    const thread = await threadOf(rows, seesFullJobs(user));
     if (!thread) return fail("not_found", NOT_FOUND, 404, NO_STORE);
     const response: Omit<ApplicationThreadResponse, "ok"> = { thread };
     return ok(response, { headers: NO_STORE });

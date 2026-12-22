@@ -3,16 +3,12 @@
 // R2_SECRET_ACCESS_KEY, and GitHub's own GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT.
 //   bun scripts/jobs/collect-files.ts held        prints what both buckets hold, for every collector's R2_HELD_FILE
 //   bun scripts/jobs/collect-files.ts put FILE    a collector's file up, if it wrote one; refused past 5 GB (sink.ts)
-//   bun scripts/jobs/collect-files.ts get DIR     every collector's newest file of this run into DIR
-//   bun scripts/jobs/collect-files.ts drop        deletes this run's files and older ones, once their jobs are saved
-import { existsSync } from "node:fs";
+//   bun scripts/jobs/collect-files.ts drop DIR    deletes this run's files that the merge took into DIR, once their jobs
+//                                            are saved, and every earlier run's
+import { existsSync, readdirSync } from "node:fs";
 import { bucketName } from "@/features/jobs/lib/files/layout";
 import { heldBytes, r2Sink } from "@/features/jobs/lib/files/sink";
-import {
-  dropCollected,
-  fetchCollected,
-  sendCollected,
-} from "@/features/jobs/lib/read/collect-files";
+import { dropCollected, sendCollected } from "@/features/jobs/lib/read/collect-files";
 import { R2Client, r2ConfigFromEnv } from "@/lib/r2/client";
 
 async function main() {
@@ -29,13 +25,10 @@ async function main() {
     if (!existsSync(target)) return console.log("::warning::Nothing was read: no file to send.");
     const bytes = await sendCollected(r2Sink(client), target, { run, attempt });
     console.log(`Sent ${(bytes / 1024 ** 2).toFixed(1)} MB.`);
-  } else if (command === "get" && target) {
-    const { files, failed } = await fetchCollected(client, run, target);
-    console.log(`Fetched ${files.length} files: ${files.join(", ") || "none"}.`);
-    if (failed.length > 0) throw new Error(`could not fetch ${failed.join(", ")}.`);
-  } else if (command === "drop") {
-    console.log(`Deleted ${await dropCollected(client, run)} files.`);
-  } else throw new Error("takes held, put FILE, get DIR or drop.");
+  } else if (command === "drop" && target) {
+    const merged = existsSync(target) ? readdirSync(target) : [];
+    console.log(`Deleted ${await dropCollected(client, run, merged)} files.`);
+  } else throw new Error("takes held, put FILE or drop DIR.");
 }
 
 main().then(

@@ -1,5 +1,5 @@
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
-import { FeedShapeError, joinLocation, REMOTE_WORDS, type RawJob } from "./shared";
+import { FeedShapeError, joinLocation, placed, type RawJob } from "./shared";
 
 // An employer's softgarden career board, `{company}.softgarden.io/de/vacancies`: every open job on one page, no paging,
 // with title, day, place and link. robots.txt allows the board and the job pages (not /api/, /rest/ or /apply/), which
@@ -32,7 +32,7 @@ function dayOf(written: string | undefined): number | null {
 }
 
 // Germany's word for home office, beside the shared English ones.
-const HOME = /\b(?:home ?office|mobiles arbeiten|deutschlandweit remote)\b/i;
+const HOME = /\b(?:home ?-?office|mobiles arbeiten)\b/i;
 
 export function parseSoftgarden(html: string, company: string, host: string): RawJob[] {
   if (/class="no-jobs"/.test(html)) return [];
@@ -53,13 +53,14 @@ export function parseSoftgarden(html: string, company: string, host: string): Ra
       const location = places.some((place) => place.endsWith(","))
         ? places.join(" ").replace(/,$/, "")
         : joinLocation(places.slice(0, 5));
+      const home = places.filter((place) => HOME.test(place)).length;
       return [
         {
           externalId: id,
           company,
           title,
-          location,
-          remote: REMOTE_WORDS.test(location) || HOME.test(location),
+          // Home office beside a town is a choice of the two; alone it's the whole place.
+          ...placed(home === 0 ? null : home < places.length ? "Hybrid" : "Remote", [location]),
           employmentType: null,
           postedAt: dayOf(/class="matchValue date">([^<]*)</.exec(block)?.[1]),
           validThrough: null,

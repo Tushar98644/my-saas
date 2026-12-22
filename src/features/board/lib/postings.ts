@@ -1,59 +1,45 @@
-import { MAP_DOCS } from "@/features/jobs/lib/store/packs";
+import { readDocs } from "@/features/jobs/lib/store/packs";
 import { queryWords } from "@/features/jobs/lib/read/records";
 import type { BoardData } from "./data";
 
 // ---- q: the search postings' docs, as scan rows.
 
-const docRows = new Map<string, Map<number, Int32Array>>();
-
-async function rowsOfDocs(data: BoardData, docs: readonly number[]): Promise<Int32Array[]> {
-  let chunks = docRows.get(data.version);
-  if (!chunks) {
-    docRows.clear();
-    docRows.set(data.version, (chunks = new Map()));
-  }
-  const kept = chunks;
-  const wanted = [...new Set(docs.map((doc) => Math.floor(doc / MAP_DOCS)))];
-  await Promise.all(
-    wanted
-      .filter((chunk) => !kept.has(chunk))
-      .map(async (chunk) => {
-        const ids = await data.chunkIds(chunk);
-        kept.set(
-          chunk,
-          Int32Array.from(ids, (id) => data.rowOf(id)),
-        );
-      }),
-  );
-  return wanted.map((chunk) => kept.get(chunk)!);
+// How many docs have a word that starts with this one.
+export async function docsWith(data: BoardData, word: string): Promise<number> {
+  const lists = await data.postings(word);
+  return lists.length === 1
+    ? readDocs(lists[0]!).length
+    : new Set(lists.flatMap((list) => readDocs(list))).size;
 }
 
-function intersect(a: number[], b: number[]): number[] {
-  const out: number[] = [];
-  for (let i = 0, j = 0; i < a.length && j < b.length;) {
-    if (a[i]! < b[j]!) i++;
-    else if (a[i]! > b[j]!) j++;
-    else {
-      out.push(a[i]!);
-      i++;
-      j++;
+// The docs of a list (packs.ts readDocs) that every word before this one (the `turn`-th) has too, marked with it.
+function mark(marks: Uint8Array, list: Uint8Array, turn: number): void {
+  let doc = -1;
+  for (let i = 0; i < list.length;) {
+    let step = 0;
+    for (let shift = 0; ; shift += 7) {
+      const byte = list[i++]!;
+      step |= (byte & 127) << shift;
+      if (byte < 128) break;
     }
+    doc += step + 1;
+    if (marks[doc] === turn - 1) marks[doc] = turn;
   }
-  return out;
 }
 
+// 1 for each row with every word of q; null when q has none.
 export async function qRowsFor(data: BoardData, q: string): Promise<Uint8Array | null> {
   const words = queryWords(q);
   if (words.length === 0) return null;
   // Each word is a file of its own to a cold server, so they are read side by side.
-  const docs = (await Promise.all(words.map((word) => data.docsOf(word)))).reduce(intersect);
+  const [rowOfDoc, ...lists] = await Promise.all([
+    data.docRows(),
+    ...words.map((word) => data.postings(word)),
+  ]);
+  const marks = new Uint8Array(rowOfDoc.length);
+  lists.forEach((of, at) => of.forEach((list) => mark(marks, list, at + 1)));
   const mask = new Uint8Array(data.scan.n);
-  if (docs.length === 0) return mask;
-  await rowsOfDocs(data, docs);
-  const chunks = docRows.get(data.version)!;
-  for (const doc of docs) {
-    const row = chunks.get(Math.floor(doc / MAP_DOCS))?.[doc % MAP_DOCS];
-    if (row !== undefined && row >= 0) mask[row] = 1;
-  }
+  for (let doc = 0; doc < marks.length; doc++)
+    if (marks[doc] === words.length && rowOfDoc[doc]! >= 0) mask[rowOfDoc[doc]!] = 1;
   return mask;
 }

@@ -5,10 +5,19 @@ import type { Db, Tx } from "@/db/client";
 import { jobPacks, jobPosts } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { BOARD_OF_ID_SQL, boardOfId, FLAG, hash32, toMinutes } from "./codes";
+import {
+  BOARD_OF_ID_SQL,
+  boardOfId,
+  employmentTypeOf,
+  FLAG,
+  hash32,
+  toMinutes,
+  unpackOccupation,
+} from "./codes";
 import { noteRead } from "./egress";
 import { titleId, titleVectorKey } from "../match/title-vectors";
-import { titleSaysHybrid } from "../facts/workplace";
+import { namesSay } from "../facts/workplace";
+import { visaMark } from "../facts/visa";
 
 // The job store (docs/database.md, job_packs; it replaced listings on 2026-12-18): a board's jobs in parts of up to
 // PACK_JOBS by id, each part one row. Hot arrays hold what SQL reads (packed_jobs unnests them, named as listings'
@@ -17,24 +26,39 @@ import { titleSaysHybrid } from "../facts/workplace";
 export const PACK_JOBS = 128;
 // Search numbers per "#m<k>" row of ids.
 export const MAP_DOCS = 4_096;
-export const FRESH_FOR_MS = 90 * DAY_MS;
-// A job this old is shown to nobody (shownConditions), so it leaves the store and the job files (owner, 2026-12-20).
-// A day past FRESH_FOR_MS, so every page has dropped it before it goes.
-export const OLD_AFTER_MS = FRESH_FOR_MS + DAY_MS;
-// Hot only: the location or the title says hybrid. Bit 13 is free in codes.ts FLAG.
+// How old a shown job may be. A job its employer still lists is shown whatever its age (owner, 2026-12-22): ten years
+// only keeps out wrong dates. A closed job is deleted, and feeds that can't say a job closed have their own limit
+// (store.ts feedMaxAgeMs).
+export const SHOWN_FOR_MS = 3_650 * DAY_MS;
+// A job this old is shown to nobody (shownConditions), so it leaves the store and the job files.
+// A day past SHOWN_FOR_MS, so every page has dropped it before it goes.
+export const OLD_AFTER_MS = SHOWN_FOR_MS + DAY_MS;
+// Hot only: the location or the title says hybrid (bit 13 is free in codes.ts FLAG), or that the work is on-site. A job
+// with neither, and not remote, says nothing of it.
 export const HOT_HYBRID = 8192;
+export const HOT_ONSITE = 1 << 27;
 const HYBRID = /(?:^|[^\p{L}\p{N}])hybrid(?:$|[^\p{L}\p{N}])/iu;
 export const saysHybrid = (location: string) => HYBRID.test(location);
 
 // A job's flags (14 bits, with HOT_HYBRID), family, level and least years in one hot int, so a scan unnests one array
-// for them (packed_jobs takes them apart again): flags | family << 14 | level << 19 | min_years << 22.
-export const FACTS_SHIFT = { family: 14, level: 19, minYears: 22 } as const;
+// for them (packed_jobs takes them apart again): flags | family << 14 | level << 19 | min_years << 22 | on-site << 27 |
+// visa << 28 (visa.ts VISA_MARK).
+export const FACTS_SHIFT = { family: 14, level: 19, minYears: 22, visa: 28 } as const;
 export const hotFacts = (job: PackJob): number =>
   (job.flags & 8191) |
-  (saysHybrid(job.location) || titleSaysHybrid(job.title) ? HOT_HYBRID : 0) |
+  HOT_WORKPLACE[namesSay(job) ?? "remote"] |
   (job.family << FACTS_SHIFT.family) |
   (job.level << FACTS_SHIFT.level) |
-  (Math.min(job.minYears, 31) << FACTS_SHIFT.minYears);
+  (Math.min(job.minYears, 31) << FACTS_SHIFT.minYears) |
+  (visaMark({
+    title: job.title,
+    occupation: unpackOccupation(job.occ),
+    places: job.places,
+    internship: employmentTypeOf(job.flags) === "internship",
+    facts: job.facts,
+  }) <<
+    FACTS_SHIFT.visa);
+const HOT_WORKPLACE = { remote: 0, hybrid: HOT_HYBRID, onsite: HOT_ONSITE } as const;
 
 // One job as its part keeps it: the fields listings had, with the title as written in place of its key.
 export type PackJob = {
@@ -63,6 +87,8 @@ export type PackJob = {
   facts: string;
   // The pay range (pay.ts encodePay), "" for none; parts written before it have none.
   pay: string;
+  // Its post's first lines (paywall.ts keptOpening), "" for none; parts written before 2026-12-22 have none.
+  opening: string;
   skills: number[];
   city: number;
   // Its title's 64-byte vector code (titles.code), kept here so titles can let go of a packed job's title; null
@@ -96,6 +122,7 @@ const TEXTS = [
   "url",
   "facts",
   "pay",
+  "opening",
 ] as const;
 
 // v1 (the app): times as the change from the job before, codes each once (codes, ci: a job's place there plus 1, 0 for
@@ -134,8 +161,9 @@ export function coldOf(jobs: readonly PackJob[]): Cold {
   for (const key of DELTAS)
     cold[key] = cold[key].map((value, i, list) => (i === 0 ? value : value - list[i - 1]!));
   for (const key of TEXTS) cold[key] = jobs.map((job) => job[key]);
-  // Most parts have no pay at all: left out, it reads back as "".
-  if (cold.pay.every((pay) => !pay)) delete (cold as Partial<Cold>).pay;
+  // Most parts have no pay at all, and some no first lines: left out, they read back as "".
+  for (const key of ["pay", "opening"] as const)
+    if (cold[key].every((text) => !text)) delete (cold as Partial<Cold>)[key];
   cold.skills = jobs.map((job) => job.skills.join(" "));
   const codes = new Map<string, number>();
   cold.ci = jobs.map((job) => {
@@ -415,7 +443,7 @@ export async function buildWords(db: Db, now: number): Promise<number> {
     await tx.execute(sql`set local statement_timeout = '180s'`);
     const [row] = rowsOf<{ n: number }>(
       await tx.execute(
-        sql`select public.build_job_words(${toMinutes(now - FRESH_FOR_MS)}::int) as n`,
+        sql`select public.build_job_words(${toMinutes(now - SHOWN_FOR_MS)}::int) as n`,
       ),
     );
     return Number(row?.n ?? 0);

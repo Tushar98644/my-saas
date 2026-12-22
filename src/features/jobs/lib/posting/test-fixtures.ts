@@ -154,3 +154,53 @@ export const LONG_POST = [
   "<li>Experience with PostgreSQL, queues and observability tools.</li>",
   "</ul>",
 ].join("");
+
+// The markup of a SuccessFactors job page, with made-up words: no <main>, a cookie notice and a menu made of plain
+// boxes, the post in the element named "description", and its employer's own boxes beside it.
+export const SUCCESSFACTORS_PAGE = `<!DOCTYPE html><html lang="en-US"><head><title>Bridge Engineer Job Details | acme</title></head>
+<body class="coreCSB job-page body cookie-policy-shown" id="body">
+<div class="cookiePolicy cookiemanager " style="display:none" role="region" aria-labelledby="cookieManagerModalLabel">
+  <p>We use cookies to offer you the best possible website experience. Your cookie preferences are stored in your browser. This covers cookies the site needs to run, and others that count visits or show content from other sites. You can choose which kinds you want to allow at any time, and read more about them in our privacy notice.</p>
+</div>
+<div id="innershell"><div id="header"><div role="navigation"><ul><li><a href="/search/">View all jobs</a></li></ul></div><h1>Acme careers</h1></div>
+<div class="jobDisplayShell" itemscope="itemscope" itemtype="http://schema.org/JobPosting">
+  <span itemprop="jobLocation" itemscope itemtype="http://schema.org/Place"><meta itemprop="addressLocality" content="Springfield"></span>
+  <div class="jobDisplay"><div class="content">
+    <div class="applylink pull-right"><a class="btn btn-primary apply" href="/talentcommunity/apply/1/">Apply now &#187;</a></div>
+    <div class="job">
+      <div class="joblayouttoken"><span itemprop="title" data-careersite-propertyid="title">Bridge Engineer</span></div>
+      <div class="joblayouttoken"><span xml:lang="en-US" lang="en-US" itemprop="description" data-careersite-propertyid="description" class="rtltextaligneligible"><span class="jobdescription">${LONG_POST}<p><span style="color:#000">Apply by <span>the end of March.</span></span></p></span></span></div>
+      <div class="buttontext"><span>Back to the job list</span></div>
+    </div>
+  </div></div>
+</div>
+<aside id="similar-jobs"><a href="/go/x/">Similar jobs</a></aside></div>
+<div id="footer" role="contentinfo"><ul><li>Legal notice</li></ul></div>
+<div class="outershell cookiemanageroutershell"><div class="modal fade cookiemanager" id="cookieManagerModal" role="dialog"><div id="cookie-info" class="cookie-info"><p>Required cookies cannot be turned off.</p></div></div></div>
+</body></html>`;
+
+export const GEM_JOB_ID = "am9icG9zdDrAbCdEfGh-IjKlMnOp_QrS";
+export const GEM_JOB = {
+  id: GEM_JOB_ID,
+  absolute_url: `https://jobs.gem.com/acme-labs/${GEM_JOB_ID}`,
+  title: "Backend Engineer ",
+  location: { name: "Boston, MA" },
+  location_type: "hybrid",
+  offices: [],
+  employment_type: "full_time",
+  first_published_at: "2026-12-01T09:00:00.000Z",
+  created_at: "2026-11-20T09:00:00.000Z",
+  content: LONG_POST,
+  content_plain: "",
+};
+
+// Personio lists every job in both of its feeds, and gives the text only in the one of the job's own language.
+export function personioFeed(texts: Record<string, string>): string {
+  const positions = Object.entries(texts).map(
+    ([id, text]) =>
+      `<position><id>${id}</id><subcompany>Acme GmbH</subcompany><office>Berlin</office><name>Engineer ${id}</name>` +
+      `<jobDescriptions>${text ? `<jobDescription><name>Role</name><value><![CDATA[${text}]]></value></jobDescription>` : ""}</jobDescriptions>` +
+      `<employmentType>permanent</employmentType><createdAt>2026-12-01T09:00:00+00:00</createdAt></position>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?><workzag-jobs>${positions.join("")}</workzag-jobs>`;
+}

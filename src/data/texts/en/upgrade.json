@@ -44,7 +44,7 @@
   "offer": {
     "howLong": "How long do you need it?",
     "perWeek": "About {price} a week",
-    "suggested": "Suggested",
+    "popular": "Popular",
     "intervals": {
       "week": "1 week",
       "month": "1 month",
@@ -57,8 +57,17 @@
     },
     "save": "Save {amount}",
     "noCommitment": {
-      "trial": "No commitment. Cancel anytime before the trial ends.",
-      "plan": "No commitment. Cancel anytime from your account."
+      "trial": "No commitment. Cancel anytime before the trial ends."
+    },
+    "renews": {
+      "week": "{price} now, then {price} every week until you cancel. Taxes may apply.",
+      "month": "{price} now, then {price} every month until you cancel. Taxes may apply.",
+      "3month": "{price} now, then {price} every 3 months until you cancel. Taxes may apply."
+    },
+    "first": {
+      "tag": "First month",
+      "then": "Then {price} a month",
+      "renews": "{first} for the first month, then {price} every month until you cancel. Taxes may apply."
     },
     "highlight": {
       "month": "{count} {label} a month",

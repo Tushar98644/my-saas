@@ -110,8 +110,9 @@ test.describe("pricing page", () => {
   test("shows Free and Pro, and each length's price, with no trial @mobile", async ({ page }) => {
     await page.goto("/pricing");
     const main = page.getByRole("main");
-    await expect(main.getByRole("heading", { level: 2, name: "Free", exact: true })).toBeVisible();
-    await expect(main.getByText("$0", { exact: true })).toBeVisible();
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Searching stays free" }),
+    ).toBeVisible();
     await expect(main.getByRole("link", { name: "Browse jobs" })).toHaveAttribute("href", "/");
     await expect(main.getByRole("heading", { level: 2, name: "Pro", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Max", exact: true })).toHaveCount(0);
@@ -126,10 +127,12 @@ test.describe("pricing page", () => {
       await expect(async () => {
         await pick(lengths, new RegExp(`^${PERIODS[interval]}`));
         await expect(
-          main.getByRole("button", { name: `Get Pro for ${PERIODS[interval]}` }),
+          main.getByRole("button", { name: `Get Pro for ${price(interval)}`, exact: true }),
         ).toBeVisible({ timeout: 1_000 });
       }).toPass();
-      await expect(main.getByText(new RegExp(`^\\${price(interval)} `))).toBeVisible();
+      // Price, period and renewal, beside the button.
+      const now = price(interval);
+      await expect(main.getByText(`${now} now, then ${now} every`)).toBeVisible();
     }
   });
 
@@ -172,7 +175,7 @@ test.describe("pricing page", () => {
     await page.goto("/pricing");
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
     await pick(page.getByRole("main"), /^3 months/);
-    await page.getByRole("button", { name: "Get Pro for 3 months" }).click();
+    await page.getByRole("button", { name: `Get Pro for ${price("3month")}`, exact: true }).click();
 
     // No sheet on the way: straight to sign-in, and from there straight to checkout.
     await expect(page).toHaveURL((url) => url.pathname === "/login");
@@ -214,7 +217,9 @@ test.describe("Pro on the job board", () => {
     await page.getByRole("button", { name: NURSE_BERLIN.title }).click();
     const panel = page.getByRole("complementary", { name: NURSE_BERLIN.title });
     await panel.getByRole("button", { name: "Get the apply link" }).click();
-    await proSheet(page).getByRole("button", { name: "Sign in to get Pro" }).click();
+    await proSheet(page)
+      .getByRole("button", { name: `Get Pro for ${price("month")}`, exact: true })
+      .click();
     await expect(page).toHaveURL((url) => url.pathname === "/login");
     await signInHere(page, uniqueEmail("apply"));
 
@@ -226,13 +231,15 @@ test.describe("Pro on the job board", () => {
         !url.searchParams.has("pro"),
     );
     // The sheet is open again, as it was before signing in.
-    await expect(proSheet(page).getByRole("radio", { name: /^1 week/ })).toBeChecked();
-    await proSheet(page).getByRole("button", { name: "Get Pro for 1 week" }).click();
+    await expect(proSheet(page).getByRole("radio", { name: /^1 month/ })).toBeChecked();
+    await proSheet(page)
+      .getByRole("button", { name: `Get Pro for ${price("month")}`, exact: true })
+      .click();
     await expect(
       panel.getByRole("button", { name: "Apply on Harbour Clinic's site" }),
     ).toBeVisible();
     expect(checkouts).toHaveLength(1);
-    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "week" });
+    expect(checkouts[0]).toMatchObject({ plan: "pro", interval: "month" });
 
     // Saving is on Pro too.
     const save = page.waitForResponse(
@@ -285,7 +292,7 @@ test.describe("account page", () => {
 
     const choose = page.getByRole("dialog", { name: UPGRADE });
     await expect(
-      choose.getByText("No commitment. Cancel anytime from your account.", { exact: true }),
+      choose.getByText(/^\$20 now, then \$20 every month until you cancel\./),
     ).toBeVisible();
     await expect(choose.getByText("No real payment. Your plan switches right away.")).toBeVisible();
     const month = choose.getByRole("radio", { name: /^1 month/ });

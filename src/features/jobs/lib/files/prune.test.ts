@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pruneRuns, runBefore, runOfKey } from "./prune";
+import { pruneRuns, runBefore, runOfKey, runsInUse } from "./prune";
 
 describe("pruning old job file runs", () => {
   it("reads a file's run from its key", () => {
@@ -48,5 +48,28 @@ describe("pruning old job file runs", () => {
       "v/2026-12-20/3-1/scan.br",
       "v/collect/2-1/collector-1.jsonl.gz",
     ]);
+  });
+
+  it("keeps the run the ready answers are of, and deletes nothing when a pointer can't be read", async () => {
+    const client = (files: Record<string, string>) => ({
+      get: async (_bucket: string, key: string) => {
+        if (files[key] === "down") throw new Error("timed out");
+        return files[key] ? Buffer.from(files[key]) : null;
+      },
+    });
+    const live = JSON.stringify({ version: "2026-12-22/3-1", at: 1 });
+    const used = await runsInUse(
+      client({
+        "latest.json": live,
+        "answers.json": JSON.stringify({ version: "2026-12-21/2-1" }),
+      }),
+    );
+    expect(["2026-12-20/1-1", "2026-12-21/2-1", "2026-12-22/3-1"].map(used!.uses)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(await runsInUse(client({ "latest.json": live, "answers.json": "down" }))).toBeNull();
+    expect(await runsInUse(client({}))).toBeNull();
   });
 });

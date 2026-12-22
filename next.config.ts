@@ -88,9 +88,18 @@ const PROXY_FREE_PATHS = [
   .concat(TOOL_PAGES.map((page) => `/${page}`));
 // The studio, /account and /login: the same English file for everyone, unless src/proxy.ts runs first and picks another
 // language or heading. It keeps their /en/… addresses too: those set the app's language on the way.
-const APP_REWRITES = ["/studio", "/account", "/login"]
-  .flatMap((page) => [page, `${page}/:path+`])
-  .map((path) => ({ source: path, destination: `/en${path}` }));
+// One file for every application (src/app/[lang]/dashboard/applications/one): the browser reads which from the address.
+const APPLICATION_VIEW = "/dashboard/applications/:id";
+const APP_REWRITES = [
+  { source: APPLICATION_VIEW, destination: "/en/dashboard/applications/one" },
+  {
+    source: `/:lang(${LANGS})${APPLICATION_VIEW}`,
+    destination: "/:lang/dashboard/applications/one",
+  },
+  ...["/dashboard", "/studio", "/account", "/login"]
+    .flatMap((page) => [page, `${page}/:path+`])
+    .map((path) => ({ source: path, destination: `/en${path}` })),
+];
 // The home page has no name to move, so it has rules of its own. /company/<slug> is one static page for every company
 // (src/app/[lang]/(site)/company): the browser reads which one from the address.
 const COMPANY_VIEW = "/company/:slug([a-z0-9-]+)";
@@ -237,7 +246,10 @@ const nextConfig: NextConfig = {
   ...(distDir ? { typescript: { tsconfigPath: "tsconfig.e2e.json" } } : {}),
   // Bundling breaks these: they read their own files (WASM, data) or sockets at runtime.
   serverExternalPackages: ["postgres", "@electric-sql/pglite", "mammoth", "unpdf"],
-  outputFileTracingExcludes: { "*": ["node_modules/@electric-sql/pglite/**"] },
+  // public/ is served by the CDN: no function reads it but the resume PDF route, for its fonts.
+  outputFileTracingExcludes: {
+    "*": ["node_modules/@electric-sql/pglite/**", "public/{_l,board,brand,formats}/**"],
+  },
   // The resume PDF route draws with the same font files the browser loads from /fonts/pdf. The company pages, the
   // A to Z and hiring-system lists and the company alerts read the company page files the build copies from the
   // database (scripts/site-build/company-pages-files.ts); keys match anywhere in the route ("/[lang]/companies/[slug]").
@@ -266,7 +278,7 @@ const nextConfig: NextConfig = {
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID?.trim() || undefined,
   // With the root layout under [lang], unmatched URLs get src/app/global-not-found.tsx, a static page.
   experimental: {
-    staleTimes: { dynamic: 30 },
+    staleTimes: { dynamic: 30, static: 3600 },
     globalNotFound: true,
   },
   async headers() {
@@ -278,7 +290,6 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/board/:file*", headers: assetCache },
       { source: "/brand/:file*", headers: assetCache },
-      { source: "/brands/:file*", headers: assetCache },
       { source: "/formats/:file*", headers: assetCache },
       { source: "/fonts/:file*", headers: assetCache },
       { source: "/:icon(icon.svg|favicon.ico|apple-icon)", headers: assetCache },

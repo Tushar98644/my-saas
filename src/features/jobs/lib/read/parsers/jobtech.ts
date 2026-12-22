@@ -1,15 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
-import {
-  eachItem,
-  FeedShapeError,
-  httpsLink,
-  joinLocation,
-  nullishString,
-  REMOTE_WORDS,
-  type RawJob,
-} from "./shared";
+import { eachItem, FeedShapeError, httpsLink, nullishString, placed, type RawJob } from "./shared";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 
 // Arbetsförmedlingen's JobTech job ads (Sweden): JobSearch `jobsearch.api.jobtechdev.se/search` ({ hits: [...] }) and
@@ -59,20 +51,18 @@ export function parseJobtech(data: unknown): RawJob[] {
     const company = (ad.employer?.name ?? ad.employer?.workplace ?? "").trim();
     if (ad.removed || !url || !company) return [];
     const address = ad.workplace_address;
-    const location = joinLocation([
-      address?.municipality,
-      address?.region,
-      address?.country ?? "Sverige",
-    ]);
-    const model = ad.workplace_model?.label ?? "";
     const text = ad.description?.text ?? htmlToText(ad.description?.text_formatted ?? "");
     return [
       {
         externalId: ad.id,
         company,
         title: ad.headline,
-        location,
-        remote: /distans|remote/i.test(model) || REMOTE_WORDS.test(ad.headline),
+        // "Distansarbete", "Hybridarbete" or "Arbete på plats".
+        ...placed(ad.workplace_model?.label, [
+          address?.municipality,
+          address?.region,
+          address?.country ?? "Sverige",
+        ]),
         employmentType: typeOf(ad),
         postedAt: swedishTime(ad.publication_date),
         validThrough: swedishTime(ad.application_deadline),

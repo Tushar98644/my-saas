@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import { studio } from "@/features/resume/lib/test-helpers";
 import type { PersistedStudio, Removals, SavedStudio } from "./persisted";
 import { createStudioStorage, isApplyingAnotherTab } from "./studio-storage";
 
@@ -10,20 +11,6 @@ type Absorb = (
   base: SavedStudio | null,
   removed: Removals,
 ) => PersistedStudio | null;
-
-function studio(resumes: Resume[], extra: Partial<PersistedStudio> = {}): PersistedStudio {
-  return {
-    resumes: Object.fromEntries(resumes.map((r) => [r.id, r])),
-    order: resumes.map((r) => r.id),
-    activeId: resumes[0]?.id ?? null,
-    reports: {},
-    exportReports: {},
-    step: "fix",
-    versions: {},
-    trash: [],
-    ...extra,
-  };
-}
 
 const value = (state: PersistedStudio) => ({ state, version: 2 });
 

@@ -18,6 +18,8 @@ export const COMPANY_ALERTS = {
   // A little under a day, so tomorrow's run at about the same hour still sends: at most one email a day.
   everyMs: 20 * HOUR_MS,
   jobsPerEmail: 10,
+  // A post older than this when the last email went is not news, even if Otto first reads it now.
+  newestMs: 30 * DAY_MS,
   addressesPerBatch: 50,
   maxAddressesPerRun: 1_000,
 } as const;

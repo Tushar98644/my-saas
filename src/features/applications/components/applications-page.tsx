@@ -1,7 +1,7 @@
 "use client";
 
 import { Columns3, List, Plus } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteWithUndo } from "@/features/applications/components/undo";
 import { failToast } from "@/features/account/components/fail-toast";
@@ -325,9 +325,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         </h2>
         <p className="mt-2.5 text-[16.5px]/[1.55] text-(--ink-2)">{page.emptyBody}</p>
         <div className="mt-5.5 flex flex-wrap items-center gap-2.5 max-md:*:min-h-11.5">
-          <Link href={ROUTES.dashboardJobs} className={buttonClasses({})}>
+          <ViewLink href={ROUTES.dashboardJobs} className={buttonClasses({})}>
             {page.ways.jobsCta}
-          </Link>
+          </ViewLink>
           <Button variant="secondary" onClick={onAdd}>
             <Plus aria-hidden />
             {page.addFirst}
@@ -340,9 +340,9 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
               {page.ways.extensionAdd}
             </a>
           ) : (
-            <Link href={CONNECT_PATH} className={NOTE_LINK}>
+            <ViewLink href={CONNECT_PATH} className={NOTE_LINK}>
               {page.ways.extensionConnect}
-            </Link>
+            </ViewLink>
           )}
         </p>
       </div>

@@ -14,13 +14,6 @@ export type VoiceEngine = "speech" | "recorder";
 
 export type VoicePhase = "idle" | "starting" | "listening" | "recording" | "sending";
 
-export const VOICE_LABELS = {
-  start: "Speak instead of typing",
-  listening: "Stop listening",
-  recording: "Stop recording",
-  sending: "Turning speech into text…",
-} as const;
-
 export const ENGINE_KEY = "otto-voice-engine-v1";
 
 export function isListening(phase: VoicePhase): boolean {

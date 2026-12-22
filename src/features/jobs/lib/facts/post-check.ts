@@ -3,8 +3,9 @@ import { z } from "zod";
 import type { Db } from "@/db/client";
 import { jobBoards, packedJobs } from "@/db/schema";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { FLAG, familyCode, levelCode, toMinutes } from "../store/codes";
+import { FLAG, familyCode, LEVEL_UNSTATED, levelCode, toMinutes } from "../store/codes";
 import { readTitle } from "../job-titles";
+import { DAY_MS } from "@/lib/time";
 import {
   POST_CHECK_LIMITS,
   type PostCheck,
@@ -14,7 +15,7 @@ import {
 } from "./post-check-types";
 import { HIDDEN_SOURCE } from "../companies/public-search";
 import { FACTS_SHIFT } from "../store/packs";
-import { FRESH_FOR_MS, rowsOf, shownConditions, skillNames } from "../read/records";
+import { rowsOf, shownConditions, skillNames } from "../read/records";
 import { minYearsOf, seniorityOf, skillsFamily } from "../match/roles";
 import { findSkills } from "../match/skills";
 import {
@@ -62,6 +63,12 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
 // Open postings of one role family and level: how many, the years each asks (index 0 is none named), its most common skills.
 export type SimilarPool = { total: number; years: number[]; skills: [string, number][] };
 
+// "mid" takes the jobs with no stated level too, as levelOf reads a title that says none.
+const levelCodes = (level: Level) => [
+  ...LEVEL_SENIORITIES[level].map(levelCode),
+  ...(level === "mid" ? [LEVEL_UNSTATED] : []),
+];
+
 // Read once a day per role family and level (the route's cachedForDay), so a slow first read is worth waiting for:
 // at 3 s, a pool over 600K jobs could time out, and a failed read is never cached, so every check read it again.
 const POOL_TIMEOUT = "10s";
@@ -76,11 +83,11 @@ export async function similarPool(
   if (jobFilesOn()) return fileSimilarPool(family, level, now);
   // Each job once, open and fresh, never a source whose terms bar passing its jobs on (public-search.ts).
   const where = and(
-    shownConditions(now),
+    shownConditions(now, POST_CHECK_LIMITS.days * DAY_MS),
     sql`(${packedJobs.flags} & ${sql.raw(String(FLAG.copy))}) = 0`,
     sql`${jobBoards.source} <> ${HIDDEN_SOURCE}`,
     eq(packedJobs.family, familyCode(family)),
-    inArray(packedJobs.level, LEVEL_SENIORITIES[level].map(levelCode)),
+    inArray(packedJobs.level, levelCodes(level)),
   );
   return db.transaction(async (tx) => {
     await tx.execute(sql`set local statement_timeout = ${sql.raw(`'${POOL_TIMEOUT}'`)}`);
@@ -129,9 +136,9 @@ async function fileSimilarPool(
 ): Promise<SimilarPool> {
   const run = await (await import("@/features/jobs/lib/files/read")).jobFiles();
   const { scan } = run;
-  const fresh = toMinutes(now - FRESH_FOR_MS);
+  const fresh = toMinutes(now - POST_CHECK_LIMITS.days * DAY_MS);
   const familyWanted = familyCode(family);
-  const levels = new Set(LEVEL_SENIORITIES[level].map(levelCode));
+  const levels = new Set(levelCodes(level));
   const years = Array.from({ length: MAX_YEARS + 1 }, () => 0);
   const counts = new Map<number, number>();
   for (let i = 0; i < scan.n; i++) {

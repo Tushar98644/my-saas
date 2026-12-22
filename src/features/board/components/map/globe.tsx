@@ -100,6 +100,8 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
   const { n, country: nameOf } = useBoardWords();
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<Box[]>([]);
+  const drawn = useRef(false);
+  const rest = useRef(0);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [world, setWorld] = useState<Country[]>([]);
   const [used, setUsed] = useState(false);
@@ -123,6 +125,9 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !size || !world.length) return;
+    if (!drawn.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      ctx.canvas.animate([{ opacity: 0 }, {}], { duration: 240, easing: "ease-out" });
+    drawn.current = true;
     const { width, height } = size;
     const sharp = Math.min(window.devicePixelRatio || 1, 2);
     ctx.canvas.width = width * sharp;
@@ -144,22 +149,22 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
 
     // The larger city has the room where two labels would cover each other; every city has its point.
     const taken: Box[] = [];
-    const free = (box: Box) => {
-      const clear = taken.every(
+    const clear = (box: Box) =>
+      taken.every(
         (one) =>
           box.right < one.left ||
           box.left > one.right ||
           box.bottom < one.top ||
           box.top > one.bottom,
       );
-      if (clear) taken.push(box);
-      return clear;
-    };
+    const free = (box: Box) => clear(box) && taken.push(box) > 0;
     const shown = cities
       .map((city) => ({ city, ...at(city.lon, city.lat) }))
       .filter(({ seen }) => seen)
       .sort((a, b) => b.city.jobs - a.city.jobs);
     const tags = shown.flatMap(({ city, x, y }) => {
+      // Measuring a name fetches the font its letters need, so only a name that may have room is measured.
+      if (!clear({ left: x, right: x, top: y - 35, bottom: y - 3 })) return [];
       ctx.font = `12.5px ${font}`;
       const name = ctx.measureText(`${city.name}  `).width;
       ctx.font = `600 12.5px ${font}`;
@@ -246,7 +251,11 @@ export function GlobeMap(props: Omit<CityMapProps, "go" | "onReady" | "onMoved">
           role="img"
           aria-label={label}
           className={`absolute inset-0 size-full ${live ? "pointer-events-none" : ""}`}
-          onPointerEnter={() => setUsed(true)}
+          // The map's 250 KB come once somebody means to use it, not when the pointer only crosses the globe.
+          onPointerEnter={() => (rest.current = window.setTimeout(setUsed, 300, true))}
+          onPointerLeave={() => window.clearTimeout(rest.current)}
+          onPointerDown={() => setUsed(true)}
+          onWheel={() => setUsed(true)}
           onClick={({ nativeEvent: { offsetX: x, offsetY: y } }) => {
             const hit = labels.current.find(
               (box) => x > box.left && x < box.right && y > box.top && y < box.bottom + 7,

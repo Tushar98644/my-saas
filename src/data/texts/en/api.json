@@ -253,7 +253,8 @@
     "provider": "We couldn't reach our payment provider. Please try again in a minute.",
     "noSubscription": "You don't have a subscription to manage yet.",
     "samePlan": "You're already on that plan.",
-    "signInLeft": "Your resumes and data are deleted, but we couldn't finish closing your sign-in. Try again in a minute."
+    "signInLeft": "Your resumes and data are deleted, but we couldn't finish closing your sign-in. Try again in a minute.",
+    "firstMonth": "The first-month price isn't open to this account right now. You haven't been charged. The usual price is shown now."
   },
   "account": {
     "email": "Enter a valid email address.",

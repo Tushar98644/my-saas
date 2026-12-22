@@ -1,6 +1,7 @@
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import { citiesIn, distanceKm, type City } from "@/features/jobs/lib/geo/cities";
+import { seniorityForYears } from "@/features/jobs/lib/match/level";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 import { httpsLink, type RawJob } from "./shared";
 
@@ -32,6 +33,19 @@ const TYPES: Record<string, EmploymentType> = {
   "Неполный рабочий день/неполная рабочая неделя": "part_time",
 };
 const REMOTE = /удален|дистанц/i;
+
+// The years the record asks for. Its form starts at 0 and surgeons keep it, so 0 counts only for work that needs no
+// training either.
+const UNTRAINED = new Set([
+  "Требования не предъявляются",
+  "Общее образование",
+  "Среднее общее образование",
+]);
+function levelAsked(record: string) {
+  const years = Number(tag(record, "experienceRequirements") ?? NaN);
+  if (years > 0) return seniorityForYears(years);
+  return years === 0 && UNTRAINED.has(tag(record, "educationType") ?? "") ? "junior" : null;
+}
 
 const tag = (record: string, name: string): string | undefined => {
   const match = record.match(new RegExp(`<${name}>([^<]*)</${name}>`));
@@ -98,6 +112,7 @@ export function parseTrudvsemVacancy(record: string): RawJob | null {
     location: city ? `${city.ascii}, Russia` : "Russia",
     remote: REMOTE.test(busy) || REMOTE.test(schedule),
     employmentType: TYPES[busy] ?? TYPES[schedule] ?? null,
+    seniority: levelAsked(record),
     postedAt: timeOf(tag(record, "datePublished")) ?? timeOf(tag(record, "creationDate")),
     validThrough: null,
     url,

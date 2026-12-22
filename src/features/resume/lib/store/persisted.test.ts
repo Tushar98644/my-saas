@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import { studio } from "@/features/resume/lib/test-helpers";
 import type { ResumeVersion, TrashedResume } from "./history";
 import {
   MAX_REMOVALS,
@@ -9,24 +10,9 @@ import {
   removalsSince,
   sanitizeArchive,
   slimSave,
-  type PersistedStudio,
 } from "./persisted";
 
 const NOW = 1_000_000_000;
-
-function studio(resumes: Resume[], extra: Partial<PersistedStudio> = {}): PersistedStudio {
-  return {
-    resumes: Object.fromEntries(resumes.map((r) => [r.id, r])),
-    order: resumes.map((r) => r.id),
-    activeId: resumes[0]?.id ?? null,
-    reports: {},
-    exportReports: {},
-    step: "fix",
-    versions: {},
-    trash: [],
-    ...extra,
-  };
-}
 
 function version(resume: Resume, id: string): ResumeVersion {
   return { id, name: id, savedAt: NOW, resume };

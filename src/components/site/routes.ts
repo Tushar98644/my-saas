@@ -22,9 +22,12 @@ export function upgradeHref(
   plan: PaidPlanId,
   interval: BillingInterval = "month",
   next?: string | null,
+  // The first-month price was shown: the account page goes on to the checkout with it.
+  firstMonth = false,
 ): string {
   const back = next ? `&next=${encodeURIComponent(next)}` : "";
-  return `${ROUTES.upgrade}&plan=${plan}&interval=${interval}${back}`;
+  const first = firstMonth && interval === "month" ? "&first=1" : "";
+  return `${ROUTES.upgrade}&plan=${plan}&interval=${interval}${first}${back}`;
 }
 
 export const LEGAL_LAST_UPDATED = "2026-12-18";

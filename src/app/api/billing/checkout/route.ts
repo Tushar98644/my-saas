@@ -22,10 +22,16 @@ export const POST = withApiLocale(async function POST(req: Request) {
     const choice = await requestedChoice(req);
     if (!choice) return fail("bad_request", "Pick a plan and how often you'd like to pay.", 400);
     const promo = promoCodeFromCookies(req.headers.get("cookie"));
-    const url = await createCheckoutUrl(user, choice.plan, choice.interval, choice.next, promo, {
-      ...billing,
-      trials: rows.trials,
-    });
+    const known = { ...billing, trials: rows.trials };
+    const url = await createCheckoutUrl(
+      user,
+      choice.plan,
+      choice.interval,
+      choice.next,
+      promo,
+      known,
+      choice.firstMonth,
+    );
     captureServerEvent(user.id, "checkout_started", {
       plan: choice.plan,
       interval: choice.interval,
@@ -36,14 +42,19 @@ export const POST = withApiLocale(async function POST(req: Request) {
   }
 });
 
-type Choice = { plan: PaidPlanId; interval: BillingInterval; next: string | null };
+type Choice = {
+  plan: PaidPlanId;
+  interval: BillingInterval;
+  next: string | null;
+  firstMonth: boolean;
+};
 
 async function requestedChoice(req: Request): Promise<Choice | null> {
   if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) {
-    return { plan: "pro", interval: "month", next: null };
+    return { plan: "pro", interval: "month", next: null, firstMonth: false };
   }
   const body = await readJson(req, CheckoutRequestSchema);
   if (!body.ok) return null;
-  const { plan, interval, next } = body.data;
-  return { plan, interval, next: upgradeReturnPath(next) };
+  const { plan, interval, next, firstMonth = false } = body.data;
+  return { plan, interval, next: upgradeReturnPath(next), firstMonth };
 }

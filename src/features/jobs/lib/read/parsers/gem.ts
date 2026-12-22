@@ -5,9 +5,8 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -38,19 +37,12 @@ export function parseGem(json: unknown, company: string): RawJob[] {
       job.location?.name,
       ...(job.offices ?? []).map((office) => office.location?.name),
     ].filter((place): place is string => Boolean(place?.trim()));
-    const kind = job.location_type?.toLowerCase();
-    const remote = kind === "remote" || places.some((place) => REMOTE_WORDS.test(place));
-    const named = places.some((place) => REMOTE_WORDS.test(place));
     return [
       {
         externalId: job.id,
         company,
         title: job.title.trim(),
-        location: joinLocation([
-          remote && !named ? "Remote" : kind === "hybrid" ? "Hybrid" : null,
-          ...[...new Set(places)].slice(0, 3),
-        ]),
-        remote,
+        ...placed(job.location_type, [...new Set(places)].slice(0, 3)),
         employmentType: typeFrom(job.employment_type),
         postedAt: toTime(job.first_published_at) ?? toTime(job.created_at),
         validThrough: null,

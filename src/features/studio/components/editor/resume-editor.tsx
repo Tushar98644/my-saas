@@ -9,8 +9,7 @@ import { sectionHeadingIn } from "@/features/resume/lib/labels";
 import { SECTION_LABELS, isSectionHidden, type SectionKey } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { BasicsForm } from "./sections/basics-form";
-import { CertificationsEditor } from "./sections/certifications-editor";
-import { EducationEditor } from "./sections/education-editor";
+import { CertificationsEditor, EducationEditor, ProjectsEditor } from "./sections/entry-editors";
 import { ExperienceEditor } from "./sections/experience-editor";
 import { ExtrasArea } from "./sections/extras-editor";
 import { FixDialogProvider } from "./fix/fix-provider";
@@ -19,7 +18,6 @@ import { CHAR_LIMITS } from "./limits";
 import { countText } from "../count";
 import { useLineFlashed } from "./fix/line-flash";
 import { MoveButtons } from "./move-buttons";
-import { ProjectsEditor } from "./sections/projects-editor";
 import { SectionCard } from "./sections/section-card";
 import {
   moveSection,

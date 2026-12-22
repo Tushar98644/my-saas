@@ -7,14 +7,18 @@ as int8. Never runs on a user request: the daily workflow calls it.
   python3 scripts/matching/title-vectors.py fetch MODEL_DIR
   python3 scripts/matching/title-vectors.py fit MODEL_DIR IN.json      (IN.json: scripts/matching/title-vectors.ts;
       writes the basis and occupations, so every stored title is then embedded again)
-  python3 scripts/matching/title-vectors.py embed MODEL_DIR IN.json OUT.json [--known DONE.json] [--seconds N] [--stop FILE]
-      (--known: an earlier run's output, whose titles are not embedded again; --seconds: starts no new block of titles
-      after that long, --stop: once that file is there; it then writes those done)
+  python3 scripts/matching/title-vectors.py embed MODEL_DIR IN.json OUT.json [--known DIR] [--seconds N]
+      (--known: what follow left there, not embedded again; --seconds: starts no new block of titles after that long,
+      and writes those done)
+  python3 scripts/matching/title-vectors.py follow MODEL_DIR DIR STOP
+      (beside the merge, title-vectors-ci.ts tradeTitles: embeds DIR/waiting.json, read again before every block, into
+      DIR/block-N.json files, until the file STOP is there)
 
 Needs onnxruntime, tokenizers, numpy and safetensors (pip install -r scripts/matching/title-vectors.txt).
 """
 
 import base64
+import glob
 import json
 import os
 import sys
@@ -175,48 +179,85 @@ def nearest(vectors, centres, top):
     return best, np.take_along_axis(sims, best, axis=1)
 
 
-def embed(model_dir, source, target, known=None, limit=None, stop=None):
-    started = time.time()
-    with open(source) as file:
-        asked = json.load(file)["keys"]
-    done = {}
-    if known and os.path.exists(known):
-        with open(known) as file:
-            done = {row[0]: row for row in json.load(file)["vectors"]}
-    rows = [done[key] for key in asked if key in done]
-    keys = [key for key in asked if key not in done]
-    model = Model(model_dir) if keys else None
-    basis = read_basis()
-    codes, centres = read_occupations()
-    embedded = 0
-    for start in range(0, len(keys), BLOCK):
-        if limit is not None and time.time() - started >= limit:
-            break
-        if stop and os.path.exists(stop):
-            break
-        block = sorted(keys[start : start + BLOCK], key=len)
-        vectors = to_int8(project(model.embed(block), basis))
-        occupations, near = nearest(from_int8(vectors), centres, TOP_OCCUPATIONS)
-        for i, key in enumerate(block):
-            rows.append(
-                [
-                    key,
-                    base64.b64encode(vectors[i].tobytes()).decode("ascii"),
-                    [codes[j] for j in occupations[i]],
-                    [round(float(x), 4) for x in near[i]],
-                ]
-            )
-        embedded += len(block)
+class Embedder:
+    def __init__(self, model_dir):
+        self.model = Model(model_dir)
+        self.basis = read_basis()
+        self.codes, self.centres = read_occupations()
+
+    def rows(self, keys):
+        block = sorted(keys, key=len)
+        vectors = to_int8(project(self.model.embed(block), self.basis))
+        occupations, near = nearest(from_int8(vectors), self.centres, TOP_OCCUPATIONS)
+        return [
+            [
+                key,
+                base64.b64encode(vectors[i].tobytes()).decode("ascii"),
+                [self.codes[j] for j in occupations[i]],
+                [round(float(x), 4) for x in near[i]],
+            ]
+            for i, key in enumerate(block)
+        ]
+
+
+def write(target, rows):
     # Whole or not at all: a run ended half way through leaves no file.
     with open(target + ".part", "w") as file:
         json.dump({"dims": DIMS, "vectors": rows}, file, separators=(",", ":"))
     os.replace(target + ".part", target)
+
+
+def report(embedded, started, more=""):
     seconds = time.time() - started
     print(
-        f"Embedded {embedded} titles in {seconds:.1f} s ({seconds / max(embedded, 1) * 1000:.1f} s per 1,000), "
-        f"{len(rows) - embedded} known already, {len(keys) - embedded} left for the next run",
+        f"Embedded {embedded} titles in {seconds:.1f} s ({seconds / max(embedded, 1) * 1000:.1f} s per 1,000){more}",
         file=sys.stderr,
     )
+
+
+def embed(model_dir, source, target, known=None, limit=None):
+    started = time.time()
+    with open(source) as file:
+        asked = json.load(file)["keys"]
+    done = {}
+    for name in glob.glob(os.path.join(known, "block-*.json")) if known else []:
+        with open(name) as file:
+            done.update((row[0], row) for row in json.load(file)["vectors"])
+    rows = [done[key] for key in asked if key in done]
+    keys = [key for key in asked if key not in done]
+    embedder = Embedder(model_dir) if keys else None
+    embedded = 0
+    for start in range(0, len(keys), BLOCK):
+        if limit is not None and time.time() - started >= limit:
+            break
+        block = embedder.rows(keys[start : start + BLOCK])
+        rows += block
+        embedded += len(block)
+    write(target, rows)
+    left = len(keys) - embedded
+    report(embedded, started, f", {len(rows) - embedded} known already, {left} left for the next run")
+
+
+def follow(model_dir, folder, stop):
+    embedder = Embedder(model_dir)
+    asked = os.path.join(folder, "waiting.json")
+    # A block is listed as waiting until the merge has saved it.
+    done = set()
+    working = blocks = 0
+    while not os.path.exists(stop):
+        keys = []
+        if os.path.exists(asked):
+            with open(asked) as file:
+                keys = [key for key in json.load(file)["keys"] if key not in done][:BLOCK]
+        if not keys:
+            time.sleep(5)
+            continue
+        started = time.time()
+        write(os.path.join(folder, f"block-{blocks}.json"), embedder.rows(keys))
+        done.update(keys)
+        blocks += 1
+        working += time.time() - started
+    report(len(done), time.time() - working)
 
 
 def option(name):
@@ -240,8 +281,9 @@ def main():
             sys.argv[4],
             known=option("--known"),
             limit=float(seconds) if seconds else None,
-            stop=option("--stop"),
         )
+    elif step == "follow":
+        follow(model_dir, sys.argv[3], sys.argv[4])
     else:
         print(__doc__, file=sys.stderr)
         sys.exit(1)

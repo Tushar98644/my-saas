@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Seniority } from "@/features/jobs/lib/types";
@@ -213,6 +213,16 @@ export function SalariesPage({
   // The most common of all the jobs' titles, from the answer the page opens with.
   const { data: all } = useSalaries("", "", initial);
   const popular = all?.q || all?.where ? [] : (all?.pay.roles ?? []).slice(0, POPULAR);
+  // The search stands in the address, as on the board: a reload, a shared link and Back keep it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const start = { q: params.get("q") ?? "", where: params.get("where") ?? "" };
+    if (!start.q && !start.where) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- the address is only known in the browser */
+    setDraft(start);
+    setQuery(start);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
   const look = (patch: { q?: string; where?: string }) => {
     const next = { ...draft, ...patch };
     setDraft(next);
@@ -220,6 +230,11 @@ export function SalariesPage({
     // The same words again after a failure ask again.
     if (failed && wanted.q === query.q && wanted.where === query.where) void refetch();
     else setQuery(wanted);
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(wanted))
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, "", url);
   };
   const currency = data?.currency ?? "USD";
   const money = (n: number) => words.yearly(n, currency);

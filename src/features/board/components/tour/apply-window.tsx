@@ -9,7 +9,7 @@ import { Logo } from "../ui/logo";
 import { SAMPLE_RESUME } from "./sample-resume";
 import type { BoardJob } from "../data/types";
 
-type Field = { label: string; value: string; tall?: boolean };
+type Field = { label: string; value: string; tall?: boolean; wide?: boolean };
 
 // How applying works: the job opens on the company's own site, and the Otto extension fills that page.
 // Nothing is sent from Otto; the visitor presses the company's own Submit button.
@@ -18,11 +18,14 @@ export function ApplyWindow({
   job,
   onClose,
   inline = false,
+  play = true,
 }: {
   t: Messages["board"]["sample"];
   job: BoardJob;
   onClose?: () => void;
   inline?: boolean;
+  // It stands still until this is true.
+  play?: boolean;
 }) {
   const { company } = job;
   const fields = useMemo<Field[]>(() => {
@@ -32,17 +35,23 @@ export function ApplyWindow({
       .replace(/^-|-$/g, "");
     return [
       { label: t.name, value: SAMPLE_RESUME.name },
-      { label: t.email, value: "maya.chen@example.com" },
+      { label: t.email, value: "maya@example.com" },
       { label: t.phone, value: "+351 912 000 000" },
       { label: t.resume, value: `maya-chen-${slug}.pdf` },
-      { label: "LinkedIn", value: "linkedin.com/in/maya-chen-sample" },
-      { label: fmt(t.question, { company }), value: fmt(t.answer, { company }), tall: true },
+      { label: "LinkedIn", value: "linkedin.com/in/maya-chen-sample", wide: inline },
+      {
+        label: fmt(t.question, { company }),
+        value: fmt(t.answer, { company }),
+        tall: true,
+        wide: true,
+      },
     ];
-  }, [company, t]);
+  }, [company, inline, t]);
   // The field being filled, from 1, and how much of it is written; those before it are full.
   const [{ step, chars }, setAt] = useState({ step: 0, chars: 0 });
 
   useEffect(() => {
+    if (!play) return;
     let timer = 0;
     const write = (step: number, chars: number) => {
       setAt({ step, chars });
@@ -54,7 +63,7 @@ export function ApplyWindow({
     };
     timer = window.setTimeout(write, 900, 1, 0);
     return () => window.clearTimeout(timer);
-  }, [fields]);
+  }, [fields, play]);
 
   const done = step > fields.length;
 
@@ -63,9 +72,9 @@ export function ApplyWindow({
       <div
         id={inline ? undefined : "apply-window"}
         className={cn(
-          "absolute top-34 right-10 grid w-[min(880px,calc(100vw_-_480px))] min-w-140 animate-[board-rise_0.55s_cubic-bezier(0.2,0.8,0.2,1)_backwards] grid-cols-[minmax(0,1fr)_250px] grid-rows-[40px_auto] overflow-hidden rounded-[14px] bg-white shadow-pop in-[.b-demo]:shadow-[0_0_0_1px_var(--color-neutral-200),0_24px_60px_-30px_rgb(0_0_0/0.3)]",
+          "absolute top-34 right-10 grid w-[min(880px,calc(100vw_-_480px))] min-w-140 animate-[board-rise_0.55s_cubic-bezier(0.2,0.8,0.2,1)_backwards] grid-cols-[minmax(0,1fr)_250px] grid-rows-[40px_auto] overflow-hidden rounded-[14px] bg-white shadow-pop",
           inline &&
-            "b-browser-inline relative top-auto right-auto w-full min-w-0 animate-none grid-cols-[minmax(0,1fr)_210px] max-sm:grid-cols-1 max-sm:grid-rows-[40px_auto_auto]",
+            "b-browser-inline relative top-auto right-auto w-full min-w-0 animate-none grid-cols-[minmax(0,1fr)_210px] rounded-[20px] shadow-(--ring) @max-[600px]:grid-cols-1 @max-[600px]:grid-rows-[40px_auto_auto]",
         )}
         onClick={(e) => e.stopPropagation()}
         role={inline ? "img" : "dialog"}
@@ -77,8 +86,8 @@ export function ApplyWindow({
             <i className="size-2.5 rounded-full bg-[#dadada]" />
             <i className="size-2.5 rounded-full bg-[#dadada]" />
           </span>
-          <span className="mx-10 flex h-6.5 flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-white text-[12.5px] text-neutral-600 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] max-sm:in-[.b-browser-inline]:overflow-hidden max-sm:in-[.b-browser-inline]:text-[12px] max-sm:in-[.b-browser-inline]:whitespace-nowrap">
-            <svg width="10" height="11" viewBox="0 0 11 12" aria-hidden>
+          <span className="mx-10 flex h-6.5 flex-1 items-center justify-center gap-1.5 rounded-[7px] bg-white text-[12.5px] text-neutral-600 shadow-[inset_0_0_0_1px_var(--color-neutral-200)] @max-[600px]:mx-2 @max-[600px]:overflow-hidden @max-[600px]:text-[12px] @max-[600px]:whitespace-nowrap">
+            <svg className="flex-none" width="10" height="11" viewBox="0 0 11 12" aria-hidden>
               <rect
                 x="1"
                 y="5"
@@ -113,7 +122,7 @@ export function ApplyWindow({
           </span>
         </div>
 
-        <div className="px-6 pt-5.5 pb-5 max-sm:in-[.b-browser-inline]:p-4">
+        <div className="px-6 pt-5.5 pb-5 @max-[600px]:p-4">
           <div className="mb-4.5 flex items-center gap-3">
             <Logo company={job.company} src={job.logo} />
             <div>
@@ -123,22 +132,22 @@ export function ApplyWindow({
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-[1fr_1fr] gap-x-3.5 gap-y-3 in-[.b-browser-inline]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-[1fr_1fr] gap-x-3.5 gap-y-3 in-[.b-browser-inline]:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] in-[.b-browser-inline]:gap-x-2.5">
             {fields.map((f, i) => {
               const text = i + 1 < step ? f.value : i + 1 === step ? f.value.slice(0, chars) : "";
               return (
-                <label key={f.label} className={cn(f.tall && "col-span-full")}>
+                <label key={f.label} className={cn(f.wide && "col-span-full")}>
                   <small className="text-[11.5px] font-semibold text-soft">{f.label}</small>
                   <div
                     className={cn(
-                      "relative mt-0.75 min-h-8.5 rounded-lg border border-neutral-200 py-1.75 pr-11 pl-2.5 text-[13.5px] transition-[background-color,border-color] duration-300 in-[.b-browser-inline]:pr-2.5 in-[.b-browser-inline]:wrap-anywhere",
+                      "relative mt-0.75 min-h-8.5 rounded-lg border border-neutral-200 py-1.75 pr-11 pl-2.5 text-[13.5px] transition-[background-color,border-color] duration-300 in-[.b-browser-inline]:pr-2.5 in-[.b-browser-inline]:text-[13px] in-[.b-browser-inline]:wrap-anywhere",
                       f.tall && "min-h-18.5",
                       text === f.value &&
                         "border-neutral-300 bg-neutral-50 after:absolute after:top-2 after:right-2 after:text-[10.5px] after:font-semibold after:text-soft after:content-['Filled'] in-[.b-browser-inline]:shadow-[inset_3px_0_0_var(--color-pen-500)] in-[.b-browser-inline]:after:hidden",
                       step === i + 1 && "border-neutral-950! shadow-[0_0_0_3px_rgb(0_0_0/0.06)]!",
                     )}
                   >
-                    {text}
+                    <Held full={f.value}>{text}</Held>
                   </div>
                 </label>
               );
@@ -155,7 +164,7 @@ export function ApplyWindow({
             </span>
             <span
               className={cn(
-                "rounded-lg bg-[#3b3b3b] px-4 py-2.25 text-[13.5px] font-semibold text-white transition-[box-shadow] duration-300",
+                "flex-none rounded-lg bg-[#3b3b3b] px-4 py-2.25 text-[13.5px] font-semibold text-white transition-[box-shadow] duration-300",
                 done && "shadow-[0_0_0_3px_#fff,0_0_0_5px_var(--color-alert)]",
               )}
             >
@@ -165,7 +174,7 @@ export function ApplyWindow({
         </div>
 
         <aside
-          className="border-l border-neutral-200 bg-[#fcfcfc] p-3.5 text-[13px] in-[.b-browser-inline]:text-[12.5px] max-sm:in-[.b-browser-inline]:border-t max-sm:in-[.b-browser-inline]:border-l-0 max-sm:in-[.b-browser-inline]:border-neutral-200"
+          className="border-l border-neutral-200 bg-[#fcfcfc] p-3.5 text-[13px] in-[.b-browser-inline]:text-[12.5px] @max-[600px]:border-t @max-[600px]:border-l-0 @max-[600px]:border-neutral-200"
           aria-label={t.extension}
         >
           <header className="mb-3 flex items-center gap-2">
@@ -184,15 +193,16 @@ export function ApplyWindow({
           </header>
           <ul className="flex flex-col gap-2.25">
             {[t.step1, fmt(t.step2, { company }), "LinkedIn", t.step4].map((label, i) => {
-              const at = [3, 4, 5, 6][i]!;
+              // The fields each line covers: the first three, then one each.
+              const at = i + 3;
               return (
                 <li
                   key={label}
                   className={cn(
                     "flex items-start gap-2.25 text-soft transition-[color] duration-300 before:mt-0.5 before:size-3.5 before:flex-none before:rounded-full before:shadow-[inset_0_0_0_1.5px_#cfcfcf] before:transition-[background-color,box-shadow] before:duration-300",
                     step > at &&
-                      "text-neutral-950 before:bg-neutral-950 before:bg-tick before:shadow-none",
-                    step >= at - 2 &&
+                      "text-neutral-950 before:[background-color:var(--color-neutral-950)] before:bg-tick before:shadow-none",
+                    step >= (i ? at : 1) &&
                       step <= at &&
                       "text-neutral-950 before:animate-[board-pulse_1s_ease-in-out_infinite] before:shadow-[inset_0_0_0_1.5px_var(--color-neutral-950)]",
                   )}
@@ -202,14 +212,27 @@ export function ApplyWindow({
               );
             })}
           </ul>
-          <p className="mt-3.5 text-[12.5px] text-neutral-600">{done ? t.check : t.reading}</p>
+          <p className="mt-3.5 text-[12.5px] text-neutral-600">
+            <Held full={t.check}>{done ? t.check : t.reading}</Held>
+          </p>
         </aside>
       </div>
     </Frame>
   );
 }
 
-// In the tour the window floats over the board; on the extension page it sits in the page.
+// Words in the room the full text takes, so the window is as tall before Otto writes as after.
+function Held({ full, children }: { full: string; children: string }) {
+  return (
+    <span className="grid *:[grid-area:1/1]">
+      <span className="invisible">{full}</span>
+      <span>{children}</span>
+    </span>
+  );
+}
+
+// In the tour the window floats over the board; on the extension page it sits in the page, and Otto's list goes under
+// the form where the window is narrow.
 function Frame({
   inline,
   onClose,

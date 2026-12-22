@@ -25,7 +25,7 @@ const ID = "6b0f8d4e-6f2a-4c55-9f3e-2b7a1c9d0e11";
 
 // Open to signed-out visitors, or signed in another way (a cron secret, an extension token, a webhook signature).
 const OPEN =
-  /^(auth|board|calendar|check|company-alerts|cron|dev|extension|feedback|health|import|job|job-post-checker|mcp|me|notifications\/unsubscribe|relay)(\/|$)|^(activity|billing\/(promo|return|webhook)|draft|jobs\/(cities|guest|occupations))$/;
+  /^(auth|board|calendar|check|company-alerts|cron|dev|extension|feedback|health|import|job|job-post-checker|mcp|me|start|notifications\/unsubscribe|relay)(\/|$)|^(activity|billing\/(promo|return|webhook)|draft|jobs\/(cities|guest|occupations))$/;
 const NEEDS_SIGN_IN = ["board/fit GET"];
 
 // Their answer is safe to give another site: it can't read it, and nothing changes that matters.

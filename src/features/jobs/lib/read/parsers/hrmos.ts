@@ -1,13 +1,12 @@
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import type { EmploymentType } from "@/features/jobs/lib/types";
-import { FeedShapeError, httpsLink, type RawJob } from "./shared";
+import { namesSay } from "@/features/jobs/lib/facts/workplace";
+import { FeedShapeError, httpsLink, placed, type RawJob } from "./shared";
 
 // A company's careers page on HRMOS, a Japanese applicant-tracking system: `hrmos.co/pages/{company}/jobs`, 100 jobs a
 // page with title, the start of the post, employment type and address. hrmos.co has no robots.txt (404) and no job
 // feed; its terms bind the companies that buy it, not visitors (docs/job-sources.md, 2026-12-21). The post itself, with
 // a JobPosting block, its date and its pay, is one more request, so the list carries no date.
-
-export const HRMOS_PAGE_SIZE = 100;
 
 export const hrmosListUrl = (company: string, page = 1) =>
   `https://hrmos.co/pages/${company}/jobs${page > 1 ? `?page=${page}` : ""}`;
@@ -126,7 +125,6 @@ const typeOf = (tag: string) => TYPES.find(([word]) => word.test(tag))?.[1] ?? n
 // Entries that are no opening: the page's own notices, talent pools, "casual chats" and company briefings.
 const NOT_A_JOB =
   /よくある質問|FAQ|キャリア登録|タレントプール|カジュアル面談(?!可|OK|歓迎|あり|有)|(?:会社|採用|オンライン)説明会|応募フォーム/i;
-const REMOTE = /フルリモート|完全リモート|完全在宅|フルテレワーク/;
 
 const textOf = (html: string) =>
   decodeEntities(html.replace(/<[^>]*>/g, " "))
@@ -161,13 +159,13 @@ export function parseHrmos(html: string, company: string): HrmosPage {
         externalId: link[2]!,
         company,
         title,
-        location: japanPlace(address),
-        remote: REMOTE.test(`${title} ${address} ${tags.join(" ")}`),
+        ...placed(namesSay({ title: tags.join(" "), location: address }), [japanPlace(address)]),
         employmentType: type,
         postedAt: null,
         validThrough: null,
         url,
         text: textOf(/jsc-joblist-cassette-body">([\s\S]*?)<\/span>/.exec(block)?.[1] ?? ""),
+        excerpt: true,
       },
     ];
   });

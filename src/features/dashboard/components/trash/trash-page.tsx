@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, RotateCcw } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useMemo, useState } from "react";
 import { roomForCopyOf } from "@/features/account/components/upgrade/pro-tools";
 import { ROUTES } from "@/components/site/routes";
@@ -61,13 +61,13 @@ export function TrashPage() {
     <div className="grid gap-[30px] pb-10">
       <PageHeader
         before={
-          <Link
+          <ViewLink
             href={ROUTES.dashboardResumes}
             className="mb-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg text-sm text-muted hover:text-ink"
           >
             <ArrowLeft className="size-4" aria-hidden />
             {t.back}
-          </Link>
+          </ViewLink>
         }
         title={t.title}
         lead={fmt(t.intro, { days: format.number(TRASH_DAYS) })}

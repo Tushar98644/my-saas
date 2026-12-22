@@ -16,7 +16,8 @@ import {
 } from "@/features/jobs/lib/geo/cities";
 import { areaNamed, cityNameOf, namesOfCity } from "@/features/jobs/lib/geo/geocode";
 import {
-  employmentTypeOf,
+  FULL_OR_PART,
+  typeCodeOf,
   familyCode,
   FLAG,
   packOccupation,
@@ -25,17 +26,19 @@ import {
 import { readTitle } from "@/features/jobs/lib/job-titles";
 import { queryWords } from "@/features/jobs/lib/read/records";
 import { isRegionName } from "@/features/jobs/lib/facts/job-city";
-import { FACTS_SHIFT, FRESH_FOR_MS, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
+import { FACTS_SHIFT, SHOWN_FOR_MS, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
 import { currencyOfCode, currencyPart } from "@/features/jobs/lib/facts/pay";
 import { companySlug } from "@/features/jobs/lib/companies/public-pages";
 import { HIDDEN_SOURCE } from "@/features/jobs/lib/companies/public-search";
 import {
+  BOARD_LEVELS,
   EMPLOYMENT_TYPES,
   SENIORITIES,
+  type BoardLevel,
   type EmploymentType,
   type Seniority,
 } from "@/features/jobs/lib/types";
-import { companyKey, sponsorRegions } from "@/features/jobs/lib/facts/visa";
+import { companyKey, sponsorsJob, type VisaFacts } from "@/features/jobs/lib/facts/visa";
 import {
   REGIONS,
   regionOfCountry,
@@ -48,8 +51,9 @@ import type { BoardData } from "./data";
 import { cityLabel } from "./display";
 import { kindOf } from "./kind-of";
 import { kindCode, WORK_KINDS, type WorkKind } from "./kinds";
-import { byPay, currencyCounts, median, oddPay, PAY_MIN_N, sortedYearly } from "./pay";
+import { byPay, currencyCounts, middleOf, oddPay, PAY_MIN_N, yearlyMid } from "./pay";
 import {
+  BOARD_MAX_PAGE,
   BOARD_PAGE_SIZE,
   WORKPLACES,
   type BoardQuery,
@@ -61,10 +65,10 @@ import {
 // Filtering and facet counts over the scan arrays: one pass over the shown jobs, newest first. Each facet's counts
 // apply every other active filter but not its own; q, where and company narrow everything.
 
-// The oldest job shown, in minutes. Its 90 days count back from when the data was made, not from the visit, so every
+// The oldest job shown, in minutes (SHOWN_FOR_MS). It counts back from when the data was made, not from the visit, so every
 // answer from one run counts the same jobs, whenever it was worked out.
 export const oldestShown = (data: Pick<BoardData, "updatedAt">) =>
-  toMinutes(data.updatedAt - FRESH_FOR_MS);
+  toMinutes(data.updatedAt - SHOWN_FOR_MS);
 
 // ---- Per run: what each scan row says, worked out once.
 
@@ -79,19 +83,23 @@ export type Prepared = {
   workplace: Uint8Array;
   level: Uint8Array;
   visa: Uint8Array;
-  // Its board is a startup's (0/1), and its job type (EMPLOYMENT_TYPES index + 1, 0 for none).
+  // Its board is a startup's (0/1), and its job type (EMPLOYMENT_TYPES index + 1, 0 for none, codes.ts
+  // FULL_OR_PART).
   startup: Uint8Array;
   type: Uint8Array;
-  // Its kind of work (kinds.ts kindCode), 0 for none.
+  // Its kind of work (kinds.ts kindCode), 0 for none, and its kind of role (codes.ts familyCode).
   kind: Uint8Array;
+  family: Uint8Array;
   // The job's country (COUNTRY_CODES index) from its places, else its city's; and its city's alone; -1 for none.
   country: Int16Array;
   cityCountry: Int16Array;
   placeTokens: string[][];
-  names: string[];
+  // Its company's name as posted, and where it is, as something equal for two rows in one place.
+  nameOf(row: number): string;
+  spotOf(row: number): string | number;
   // Each row's company (index into companyList, by companyKey), -1 for none.
   companyOf: Int32Array;
-  companyList: { key: string; name: string }[];
+  companyList: { name: string }[];
   // Each companyList entry's slug (companySlug: what BoardJob.companySlug says), as an index into slugs; -1 for a
   // name with no slug. Names that differ only in ways the slug drops share one.
   slugOf: Int32Array;
@@ -103,6 +111,15 @@ export type Prepared = {
   payOdd: Uint8Array;
   // The scan numbers repeats (format.ts rep): searchBoard lists each group once; else board.ts groups each page.
   hasRep: boolean;
+  // Worked out by the export (board-file.ts); without a board file, on the first question that needs them.
+  ready?: BoardReady;
+};
+
+export type BoardReady = {
+  // placeTextOf below, and suggest-index.ts companyText and spellings.
+  readonly placeText: string;
+  readonly companyText: string;
+  readonly spellings: ReadonlyMap<string, { weight: number; known: boolean }>;
 };
 
 const ALL_REGIONS = (1 << REGIONS.length) - 1;
@@ -122,10 +139,12 @@ function tokenRegions(token: string): number {
 const HOME_MIN_JOBS = 20;
 const HOME_SHARE = 0.97;
 
+export const tokensOf = (places: string) => places.split(" ").filter(Boolean);
+
 export function prepareBoard(data: BoardData, now: number): Prepared {
   const { scan } = data;
   const n = scan.n;
-  const placeTokens = scan.dicts.places.map((places) => places.split(" ").filter(Boolean));
+  const placeTokens = scan.dicts.places.map(tokensOf);
   const placeRegions = placeTokens.map((tokens) =>
     tokens.reduce((bits, token) => bits | tokenRegions(token), 0),
   );
@@ -165,17 +184,15 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     }
     return at;
   };
-  const visaOfName = new Map<string, number>();
-  const visaOf = (name: string) => {
-    let value = visaOfName.get(name);
-    if (value === undefined) {
-      const facts = data.visa.get(companyKey(name)) ?? null;
-      value = sponsorRegions(facts, now).length > 0 ? 1 : 0;
-      visaOfName.set(name, value);
-    }
-    return value;
+  // What the registers say of an employer; most are on none.
+  const registered = new Map<string, VisaFacts | null>();
+  const registeredAs = (name: string) => {
+    let facts = registered.get(name);
+    if (facts === undefined)
+      registered.set(name, (facts = data.visa.get(companyKey(name)) ?? null));
+    return facts;
   };
-  const boardNames = new Map<number, string>();
+  const codeOf = (at: number) => (at >= 0 ? COUNTRY_CODES[at]! : null);
   const shownBoard = new Map<number, boolean>();
   const startupBoard = new Map<number, number>();
 
@@ -187,17 +204,19 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
   const startup = new Uint8Array(n);
   const type = new Uint8Array(n);
   const work = new Uint8Array(n);
+  const families = new Uint8Array(n);
   const workOf = new Map<number, number>();
   const country = new Int16Array(n);
   const cityCountry = new Int16Array(n);
-  const names: string[] = new Array<string>(n);
+  const nameOf = (row: number) =>
+    scan.dicts.company[scan.company[row]!] || data.boardCompany(scan.board[row]!);
   // Newest first, then by row (id order): posted (minutes, under 2^26) and the row in one sortable number.
   const keys = new Float64Array(n);
   let shownRows = 0;
   const ROW_BITS = 2 ** 22;
-  const companies = new Set<string>();
+  const companies = new Set<number>();
   const companyOf = new Int32Array(n).fill(-1);
-  const companyList: { key: string; name: string }[] = [];
+  const companyList: { name: string }[] = [];
   const companyAt = new Map<string, number>();
   const keyOfName = new Map<string, string>();
   const countries = new Set<number>();
@@ -213,7 +232,6 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
       const source = data.boardSource(board);
       shown = source !== undefined && source !== HIDDEN_SOURCE;
       shownBoard.set(board, shown);
-      boardNames.set(board, data.boardCompany(board));
       startupBoard.set(board, data.boardStartup(board) ? 1 : 0);
     }
     if (!shown || (facts & HIDE) !== 0) continue;
@@ -246,30 +264,33 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
             : 0;
     level[i] = (facts >> FACTS_SHIFT.level) & 7;
     startup[i] = startupBoard.get(board)!;
-    const kind = employmentTypeOf(facts);
-    type[i] = kind ? EMPLOYMENT_TYPES.indexOf(kind) + 1 : 0;
+    type[i] = typeCodeOf(facts);
     // Few pairs of occupation and family, so each is worked out once (families are under 32).
     const family = (facts >> FACTS_SHIFT.family) & 31;
+    families[i] = family;
     const pair = scan.occ[i]! * 32 + family;
     let workKind = workOf.get(pair);
     if (workKind === undefined) workOf.set(pair, (workKind = kindOf(scan.occ[i]!, family)));
     work[i] = workKind;
-    const name = scan.dicts.company[scan.company[i]!] || boardNames.get(board)!;
-    names[i] = name;
+    const name = nameOf(i);
     if (name) {
       let key = keyOfName.get(name);
       if (key === undefined) keyOfName.set(name, (key = companyKey(name)));
       let at = companyAt.get(key);
       if (at === undefined && key) {
-        at = companyList.push({ key, name }) - 1;
+        at = companyList.push({ name }) - 1;
         companyAt.set(key, at);
       }
       companyOf[i] = at ?? -1;
     }
-    visa[i] = name ? visaOf(name) : 0;
+    const mark = (facts >> FACTS_SHIFT.visa) & 3;
+    visa[i] =
+      mark !== 0 && sponsorsJob(name ? registeredAs(name) : null, mark, codeOf(country[i]!), now)
+        ? 1
+        : 0;
     keys[shownRows++] = (2 ** 26 - scan.posted[i]!) * ROW_BITS + i;
     if (scan.posted[i]! >= fresh) {
-      if (companyOf[i]! >= 0) companies.add(companyList[companyOf[i]!]!.key);
+      if (companyOf[i]! >= 0) companies.add(companyOf[i]!);
       if (country[i]! >= 0) countries.add(country[i]!);
     }
   }
@@ -312,7 +333,9 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     country,
     cityCountry,
     placeTokens,
-    names,
+    nameOf,
+    spotOf: (row) =>
+      scan.city[row]! > 0 ? `c${scan.city[row]}` : `l${scan.location[row]}:${scan.places[row]}`,
     companyOf,
     companyList,
     slugOf,
@@ -321,6 +344,7 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     startup,
     type,
     kind: work,
+    family: families,
     companies: companies.size,
     countries: countries.size,
     payOdd,
@@ -332,6 +356,7 @@ let prepared: { version: string; value: Prepared } | null = null;
 
 // The run's prepared arrays, once per run (or database load) per instance.
 export function preparedFor(data: BoardData, now: number): Prepared {
+  if (data.prepared) return data.prepared;
   if (prepared?.version !== data.version)
     prepared = { version: data.version, value: prepareBoard(data, now) };
   return prepared.value;
@@ -371,24 +396,40 @@ export function countryCodeOf(text: string): string | null {
 
 export type RowTest = (row: number) => boolean;
 
-// The distinct place texts' words, and which texts hold each word: once per run, so a city search reads only the
-// texts that could name it instead of every one.
-type PlaceTexts = { words: string[][]; holding: Map<string, number[]> };
-const placeTexts = new WeakMap<Prepared, PlaceTexts>();
-function placeTextsOf(prep: Prepared): PlaceTexts {
-  const known = placeTexts.get(prep);
-  if (known) return known;
-  const words = prep.data.scan.dicts.location.map((location) =>
-    location ? cityKey(location).split(" ") : [],
-  );
-  const holding = new Map<string, number[]>();
-  words.forEach((list, at) => {
-    for (const word of new Set(list))
-      (holding.get(word) ?? holding.set(word, []).get(word)!).push(at);
-  });
-  const built = { words, holding };
-  placeTexts.set(prep, built);
-  return built;
+// The distinct place texts by their words, " berlin germany " a line, and where each line starts: a city search then
+// looks its name up in one long text.
+export const placeTextOf = (locations: readonly string[]): string =>
+  locations.map((location) => (location ? ` ${cityKey(location)} \n` : "\n")).join("");
+const placeTexts = new WeakMap<Prepared, { text: string; starts: number[] }>();
+function placeLines(prep: Prepared) {
+  let lines = placeTexts.get(prep);
+  if (!lines) {
+    const text = prep.ready?.placeText ?? placeTextOf(prep.data.scan.dicts.location);
+    const starts = [0];
+    for (let at = text.indexOf("\n"); at >= 0; at = text.indexOf("\n", at + 1)) starts.push(at + 1);
+    placeTexts.set(prep, (lines = { text, starts }));
+  }
+  return lines;
+}
+
+// Each line that holds these words, by its number and its own words.
+function linesWith(prep: Prepared, key: string, found: (line: number, words: string[]) => void) {
+  const { text, starts } = placeLines(prep);
+  for (let at = text.indexOf(`${key} `); at >= 0;) {
+    if (text[at - 1] !== " ") {
+      at = text.indexOf(`${key} `, at + 1);
+      continue;
+    }
+    let line = 0;
+    for (let last = starts.length - 1; line < last;) {
+      const mid = (line + last + 1) >>> 1;
+      if (starts[mid]! <= at) line = mid;
+      else last = mid - 1;
+    }
+    const end = starts[line + 1]!;
+    found(line, text.slice(starts[line]! + 1, end - 2).split(" "));
+    at = text.indexOf(`${key} `, end);
+  }
 }
 
 // A city as the place box holds it, which whereTest reads back: "Berlin, Germany", "Portland, OR", and "New York, NY"
@@ -436,13 +477,18 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
   const name = cityNameOf(typed);
   const { cities, within } = citiesOf(typed, rest.join(",").trim());
   const ids = new Set(cities.map((city) => city.id));
+  // Most rows are in another city, and by its id's last bits nearly all are told without the set.
+  const last = new Uint8Array(1024);
+  for (const id of ids) last[id & 1023] = 1;
+  const inCity = (city: number) => last[city & 1023] === 1 && ids.has(city);
   const keys = [...new Set([typed, ...namesOfCity(name)])];
-  const { words, holding } = placeTextsOf(prep);
-  const locationOk = new Uint8Array(words.length);
+  const locationOk = new Uint8Array(placeLines(prep).starts.length);
   for (const key of keys)
-    for (const at of holding.get(key.split(" ")[0]!) ?? [])
-      if (locationOk[at] === 0 && namesPlace(words[at]!, [key], cities, keys)) locationOk[at] = 1;
-  if (!within) return (row) => ids.has(scan.city[row]!) || locationOk[scan.location[row]!] === 1;
+    linesWith(prep, key, (line, words) => {
+      if (locationOk[line] === 0 && namesPlace(words, [key], cities, keys)) locationOk[line] = 1;
+    });
+  const { city: cityOf, location } = scan;
+  if (!within) return (row) => locationOk[location[row]!] === 1 || inCity(cityOf[row]!);
   // With its country or state given, a text that names the city counts only where the job's own city is that one or
   // next to it, or, with no known city, where its country isn't another: "London, Ontario" is not "London, UK".
   const country = COUNTRY_INDEX.get(within)!;
@@ -457,9 +503,9 @@ export function whereTest(prep: Prepared, text: string): RowTest | null {
     return is;
   };
   return (row) => {
-    const city = scan.city[row]!;
-    if (ids.has(city)) return true;
-    if (locationOk[scan.location[row]!] !== 1) return false;
+    const city = cityOf[row]!;
+    if (inCity(city)) return true;
+    if (locationOk[location[row]!] !== 1) return false;
     if (prep.cityCountry[row]! >= 0) return nearby(city);
     return prep.country[row] === country || prep.country[row] === -1;
   };
@@ -502,7 +548,7 @@ function namesPlace(
 
 export type BoardFacets = {
   posted: Record<Posted, number>;
-  level: Partial<Record<Seniority, number>>;
+  level: Partial<Record<BoardLevel, number>>;
   workplace: Record<Workplace, number>;
   region: Partial<Record<Region, number>>;
   pay: number;
@@ -529,15 +575,19 @@ export type BoardResult = {
   after: number[];
   // The companies with the most matching jobs (companyList indexes), most first, and their counts.
   topCompanies: { company: number; count: number }[];
-  // The cities (GeoNames ids) with the most matching jobs, most first; jobs with no city are left out.
+  // With `cities` asked for: the ones (GeoNames ids) with the most matching jobs, most first; jobs with none are left out.
   topCities: { city: number; count: number }[];
   // Median yearly pay per level, in the result's main currency (most jobs posting pay), levels with PAY_MIN_N or more.
   payByLevel: PayByLevel;
-  // With repeats numbered (Prepared.hasRep): each listed row's other postings of the same job that match too.
+  // With repeats numbered (Prepared.hasRep): each listed row's other postings of the same job that match too (of every
+  // row with `every`, else as far as the last page).
   folded: Map<number, number[]>;
   // With `every` asked for: every listed row of the result, newest first (fit.ts ranks them).
   every?: number[];
 };
+
+// A search whole, whichever page is asked for: its next page is another slice of `list`, which goes as far as the last.
+export type BoardListing = Omit<BoardResult, "rows" | "before" | "after"> & { list: number[] };
 
 export const DIM = {
   posted: 1,
@@ -570,6 +620,7 @@ export type BoardFilters = {
   // A query that names a role (roleRankOf): its jobs first, and only them when `only`.
   rank?: RoleRank | null;
   every?: boolean;
+  cities?: boolean;
 };
 
 // What a role query reads as (occupations readTitle): the occupation without its O*NET detail ("15-2051" of
@@ -581,8 +632,9 @@ export type RoleRank = { occupation: number; family: number; only: boolean };
 export function roleRankOf(q: string): RoleRank | null {
   const words = queryWords(q);
   if (words.length === 0) return null;
-  const { family, occupation } = readTitle(q);
-  if (!family && !occupation) return null;
+  const { family, occupation, unsaid } = readTitle(q);
+  // "systems engineer" is many kinds of work: its words find it.
+  if (unsaid || (!family && !occupation)) return null;
   return {
     occupation: occupation ? Math.floor(packOccupation(occupation) / 100) : 0,
     family: familyCode(family),
@@ -590,8 +642,48 @@ export function roleRankOf(q: string): RoleRank | null {
   };
 }
 
-const familyAt = (prep: Prepared, row: number) =>
-  (prep.data.scan.facts[row]! >> FACTS_SHIFT.family) & 31;
+// What a row's small columns say, in one number, so a search tests them all with one look and counts them with one step.
+const MARKS = 1 << 16;
+const marked = new WeakMap<Prepared, Uint16Array>();
+function marksOf(prep: Prepared): Uint16Array {
+  let marks = marked.get(prep);
+  if (!marks) {
+    const { workplace, level, type, kind, visa, startup } = prep;
+    const { payCode } = prep.data.scan;
+    marks = new Uint16Array(payCode.length);
+    for (let i = 0; i < marks.length; i++)
+      marks[i] =
+        workplace[i]! |
+        (level[i]! << 2) |
+        (type[i]! << 5) |
+        (kind[i]! << 8) |
+        (visa[i]! << 13) |
+        (startup[i]! << 14) |
+        (payCode[i] === 0 ? 0 : 1 << 15);
+    marked.set(prep, marks);
+  }
+  return marks;
+}
+const MARK = {
+  workplace: (mark: number) => mark & 3,
+  level: (mark: number) => (mark >> 2) & 7,
+  type: (mark: number) => (mark >> 5) & 7,
+  role: (mark: number) => (mark >> 8) & 31,
+  visa: (mark: number) => (mark >> 13) & 1,
+  startup: (mark: number) => (mark >> 14) & 1,
+  pay: (mark: number) => mark >> 15,
+};
+
+// Full-time and part-time each keep the jobs open to both.
+const HOURS = [
+  EMPLOYMENT_TYPES.indexOf("full_time") + 1,
+  EMPLOYMENT_TYPES.indexOf("part_time") + 1,
+];
+const withBothHours = (mask: number) =>
+  HOURS.some((code) => (mask & (1 << code)) !== 0) ? mask | (1 << FULL_OR_PART) : mask;
+// A type's bit; both hours' for a job open to both, so a company counts once for each.
+export const typeBits = (code: number): number =>
+  code === FULL_OR_PART ? HOURS.reduce((mask, one) => mask | (1 << one), 0) : 1 << code;
 
 // Which of the query's filters a row fails, as DIM bits (0: none). q, where and company are checked apart.
 export function failsOf(
@@ -599,31 +691,34 @@ export function failsOf(
   query: Pick<BoardQuery, keyof JobFilters>,
   now: number,
 ): (row: number) => number {
-  const { posted, payCode } = prep.data.scan;
-  const postedCut = query.posted === "any" ? null : toMinutes(now - POSTED_MS[query.posted]);
-  let levelMask = 0;
-  for (const value of query.level) levelMask |= 1 << SENIORITIES.indexOf(value);
-  let workMask = 0;
-  for (const value of query.workplace) workMask |= 1 << (WORKPLACES.indexOf(value) + 1);
-  let regionMask = 0;
-  for (const value of query.region) regionMask |= regionBit(value);
-  let typeMask = 0;
-  for (const value of query.type ?? []) typeMask |= 1 << (EMPLOYMENT_TYPES.indexOf(value) + 1);
-  let roleMask = 0;
-  for (const value of query.role ?? []) roleMask |= 1 << kindCode(value);
+  const { posted } = prep.data.scan;
+  const { region, country } = prep;
+  const postedCut = query.posted === "any" ? 0 : toMinutes(now - POSTED_MS[query.posted]);
+  const bits = <T>(values: readonly T[] | undefined, bitOf: (value: T) => number) =>
+    (values ?? []).reduce((mask, value) => mask | (1 << bitOf(value)), 0);
+  const regionMask = bits(query.region, (value) => REGIONS.indexOf(value));
   const countrySet = new Set((query.country ?? []).map((code) => COUNTRY_INDEX.get(code) ?? -2));
+  // The values each of these filters lets through, and what that makes of every mark; 0 for a filter that is off.
+  const masks = {
+    level: bits(query.level, (value) => BOARD_LEVELS.indexOf(value)),
+    workplace: bits(query.workplace, (value) => WORKPLACES.indexOf(value) + 1),
+    type: withBothHours(bits(query.type, (value) => EMPLOYMENT_TYPES.indexOf(value) + 1)),
+    role: bits(query.role, kindCode),
+    pay: query.pay ? 2 : 0,
+    visa: query.visa ? 2 : 0,
+    startup: query.startup ? 2 : 0,
+  };
+  const marks = marksOf(prep);
+  const failsAt = new Uint16Array(MARKS);
+  for (const dim of Object.keys(masks) as (keyof typeof masks)[])
+    if (masks[dim] !== 0)
+      for (let mark = 0; mark < MARKS; mark++)
+        if ((masks[dim] & (1 << MARK[dim](mark))) === 0) failsAt[mark]! |= DIM[dim];
   return (i) => {
-    let fails = 0;
-    if (postedCut !== null && posted[i]! < postedCut) fails |= DIM.posted;
-    if (levelMask !== 0 && (levelMask & (1 << prep.level[i]!)) === 0) fails |= DIM.level;
-    if (workMask !== 0 && (workMask & (1 << prep.workplace[i]!)) === 0) fails |= DIM.workplace;
-    if (regionMask !== 0 && (regionMask & prep.region[i]!) === 0) fails |= DIM.region;
-    if (query.pay && payCode[i] === 0) fails |= DIM.pay;
-    if (query.visa && prep.visa[i] !== 1) fails |= DIM.visa;
-    if (typeMask !== 0 && (typeMask & (1 << prep.type[i]!)) === 0) fails |= DIM.type;
-    if (query.startup && prep.startup[i] !== 1) fails |= DIM.startup;
-    if (countrySet.size > 0 && !countrySet.has(prep.country[i]!)) fails |= DIM.country;
-    if (roleMask !== 0 && (roleMask & (1 << prep.kind[i]!)) === 0) fails |= DIM.role;
+    let fails = failsAt[marks[i]!]!;
+    if (posted[i]! < postedCut) fails |= DIM.posted;
+    if (regionMask !== 0 && (regionMask & region[i]!) === 0) fails |= DIM.region;
+    if (countrySet.size > 0 && !countrySet.has(country[i]!)) fails |= DIM.country;
     return fails;
   };
 }
@@ -713,7 +808,7 @@ export function relaxCounts(
 function tierOf(prep: Prepared, rank: RoleRank, row: number): number {
   const { scan } = prep.data;
   if (rank.occupation > 0 && Math.floor(scan.occ[row]! / 100) === rank.occupation) return 0;
-  if (rank.family > 0 && familyAt(prep, row) === rank.family) return 1;
+  if (rank.family > 0 && prep.family[row] === rank.family) return 1;
   return 2;
 }
 
@@ -745,10 +840,10 @@ function logosFirst(to: number, hasLogo: (row: number) => boolean) {
   };
   return {
     add(row: number, minutes: number) {
+      if (picked.length >= to) return;
       const at = Math.floor(minutes / (DAY_MS / 60_000));
       if (at !== day) close();
       day = at;
-      if (picked.length >= to) return;
       const list = hasLogo(row) ? logo : plain;
       if (list.length < to) list.push(row);
     },
@@ -759,138 +854,152 @@ function logosFirst(to: number, hasLogo: (row: number) => boolean) {
   };
 }
 
-export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult {
+export const searchBoard = (prep: Prepared, filters: BoardFilters): BoardResult =>
+  pageOf(listBoard(prep, filters), filters.query.page);
+
+export function pageOf({ list, ...found }: BoardListing, page: number): BoardResult {
+  const from = (page - 1) * BOARD_PAGE_SIZE;
+  const to = from + BOARD_PAGE_SIZE;
+  return {
+    ...found,
+    rows: list.slice(from, to),
+    before: list.slice(Math.max(0, from - WINDOW_ROWS), from),
+    after: list.slice(to, to + WINDOW_ROWS),
+  };
+}
+
+// One pass over the rows, newest first. The columns are read into names of their own: a million rows, each looked at
+// ten times.
+export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
   const { query, qRows, where, now } = filters;
   const rank = filters.rank ?? null;
   const { scan } = prep.data;
-  const posted = scan.posted;
+  const { posted, payCode } = scan;
+  const { companyOf, region, country } = prep;
+  const marks = marksOf(prep);
   const fresh = oldestShown(prep.data);
-  const cut = {
-    day: toMinutes(now - POSTED_MS["24h"]),
-    week: toMinutes(now - POSTED_MS["7d"]),
-    month: toMinutes(now - POSTED_MS["30d"]),
-  };
+  const cuts = (["24h", "7d", "30d"] as const).map((age) => toMinutes(now - POSTED_MS[age]));
   const failsAt = failsOf(prep, query, now);
 
-  const postedCounts = { any: 0, day: 0, week: 0, month: 0 };
-  const levelCounts = new Array<number>(8).fill(0);
-  const workCounts = [0, 0, 0, 0];
-  const regionCounts = new Array<number>(REGIONS.length).fill(0);
-  let visaCount = 0;
-  let startupCount = 0;
-  const typeCounts = new Array<number>(EMPLOYMENT_TYPES.length + 1).fill(0);
+  // The rows that pass, by how old they are (under a day, a week, a month, older) and their mark. A row that fails one
+  // filter alone counts for that facet only.
+  const passed = new Uint32Array(4 * MARKS);
+  const ages = new Uint32Array(4);
+  const counts = {
+    level: new Uint32Array(8),
+    workplace: new Uint32Array(4),
+    type: new Uint32Array(8),
+    role: new Uint32Array(32),
+    visa: new Uint32Array(2),
+    startup: new Uint32Array(2),
+    pay: new Uint32Array(2),
+  };
+  const dims = Object.keys(counts) as (keyof typeof counts)[];
+  // By a row's regions together, then each on its own.
+  const regionSets = new Uint32Array(ALL_REGIONS + 1);
   const countryCounts = new Uint32Array(COUNTRY_CODES.length);
-  const roleCounts = new Array<number>(32).fill(0);
   const perCompany = new Uint32Array(prep.companyList.length);
   const perCity = new Map<number, number>();
   let total = 0;
   let newToday = 0;
-  const skip = (query.page - 1) * BOARD_PAGE_SIZE;
-  // The page and WINDOW_ROWS on each side of it: positions from + 1 to to (1-based).
-  const from = Math.max(0, skip - WINDOW_ROWS);
-  const to = skip + BOARD_PAGE_SIZE + WINDOW_ROWS;
-  const { payCode } = scan;
   const logos = withLogo(prep);
-  const hasLogo = (row: number) => prep.companyOf[row]! >= 0 && logos[prep.companyOf[row]!] === 1;
-  let payCount = 0;
-  // Matching rows that post pay (newest first), and for sort=pay the newest ones that don't, as far as the page.
+  const hasLogo = (row: number) => companyOf[row]! >= 0 && logos[companyOf[row]!] === 1;
+  // Matching rows that post pay (newest first), and for sort=pay the newest ones that don't.
   const paidRows: number[] = [];
-  const unpaid = logosFirst(to, hasLogo);
+  const unpaid = logosFirst(LIST_MAX, hasLogo);
   const byPaySort = query.sort === "pay";
-  // Newest first (logosFirst) as far as the page; with a role query, within each tier (tierOf).
-  const tiers = [0, 1, 2].map(() => logosFirst(to, hasLogo));
+  // Newest first (logosFirst); with a role query, within each tier (tierOf).
+  const tiers = [0, 1, 2].map(() => logosFirst(LIST_MAX, hasLogo));
   // One row per repeat group: its newest matching posting leads, the others fold into it.
   const foldInto = repeatsOf(prep);
-  const folded = new Map<number, number[]>();
+  const foldedRow: number[] = [];
+  const foldedLead: number[] = [];
   const every: number[] | null = filters.every ? [] : null;
-
-  const countPosted = (p: number) => {
-    postedCounts.any++;
-    if (p >= cut.day) postedCounts.day++;
-    if (p >= cut.week) postedCounts.week++;
-    if (p >= cut.month) postedCounts.month++;
-  };
-  const countRegions = (bits: number) => {
-    for (let r = 0; bits !== 0; r++, bits >>= 1) if (bits & 1) regionCounts[r]!++;
-  };
 
   // New today on the whole board, whatever was asked.
   for (const i of prep.order) {
-    if (posted[i]! < fresh || posted[i]! < cut.day) break;
+    if (posted[i]! < fresh || posted[i]! < cuts[0]!) break;
     newToday++;
   }
   const order = query.company ? rowsOfCompany(prep, query.company) : prep.order;
+  let age = 0;
   for (let k = 0; k < order.length; k++) {
     const i = order[k]!;
     const p = posted[i]!;
-    // Newest first: every row after this one is older than 90 days too.
+    while (age < 3 && p < cuts[age]!) age++;
+    // Newest first: every row after this one is too old as well.
     if (p < fresh) break;
-    if (qRows && qRows[i] !== 1) continue;
-    if (where && !where(i)) continue;
+    if (qRows !== null && qRows[i] !== 1) continue;
+    if (where !== null && !where(i)) continue;
     const tier = rank ? tierOf(prep, rank, i) : 0;
-    if (rank?.only && tier === 2) continue;
+    if (tier === 2 && rank!.only) continue;
     const fails = failsAt(i);
-    const lead = fails === 0 ? foldInto(i) : -1;
-    if (lead >= 0) {
-      // Counted once: the total, the pages and every facet count listings, not postings.
-      (folded.get(lead) ?? folded.set(lead, []).get(lead)!).push(i);
-      continue;
-    }
+    // More than one filter against it: no facet counts it.
+    if ((fails & (fails - 1)) !== 0) continue;
     if (fails === 0) {
+      const lead = foldInto(i);
+      if (lead >= 0) {
+        // Counted once: the total, the pages and every facet count listings, not postings.
+        foldedRow.push(i);
+        foldedLead.push(lead);
+        continue;
+      }
       total++;
       every?.push(i);
-      if (prep.companyOf[i]! >= 0) perCompany[prep.companyOf[i]!]!++;
-      const city = scan.city[i]!;
-      if (city > 0 && prep.cityCountry[i]! >= 0) perCity.set(city, (perCity.get(city) ?? 0) + 1);
+      if (companyOf[i]! >= 0) perCompany[companyOf[i]!]!++;
+      if (filters.cities && scan.city[i]! > 0 && prep.cityCountry[i]! >= 0)
+        perCity.set(scan.city[i]!, (perCity.get(scan.city[i]!) ?? 0) + 1);
       if (payCode[i] !== 0) paidRows.push(i);
-      if (byPaySort) {
-        if (payCode[i] === 0) unpaid.add(i, p);
-      } else tiers[tier]!.add(i, p);
-    } else if ((fails & (fails - 1)) !== 0) continue;
-    // Here: passes all, or fails exactly one filter (that facet's counts only).
-    if (fails === 0 || fails === DIM.posted) countPosted(p);
-    if (fails === 0 || fails === DIM.level) levelCounts[prep.level[i]!]!++;
-    if (fails === 0 || fails === DIM.workplace) workCounts[prep.workplace[i]!]!++;
-    if (fails === 0 || fails === DIM.region) countRegions(prep.region[i]!);
-    if ((fails === 0 || fails === DIM.visa) && prep.visa[i] === 1) visaCount++;
-    if ((fails === 0 || fails === DIM.pay) && payCode[i] !== 0) payCount++;
-    if (fails === 0 || fails === DIM.type) typeCounts[prep.type[i]!]!++;
-    if ((fails === 0 || fails === DIM.startup) && prep.startup[i] === 1) startupCount++;
-    if ((fails === 0 || fails === DIM.country) && prep.country[i]! >= 0)
-      countryCounts[prep.country[i]!]!++;
-    if (fails === 0 || fails === DIM.role) roleCounts[prep.kind[i]!]!++;
+      if (!byPaySort) tiers[tier]!.add(i, p);
+      else if (payCode[i] === 0) unpaid.add(i, p);
+    }
+    if (fails === 0) passed[age * MARKS + marks[i]!]!++;
+    else if (fails === DIM.posted) ages[age]!++;
+    else for (const dim of dims) if (fails === DIM[dim]) counts[dim][MARK[dim](marks[i]!)]!++;
+    if (fails === 0 || fails === DIM.region) regionSets[region[i]!]!++;
+    if ((fails === 0 || fails === DIM.country) && country[i]! >= 0) countryCounts[country[i]!]!++;
   }
-  let rows = tiers.flatMap((tier) => tier.rows()).slice(from, to);
+  for (let at = 0; at < passed.length; at++) {
+    const n = passed[at]!;
+    if (n === 0) continue;
+    ages[Math.floor(at / MARKS)]! += n;
+    for (const dim of dims) counts[dim][MARK[dim](at % MARKS)]! += n;
+  }
   // Jobs that post pay first (pay.ts byPay), then the rest newest first.
-  if (byPaySort) {
-    const ranked = byPay(scan, paidRows, prep.payOdd);
-    const unpaidRows = unpaid.rows();
-    rows =
-      to <= ranked.length
-        ? ranked.slice(from, to)
-        : [...ranked.slice(from), ...unpaidRows.slice(Math.max(0, from - ranked.length))].slice(
-            0,
-            to - from,
-          );
+  const list = (
+    byPaySort
+      ? byPay(scan, paidRows, prep.payOdd, LIST_MAX).concat(unpaid.rows())
+      : tiers.flatMap((tier) => tier.rows())
+  ).slice(0, LIST_MAX);
+  const folded = new Map<number, number[]>();
+  if (foldedRow.length > 0) {
+    const listed = every ? null : new Uint8Array(scan.n);
+    if (listed) for (const row of list) listed[row] = 1;
+    foldedLead.forEach((lead, at) => {
+      if (listed && listed[lead] === 0) return;
+      const others = folded.get(lead);
+      if (others) others.push(foldedRow[at]!);
+      else folded.set(lead, [foldedRow[at]!]);
+    });
   }
-  const before = rows.slice(0, skip - from);
-  const after = rows.slice(skip - from + BOARD_PAGE_SIZE);
-  rows = rows.slice(skip - from, skip - from + BOARD_PAGE_SIZE);
 
-  const level: Partial<Record<Seniority, number>> = {};
-  SENIORITIES.forEach((value, code) => {
-    if (levelCounts[code]! > 0) level[value] = levelCounts[code]!;
+  const [day, week, month, older] = ages;
+  const levels: Partial<Record<BoardLevel, number>> = {};
+  BOARD_LEVELS.forEach((value, code) => {
+    if (counts.level[code]! > 0) levels[value] = counts.level[code]!;
   });
-  const region: Partial<Record<Region, number>> = {};
+  const regions: Partial<Record<Region, number>> = {};
   REGIONS.forEach((value, r) => {
-    if (regionCounts[r]! > 0) region[value] = regionCounts[r]!;
+    let count = 0;
+    regionSets.forEach((n, bits) => {
+      if (n > 0 && (bits & (1 << r)) !== 0) count += n;
+    });
+    if (count > 0) regions[value] = count;
   });
   return {
     total,
     newToday,
-    rows,
-    before,
-    after,
+    list,
     topCompanies: topOf(perCompany, query.companies ? CITY_COMPANIES : TOP_COMPANIES),
     topCities: [...perCity]
       .sort((a, b) => b[1] - a[1] || a[0] - b[0])
@@ -898,23 +1007,27 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
       .map(([city, count]) => ({ city, count })),
     facets: {
       posted: {
-        any: postedCounts.any,
-        "24h": postedCounts.day,
-        "7d": postedCounts.week,
-        "30d": postedCounts.month,
+        any: day! + week! + month! + older!,
+        "24h": day!,
+        "7d": day! + week!,
+        "30d": day! + week! + month!,
       },
-      level,
-      workplace: { remote: workCounts[1]!, hybrid: workCounts[2]!, onsite: workCounts[3]! },
-      region,
-      pay: payCount,
-      visa: visaCount,
-      type: typeFacet(typeCounts),
-      startup: startupCount,
+      level: levels,
+      workplace: {
+        remote: counts.workplace[1]!,
+        hybrid: counts.workplace[2]!,
+        onsite: counts.workplace[3]!,
+      },
+      region: regions,
+      pay: counts.pay[1]!,
+      visa: counts.visa[1]!,
+      type: typeFacet(counts.type),
+      startup: counts.startup[1]!,
       country: topOf(countryCounts, TOP_COUNTRIES).map(({ company, count }) => ({
         code: COUNTRY_CODES[company]!,
         n: count,
       })),
-      role: roleFacet(roleCounts),
+      role: roleFacet(counts.role),
     },
     payByLevel: payByLevelOf(prep, paidRows),
     folded,
@@ -922,15 +1035,16 @@ export function searchBoard(prep: Prepared, filters: BoardFilters): BoardResult 
   };
 }
 
-export function typeFacet(counts: readonly number[]): Partial<Record<EmploymentType, number>> {
+export function typeFacet(counts: ArrayLike<number>): Partial<Record<EmploymentType, number>> {
   const out: Partial<Record<EmploymentType, number>> = {};
   EMPLOYMENT_TYPES.forEach((value, i) => {
-    if (counts[i + 1]! > 0) out[value] = counts[i + 1]!;
+    const n = counts[i + 1]! + (HOURS.includes(i + 1) ? (counts[FULL_OR_PART] ?? 0) : 0);
+    if (n > 0) out[value] = n;
   });
   return out;
 }
 
-export function roleFacet(counts: readonly number[]): Partial<Record<WorkKind, number>> {
+export function roleFacet(counts: ArrayLike<number>): Partial<Record<WorkKind, number>> {
   const out: Partial<Record<WorkKind, number>> = {};
   for (const kind of WORK_KINDS) {
     const n = counts[kindCode(kind)]!;
@@ -945,19 +1059,15 @@ function payByLevelOf(prep: Prepared, paidRows: readonly number[]): PayByLevel {
   const [main] = currencyCounts(scan, counted);
   if (!main) return {};
   const currency = currencyOfCode(main[0] << 3)!;
-  const perLevel = new Map<number, number[]>();
-  for (const row of counted) {
-    if (currencyPart(scan.payCode[row]!) !== main[0]) continue;
-    const level = prep.level[row]!;
-    const list = perLevel.get(level);
-    if (list) list.push(row);
-    else perLevel.set(level, [row]);
-  }
+  const perLevel: number[][] = Array.from({ length: 8 }, () => []);
+  for (const row of counted)
+    if (currencyPart(scan.payCode[row]!) === main[0])
+      perLevel[prep.level[row]!]!.push(yearlyMid(scan, row));
   const out: PayByLevel = {};
   SENIORITIES.forEach((level, code) => {
-    const list = perLevel.get(code);
-    if (list && list.length >= PAY_MIN_N)
-      out[level] = { median: median(sortedYearly(scan, list)), currency, n: list.length };
+    const list = perLevel[code]!;
+    if (list.length >= PAY_MIN_N)
+      out[level] = { median: middleOf(Float64Array.from(list)), currency, n: list.length };
   });
   return out;
 }
@@ -981,5 +1091,7 @@ function topOf(counts: Uint32Array, k: number): { company: number; count: number
 }
 
 // Rows read on each side of a page, so a job posted again in several places shows once (board.ts).
-export const WINDOW_ROWS = 20;
+const WINDOW_ROWS = 20;
+// As far as the last page goes.
+const LIST_MAX = BOARD_MAX_PAGE * BOARD_PAGE_SIZE + WINDOW_ROWS;
 export const TOP_CITIES = 80;

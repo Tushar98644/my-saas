@@ -34,6 +34,24 @@ How every screen looks. The job board, the public pages, the signed-in pages and
 | `components/site/site.css`         | The other public pages' tokens; their shared class lists are in `components/site/kit.ts`                                 |
 | `lean/site.css`                    | The lean pages' styles (pre-built HTML, no React). No other `.css` file: components are styled with Tailwind classes     |
 
+**Motion (2026-12-22).** Quick, quiet, and nothing moves that doesn't have to:
+
+- One easing, `ease-move` (off quickly, a soft landing), and 80 to 260 ms. No bounce, no stagger, no entrance for what is simply there when a page opens.
+- **From page to page:** nothing moves. The next page takes the place of this one in the same document (`src/lean/app/switch.ts`, [light pages](light-pages.md)), so a fade would only hold back what is already there. The top bar is the same on every page, and every page has the same width, 1360px. A page that takes longer than 120 ms shows only the thin line at the top (`lib/page-loader.ts`), over the page still being read; never a cover.
+- **A job opens or closes** through `lib/smoothly.ts`, the one view transition on the site: beside the list on a wide screen, sliding over it on a phone; the top bar stands still (`view-transition-name: site-bar`). A row in the list is as tall next to an open job as without one, so the words under the pointer stay put. From one open job to the next, nothing moves.
+- Sheets slide in and out; menus fade in 120 to 160 ms. With reduced motion everything changes at once.
+
+**Tool pages (2026-12-22).** A workbench, not a landing page. One layout for every free tool, drawn by `toolPage()` (`components/marketing/tool-page.tsx`) from the parts in `features/tools/components/shared/workbench.tsx`:
+
+- **Head:** the way back to Tools, the title, one line on what you get (about 75 characters, 100 at most), one quiet line of facts: the price, and where your text goes. That line is the only place for privacy. The drawing is 96px, its ink on the page's right edge.
+- **The tool** is one white sheet in two halves: the form on the left, the answer on the right, there from the start with a real default, its own rows still empty (an en dash for each value), or an example marked "Example". On a phone the answer follows the form. The shorter half stays in view beside the longer one. An answer that needs the whole width goes under the form (`<Workbench wide>`). Job match has two long inputs instead, with its answer in a sheet of its own under them.
+- **Nothing moves** while someone types: an answer keeps its height when an input is missing, an error takes the hint's place under its field, a count has its place from the start.
+- **Widths:** a text box fills its half (about 75 characters); a date or a number is as wide as what goes in it.
+- **Buttons:** the main one, then the example, at the foot of the form. Why a press gave no answer stands right above them. Copy sits in the answer's title row. No icons in them, nothing sticky. A button at work stays black.
+- **Out of date:** an answer whose input changed says so in one plain line above it, with "Check again" (`StaleNote`). No coloured panels.
+- **Below:** the page's own section if it has one, questions in the same two halves, one line with one button, three more tools. 56px between them (40 on a phone), no dividers.
+- **The bar** is the board's on every page: on a phone the name, Add my resume and Menu.
+
 ## 1. Color: the older shared tokens
 
 Tokens live in `@theme` as 6-digit hex (tokens.test.ts only parses hex). oklch is for reference.
@@ -196,9 +214,9 @@ Base: `inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium`
 
 Chips (`library/card-chips.tsx`): problems first in their soft fill with the count in semibold, then neutral marks (tailored copies, Cover letter, Interview prep) on the mist, then passes with no fill so they recede. Grid `gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3`, the same on the home page (newest 3 by last edit) and in the library; cards fade in 60ms apart on first paint (`fade-in`, the first row only). The overflow menu holds Tailor to a job, Download PDF, Rename (dialog, `cleanTitle`), Duplicate (`duplicateResume`: "<title> (copy)" on top, the open resume stays open) and Delete (the confirm dialog). The sheet opens the resume for the mouse; keyboards use Open.
 
-### Resume thumbnail (`dashboard/resume-thumbnail.tsx`, `stand-in.ts`)
+### Resume thumbnail (`dashboard/resume-thumbnail.tsx`)
 
-Page 1 as a tiny HTML page: the PDF's own model (`buildPdfModel`), its own theme objects (`features/resume/components/pdf/templates/*.ts`, translated by `pdfStyleToCss`) and its own line plan (`features/resume/components/pdf/layout.ts`), in installed look-alikes of the PDF fonts (nothing downloads for a card), laid out at 1px per point on a 612px Letter page and scaled by the `page-miniature` utility (`scale: tan(atan2(100cqw, 612px))` inside an `@container`, `aspect-17/22`). **Resume cards draw the resume itself**, exactly as page 1 of the PDF prints it (hidden items left out), so people recognise each version at a glance. Decorative art (the home page action scenes) passes `standIn` instead: the sample person (Jordan Ellis) in the resume's own layout, because those scenes end up in screenshots. An empty resume gets faint placeholder bars. Decorative (`aria-hidden`).
+Page 1 as a tiny HTML page: the PDF's own model (`buildPdfModel`), its own theme objects (`features/resume/components/pdf/templates/*.ts`, drawn by `ResumeBody` in `features/resume/components/web/resume-web.tsx` with `mini`, the same code as the public example pages) and its own line plan (`features/resume/components/pdf/layout.ts`), in installed look-alikes of the PDF fonts (nothing downloads for a card), laid out at 1px per point on a 612px Letter page and scaled by the `page-miniature` utility (`scale: tan(atan2(100cqw, 612px))` inside an `@container`, `aspect-17/22`). **Resume cards draw the resume itself**, exactly as page 1 of the PDF prints it (hidden items left out), so people recognise each version at a glance. An empty resume gets faint placeholder bars. Decorative (`aria-hidden`).
 
 ### PDF formats (`features/resume/components/pdf/*`, rebuilt from their sources 2026-11-10)
 

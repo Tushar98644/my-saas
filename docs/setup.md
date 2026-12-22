@@ -887,6 +887,7 @@ quietly; the rest of the app runs the same.
 | `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_TRACES_SAMPLE_RATE`) | Error reports (+ readable stack traces, + the share of server requests traced)                                                                                                                                                                 | 10b  |
 | `NEXT_PUBLIC_POSTHOG_KEY` (+ `NEXT_PUBLIC_POSTHOG_HOST` for EU)                                               | Page views, funnel events and page speed                                                                                                                                                                                                       | 10c  |
 | `USAJOBS_API_KEY`, `USAJOBS_EMAIL`                                                                            | US federal jobs from USAJOBS in the Jobs tab (both are needed)                                                                                                                                                                                 | 10f  |
+| `HIMALAYAS_API_KEY` as a GitHub secret                                                                        | All of Himalayas's live jobs, not only the last 30 days. Free: "Get a free API key" on https://himalayas.app/api                                                                                                                               |      |
 | `CRON_SECRET`                                                                                                 | Daily cleanup, follow-up reminders (bell), and clearing /jobs after the daily job read (also a GitHub secret)                                                                                                                                  | 10e  |
 | `DATABASE_URL` as a GitHub secret                                                                             | The daily job read on GitHub's runner (the Transaction pooler URL, the same database as Vercel's)                                                                                                                                              | 10e  |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                                                                | The trial-ending email and one-time service notices; follow-ups, new matches and views are bell only                                                                                                                                           | 10e  |
@@ -948,8 +949,8 @@ vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i
 - No PostHog script on any page. The browser sends a small beacon to our own `/api/activity` once,
   when the page is hidden or left (with a tap, key, scroll or five seconds on it before, so a page
   only loaded and closed sends nothing), and the server forwards it to PostHog in one batch, each
-  item stamped with the time it happened. Named events, pages of the app and the first page after
-  signing in go at once.
+  item stamped with the time it happened. Named events go at once. A single page of the app sends
+  nothing: `/api/start` counts it as it opens, and how it was left waits in the browser for the next.
 - Page views on every page (`$pageview`): the page's template (`/resume-examples/[role]`, never
   the address with its ids or slugs), the referring site's name only, utm tags, the device type
   and a session id, so PostHog's **Web analytics** works. Web vitals (LCP, INP, CLS, TTFB) for a

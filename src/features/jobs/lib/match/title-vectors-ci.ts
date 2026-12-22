@@ -1,14 +1,14 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import type { Db } from "@/db/client";
-import { collectedTitles, collectFiles } from "../read/collect";
 import { egressLine } from "../store/egress";
 import { rebuildMatchIndex, type RebuildStats } from "./match-index";
 import {
   pruneChosenTitles,
   saveTitleVectors,
   titleVectorRowSchema,
-  uncodedTitles,
+  WAITING_MAX,
   waitingLimit,
   waitingTitles,
 } from "./title-vectors";
@@ -19,10 +19,7 @@ import {
 // app: the app's database (APP_DATABASE_URL) once the jobs live in the workflow's own (JOB_DB_DIR): share copies the
 // job database's coded titles there (scripts/matching/title-vectors-ci.ts, which holds both), only the titles people chose
 // then wait there, and prune drops what nobody chose for 14 days (docs/job-files.md).
-// collected: the titles of the collectors' new jobs (read/collect.ts) that have no code yet, so they are embedded while
-// the jobs are still being saved.
 export type TitleVectorsStep =
-  | { step: "collected"; dir: string; out: string }
   | { step: "waiting"; out: string; limit: number; app?: boolean }
   | { step: "save"; file: string; app?: boolean }
   | { step: "prune"; app: true }
@@ -30,7 +27,7 @@ export type TitleVectorsStep =
   | { step: "rebuild"; full?: boolean };
 
 export const TITLE_VECTORS_USAGE =
-  "Say which step: collected DIR OUT.json, waiting OUT.json [--limit N] [--app], save VECTORS.json [--app], share --app, prune --app or rebuild [--full].";
+  "Say which step: waiting OUT.json [--limit N] [--app], save VECTORS.json [--app], share --app, prune --app or rebuild [--full].";
 
 // What scripts/matching/title-vectors.py embed writes; it also writes "dims", which saving doesn't need.
 const VectorsFile = z.object({ vectors: z.array(titleVectorRowSchema) });
@@ -53,7 +50,6 @@ export function parseTitleVectorsStep(args: readonly string[]): TitleVectorsStep
     return { step, out: files[0]!, limit: waitingLimit(asked) };
   }
   if (at !== -1) return null;
-  if (step === "collected" && files.length === 2) return { step, dir: files[0]!, out: files[1]! };
   if (step === "save" && files.length === 1) return { step, file: files[0]! };
   if (step === "rebuild" && files.length === 0) return { step };
   // --full reads every job again, as the monthly build does (match-index.ts FULL_REBUILD_DATE).
@@ -77,18 +73,28 @@ export async function saveVectorsFile(
   return saveTitleVectors(db, parsed.data.vectors, options);
 }
 
+// Titles embedded while the jobs are read and saved (daily.yml "Jobs"). Only one process may open the job database, so
+// the merge and title-vectors.py follow meet in a folder: each time this saves the blocks of titles done since, and
+// lists those still waiting.
+export async function tradeTitles(db: Db, dir: string): Promise<number> {
+  const blocks = readdirSync(dir).filter((name) => /^block-\d+\.json$/.test(name));
+  let saved = 0;
+  for (const block of blocks.map((name) => path.join(dir, name))) {
+    saved += await saveVectorsFile(db, block);
+    rmSync(block);
+  }
+  const list = path.join(dir, "waiting.json");
+  writeFileSync(`${list}.part`, JSON.stringify({ keys: await waitingTitles(db, WAITING_MAX) }));
+  renameSync(`${list}.part`, list);
+  return saved;
+}
+
 // Runs one step and returns the line the workflow log shows.
 export async function runTitleVectorsStep(
   db: Db,
   step: TitleVectorsStep,
   now: number,
 ): Promise<string> {
-  if (step.step === "collected") {
-    const found = await collectedTitles(collectFiles(step.dir));
-    const keys = await uncodedTitles(db, found);
-    writeFileSync(step.out, JSON.stringify({ keys }));
-    return `${keys.length} new titles among the ${found.length} of the collectors' jobs`;
-  }
   if (step.step === "waiting") {
     const keys = await waitingTitles(db, step.limit);
     // scripts/matching/title-vectors.py embed reads {"keys": [...]}.

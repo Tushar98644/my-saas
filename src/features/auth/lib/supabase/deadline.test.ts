@@ -1,9 +1,7 @@
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cookieJar, fakeAccessToken } from "@/features/auth/lib/test-helpers";
 import { resetEnvForTests } from "@/lib/env";
 import { AUTH_DEADLINE_MS, fetchWithDeadline } from "./deadline";
-import { updateSession } from "./proxy";
 
 vi.mock(
   "next/headers",
@@ -116,15 +114,5 @@ describe("Supabase clients", () => {
     expect(String(url)).toBe(`${SUPABASE_URL}/auth/v1/user`);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
     expect(init?.signal?.aborted).toBe(false);
-  });
-
-  it("include the proxy's, which checks every page request", async () => {
-    const fetch = answeringFetch();
-    const request = new NextRequest("https://otto.example/dashboard", {
-      headers: { cookie: `${SESSION_COOKIE}=${sessionCookie()}` },
-    });
-    expect((await updateSession(request)).signedIn).toBe(true);
-    expect(fetch).toHaveBeenCalled();
-    for (const [, init] of fetch.mock.calls) expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 });

@@ -1,29 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { RecruiterReport } from "@/features/resume/lib/checks/types";
-import { emptyResume, type Resume } from "@/features/resume/lib/schema";
+import type { Resume } from "@/features/resume/lib/schema";
+import { resume as resumeAt, studio } from "@/features/resume/lib/test-helpers";
 import { TRASH_KEEP_MS, VERSION_LIMIT, type ResumeVersion, type TrashedResume } from "./history";
 import type { PersistedStudio, SavedStudio } from "./persisted";
 import { mergeSaves, sameStudio } from "./tab-merge";
 
 const NOW = 1_000_000_000;
 
-function resume(title: string, updatedAt = NOW - 10_000): Resume {
-  return { ...emptyResume(updatedAt), title };
-}
-
-function studio(resumes: Resume[], extra: Partial<PersistedStudio> = {}): PersistedStudio {
-  return {
-    resumes: Object.fromEntries(resumes.map((r) => [r.id, r])),
-    order: resumes.map((r) => r.id),
-    activeId: resumes[0]?.id ?? null,
-    reports: {},
-    exportReports: {},
-    step: "fix",
-    versions: {},
-    trash: [],
-    ...extra,
-  };
-}
+const resume = (title: string, updatedAt = NOW - 10_000) => resumeAt(title, updatedAt);
 
 // What another tab's save holds after a round trip through JSON: equal, but new objects.
 function saved(state: PersistedStudio): SavedStudio {

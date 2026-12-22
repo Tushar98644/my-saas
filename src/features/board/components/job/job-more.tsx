@@ -7,13 +7,15 @@ import { useAppQueryClient } from "@/lib/queries/client";
 import { Logo } from "../ui/logo";
 import { BOARD_PATHS, useBoardHref } from "../ui/links";
 import { moreQuery, postQuery } from "../data/queries";
-import type { BoardJob } from "../data/types";
+import { asksPost, type BoardJob } from "../data/types";
 import { useSettledValue } from "../search/use-settled";
 import { useViewer } from "../search/use-viewer";
 import { fmt } from "@/i18n/fmt";
 import { useBoardWords } from "../ui/words";
 
-// Asked once the panel's end stays this near for a moment: a quick look, or a job read from its top, asks for nothing.
+// Asked once the person has moved in the panel and its end stays this near for a moment: a quick look, or a job read
+// from its top, asks for nothing. A panel too short to scroll still hears the wheel, a swipe and the keys.
+const MOVES = ["scroll", "wheel", "touchmove", "keydown"] as const;
 const NEAR = "120px";
 const SETTLE_MS = 450;
 
@@ -68,16 +70,29 @@ function Jobs({
 export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJob) => void }) {
   const t = useBoardWords().t.panel;
   const client = useAppQueryClient();
-  const { user, pro } = useViewer();
+  const { user, loading, pro } = useViewer();
   // FullPost asks for it; until the post is in, the panel is short and its end always near.
-  const { isPending: reading } = useQuery(
+  const { isPending } = useQuery(
     { ...postQuery(job.id, user ? { id: user.id, pro } : null), enabled: false },
     client,
   );
+  const reading = loading || (isPending && asksPost(job, !!user));
   const end = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    // The whole panel, its buttons and tabs too: a short job has nothing below them that takes the keys.
+    const panel = end.current?.closest("aside");
+    if (!panel || moved) return;
+    const note = () => setMoved(true);
+    // A scroll doesn't bubble, so it is heard on its way down.
+    for (const move of MOVES) panel.addEventListener(move, note, { capture: true, passive: true });
+    return () => {
+      for (const move of MOVES) panel.removeEventListener(move, note, { capture: true });
+    };
+  }, [moved]);
   const [near, setNear] = useState(false);
   useEffect(() => {
-    if (reading || !end.current) return;
+    if (reading || !moved || !end.current) return;
     // The panel scrolls by itself, and a margin counts only around the box named here.
     const watch = new IntersectionObserver(
       (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
@@ -85,7 +100,7 @@ export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJo
     );
     watch.observe(end.current);
     return () => watch.disconnect();
-  }, [reading]);
+  }, [reading, moved]);
   const settled = useSettledValue(near, SETTLE_MS, false);
   // The job reads fine without these, so a failure shows nothing.
   const { data: more } = useQuery({ ...moreQuery(job.id), enabled: settled }, client);

@@ -69,7 +69,7 @@
     "submit": "Otto never presses Submit. You check every form and send it yourself.",
     "account": "Needs a free {brand} account.",
     "soon": "Coming soon to the Chrome Web Store.",
-    "summary": "A Chrome extension that checks job posts against your resume on the page. The badge, the match and Save are free; the work-rights check, Fill with Otto and Draft with Otto come with {pro}."
+    "summary": "A Chrome extension that checks job posts against your resume on the page. The badge, the match, the work-rights check and Save are free; Fill with Otto and Draft with Otto come with {pro}."
   },
   "mcp": {
     "title": "Otto Jobs in Claude and ChatGPT",
@@ -99,7 +99,7 @@
     },
     "score": {
       "question": "Do the tools give my resume a score?",
-      "answer": "No. Each check gives a plain reason instead of a number out of 100, and none of them can promise an interview."
+      "answer": "Only the job match check does: a score out of 100 for one job post. The others give a plain reason instead of a number, and none of them can promise an interview."
     },
     "mcp": {
       "question": "What does Otto Jobs do in Claude or ChatGPT?",

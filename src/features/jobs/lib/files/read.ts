@@ -10,6 +10,7 @@ import {
   scanFrom,
   unbrotli,
   unpackEntries,
+  type Bundles,
   type CardShard,
   type LinkShard,
   type MetaFile,
@@ -21,6 +22,7 @@ import {
   CARD_SHARDS,
   cardShard,
   DEFAULT_DATA_URL,
+  jobFilesOn,
   LATEST,
   linkShard,
   paths,
@@ -124,7 +126,7 @@ const src = () => (source ??= sourceFromEnv());
 const PARALLEL = 32;
 let running = 0;
 const waiting: (() => void)[] = [];
-async function limited<T>(run: () => Promise<T>): Promise<T> {
+export async function limited<T>(run: () => Promise<T>): Promise<T> {
   if (running < PARALLEL) running++;
   else await new Promise<void>((resolve) => waiting.push(resolve));
   try {
@@ -137,7 +139,7 @@ async function limited<T>(run: () => Promise<T>): Promise<T> {
 }
 
 // ---- A small LRU of decoded shards.
-class Lru<V> {
+export class Lru<V> {
   private readonly map = new Map<string, Promise<V>>();
   constructor(public max: number) {}
   get(key: string, load: () => Promise<V>): Promise<V> {
@@ -223,6 +225,35 @@ function readLatest(now: number): Promise<Latest> {
 // Which run is the newest, from the pointer alone.
 export const newestVersion = async (): Promise<string> => (await readLatest(Date.now())).version;
 
+// When the jobs shown were made; null without job files.
+export const jobsMadeAt = async (): Promise<number | null> =>
+  jobFilesOn() ? (await readLatest(Date.now())).at : null;
+
+// The newest run's files by their names in its folder; words: what postingsFor needs, from where its word files lie.
+export type WordRun = Pick<JobRun, "version" | "closed" | "wordFiles"> & {
+  meta: Pick<MetaFile, "bundles">;
+};
+export type RunFiles = {
+  version: string;
+  read(name: string, part?: FilePart): Promise<Buffer | null>;
+  words(places: Bundles["words"]): WordRun;
+};
+export async function newestFiles(): Promise<RunFiles> {
+  const latest = await readLatest(Date.now());
+  const { version } = latest;
+  const closed = latest.closed === true;
+  return {
+    version,
+    read: (name, part) => runFile(closed, `v/${version}/${name}`, part),
+    words: (places) => ({
+      version,
+      closed,
+      wordFiles: Object.keys(places),
+      meta: { bundles: { cards: [], words: places } },
+    }),
+  };
+}
+
 async function askLatest(now: number): Promise<Latest> {
   try {
     const bytes = await src().pub(LATEST);
@@ -267,6 +298,20 @@ function runOf(meta: MetaFile, closed: boolean): JobRun {
   };
 }
 
+// The place of an id among ids in order, -1 for none.
+export function indexOfId(ids: Float64Array, id: number): number {
+  let lo = 0;
+  let hi = ids.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const value = ids[mid]!;
+    if (value === id) return mid;
+    if (value < id) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
 function withScan(run: JobRun, scan: ScanData): JobFiles {
   let groups: Map<string, number[]> | null = null;
   // A merged region scan (regions.ts mergeScans) is not in id order: rows by id then come from a map.
@@ -287,16 +332,7 @@ function withScan(run: JobRun, scan: ScanData): JobFiles {
         }
         return rowById.get(id) ?? -1;
       }
-      let lo = 0;
-      let hi = scan.n - 1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >>> 1;
-        const value = scan.id[mid]!;
-        if (value === id) return mid;
-        if (value < id) lo = mid + 1;
-        else hi = mid - 1;
-      }
-      return -1;
+      return indexOfId(scan.id, id);
     },
     copiesOf(board, grp) {
       if (!groups) {
@@ -660,7 +696,7 @@ export async function filePosts(ids: readonly number[]): Promise<Map<number, Uin
   return out;
 }
 
-function wordFileBytes({ version, closed, meta }: JobRun, file: string): Promise<Buffer | null> {
+function wordFileBytes({ version, closed, meta }: WordRun, file: string): Promise<Buffer | null> {
   if (!meta.bundles) return runFile(closed, paths.words(version, file));
   const spot = meta.bundles.words[file];
   if (!spot) return Promise.resolve(null);
@@ -669,7 +705,7 @@ function wordFileBytes({ version, closed, meta }: JobRun, file: string): Promise
 }
 
 // A word file's postings (word -> docs), or a special file's bytes ("_r", "_m<k>").
-async function wordEntries(run: JobRun, file: string): Promise<Map<string, Uint8Array>> {
+async function wordEntries(run: WordRun, file: string): Promise<Map<string, Uint8Array>> {
   const value = await words.get(`${run.version}:${file}`, () =>
     limited(async () => {
       const bytes = await wordFileBytes(run, file);
@@ -691,7 +727,7 @@ export async function specialDocs(run: JobRun, file: string): Promise<Uint8Array
 }
 
 // Every posting list whose word starts with this one (packs.ts searchDocs' word range).
-export async function postingsFor(run: JobRun, word: string): Promise<Uint8Array[]> {
+export async function postingsFor(run: WordRun, word: string): Promise<Uint8Array[]> {
   const head = wordFile(word);
   const files =
     [...word].length >= 2

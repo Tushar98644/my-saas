@@ -348,11 +348,11 @@ describe("job store", () => {
     expect(left.map((row) => row.source)).toEqual(["greenhouse"]);
   });
 
-  it("saves no job posted more than 90 days ago, and deletes one that gets there", async () => {
+  it("saves no job with a date ten years back, and deletes one that gets there", async () => {
     const db = await getDb();
     const list = [
-      raw("old", { postedAt: NOW - 200 * DAY }),
-      raw("aging", { postedAt: NOW - 85 * DAY }),
+      raw("old", { postedAt: NOW - 4_000 * DAY }),
+      raw("aging", { postedAt: NOW - 3_645 * DAY }),
       raw("new"),
     ];
     expect(await saveJobs(db, ACME, list, NOW, { snapshot: true })).toMatchObject({ added: 2 });
@@ -370,7 +370,7 @@ describe("job store", () => {
     const db = await getDb();
     const posts = async () => (await db.select({ id: jobPosts.id }).from(jobPosts)).length;
     const list = [raw("undated", { postedAt: null })];
-    const feed = { source: "himalayas" as const, board: "" };
+    const feed = { source: "remoteok" as const, board: "" };
     await saveJobs(db, feed, list, NOW, { snapshot: false });
     expect(await posts()).toBe(1);
     // A feed's jobs go after 30 days by their own rule; a board's stay.
@@ -472,6 +472,21 @@ describe("job store", () => {
       { snapshot: false },
     );
     expect(stats.added).toBe(1);
+  });
+
+  it("keeps a Himalayas job past 30 days, and closes one its slice of the feed no longer has", async () => {
+    const db = await getDb();
+    const feed = { source: "himalayas" as const, board: "" };
+    const aged = (id: string, days: number) =>
+      raw(id, { postedAt: NOW - days * DAY, validThrough: NOW + 60 * DAY });
+    await saveJobs(db, feed, [aged("a", 41), aged("b", 42), aged("c", 50)], NOW, {
+      snapshot: false,
+    });
+    expect(await tidyJobs(db, NOW)).toMatchObject({ aged: 0 });
+    const within = [NOW - 45 * DAY, NOW - 40 * DAY] as const;
+    const read = await saveJobs(db, feed, [aged("a", 41)], NOW, { snapshot: false, within });
+    expect(read).toMatchObject({ seen: 1, closed: 1 });
+    expect((await rows()).map((row) => row.ext).sort()).toEqual(["a", "c"]);
   });
 
   it("deletes a board's jobs after two 404s in a row", async () => {
@@ -639,14 +654,14 @@ describe("job store", () => {
     expect(weights.get("PostgreSQL")).toBeCloseTo(0.05, 5);
   });
 
-  it("counts open jobs for 90 days from posting, or from the first read if that came first, never filler posts", async () => {
+  it("counts an open job of any age, but no wrong date and no filler post", async () => {
     const db = await getDb();
     await saveJobs(
       db,
       ACME,
       [
-        raw("old", { postedAt: NOW - 100 * DAY }),
-        raw("recent", { postedAt: NOW - 80 * DAY }),
+        raw("wrong", { postedAt: NOW - 4_000 * DAY }),
+        raw("old", { postedAt: NOW - 400 * DAY }),
         raw("undated", { postedAt: null }),
         raw("redated", { postedAt: NOW - DAY }),
         raw("pool", { title: "Account Executive — Future Opportunities" }),
@@ -658,7 +673,7 @@ describe("job store", () => {
       db,
       (job) => job.ext === "redated",
       (job) => {
-        job.seen -= 95 * 24 * 60;
+        job.seen -= 4_000 * 24 * 60;
       },
     );
     expect((await jobCounts(db, NOW)).open).toBe(2);

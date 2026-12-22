@@ -4,456 +4,55 @@ import { HEADING_LANGUAGES } from "./sections-lang";
 
 export type HeadingKind = SectionKey | "other";
 
-const PHRASES: Record<HeadingKind, readonly string[]> = {
-  experience: [
-    "experience",
-    "work experience",
-    "professional experience",
-    "relevant experience",
-    "employment",
-    "employment history",
-    "employment experience",
-    "work history",
-    "career history",
-    "professional history",
-    "career experience",
-    "job history",
-    "relevant work experience",
-    "professional background",
-    "work",
-    "career",
-    "positions",
-    "positions held",
-    "internships",
-    "internship experience",
-    "volunteer",
-    "volunteering",
-    "volunteer experience",
-    "volunteer work",
-    "leadership experience",
-    "research experience",
-    "teaching experience",
-    "military experience",
-    "military service",
-    "industry experience",
-    "freelance experience",
-    "consulting experience",
-    "work and leadership experience",
-  ],
-  education: [
-    "education",
-    "academic background",
-    "educational background",
-    "academic history",
-    "education history",
-    "education and training",
-    "academic qualifications",
-    "educational qualifications",
-    "education and qualifications",
-    "academics",
-    "academic credentials",
-    "academic profile",
-    "studies",
-    "coursework",
-    "relevant coursework",
-    "courses",
-    "schooling",
-    "degrees",
-  ],
-  skills: [
-    "skills",
-    "technical skills",
-    "core competencies",
-    "competencies",
-    "key skills",
-    "core skills",
-    "areas of expertise",
-    "expertise",
-    "technical expertise",
-    "skills and abilities",
-    "skills summary",
-    "summary of skills",
-    "skill set",
-    "skillset",
-    "skills and expertise",
-    "technologies",
-    "tech stack",
-    "technical stack",
-    "tools",
-    "tools and technologies",
-    "technical proficiencies",
-    "proficiencies",
-    "strengths",
-    "hard skills",
-    "soft skills",
-    "professional skills",
-    "computer skills",
-    "it skills",
-    "programming languages",
-    "languages and tools",
-    "languages and technologies",
-    "languages and frameworks",
-    "technical competencies",
-    "key competencies",
-    "capabilities",
-    "abilities",
-    "toolkit",
-    "toolbox",
-    "skills and tools",
-    "skills and technologies",
-    "skills and interests",
-    "skills and languages",
-    "specialties",
-    "specializations",
-    "areas of specialization",
-    "technical knowledge",
-    "knowledge",
-    "software",
-    "software skills",
-  ],
-  summary: [
-    "summary",
-    "professional summary",
-    "profile",
-    "professional profile",
-    "personal profile",
-    "career profile",
-    "about",
-    "about me",
-    "objective",
-    "career objective",
-    "professional objective",
-    "career summary",
-    "executive summary",
-    "personal statement",
-    "personal summary",
-    "overview",
-    "professional overview",
-    "career overview",
-    "summary of qualifications",
-    "qualifications summary",
-    "highlights",
-    "career highlights",
-    "professional highlights",
-    "introduction",
-    "bio",
-    "biography",
-    "background",
-    "who i am",
-  ],
-  projects: [
-    "projects",
-    "personal projects",
-    "side projects",
-    "academic projects",
-    "key projects",
-    "selected projects",
-    "notable projects",
-    "featured projects",
-    "relevant projects",
-    "technical projects",
-    "university projects",
-    "independent projects",
-    "research projects",
-    "project experience",
-    "project work",
-    "project highlights",
-    "capstone project",
-    "capstone projects",
-    "open source",
-    "open source projects",
-    "open source contributions",
-    "portfolio",
-    "projects and publications",
-  ],
-  certifications: [
-    "certifications",
-    "certification",
-    "certificates",
-    "licenses",
-    "licences",
-    "licensure",
-    "licenses and certifications",
-    "licences and certifications",
-    "certifications and licenses",
-    "certifications and licences",
-    "professional certifications",
-    "accreditations",
-    "credentials",
-    "training",
-    "training and certifications",
-    "certifications and training",
-    "courses and certifications",
-    "certifications and courses",
-    "certificates and training",
-    "professional development",
-    "continuing education",
-  ],
-  other: [
-    "awards",
-    "honors",
-    "honours",
-    "awards and honors",
-    "honors and awards",
-    "awards and honours",
-    "honours and awards",
-    "achievements",
-    "key achievements",
-    "accomplishments",
-    "awards and achievements",
-    "scholarships",
-    "awards and scholarships",
-    "grants",
-    "fellowships",
-    "recognition",
-    "publications",
-    "patents",
-    "presentations",
-    "talks",
-    "speaking",
-    "conferences",
-    "languages",
-    "spoken languages",
-    "language skills",
-    "foreign languages",
-    "language proficiency",
-    "selected publications",
-    "interests",
-    "hobbies",
-    "hobbies and interests",
-    "interests and hobbies",
-    "personal interests",
-    "activities",
-    "extracurricular activities",
-    "extracurriculars",
-    "leadership",
-    "leadership and activities",
-    "activities and leadership",
-    "research",
-    "research interests",
-    "teaching",
-    "service",
-    "community service",
-    "community involvement",
-    "affiliations",
-    "professional affiliations",
-    "memberships",
-    "professional memberships",
-    "associations",
-    "references",
-    "referees",
-    "qualifications",
-    "additional information",
-    "additional",
-    "other",
-    "miscellaneous",
-    "personal details",
-    "personal information",
-    "contact",
-    "contact information",
-    "contact details",
-    "contact me",
-    "links",
-    "social",
-    "online presence",
-  ],
-};
-
-const WEAK_HEADINGS = new Set([
-  "work",
-  "career",
-  "positions",
-  "volunteer",
-  "volunteering",
-  "studies",
-  "coursework",
-  "courses",
-  "degrees",
-  "academics",
-  "tools",
-  "abilities",
-  "capabilities",
-  "knowledge",
-  "software",
-  "specialties",
-  "about",
-  "background",
-  "portfolio",
-  "credentials",
-  "training",
-  "talks",
-  "speaking",
-  "leadership",
-  "research",
-  "teaching",
-  "service",
-  "additional",
-  "other",
-  "contact",
-  "links",
-  "social",
-  "qualifications",
-]);
-
-const HEAD_WORDS: Record<string, HeadingKind> = {
-  experience: "experience",
-  experiences: "experience",
-  employment: "experience",
-  internships: "experience",
-  internship: "experience",
-  work: "experience",
-  volunteering: "experience",
-  education: "education",
-  academics: "education",
-  coursework: "education",
-  studies: "education",
-  skills: "skills",
-  skill: "skills",
-  skillset: "skills",
-  competencies: "skills",
-  competences: "skills",
-  expertise: "skills",
-  proficiencies: "skills",
-  technologies: "skills",
-  tools: "skills",
-  toolkit: "skills",
-  strengths: "skills",
-  capabilities: "skills",
-  specialties: "skills",
-  specializations: "skills",
-  summary: "summary",
-  profile: "summary",
-  objective: "summary",
-  overview: "summary",
-  introduction: "summary",
-  highlights: "summary",
-  bio: "summary",
-  statement: "summary",
-  projects: "projects",
-  project: "projects",
-  portfolio: "projects",
-  certifications: "certifications",
-  certification: "certifications",
-  certificates: "certifications",
-  licenses: "certifications",
-  licences: "certifications",
-  accreditations: "certifications",
-  credentials: "certifications",
-  training: "certifications",
-  awards: "other",
-  honors: "other",
-  honours: "other",
-  achievements: "other",
-  accomplishments: "other",
-  publications: "other",
-  patents: "other",
-  presentations: "other",
-  languages: "other",
-  interests: "other",
-  hobbies: "other",
-  activities: "other",
-  affiliations: "other",
-  memberships: "other",
-  references: "other",
-  qualifications: "other",
-  leadership: "other",
-  volunteer: "other",
-  courses: "education",
-  responsibility: "other",
-  extracurriculars: "other",
-};
-const MODIFIERS = new Set([
-  "professional",
-  "relevant",
-  "selected",
-  "recent",
-  "key",
-  "core",
-  "technical",
-  "tech",
-  "additional",
-  "other",
-  "notable",
-  "featured",
-  "career",
-  "industry",
-  "prior",
-  "previous",
-  "related",
-  "academic",
-  "personal",
-  "side",
-  "history",
-  "background",
-  "open",
-  "source",
-  "university",
-  "independent",
-  "freelance",
-  "consulting",
-  "international",
-  "global",
-  "and",
-  "of",
-  "the",
-  "my",
-  "in",
-  "for",
-  "language",
-  "software",
-  "programming",
-  "teaching",
-  "research",
-  "community",
-  "positions",
-  "taken",
-]);
-
 const MAX_HEADING_CHARS = 60;
 const MAX_HEADING_WORDS = 6;
 
 const PHRASE_INDEX = new Map<string, HeadingKind>();
 const SQUASHED_INDEX = new Map<string, HeadingKind>();
-for (const [kind, phrases] of Object.entries(PHRASES) as [HeadingKind, readonly string[]][]) {
-  for (const phrase of phrases) {
-    PHRASE_INDEX.set(phrase, kind);
-    SQUASHED_INDEX.set(phrase.replace(/ /g, ""), kind);
-  }
-}
+const WEAK_HEADINGS = new Set<string>();
+const EXTRA_INDEX = new Map<string, ExtraKind>();
+const EXTRA_HEAD_WORDS = new Map<string, ExtraKind | null>();
+const DROPPED_HEADINGS = new Set<string>();
 
-// Other languages' headings: their phrases join the index (English wins a tie), their head words are read on their own.
-type ForeignHeadings = { heads: ReadonlyMap<string, HeadingKind>; modifiers: ReadonlySet<string> };
-const FOREIGN_HEADINGS: ForeignHeadings[] = [];
-const FOREIGN_WEAK = new Set<string>();
-for (const language of HEADING_LANGUAGES) {
-  for (const [kind, phrases] of Object.entries(language.phrases) as [
-    HeadingKind,
-    readonly string[],
-  ][]) {
-    for (const phrase of phrases) {
-      const key = normalizeWords(phrase).join(" ");
-      if (!PHRASE_INDEX.has(key)) PHRASE_INDEX.set(key, kind);
-      if (!SQUASHED_INDEX.has(key.replace(/ /g, "")))
-        SQUASHED_INDEX.set(key.replace(/ /g, ""), kind);
-    }
+const addNew = <T>(index: Map<string, T>, key: string, value: T) => {
+  if (!index.has(key)) index.set(key, value);
+};
+const list = (joined: string) => joined.split(", ");
+const entries = <T extends string>(groups: Partial<Record<T, string>>) =>
+  (Object.entries(groups) as [T, string][]).flatMap(([kind, joined]) =>
+    list(joined).map((text) => ({ kind, words: normalizeWords(text) })),
+  );
+
+// English comes first in headings.json, so it wins a tie.
+const LANGUAGES = HEADING_LANGUAGES.map((language) => {
+  for (const { kind, words } of entries(language.phrases)) {
+    addNew(PHRASE_INDEX, words.join(" "), kind);
+    addNew(SQUASHED_INDEX, words.join(""), kind);
   }
-  for (const word of normalizeWords(language.weak)) FOREIGN_WEAK.add(word);
-  FOREIGN_HEADINGS.push({
-    heads: new Map(
-      Object.entries(language.heads).map(([word, kind]) => [normalizeWords(word).join(""), kind]),
-    ),
+  for (const word of normalizeWords(language.weak)) WEAK_HEADINGS.add(word);
+  for (const { kind, words } of entries(language.extras))
+    addNew(EXTRA_INDEX, words.join(" "), kind);
+  for (const { kind, words } of entries(language.extraHeads))
+    addNew(EXTRA_HEAD_WORDS, words.join(""), kind === "null" ? null : kind);
+  for (const phrase of list(language.dropped))
+    DROPPED_HEADINGS.add(normalizeWords(phrase).join(" "));
+  return {
+    heads: new Map(entries(language.heads).map(({ kind, words }) => [words.join(""), kind])),
     modifiers: new Set(normalizeWords(language.modifiers)),
-  });
-}
+    volunteer: new Set(
+      list(language.extraHeads.volunteering ?? "").map((word) => normalizeWords(word).join("")),
+    ),
+  };
+});
+const [ENGLISH, ...FOREIGN] = LANGUAGES as [(typeof LANGUAGES)[number], ...typeof LANGUAGES];
 
 function headKind(
   words: readonly string[],
-  heads: (word: string) => HeadingKind | undefined,
-  modifiers: ReadonlySet<string>,
+  { heads, modifiers }: (typeof LANGUAGES)[number],
 ): HeadingKind | null {
   let kind: HeadingKind | null = null;
   for (const word of words) {
-    const head = heads(word);
+    const head = heads.get(word);
     if (head) kind ??= head;
     else if (!modifiers.has(word)) return null;
   }
@@ -482,99 +81,15 @@ export function classifyHeading(line: string): HeadingKind | null {
   if (words.length > MAX_HEADING_WORDS) return null;
 
   const phrase = words.join(" ");
-  if (words.length === 1 && (WEAK_HEADINGS.has(phrase) || FOREIGN_WEAK.has(phrase)) && !strong)
-    return null;
+  if (words.length === 1 && WEAK_HEADINGS.has(phrase) && !strong) return null;
   const exact = PHRASE_INDEX.get(phrase);
   if (exact) return exact;
 
-  const english = headKind(words, (word) => HEAD_WORDS[word], MODIFIERS);
-  if (english) return english;
-  for (const language of FOREIGN_HEADINGS) {
-    const kind = headKind(words, (word) => language.heads.get(word), language.modifiers);
+  for (const language of LANGUAGES) {
+    const kind = headKind(words, language);
     if (kind) return kind;
   }
   return null;
-}
-
-const EXTRA_PHRASES: Record<ExtraKind, readonly string[]> = {
-  languages: [
-    "languages",
-    "spoken languages",
-    "language skills",
-    "foreign languages",
-    "language proficiency",
-  ],
-  awards: [
-    "awards",
-    "honors",
-    "honours",
-    "awards and honors",
-    "honors and awards",
-    "awards and honours",
-    "honours and awards",
-    "achievements",
-    "key achievements",
-    "accomplishments",
-    "awards and achievements",
-    "scholarships",
-    "awards and scholarships",
-    "grants",
-    "fellowships",
-    "recognition",
-  ],
-  volunteering: ["community service", "community involvement"],
-  publications: ["publications", "selected publications"],
-  custom: [],
-};
-const EXTRA_HEAD_WORDS: Record<string, ExtraKind | null> = {
-  languages: "languages",
-  awards: "awards",
-  honors: "awards",
-  honours: "awards",
-  achievements: "awards",
-  accomplishments: "awards",
-  scholarships: "awards",
-  grants: "awards",
-  fellowships: "awards",
-  recognition: "awards",
-  volunteer: "volunteering",
-  volunteering: "volunteering",
-  publications: "publications",
-  references: null,
-  referees: null,
-  contact: null,
-  links: null,
-  social: null,
-};
-const DROPPED_HEADINGS = new Set([
-  "personal details",
-  "personal information",
-  "contact information",
-  "contact details",
-  "contact me",
-  "online presence",
-]);
-const EXTRA_INDEX = new Map<string, ExtraKind>();
-for (const [kind, phrases] of Object.entries(EXTRA_PHRASES) as [ExtraKind, readonly string[]][]) {
-  for (const phrase of phrases) EXTRA_INDEX.set(phrase, kind);
-}
-const FOREIGN_VOLUNTEER = new Set<string>();
-for (const language of HEADING_LANGUAGES) {
-  for (const [kind, phrases] of Object.entries(language.extras) as [
-    ExtraKind,
-    readonly string[],
-  ][]) {
-    for (const phrase of phrases) {
-      const key = normalizeWords(phrase).join(" ");
-      if (!EXTRA_INDEX.has(key)) EXTRA_INDEX.set(key, kind);
-    }
-  }
-  for (const phrase of language.dropped) DROPPED_HEADINGS.add(normalizeWords(phrase).join(" "));
-  for (const [word, kind] of Object.entries(language.extraHeads)) {
-    const key = normalizeWords(word).join("");
-    if (kind === "volunteering") FOREIGN_VOLUNTEER.add(key);
-    if (!Object.hasOwn(EXTRA_HEAD_WORDS, key)) EXTRA_HEAD_WORDS[key] = kind;
-  }
 }
 
 export function extraKindOf(line: string): ExtraKind | null {
@@ -582,36 +97,24 @@ export function extraKindOf(line: string): ExtraKind | null {
   if (kind !== "other" && kind !== "experience") return null;
   const words = normalizeWords(unwrapDecoration(line.trim()));
   if (kind === "experience") {
-    const head = words.find((word) => !MODIFIERS.has(word));
+    const head = words.find((word) => !ENGLISH.modifiers.has(word));
     if (head === "volunteer" || head === "volunteering") return "volunteering";
-    return words.some((word) => FOREIGN_VOLUNTEER.has(word)) ? "volunteering" : null;
+    return words.some((word) => FOREIGN.some(({ volunteer }) => volunteer.has(word)))
+      ? "volunteering"
+      : null;
   }
   const phrase = words.join(" ");
   const exact = EXTRA_INDEX.get(phrase);
   if (exact) return exact;
   if (DROPPED_HEADINGS.has(phrase)) return null;
   for (const word of words) {
-    if (Object.hasOwn(EXTRA_HEAD_WORDS, word)) return EXTRA_HEAD_WORDS[word] ?? null;
+    const kind = EXTRA_HEAD_WORDS.get(word);
+    if (kind !== undefined) return kind;
   }
   return "custom";
 }
 
-const SMALL_WORDS = new Set([
-  "a",
-  "an",
-  "and",
-  "as",
-  "at",
-  "by",
-  "for",
-  "in",
-  "of",
-  "on",
-  "or",
-  "the",
-  "to",
-  "with",
-]);
+const SMALL_WORDS = new Set("a an and as at by for in of on or the to with".split(" "));
 
 export function headingTitle(line: string): string {
   const text = unwrapDecoration(line.trim())

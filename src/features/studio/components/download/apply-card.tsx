@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileText } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useState } from "react";
 import { useProTools } from "@/features/account/components/upgrade/pro-tools";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
@@ -101,15 +101,15 @@ export function ApplyCard({
       <div className="mt-4.5 grid w-full max-w-80 gap-2 *:w-full">
         {application ? (
           <>
-            <Link href={nextJobsHref(jobId)} className={buttonClasses()}>
+            <ViewLink href={nextJobsHref(jobId)} className={buttonClasses()}>
               {t.next}
-            </Link>
-            <Link
+            </ViewLink>
+            <ViewLink
               href={applicationHref(application.id)}
               className={buttonClasses({ variant: "secondary" })}
             >
               {t.see}
-            </Link>
+            </ViewLink>
           </>
         ) : asking ? (
           <>

@@ -16,7 +16,7 @@ import {
   Plane,
   X,
 } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { Logo } from "@/features/board/components/ui/logo";
@@ -411,12 +411,12 @@ export function MatchDeck({
                   : cards.picks}
               </h2>
               {free ? null : (
-                <Link
+                <ViewLink
                   href={stageHref("to_apply")}
                   className="text-[13.5px] font-medium text-pen-700 underline-offset-3 hover:underline"
                 >
                   {cards.allSaved}
-                </Link>
+                </ViewLink>
               )}
             </div>
             {chosen.length === 0 ? (
@@ -952,14 +952,14 @@ function Pick({
       {/* Small and tinted: the one thing to do next. */}
       <span className="*:h-[30px]! *:min-h-0! *:border-transparent! *:bg-wash! *:px-3! *:text-[13px]! *:text-pen-700! *:shadow-none! *:hover:bg-[#dde5fb]! max-md:*:h-9!">
         {label?.applied ? (
-          <Link
+          <ViewLink
             href={applicationHref(label.applied.id)}
             className={buttonClasses({ variant: "ghost", size: "sm" })}
           >
             <StatusIcon status={label.applied.status} />
             {statuses[label.applied.status]}
             <span className="sr-only">{card.openApplication}</span>
-          </Link>
+          </ViewLink>
         ) : (
           action
         )}

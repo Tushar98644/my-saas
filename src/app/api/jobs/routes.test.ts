@@ -361,6 +361,22 @@ describe("POST /api/jobs/matches", () => {
     expect(eligible.jobs.map((job) => job.title)).not.toContain("Platform Engineer");
   });
 
+  it("says how many the same search finds anywhere, when a place leaves few", async () => {
+    await signInAs();
+    await seedJobs();
+    const lookingFor = {
+      title: "Software Engineer",
+      family: "engineering" as const,
+      level: null,
+      remote: false,
+    };
+    const all = await ranked({ lookingFor: { ...lookingFor, place: "anywhere" } });
+    expect(all.anywhere).toBeUndefined();
+    const some = await ranked({ lookingFor: { ...lookingFor, place: "c:US" } });
+    expect(some.matching).toBeLessThan(all.matching);
+    expect(some.anywhere).toBe(all.matching);
+  });
+
   it("filters and pages", async () => {
     await signInAs();
     await seedJobs();
@@ -453,7 +469,7 @@ describe("POST /api/jobs/matches", () => {
     }
     const after = await ranked();
     expect(after.learned).toEqual({ levels: ["senior"], places: [], roles: [] });
-    expect(after.jobs.map((job) => job.seniority)).toEqual(["mid", "mid"]);
+    expect(after.jobs.map((job) => job.seniority)).toEqual([null, null]);
   });
 
   it("logs what it showed and what was done with it, never the resume", async () => {

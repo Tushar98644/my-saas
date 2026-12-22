@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume, type Resume } from "@/features/resume/lib/schema";
-import { MAX_TOP, rankReview, reviewResume, type ReviewItem } from "./review";
+import lintEn from "@/data/texts/en/lint.json";
+import { MAX_TOP, rankReview, reviewResume as review_, type ReviewItem } from "./review";
+
+const reviewResume = (resume: Resume) => review_(resume, lintEn, "en");
 
 function job(id: string, bullets: string[], fields: Partial<Resume["experience"][number]> = {}) {
   return {

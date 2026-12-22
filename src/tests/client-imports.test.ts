@@ -73,7 +73,10 @@ describe("code a page loads before anyone clicks", () => {
     ).not.toEqual([]);
   });
 
-  it.each(["features/studio/components/studio-shell.tsx"])("%s loads no zod", (entry) => {
+  it.each([
+    "features/studio/components/studio-shell.tsx",
+    "features/studio/components/steps/fix-step.tsx",
+  ])("%s loads no zod", (entry) => {
     expect(pathsTo(entry, zod)).toEqual([]);
   });
 

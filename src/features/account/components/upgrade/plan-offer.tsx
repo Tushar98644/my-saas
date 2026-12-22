@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_INTERVAL,
+  FIRST_MONTH,
   PLANS,
   PRO_TRIAL,
   type BillingInterval,
@@ -30,6 +31,8 @@ export type PlanOfferProps = {
   disabled?: boolean;
   // What the person was doing when it opened: its monthly number leads the list.
   feature?: Feature;
+  // The month is shown at the first-month price (FIRST_MONTH).
+  first?: boolean;
 };
 
 // What the plan gives, how long to take it for, and the one button that buys it.
@@ -43,6 +46,7 @@ export function PlanOffer({
   pendingPlan = null,
   disabled = false,
   feature,
+  first = false,
 }: PlanOfferProps) {
   const t = useMessages("upgrade").offer;
   const format = useFormat();
@@ -53,6 +57,7 @@ export function PlanOffer({
 
   const { plan, trial } = card;
   const pending = pendingPlan === plan;
+  const firstPrice = usdIn(format, FIRST_MONTH.priceUsd);
   const points: string[] = [
     t.proPoints.jobs,
     t.proPoints.tailor,
@@ -90,10 +95,16 @@ export function PlanOffer({
       <fieldset className="grid min-w-0 auto-cols-fr grid-flow-col gap-2.5 max-sm:grid-flow-row max-sm:gap-2">
         {intervals.length > 1 ? <legend className={TITLE}>{t.howLong}</legend> : null}
         {intervals.map((value) => {
-          const saved = value === "3month" ? threeMonthSavingsUsd(plan) : 0;
-          const suggested = value === DEFAULT_INTERVAL && intervals.length > 1;
-          const tag =
-            saved > 0 ? fmt(t.save, { amount: usdIn(format, saved) }) : suggested && t.suggested;
+          // Against 3 months paid by the month, a cheaper first one included.
+          const less = first ? PLANS[plan].priceUsd - FIRST_MONTH.priceUsd : 0;
+          const saved = value === "3month" ? threeMonthSavingsUsd(plan) - less : 0;
+          const popular = value === DEFAULT_INTERVAL && intervals.length > 1;
+          const isFirst = first && value === "month";
+          const tag = isFirst
+            ? t.first.tag
+            : saved > 0
+              ? fmt(t.save, { amount: usdIn(format, saved) })
+              : popular && t.popular;
           return (
             <label
               key={value}
@@ -112,7 +123,7 @@ export function PlanOffer({
               </span>
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 max-sm:contents">
                 <b className="text-[20px] leading-[28px] font-semibold tracking-[-0.02em] text-ink tabular-nums max-sm:text-[17px] max-sm:[grid-area:1/3/span_2]">
-                  {planPriceIn(format, plan, value)}
+                  {isFirst ? firstPrice : planPriceIn(format, plan, value)}
                 </b>
                 {tag ? (
                   <span className="rounded-full bg-(--iris-soft) px-2 text-[12px] leading-[20px] font-medium whitespace-nowrap text-(--iris-ink) max-sm:justify-self-start max-sm:[grid-area:1/2]">
@@ -121,7 +132,9 @@ export function PlanOffer({
                 ) : null}
               </span>
               <span className="text-[13px] leading-[18px] text-muted max-sm:[grid-area:2/1/auto/span_2]">
-                {fmt(t.perWeek, { price: usdIn(format, perWeekUsd(plan, value)) })}
+                {isFirst
+                  ? fmt(t.first.then, { price: planPriceIn(format, plan, value) })
+                  : fmt(t.perWeek, { price: usdIn(format, perWeekUsd(plan, value)) })}
               </span>
             </label>
           );
@@ -158,7 +171,10 @@ export function PlanOffer({
                     planPrice: planPriceIn(format, PRO_TRIAL.plan, PRO_TRIAL.interval),
                     perInterval: t.perInterval[PRO_TRIAL.interval],
                   })} ${t.noCommitment.trial}`
-                : t.noCommitment.plan}
+                : fmt(
+                    first && card.interval === "month" ? t.first.renews : t.renews[card.interval],
+                    { first: firstPrice, price: planPriceIn(format, plan, card.interval) },
+                  )}
           </p>
         </div>
       ) : null}

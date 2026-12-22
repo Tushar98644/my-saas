@@ -1,7 +1,6 @@
-import { newId, type Education } from "../schema";
+import { LIMITS, newId, type Education } from "../schema";
 import { bulletText, findDateRanges, findDates, type SectionBlock } from "../sections";
 import { splitTrailingLocation } from "./experience";
-import { LIMITS } from "./limits";
 import { clip, finishBullets, isTitleLike, segmentsOf, stripDates } from "./text";
 import { isLocation } from "./words";
 

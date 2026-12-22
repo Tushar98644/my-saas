@@ -1,6 +1,5 @@
-import { newId, type Experience } from "../schema";
+import { LIMITS, newId, type Experience } from "../schema";
 import { bulletText, findDateRanges, findDates, isLinkText, type DateRange } from "../sections";
-import { LIMITS } from "./limits";
 import {
   clip,
   continues,

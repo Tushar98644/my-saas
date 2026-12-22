@@ -42,6 +42,7 @@ export type ApiErrorCode =
   | "no_speech"
   | "billing_unavailable"
   | "plan_change_failed"
+  | "offer_unavailable"
   | "email_unavailable"
   | "auth_unavailable"
   | "server_error";
@@ -184,6 +185,8 @@ export type MeResponse = {
     mode: BillingMode;
     offer: Record<PaidPlanId, BillingInterval[]>;
     trial?: boolean;
+    // FIRST_MONTH is on and this account may have it; signed out, whether it is on.
+    firstMonth?: boolean;
     paymentIssue?: boolean;
     cancelScheduled?: boolean;
     // Present only while prepaid credit is on sale.
@@ -249,6 +252,8 @@ export type PromoResponse = { ok: true; promo: PromoOffer | null };
 export const CheckoutRequestSchema = z.object({
   plan: z.enum(PAID_PLANS).default("pro"),
   interval: z.enum(BILLING_INTERVALS).default("month"),
+  // The page showed the first-month price (FIRST_MONTH): the checkout charges that or is refused.
+  firstMonth: z.boolean().optional(),
   // The page to go back to once the plan is active; the route keeps it only if it is a page on this site.
   next: z.string().max(512).optional(),
 });

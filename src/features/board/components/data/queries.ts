@@ -1,10 +1,17 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import type { MeResponse } from "@/lib/api/types";
+import { askMeWith } from "@/features/account/components/use-me";
+import { accountApi } from "@/lib/api/account";
+import { readJsonItem, writeJsonItem } from "@/lib/browser-storage";
+import { FIT_KEY, queryKeys } from "@/lib/queries/keys";
+import { savedJobsQuery } from "@/lib/queries/options";
 import type { ReadyName } from "@/features/board/lib/ready";
 import { readShownPost } from "@/features/jobs/lib/read/read-post";
 import { apiJson, apiJsonOrNull, askBoard, askCompany } from "./ask";
 import {
   queryParams,
   type BoardBestResponse,
+  type BoardFitAndMe,
   type BoardFitResponse,
   type BoardJob,
   type BoardMore,
@@ -122,7 +129,9 @@ export const postQuery = (id: string, reader: Reader) =>
 export const foundersQuery = (userId: string, slug: string) =>
   queryOptions({
     queryKey: ["board-founders", userId, slug] as const,
-    queryFn: async ({ signal }): Promise<CompanyFounders> => {
+    queryFn: async ({ client, signal }): Promise<CompanyFounders> => {
+      const known = slug === company ? (await shownFit(client, userId))?.founders : null;
+      if (known) return known;
       const path = of("/api/board/companies", slug, "/founders");
       return (await apiJson<{ founders: CompanyFounders }>(path, signal)).founders;
     },
@@ -138,18 +147,89 @@ const noteAbout = (client: QueryClient, userId: string, { hasResume, locked }: F
 // The device's day decides when Free's matches start again, as on the dashboard.
 const zone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC");
 
+const fitPath = (ids: string) =>
+  `/api/board/fit?ids=${ids}&tz=${zone()}${company ? `&founders=${company}` : ""}`;
+
+// Who is looking and how the page's jobs fit them, in one request: useMe asks it in place of /api/me, and fitQuery takes
+// its half from here.
+let joint: { ids: string; fit: Promise<BoardFitResponse | null> } | null = null;
+// The jobs whose fit the page shows, and the company whose page it is. Null while the jobs are on their way: a page that
+// is one file for every company or city knows them a moment after it opens, and what is asked about them waits for that.
+let shown: string | null = "";
+let company = "";
+const LATE_MS = 2_500;
+const waiting: ((ids: string) => void)[] = [];
+function whenShown<T>(ask: (ids: string) => T | Promise<T>): Promise<T> {
+  if (shown !== null) return Promise.resolve(ask(shown));
+  return new Promise((resolve) => {
+    let asked = false;
+    const once = (ids: string) => {
+      if (!asked) resolve(ask(ids));
+      asked = true;
+    };
+    waiting.push(once);
+    setTimeout(once, LATE_MS, "");
+  });
+}
+// The last page's fit, for a visitor who comes back to it: as long as the account's own answer is kept (use-me.ts).
+const KEPT_MS = 5 * MINUTE;
+type KeptFit = { userId: string; ids: string; at: number; answer: BoardFitResponse };
+function keptFit(userId: string, ids: string): KeptFit | null {
+  const kept = readJsonItem(FIT_KEY, "session") as KeptFit | null;
+  const age = kept ? Date.now() - kept.at : -1;
+  return kept?.userId === userId && kept.ids === ids && age >= 0 && age < KEPT_MS ? kept : null;
+}
+// `ids` is what the page opens with; the first question about the account then brings their fit along.
+export function showsFit(ids: string | null, of = ""): () => void {
+  shown = ids;
+  company = of;
+  // At once, not a moment later: the page's own question about the fit comes right after this.
+  if (ids !== null) for (const ask of waiting.splice(0)) ask(ids);
+  const ask = (now: string) => (now ? askMeAndFit(now) : accountApi.me());
+  askMeWith(ids === "" ? null : () => whenShown(ask));
+  return () => {
+    askMeWith(null);
+    shown ??= "";
+  };
+}
+// The page's one answer about its jobs, for what comes along with their fit; null on a page that shows none.
+const shownFit = (client: QueryClient, userId: string) =>
+  whenShown((ids) => (ids ? client.fetchQuery(fitQuery(userId, ids)).catch(() => null) : null));
+function askMeAndFit(ids: string): Promise<MeResponse> {
+  const answer = apiJson<BoardFitAndMe>(`${fitPath(ids)}&me=1`);
+  joint = { ids, fit: answer.then(({ fit }) => fit).catch(() => null) };
+  return answer.then(({ me }) => me);
+}
+
 export const fitQuery = (userId: string, ids: string) =>
   queryOptions({
     queryKey: ["board-fit", userId, "jobs", ids] as const,
     queryFn: async ({ client, signal }) => {
-      const answer = await apiJson<BoardFitResponse>(
-        `/api/board/fit?ids=${ids}&tz=${zone()}`,
-        signal,
-      );
+      const beside = joint?.ids === ids ? joint.fit : null;
+      joint = null;
+      const answer =
+        (beside && (await beside)) || (await apiJson<BoardFitResponse>(fitPath(ids), signal));
       noteAbout(client, userId, answer);
+      writeJsonItem(FIT_KEY, { userId, ids, at: Date.now(), answer } satisfies KeptFit, "session");
       return answer;
     },
     ...OWN,
+    initialData: () => keptFit(userId, ids)?.answer,
+    initialDataUpdatedAt: () => keptFit(userId, ids)?.at,
+  });
+
+// The saved jobs' ids, for the bookmarks. The fit's answer names them, so a page that shows fit asks nothing more.
+export const savedIdsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: queryKeys.savedJobIds(userId),
+    queryFn: async ({ client }): Promise<ReadonlySet<string>> => {
+      const fit = await shownFit(client, userId);
+      const ids =
+        fit?.saved ?? (await client.fetchQuery(savedJobsQuery(userId))).map(({ id }) => id);
+      return new Set(ids);
+    },
+    structuralSharing: false,
+    staleTime: 10 * MINUTE,
   });
 
 // search: the board's own words and filters, which narrow it on Pro.

@@ -13,7 +13,6 @@ import {
 import { insertFrom, part, resultRows, selecting, together } from "@/db/together";
 import type { AccountId } from "@/features/auth/lib/session";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
-import { DAY_MS } from "@/lib/time";
 import {
   employmentTypeOf,
   familyOf,
@@ -27,9 +26,9 @@ import {
   unpackOccupation,
 } from "../store/codes";
 import { searchWords } from "../match/search-words";
-import { readTitle } from "../job-titles";
+import { readJob } from "../job-titles";
 import { unpackPost } from "../store/post-bytes";
-import { boardJobs, boardOfId, jobsByIds, type PackJob } from "../store/packs";
+import { boardJobs, boardOfId, SHOWN_FOR_MS, jobsByIds, type PackJob } from "../store/packs";
 import { titleCodeFrom, type TitleCode } from "../match/title-code";
 import { titleId, titleVectorKey } from "../match/title-vectors";
 import {
@@ -43,7 +42,7 @@ import {
 
 export const CANDIDATE_POOL = 300;
 // A job counts as posted when the board says, or when first read if that's earlier or the date is missing.
-export const FRESH_FOR_MS = 90 * DAY_MS;
+export { SHOWN_FOR_MS };
 export const DEFAULT_SKILL_WEIGHT = 1;
 
 // A job as ranking and the pages read it: a listing with its title and board, or a saved snapshot.
@@ -378,7 +377,7 @@ export async function searchCopyRows(
 
 // A gone job, from what a saved job or application kept of it.
 export function snapshotRow(id: string, job: JobSnapshot): CandidateRow {
-  const read = readTitle(job.title);
+  const read = readJob(job.title, job.keywords ?? []);
   return {
     ...job,
     keywords: job.keywords ?? [],
@@ -444,9 +443,9 @@ export async function skillWeights(db: Db): Promise<Map<string, number>> {
 
 export const rowsOf = resultRows;
 
-// Listings anyone could be shown: not a general application, first posted within 90 days.
-export function shownConditions(now: number): SQL {
-  return sql`(${packedJobs.flags} & ${FLAG.evergreen}) = 0 and least(${packedJobs.posted}, ${packedJobs.seen}) >= ${toMinutes(now - FRESH_FOR_MS)}`;
+// Listings anyone could be shown: not a general application, nor older than `maxAgeMs`.
+export function shownConditions(now: number, maxAgeMs = SHOWN_FOR_MS): SQL {
+  return sql`(${packedJobs.flags} & ${FLAG.evergreen}) = 0 and least(${packedJobs.posted}, ${packedJobs.seen}) >= ${toMinutes(now - maxAgeMs)}`;
 }
 
 export const savedJobsPart = (id: AccountId) =>
@@ -505,7 +504,7 @@ export async function jobCounts(
 ): Promise<{ open: number; matchable: number }> {
   if (jobFilesOn()) {
     const { scan } = await (await import("@/features/jobs/lib/files/read")).jobFiles();
-    const fresh = toMinutes(now - FRESH_FOR_MS);
+    const fresh = toMinutes(now - SHOWN_FOR_MS);
     let open = 0;
     let matchable = 0;
     for (let i = 0; i < scan.n; i++) {

@@ -1,5 +1,7 @@
 # Written by scripts/matching/occupations-build.ts as one line, to stay small.
 src/data/job-titles/occupations.json
 src/data/places/cities.json
+# Written by scripts/assets/pdf-font-coverage.ts.
+src/data/resume/font-coverage.json
 # Real answers the tests render pages from, kept on one line each.
 src/lean/fixtures/*.json

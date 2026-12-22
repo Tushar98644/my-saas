@@ -2,7 +2,6 @@ import { z } from "zod";
 import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
-import type { EmploymentType } from "@/features/jobs/lib/types";
 import { withoutPeople } from "./contacts";
 import {
   eachItem,
@@ -10,6 +9,7 @@ import {
   httpsLink,
   joinLocation,
   nullishString,
+  typeFrom,
   type RawJob,
 } from "./shared";
 
@@ -41,12 +41,8 @@ const Vacancy = z.object({
   hiringOrganization: z.object({ name: nullishString }).nullish(),
 });
 
-function typeOf(kinds: readonly string[]): EmploymentType | null {
-  if (kinds.includes("TEMPORARY")) return "temporary";
-  if (kinds.includes("FULL_TIME")) return "full_time";
-  if (kinds.includes("PART_TIME")) return "part_time";
-  return null;
-}
+// "FULL_TIME, PART_TIME": either.
+const typeOf = (kinds: readonly string[]) => typeFrom(kinds.join("/"));
 
 // "£31,290.00 - £32,655.00 Annually (FTE)": its two figures, or one figure alone.
 function payOf(text: string, unit: string | null | undefined) {

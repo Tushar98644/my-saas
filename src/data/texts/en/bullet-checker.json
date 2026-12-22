@@ -7,11 +7,11 @@
   "eyebrow": "Free, no sign-in",
   "title": "Check your resume lines,",
   "titleEm": "one at a time.",
-  "intro": "Otto checks each line for a weak start, a missing number or result, passive voice, stock phrases, vague words and more, and says why each flag matters.",
+  "intro": "See which lines start weak, lack a number or a result, or lean on stock phrases.",
   "tool": {
     "label": "Your resume lines",
-    "placeholder": "Paste the lines under one job, one per line:\nResponsible for the company blog\nHelped with the website redesign",
-    "hint": "Up to {max} lines. List markers like • and - are fine.",
+    "placeholder": "Paste the lines under one job, one per line:\n• Responsible for the company blog\n• Helped with the website redesign",
+    "hint": "Up to {max} lines from one job.",
     "privacy": "Checked in your browser. Your lines never leave it.",
     "ended": "These lines are from a job I've left",
     "submit": "Check my lines",
@@ -19,6 +19,7 @@
       "try": "Try example lines",
       "clear": "Clear"
     },
+    "example": "Example",
     "empty": "Paste at least one line to check.",
     "failed": {
       "title": "The check didn't load",
@@ -81,8 +82,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Resume lines sorted? Otto finds jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Resume lines sorted?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

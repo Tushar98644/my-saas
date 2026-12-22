@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { loggedToast } from "@/features/applications/components/undo";
@@ -113,7 +113,7 @@ export function MarkApplied({
   return (
     <>
       {latest ? (
-        <Link
+        <ViewLink
           href={applicationHref(latest.id)}
           aria-describedby={describedBy}
           className={buttonClasses({
@@ -125,7 +125,7 @@ export function MarkApplied({
           <StatusIcon status={latest.status} />
           {copy.statuses[latest.status]}
           <span className="sr-only">{words.open}</span>
-        </Link>
+        </ViewLink>
       ) : (
         <Button
           variant={variant}

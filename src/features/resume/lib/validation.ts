@@ -8,6 +8,7 @@ import {
   DESIGN_FONTS,
   EXTRA_KINDS,
   JOB_TEXT_CHARS,
+  LIMITS,
   MAX_EXTRA_ITEMS,
   MAX_EXTRA_SECTIONS,
   MAX_SAVED_REQUIREMENTS,
@@ -27,65 +28,65 @@ const hiddenFlag = z.boolean().optional().catch(undefined);
 
 export const SectionKeySchema = z.enum(SECTION_KEYS);
 
-export const BulletSchema = z.object({ id, text: text(1_000), hidden: hiddenFlag });
+export const BulletSchema = z.object({ id, text: text(LIMITS.bullet), hidden: hiddenFlag });
 
-export const LinkSchema = z.object({ id, label: text(100), url: text(500) });
+export const LinkSchema = z.object({ id, label: text(LIMITS.label), url: text(LIMITS.url) });
 
 export const BasicsSchema = z.object({
-  name: text(200),
-  headline: text(200),
-  email: text(254),
-  phone: text(50),
-  location: text(200),
-  links: z.array(LinkSchema).max(10),
+  name: text(LIMITS.text),
+  headline: text(LIMITS.text),
+  email: text(LIMITS.email),
+  phone: text(LIMITS.phone),
+  location: text(LIMITS.text),
+  links: z.array(LinkSchema).max(LIMITS.links),
 });
 
 export const ExperienceSchema = z.object({
   id,
-  company: text(200),
-  title: text(200),
-  location: text(200),
-  startDate: text(50),
-  endDate: text(50),
-  bullets: z.array(BulletSchema).max(40),
+  company: text(LIMITS.text),
+  title: text(LIMITS.text),
+  location: text(LIMITS.text),
+  startDate: text(LIMITS.date),
+  endDate: text(LIMITS.date),
+  bullets: z.array(BulletSchema).max(LIMITS.experienceBullets),
   hidden: hiddenFlag,
 });
 
 export const EducationSchema = z.object({
   id,
-  school: text(200),
-  degree: text(200),
-  field: text(200),
-  location: text(200),
-  startDate: text(50),
-  endDate: text(50),
-  bullets: z.array(BulletSchema).max(20),
+  school: text(LIMITS.text),
+  degree: text(LIMITS.text),
+  field: text(LIMITS.text),
+  location: text(LIMITS.text),
+  startDate: text(LIMITS.date),
+  endDate: text(LIMITS.date),
+  bullets: z.array(BulletSchema).max(LIMITS.educationBullets),
   hidden: hiddenFlag,
 });
 
 export const ProjectSchema = z.object({
   id,
-  name: text(200),
-  link: text(500),
-  startDate: text(50).optional(),
-  endDate: text(50).optional(),
-  tech: text(300).optional(),
-  bullets: z.array(BulletSchema).max(20),
+  name: text(LIMITS.text),
+  link: text(LIMITS.url),
+  startDate: text(LIMITS.date).optional(),
+  endDate: text(LIMITS.date).optional(),
+  tech: text(LIMITS.tech).optional(),
+  bullets: z.array(BulletSchema).max(LIMITS.projectBullets),
   hidden: hiddenFlag,
 });
 
 export const SkillGroupSchema = z.object({
   id,
-  label: text(100),
-  items: z.array(text(100)).max(100),
+  label: text(LIMITS.label),
+  items: z.array(text(LIMITS.item)).max(LIMITS.skillItems),
   hidden: hiddenFlag,
 });
 
 export const CertificationSchema = z.object({
   id,
-  name: text(200),
-  issuer: text(200),
-  date: text(50),
+  name: text(LIMITS.text),
+  issuer: text(LIMITS.text),
+  date: text(LIMITS.date),
   hidden: hiddenFlag,
 });
 
@@ -93,18 +94,18 @@ export const ExtraKindSchema = z.enum(EXTRA_KINDS);
 
 export const ExtraItemSchema = z.object({
   id,
-  title: text(200),
-  subtitle: text(200),
-  date: text(50),
-  detail: text(500),
-  bullets: z.array(BulletSchema).max(20),
+  title: text(LIMITS.text),
+  subtitle: text(LIMITS.text),
+  date: text(LIMITS.date),
+  detail: text(LIMITS.extraDetail),
+  bullets: z.array(BulletSchema).max(LIMITS.extraBullets),
   hidden: hiddenFlag,
 });
 
 export const ExtraSectionSchema = z.object({
   id,
   kind: ExtraKindSchema.catch("custom"),
-  title: text(100),
+  title: text(LIMITS.extraTitle),
   items: z.array(ExtraItemSchema).max(MAX_EXTRA_ITEMS),
   hidden: hiddenFlag,
 });
@@ -163,14 +164,14 @@ export const TemplateIdSchema = z.enum(TEMPLATE_IDS);
 export const ResumeSchema = z.object({
   id,
   version: z.literal(1),
-  title: text(200),
+  title: text(LIMITS.text),
   basics: BasicsSchema,
-  summary: text(3_000),
-  experience: z.array(ExperienceSchema).max(40),
-  education: z.array(EducationSchema).max(20),
-  projects: z.array(ProjectSchema).max(30),
-  skills: z.array(SkillGroupSchema).max(30),
-  certifications: z.array(CertificationSchema).max(40),
+  summary: text(LIMITS.summary),
+  experience: z.array(ExperienceSchema).max(LIMITS.experience),
+  education: z.array(EducationSchema).max(LIMITS.education),
+  projects: z.array(ProjectSchema).max(LIMITS.projects),
+  skills: z.array(SkillGroupSchema).max(LIMITS.skillGroups),
+  certifications: z.array(CertificationSchema).max(LIMITS.certifications),
   sectionOrder: z.array(SectionKeySchema).max(SECTION_KEYS.length),
   source: ResumeSourceSchema,
   tailor: TailorMetaSchema.nullable(),

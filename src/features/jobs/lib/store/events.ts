@@ -133,7 +133,8 @@ export async function learnedSkips(
     const id = listingIdOf(pass.jobId);
     const row = id === null ? undefined : byId.get(id);
     if (!row) continue;
-    if (pass.reason === "level") levels.push(seniorityOf(row.level));
+    const level = seniorityOf(row.level);
+    if (pass.reason === "level") levels.push(...(level ? [level] : []));
     else if (pass.reason === "place" && row.location) places.push(row.location);
     else if (pass.reason === "role") {
       const code = unpackOccupation(row.occ);
@@ -150,10 +151,11 @@ export async function learnedSkips(
 // Never the person's own level, or the kind of role they said they're looking for.
 export function skipsJob(
   skips: LearnedSkips,
-  job: { seniority: Seniority; location: string; occupation: string | null },
+  job: { seniority: Seniority | null; location: string; occupation: string | null },
   own: { seniority: Seniority | null; occupation: string | null },
 ): boolean {
-  if (skips.levels.includes(job.seniority) && job.seniority !== own.seniority) return true;
+  const { seniority } = job;
+  if (seniority && skips.levels.includes(seniority) && seniority !== own.seniority) return true;
   if (skips.places.includes(job.location)) return true;
   return (
     job.occupation !== null &&

@@ -18,10 +18,6 @@ export type InterviewEmailInput = {
 
 export type InterviewEmailWords = Messages["interviewEmail"]["email"];
 
-export function interviewEmailReady(input: InterviewEmailInput): boolean {
-  return [input.name, input.company, input.role].every((value) => value.trim());
-}
-
 export function interviewEmail(
   words: InterviewEmailWords,
   input: InterviewEmailInput,
@@ -32,7 +28,7 @@ export function interviewEmail(
     company: input.company.trim(),
     role: input.role.trim(),
     day: input.day,
-    detail: input.detail.trim().replace(/[.!]+$/, ""),
+    detail: input.detail.trim().replace(/[\s.!?…]+$/, ""),
   };
   const kind = words[input.kind];
   const opening = values.day ? kind.withDay : kind.noDay;

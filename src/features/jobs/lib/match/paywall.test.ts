@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { lockJob, lockJobs, OPENING_CHARS, openingLines, seesFullJobs } from "./paywall";
+import {
+  keptOpening,
+  lockJob,
+  lockJobs,
+  NO_POST,
+  OPENING_CHARS,
+  openingLines,
+  openingOf,
+  seesFullJobs,
+} from "./paywall";
 
 const JOB = {
   id: "j1",
@@ -46,5 +55,22 @@ describe("the jobs paywall", () => {
     expect(openingLines("Driver\nFull-time")).toEqual({ text: "Driver Full-time", cut: false });
     expect(openingLines("")).toEqual({ text: "", cut: false });
     expect(openingLines("x".repeat(2_000)).text).toBe(`${"x".repeat(OPENING_CHARS)}…`);
+    // Half an emoji is no letter.
+    const almost = "x".repeat(OPENING_CHARS - 1);
+    expect(openingLines(`${almost}😀${almost}`).text).toBe(`${almost}…`);
+  });
+
+  it("keeps with a job those lines and no more, and nothing of a text that isn't a post", () => {
+    const short = "Our bakery needs flour, bread and care. You bake them.";
+    const long = `About us\n${"We bake cookies all night long. ".repeat(20)}Past the first lines.`;
+    for (const post of [short, long, "Titles\nCare for the garden."]) {
+      const { text, cut } = openingLines(post);
+      expect(openingOf(keptOpening(post))).toEqual([text, cut]);
+    }
+    // All the source's list gives of a longer post.
+    expect(openingOf(keptOpening(short, true))).toEqual([short, true]);
+    expect(openingOf(NO_POST)).toEqual(["", false]);
+    for (const post of ["", "What you'll do\nWhat you need"])
+      expect([post, openingOf(keptOpening(post))]).toEqual([post, undefined]);
   });
 });

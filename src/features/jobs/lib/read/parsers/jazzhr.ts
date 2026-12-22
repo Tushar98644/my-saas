@@ -4,7 +4,8 @@ import { FeedShapeError, httpsLink, REMOTE_WORDS, type RawJob } from "./shared";
 // A JazzHR careers page, `{company}.applytojob.com/apply`: every open job on one page, no paging. JazzHR has no list
 // feed; its robots.txt allows everything but `/cb` and lists sitemaps of every job (app.jazz.co/feeds/google/xml/N),
 // and its terms bind customers, not visitors (docs/job-sources.md, 2026-12-18). The page gives title and place;
-// the post itself (with a JobPosting block and its date) is one more request, so the list carries no date or text.
+// the post itself (with a JobPosting block and its date) is one more request, so the list carries no date or text, and
+// never rewrites a job that Stapply's file gave them (stapply.ts).
 
 const LINK =
   /<h3 class='list-group-item-heading'>\s*<a href="(https:\/\/[a-z0-9-]{1,63}\.applytojob\.com\/apply\/([A-Za-z0-9]{6,80})\/[^"?#]*)[^"]*">([\s\S]*?)<\/a>/;
@@ -50,6 +51,7 @@ export function parseJazzhr(html: string, company: string): RawJob[] {
           validThrough: null,
           url,
           text: "",
+          listingOnly: true,
         },
       ];
     });

@@ -7,6 +7,8 @@ import {
 import {
   findPlaces,
   isCountryCode,
+  PROVINCES,
+  US_STATES,
   type Place,
   type PlaceGroup,
 } from "@/features/eligibility/lib/places";
@@ -21,6 +23,68 @@ const CODE_PREFIX = /^([A-Z]{2})\s+[-–]\s+\S/;
 
 const CITY_AFTER = /^\s+city\b/i;
 
+// "Warsaw, IN", "Vienna, Virginia" and "London, ON, CA": a town of the US or Canada named as one abroad is.
+const TOWN =
+  /^([^,]+),\s*([A-Z]{2}|[A-Z][a-z]+(?: [A-Z][a-z]+){0,2})(?:,\s*(US|USA|United States|CA|CAN|Canada))?$/;
+const STATES = new Set(US_STATES.split(" "));
+const PROVINCE_CODES = new Set(PROVINCES.split(" "));
+const STATE_NAMES = new Set(
+  (
+    "Alabama Alaska Arizona Arkansas California Colorado Connecticut Delaware Florida Georgia Hawaii Idaho Illinois " +
+    "Indiana Iowa Kansas Kentucky Louisiana Maine Maryland Massachusetts Michigan Minnesota Mississippi Missouri Montana " +
+    "Nebraska Nevada New_Hampshire New_Jersey New_Mexico New_York North_Carolina North_Dakota Ohio Oklahoma Oregon " +
+    "Pennsylvania Rhode_Island South_Carolina South_Dakota Tennessee Texas Utah Vermont Virginia Washington " +
+    "West_Virginia Wisconsin Wyoming"
+  )
+    .split(" ")
+    .map((name) => name.replace("_", " ")),
+);
+const PROVINCE_NAMES = new Set(
+  "Ontario Quebec Alberta Manitoba Saskatchewan British_Columbia New_Brunswick Nova_Scotia"
+    .split(" ")
+    .map((name) => name.replace("_", " ")),
+);
+// Regions of the town's own country with a state's letters ("Palermo, PA", "Chennai, TN", "Eindhoven, NB"), and countries
+// with one ("Cordoba, AR"); * is every code.
+const OWN_REGIONS: Readonly<Record<string, string>> = {
+  AU: "WA NT",
+  BR: "*",
+  CH: "NE",
+  CL: "*",
+  CO: "*",
+  ES: "AR CO PA MA AL SC",
+  IN: "*",
+  IT: "MI CT PA CO VA MO MN MS MT ME AL AR NE",
+  MX: "*",
+  NL: "NB NH UT",
+  RO: "CT AR",
+};
+
+function townCountry(part: string): "US" | "CA" | null {
+  const [, town, region, tail] = TOWN.exec(part) ?? [];
+  if (!town || !region) return null;
+  const code = region.length === 2;
+  const state = code ? STATES.has(region) : STATE_NAMES.has(region);
+  const province = code ? PROVINCE_CODES.has(region) : PROVINCE_NAMES.has(region);
+  if (!state && !province) return null;
+  if (tail) {
+    const named = tail.startsWith("U") ? "US" : "CA";
+    return (named === "US" ? state : province) ? named : null;
+  }
+  // "Perth, WA" is Australia's; "Toronto, CA" is Canada's.
+  if (region === "CA" || (code && town === "Perth")) return null;
+  const abroad = findPlaces(town, { cities: true }).flatMap(({ place }) =>
+    place.kind === "country" ? [place.code] : [],
+  );
+  const own = abroad.some(
+    (country) =>
+      country === region ||
+      (region === "Georgia" && country === "GE") ||
+      (code && (OWN_REGIONS[country] === "*" || OWN_REGIONS[country]?.includes(region))),
+  );
+  return abroad.length === 0 || own ? null : state ? "US" : "CA";
+}
+
 const placeCache = new Map<string, string[]>();
 const PLACE_CACHE_MAX = 20_000;
 
@@ -30,7 +94,15 @@ export function jobPlaceTokens(location: string): string[] {
   const known = placeCache.get(key);
   if (known) return known;
   const tokens = new Set<string>();
-  const spots = findPlaces(key, { cities: true });
+  const rest = key
+    .split(/\s*[·•|;]\s*/)
+    .filter((part) => {
+      const country = townCountry(part);
+      if (country) tokens.add(country);
+      return !country;
+    })
+    .join(" · ");
+  const spots = findPlaces(rest, { cities: true });
   const countries = new Set(
     spots.flatMap((spot) => (spot.place.kind === "country" ? [spot.place.code] : [])),
   );
@@ -40,12 +112,12 @@ export function jobPlaceTokens(location: string): string[] {
     if (
       spot.place.kind === "country" &&
       countries.size > 1 &&
-      CITY_AFTER.test(key.slice(spot.index + spot.text.length))
+      CITY_AFTER.test(rest.slice(spot.index + spot.text.length))
     )
       continue;
     tokens.add(placeToken(spot.place));
   }
-  for (const part of key.split(/\s*[·•|;]\s*/)) {
+  for (const part of rest.split(/\s*[·•|;]\s*/)) {
     const code = CODE_PREFIX.exec(part)?.[1]?.replace("UK", "GB");
     if (!code || !isCountryCode(code) || STATE_LIKE.has(code)) continue;
     if (findPlaces(part, { cities: true }).length === 0) tokens.add(code);

@@ -56,6 +56,8 @@ const EnvSchema = z.object({
   // USAJOBS Search API (docs/setup.md 10f): the key and the email it was registered with, both or neither.
   USAJOBS_API_KEY: optionalString,
   USAJOBS_EMAIL: optionalString,
+  // Himalayas's free key: every live job of theirs, not only the last 30 days (docs/job-sources.md).
+  HIMALAYAS_API_KEY: optionalString,
   CRON_SECRET: optionalString,
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,

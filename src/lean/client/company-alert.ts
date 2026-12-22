@@ -2,11 +2,12 @@
 // a.ts only where the form is: checks the email, posts it to /api/company-alerts as JSON, then says to confirm from
 // the inbox in place of the form, or says what went wrong. Its words ride on the form (data-e, data-d, data-f,
 // data-x); the slug (data-ca) and the page's language (data-g) go with the email. Counted with the slug only.
-import { track } from "@/lib/analytics/client";
+import type { track as Track } from "@/lib/analytics/client";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function wireCompanyAlert(form: HTMLFormElement): void {
+// `track` is handed over: imported here too, it would become a file every lean page loads.
+export function wireCompanyAlert(form: HTMLFormElement, track: typeof Track): void {
   const email = form.querySelector<HTMLInputElement>("input[name=email]");
   const trap = form.querySelector<HTMLInputElement>("input[name=website]");
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");

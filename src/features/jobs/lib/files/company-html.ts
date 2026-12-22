@@ -9,6 +9,8 @@ import type { LeanAssets } from "@/lean/assets";
 import { companyRoute, renderCompany } from "@/lean/pages/company";
 import { renderNotFound } from "@/lean/pages/not-found";
 import { LEAN_ASSET_DIR, LIVE_SCRIPT } from "@/lean/paths";
+import { cdnKeyOf, filesOnCdn } from "@/lean/served";
+import { sheetInside } from "@/lean/sheet";
 import { decodeJson, encodeJson } from "@/features/jobs/lib/companies/company-page-files";
 import type { CompanyPageData } from "@/features/jobs/lib/companies/company-pages";
 import { absoluteUrl } from "@/lib/seo/urls";
@@ -117,6 +119,8 @@ export async function exportCompanyHtml(
   },
 ): Promise<CompanyHtmlStats> {
   const assets = { ...built, js: LIVE_SCRIPT };
+  const styled = await sheetInside(assets, publicDir);
+  const inside = (html: string) => filesOnCdn(styled(html));
   const last: Manifest = previous
     ? decodeJson<Manifest>(previous)
     : { live: 0, assets: [], pages: {} };
@@ -150,7 +154,7 @@ export async function exportCompanyHtml(
     const t = await loadMessages(locale, "jobPages");
     const link = { label: t.hub.allCompanies, path: SEO_PATHS.companies };
     const html = await renderNotFound(locale, companyRoute(locale), assets, { ...t.noJobs, link });
-    missing.set(locale, keepEmails(html));
+    missing.set(locale, keepEmails(inside(html)));
   }
   // An address that lost its page sends on: a translation to the English page, a company with too few jobs to the
   // board's own view of it. One with no jobs says so, and search engines are told to drop it.
@@ -166,7 +170,8 @@ export async function exportCompanyHtml(
     if (!keptIn(locale, companyPath(slug)))
       return movedPage(locale, company.name, companyPath(slug));
     const related = company.related?.filter((other) => wanted.has(other.slug));
-    return keepEmails(await renderCompany(locale, { ...company, related }, assets, { alerts }));
+    const html = await renderCompany(locale, { ...company, related }, assets, { alerts });
+    return keepEmails(inside(html));
   };
 
   const keys = locales.flatMap((locale) =>
@@ -220,11 +225,11 @@ export async function exportCompanyHtml(
     newAssets.length + chosen.length,
   );
   await Promise.all(
-    newAssets.map(([name, bytes]) =>
-      sink.put("public", `${ASSET_PREFIX}/${name}`, bytes, {
-        type: contentType(name),
-        cache: IMMUTABLE,
-      }),
+    // Under both names: pages written before the CDN's address was used still ask for the first.
+    newAssets.flatMap(([name, bytes]) =>
+      [`${ASSET_PREFIX}/${name}`, cdnKeyOf(name)].map((key) =>
+        sink.put("public", key, bytes, { type: contentType(name), cache: IMMUTABLE }),
+      ),
     ),
   );
 

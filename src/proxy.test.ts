@@ -1,57 +1,18 @@
-import type { createServerClient } from "@supabase/ssr";
-import type { RouteHas } from "next/dist/lib/load-custom-routes";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import {
-  matchHas,
-  prepareDestination,
-} from "next/dist/shared/lib/router/utils/prepare-destination";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENABLED_LOCALES, localeSegment } from "@/i18n/config";
 import { PROMO_PARAM } from "@/features/billing/lib/promo-code";
 import { resetEnvForTests } from "@/lib/env";
-import { REQUEST_PATH_HEADER } from "@/lib/request-path";
 import nextConfig from "../next.config";
+import {
+  ORIGIN,
+  route as configRoute,
+  runsProxy as runsOn,
+  vercelRouter,
+} from "./lean/routing-testing";
 import { config, proxy } from "./proxy";
-
-type ServerClientOptions = Parameters<typeof createServerClient>[2];
-
-const supabase = vi.hoisted(() => ({
-  created: 0,
-  claims: null as { sub: string } | null,
-  refreshTo: null as string | null,
-}));
-
-vi.mock("@supabase/ssr", () => ({
-  createServerClient: (_url: string, _key: string, options: ServerClientOptions) => {
-    supabase.created += 1;
-    return {
-      auth: {
-        async getClaims() {
-          if (supabase.refreshTo && "getAll" in options.cookies) {
-            await options.cookies.setAll?.(
-              [
-                {
-                  name: COOKIE,
-                  value: supabase.refreshTo,
-                  options: { path: "/", httpOnly: true, maxAge: 3600 },
-                },
-              ],
-              {
-                "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
-                Expires: "0",
-              },
-            );
-          }
-          return supabase.claims
-            ? { data: { claims: supabase.claims }, error: null }
-            : { data: null, error: new Error("invalid JWT") };
-        },
-      },
-    };
-  },
-}));
 
 const COOKIE = "sb-abcdefgh-auth-token";
 
@@ -63,9 +24,6 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   resetEnvForTests();
-  supabase.created = 0;
-  supabase.claims = { sub: "6f1c1b7e-8a3c-4c39-9a51-8f4c6b0f2d11" };
-  supabase.refreshTo = null;
 });
 
 afterEach(() => {
@@ -76,7 +34,6 @@ afterEach(() => {
 describe("proxy", () => {
   it("shows everyone the home page, signed in or not", async () => {
     for (const cookie of [undefined, "otto_did=device", `${COOKIE}=token`, `${COOKIE}=expired`]) {
-      supabase.claims = cookie?.endsWith("token") ? { sub: "user" } : null;
       const res = await proxy(visit("/", cookie));
       expect(res.headers.get("location"), cookie).toBeNull();
     }
@@ -87,35 +44,6 @@ describe("proxy", () => {
     resetEnvForTests();
     const res = await proxy(visit("/dashboard", `${COOKIE}=token`));
     expect(res.headers.get("location")).toBeNull();
-    expect(supabase.created).toBe(0);
-  });
-
-  it("passes a refreshed session to this request and to the browser, never to a shared cache", async () => {
-    supabase.refreshTo = "fresh";
-    const res = await proxy(visit("/dashboard/jobs", `${COOKIE}=stale`));
-    expect(res.headers.get("location")).toBeNull();
-    expect(res.cookies.get(COOKIE)).toMatchObject({ value: "fresh", httpOnly: true });
-    expect(res.headers.get("cache-control")).toContain("no-store");
-    expect(res.headers.get("x-middleware-request-cookie")).toContain(`${COOKIE}=fresh`);
-  });
-
-  it("tells the dashboard layout which page was asked for, whatever the browser sent", async () => {
-    const asked = (cookie?: string) => {
-      const req = visit("/dashboard/jobs?resume=r1", cookie);
-      req.headers.set(REQUEST_PATH_HEADER, "/somewhere-else");
-      return proxy(req);
-    };
-    const header = `x-middleware-request-${REQUEST_PATH_HEADER}`;
-    expect((await asked(`${COOKIE}=token`)).headers.get(header)).toBe("/dashboard/jobs?resume=r1");
-    supabase.claims = null;
-    expect((await asked(`${COOKIE}=expired`)).headers.get(header)).toBe(
-      "/dashboard/jobs?resume=r1",
-    );
-    supabase.refreshTo = "fresh";
-    supabase.claims = { sub: "6f1c1b7e-8a3c-4c39-9a51-8f4c6b0f2d11" };
-    const refreshed = await asked(`${COOKIE}=stale`);
-    expect(refreshed.headers.get(header)).toBe("/dashboard/jobs?resume=r1");
-    expect(refreshed.cookies.get(COOKIE)?.value).toBe("fresh");
   });
 
   it("sends a visitor with no session cookie from the dashboard straight to sign-in", async () => {
@@ -126,19 +54,8 @@ describe("proxy", () => {
         "https://otto.test/login?next=%2Fdashboard%2Fjobs%3Fresume%3Dr1",
       );
     }
-    expect(supabase.created).toBe(0);
     const outside = await proxy(visit("/dashboardish"));
     expect(outside.headers.get("location")).toBeNull();
-  });
-
-  it("tells the layout the same with dev sign-in", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    resetEnvForTests();
-    const res = await proxy(visit("/dashboard/applications", "otto_dev_session=token"));
-    expect(res.headers.get(`x-middleware-request-${REQUEST_PATH_HEADER}`)).toBe(
-      "/dashboard/applications",
-    );
-    expect(supabase.created).toBe(0);
   });
 
   it("serves /login's heading for where the visitor was going from that heading's static page", async () => {
@@ -169,7 +86,6 @@ describe("proxy", () => {
   it("never waits for Supabase before a page that is a kept file, signed in or not", async () => {
     for (const path of ["/login?next=%2Fdashboard%2Fjobs", "/studio", "/account", "/?code=REDDIT"])
       await proxy(visit(path, `${COOKIE}=stale`));
-    expect(supabase.created).toBe(0);
   });
 
   it("keeps a ?code= link's launch code for checkout, on the same address", async () => {
@@ -183,11 +99,7 @@ describe("proxy", () => {
   });
 
   it("runs on the app and sign-in, not on kept pages, assets, API routes or unknown addresses", () => {
-    const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
     for (const url of [
-      "/dashboard",
-      "/dashboard/jobs",
-      "/dashboard/applications",
       "/login?next=%2Fstudio",
       "/de/studio?step=fix",
       "/en/account",
@@ -196,12 +108,15 @@ describe("proxy", () => {
       "/extension/connect",
       "/de/dashboard/jobs",
       "/en/login",
-      "/dashboard/jobs.rsc",
+      "/dashboard/jobs?code=REDDIT",
       "/resume-checker?code=REDDIT",
     ]) {
       expect(runsOn(url), url).toBe(true);
     }
     for (const url of [
+      "/dashboard",
+      "/dashboard/jobs",
+      "/dashboard/jobs.rsc",
       "/studio?step=fix",
       "/studio.rsc",
       "/account?upgrade=1",
@@ -243,22 +158,11 @@ describe("proxy", () => {
 
   // next.config.ts rewrites them to the English page, as the proxy would.
   it("runs on the studio, /account and /login only when something changes the page", async () => {
-    const rules = await nextConfig.rewrites?.();
-    const plain = Array.isArray(rules) ? [] : (rules?.beforeFiles ?? []);
     for (const page of ["/studio", "/account", "/login", "/login/jobs"]) {
-      expect(unstable_doesMiddlewareMatch({ config, url: page }), page).toBe(false);
-      const rule = plain.find(({ source }) => getPathMatch(source, { strict: true })(page))!;
-      const params = getPathMatch(rule.source, { strict: true })(page) || {};
-      const { parsedDestination } = prepareDestination({
-        destination: rule.destination,
-        params,
-        query: {},
-        appendParamsToQuery: false,
-      });
+      const kept = await configRoute(page);
+      expect(kept, page).toMatchObject({ status: 200, proxy: false });
       const proxied = await proxy(visit(page, `${COOKIE}=token`));
-      expect(proxied.headers.get("x-middleware-rewrite"), page).toBe(
-        `https://otto.test${parsedDestination.pathname}`,
-      );
+      expect(proxied.headers.get("x-middleware-rewrite"), page).toBe(`${ORIGIN}${kept.to}`);
       // Its cookie jar and its session are left alone, so a skipped run loses nothing.
       expect(proxied.cookies.getAll(), page).toEqual([]);
     }
@@ -299,7 +203,6 @@ describe("proxy", () => {
         expect(res.headers.get("location"), path).toBe(`https://otto.test${target}`);
         expect(res.cookies.get("otto_lang"), path).toBeUndefined();
       }
-      expect(supabase.created).toBe(0);
     });
 
     it("keeps that redirect on this site whatever follows the prefix", async () => {
@@ -318,7 +221,6 @@ describe("proxy", () => {
         path: "/",
         maxAge: 365 * 24 * 60 * 60,
       });
-      expect(supabase.created).toBe(0);
     });
 
     it("still sends a signed-out visitor from the dashboard to sign in, whatever the language", async () => {
@@ -380,8 +282,6 @@ describe("proxy", () => {
   });
 
   describe("the job board, company and startup job pages", () => {
-    const ORIGIN = "https://otto.test";
-    const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, url });
     const prefixes = ["", ...ENABLED_LOCALES.map((locale) => `/${localeSegment(locale)}`)];
     const urls = prefixes.flatMap((prefix) =>
       [
@@ -415,39 +315,12 @@ describe("proxy", () => {
       promo: undefined,
     });
 
-    // Next's order (proxy.md): next.config's redirects, then the proxy where its matcher runs it, then beforeFiles rewrites.
+    // What a visitor gets: next.config's rules, or the proxy's own answer where its matcher runs it.
     async function route(url: string, cookie?: string) {
-      const { pathname, searchParams } = new URL(url, ORIGIN);
-      const query = Object.fromEntries(searchParams);
-      const request = { headers: {} } as unknown as Parameters<typeof matchHas>[0];
-      const follow = (rule: {
-        source: string;
-        destination: string;
-        has?: RouteHas[];
-        missing?: RouteHas[];
-      }) => {
-        const params = getPathMatch(rule.source, { strict: true })(pathname);
-        if (!params || !matchHas(request, query, rule.has, rule.missing)) return null;
-        const to = prepareDestination({
-          destination: rule.destination,
-          params,
-          query,
-          appendParamsToQuery: false,
-        }).parsedDestination;
-        const search = new URLSearchParams(to.query as Record<string, string>).toString();
-        return `${ORIGIN}${to.pathname}${search ? `?${search}` : ""}`;
-      };
-      for (const rule of (await nextConfig.redirects?.()) ?? []) {
-        const location = follow(rule);
-        if (location) return served(rule.permanent ? 308 : 307, location, null);
-      }
-      if (runsOn(url)) return outcome(await proxy(visit(url, cookie)));
-      const rewrites = await nextConfig.rewrites?.();
-      for (const rule of Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? [])) {
-        const rewrite = follow(rule);
-        if (rewrite) return served(200, null, rewrite);
-      }
-      return served(200, null, null);
+      const { status, to, proxy: runs } = await configRoute(url);
+      if (runs) return outcome(await proxy(visit(url, cookie)));
+      const target = to && `${ORIGIN}${to}`;
+      return status === 200 ? served(200, null, target) : served(status, target, null);
     }
 
     it("skips their page loads in every language, and every request for a detail page", () => {
@@ -583,32 +456,9 @@ describe("proxy", () => {
     // second redirect, and a rewrite that can miss the prerendered page and run a function). So each page
     // has an exact rule and a `:path+` one; this runs them through the same converter as Next's adapter.
     it("give Vercel's router one hop and no trailing slash for every page shape", async () => {
-      const { convertRedirects, convertRewrites } = (await import(
-        // @ts-expect-error: Next's bundled copy ships no types.
-        "next/dist/compiled/@vercel/routing-utils/superstatic.js"
-      )) as {
-        convertRedirects: (rules: unknown[], code: number) => VercelRoute[];
-        convertRewrites: (rules: unknown[], keys: string[]) => VercelRoute[];
-      };
-      type VercelRoute = { src: string; dest?: string; headers?: { Location?: string } };
-      const ours = (rule: { source: string }) =>
-        /^\/(en\/?)?$|^\/(en\/)?(companies|startup-jobs|map|pricing)(\/|$)/.test(rule.source);
-      const rewrites = await nextConfig.rewrites?.();
-      const routes = [
-        ...convertRedirects(((await nextConfig.redirects?.()) ?? []).filter(ours), 307),
-        ...convertRewrites(
-          (Array.isArray(rewrites) ? [] : (rewrites?.beforeFiles ?? [])).filter(ours),
-          ["nextInternalLocale"],
-        ),
-      ];
-      const target = (path: string) => {
-        for (const route of routes) {
-          const match = new RegExp(route.src, "i").exec(path);
-          const to = route.dest ?? route.headers?.Location;
-          if (match && to) return to.replace(/\$(\d+)/g, (_, i: string) => match[Number(i)] ?? "");
-        }
-        return null;
-      };
+      const { routes, target } = await vercelRouter(({ source }) =>
+        /^\/(en\/?)?$|^\/(en\/)?(companies|startup-jobs|map|pricing)(\/|$)/.test(source),
+      );
       for (const route of routes) expect(route.src, route.src).not.toMatch(/\)\?\$?$/);
       expect(target("/en/companies")).toBe("/companies");
       expect(target("/en/startup-jobs")).toBe("/startup-jobs");

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
-import type { EmploymentType } from "@/features/jobs/lib/types";
+import type { StatedType } from "@/features/jobs/lib/facts/job-type";
 import {
   eachItem,
   FeedShapeError,
@@ -67,11 +67,11 @@ const lines = (value: string | string[] | null | undefined) =>
 function kindOf(
   offering: readonly { Name?: string | null }[],
   schedule: readonly { Name?: string | null }[],
-): EmploymentType | null {
+): StatedType | null {
   const offered = offering.map((entry) => entry.Name ?? "").join(" ");
   if (/\bintern/i.test(offered)) return "internship";
   if (/\b(?:temporary|term|seasonal)\b/i.test(offered)) return "temporary";
-  return typeFrom(schedule[0]?.Name);
+  return typeFrom(schedule.map((entry) => entry.Name).join("/"));
 }
 
 // The announcement's pay (US dollars): PA a year, PH an hour, PM a month...; bi-weekly and unpaid are left out.

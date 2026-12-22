@@ -1,8 +1,7 @@
 {
   "h1": "Apply on the company's own site. Otto fills in the form.",
-  "lede": "Otto for Chrome checks every job post against your resume, right where you read it. With Pro it fills in the application and attaches your resume. You check every answer and press submit yourself.",
+  "lede": "See your match on every job post. With Pro, Otto fills in the application and you check it.",
   "add": "Add to Chrome, free",
-  "seeHow": "See how it works",
   "needs": "Needs a free Otto Sensei account. In 9 languages.",
   "again": "Play again",
   "how": "How applying works",
@@ -20,9 +19,8 @@
       "text": "Every answer stays editable. Otto never sends an application for you."
     }
   },
-  "does": "What it does",
-  "free": "Free",
-  "pro": "Pro",
+  "free": "What's free",
+  "pro": "What Pro adds",
   "features": {
     "match": {
       "title": "Your match on every post",

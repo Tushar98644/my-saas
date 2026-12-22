@@ -6,9 +6,11 @@ import { h, isValidElement, type VNode } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { headTags, withRootMetadata } from "@/lean/head";
 import type { LeanAssets } from "@/lean/assets";
+import { inPagePath } from "@/lean/paths";
 import { Fragment } from "@/lean/jsx-runtime";
 import { DEFAULT_LOCALE, isEnabledLocale, localeFromSegment } from "@/i18n/config";
 import { NEWEST_ANSWERS, READY_URL } from "@/features/board/lib/ready";
+import { signedOutMe } from "@/features/account/lib/signed-out";
 import { now, printing, type Printing } from "./context";
 import { NotFound } from "./shims/next";
 import { lift, pack, run, type NameOf } from "./tree";
@@ -24,7 +26,9 @@ type View = {
 export type LightPage = {
   view: View;
   layouts: { default: Layout }[];
-  assets: Pick<LeanAssets, "css" | "js" | "font" | "title">;
+  assets: Pick<LeanAssets, "js" | "font" | "title">;
+  // Its sheet, printed in the page: a file would be one more request, and the first paint would wait for it.
+  style: string;
   // The files with the letters English pages do without (./fonts.css).
   accents: readonly string[];
   // The chunks its script starts with, asked for beside it.
@@ -95,7 +99,9 @@ export async function printPage(page: LightPage, request: Printing): Promise<str
       const head = headTags({
         meta: await withRootMetadata(locale, metadata),
         assets: page.assets as LeanAssets,
+        style: page.style,
         viewport: page.view.viewport,
+        inPlace: inPagePath(request.path, locale),
       });
       const chunks = page.chunks.map((src) => <link rel="modulepreload" href={src} />);
       const accents = (locale === DEFAULT_LOCALE ? [] : page.accents).map((href) => (
@@ -106,7 +112,7 @@ export async function printPage(page: LightPage, request: Printing): Promise<str
       ) : null;
       const extra = lifted.map((vnode) => renderToString(vnode)).join("");
       const inner = renderToString(h("div", null, inside as never)).slice(5, -6);
-      const data = json({ params: request.params, tree: pack(inside, nameOf) });
+      const data = json({ params: request.params, me: signedOutMe(), tree: pack(inside, nameOf) });
       return [
         `<!DOCTYPE html><html${attributes({ ...html.props })}><head>`,
         String(

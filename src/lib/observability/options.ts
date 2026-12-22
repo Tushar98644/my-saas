@@ -5,6 +5,7 @@ import {
   sentryDsn,
   sentryEnabled,
   traceSampleRate,
+  TRANSITION_CUT_SHORT,
   type SentryRuntime,
 } from "./config";
 import { scrubBreadcrumb, scrubEvent } from "./scrub";
@@ -29,6 +30,7 @@ const IGNORE_ERRORS: (string | RegExp)[] = [
   "ResizeObserver loop limit exceeded",
   "ResizeObserver loop completed with undelivered notifications",
   /^AbortError/,
+  TRANSITION_CUT_SHORT,
   "Failed to fetch",
   "NetworkError when attempting to fetch resource",
   "The network connection was lost",

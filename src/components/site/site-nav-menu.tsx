@@ -109,24 +109,31 @@ export function SiteNavMenu({
     if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
   };
 
+  // Shown on phones too, as low as the board's: what can be pressed is still 44px tall.
+  const barCta = cn(
+    classes.barCta,
+    "max-sm:inline-flex max-sm:after:absolute max-sm:after:-inset-y-1 max-sm:after:inset-x-0 max-sm:[.site-v2:not(.app-v3)_&]:min-h-0",
+  );
+
   return (
     <header
       ref={rootRef}
       className={cn(
-        "sticky top-0 z-60 bg-(--bg) shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200",
+        "sticky top-0 z-60 bg-(--bg) shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200 [view-transition-name:site-bar]",
         scrolled && "shadow-[0_1px_0_var(--line)]",
       )}
     >
       <div
         className={cn(
           classes.wrap,
-          "grid h-19 grid-cols-[1fr_auto_1fr] items-center max-[1001px]:grid-cols-[1fr_auto] max-sm:h-15",
+          // As on the board (features/board/components/ui/site-nav.tsx): on a narrow phone the name drops out of its line.
+          "grid h-19 grid-cols-[1fr_auto_1fr] items-center max-wide:grid-cols-[1fr_auto] max-sm:h-15 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-1 [&>a]:text-[24px] [&>a]:tracking-[-0.022em] [&>a]:whitespace-nowrap max-sm:[&>a]:h-11 max-sm:[&>a]:flex-wrap max-sm:[&>a]:gap-2 max-sm:[&>a]:overflow-hidden max-sm:[&>a]:py-1.75 max-sm:[&>a]:text-[21px]",
         )}
       >
         {brand}
         <nav
           aria-label={copy.navLabel}
-          className="flex gap-1 text-[14.5px] text-(--ink-2) max-[1001px]:hidden [&_a]:rounded-full [&_a]:px-3.25 [&_a]:py-1.75 [&_a]:whitespace-nowrap [&_a]:transition-[color,background-color] [&_a]:duration-150 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-(--accent) [&_a:hover]:bg-(--surface-3) [&_a:hover]:text-neutral-950 in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:font-medium in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:text-neutral-950"
+          className="flex gap-1 text-[14.5px] text-(--ink-2) max-wide:hidden [&_a]:rounded-full [&_a]:px-3.25 [&_a]:py-1.75 [&_a]:whitespace-nowrap [&_a]:transition-[color,background-color] [&_a]:duration-150 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-(--accent) [&_a:hover]:bg-[#eaecf5] [&_a:hover]:text-neutral-950 in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:font-medium in-[.site-v2:has([data-tool-back])]:[&_a:last-child]:text-neutral-950"
         >
           {links.map((link) => (
             <PageLink key={link.href} href={link.href} prefetch={false}>
@@ -134,9 +141,9 @@ export function SiteNavMenu({
             </PageLink>
           ))}
         </nav>
-        <div className="flex items-center gap-4.5 justify-self-end max-[1001px]:gap-2">
+        <div className="flex items-center gap-4.5 justify-self-end max-wide:gap-2">
           {signedIn ? (
-            <PageLink href={copy.dashboard.href} className={classes.barCta}>
+            <PageLink href={copy.dashboard.href} className={barCta}>
               {copy.dashboard.label}
             </PageLink>
           ) : (
@@ -146,12 +153,12 @@ export function SiteNavMenu({
                   key={link.href}
                   href={link.href}
                   prefetch={false}
-                  className="text-[14.5px] text-(--ink-2) hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-[1001px]:hidden"
+                  className="text-[14.5px] whitespace-nowrap text-(--ink-2) first:font-medium first:text-neutral-950 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-wide:hidden"
                 >
                   {link.label}
                 </PageLink>
               ))}
-              <CheckResumeLink copy={copy.cta} className={classes.barCta} />
+              <CheckResumeLink copy={copy.cta} className={barCta} />
             </>
           )}
           <button
@@ -160,10 +167,10 @@ export function SiteNavMenu({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
-            className="-mr-2.5 hidden size-11 items-center justify-items-center rounded-full text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-[1001px]:grid [&_svg]:size-5"
+            className="hidden h-11 cursor-pointer items-center gap-1.75 rounded-[10px] pr-1 pl-2 text-[14px] leading-none font-medium text-neutral-950 hover:bg-[#eaecf5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) max-wide:inline-flex [&_svg]:size-5"
           >
             {open ? icons.close : icons.menu}
-            <span className="sr-only">{copy.menu}</span>
+            {copy.menu}
           </button>
         </div>
       </div>
@@ -171,7 +178,7 @@ export function SiteNavMenu({
         id={panelId}
         hidden={!open}
         onClick={closeOnLink}
-        className="border-t border-b border-(--line) bg-(--bg) shadow-[var(--sh-2)] min-[1001px]:hidden! [&[hidden]]:hidden"
+        className="border-t border-b border-(--line) bg-(--bg) shadow-[var(--sh-2)] wide:hidden! [&[hidden]]:hidden"
       >
         <nav aria-label={copy.navLabel} className={cn(classes.wrap, "flex flex-col pt-2 pb-6")}>
           {[...links, copy.pricing].map((link) => (

@@ -22,6 +22,7 @@ export default async function AiResumeCheckPage() {
     tool: "aiResumeCheck",
     path: PATH,
     t,
+    privacy: t.tool.privacy,
     stage: <AiResumeCheckTool t={t.tool} locale={locale} />,
     faq: faqItems(en.faq, t.faq),
   });

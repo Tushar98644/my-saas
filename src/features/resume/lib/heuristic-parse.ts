@@ -5,11 +5,11 @@ import { parseBasics } from "./heuristic-parse/basics";
 import { addEducation } from "./heuristic-parse/education";
 import { parseExperience } from "./heuristic-parse/experience";
 import { addExtra, parseExtra } from "./heuristic-parse/extras";
-import { LIMITS } from "./heuristic-parse/limits";
 import { parseProjects } from "./heuristic-parse/projects";
 import { parseCertifications, parseSkills } from "./heuristic-parse/skills";
 import { clip, isProse, paragraph, toLines } from "./heuristic-parse/text";
 import {
+  LIMITS,
   emptyResume,
   MAX_EXTRA_SECTIONS,
   SECTION_KEYS,

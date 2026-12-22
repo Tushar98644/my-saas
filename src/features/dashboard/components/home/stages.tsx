@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useMemo } from "react";
 import { useSessionUserId } from "@/features/account/components/sign-in/session-user";
 import { useFormat, useMessages } from "@/i18n/client";
@@ -11,6 +10,7 @@ import type { Resume } from "@/features/resume/lib/schema";
 import { columnOf, toApplyItems } from "@/features/applications/components/board/board";
 import { useApplications } from "@/features/applications/components/use-applications";
 import { cn } from "@/lib/utils";
+import { ViewLink } from "../view-link";
 import { STAGE_TABS, stageHref } from "../my-jobs-stage";
 import { HOME_CARD, HomeSection } from "./section";
 
@@ -48,7 +48,7 @@ export function Stages({ resumes }: { resumes: readonly Resume[] }) {
       <ul className={`${HOME_CARD} divide-y divide-(--line)`}>
         {counts.map(({ stage, count }) => (
           <li key={stage}>
-            <Link
+            <ViewLink
               href={stageHref(stage)}
               className="grid min-h-[50px] grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-[13px] px-[22px] text-[15px] text-(--ink) hover:bg-(--page) focus-visible:rounded-2xl focus-visible:-outline-offset-3 max-sm:px-[18px]"
             >
@@ -58,7 +58,7 @@ export function Stages({ resumes }: { resumes: readonly Resume[] }) {
               />
               {myJobs.stages[stage]}
               <b className="font-semibold tabular-nums">{format.number(count)}</b>
-            </Link>
+            </ViewLink>
           </li>
         ))}
       </ul>

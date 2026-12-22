@@ -1,10 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { SiteButton } from "@/components/site/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import {
+  AnswerLetter,
+  CopyButton,
+  useCopy,
+} from "@/features/tools/components/shared/answer-letter";
+import {
+  Answer,
+  Workbench,
+  WorkCheck,
+  WorkError,
+  WorkForm,
+} from "@/features/tools/components/shared/workbench";
 import { useLocalDay } from "@/features/tools/lib/dates/use-local-day";
 import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
@@ -13,7 +24,6 @@ import {
   RESIGNATION_REASONS,
   RESIGNATION_TONES,
   resignationLetter,
-  resignationReady,
   type ResignationReason,
   type ResignationTone,
 } from "@/features/tools/lib/letter/resignation";
@@ -52,50 +62,42 @@ export function ResignationLetterTool({
   const [immediate, setImmediate] = useState(false);
   const startDay = useLocalDay(startInDays ?? 0);
   const lastDay = picked ?? (startInDays === undefined ? "" : startDay);
-  const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
 
-  const input = { ...text, lastDay: longDate(lastDay, locale), reason, tone, help, immediate };
-  const letter = resignationReady(input) ? resignationLetter(words, input) : null;
-  const edit = (key: Text) => (event: { target: { value: string } }) => {
+  // A blank named after its field until it is filled in, so the letter is there from the start.
+  const blank = (value: string, label: string) => value.trim() || `[${label}]`;
+  const letter = resignationLetter(words, {
+    name: blank(text.name, t.name),
+    manager: text.manager,
+    company: blank(text.company, t.company),
+    role: blank(text.role, t.role),
+    lastDay: blank(longDate(lastDay, locale), t.lastDay),
+    reason,
+    tone,
+    help,
+    immediate,
+  });
+  const copying = useCopy(letter.body);
+  const edit = (key: Text) => (event: { target: { value: string } }) =>
     setText((now) => ({ ...now, [key]: event.target.value }));
-    setCopy("idle");
-  };
-
-  async function copyLetter() {
-    if (!letter) return;
-    try {
-      await navigator.clipboard.writeText(letter.body);
-      setCopy("done");
-    } catch {
-      setCopy("failed");
-    }
-  }
+  const half = "w-full sm:w-[calc(50%-0.5rem)]";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t.name}>
-          <Input autoComplete="name" value={text.name} onChange={edit("name")} />
-        </Field>
-        <Field label={t.manager}>
-          <Input autoComplete="off" value={text.manager} onChange={edit("manager")} />
-        </Field>
-        <Field label={t.company}>
-          <Input autoComplete="organization" value={text.company} onChange={edit("company")} />
-        </Field>
-        <Field label={t.role}>
-          <Input autoComplete="organization-title" value={text.role} onChange={edit("role")} />
-        </Field>
-        <Field label={t.lastDay} hint={t.lastDayHint}>
-          <Input
-            type="date"
-            value={lastDay}
-            disabled={immediate}
-            onChange={(event) => setLastDay(event.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-4 self-start">
-          <Field label={t.reason}>
+    <Workbench>
+      <WorkForm onSubmit={(event) => event.preventDefault()}>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-5">
+          <Field label={t.name} className={half}>
+            <Input autoComplete="name" value={text.name} onChange={edit("name")} />
+          </Field>
+          <Field label={t.manager} className={half}>
+            <Input autoComplete="off" value={text.manager} onChange={edit("manager")} />
+          </Field>
+          <Field label={t.company} className={half}>
+            <Input autoComplete="organization" value={text.company} onChange={edit("company")} />
+          </Field>
+          <Field label={t.role} className={half}>
+            <Input autoComplete="organization-title" value={text.role} onChange={edit("role")} />
+          </Field>
+          <Field label={t.reason} className={half}>
             <Select
               value={reason}
               onChange={(event) => setReason(event.target.value as ResignationReason)}
@@ -107,7 +109,7 @@ export function ResignationLetterTool({
               ))}
             </Select>
           </Field>
-          <Field label={t.tone}>
+          <Field label={t.tone} className={half}>
             <Select
               value={tone}
               onChange={(event) => setTone(event.target.value as ResignationTone)}
@@ -119,50 +121,47 @@ export function ResignationLetterTool({
               ))}
             </Select>
           </Field>
+          <Field
+            label={t.lastDay}
+            hint={t.lastDayHint}
+            className="w-full [&_input]:w-40 max-sm:[&_input]:w-full"
+          >
+            <Input
+              type="date"
+              value={lastDay}
+              disabled={immediate}
+              onChange={(event) => setLastDay(event.target.value)}
+            />
+          </Field>
         </div>
-      </div>
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          className="size-4 accent-current"
-          checked={immediate}
-          onChange={(event) => setImmediate(event.target.checked)}
-        />
-        {t.immediate}
-      </label>
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          className="size-4 accent-current"
-          checked={help}
-          onChange={(event) => setHelp(event.target.checked)}
-        />
-        {t.help}
-      </label>
+        <div className="flex flex-col gap-3 max-sm:gap-0">
+          <WorkCheck label={t.immediate} checked={immediate} onChange={setImmediate} />
+          <WorkCheck label={t.help} checked={help} onChange={setHelp} />
+        </div>
+      </WorkForm>
 
-      <section aria-live="polite" className="rounded-2xl border border-border bg-surface-muted p-5">
-        <h2 className="text-base font-semibold text-ink">{t.result.title}</h2>
-        {letter ? (
-          <>
-            <p className="mt-3 text-sm text-muted">
-              {t.result.subject}: <span className="font-medium text-ink">{letter.subject}</span>
-            </p>
-            <div className="mt-3 rounded-xl border border-border bg-surface p-5 text-[15px] leading-relaxed whitespace-pre-line text-ink">
-              {letter.body}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <SiteButton onClick={copyLetter}>
-                {copy === "done" ? t.result.copied : t.result.copy}
-              </SiteButton>
-              {copy === "failed" ? (
-                <p className="text-sm font-medium text-fail-ink">{t.result.cantCopy}</p>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <p className="mt-2 text-sm text-muted">{t.empty}</p>
-        )}
-      </section>
-    </div>
+      <Answer
+        id="letter-answer"
+        title={t.result.title}
+        live={false}
+        actions={
+          <CopyButton
+            copying={copying}
+            variant="primary"
+            words={{ copy: t.result.copy, copied: t.result.copied }}
+          />
+        }
+      >
+        {copying.failed ? <WorkError>{t.result.cantCopy}</WorkError> : null}
+        {/* A long name without a space wraps in the subject too. */}
+        <div className="contents break-words">
+          <AnswerLetter
+            subject={letter.subject}
+            subjectLabel={t.result.subject}
+            body={letter.body}
+          />
+        </div>
+      </Answer>
+    </Workbench>
   );
 }

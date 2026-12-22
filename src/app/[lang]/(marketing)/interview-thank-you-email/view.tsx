@@ -22,6 +22,7 @@ export default async function InterviewEmailPage() {
     tool: "interviewEmail",
     path: PATH,
     t,
+    privacy: t.privacy,
     stage: <InterviewEmailTool t={t.tool} words={t.email} locale={locale} />,
     faq: faqItems(en.faq, t.faq),
   });

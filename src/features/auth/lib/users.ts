@@ -19,13 +19,6 @@ export function isUserId(value: string): boolean {
   return UUID.test(value);
 }
 
-export async function findUserById(id: string): Promise<UserRow | null> {
-  if (!isUserId(id)) return null;
-  const db = await getDb();
-  const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
-  return row ?? null;
-}
-
 export type AuthIdentity = { id: string; email: string };
 
 // `known` is this id's row (or null for none) when the caller has already read it; without it one upsert finds,

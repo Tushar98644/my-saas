@@ -3,7 +3,6 @@
 // docs/page-weight/REPORT.md), as the App Router's ats/_components/guide-parts.tsx drew them, in plain HTML with the
 // short classes of src/lean/site.css. Every page here is a file written by scripts/site-build/lean-build.ts.
 import type { Metadata } from "next";
-import type { ToolFrame } from "@/components/site/tool-art";
 import { pageMetadata, type PageMetadataOptions } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
 import { PLANS } from "@/config/plans";
@@ -25,7 +24,6 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords, type PageLanguage } from "../shell";
-import { ToolArt } from "../tool-parts";
 
 // The words every guide page reads, in its language, and where its links go.
 export type GuideContext = {
@@ -115,36 +113,18 @@ export async function relatedIn(
 }
 
 // The breadcrumb trail (Breadcrumbs, centred): links, then the page itself. Its JSON-LD goes in the head.
-export function Crumbs({
-  label,
-  crumbs,
-  back,
-}: {
-  label: string;
-  crumbs: readonly Crumb[];
-  // A tool's way back to Tools, shown before the page's own name.
-  back?: ToolFrame["back"];
-}): Html {
+export function Crumbs({ label, crumbs }: { label: string; crumbs: readonly Crumb[] }): Html {
   return (
     <nav aria-label={label}>
       <ol class="bc">
         {crumbs.map((crumb, index) => (
-          <Fragment>
-            {back && index === crumbs.length - 1 ? (
-              <li>
-                <a data-tool-back href={back.href}>
-                  {back.label}
-                </a>
-              </li>
-            ) : null}
-            <li>
-              {index === crumbs.length - 1 ? (
-                <span aria-current="page">{crumb.name}</span>
-              ) : (
-                <a href={crumb.path}>{crumb.name}</a>
-              )}
-            </li>
-          </Fragment>
+          <li>
+            {index === crumbs.length - 1 ? (
+              <span aria-current="page">{crumb.name}</span>
+            ) : (
+              <a href={crumb.path}>{crumb.name}</a>
+            )}
+          </li>
         ))}
       </ol>
     </nav>
@@ -154,17 +134,15 @@ export function Crumbs({
 export const crumbsJsonLd = (crumbs: readonly Crumb[], locale?: Locale) =>
   breadcrumbJsonLd(crumbs, appUrl(), locale);
 
-// A page's title block (PageIntro): eyebrow, h1, then the lead and any smaller line under it; a tool's has its art.
+// A page's title block (PageIntro): eyebrow, h1, then the lead and any smaller line under it.
 export function Intro({
   eyebrow,
   title,
   lead = [],
-  art,
 }: {
   eyebrow: string;
   title: Child;
   lead?: readonly Child[];
-  art?: string;
 }): Html {
   return (
     <header class="ph">
@@ -173,7 +151,6 @@ export function Intro({
       {lead.map((line) => (
         <p>{line}</p>
       ))}
-      {art ? <ToolArt art={art} /> : null}
     </header>
   );
 }
@@ -286,6 +263,17 @@ export function FaqList({ items }: { items: readonly LeanFaq[] }): Html {
           <p>{item.answer}</p>
         </details>
       ))}
+    </div>
+  );
+}
+
+// A tool page's questions in the same two halves as the tool above them.
+export function FaqColumns({ items }: { items: readonly LeanFaq[] }): Html {
+  const half = Math.ceil(items.length / 2);
+  return (
+    <div class="hv">
+      <FaqList items={items.slice(0, half)} />
+      <FaqList items={items.slice(half)} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { applications, resumes, usage, users, userSettings } from "@/db/schema";
 import { execSql } from "@/db/testing";
 import { formatSourceCookie, SOURCE_COOKIE } from "@/lib/analytics/signup-source";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
-import { deleteUserData, ensureUser, findUserById, toSessionUser } from "./users";
+import { deleteUserData, ensureUser, toSessionUser } from "./users";
 
 const NOW = Date.UTC(2026, 10, 6, 12);
 
@@ -173,19 +173,11 @@ describe("ensureUser", () => {
   });
 });
 
-describe("findUserById", () => {
-  it("returns the row, or null for an unknown or malformed id", async () => {
-    const created = await createUser("grace@example.com", NOW);
-    expect(await findUserById(created.id)).toMatchObject(created);
-    expect(await findUserById(crypto.randomUUID())).toBeNull();
-    expect(await findUserById("missing")).toBeNull();
-  });
-});
-
 describe("toSessionUser", () => {
   it("keeps only what the session needs", async () => {
     const created = await createUser("linus@example.com", NOW);
-    const row = await findUserById(created.id);
+    const db = await getDb();
+    const [row] = await db.select().from(users).where(eq(users.id, created.id));
     if (!row) throw new Error("user missing");
     expect(
       toSessionUser({

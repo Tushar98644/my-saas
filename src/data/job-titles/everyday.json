@@ -1,0 +1,896 @@
+[
+  {
+    "code": "29-1141.00",
+    "jobs": "rn, nurse, rn manager",
+    "about": "labor and delivery, nursing, nurse practice"
+  },
+  {
+    "code": "29-1171.00",
+    "jobs": "np, aprn, arnp, crnp, np pa, np or pa, pa or np"
+  },
+  {
+    "code": "29-1071.00",
+    "jobs": "pa c, physician assistant"
+  },
+  {
+    "code": "29-2061.00",
+    "jobs": "lpn, lvn, lpn or rn"
+  },
+  {
+    "code": "31-1131.00",
+    "jobs": "patient care tech, patient care technician, cna, lna, stna, pca, hha, nursing aide, care technician, patient sitter, patient companion, care partner",
+    "about": "pct, patient care"
+  },
+  {
+    "code": "29-1229.00",
+    "jobs": "physician, hospitalist, medical director",
+    "about": "family medicine, internal medicine, emergency medicine, critical care medicine, hospital medicine, primary care, surgical oncology"
+  },
+  {
+    "code": "29-1249.00",
+    "jobs": "surgeon",
+    "about": "surgery"
+  },
+  {
+    "code": "29-1223.00",
+    "jobs": "psychiatrist",
+    "about": "psychiatry, telepsychiatry"
+  },
+  {
+    "code": "29-1217.00",
+    "jobs": "neurologist",
+    "about": "neurology"
+  },
+  {
+    "code": "29-1212.00",
+    "jobs": "cardiologist",
+    "about": "cardiology"
+  },
+  {
+    "code": "29-1213.00",
+    "jobs": "dermatologist",
+    "about": "dermatology"
+  },
+  {
+    "code": "29-1224.00",
+    "jobs": "radiologist"
+  },
+  {
+    "code": "29-1211.00",
+    "jobs": "anesthesiologist",
+    "about": "anesthesiology"
+  },
+  {
+    "code": "29-1229.02",
+    "jobs": "endocrinologist, oncologist, urologist, gastroenterologist, pulmonologist, nephrologist, rheumatologist, hematologist, gynecologist, geriatrician, intensivist, neonatologist"
+  },
+  {
+    "code": "29-1051.00",
+    "jobs": "pharmacist, clinical pharmacist specialist, pharmacist specialist"
+  },
+  {
+    "code": "29-2052.00",
+    "about": "pharmacy, pharmacy pre"
+  },
+  {
+    "code": "29-1123.00",
+    "jobs": "physiotherapist, physiotherapy practitioner",
+    "about": "physical therapy, physiotherapy, therapist physical"
+  },
+  {
+    "code": "29-1122.00",
+    "jobs": "occ therapist, occupational therapist",
+    "about": "occupational therapy"
+  },
+  {
+    "code": "29-1126.00",
+    "jobs": "resp therapist, respiratory therapist",
+    "about": "respiratory therapy, respiratory care"
+  },
+  {
+    "code": "29-1127.00",
+    "jobs": "slp, speech therapist",
+    "about": "speech language, speech therapy"
+  },
+  {
+    "code": "29-1129.00",
+    "jobs": "therapist, talk therapist, bcba, rbt, behavior technician",
+    "about": "psychotherapy, aba"
+  },
+  {
+    "code": "29-2034.00",
+    "jobs": "rad tech, radiology tech, rad technologist, radiographer, ct technologist, ct technician, ct tech, mammographer, modality technologist, imaging technologist, mammo technician",
+    "about": "x ray, xray, radiology, radiography, radiologic, cat scan, mri, mammography, mammo, diagnostic imaging"
+  },
+  {
+    "code": "29-2032.00",
+    "jobs": "sonographer, ultrasound technologist",
+    "about": "sonography, ultrasound"
+  },
+  {
+    "code": "29-2031.00",
+    "jobs": "echocardiographer, cardiovascular technologist, interventional technologist, telemetry technician",
+    "about": "echo, cath lab, cardiac cath, ekg"
+  },
+  {
+    "code": "29-2055.00",
+    "jobs": "surgical technician, surg tech, surgical tech, surg technician, scrub practitioner, operating room technician",
+    "about": "scrub"
+  },
+  {
+    "code": "29-2012.00",
+    "jobs": "histo technologist, histotechnologist, phlebotomist processor",
+    "about": "mlt, mls mlt, mls, mlt mls, histology, medical laboratory, clinical laboratory"
+  },
+  {
+    "code": "31-9097.00",
+    "jobs": "phlebotomist technician, phlebotomist tech, plasma center technician",
+    "about": "phlebotomy, blood collection"
+  },
+  {
+    "code": "31-9091.00",
+    "jobs": "dental assistant",
+    "about": "dental"
+  },
+  {
+    "code": "29-1292.00",
+    "jobs": "hygienist",
+    "about": "dental hygiene"
+  },
+  {
+    "code": "29-1021.00",
+    "jobs": "dentist, endodontist, orthodontist, periodontist, prosthodontist",
+    "about": "dentistry"
+  },
+  {
+    "code": "31-9093.00",
+    "about": "sterile processing, sterilization, central sterile, instrument sterilization"
+  },
+  {
+    "code": "29-2092.00",
+    "about": "hearing instrument, hearing aid, audiologist or hearing instrument"
+  },
+  {
+    "code": "29-1181.00",
+    "jobs": "audiologist",
+    "about": "audiology"
+  },
+  {
+    "code": "29-1031.00",
+    "jobs": "dietitian, dietician, nutritionist, nutrition therapist"
+  },
+  {
+    "code": "29-2051.00",
+    "jobs": "diet technician",
+    "about": "dietetic"
+  },
+  {
+    "code": "29-2057.00",
+    "jobs": "optometric technician",
+    "about": "ophthalmic, optometric"
+  },
+  {
+    "code": "29-1041.00",
+    "jobs": "optometrist",
+    "about": "optometry"
+  },
+  {
+    "code": "29-2042.00",
+    "jobs": "emt, paramedic, emergency care technician",
+    "about": "aemt, emergency medical"
+  },
+  {
+    "code": "31-1121.00",
+    "jobs": "home health aide, hospice aide",
+    "about": "home health, home care, hospice"
+  },
+  {
+    "code": "31-9099.00",
+    "jobs": "medical scribe, scribe, patient transporter, patient access, patient navigator, medical receptionist, endoscopy technician, endoscopic technician",
+    "about": "patient transport, patient registration, patient service, medical office, medical front office, patient experience, endoscopy"
+  },
+  {
+    "code": "29-2072.00",
+    "jobs": "medical coder",
+    "about": "medical coding, coder inpatient, medical record, health information"
+  },
+  {
+    "code": "29-2056.00",
+    "jobs": "veterinary technician, vet tech, vet technician",
+    "about": "veterinary technology"
+  },
+  {
+    "code": "29-1131.00",
+    "jobs": "veterinarian",
+    "about": "veterinary medicine"
+  },
+  {
+    "code": "31-9096.00",
+    "jobs": "vet assistant, veterinary assistant",
+    "about": "veterinary"
+  },
+  {
+    "code": "21-1014.00",
+    "jobs": "crisis counselor, mental health clinician, behavioral health clinician",
+    "about": "mental health, behavioral health"
+  },
+  {
+    "code": "21-1011.00",
+    "jobs": "aod counselor, addiction counselor, sud counselor, recovery counselor, recovery coach, crisis response counselor, disorder counselor, licensed associate counselor",
+    "about": "substance abuse, addiction recovery, substance use, harm reduction"
+  },
+  {
+    "code": "21-1015.00",
+    "jobs": "integration counselor, relief counselor, residential counselor, rehabilitation counselor, inpatient counselor, milieu counselor"
+  },
+  {
+    "code": "21-1029.00",
+    "jobs": "social worker, case manager, case worker, caseworker, permanency worker, case coordinator",
+    "about": "social work, case management, family support, family service"
+  },
+  {
+    "code": "21-1093.00",
+    "jobs": "support worker, youth worker, peer specialist, peer worker, outreach worker",
+    "about": "social service, youth care, peer support, family violence, direct support, homeless service"
+  },
+  {
+    "code": "31-1122.00",
+    "jobs": "memory care aide, dsp, direct support professional, caregiver, support aide, dedicated aide, resident assistant, residential aide",
+    "about": "memory care, direct care, caregiving, personal care, resident care"
+  },
+  {
+    "code": "21-2011.00",
+    "jobs": "chaplain, pastor",
+    "about": "chaplaincy, spiritual care"
+  },
+  {
+    "code": "39-9011.00",
+    "jobs": "nanny, babysitter",
+    "about": "childcare, child care, daycare"
+  },
+  {
+    "code": "39-9031.00",
+    "jobs": "fitness instructor, group fitness, boxing instructor, yoga instructor, pilates instructor, swim instructor, swim lesson instructor, personal trainer, strength coach",
+    "about": "fitness, yoga, pilates, zumba"
+  },
+  {
+    "code": "39-5012.00",
+    "jobs": "hair stylist, hairdresser, barber, esthetician, nail technician",
+    "about": "cosmetology, salon"
+  },
+  {
+    "code": "31-9011.00",
+    "about": "massage"
+  },
+  {
+    "code": "39-9032.00",
+    "jobs": "camp counselor, activity assistant, activity leader",
+    "about": "recreation, life enrichment"
+  },
+  {
+    "code": "25-3099.00",
+    "jobs": "instructor, teacher, tutor, tutor in person, paraprofessional, paraeducator, school instructor",
+    "about": "teaching, tutoring"
+  },
+  {
+    "code": "25-1199.00",
+    "jobs": "faculty, professor, lecturer, adjunct instructor, college instructor, assistant prof, associate prof, prof",
+    "about": "instructor pool, adjunct"
+  },
+  {
+    "code": "25-2011.00",
+    "jobs": "nursery deputy manager, nursery practitioner, nursery manager",
+    "about": "early year, preschool, pre k, early childhood, kindergarten, montessori, early years"
+  },
+  {
+    "code": "25-9031.00",
+    "jobs": "instructional designer",
+    "about": "curriculum, instructional design"
+  },
+  {
+    "code": "25-4022.00",
+    "jobs": "librarian",
+    "about": "library"
+  },
+  {
+    "code": "11-9032.00",
+    "jobs": "school leader, school superintendent, head teacher, headteacher",
+    "about": "school principal, superintendent of school"
+  },
+  {
+    "code": "19-1099.00",
+    "jobs": "scientist, post doctoral fellow, post doctoral scholar",
+    "about": "post doctoral, postdoctoral, postdoc, post doc, doctoral, phd, phd student"
+  },
+  {
+    "code": "19-4099.00",
+    "jobs": "research analyst, research specialist, research technician, research fellow, research intern, research participant specialist, research assistant, research coordinator, research investigator, researcher, lab technician, lab analyst, lab assistant, laboratory technician, r and d technologist",
+    "about": "research participant, laboratory, lab"
+  },
+  {
+    "code": "19-1042.00",
+    "jobs": "biologist, biochemist, bioinformatics scientist, toxicologist, microbiologist",
+    "about": "biology, biochemistry, immunology, pharmacology"
+  },
+  {
+    "code": "19-2031.00",
+    "jobs": "chemist",
+    "about": "chemistry"
+  },
+  {
+    "code": "19-2042.00",
+    "jobs": "geologist, hydrogeologist, geoscientist",
+    "about": "geology"
+  },
+  {
+    "code": "11-9121.01",
+    "jobs": "cra",
+    "about": "clinical research, clinical trial, clinical study"
+  },
+  {
+    "code": "19-2041.00",
+    "jobs": "environmental scientist, ecologist, environmental planner"
+  },
+  {
+    "code": "47-1011.00",
+    "jobs": "superintendent, foreman, foreperson, field superintendent, project superintendent, construction supervisor, crew foreman, general foreman",
+    "about": "site supervisor construction"
+  },
+  {
+    "code": "51-1011.00",
+    "jobs": "plant superintendent, production superintendent, manufacturing superintendent, mill superintendent, shift superintendent"
+  },
+  {
+    "code": "47-4099.00",
+    "jobs": "journeyman, journeyperson, tradesperson, tiler, dryliner, scaffolder, trades assistant, fencer",
+    "about": "skilled trade, construction, paving, drywall"
+  },
+  {
+    "code": "47-2061.00",
+    "jobs": "laborer, construction laborer, general laborer, groundworker"
+  },
+  {
+    "code": "51-9198.00",
+    "jobs": "production laborer, factory laborer, production helper, manufacturing laborer",
+    "about": "general production"
+  },
+  {
+    "code": "53-7062.00",
+    "jobs": "warehouse laborer, material handler, stock handler, order selector, order picker, picker packer, loader, unloader, storeperson, storeman, package handler, cart attendant, loader cart attendant, shopping cart attendant",
+    "about": "warehouse, warehousing, inbound, outbound, material handling"
+  },
+  {
+    "code": "53-7065.00",
+    "jobs": "stockperson, stocker, order filler, stock clerk, stock associate, stock team, replenishment associate",
+    "about": "stocking, stockroom, overnight stocking, backroom"
+  },
+  {
+    "code": "45-2092.00",
+    "jobs": "farm laborer, farmhand, grower, cultivation technician, harvester, nursery laborer, dairy hand",
+    "about": "farm, greenhouse, cultivation, hatchery, orchard, vineyard"
+  },
+  {
+    "code": "47-2181.00",
+    "jobs": "roofer",
+    "about": "roofing"
+  },
+  {
+    "code": "47-2152.00",
+    "jobs": "plumber, pipefitter, pipe fitter, steamfitter, gas fitter",
+    "about": "plumbing"
+  },
+  {
+    "code": "47-2111.00",
+    "jobs": "electrician, electrical contractor, electrical apprentice, electrical journeyman, electrical installer, solar installer"
+  },
+  {
+    "code": "47-2031.00",
+    "jobs": "carpenter, joiner, cabinet maker, cabinet installer",
+    "about": "carpentry"
+  },
+  {
+    "code": "47-2073.00",
+    "jobs": "equipment operator, excavator, excavator operator, crane operator, loader operator, bulldozer, grader operator, roller operator",
+    "about": "heavy equipment, plant operator construction"
+  },
+  {
+    "code": "47-4011.00",
+    "jobs": "roof inspector, roofing inspector, elevator inspector, building inspector, home inspector, construction inspector, special inspector, field roof inspector"
+  },
+  {
+    "code": "49-9021.00",
+    "about": "hvac, hvac r, hvacr, refrigeration, air conditioning, heating, hvac install"
+  },
+  {
+    "code": "49-9071.00",
+    "jobs": "maintenance technician, maintenance worker, maintenance generalist, multi skilled technician, multi craft technician, handyman, handyperson, caretaker, maintenance fitter, maintenance apprentice",
+    "about": "maintenance, facility maintenance, building maintenance, property maintenance"
+  },
+  {
+    "code": "49-3023.00",
+    "jobs": "automotive technician, auto technician, automotive mechanic, lube technician, tire technician, auto detailer, automotive wheel technician, vehicle technician",
+    "about": "automotive, lube, tire, collision, auto body, service technician automotive, auto repair, windshield, auto glass"
+  },
+  {
+    "code": "49-3042.00",
+    "jobs": "heavy duty mechanic, diesel mechanic, truck mechanic, fleet mechanic",
+    "about": "diesel"
+  },
+  {
+    "code": "49-3011.00",
+    "jobs": "aircraft mechanic, a and p mechanic, aviation mechanic, avionics technician",
+    "about": "aircraft maintenance, a and p, aviation maintenance"
+  },
+  {
+    "code": "49-9099.00",
+    "jobs": "mechanic, installer, installation technician, installation specialist, service technician, repair technician, fitter, millwright, rigger, field technician, field service technician, bath installer, generator technician, door technician, elevator technician, locksmith, slot technician, instrument technician, reliability technician, equipment technician, utility technician, splicing technician, tower technician, fiber technician, wind technician, turbine technician, alarm technician, service foreman, workshop manager, workshop technician",
+    "about": "repair, field service, technician field service, elevator, fire alarm"
+  },
+  {
+    "code": "51-9199.00",
+    "jobs": "production operator, production technician, production team, production worker, production associate, manufacturing technician, manufacturing associate, manufacturing operator, process operator, machine operator, set up operator, line operator, line lead, packaging technician, packaging operator, finisher, sanitation operator, process technician, plant operator, gmp operator, biomanufacturing operator, assembler, press operator",
+    "about": "production, packaging, extrusion, molding, injection molding, assembly, manufacturing production"
+  },
+  {
+    "code": "51-9161.00",
+    "jobs": "machinist, toolmaker",
+    "about": "cnc, cnc set up, machining, tool and die, lathe, milling"
+  },
+  {
+    "code": "51-4121.00",
+    "jobs": "welder, fabricator",
+    "about": "welding, fabrication, metal fabrication"
+  },
+  {
+    "code": "51-9061.00",
+    "jobs": "quality control inspector, quality inspector, qc inspector, quality control technician, quality technician, qc technician, final inspector, cmm technician",
+    "about": "quality control, qc"
+  },
+  {
+    "code": "51-3021.00",
+    "jobs": "butcher, meat cutter",
+    "about": "meat processing, slaughter"
+  },
+  {
+    "code": "51-6052.00",
+    "jobs": "seamstress, tailor, upholsterer",
+    "about": "sewing, upholstery"
+  },
+  {
+    "code": "53-3032.00",
+    "jobs": "cdl, cdl a, cdl b, truck driver, truck operator, owner operator, trucker, tractor trailer, truck team",
+    "about": "trucking, otr"
+  },
+  {
+    "code": "53-3033.00",
+    "jobs": "delivery driver, delivery associate, delivery professional, delivery technician, courier, van driver, delivery helper",
+    "about": "driver delivery, food delivery, parcel delivery"
+  },
+  {
+    "code": "53-3099.00",
+    "jobs": "driver, chauffeur, driver contractor, bus operator, valet",
+    "about": "shuttle"
+  },
+  {
+    "code": "53-2011.00",
+    "jobs": "pilot, first officer, flight instructor"
+  },
+  {
+    "code": "53-4031.00",
+    "jobs": "train crew, train driver, train conductor, locomotive driver"
+  },
+  {
+    "code": "53-7051.00",
+    "jobs": "forklift operator",
+    "about": "forklift, reach truck"
+  },
+  {
+    "code": "43-5071.00",
+    "jobs": "logistics technician, logistics associate, logistics coordinator, inventory associate, inventory specialist, storekeeper, logistics operator",
+    "about": "shipping, receiving, shipping receiving, inventory control"
+  },
+  {
+    "code": "41-2031.00",
+    "jobs": "wine clerk, wine and spirits clerk, wine spirits clerk, liquor clerk, customer assistant, merchandiser, gm and food, general merchandise, general merchandise and food, retail team, retail associate, retail assistant, retail advisor, sales floor, store team, store officer, store associate, store assistant, shop assistant, store crew, beauty advisor, mobile expert, style advisor, fashion advisor, curbside clerk, curbside pickup clerk, pickup clerk, online pickup clerk, general merchandise clerk, merchandise clerk, market clerk, grocery clerk, produce clerk, deli clerk, meat department clerk, meat clerk, seafood clerk, bakery clerk, floral clerk, dairy clerk, frozen clerk, fast and fresh clerk, department clerk, fuel clerk, store clerk, e commerce clerk, ecommerce clerk",
+    "about": "merchandising, retail sales, retail, cosmetics, apparel, softgood, footwear, visual merchandising, boutique, night clerk grocery"
+  },
+  {
+    "code": "41-1011.00",
+    "jobs": "merchandise manager, retail merchandise manager, store manager, store manger, shop manager, retail manager, store leader, store lead, store supervisor, produce manager, grocery manager, department supervisor, key holder, keyholder, boutique manager, boutique director, store director, retail supervisor, merchandising manager, visual manager, front end manager, front end supervisor, front end team lead",
+    "about": "grocery, store leadership"
+  },
+  {
+    "code": "41-2011.00",
+    "jobs": "cashier, front end clerk, front end associate, front end team, courtesy clerk, customer service cashier, till operator, front end checkout team",
+    "about": "checkout, self checkout, front end checkout, front end"
+  },
+  {
+    "code": "53-7064.00",
+    "jobs": "packer",
+    "about": "packing"
+  },
+  {
+    "code": "35-9099.00",
+    "jobs": "food runner, foodservice worker",
+    "about": "food and beverage, food service, foodservice, f and b, dining, restaurant, dining room, catering, cafeteria, concession, banquet, food prep, in room dining, culinary, waitstaff, wait staff"
+  },
+  {
+    "code": "35-2014.00",
+    "jobs": "cook, chef, sous chef, line cook, prep cook, culinary intern",
+    "about": "sushi, pastry, pizza, cuisine"
+  },
+  {
+    "code": "35-3023.00",
+    "jobs": "barista, broista, brewista",
+    "about": "cafe, coffee, fast food, qsr"
+  },
+  {
+    "code": "35-3031.00",
+    "jobs": "server, waiter, waitress, bartender, bar team, mixologist, sommelier",
+    "about": "bar staff, bartending"
+  },
+  {
+    "code": "35-9031.00",
+    "jobs": "hostess, host hostess, restaurant host, dining host"
+  },
+  {
+    "code": "35-2021.00",
+    "jobs": "kitchen helper, kitchen hand, kitchen team, kitchen assistant, prep worker, deli clerk, deli associate, dishwasher, steward",
+    "about": "kitchen, deli, stewarding"
+  },
+  {
+    "code": "35-9011.00",
+    "jobs": "busperson, busser, bus person, server assistant, barback",
+    "about": "bar back"
+  },
+  {
+    "code": "51-3011.00",
+    "jobs": "baker, bakery clerk",
+    "about": "bakery"
+  },
+  {
+    "code": "43-4081.00",
+    "jobs": "front desk agent, front desk manager, concierge, bell attendant, bell person, bellman, bell captain, guest service ambassador, guest experience host, guest relation executive",
+    "about": "front desk, guest service, guest relation, guest experience, hotel, hotel front desk, reservation, duty manager hotel"
+  },
+  {
+    "code": "37-2012.00",
+    "jobs": "housekeeper, room attendant, guestroom attendant, house attendant, turndown attendant, laundry attendant, houseperson, house person, room supervisor",
+    "about": "housekeeping, laundry, linen"
+  },
+  {
+    "code": "37-2011.00",
+    "jobs": "janitor, custodian, cleaner, custodial technician, janitorial technician, environmental service technician, environmental service aide, environmental service attendant, environmental service worker, evs technician, porter, clean team",
+    "about": "janitorial, custodial, cleaning, evs, sanitation, hygiene operative, floor care, window cleaning, pressure washing"
+  },
+  {
+    "code": "37-3011.00",
+    "jobs": "landscaper, groundskeeper, gardener, irrigation technician, tree climber, arborist",
+    "about": "landscape, landscaping, lawn, lawn maintenance, lawn care, groundskeeping, grounds, grounds maintenance, snow removal, gardening, golf course maintenance"
+  },
+  {
+    "code": "37-2021.00",
+    "jobs": "exterminator",
+    "about": "pest control, pest"
+  },
+  {
+    "code": "33-9032.00",
+    "jobs": "security guard, security officer, security supervisor, security concierge",
+    "about": "event security, unarmed security, armed security, internal security, protective service"
+  },
+  {
+    "code": "33-9099.00",
+    "jobs": "lifeguard, crossing guard, protection officer",
+    "about": "asset protection, loss prevention"
+  },
+  {
+    "code": "33-2011.00",
+    "jobs": "firefighter, fire fighter, fire chief"
+  },
+  {
+    "code": "33-3012.00",
+    "jobs": "correctional officer, detention officer, corrections officer",
+    "about": "correctional, detention"
+  },
+  {
+    "code": "33-3051.00",
+    "jobs": "police, sheriff, deputy sheriff",
+    "about": "law enforcement"
+  },
+  {
+    "code": "43-4171.00",
+    "jobs": "receptionist, front office specialist, front desk receptionist",
+    "about": "reception, front office, switchboard"
+  },
+  {
+    "code": "43-9061.00",
+    "jobs": "clerk, office clerk, file clerk, office associate, office assistant, mail clerk",
+    "about": "clerical, office support, work study, mailroom, back office"
+  },
+  {
+    "code": "43-6014.00",
+    "jobs": "administration officer, administration specialist, administrative officer, administrative specialist, office specialist, office coordinator, secretary, administrative coordinator",
+    "about": "administrative, administrative support, office administration, office admin"
+  },
+  {
+    "code": "43-6011.00",
+    "jobs": "executive assistant, executive pa, personal assistant"
+  },
+  {
+    "code": "43-9021.00",
+    "about": "data entry"
+  },
+  {
+    "code": "43-1011.00",
+    "jobs": "office manager, office supervisor"
+  },
+  {
+    "code": "43-4051.00",
+    "jobs": "call center, contact center, contact center advisor, csr, customer service agent, call center agent, client service specialist, client service executive",
+    "about": "customer service, customer care, customer support, call centre, customer experience, client service, client support, customer relation, client experience, member service"
+  },
+  {
+    "code": "13-2052.00",
+    "jobs": "banking advisor, wealth planner, wealth advisor, financial advisor, banking consultant, financial consultant, wealth planning advisor",
+    "about": "personal banking, wealth management, wealth, private banking, financial planning"
+  },
+  {
+    "code": "43-3071.00",
+    "jobs": "teller",
+    "about": "branch banking"
+  },
+  {
+    "code": "11-3031.00",
+    "jobs": "banking center leader, branch banking manager"
+  },
+  {
+    "code": "13-2072.00",
+    "jobs": "loan officer, mortgage lending officer, lending officer, credit officer",
+    "about": "mortgage, lending, loan"
+  },
+  {
+    "code": "13-2099.00",
+    "jobs": "investment director",
+    "about": "banking, investment banking, investment, asset management, capital market, treasury, private equity, fund accounting, trade finance, private credit, transaction advisory, transaction advisory service, m and a, corporate finance, equity research, valuation, fund administration, restructuring"
+  },
+  {
+    "code": "13-2054.00",
+    "jobs": "risk analyst",
+    "about": "transaction monitoring, credit risk, market risk, risk management, financial crime, anti money laundering, fraud"
+  },
+  {
+    "code": "13-2051.00",
+    "jobs": "financial analyst, investment analyst, equity analyst, credit analyst, relationship analyst"
+  },
+  {
+    "code": "15-2011.00",
+    "jobs": "actuary",
+    "about": "actuarial"
+  },
+  {
+    "code": "13-2053.00",
+    "jobs": "underwriter, underwriter assistant",
+    "about": "underwriting"
+  },
+  {
+    "code": "13-1031.00",
+    "jobs": "claim adjuster, claim handler, claim specialist, claim examiner, loss adjuster, adjuster",
+    "about": "claim"
+  },
+  {
+    "code": "41-3021.00",
+    "jobs": "insurance producer, insurance agent, insurance advisor, insurance broker",
+    "about": "insurance, insurance sales"
+  },
+  {
+    "code": "43-3021.00",
+    "jobs": "billing executive, billing analyst, biller, billing specialist",
+    "about": "billing, invoicing, medical billing"
+  },
+  {
+    "code": "43-3011.00",
+    "jobs": "collection specialist, collections agent",
+    "about": "collection, debt collection"
+  },
+  {
+    "code": "13-2011.00",
+    "jobs": "auditor",
+    "about": "audit, external audit, controllership, order to cash, purchase to pay, record to report, cash application, controlling"
+  },
+  {
+    "code": "13-2082.00",
+    "jobs": "tax preparer",
+    "about": "tax, tax advisory"
+  },
+  {
+    "code": "23-2011.00",
+    "jobs": "paralegal, law clerk, legal assistant",
+    "about": "litigation, legal"
+  },
+  {
+    "code": "23-1011.00",
+    "jobs": "attorney, lawyer, solicitor, barrister"
+  },
+  {
+    "code": "13-1041.00",
+    "about": "regulatory affair, compliance, kyc, aml"
+  },
+  {
+    "code": "13-1023.00",
+    "jobs": "buyer, category planner, contract specialist, subcontract specialist, subcontract manager, subcontract administrator, category manager",
+    "about": "procurement, purchasing, sourcing, category management"
+  },
+  {
+    "code": "13-1081.00",
+    "jobs": "demand planner, supply planner, material planner, production planner, inventory planner, logistics analyst",
+    "about": "supply chain, supply chain management, material planning, demand planning, supply planning, logistics"
+  },
+  {
+    "code": "11-1021.00",
+    "jobs": "general manager, managing director, branch manager, branch leader, business unit head, chief executive"
+  },
+  {
+    "code": "13-1111.00",
+    "jobs": "strategy consultant, business consultant, management consultant, business process",
+    "about": "management consulting, process improvement, continuous improvement, business analysis, process excellence, operational excellence, strategy and operation, change management, organizational change management"
+  },
+  {
+    "code": "13-1082.00",
+    "jobs": "project manager, project planner, project coordinator, project director, program manager",
+    "about": "project management, project controls, project coordination, pmo, program management, project control"
+  },
+  {
+    "code": "13-1071.00",
+    "jobs": "recruiter, employee relation advisor, hr business partner, leave specialist",
+    "about": "recruiting, talent acquisition, employee relation, people operation, human resource"
+  },
+  {
+    "code": "13-1141.00",
+    "jobs": "total reward analyst, reward manager, benefit specialist",
+    "about": "total reward, payroll"
+  },
+  {
+    "code": "13-1151.00",
+    "jobs": "corporate trainer, training specialist, manufacturing trainer, production trainer, training manager, training coordinator, orientation trainer, customer service trainer",
+    "about": "learning and development"
+  },
+  {
+    "code": "19-5011.00",
+    "jobs": "ehs manager, ehs leader, safety manager, safety officer, safety specialist, safety advisor, safety coordinator, hse advisor, she manager, safety supervisor, whs advisor",
+    "about": "ehs, hse, health and safety, environment health and safety, environmental health and safety"
+  },
+  {
+    "code": "27-2012.00",
+    "jobs": "producer",
+    "about": "video production, broadcast, tv production, news production, film production, media production, theatre production, theater production"
+  },
+  {
+    "code": "27-3023.00",
+    "jobs": "journalist, reporter, correspondent",
+    "about": "newsroom"
+  },
+  {
+    "code": "27-3041.00",
+    "jobs": "editor",
+    "about": "editorial"
+  },
+  {
+    "code": "27-3043.00",
+    "jobs": "writer, medical writer, copy editor, content writer"
+  },
+  {
+    "code": "27-3091.00",
+    "jobs": "interpreter, translator, linguist",
+    "about": "translation, interpreting"
+  },
+  {
+    "code": "27-4021.00",
+    "jobs": "photographer, videographer, camera operator",
+    "about": "photography"
+  },
+  {
+    "code": "27-2042.00",
+    "jobs": "musician, pianist, organist"
+  },
+  {
+    "code": "27-1024.00",
+    "jobs": "graphic artist",
+    "about": "graphic design"
+  },
+  {
+    "code": "27-1025.00",
+    "jobs": "interior designer",
+    "about": "interior design"
+  },
+  {
+    "code": "27-1027.00",
+    "jobs": "set designer"
+  },
+  {
+    "code": "11-2021.00",
+    "jobs": "marketing manager",
+    "about": "marketing, brand management"
+  },
+  {
+    "code": "27-3031.00",
+    "about": "public relation, public affair, corporate affair, communication"
+  },
+  {
+    "code": "11-9141.00",
+    "jobs": "property manager, residential manager",
+    "about": "property management, community association"
+  },
+  {
+    "code": "41-9022.00",
+    "jobs": "leasing ambassador, leasing consultant, realtor, property consultant",
+    "about": "leasing, real estate, lettings, estate agency"
+  },
+  {
+    "code": "13-1051.00",
+    "jobs": "estimator, quantity surveyor, cost manager, cost estimator, cost consultant",
+    "about": "estimating, quantity surveying"
+  },
+  {
+    "code": "17-1022.00",
+    "jobs": "surveyor, land surveyor, building surveyor",
+    "about": "surveying"
+  },
+  {
+    "code": "17-3011.00",
+    "jobs": "cad technician, cad designer, bim technician, cad operator, drafter, draftsperson, bim coordinator, bim modeler, bim manager",
+    "about": "bim, drafting"
+  },
+  {
+    "code": "17-3029.00",
+    "jobs": "commissioning manager, commissioning supervisor, commissioning specialist, test technician, testing technician, material testing technician, electronics technician, electronic technician, electrical technician, mechanical technician, ndt technician, electrical designer, mechanical designer, mep manager, instrumentation technician, automation technician, robotics technician, engineering technician",
+    "about": "commissioning, metrology, calibration, ndt"
+  },
+  {
+    "code": "43-5032.00",
+    "jobs": "dispatcher",
+    "about": "dispatch"
+  },
+  {
+    "code": "41-3091.00",
+    "jobs": "account manager, territory representative, territory manager, specialty representative, client executive, account handler, commercial account handler, sales executive, pharmaceutical representative, capture manager, bid manager, deal desk manager, deal desk analyst, door to door",
+    "about": "sales, inside sales, field sales, telesales, telesale, deal desk"
+  },
+  {
+    "code": "41-9011.00",
+    "jobs": "brand ambassador, promoter, product demonstrator, event demonstrator, show demonstrator, sample demonstrator",
+    "about": "demonstrator"
+  },
+  {
+    "code": "53-6031.00",
+    "jobs": "parking attendant",
+    "about": "parking, car park"
+  },
+  {
+    "code": "53-7061.00",
+    "jobs": "wash team, car washer, vehicle cleaner, valeter",
+    "about": "car wash"
+  },
+  {
+    "code": "39-2021.00",
+    "jobs": "dog walker, pet care professional, dog groomer, pet groomer, groomer, zookeeper, animal caretaker",
+    "about": "kennel, pet care, animal care, dog daycare"
+  },
+  {
+    "code": "11-9111.00",
+    "jobs": "clinic manager, practice manager, house supervisor, clinical manager, nurse manager, clinic director",
+    "about": "healthcare administration"
+  },
+  {
+    "code": "15-2041.01",
+    "jobs": "biostatistician",
+    "about": "biostatistics"
+  },
+  {
+    "code": "29-9099.00",
+    "jobs": "clinician"
+  },
+  {
+    "code": "41-2031.00",
+    "about": "shop floor"
+  }
+]

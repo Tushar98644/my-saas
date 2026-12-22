@@ -1,5 +1,6 @@
 import { getDb, type Db } from "@/db/client";
-import { signedIn } from "@/features/auth/lib/session";
+import { hasSessionCookie, signedIn } from "@/features/auth/lib/session";
+import { jobsMadeAt } from "@/features/jobs/lib/files/read";
 import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
@@ -10,7 +11,6 @@ import { burstLimit } from "@/lib/limits/burst-limit";
 import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/rate-limit";
 import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
-import { jobsMadeAt } from "./data";
 import type { PageDoor } from "./page-door";
 
 // Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here. Counted in this
@@ -87,6 +87,7 @@ export function boardSearch<Query, Answer extends object>({
   failed,
   parse,
   read,
+  ready,
   size,
   door,
 }: {
@@ -98,6 +99,8 @@ export function boardSearch<Query, Answer extends object>({
     params: URLSearchParams,
   ) => { ok: true; query: Query; canonical: string } | { ok: false; message: string };
   read: (db: Db, query: Query) => Promise<Answer>;
+  // The answer worked out ahead of time, when there is one.
+  ready?: (canonical: string) => Promise<Answer | null>;
   size: (answer: Answer) => number;
 }) {
   return withApiLocale(async function GET(req: Request): Promise<Response> {
@@ -109,6 +112,11 @@ export function boardSearch<Query, Answer extends object>({
       return redirectTo(canonical ? `${url.pathname}?${canonical}` : url.pathname);
     return boardAnswer(req, { name, failed }, async () => {
       const needs = door?.(query) ?? null;
+      const started = performance.now();
+      const reading = async () => (await ready?.(canonical)) ?? read(await getDb(), query);
+      // Beside the check of who asks, which decides whether they see it: each waits for its own network.
+      const early = needs && (await hasSessionCookie()) ? reading() : null;
+      early?.catch(() => undefined);
       if (needs) {
         const account = await signedIn({ limits: async () => [dailyJobs("pages")] });
         if (!account)
@@ -117,8 +125,7 @@ export function boardSearch<Query, Answer extends object>({
           return fail("upgrade_required", "Pages after the tenth are on Pro.", 403, NO_STORE);
         if (account.refused) return tooManyJobs(account.refused.result);
       }
-      const started = performance.now();
-      const answer = await read(await getDb(), query);
+      const answer = await (early ?? reading());
       log.info(`${name}_served`, {
         size: size(answer),
         ms: Math.round(performance.now() - started),

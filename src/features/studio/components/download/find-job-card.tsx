@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, Target } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { ROUTES } from "@/components/site/routes";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,10 +23,10 @@ export function FindAJobCard() {
           <Target aria-hidden />
           {t.tailor}
         </Button>
-        <Link href={ROUTES.dashboardJobs} className={buttonClasses({ variant: "ghost" })}>
+        <ViewLink href={ROUTES.dashboardJobs} className={buttonClasses({ variant: "ghost" })}>
           <Search aria-hidden />
           {t.jobs}
-        </Link>
+        </ViewLink>
       </div>
     </Card>
   );

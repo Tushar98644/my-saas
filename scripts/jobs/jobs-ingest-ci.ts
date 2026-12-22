@@ -1,5 +1,5 @@
 // Uses POSTGRES_URL (pooler): GitHub's IPv4-only runners can't reach the IPv6-only direct host.
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 
 type Builder = {
   onLoad: (options: { filter: RegExp }, load: () => { contents: string; loader: "js" }) => void;
@@ -30,6 +30,10 @@ const { STORE_LIMITS } = await import("@/features/jobs/lib/store/store");
 const { egressLine } = await import("@/features/jobs/lib/store/egress");
 const { applyCollected, collectFiles, collects, COLLECTORS, endRecord, fileSink, RowsLostError } =
   await import("@/features/jobs/lib/read/collect");
+const { arriving, endedJobs } = await import("@/features/jobs/lib/read/collect-files");
+const { tradeTitles } = await import("@/features/jobs/lib/match/title-vectors-ci");
+const { bucketName } = await import("@/features/jobs/lib/files/layout");
+const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/features/jobs/lib/read/seeds");
 
 function flag(name: string): string | null {
@@ -57,8 +61,9 @@ async function dropSiteCache(): Promise<void> {
 // --collect N --out FILE: one collector of the daily matrix (collect.ts) on a read-only copy of the job database; its
 // reads go to FILE, not the database; --workday-all reads every Workday site's whole list, not a seventh of them;
 // --every-board reads every board, read lately or not (a one-off catch-up).
-// --merge DIR: every collector's file saved into the job database, then the run's
-// tidy and skill weights (the Match index step rebuilds the index). Both need JOB_DB_DIR (JOB_DB_IN_CI).
+// --merge DIR: every collector's file in DIR saved into the job database, then the run's tidy and skill weights (the
+// Match index step rebuilds the index); with --wait N the files come from R2 into DIR, each as its collector is done, for
+// N minutes at most; --titles DIR trades titles with title-vectors.py follow meanwhile. Both need JOB_DB_DIR (JOB_DB_IN_CI).
 async function collect(id: number, out: string, minutes: number, workers: number) {
   if (!(COLLECTORS as readonly number[]).includes(id)) {
     console.error(`--collect takes ${COLLECTORS.join(", ")}`);
@@ -90,7 +95,7 @@ async function collect(id: number, out: string, minutes: number, workers: number
       everyBoard: process.argv.includes("--every-board"),
       collect: {
         sink: fileSink(db, out),
-        only: collects(id as (typeof COLLECTORS)[number], started),
+        only: collects(id as (typeof COLLECTORS)[number]),
       },
     },
   );
@@ -107,21 +112,55 @@ async function collect(id: number, out: string, minutes: number, workers: number
   process.exit(0);
 }
 
-async function merge(dir: string, minutes: number) {
-  const files = collectFiles(dir);
-  if (files.length === 0) console.log("::warning::No collector files: nothing read today.");
+async function merge(dir: string, minutes: number, wait: number, titlesDir: string | null) {
   const db = await openJobDb(2);
   const started = Date.now();
+  const progress = (line: string) =>
+    console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`);
+  let whole = true;
+  // A title not embedded now is embedded later: never a reason to stop the merge.
+  const titles = async (into: string) => {
+    try {
+      const saved = await tradeTitles(db, into);
+      if (saved > 0) progress(`${saved} titles saved`);
+    } catch (error) {
+      console.log(`::warning::Titles not traded: ${String(error)}`);
+    }
+  };
+  if (titlesDir) mkdirSync(titlesDir, { recursive: true });
+  const config = wait > 0 ? r2ConfigFromEnv("write") : null;
+  if (wait > 0 && !config) throw new Error("--wait needs the R2 names (R2_ACCOUNT_ID, ...).");
+  const files = config
+    ? arriving(new R2Client(config, { usageBucket: bucketName("private") }), {
+        ids: COLLECTORS,
+        run: Number(process.env.GITHUB_RUN_ID),
+        attempt: Number(process.env.GITHUB_RUN_ATTEMPT ?? 1),
+        dir,
+        until: started + wait * 60_000,
+        ended: endedJobs,
+        trouble: (id, why) => {
+          whole = false;
+          console.log(
+            `::warning::Collector ${id}: ${why}. Run the failed jobs again to save its reads.`,
+          );
+        },
+        ...(titlesDir ? { meanwhile: () => titles(titlesDir) } : {}),
+      })
+    : collectFiles(dir);
   const stats = await applyCollected(db, files, {
     seeds: [...BOARD_SEEDS, ...WORLDWIDE_SEEDS],
     deadline: started + minutes * 60_000,
-    progress: (line) => console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`),
+    progress,
   }).catch(async (error: unknown) => {
     if (!(error instanceof RowsLostError)) throw error;
     refuseJobDb(error.message);
     await closeJobDb();
     process.exit(1);
   });
+  // Every collector read and was saved, for the run's summary.
+  if (config && process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `collect=${whole ? "success" : "failure"}\n`);
+  if (stats.files === 0) console.log("::warning::No collector files: nothing read today.");
   const { openJobs } = await jobStats(db);
   await closeJobDb();
   console.log(
@@ -167,7 +206,7 @@ async function main() {
     }
     return collect(Number(collectId), out, minutes, workers);
   }
-  if (mergeDir) return merge(mergeDir, minutes);
+  if (mergeDir) return merge(mergeDir, minutes, Number(flag("--wait") ?? 0), flag("--titles"));
 
   // The daily workflow rebuilds the index once, after the new titles' codes are in.
   const rebuild = !process.argv.includes("--defer-rebuild");

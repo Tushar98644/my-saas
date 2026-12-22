@@ -162,7 +162,7 @@ export const POSTED = sql`least(${packedJobs.posted}, ${packedJobs.seen})`;
 export const REMOTE = remoteOnly();
 const HYBRID = sql`(not ${REMOTE} and ${packedJobs.location} ilike '%hybrid%')`;
 
-// What any public page may show: openings (no copies, no general applications) from the last 90 days, never Himalayas'.
+// What any public page may show: openings (no copies, no general applications), never Himalayas'.
 export function publicConditions(now: number): SQL[] {
   return [OPENINGS, shownConditions(now), sql`${jobBoards.source} <> ${HIDDEN_SOURCE}`];
 }

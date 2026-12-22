@@ -1,23 +1,9 @@
+import { SHORT_MONTHS } from "@/features/resume/lib/date-words";
 import type { ContentLang } from "@/i18n/languages";
 import { withWords } from "../words";
 import type { RoleExample } from "./types";
 
 type Other = Exclude<ContentLang, "en">;
-
-const ENGLISH_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
 
 // Short months and "Present" as CVs in each language print them; the import parser and the line check read them back.
 const MONTHS: Record<Other, readonly string[]> = {
@@ -91,7 +77,7 @@ function resumeDate(text: string, lang: ContentLang): string {
   if (lang === "en") return text;
   if (text === "Present") return PRESENT[lang];
   const [, month = "", year = ""] = /^([A-Z][a-z]{2}) (\d{4})$/.exec(text) ?? [];
-  const index = ENGLISH_MONTHS.indexOf(month as (typeof ENGLISH_MONTHS)[number]);
+  const index = SHORT_MONTHS.indexOf(month);
   return index < 0 ? text : `${MONTHS[lang][index]} ${year}`;
 }
 

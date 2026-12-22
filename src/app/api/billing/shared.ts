@@ -22,6 +22,9 @@ const OVERDUE_MESSAGE =
 export const CHANGE_NOT_OFFERED_MESSAGE =
   "A plan can't change length partway through. To pay for another length, cancel from your account page and pick it once your current period ends.";
 
+const OFFER_UNAVAILABLE_MESSAGE =
+  "The first-month price isn't open to this account right now. You haven't been charged. The usual price is shown now.";
+
 const CREDIT_PLAN_MESSAGE =
   "Credit works on a paid Pro plan, once any trial has ended. Your plan's allowance comes first.";
 
@@ -69,6 +72,8 @@ function failureFor(error: BillingError, action: Action): Failure {
       return ALREADY_SUBSCRIBED;
     case "change_not_offered":
       return { code: "plan_change_failed", status: 409, message: CHANGE_NOT_OFFERED_MESSAGE };
+    case "offer_unavailable":
+      return { code: "offer_unavailable", status: 409, message: OFFER_UNAVAILABLE_MESSAGE };
     case "payment_overdue":
       return { code: "plan_change_failed", status: 409, message: OVERDUE_MESSAGE };
     case "credit_not_on_plan":

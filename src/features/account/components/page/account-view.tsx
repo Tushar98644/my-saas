@@ -81,7 +81,9 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
 
   const started = useRef(false);
   const startCheckout = useEffectEvent(() => {
-    if (wanted) void checkout.go(wanted, arrival.interval ?? "month", arrival.next);
+    if (wanted) {
+      void checkout.go(wanted, arrival.interval ?? "month", arrival.next, arrival.first);
+    }
   });
   useEffect(() => {
     if (!straightToCheckout || started.current) return;
@@ -114,6 +116,7 @@ export function AccountView({ heading }: { heading?: ReactNode } = {}) {
         billing={me.billing}
         plan={arrival.upgrade ? wanted : null}
         interval={arrival.interval}
+        firstMonth={arrival.first}
         next={arrival.next}
         autoFocus={!upgradeOpen}
         onSignedIn={() => {

@@ -28,6 +28,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 60;
+// With fewer matches than this, the answer says how many the same search finds anywhere.
+const WIDER_BELOW = 200;
 
 const titlesOf = (data: z.output<typeof JobMatchesRequestSchema> | null): string[] =>
   data ? personTitles({ title: data.lookingFor?.title ?? "" }, data.profile) : [];
@@ -81,7 +83,7 @@ export const POST = accountRoute(
         : null;
     // A hover prefetch may never be shown: the Jobs tab logs it when it is (/api/jobs/events).
     const seen = ids && req.headers.get(JOBS_PREFETCH_HEADER) !== "1" ? ids : null;
-    const ranked = await rankJobs(db, {
+    const ranking = {
       userId: user.id,
       view,
       profile: data.profile,
@@ -95,11 +97,24 @@ export const POST = accountRoute(
       cache: true,
       counts,
       known: rows,
-      ...(seen && { log: { ...seen, limit: day?.left ?? JOB_PAGE_SIZE } }),
-      defer: (write) => writes.push(write),
+      defer: (write: Write) => writes.push(write),
       langs: jobLangsFor(lookingFor?.langs, locale),
       copy,
+    };
+    const ranked = await rankJobs(db, {
+      ...ranking,
+      ...(seen && { log: { ...seen, limit: day?.left ?? JOB_PAGE_SIZE } }),
     });
+    const few = !free && view === "matches" && ranked.matching < WIDER_BELOW && lookingFor;
+    const wider =
+      few && few.place !== "anywhere"
+        ? await rankJobs(db, {
+            ...ranking,
+            lookingFor: { ...few, place: "anywhere" },
+            // Only its count is read, and keeping it would cost a statement.
+            cache: false,
+          })
+        : null;
     const shown = ranked.jobs.slice(0, day?.left);
     // The funnel's last step: matches the person was shown, the first page only.
     if (seen && (free || data.page === 1)) {
@@ -112,6 +127,7 @@ export const POST = accountRoute(
       ...(free
         ? { locked: true, pins: pinsForJobs(shown), passedToday: day?.passedToday ?? 0 }
         : {}),
+      ...(wider ? { anywhere: wider.matching } : {}),
       requestId: ids?.requestId ?? null,
       resumeHash: ids?.resumeHash ?? null,
     };

@@ -166,7 +166,11 @@
       "project coordinator",
       "agile coach",
       "pmo analyst",
-      "program management"
+      "program management",
+      "program control analyst",
+      "project control analyst",
+      "project control specialist",
+      "cost and schedule control analyst"
     ]
   },
   {
@@ -196,7 +200,6 @@
   {
     "code": "15-1221.00",
     "names": [
-      "research scientist",
       "ai researcher",
       "machine learning researcher",
       "ai ml researcher",
@@ -230,7 +233,9 @@
       "insights analyst",
       "reporting analyst",
       "growth analyst",
-      "analytics lead"
+      "analytics lead",
+      "ai consultant",
+      "data and ai consultant"
     ]
   },
   {
@@ -271,7 +276,8 @@
       "principal product manager",
       "staff product manager",
       "platform product manager",
-      "ai product manager"
+      "ai product manager",
+      "product line management"
     ]
   },
   {
@@ -296,7 +302,8 @@
       "design technologist",
       "product design",
       "ux design",
-      "ux ui design"
+      "ux ui design",
+      "web designer"
     ]
   },
   {
@@ -349,7 +356,11 @@
       "marketing lead",
       "marketing manager",
       "go to market lead",
-      "gtm lead"
+      "gtm lead",
+      "user acquisition specialist",
+      "paid acquisition specialist",
+      "digital leads acquisition specialist",
+      "customer acquisition specialist"
     ]
   },
   {
@@ -364,7 +375,10 @@
       "lifecycle marketer",
       "crm marketing manager",
       "email marketing specialist",
-      "marketing operations specialist"
+      "marketing operations specialist",
+      "growth specialist",
+      "market research specialist",
+      "content coordinator"
     ]
   },
   {
@@ -373,7 +387,6 @@
       "seo manager",
       "seo specialist",
       "sem specialist",
-      "paid media manager",
       "paid search manager",
       "paid social manager",
       "media buyer"
@@ -420,7 +433,10 @@
       "sales specialist",
       "sales consultant",
       "value consultant",
-      "business value consultant"
+      "business value consultant",
+      "account representative",
+      "sale officer",
+      "therapeutic specialist"
     ]
   },
   {
@@ -461,7 +477,9 @@
       "head of partnerships",
       "director of partnerships",
       "chief revenue officer",
-      "sales lead"
+      "sales lead",
+      "commercial manager",
+      "commercial director"
     ]
   },
   {
@@ -511,7 +529,10 @@
       "renewal manager",
       "customer outcomes manager",
       "professional services consultant",
-      "migration consultant"
+      "migration consultant",
+      "success architect",
+      "customer success architect",
+      "technical success architect"
     ]
   },
   {
@@ -538,7 +559,11 @@
       "product support specialist",
       "product support engineer",
       "it specialist",
-      "it technician"
+      "it technician",
+      "technical support",
+      "support analyst",
+      "computer system technician",
+      "it system technician"
     ]
   },
   {
@@ -568,7 +593,15 @@
       "customer experience lead",
       "cx specialist",
       "cx associate",
-      "cx agent"
+      "cx agent",
+      "customer care coordinator",
+      "client care coordinator",
+      "guest care coordinator",
+      "customer specialist",
+      "customer service associate",
+      "client service coordinator",
+      "client service associate",
+      "client service officer"
     ]
   },
   {
@@ -595,7 +628,10 @@
       "people generalist",
       "people ops",
       "talent acquisition coordinator",
-      "recruiting manager"
+      "recruiting manager",
+      "hr consultant",
+      "human resource consultant",
+      "human resources consultant"
     ]
   },
   {
@@ -636,7 +672,15 @@
       "corporate development manager",
       "corporate development lead",
       "strategic finance",
-      "business strategy"
+      "business strategy",
+      "process analyst",
+      "process improvement specialist",
+      "continuous improvement specialist",
+      "business process analyst",
+      "business process architect",
+      "business architect",
+      "enterprise business architect",
+      "planning process architect"
     ]
   },
   {
@@ -660,9 +704,9 @@
       "trust and safety specialist",
       "trust and safety analyst",
       "fraud analyst",
-      "risk analyst",
       "payments operations",
-      "program specialist"
+      "program specialist",
+      "operation officer"
     ]
   },
   {
@@ -721,7 +765,10 @@
       "compliance officer",
       "kyc analyst",
       "aml analyst",
-      "regulatory operations"
+      "regulatory operations",
+      "export control specialist",
+      "trade control specialist",
+      "trade control analyst"
     ]
   },
   {
@@ -731,7 +778,8 @@
       "head of finance",
       "director of finance",
       "vp of finance",
-      "finance director"
+      "finance director",
+      "insurance manager"
     ]
   },
   {
@@ -742,7 +790,17 @@
       "fp and a manager",
       "finance analyst",
       "strategic finance analyst",
-      "strategic finance associate"
+      "strategic finance associate",
+      "equity research",
+      "equity research analyst",
+      "equity research associate",
+      "asset management analyst",
+      "credit research analyst",
+      "investment research analyst",
+      "fund research analyst",
+      "macro research analyst",
+      "fixed income research analyst",
+      "securities research analyst"
     ]
   },
   {
@@ -847,7 +905,20 @@
       "retail specialist",
       "store specialist",
       "retail stylist",
-      "sales advisor"
+      "sales advisor",
+      "merchandiser",
+      "retail merchandiser",
+      "visual merchandiser",
+      "brand representative",
+      "fashion advisor",
+      "personal shopper",
+      "e commerce clerk",
+      "ecommerce clerk",
+      "retail customer advisor",
+      "retail service associate",
+      "shop clerk",
+      "digital shop clerk",
+      "meat service clerk"
     ]
   },
   {
@@ -880,7 +951,18 @@
       "shift manager",
       "crew leader",
       "restaurant supervisor",
-      "kitchen supervisor"
+      "kitchen supervisor",
+      "restaurant shift leader",
+      "restaurant shift lead",
+      "restaurant shift manager",
+      "restaurant shift supervisor",
+      "food and beverage shift manager",
+      "kitchen shift lead",
+      "kitchen shift leader",
+      "starbucks shift manager",
+      "starbucks shift supervisor",
+      "kfc shift leader",
+      "barista shift lead"
     ]
   },
   {
@@ -964,7 +1046,11 @@
       "personal care assistant",
       "home care worker",
       "companion caregiver",
-      "care partner"
+      "care partner",
+      "direct support professional",
+      "direct support staff",
+      "direct support worker",
+      "direct support associate"
     ]
   },
   {
@@ -979,7 +1065,8 @@
       "paraeducator",
       "education assistant",
       "learning assistant",
-      "special needs assistant"
+      "special needs assistant",
+      "school officer"
     ]
   },
   {
@@ -1088,7 +1175,12 @@
       "facilities technician",
       "handyman",
       "multi skilled maintenance",
-      "building maintenance technician"
+      "building maintenance technician",
+      "mechanical system technician",
+      "power generation system technician",
+      "fuel system technician",
+      "electrical system technician",
+      "energy management system technician"
     ]
   },
   {
@@ -1102,7 +1194,8 @@
       "production operator",
       "factory worker",
       "manufacturing technician",
-      "production technician"
+      "production technician",
+      "technical operator"
     ]
   },
   {
@@ -1123,7 +1216,12 @@
       "room attendant",
       "housekeeping attendant",
       "housekeeping assistant",
-      "domestic cleaner"
+      "domestic cleaner",
+      "environmental service technician",
+      "evs technician",
+      "environmental service associate",
+      "environmental service coordinator",
+      "evs associate"
     ]
   },
   {
@@ -1133,7 +1231,8 @@
       "security guard",
       "door supervisor",
       "security agent",
-      "patrol officer security"
+      "patrol officer security",
+      "access control specialist"
     ]
   },
   {
@@ -1308,7 +1407,7 @@
   },
   {
     "code": "31-1122.00",
-    "names": ["direct support staff", "health care associate", "resident aide"]
+    "names": ["health care associate", "resident aide"]
   },
   {
     "code": "39-9041.00",
@@ -1316,7 +1415,7 @@
   },
   {
     "code": "35-2021.00",
-    "names": ["dietary aide", "kitchen domestic", "kitchen team member"]
+    "names": ["dietary aide", "kitchen domestic"]
   },
   {
     "code": "35-3023.00",
@@ -1350,7 +1449,14 @@
   },
   {
     "code": "39-5094.00",
-    "names": ["piercer", "apprentice piercer"]
+    "names": [
+      "piercer",
+      "apprentice piercer",
+      "retail therapist",
+      "head therapist",
+      "beauty therapist",
+      "wellness therapist"
+    ]
   },
   {
     "code": "43-3071.00",
@@ -1358,7 +1464,13 @@
   },
   {
     "code": "41-9022.00",
-    "names": ["letting negotiator", "sale negotiator", "leasing professional"]
+    "names": [
+      "letting negotiator",
+      "sale negotiator",
+      "leasing professional",
+      "leasing consultant",
+      "leasing agent"
+    ]
   },
   {
     "code": "43-9041.00",
@@ -1387,7 +1499,12 @@
   },
   {
     "code": "49-9041.00",
-    "names": ["pump mechanic"]
+    "names": [
+      "pump mechanic",
+      "mechanical technician",
+      "technician mechanical",
+      "mechanical maintenance technician"
+    ]
   },
   {
     "code": "49-3023.00",
@@ -1411,7 +1528,16 @@
   },
   {
     "code": "11-9111.00",
-    "names": ["care home manager"]
+    "names": [
+      "care home manager",
+      "clinical coordinator",
+      "clinical manager",
+      "nurse unit manager",
+      "registered nurse unit manager",
+      "rn unit manager",
+      "pharmacy manager",
+      "practice manager"
+    ]
   },
   {
     "code": "11-9021.00",
@@ -1427,15 +1553,22 @@
   },
   {
     "code": "19-1099.00",
-    "names": ["associate scientist"]
+    "names": [
+      "associate scientist",
+      "research scientist",
+      "senior scientist",
+      "principal scientist",
+      "staff scientist",
+      "lead scientist"
+    ]
   },
   {
     "code": "19-4099.00",
-    "names": ["lab technician", "lab tech"]
+    "names": ["lab technician", "lab tech", "research analyst", "research specialist"]
   },
   {
     "code": "27-3031.00",
-    "names": ["press officer"]
+    "names": ["press officer", "media analyst", "communication officer"]
   },
   {
     "code": "21-2021.00",
@@ -1447,7 +1580,14 @@
   },
   {
     "code": "29-2099.08",
-    "names": ["patient access specialist", "patient access associate"]
+    "names": [
+      "patient access specialist",
+      "patient access associate",
+      "patient service coordinator",
+      "patient registration specialist",
+      "hospital registration specialist",
+      "patient access registration specialist"
+    ]
   },
   {
     "code": "37-2011.00",
@@ -1491,5 +1631,466 @@
   {
     "code": "25-1199.00",
     "names": ["affiliate instructor"]
+  },
+  {
+    "code": "29-2099.00",
+    "names": [
+      "clinical specialist",
+      "field clinical specialist",
+      "clinical application specialist",
+      "clinical applications specialist"
+    ]
+  },
+  {
+    "code": "43-4199.00",
+    "names": ["quality document specialist"]
+  },
+  {
+    "code": "41-4011.00",
+    "names": ["business developer"]
+  },
+  {
+    "code": "17-2112.00",
+    "names": ["production engineer"]
+  },
+  {
+    "code": "51-9061.00",
+    "names": [
+      "quality assurance specialist",
+      "qa specialist",
+      "quality specialist",
+      "quality assurance officer",
+      "quality assurance coordinator",
+      "quality assurance associate",
+      "quality assurance auditor",
+      "quality technician",
+      "quality assurance technician",
+      "quality control technician",
+      "quality coordinator",
+      "quality control coordinator",
+      "qa technician",
+      "qc technician",
+      "quality expert",
+      "quality inspection technician"
+    ]
+  },
+  {
+    "code": "13-2054.00",
+    "names": [
+      "risk analyst",
+      "portfolio risk analyst",
+      "credit risk analyst",
+      "market risk analyst",
+      "financial crime specialist",
+      "financial crimes specialist",
+      "financial crime analyst"
+    ]
+  },
+  {
+    "code": "13-2011.00",
+    "names": [
+      "product control analyst",
+      "product controls analyst",
+      "product controls",
+      "product control",
+      "product controller",
+      "internal control analyst",
+      "internal control specialist"
+    ]
+  },
+  {
+    "code": "43-9061.00",
+    "names": [
+      "document controls specialist",
+      "document controller",
+      "document control manager",
+      "document specialist",
+      "engineering document specialist",
+      "documentation specialist",
+      "document coordinator",
+      "document administrator",
+      "document control specialist",
+      "document control analyst"
+    ]
+  },
+  {
+    "code": "13-1023.00",
+    "names": [
+      "procurement analyst",
+      "purchasing analyst",
+      "sourcing analyst",
+      "acquisition specialist",
+      "acquisition program specialist",
+      "purchase order analyst",
+      "purchase order specialist"
+    ]
+  },
+  {
+    "code": "13-1199.05",
+    "names": ["corporate social responsibility"]
+  },
+  {
+    "code": "13-1081.00",
+    "names": [
+      "supply planning analyst",
+      "supply planner",
+      "demand planning analyst",
+      "supply chain planning analyst",
+      "logistics planning specialist",
+      "contract logistics planning specialist"
+    ]
+  },
+  {
+    "code": "17-2051.00",
+    "names": [
+      "hydraulic modeller",
+      "flood modeller",
+      "wastewater network modeller",
+      "groundwater modeller"
+    ]
+  },
+  {
+    "code": "17-3011.00",
+    "names": ["bim modeller"]
+  },
+  {
+    "code": "41-9012.00",
+    "names": [
+      "fitting model",
+      "fit model",
+      "fashion model",
+      "figure model",
+      "art model",
+      "photo model"
+    ]
+  },
+  {
+    "code": "29-2011.00",
+    "names": ["biomedical scientist"]
+  },
+  {
+    "code": "19-5011.00",
+    "names": [
+      "safety analyst",
+      "safety supervisor",
+      "safety and health specialist",
+      "hse specialist",
+      "hse coordinator",
+      "hse officer",
+      "hse advisor",
+      "hse consultant",
+      "hse professional",
+      "hse technician",
+      "ehs specialist",
+      "ehs coordinator",
+      "ehs officer",
+      "ehs advisor",
+      "ehs consultant",
+      "ehs professional",
+      "ehs technician",
+      "hses specialist",
+      "hses coordinator",
+      "hses officer",
+      "hses advisor",
+      "hses consultant",
+      "hses professional",
+      "hses technician",
+      "qhse specialist",
+      "qhse coordinator",
+      "qhse officer",
+      "qhse advisor",
+      "qhse consultant",
+      "qhse professional",
+      "qhse technician",
+      "sheq specialist",
+      "sheq coordinator",
+      "sheq officer",
+      "sheq advisor",
+      "sheq consultant",
+      "sheq professional",
+      "sheq technician",
+      "osh specialist",
+      "osh coordinator",
+      "osh officer",
+      "osh advisor",
+      "osh consultant",
+      "osh professional",
+      "osh technician",
+      "health and safety specialist",
+      "health and safety coordinator",
+      "health and safety officer",
+      "health and safety advisor",
+      "health and safety consultant",
+      "health and safety professional",
+      "health and safety technician",
+      "health safety specialist",
+      "health safety coordinator",
+      "health safety officer",
+      "health safety advisor",
+      "health safety consultant",
+      "health safety professional",
+      "health safety technician",
+      "environmental health and safety specialist",
+      "environmental health and safety coordinator",
+      "environmental health and safety officer",
+      "environmental health and safety advisor",
+      "environmental health and safety consultant",
+      "environmental health and safety professional",
+      "environmental health and safety technician",
+      "environment health and safety specialist",
+      "environment health and safety coordinator",
+      "environment health and safety officer",
+      "environment health and safety advisor",
+      "environment health and safety consultant",
+      "environment health and safety professional",
+      "environment health and safety technician",
+      "health safety and environmental specialist",
+      "health safety and environmental coordinator",
+      "health safety and environmental officer",
+      "health safety and environmental advisor",
+      "health safety and environmental consultant",
+      "health safety and environmental professional",
+      "health safety and environmental technician",
+      "health safety and environment specialist",
+      "health safety and environment coordinator",
+      "health safety and environment officer",
+      "health safety and environment advisor",
+      "health safety and environment consultant",
+      "health safety and environment professional",
+      "health safety and environment technician",
+      "occupational safety specialist",
+      "occupational safety coordinator",
+      "occupational safety officer",
+      "occupational safety advisor",
+      "occupational safety consultant",
+      "occupational safety professional",
+      "occupational safety technician",
+      "occupational health and safety specialist",
+      "occupational health and safety coordinator",
+      "occupational health and safety officer",
+      "occupational health and safety advisor",
+      "occupational health and safety consultant",
+      "occupational health and safety professional",
+      "occupational health and safety technician",
+      "safety professional",
+      "safety consultant",
+      "safety and health consultant",
+      "safety advisor",
+      "safety officer",
+      "safety coordinator",
+      "safety technician",
+      "product safety certifier"
+    ]
+  },
+  {
+    "code": "11-2011.00",
+    "names": ["media manager", "paid media manager"]
+  },
+  {
+    "code": "17-2199.00",
+    "names": ["product development engineer", "facility engineer"]
+  },
+  {
+    "code": "23-2099.00",
+    "names": ["company secretary"]
+  },
+  {
+    "code": "43-3021.00",
+    "names": ["patient account representative"]
+  },
+  {
+    "code": "41-3021.00",
+    "names": [
+      "insurance account representative",
+      "line account representative",
+      "property casualty producer",
+      "property and casualty producer",
+      "insurance producer",
+      "commercial lines producer",
+      "personal lines producer",
+      "employee benefits producer"
+    ]
+  },
+  {
+    "code": "43-5061.00",
+    "names": [
+      "production control specialist",
+      "production control analyst",
+      "material control specialist",
+      "maintenance controller",
+      "material controller",
+      "fleet controller",
+      "materials controller"
+    ]
+  },
+  {
+    "code": "43-3011.00",
+    "names": ["credit control specialist", "credit control analyst"]
+  },
+  {
+    "code": "19-3051.00",
+    "names": [
+      "urban planning specialist",
+      "land use planning specialist",
+      "transportation planning specialist"
+    ]
+  },
+  {
+    "code": "17-3029.00",
+    "names": [
+      "process development technician",
+      "product development technician",
+      "engineering development technician",
+      "test development technician"
+    ]
+  },
+  {
+    "code": "49-2098.00",
+    "names": [
+      "fire alarm system technician",
+      "life safety system technician",
+      "alarm system technician"
+    ]
+  },
+  {
+    "code": "17-3024.00",
+    "names": ["automation system technician"]
+  },
+  {
+    "code": "17-3023.00",
+    "names": ["control system technician"]
+  },
+  {
+    "code": "27-1022.00",
+    "names": [
+      "apparel product developer",
+      "footwear product developer",
+      "fashion product developer",
+      "apparel technical designer"
+    ]
+  },
+  {
+    "code": "49-9081.00",
+    "names": ["wind site technician", "wind technician"]
+  },
+  {
+    "code": "29-2031.00",
+    "names": [
+      "cardiac monitoring technician",
+      "telemetry monitoring technician",
+      "clinical monitoring technician",
+      "patient monitoring technician"
+    ]
+  },
+  {
+    "code": "43-5111.00",
+    "names": ["inventory control specialist", "inventory control analyst"]
+  },
+  {
+    "code": "13-2031.00",
+    "names": ["budget control analyst"]
+  },
+  {
+    "code": "29-2012.00",
+    "names": [
+      "laboratory technical assistant",
+      "lab technical assistant",
+      "medical technical assistant"
+    ]
+  },
+  {
+    "code": "13-2041.00",
+    "names": ["credit management analyst"]
+  },
+  {
+    "code": "43-4141.00",
+    "names": ["personal banking associate", "personal banking advisor"]
+  },
+  {
+    "code": "13-1151.00",
+    "names": ["learning architect"]
+  },
+  {
+    "code": "43-5011.00",
+    "names": ["import export clerk"]
+  },
+  {
+    "code": "25-9043.00",
+    "names": [
+      "special ed para",
+      "sped para",
+      "special education para",
+      "para educator",
+      "instructional para",
+      "school para",
+      "classroom para"
+    ]
+  },
+  {
+    "code": "37-2021.00",
+    "names": ["pest controller"]
+  },
+  {
+    "code": "43-5032.00",
+    "names": ["transport controller", "traffic controller", "delivery controller"]
+  },
+  {
+    "code": "21-1099.00",
+    "names": ["food security specialist", "food security officer"]
+  },
+  {
+    "code": "41-9041.00",
+    "names": [
+      "telesales executive",
+      "telesales representative",
+      "telesales agent",
+      "telesales specialist",
+      "telesales"
+    ]
+  },
+  {
+    "code": "11-3013.01",
+    "names": [
+      "hse manager",
+      "hse director",
+      "hse lead",
+      "hse leader",
+      "hse supervisor",
+      "ehs manager",
+      "ehs director",
+      "ehs lead",
+      "ehs leader",
+      "ehs supervisor",
+      "hses manager",
+      "hses director",
+      "hses lead",
+      "hses leader",
+      "hses supervisor",
+      "qhse manager",
+      "qhse director",
+      "qhse lead",
+      "qhse leader",
+      "qhse supervisor",
+      "sheq manager",
+      "sheq director",
+      "sheq lead",
+      "sheq leader",
+      "sheq supervisor",
+      "health and safety manager",
+      "health and safety director",
+      "health and safety lead",
+      "health and safety leader",
+      "health and safety supervisor",
+      "environmental health and safety manager",
+      "environmental health and safety director",
+      "environmental health and safety lead",
+      "environmental health and safety leader",
+      "environmental health and safety supervisor",
+      "environment health and safety manager",
+      "environment health and safety director",
+      "environment health and safety lead",
+      "environment health and safety leader",
+      "environment health and safety supervisor"
+    ]
   }
 ]

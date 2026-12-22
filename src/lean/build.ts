@@ -1,7 +1,7 @@
 // Builds the lean pages (docs/page-weight/architecture.md): hashed assets into public/_l/a, then every published
 // salary hub and salary amount page into public/_l/p. Run by scripts/site-build/lean-build.ts before `next build`; the output is git-ignored.
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ENABLED_LOCALES, type Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
@@ -30,6 +30,7 @@ import { renderSalaryNet } from "./pages/salary-net";
 import { renderSalaryWeek, SALARY_WEEK_SLUG } from "./pages/salary-week";
 import { LEAN_ASSET_DIR, LEAN_PAGE_DIR, LIVE_SCRIPT } from "./paths";
 import { servedAsset } from "./served";
+import { classesIn, sheetInside } from "./sheet";
 import { writeGuidePages } from "./guides-build";
 
 const LEAN = path.join(process.cwd(), "src/lean");
@@ -62,7 +63,7 @@ async function ottoSvg(pose: "read" | "worried" | "point"): Promise<string> {
 }
 
 // site.css through Tailwind (only its @apply rules and the theme they use) and lightningcss.
-type Fonts = Record<"text" | "more" | "signs" | "title" | "mono", string>;
+type Fonts = Record<"text" | "signs" | "title" | "mono", string>;
 async function buildCss(fonts: Fonts): Promise<string> {
   const [{ compile }, { transform, browserslistToTargets }] = await Promise.all([
     import("@tailwindcss/node"),
@@ -73,7 +74,6 @@ async function buildCss(fonts: Fonts): Promise<string> {
   const css = compiler
     .build([])
     .replaceAll("lean-font:text", fonts.text)
-    .replaceAll("lean-font:more", fonts.more)
     .replaceAll("lean-font:signs", fonts.signs)
     .replaceAll("lean-font:title", fonts.title)
     .replaceAll("lean-font:mono", fonts.mono);
@@ -129,7 +129,7 @@ async function bundle(
   };
 }
 
-async function buildScripts(publicDir: string): Promise<{ js: string; calc: string }> {
+async function buildScript(publicDir: string): Promise<string> {
   const hints = Object.fromEntries(
     await Promise.all(
       ENABLED_LOCALES.filter((locale) => locale !== "en").map(async (locale) => [
@@ -138,8 +138,9 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
       ]),
     ),
   );
-  const served = await bundle(publicDir, ["a", "calc"], {
+  const served = await bundle(publicDir, ["a"], {
     splitting: true,
+    modulePreload: false,
     naming: { entry: "[name].[hash].[ext]", chunk: "c.[hash].[ext]" },
     env: "NEXT_PUBLIC_*",
     define: { ...PRODUCTION, __LEAN_HINTS__: JSON.stringify(hints) },
@@ -149,53 +150,46 @@ async function buildScripts(publicDir: string): Promise<{ js: string; calc: stri
     path.join(publicDir, LEAN_ASSET_DIR, path.basename(js)),
     path.join(publicDir, LIVE_SCRIPT),
   );
-  return { js, calc: served("calc") };
+  return js;
 }
 
 async function buildAssets(publicDir: string): Promise<LeanAssets> {
   await mkdir(path.join(publicDir, LEAN_ASSET_DIR), { recursive: true });
-  const [text, more, signs, title, mono] = await Promise.all(
+  const [text, signs, title, mono] = await Promise.all(
     // The light pages (./app) serve the same files under the same names, so a browser fetches each once.
-    (
-      [
-        "geist-latin",
-        "geist-latin-more",
-        "geist-signs",
-        "newsreader-title-latin",
-        "geist-mono-latin",
-      ] as const
-    ).map(async (name) =>
-      writeHashed(
-        publicDir,
-        name,
-        "woff2",
-        await readFile(path.join(LEAN, "fonts", `${name}.woff2`)),
-      ),
+    (["geist-latin", "geist-signs", "newsreader-title-latin", "geist-mono-latin"] as const).map(
+      async (name) =>
+        writeHashed(
+          publicDir,
+          name,
+          "woff2",
+          await readFile(path.join(LEAN, "fonts", `${name}.woff2`)),
+        ),
     ),
   );
-  if (!text || !more || !signs || !title || !mono) throw new Error("lean fonts missing");
-  const css = await writeHashed(
-    publicDir,
-    "s",
-    "css",
-    await buildCss({ text, more, signs, title, mono }),
-  );
+  if (!text || !signs || !title || !mono) throw new Error("lean fonts missing");
+  const sheet = await buildCss({ text, signs, title, mono });
+  const css = await writeHashed(publicDir, "s", "css", sheet);
   const read = await writeHashed(publicDir, "o-read", "svg", await ottoSvg("read"));
   // The lean 404 (src/lean/pages/not-found.tsx), as the App Router's not-found page draws him.
   const worried = await writeHashed(publicDir, "o-worried", "svg", await ottoSvg("worried"));
   // A resume example's closing panel (src/lean/pages/resume-examples.tsx).
   const point = await writeHashed(publicDir, "o-point", "svg", await ottoSvg("point"));
-  const { js, calc } = await buildScripts(publicDir);
+  const js = await buildScript(publicDir);
   // Built apart from the shared script, so no chunk of theirs ever lands in a.js's imports.
-  const scripts = pageScripts(await bundle(publicDir, Object.values(PAGE_SCRIPTS)));
+  const own = await bundle(publicDir, ["calc", ...Object.values(PAGE_SCRIPTS)]);
+  const folder = path.join(publicDir, LEAN_ASSET_DIR);
+  const code = (await readdir(folder)).filter((file) => file.endsWith(".js"));
+  const texts = await Promise.all(code.map((file) => readFile(path.join(folder, file), "utf8")));
   const assets = {
     css,
     js,
-    calc,
+    calc: own("calc"),
     font: text,
     title,
     otto: { read, worried, point },
-    scripts,
+    scripts: pageScripts(own),
+    scripted: classesIn(sheet, texts.join("\n")),
   };
   // The names for pages printed at request time (company pages): next.config.ts inlines this file.
   await writeFile(path.join(publicDir, LEAN_ASSET_MANIFEST), JSON.stringify(assets));
@@ -288,5 +282,10 @@ export async function buildLean(publicDir = path.join(process.cwd(), "public")) 
     ...(await writeSalaryPages(publicDir, assets)),
     ...(await writeGuidePages(publicDir, assets)),
   ];
+  const inside = await sheetInside(assets, publicDir);
+  for (const { file } of pages) {
+    const page = path.join(publicDir, file);
+    await writeFile(page, inside(await readFile(page, "utf8")));
+  }
   return { assets, pages, pageDir: path.join(publicDir, LEAN_PAGE_DIR) };
 }

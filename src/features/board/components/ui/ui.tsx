@@ -45,7 +45,7 @@ export const LIST_CARD =
 
 // A page's column. On a phone every control in it is at least 44px tall.
 export const PAGE =
-  'mx-auto max-w-310 px-10 max-sm:px-4 max-sm:[&_button:not(h3_>_button)]:min-h-11 max-sm:[&_input:not([type="radio"],[type="checkbox"])]:min-h-11 max-sm:[&_nav_a]:inline-flex max-sm:[&_nav_a]:min-h-11 max-sm:[&_nav_a]:items-center max-sm:[&_section>a]:inline-flex max-sm:[&_section>a]:min-h-11 max-sm:[&_section>a]:items-center max-sm:[&_select]:min-h-11';
+  'mx-auto max-w-340 px-10 max-sm:px-4 max-sm:[&_button:not(h3_>_button)]:min-h-11 max-sm:[&_input:not([type="radio"],[type="checkbox"])]:min-h-11 max-sm:[&_nav_a]:inline-flex max-sm:[&_nav_a]:min-h-11 max-sm:[&_nav_a]:items-center max-sm:[&_section>a]:inline-flex max-sm:[&_section>a]:min-h-11 max-sm:[&_section>a]:items-center max-sm:[&_select]:min-h-11';
 
 export function CardHead({
   title,

@@ -154,6 +154,13 @@ describe("heuristicParse", () => {
     ]);
   });
 
+  it("keeps a job titled Constructor", () => {
+    const { experience } = parse(
+      "Experience\nConstructor\nAcme Homes\nJan 2020 - Mar 2022\n• Built 12 houses",
+    );
+    expect(experience).toMatchObject([{ title: "Constructor", company: "Acme Homes" }]);
+  });
+
   it("splits unbulleted jobs (as Word lists arrive) on their header lines", () => {
     const resume = parse(
       [

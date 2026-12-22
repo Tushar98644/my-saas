@@ -7,7 +7,7 @@
   "eyebrow": "Free, no sign-in",
   "title": "Turn your salary into",
   "titleEm": "an hourly wage.",
-  "intro": "Enter your pay for any period and see it per hour, day, week, two weeks, month and year. Set your own hours and weeks. It all runs in your browser.",
+  "intro": "See your pay per hour, day, week, month and year, at your own hours and weeks.",
   "tool": {
     "amount": "Your pay",
     "amountPlaceholder": "52,000",
@@ -16,7 +16,7 @@
     "hours": "Hours a week",
     "days": "Days a week",
     "weeks": "Paid weeks a year",
-    "weeksHint": "52 if your time off is paid. Take away the weeks you're not paid for.",
+    "weeksHint": "52 if your time off is paid.",
     "periods": {
       "hour": "Hour",
       "day": "Day",
@@ -35,10 +35,14 @@
         "month": "Monthly",
         "year": "Yearly"
       },
-      "note": "Before tax and deductions, at {hours} hours a week for {weeks} weeks. Overtime and bonuses aren't counted."
+      "note": "Before tax, at {hours} hours a week for {weeks} weeks: {total} hours a year. No overtime or bonuses."
     },
     "empty": "Enter your pay to see it in every period.",
-    "invalid": "Use 1 to 100 hours a week, 1 to 7 days and 1 to 52 weeks."
+    "example": "Example",
+    "privacy": "Worked out in your browser. Nothing you enter is sent.",
+    "limits": "Use {min} to {max}.",
+    "whole": "Use a whole number.",
+    "number": "Use a number over 0, such as {example}."
   },
   "faqTitle": "How the calculator works",
   "faq": {
@@ -115,8 +119,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Aiming for a better rate? Find jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Aiming for a better rate?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

@@ -115,7 +115,7 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
     form: {
       id: "sn",
       says: { e: form.empty, r: notes.rate, x: notes.exempt },
-      title: form.title,
+      name: form.title,
       fields: [
         { name: "b", label: form.gross, value: payNumber(EXAMPLE, LOCALE) },
         {
@@ -142,7 +142,7 @@ export function renderSalaryEsNet(assets: LeanAssets): Promise<string> {
         { name: "t", label: form.underThree, type: "int", max: 20, value: "0" },
         { name: "s", label: form.alone, type: "check" },
       ],
-      result: form.result,
+      main: "month14",
       labels: w.rows,
       rows: amounts,
       // The tipo and its base, or the amount below which nothing is withheld.

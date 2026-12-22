@@ -12,6 +12,7 @@ import {
   checkStaticFiles,
   pruneStaticFiles,
   STATIC_PREFIX,
+  uploadLiveScript,
   uploadStaticFiles,
   type StaticStore,
 } from "@/lib/assets/static-files";
@@ -47,6 +48,7 @@ const built = await Promise.all([
   pictureFiles(pub).map((file) => ({ key: pictures + file, file: path.join(pub, file) })),
 ]);
 const { files, uploaded, bytes } = await uploadStaticFiles(built.flat(), store);
+await uploadLiveScript(path.join(pub, LIVE_SCRIPT), store);
 await checkStaticFiles(url, files, new URL(absoluteUrl("/")).origin);
 console.log(
   `[static-files] ${files.length} files at ${url}, ${uploaded} new (${Math.round(bytes / 1024)} KB).`,

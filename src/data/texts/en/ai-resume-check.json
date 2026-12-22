@@ -7,11 +7,11 @@
   "eyebrow": "Free, no sign-in",
   "title": "Does your resume",
   "titleEm": "sound like AI?",
-  "intro": "Paste your resume and Otto marks the words and habits that make a recruiter think a chatbot wrote it, with a plain reason for each. It runs in your browser.",
+  "intro": "Paste your resume to see the words and habits that make it read like a chatbot.",
   "tool": {
     "label": "Your resume text",
     "placeholder": "Paste your resume, or just the lines you're unsure about:\nSpearheaded a robust, cutting-edge migration, ensuring seamless delivery",
-    "hint": "Up to {max} characters. Plain text is fine.",
+    "hint": "Plain text is fine.",
     "privacy": "Checked in your browser. Your text never leaves it.",
     "submit": "Check my resume",
     "sample": {
@@ -30,7 +30,7 @@
       "lines": "Lines {numbers}",
       "words": {
         "title": "Words AI uses a lot",
-        "why": "Each is fine once. Together they read like a chatbot's résumé voice. Swap them for the plain verb and the actual thing you did.",
+        "why": "Fine once, but together they read like a chatbot. Use the plain verb and say what you really did.",
         "count": "{count}×"
       },
       "tails": {
@@ -42,7 +42,12 @@
         "why": "{count} em dashes. Chatbots lean on them, and few people type them in a resume. Use a comma, a full stop or a new line instead."
       }
     },
-    "sampleText": "Spearheaded a robust, cutting-edge migration to the cloud, ensuring seamless delivery\nLeveraged data-driven insights to foster a culture of innovation — driving pivotal growth\nCut monthly cloud costs by 30% by moving batch jobs to spot instances"
+    "sampleText": "Spearheaded a robust, cutting-edge migration to the cloud, ensuring seamless delivery\nLeveraged data-driven insights to foster a culture of innovation — driving pivotal growth\nCut monthly cloud costs by 30% by moving batch jobs to spot instances",
+    "example": "Example",
+    "stale": {
+      "text": "You've changed the text.",
+      "again": "Check again"
+    }
   },
   "faqTitle": "About the check",
   "faq": {
@@ -73,8 +78,8 @@
   },
   "closing": {
     "otto": "Otto the otter, reading a resume",
-    "title": "Ready to apply? Otto finds jobs that fit your resume.",
-    "cta": "See jobs that fit your resume",
+    "title": "Ready to apply?",
+    "cta": "See jobs",
     "note": "Otto finds jobs that fit your resume every day."
   }
 }

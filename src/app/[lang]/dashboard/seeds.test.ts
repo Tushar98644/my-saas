@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_RESUMES_PER_USER } from "@/config/plans";
 import { getDb } from "@/db/client";
+import { countStatements } from "@/db/testing";
 import { applications, savedPosts, writings } from "@/db/schema";
 import { GET as listApplications } from "@/app/api/applications/route";
 import { GET as readWorkProfile } from "@/app/api/profile/route";
@@ -12,20 +12,16 @@ import { POST as listResumes } from "@/app/api/resumes/route";
 import { GET as readSavedPosts } from "@/app/api/saved-posts/route";
 import { GET as readAccountSetup } from "@/app/api/setup/route";
 import { GET as readWritings } from "@/app/api/writings/route";
-import {
-  listFromVersions,
-  type ApiSeeds,
-  type ResumeVersions,
-  type SeedKey,
-} from "@/lib/api/seeds";
+import { listFromVersions, type ResumeVersions } from "@/lib/api/seeds";
 import type { ApplicationsResponse } from "@/lib/api/types";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { signedIn } from "@/features/auth/lib/session";
 import type { SessionUser } from "@/features/auth/lib/types";
 import { createSampleResume } from "@/features/resume/lib/sample";
-import { frameReads, listRows } from "./account-rows";
-import { dashboardSeeds } from "./seeds";
+import type { KnownResumes } from "@/features/resume/lib/sync/api-types";
+import { startReads } from "./account-rows";
+import { startSeeds } from "./seeds";
 
 vi.mock(
   "next/headers",
@@ -42,22 +38,20 @@ async function signIn(plan: "free" | "pro" = "pro"): Promise<SessionUser> {
   return plan === "free" ? user : setPlan(user, plan);
 }
 
-// As the layout asks: for the signed-in account.
-async function seedsOf(user: SessionUser, path: string): Promise<ApiSeeds> {
-  const account = await signedIn({ reads: frameReads });
+// As POST /api/start asks: for the signed-in account, and the resume versions its browser holds.
+async function seedsOf(user: SessionUser, synced: KnownResumes = {}) {
+  const account = await signedIn({ reads: (id, now) => startReads(id, now, { synced }) });
   if (!account) throw new Error("signed out");
-  return dashboardSeeds(user, path, account.rows);
+  return startSeeds(user, account.rows);
 }
-
-const keysOf = (seeds: ApiSeeds) => Object.keys(seeds).sort();
 
 const routeJson = async (res: Response | Promise<Response>) =>
   (await res).json() as Promise<unknown>;
 
-describe("dashboardSeeds", () => {
+describe("startSeeds", () => {
   it("answers each read exactly as its route would", async () => {
     const user = await signIn();
-    const seeds = await seedsOf(user, "/dashboard/applications?view=board");
+    const seeds = await seedsOf(user);
 
     expect(await seeds.workProfile).toEqual(await routeJson(readWorkProfile()));
     expect(await seeds.accountSetup).toEqual(await routeJson(readAccountSetup()));
@@ -68,33 +62,13 @@ describe("dashboardSeeds", () => {
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
   });
 
-  it("carries the frame's reads everywhere, and a page's lists only where it draws them", async () => {
+  // The owner's limit (2026-12-22): 3 a page, the sign-in's own read included, and Matches needs the other two.
+  it("reads the database once for everything", async () => {
     const user = await signIn();
-    const frame: SeedKey[] = ["accountSetup", "resumeVersions", "workProfile"];
-    const lists: SeedKey[] = [...frame, "applications", "applicationsNext", "savedJobs"];
-    expect(keysOf(await seedsOf(user, "/dashboard/account"))).toEqual(frame);
-    expect(keysOf(await seedsOf(user, "/dashboard/jobs"))).toEqual(lists.sort());
-    expect(keysOf(await seedsOf(user, "/dashboard/applications"))).toEqual(
-      [...lists, "savedPosts", "writings"].sort(),
-    );
+    expect((await countStatements(() => seedsOf(user)))[1]).toBe(1);
   });
 
-  // The owner's limit (2026-12-21): 2 a page, the sign-in's own read included.
-  it("reads the database twice for a page with lists, and once for one without", async () => {
-    const user = await signIn();
-    const asked = vi.spyOn(PGlite.prototype, "query");
-    const count = async (path: string) => {
-      asked.mockClear();
-      await Promise.all(Object.values(await seedsOf(user, path)));
-      return asked.mock.calls.length;
-    };
-    expect(await count("/dashboard/applications")).toBe(2);
-    expect(await count("/dashboard")).toBe(2);
-    expect(await count("/dashboard/account")).toBe(1);
-    asked.mockRestore();
-  });
-
-  it("reads the letters and saved posts for the applications page alone", async () => {
+  it("carries the letters and saved posts", async () => {
     const user = await signIn();
     const db = await getDb();
     const at = Date.now();
@@ -112,32 +86,10 @@ describe("dashboardSeeds", () => {
       savedAt: at,
       updatedAt: at,
     });
-    const seeds = await seedsOf(user, "/dashboard/applications");
+    const seeds = await seedsOf(user);
     expect(await seeds.writings).toEqual(await routeJson(readWritings()));
     expect(await seeds.writings).toMatchObject({ total: 2 });
     expect(await seeds.savedPosts).toEqual(await routeJson(readSavedPosts()));
-    const home = await listRows(user, { saved: false, tracker: false });
-    expect(home).toMatchObject({ writings: [], savedPosts: [], savedJobs: [] });
-  });
-
-  it("carries the applications and the letters only on the pages that draw them as they open", async () => {
-    const user = await signIn();
-    for (const path of [
-      "/dashboard",
-      "/dashboard/resumes",
-      "/dashboard/jobs",
-      "/dashboard/applications",
-      "/dashboard/applications/a1",
-    ]) {
-      expect(keysOf(await seedsOf(user, path))).toContain("applications");
-    }
-    for (const path of ["/dashboard/account", "/dashboard/trash", "/dashboard/applicationsx"]) {
-      expect(keysOf(await seedsOf(user, path))).not.toContain("applications");
-    }
-    expect(keysOf(await seedsOf(user, "/dashboard/applications"))).toContain("writings");
-    for (const path of ["/dashboard", "/dashboard/resumes", "/dashboard/jobs"]) {
-      expect(keysOf(await seedsOf(user, path))).not.toContain("writings");
-    }
   });
 
   it("carries the page after the first for an account past one page, and nothing below it", async () => {
@@ -153,11 +105,11 @@ describe("dashboardSeeds", () => {
       updatedAt: at,
     });
     await db.insert(applications).values([row(1)]);
-    expect(await (await seedsOf(user, "/dashboard/applications")).applicationsNext).toBeNull();
+    expect(await (await seedsOf(user)).applicationsNext).toBeNull();
 
     const more = APPLICATION_LIMITS.pageSize + 2;
     await db.insert(applications).values(Array.from({ length: more }, (_, at) => row(at + 2)));
-    const seeds = await seedsOf(user, "/dashboard/applications");
+    const seeds = await seedsOf(user);
     const first = (await seeds.applications) as ApplicationsResponse;
     const cursor = first.nextCursor ?? "";
     expect(cursor).not.toBe("");
@@ -169,30 +121,11 @@ describe("dashboardSeeds", () => {
         ),
       ),
     });
-    expect((await seedsOf(user, "/dashboard/account")).applicationsNext).toBeUndefined();
   });
 
-  it("leaves out the reads a Free account's pages never make", async () => {
-    const user = await signIn("free");
-    const home = keysOf(await seedsOf(user, "/dashboard"));
-    for (const key of ["savedJobs", "writings"]) {
-      expect(home).not.toContain(key);
-    }
-    expect(keysOf(await seedsOf(user, "/dashboard/applications"))).toContain("writings");
-  });
-
-  it("answers null when the lists can't be read, so the browser asks for itself", async () => {
+  it("rebuilds POST /api/resumes' answer, with only what the browser lacks in full", async () => {
     const user = await signIn();
-    const gone = await seedsOf({ ...user, id: randomUUID() }, "/dashboard");
-    expect(await gone.applications).toBeNull();
-    expect(await (await seedsOf(user, "/dashboard")).resumeVersions).toEqual({
-      resumes: [],
-      deletedIds: [],
-    });
-  });
-
-  it("lists resume versions that rebuild POST /api/resumes' answer when the browser is current", async () => {
-    const user = await signIn();
+    expect((await seedsOf(user)).resumeVersions).toEqual({ resumes: [], deletedIds: [] });
     const kept = { ...createSampleResume(1_000), title: "Kept", updatedAt: 2_000 };
     const newer = { ...createSampleResume(1_000), title: "Newer", updatedAt: 3_000 };
     const gone = { ...createSampleResume(1_000), title: "Gone" };
@@ -201,24 +134,29 @@ describe("dashboardSeeds", () => {
     }
     await deleteResume(
       new Request(`http://localhost/api/resumes/${gone.id}`, { method: "DELETE" }),
-      {
-        params: Promise.resolve({ id: gone.id }),
-      },
+      { params: Promise.resolve({ id: gone.id }) },
     );
+    const versionsFor = async (synced: KnownResumes) =>
+      (await seedsOf(user, synced)).resumeVersions as ResumeVersions;
+    const answerFor = (known: KnownResumes) =>
+      routeJson(
+        listResumes(
+          new Request("http://localhost/api/resumes", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ known }),
+          }),
+        ),
+      );
 
-    const versions = (await (await seedsOf(user, "/dashboard")).resumeVersions) as ResumeVersions;
-    const known = { [kept.id]: 2_000, [newer.id]: 3_000, "local-only": 9 };
-    const answer = await routeJson(
-      listResumes(
-        new Request("http://localhost/api/resumes", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ known }),
-        }),
-      ),
-    );
-
-    expect(listFromVersions(versions, known)).toEqual(answer);
-    expect(listFromVersions(versions, { [kept.id]: 2_000, [newer.id]: 2_500 })).toBeNull();
+    const current = { [kept.id]: 2_000, [newer.id]: 3_000, "local-only": 9 };
+    const versions = await versionsFor(current);
+    expect(versions.resumes.some(({ resume }) => resume)).toBe(false);
+    expect(listFromVersions(versions, current)).toEqual(await answerFor(current));
+    const behind = { ...current, [newer.id]: 2_500 };
+    expect(listFromVersions(await versionsFor(behind), behind)).toEqual(await answerFor(behind));
+    expect(listFromVersions(await versionsFor({}), {})).toEqual(await answerFor({}));
+    // Edited here since its last save: its version isn't the one the browser said it had, so it asks the route.
+    expect(listFromVersions(versions, { ...current, [kept.id]: 2_100 })).toBeNull();
   });
 });

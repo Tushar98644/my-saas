@@ -2,6 +2,8 @@ import type { Locale } from "@/i18n/config";
 import { loadMessages } from "@/i18n/messages";
 import { localizer, pageKey } from "@/i18n/pages";
 import { publishedPages } from "@/i18n/publish";
+import { proOffer } from "@/config/offer";
+import { FIRST_MONTH } from "@/config/plans";
 import { BOARD_PATHS } from "@/content/paths";
 
 type SiteLink = { href: string; label: string };
@@ -10,8 +12,9 @@ export type BoardNav = { home: string; links: SiteLink[]; pricing: SiteLink; sig
 
 // The bar's links in one language: the job board's pages, each only where it is published, Tools last.
 export async function boardNav(locale: Locale): Promise<BoardNav> {
-  const [{ nav }, published] = await Promise.all([
+  const [{ nav }, board, published] = await Promise.all([
     loadMessages(locale, "site"),
+    loadMessages(locale, "boardFrame"),
     publishedPages(locale),
   ]);
   const href = localizer(locale, published);
@@ -28,7 +31,7 @@ export async function boardNav(locale: Locale): Promise<BoardNav> {
       const key = pageKey(path);
       return key !== null && published.has(key) ? [{ href: href(path), label }] : [];
     }),
-    pricing: { href: href(BOARD_PATHS.pricing), label: nav.pricing },
+    pricing: { href: href(BOARD_PATHS.pricing), label: proOffer(board.nav, FIRST_MONTH.on) },
     signIn: { href: href(BOARD_PATHS.signIn), label: nav.signIn },
   };
 }

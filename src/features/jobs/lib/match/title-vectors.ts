@@ -174,19 +174,6 @@ export async function waitingTitles(db: Db, limit: number): Promise<string[]> {
   return [...new Set(rows.map((row) => titleVectorKey(row.text)))].filter(Boolean);
 }
 
-// The keys with no code yet, in the order given.
-export async function uncodedTitles(db: Db, keys: readonly string[]): Promise<string[]> {
-  const coded = new Set<number>();
-  for (const part of chunked(keys, 5_000)) {
-    const rows = await db
-      .select({ id: titles.id })
-      .from(titles)
-      .where(and(inArray(titles.id, part.map(titleId)), isNotNull(titles.code)));
-    for (const { id } of noteRead(rows)) coded.add(id);
-  }
-  return keys.filter((key) => !coded.has(titleId(key)));
-}
-
 const similarity = (value: unknown) => Math.max(-1, Math.min(1, Number(value) || 0));
 
 // Only keys already waiting are filled, so a caller can't add titles nobody asked for. markJobs: false for the app's

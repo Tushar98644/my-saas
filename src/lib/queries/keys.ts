@@ -32,10 +32,7 @@ export const queryKeys = {
   // The server also reads the saved work profile ("Likely blocked"), so it's part of the key.
   jobMatches: (userId: string, body: JobMatchesRequestBody, workProfile: WorkProfile | null) =>
     [...JOB_MATCHES, userId, body, workProfile] as const,
-  // Only a count, so it stays apart from the lists that saves and notes patch.
-  jobsAnywhere: (
-    userId: string,
-    body: JobMatchesRequestBody | null,
-    workProfile: WorkProfile | null,
-  ) => ["jobs-anywhere", userId, body, workProfile] as const,
 };
+
+// The board's last fit, kept in the tab (board/components/data/queries.ts).
+export const FIT_KEY = "otto.fit.1";

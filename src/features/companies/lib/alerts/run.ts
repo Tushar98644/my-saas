@@ -49,7 +49,12 @@ function newJobsFor(
     if (!page || room <= 0) continue;
     const since = row.sentAt ?? row.confirmedAt ?? row.createdAt;
     const jobs = page.detail.jobs
-      .filter((job) => httpUrl(job.url) && (seen.get(job.id) ?? 0) > since)
+      .filter(
+        (job) =>
+          httpUrl(job.url) &&
+          (seen.get(job.id) ?? 0) > since &&
+          job.postedAt > since - COMPANY_ALERTS.newestMs,
+      )
       .slice(0, room)
       .map(({ id, title, location, remote, url }) => ({ id, title, location, remote, url }));
     if (jobs.length === 0) continue;

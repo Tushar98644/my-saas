@@ -7,23 +7,7 @@ export function isPdfPageSize(value: unknown): value is PdfPageSize {
   return value === "LETTER" || value === "A4";
 }
 
-const LETTER_REGIONS = new Set([
-  "US",
-  "CA",
-  "MX",
-  "PH",
-  "CL",
-  "CO",
-  "VE",
-  "CR",
-  "GT",
-  "PA",
-  "DO",
-  "PR",
-  "SV",
-  "NI",
-  "HN",
-]);
+const LETTER_REGIONS = new Set("US CA MX PH CL CO VE CR GT PA DO PR SV NI HN".split(" "));
 
 export function defaultPageSize(locale: string | undefined): PdfPageSize {
   if (!locale) return "LETTER";

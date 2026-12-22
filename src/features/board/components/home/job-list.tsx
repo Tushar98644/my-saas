@@ -18,7 +18,6 @@ import { CloseIcon } from "../ui/sheet";
 import { BOARD_PATHS, useBoardHref } from "../ui/links";
 import type { BoardJob, BoardResponse } from "../data/types";
 import { btn, LIST_CARD, CHIP, EmptyState } from "../ui/ui";
-import { useFlip } from "./use-flip";
 import type { Home } from "./use-home";
 import { useSavedCount } from "../job/use-saved";
 import { ListWaiting } from "../ui/waiting";
@@ -362,7 +361,6 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
     (!data.related || saved.jobs);
   const placeholders =
     waiting || (!data && state.loading) || (best.on && best.loading && !best.data);
-  useFlip(list, `${jobs.map((j) => j.id).join(",")}|${open.openJob ? 1 : 0}`);
 
   return (
     <section id="board-list" aria-label={t.label} className={LIST_CARD}>
@@ -488,7 +486,7 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
         </div>
       ) : null}
       {home.pageCount > 1 ? (
-        <Pages page={home.pageNow} pages={home.pageCount} onTurn={home.turn} />
+        <Pages page={home.pageNow} pages={home.pageCount} onTurn={home.turn} onNear={home.near} />
       ) : null}
     </section>
   );

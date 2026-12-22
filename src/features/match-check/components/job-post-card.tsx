@@ -1,22 +1,19 @@
 "use client";
 
-import { ArrowUpRight, ClipboardPaste, Link2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { ClipboardEvent, ReactNode, RefObject } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tabs";
+import { TabPanel, Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { WORK_BOX, WORK_LINK } from "@/features/tools/components/shared/workbench";
 import { fmt } from "@/i18n/format";
 import type { MatchCheckMessages } from "@/features/match-check/lib/copy";
+import { cn } from "@/lib/utils";
+import { InputHead } from "./input-head";
 import { isJobLink, isPostText, type JobMode } from "./inputs";
 import type { HiringSystemLink } from "./job-link";
 import type { JobLinkReader } from "./use-job-link";
-
-const QUIET_LINK = "min-h-11 self-start text-sm text-muted hover:text-ink";
 
 const pasted = (event: ClipboardEvent) => event.clipboardData.getData("text").trim();
 
@@ -31,13 +28,25 @@ function SystemLine({ system, t }: { system: HiringSystemLink; t: LinkWords }) {
         href={system.href}
         target="_blank"
         rel="noopener"
-        className="inline-flex items-center gap-0.5 rounded-sm font-medium text-ink underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-ink"
+        className={cn(WORK_LINK, "inline-flex items-center gap-0.5")}
       >
         {fmt(t.guide, { name: system.name })}
         <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
         <span className="sr-only"> {t.newTab}</span>
       </a>
     </p>
+  );
+}
+
+function TextButton({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(WORK_LINK, "mt-1.5 self-start text-sm/6")}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -53,12 +62,15 @@ function LinkPanel({ reader, linkRef, error, onShowText, t }: LinkPanelProps) {
   const { read, reading } = reader;
   const posting = read?.ok && !reading ? read.posting : null;
   const meta = posting ? [posting.company, posting.location].filter(Boolean).join(" · ") : "";
-  // A post error means nothing while a typed link waits to be read.
-  const unread = reader.link.trim() !== "" && !read;
-  const shownError = reading ? null : (reader.error ?? (unread ? null : error));
+  const shownError = reading ? null : (reader.error ?? error);
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t.label} hideLabel error={shownError} hint={shownError ? null : t.hint}>
+      <Field
+        label={t.label}
+        hideLabel
+        error={shownError}
+        hint={shownError || reading || posting ? null : t.hint}
+      >
         <Input
           ref={linkRef}
           type="url"
@@ -94,30 +106,25 @@ function LinkPanel({ reader, linkRef, error, onShowText, t }: LinkPanelProps) {
             : (shownError ?? "")}
       </p>
       {reading ? (
-        <p className="flex items-center gap-2 text-sm text-ink">
-          <Spinner />
+        <p aria-hidden className="-mt-1 text-sm text-muted">
           {t.reading}
         </p>
       ) : null}
       {posting && read?.ok ? (
-        <div className="flex flex-col rounded-xl bg-surface-muted px-4 py-3">
-          <Eyebrow>{t.from}</Eyebrow>
-          <p className="mt-2 text-sm/6 font-semibold break-words text-ink">
+        <div className="flex flex-col rounded-xl border border-border bg-(--surface-2) px-4 py-3">
+          <p className="text-[13px]/5 text-muted">{t.from}</p>
+          <p className="mt-0.5 text-[15px]/6 font-semibold break-words text-ink">
             {posting.title || t.untitled}
           </p>
           {meta ? <p className="text-sm/6 text-muted">{meta}</p> : null}
           {read.system ? <SystemLine system={read.system} t={t} /> : null}
-          <Button variant="link" onClick={onShowText} className={QUIET_LINK}>
-            {t.seeText}
-          </Button>
+          <TextButton onClick={onShowText}>{t.seeText}</TextButton>
         </div>
       ) : null}
-      {read && !read.ok && !reading ? (
-        <div className="flex flex-col">
-          {read.system ? <SystemLine system={read.system} t={t} /> : null}
-          <Button variant="link" onClick={onShowText} className={QUIET_LINK}>
-            {t.pasteInstead}
-          </Button>
+      {reader.error && !reading ? (
+        <div className="-mt-1 flex flex-col">
+          {read?.system ? <SystemLine system={read.system} t={t} /> : null}
+          <TextButton onClick={onShowText}>{t.pasteInstead}</TextButton>
         </div>
       ) : null}
     </div>
@@ -156,54 +163,47 @@ export function JobPostCard({
   t,
 }: JobPostCardProps) {
   return (
-    <Card>
-      <Tabs
-        value={mode}
-        onValueChange={(value) => onModeChange(value === "link" ? "link" : "paste")}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-sans text-base/6 font-semibold text-ink">{t.post.title}</h2>
-          <TabList aria-label={t.post.tabs}>
-            <Tab value="paste">
-              <ClipboardPaste aria-hidden />
-              {t.pasteText}
-            </Tab>
-            <Tab value="link" onFocus={reader.prepare} onPointerEnter={reader.prepare}>
-              <Link2 aria-hidden />
-              {t.post.link}
-            </Tab>
-          </TabList>
-        </div>
-        <TabPanel value="paste" tabIndex={-1}>
-          <Field label={t.post.label} hideLabel error={error} hint={hint}>
-            <Textarea
-              ref={textRef}
-              value={text}
-              rows={6}
-              spellCheck={false}
-              placeholder={t.post.placeholder}
-              className="min-h-40 sm:min-h-72"
-              onFocus={onFocus}
-              onChange={(event) => onTextChange(event.target.value)}
-              onPaste={(event) => {
-                const link = pasted(event);
-                if (event.currentTarget.value.trim() !== "" || !isJobLink(link)) return;
-                event.preventDefault();
-                onPasteLink(link);
-              }}
-            />
-          </Field>
-        </TabPanel>
-        <TabPanel value="link" tabIndex={-1}>
-          <LinkPanel
-            reader={reader}
-            linkRef={linkRef}
-            error={error}
-            onShowText={onShowText}
-            t={t.link}
+    <Tabs
+      value={mode}
+      onValueChange={(value) => onModeChange(value === "link" ? "link" : "paste")}
+      className="min-w-0 gap-3"
+    >
+      <InputHead
+        title={t.post.title}
+        label={t.post.tabs}
+        tabs={[
+          { value: "paste", text: t.pasteText },
+          { value: "link", text: t.post.link, warm: reader.prepare },
+        ]}
+      />
+      <TabPanel value="paste" tabIndex={-1}>
+        <Field label={t.post.label} hideLabel error={error} hint={error ? null : hint}>
+          <Textarea
+            ref={textRef}
+            value={text}
+            spellCheck={false}
+            placeholder={t.post.placeholder}
+            className={WORK_BOX}
+            onFocus={onFocus}
+            onChange={(event) => onTextChange(event.target.value)}
+            onPaste={(event) => {
+              const link = pasted(event);
+              if (event.currentTarget.value.trim() !== "" || !isJobLink(link)) return;
+              event.preventDefault();
+              onPasteLink(link);
+            }}
           />
-        </TabPanel>
-      </Tabs>
-    </Card>
+        </Field>
+      </TabPanel>
+      <TabPanel value="link" tabIndex={-1}>
+        <LinkPanel
+          reader={reader}
+          linkRef={linkRef}
+          error={error}
+          onShowText={onShowText}
+          t={t.link}
+        />
+      </TabPanel>
+    </Tabs>
   );
 }

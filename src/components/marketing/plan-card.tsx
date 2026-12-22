@@ -6,66 +6,65 @@ import { PLANS, type PlanId } from "@/config/plans";
 import { cn } from "@/lib/utils";
 import type { PlanCopy } from "./plan-features";
 
-// The plan sheet: one raised panel whose 1px gaps draw the hairlines between plans.
-export const PLANS_PANEL =
-  "grid gap-px overflow-hidden rounded-3xl bg-(--line) shadow-(--ring) lg:grid-cols-2";
-
 type PlanCardProps = {
   planId: PlanId;
   copy: PlanCopy;
   price: { amount: string; period: string; spoken: string };
   cta: { href: string; label: string; primary: boolean };
-  notes: readonly string[];
+  note: string;
 };
 
-export function PlanCard({ planId, copy, price, cta, notes }: PlanCardProps) {
+// The plans side by side: one white sheet in two halves, their prices, lists and buttons on the same lines.
+export function PlanCards({ plans }: { plans: readonly PlanCardProps[] }) {
   return (
-    <div className="relative flex flex-col bg-(--surface) p-6 sm:p-8 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-0 xl:p-10">
-      <h3 className="text-xl/7 font-semibold tracking-[-0.02em] text-(--ink)">
-        {PLANS[planId].name}
-      </h3>
-      <p className="mt-2 text-sm/6 text-pretty text-(--ink-2)">{copy.summary}</p>
-      <div className="mt-7">
-        <p className="flex flex-wrap items-baseline gap-2">
-          <span className="text-5xl/none font-semibold tracking-[-0.045em] text-(--ink) lining-nums tabular-nums">
-            {price.amount}
-          </span>
-          <span aria-hidden="true" className="text-sm text-(--ink-2)">
+    <div className={cn(k.panel, "grid lg:grid-cols-2")}>
+      {plans.map((plan) => (
+        <PlanCard key={plan.planId} {...plan} />
+      ))}
+    </div>
+  );
+}
+
+function PlanCard({ planId, copy, price, cta, note }: PlanCardProps) {
+  // What a plan has on top of another ("Everything in Free, plus:") is a row like the others, so both lists line up.
+  const rows = copy.lead ? [copy.lead, ...copy.features] : copy.features;
+  return (
+    <div className="grid content-start gap-5 border-border p-6 not-first:border-t max-sm:p-4 lg:row-span-3 lg:grid-rows-subgrid lg:not-first:border-t-0 lg:not-first:border-l">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <h3 className="text-[16px]/6 font-semibold text-ink">{PLANS[planId].name}</h3>
+          <p className={k.body}>{copy.summary}</p>
+        </div>
+        <p className="flex flex-none items-baseline gap-1">
+          <span className="font-display text-[34px]/none text-ink lining-nums">{price.amount}</span>
+          <span aria-hidden="true" className="text-[14px] text-muted">
             {price.period}
           </span>
           <span className="sr-only">{price.spoken}</span>
         </p>
+      </div>
+      <ul className="grid content-start gap-2.5">
+        {rows.map((row) =>
+          row === copy.lead ? (
+            <li key={row} className="text-[15px]/[1.45] font-medium text-ink">
+              {row}
+            </li>
+          ) : (
+            <li key={row} className="flex items-start gap-3 text-[15px]/[1.45] text-muted">
+              <Icon name="check" className="mt-[3px] size-4 flex-none text-accent" />
+              {row}
+            </li>
+          ),
+        )}
+      </ul>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <IntentLink
           href={cta.href}
-          className={siteButton({
-            variant: cta.primary ? "primary" : "ghost",
-            className: "mt-7 w-full",
-          })}
+          className={siteButton({ variant: cta.primary ? "primary" : "ghost" })}
         >
           {cta.label}
         </IntentLink>
-        {notes.map((line, index) => (
-          <p
-            key={line}
-            className={cn(k.note, "text-center text-pretty", index === 0 ? "mt-3" : "mt-1")}
-          >
-            {line}
-          </p>
-        ))}
-      </div>
-      <div className="mt-8 border-t border-(--line) pt-7">
-        {copy.lead ? <p className="mb-4 text-sm/6 font-medium text-(--ink)">{copy.lead}</p> : null}
-        <ul className="flex flex-col gap-4">
-          {copy.features.map((feature) => (
-            <li key={feature} className="flex items-start gap-3 text-sm/[1.45] text-(--ink-2)">
-              <Icon
-                name="check"
-                className="mt-0.5 size-[15px] [stroke-width:2.2] text-(--accent)"
-              />
-              <span>{feature}</span>
-            </li>
-          ))}
-        </ul>
+        <p className={k.note}>{note}</p>
       </div>
     </div>
   );

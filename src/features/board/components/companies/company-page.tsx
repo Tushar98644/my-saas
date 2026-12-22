@@ -210,12 +210,12 @@ function Speed({ company }: { company: CompanyDetail }) {
 
 // Remote, hybrid and on-site as parts of one bar. One kind only is a sentence, and the page's heading says it.
 function Workplaces({ company, picking }: { company: CompanyDetail; picking?: Picking }) {
-  const { c, workplace } = useWords();
+  const { c, workplaceChoice } = useWords();
   const rows = PLACES.map((key) => {
     const on = !!picking?.on.workplace.includes(key);
     return {
       key,
-      name: workplace(key),
+      name: workplaceChoice(key),
       n: company.workplaces[key] ?? 0,
       on,
       pick: picking && (() => picking.pick({ workplace: on ? [] : [key] })),
@@ -287,7 +287,7 @@ const siteName = (website: string) =>
 
 // What the company is, from public sources; only the facts we have.
 function About({ company, inHead }: { company: CompanyDetail; inHead: boolean }) {
-  const { c, t } = useWords();
+  const { c, t, n } = useWords();
   const about = company.about;
   if (!about || Object.keys(about).length === 0) return null;
   const facts: [string, ReactNode][] = [];
@@ -301,6 +301,11 @@ function About({ company, inHead }: { company: CompanyDetail; inHead: boolean })
   if (about.founded) facts.push([t.panel.founded, about.founded]);
   if (about.hq) facts.push([t.panel.office, about.hq]);
   if (about.industry) facts.push([t.panel.industry, about.industry]);
+  if (about.size)
+    facts.push([
+      t.panel.size,
+      about.size.replace(/\d+/g, (digits) => n(Number(digits))).replace("-", "–"),
+    ]);
   const summary = inHead ? undefined : about.summary;
   if (!summary && facts.length === 0) return null;
   const title = fmt(t.panel.aboutCompany, { company: company.name });
@@ -402,13 +407,7 @@ function hiringLine(
   { count, country, locale }: BoardWords,
 ): string {
   const [first, second] = company.places;
-  const all = PLACES.find((key) => company.workplaces[key] === company.jobs);
-  const how =
-    company.jobs > 1 && all === "remote"
-      ? hires.remote
-      : company.jobs > 1 && all === "onsite"
-        ? hires.onsite
-        : "";
+  const how = company.jobs > 1 && company.workplaces.remote === company.jobs ? hires.remote : "";
   const line = () => {
     if (!first) return "";
     if (company.placesAre === "countries") {
@@ -577,10 +576,14 @@ function onNow(on: Narrow, company: CompanyDetail, words: BoardWords): Narrowed[
       label: words.kind(key),
       patch: { role: [] },
     })),
-    ...on.level.map((key): Narrowed => ({ key, label: words.level(key), patch: { level: [] } })),
+    ...on.level.map((key): Narrowed => ({
+      key,
+      label: words.levelChoice(key),
+      patch: { level: [] },
+    })),
     ...on.workplace.map((key): Narrowed => ({
       key,
-      label: words.workplace(key),
+      label: words.workplaceChoice(key),
       patch: { workplace: [] },
     })),
   ];
@@ -647,8 +650,9 @@ function CompanyPage({ slug }: { slug: string }) {
   const jobs = data?.jobs ?? [];
   const waiting = useSlow(state.loading);
   const fit = useFit(
-    jobs.map((job) => job.id),
+    data || !state.loading ? jobs.map((job) => job.id) : null,
     viewer.user?.id ?? null,
+    slug,
   );
   const ready = company && typeof company === "object" ? company : null;
   const name = ready?.name ?? c.thisCompany;
@@ -740,10 +744,8 @@ function CompanyPage({ slug }: { slug: string }) {
 
             <div
               className={cn(
-                "b-board b-co-board grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6 border-t-rule pb-24 data-open:grid-cols-[minmax(0,1fr)_minmax(0,580px)] max-wide:grid-cols-1 max-wide:gap-4 max-wide:data-open:grid-cols-1 max-wide:data-open:gap-4",
-                openJob &&
-                  !narrow &&
-                  "b-open grid-cols-[minmax(0,1fr)_430px] max-[1361px]:wide:grid-cols-[minmax(0,1fr)_minmax(0,580px)]",
+                "b-board b-co-board grid grid-cols-[minmax(0,1fr)_340px] items-start gap-6 border-t-rule pb-24 data-open:grid-cols-[minmax(0,1fr)_clamp(480px,46vw,600px)] max-wide:grid-cols-1 max-wide:gap-4 max-wide:data-open:grid-cols-1 max-wide:data-open:gap-4",
+                openJob && !narrow && "b-open",
               )}
               data-open={openJob && !narrow ? "" : undefined}
             >
@@ -821,6 +823,7 @@ function CompanyPage({ slug }: { slug: string }) {
                     <Pages
                       page={board.page}
                       pages={data.pages}
+                      onNear={board.near}
                       onTurn={(page) => {
                         show(null);
                         void board.turn(page);

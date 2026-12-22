@@ -32,8 +32,26 @@ export function openingLines(text: string): { text: string; cut: boolean } {
   const head = whole.slice(0, OPENING_CHARS + 1);
   const space = head.lastIndexOf(" ");
   const words = space > OPENING_CHARS / 2 ? head.slice(0, space) : head.slice(0, OPENING_CHARS);
-  return { text: `${words.replace(/[\s,;:.–-]+$/, "")}…`, cut: true };
+  // A cut inside a word may leave half an emoji.
+  return { text: `${words.replace(/[\s,;:.–\ud800-\udbff-]+$/, "")}…`, cut: true };
 }
+
+// Those lines as they are kept with a job (packs.ts PackJob.opening): "1" before them when there is more of the post,
+// "0" when that is all of it, and nothing kept, so that a page asks for them, when the text is empty or titles alone.
+// excerpt: the text is only a post's start, so there is always more.
+export function keptOpening(post: string, excerpt = false): string {
+  const { text, cut } = openingLines(post);
+  const more = cut || excerpt;
+  if (!text || (!more && !/[.!?。]/.test(text))) return "";
+  return `${more ? 1 : 0}${text}`;
+}
+
+// Kept for a job that has no description at all.
+export const NO_POST = "0";
+
+// What was kept, as the board sends it (BoardJob.first).
+export const openingOf = (kept: string | undefined): [text: string, cut: boolean] | undefined =>
+  kept ? [kept.slice(1), kept.startsWith("1")] : undefined;
 
 type Linked = { url: string; source?: JobSourceId };
 

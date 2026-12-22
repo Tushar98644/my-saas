@@ -1,5 +1,6 @@
+import fileChecksEn from "@/data/texts/en/file-checks.json";
 import type { Extraction } from "@/features/resume/lib/parse/types";
-import { SECTION_KEYS, SECTION_LABELS, type SectionKey } from "@/features/resume/lib/schema";
+import { SECTION_KEYS, type SectionKey } from "@/features/resume/lib/schema";
 import {
   bulletText,
   dateStyle,
@@ -15,13 +16,13 @@ import {
   type HeadingKind,
   type SectionBlock,
 } from "@/features/resume/lib/sections";
+import { checkText } from "./text";
 import type {
   CheckCopy,
   CheckFixKey,
   CheckId,
   CheckResultKey,
   CheckStatus,
-  RecruiterCheck,
   RecruiterReport,
 } from "./types";
 
@@ -33,7 +34,6 @@ const MIN_PARAGRAPH_WORDS = 60;
 const WRAPPED_LINE_SHARE = 0.85;
 
 const STATUS_RANK: Record<CheckStatus, number> = { fail: 0, warn: 1, pass: 2 };
-const SCAN_FIX = "Upload a PDF exported from Word or Google Docs, not a scan or photo.";
 
 type Context = {
   extraction: Extraction;
@@ -46,13 +46,18 @@ type Context = {
   headerPhone: string | null;
 };
 
-type Check = (context: Context) => RecruiterCheck;
+type Finding = { status: CheckStatus; copy: CheckCopy };
+type Params = CheckCopy["params"];
 
 export function runRecruiterChecks(extraction: Extraction, now = Date.now()): RecruiterReport {
   const context = analyze(extraction);
-  const checks = CHECKS.map((run) => run(context)).sort(
-    (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
-  );
+  // The words are file-checks.json's; a page in another language rebuilds them from the copy (text.ts).
+  const checks = (Object.keys(CHECKS) as CheckId[])
+    .map((id) => {
+      const { status, copy } = CHECKS[id](context);
+      return { id, status, ...checkText(copy, fileChecksEn, "en"), copy };
+    })
+    .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
   const counts: Record<CheckStatus, number> = { fail: 0, warn: 0, pass: 0 };
   for (const result of checks) counts[result.status]++;
   return {
@@ -69,12 +74,8 @@ export function runRecruiterChecks(extraction: Extraction, now = Date.now()): Re
 
 function analyze(extraction: Extraction): Context {
   const found = new Set<SectionKey>();
-  const order: SectionKey[] = [];
   const add = (kind: HeadingKind | undefined) => {
-    if (kind && kind !== "other" && !found.has(kind)) {
-      found.add(kind);
-      order.push(kind);
-    }
+    if (kind && kind !== "other") found.add(kind);
   };
   for (const line of extraction.lines) {
     for (const { kind } of headingsInLine(line)) add(kind);
@@ -85,7 +86,7 @@ function analyze(extraction: Extraction): Context {
     extraction,
     readable: extraction.signals.hasTextLayer,
     blocks: splitIntoSections(extraction.lines),
-    sectionsFound: order,
+    sectionsFound: [...found],
     email: findEmail(extraction.text),
     phone: findPhone(extraction.text),
     headerEmail: headerText ? findEmail(headerText) : null,
@@ -93,406 +94,102 @@ function analyze(extraction: Extraction): Context {
   };
 }
 
-function copyOf(
-  key: CheckResultKey,
-  fix: CheckFixKey | null = null,
-  params?: CheckCopy["params"],
-): CheckCopy {
-  const copy: CheckCopy = { key, fix };
-  return params ? { ...copy, params } : copy;
-}
-
-function check(
-  id: CheckId,
+function finding(
   status: CheckStatus,
-  title: string,
-  detail: string,
-  fix: string | null,
-  copy: CheckCopy,
-): RecruiterCheck {
-  return { id, status, title, detail, fix: status === "pass" ? null : fix, copy };
+  key: CheckResultKey,
+  fix: CheckFixKey | null,
+  params?: Params,
+): Finding {
+  return { status, copy: params ? { key, fix, params } : { key, fix } };
 }
+const pass = (key: CheckResultKey, params?: Params) => finding("pass", key, null, params);
+const warn = (key: CheckResultKey, fix: CheckFixKey, params?: Params) =>
+  finding("warn", key, fix, params);
+const fail = (key: CheckResultKey, fix: CheckFixKey, params?: Params) =>
+  finding("fail", key, fix, params);
 
-function notChecked(id: CheckId, title: string, what: string, key: CheckResultKey): RecruiterCheck {
-  return check(
-    id,
-    "warn",
-    title,
-    `There's no readable text, so we couldn't check ${what}.`,
-    SCAN_FIX,
-    copyOf(key, "scan"),
-  );
-}
+const CHECKS: Record<CheckId, (context: Context) => Finding> = {
+  "text-layer": ({ readable }) => (readable ? pass("textReadable") : fail("textMissing", "scan")),
 
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
+  "contact-email": ({ readable, email, headerEmail }) => {
+    if (!readable) return warn("emailNotChecked", "scan");
+    if (email) return pass("emailFound", { email });
+    return fail("emailMissing", headerEmail ? "moveEmail" : "addEmail");
+  },
 
-const textLayer: Check = ({ readable }) =>
-  readable
-    ? check(
-        "text-layer",
-        "pass",
-        "Text is readable",
-        "Hiring software can pull the text out of this file.",
-        null,
-        copyOf("textReadable"),
-      )
-    : check(
-        "text-layer",
-        "fail",
-        "No readable text",
-        "Hiring software can't read any text in this file. It's probably a scan or an image.",
-        SCAN_FIX,
-        copyOf("textMissing", "scan"),
-      );
+  "contact-phone": ({ readable, phone, headerPhone }) => {
+    if (!readable) return warn("phoneNotChecked", "scan");
+    if (phone) return pass("phoneFound", { phone });
+    return warn("phoneMissing", headerPhone ? "movePhone" : "addPhone");
+  },
 
-const contactEmail: Check = ({ readable, email, headerEmail }) => {
-  if (!readable)
-    return notChecked(
-      "contact-email",
-      "Email not checked",
-      "for an email address",
-      "emailNotChecked",
-    );
-  if (email) {
-    return check(
-      "contact-email",
-      "pass",
-      "Email address found",
-      `We found ${email}, so recruiters can reach you.`,
-      null,
-      copyOf("emailFound", null, { email }),
-    );
-  }
-  return check(
-    "contact-email",
-    "fail",
-    "No email address",
-    "We couldn't find an email address in the main text. Without one, recruiters can't reach you.",
-    headerEmail
-      ? "Move your email out of the page header and into the main text."
-      : "Add your email address as plain text near the top of the page.",
-    copyOf("emailMissing", headerEmail ? "moveEmail" : "addEmail"),
-  );
-};
+  "contact-in-header": ({ extraction, email, phone, headerEmail, headerPhone }) => {
+    if (extraction.kind === "pdf") return pass("headerPdf");
+    const hiddenEmail = headerEmail && !email;
+    const hiddenPhone = headerPhone && !phone;
+    if (!hiddenEmail && !hiddenPhone) return pass("headerClear");
+    const key =
+      hiddenEmail && hiddenPhone ? "headerBoth" : hiddenEmail ? "headerEmail" : "headerPhone";
+    return fail(key, "moveContact");
+  },
 
-const contactPhone: Check = ({ readable, phone, headerPhone }) => {
-  if (!readable)
-    return notChecked(
-      "contact-phone",
-      "Phone not checked",
-      "for a phone number",
-      "phoneNotChecked",
-    );
-  if (phone) {
-    return check(
-      "contact-phone",
-      "pass",
-      "Phone number found",
-      `We found ${phone}.`,
-      null,
-      copyOf("phoneFound", null, { phone }),
-    );
-  }
-  return check(
-    "contact-phone",
-    "warn",
-    "No phone number",
-    "We couldn't find a phone number. Many recruiters call or text before they email.",
-    headerPhone
-      ? "Move your phone number out of the page header and into the main text."
-      : "Add your phone number next to your email.",
-    copyOf("phoneMissing", headerPhone ? "movePhone" : "addPhone"),
-  );
-};
-
-const contactInHeader: Check = ({ extraction, email, phone, headerEmail, headerPhone }) => {
-  if (extraction.kind === "pdf") {
-    return check(
-      "contact-in-header",
-      "pass",
-      "Nothing hidden in headers",
-      "In a PDF, header text is part of the page, so hiring software reads it.",
-      null,
-      copyOf("headerPdf"),
-    );
-  }
-  const hidden = [
-    headerEmail && !email ? "email" : null,
-    headerPhone && !phone ? "phone number" : null,
-  ].filter((item): item is string => item !== null);
-  if (hidden.length === 0) {
-    return check(
-      "contact-in-header",
-      "pass",
-      "Nothing hidden in headers",
-      "None of your contact details are tucked away in a page header or footer.",
-      null,
-      copyOf("headerClear"),
-    );
-  }
-  const what = hidden.join(" and ");
-  return check(
-    "contact-in-header",
-    "fail",
-    "Contact details in the header",
-    `Your ${what} ${hidden.length > 1 ? "are" : "is"} only in the page header or footer. Many systems skip those, so they never see ${hidden.length > 1 ? "them" : "it"}.`,
-    "Move your contact details into the main body of the page.",
-    copyOf(
-      hidden.length > 1 ? "headerBoth" : hidden[0] === "email" ? "headerEmail" : "headerPhone",
-      "moveContact",
-    ),
-  );
-};
-
-const sections: Check = ({ readable, sectionsFound }) => {
-  if (!readable)
-    return notChecked(
-      "sections",
-      "Sections not checked",
-      "your section headings",
-      "sectionsNotChecked",
-    );
-  const has = (key: SectionKey) => sectionsFound.includes(key);
-  if (!has("experience")) {
-    if (has("projects")) {
-      return check(
-        "sections",
-        "warn",
-        "No work history section",
-        "We found Projects but no Experience heading. That's fine early on, but jobs belong under Experience.",
-        'If you\'ve had jobs or internships, list them under an "Experience" heading.',
-        copyOf("sectionsProjectsOnly", "addExperience"),
-      );
+  sections: ({ readable, sectionsFound }) => {
+    if (!readable) return warn("sectionsNotChecked", "scan");
+    const has = (key: SectionKey) => sectionsFound.includes(key);
+    if (!has("experience")) {
+      return has("projects")
+        ? warn("sectionsProjectsOnly", "addExperience")
+        : fail("sectionsNoWork", "nameExperience");
     }
-    return check(
-      "sections",
-      "fail",
-      "No work history section",
-      'We couldn\'t find a heading like "Experience" or "Work History". Without one, many systems can\'t tell your jobs apart.',
-      'Put your jobs under a clear heading such as "Experience".',
-      copyOf("sectionsNoWork", "nameExperience"),
-    );
-  }
-  const missingSkills = !has("skills");
-  const missingEducation = !has("education");
-  if (missingSkills && missingEducation) {
-    return check(
-      "sections",
-      "warn",
-      "No Skills or Education section",
-      "We couldn't find Skills or Education headings. Many systems use both to match you to jobs.",
-      'Add short "Skills" and "Education" sections.',
-      copyOf("sectionsNoSkillsOrEducation", "addSkillsAndEducation"),
-    );
-  }
-  if (missingSkills) {
-    return check(
-      "sections",
-      "warn",
-      "No Skills section",
-      "We couldn't find a Skills heading. Many systems use it to match you to jobs.",
-      'Add a "Skills" section that lists the tools you use.',
-      copyOf("sectionsNoSkills", "addSkills"),
-    );
-  }
-  if (missingEducation) {
-    return check(
-      "sections",
-      "warn",
-      "No Education section",
-      "We couldn't find an Education heading. Many systems expect one, even a short one.",
-      'Add an "Education" section, even if it\'s one line.',
-      copyOf("sectionsNoEducation", "addEducation"),
-    );
-  }
-  const keys = SECTION_KEYS.filter(has);
-  const names = keys.map((key) => SECTION_LABELS[key]);
-  const list =
-    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
-  return check(
-    "sections",
-    "pass",
-    "Clear section headings",
-    `We found ${list}.`,
-    null,
-    copyOf("sectionsFound", null, { sections: keys }),
-  );
-};
+    if (!has("skills")) {
+      return has("education")
+        ? warn("sectionsNoSkills", "addSkills")
+        : warn("sectionsNoSkillsOrEducation", "addSkillsAndEducation");
+    }
+    if (!has("education")) return warn("sectionsNoEducation", "addEducation");
+    return pass("sectionsFound", { sections: SECTION_KEYS.filter(has) });
+  },
 
-const columns: Check = ({ extraction, readable }) => {
-  if (!readable && extraction.kind === "pdf")
-    return notChecked("columns", "Layout not checked", "the layout", "layoutNotChecked");
-  if (!extraction.signals.columnLayout) {
-    return check(
-      "columns",
-      "pass",
-      "Single column",
-      "Your text reads top to bottom in one column.",
-      null,
-      copyOf("singleColumn"),
-    );
-  }
-  const pdf = extraction.kind === "pdf";
-  const what = pdf ? "Your page has side-by-side columns." : "Your document is set up in columns.";
-  return check(
-    "columns",
-    "warn",
-    "Two-column layout",
-    `${what} Some systems read straight across and mix them together.`,
-    "Switch to a single-column layout.",
-    copyOf(pdf ? "columnsPdf" : "columnsDocument", "oneColumn"),
-  );
-};
+  columns: ({ extraction, readable }) => {
+    const pdf = extraction.kind === "pdf";
+    if (!readable && pdf) return warn("layoutNotChecked", "scan");
+    if (!extraction.signals.columnLayout) return pass("singleColumn");
+    return warn(pdf ? "columnsPdf" : "columnsDocument", "oneColumn");
+  },
 
-const tables: Check = ({ extraction }) => {
-  if (extraction.kind === "pdf") {
-    return check(
-      "tables",
-      "pass",
-      "No table problems",
-      "Tables only trip up hiring software in Word files. In a PDF they're plain text, and the layout check covers them.",
-      null,
-      copyOf("tablesPdf"),
-    );
-  }
-  const count = extraction.signals.tableCount;
-  if (count === 0) {
-    return check(
-      "tables",
-      "pass",
-      "No tables",
-      "Your text isn't inside tables, which some systems misread.",
-      null,
-      copyOf("tablesNone"),
-    );
-  }
-  return check(
-    "tables",
-    "warn",
-    "Tables found",
-    `Your file has ${plural(count, "table")}. Some systems read table cells out of order or skip them.`,
-    "Replace tables with plain lines of text.",
-    copyOf("tablesFound", "noTables", { count }),
-  );
-};
+  tables: ({ extraction }) => {
+    if (extraction.kind === "pdf") return pass("tablesPdf");
+    const count = extraction.signals.tableCount;
+    return count === 0 ? pass("tablesNone") : warn("tablesFound", "noTables", { count });
+  },
 
-const textBoxes: Check = ({ extraction }) => {
-  if (extraction.kind === "pdf") {
-    return check(
-      "text-boxes",
-      "pass",
-      "No text box problems",
-      "In a PDF, text boxes become regular text that hiring software can read.",
-      null,
-      copyOf("textBoxesPdf"),
-    );
-  }
-  const count = extraction.signals.textBoxCount;
-  if (count === 0) {
-    return check(
-      "text-boxes",
-      "pass",
-      "No text boxes",
-      "All your text sits in the main page.",
-      null,
-      copyOf("textBoxesNone"),
-    );
-  }
-  return check(
-    "text-boxes",
-    "fail",
-    "Text boxes found",
-    `Your file has ${plural(count, "text box", "text boxes")}. Many systems skip text boxes entirely, so that text may never be read.`,
-    "Move the text out of the text boxes and into the main page.",
-    copyOf("textBoxesFound", "noTextBoxes", { count }),
-  );
-};
+  "text-boxes": ({ extraction }) => {
+    if (extraction.kind === "pdf") return pass("textBoxesPdf");
+    const count = extraction.signals.textBoxCount;
+    return count === 0 ? pass("textBoxesNone") : fail("textBoxesFound", "noTextBoxes", { count });
+  },
 
-const images: Check = ({ extraction, readable }) => {
-  const count = extraction.signals.imageCount;
-  if (count === 0) {
-    return check(
-      "images",
-      "pass",
-      "No images",
-      "Nothing important is hidden in a picture.",
-      null,
-      copyOf("imagesNone"),
-    );
-  }
-  if (!readable) {
-    return check(
-      "images",
-      "warn",
-      "Pages are images",
-      "Your pages are pictures. Hiring software can't see what's in them.",
-      SCAN_FIX,
-      copyOf("imagePages", "scan"),
-    );
-  }
-  return check(
-    "images",
-    "warn",
-    "Images found",
-    `We found ${plural(count, "image")}. Logos, photos and skill bars are invisible to hiring software.`,
-    "Remove the images, or repeat anything important as plain text.",
-    copyOf("imagesFound", "noImages", { count }),
-  );
-};
+  images: ({ extraction, readable }) => {
+    const count = extraction.signals.imageCount;
+    if (count === 0) return pass("imagesNone");
+    return readable ? warn("imagesFound", "noImages", { count }) : warn("imagePages", "scan");
+  },
 
-const icons: Check = ({ extraction, readable }) => {
-  if (!readable)
-    return notChecked("icons", "Icons not checked", "for icon characters", "iconsNotChecked");
-  const count = extraction.signals.iconGlyphCount;
-  if (count === 0) {
-    return check(
-      "icons",
-      "pass",
-      "No icon characters",
-      "No symbols that would show up as junk text.",
-      null,
-      copyOf("iconsNone"),
-    );
-  }
-  return check(
-    "icons",
-    "warn",
-    "Icon characters found",
-    `We found ${plural(count, "icon character")}, like phone or email symbols. Many systems show them as boxes or junk.`,
-    'Swap icons for plain words like "Email" and "Phone".',
-    copyOf("iconsFound", "noIcons", { count }),
-  );
-};
+  icons: ({ extraction, readable }) => {
+    if (!readable) return warn("iconsNotChecked", "scan");
+    const count = extraction.signals.iconGlyphCount;
+    return count === 0 ? pass("iconsNone") : warn("iconsFound", "noIcons", { count });
+  },
 
-const dates: Check = ({ extraction, readable, blocks }) => {
-  if (!readable) return notChecked("dates", "Dates not checked", "your dates", "datesNotChecked");
-  const { ranges, fromJobs } = jobDateRanges(blocks, extraction.signals.columnLayout);
-  if (ranges.length === 0) {
-    return check(
-      "dates",
-      "warn",
-      "No dates found",
-      "We couldn't find dates for your jobs. Many systems use them to work out your years of experience.",
-      'Add start and end dates to each job, like "Jan 2021 - Mar 2023".',
-      copyOf("datesNone", "addDates"),
-    );
-  }
-  const sample = ranges[0] ? `${ranges[0].start} - ${ranges[0].end}` : "";
-  if (!fromJobs) {
-    return check(
-      "dates",
-      "pass",
-      "Dates found",
-      `We found dates like "${sample}", so systems can work out your experience.`,
-      null,
-      copyOf("datesFound", null, { sample }),
-    );
-  }
-  const examples = new Map<DateStyle, { sample: string; uses: number }>();
-  for (const range of ranges) {
-    for (const date of [range.start, range.end]) {
+  dates: ({ extraction, readable, blocks }) => {
+    if (!readable) return warn("datesNotChecked", "scan");
+    const { ranges, fromJobs } = jobDateRanges(blocks, extraction.signals.columnLayout);
+    const [first] = ranges;
+    if (!first) return warn("datesNone", "addDates");
+    const sample = `${first.start} - ${first.end}`;
+    if (!fromJobs) return pass("datesFound", { sample });
+    const examples = new Map<DateStyle, { sample: string; uses: number }>();
+    for (const date of ranges.flatMap((range) => [range.start, range.end])) {
       if (isPresent(date)) continue;
       const style = dateStyle(date);
       if (style === "season") continue;
@@ -500,27 +197,39 @@ const dates: Check = ({ extraction, readable, blocks }) => {
       entry.uses++;
       examples.set(style, entry);
     }
-  }
-  const styles = [...examples.values()].sort((a, b) => b.uses - a.uses);
-  const [main, other] = styles;
-  if (main && other) {
-    return check(
-      "dates",
-      "warn",
-      "Mixed date formats",
-      `Your dates mix styles, like "${main.sample}" and "${other.sample}". Some systems misread mixed formats when they add up your experience.`,
-      `Write every date the same way, like "${main.sample}".`,
-      copyOf("datesMixed", "oneDateStyle", { main: main.sample, other: other.sample }),
-    );
-  }
-  return check(
-    "dates",
-    "pass",
-    "Dates look consistent",
-    `Your job dates all use one style, like "${sample}".`,
-    null,
-    copyOf("datesConsistent", null, { sample }),
-  );
+    const [main, other] = [...examples.values()].sort((a, b) => b.uses - a.uses);
+    return main && other
+      ? warn("datesMixed", "oneDateStyle", { main: main.sample, other: other.sample })
+      : pass("datesConsistent", { sample });
+  },
+
+  length: ({ extraction, readable }) => {
+    if (!readable) return warn("lengthNotChecked", "scan");
+    const { pageCount: pages, wordCount: words } = extraction;
+    if (words < MIN_WORDS) return warn("lengthShort", "addLines", { count: words });
+    if (pages > MAX_PAGES) return warn("lengthLong", "trim", { count: pages });
+    return pass("lengthGood", { pages, words });
+  },
+
+  bullets: ({ extraction, readable, blocks }) => {
+    if (!readable) return warn("bulletsNotChecked", "scan");
+    const linesOf = (keep: (block: SectionBlock) => boolean) =>
+      blocks.filter(keep).flatMap((block) => block.lines);
+    const jobLines = linesOf((block) => block.kind === "experience");
+    const lines =
+      jobLines.length > 0
+        ? jobLines
+        : linesOf((block) => block.kind !== null && block.kind !== "summary");
+    let total = 0;
+    let inParagraphs = 0;
+    for (const block of textBlocks(lines, extraction.kind === "pdf")) {
+      total += block.words;
+      if (!block.bulleted && block.words >= PARAGRAPH_WORDS) inParagraphs += block.words;
+    }
+    return inParagraphs >= MIN_PARAGRAPH_WORDS && inParagraphs >= total * PARAGRAPH_SHARE
+      ? warn("bulletsParagraphs", "bullets")
+      : pass("bulletsGood");
+  },
 };
 
 function jobDateRanges(
@@ -540,79 +249,6 @@ function jobDateRanges(
     fromJobs: false,
   };
 }
-
-const length: Check = ({ extraction, readable }) => {
-  if (!readable)
-    return notChecked("length", "Length not checked", "the length", "lengthNotChecked");
-  const { pageCount, wordCount } = extraction;
-  if (wordCount < MIN_WORDS) {
-    return check(
-      "length",
-      "warn",
-      "Very little text",
-      `We found only ${plural(wordCount, "word")}. That gives hiring software little to match against a job.`,
-      "Add a few bullet points about what you did in each role.",
-      copyOf("lengthShort", "addLines", { count: wordCount }),
-    );
-  }
-  if (pageCount > MAX_PAGES) {
-    return check(
-      "length",
-      "warn",
-      "Longer than two pages",
-      `Your resume is ${plural(pageCount, "page")}. Recruiters skim, and many expect one or two.`,
-      "Trim older or less relevant roles to fit two pages.",
-      copyOf("lengthLong", "trim", { count: pageCount }),
-    );
-  }
-  return check(
-    "length",
-    "pass",
-    "Good length",
-    `${plural(pageCount, "page")} and ${plural(wordCount, "word")}: enough to match jobs, short enough to skim.`,
-    null,
-    copyOf("lengthGood", null, { pages: pageCount, words: wordCount }),
-  );
-};
-
-const bullets: Check = ({ extraction, readable, blocks }) => {
-  if (!readable)
-    return notChecked("bullets", "Bullets not checked", "your bullet points", "bulletsNotChecked");
-  const jobLines = blocks
-    .filter((block) => block.kind === "experience")
-    .flatMap((block) => block.lines);
-  const lines =
-    jobLines.length > 0
-      ? jobLines
-      : blocks
-          .filter((block) => block.kind !== null && block.kind !== "summary")
-          .flatMap((block) => block.lines);
-  const paragraphs = textBlocks(lines, extraction.kind === "pdf");
-  let total = 0;
-  let inParagraphs = 0;
-  for (const block of paragraphs) {
-    total += block.words;
-    if (!block.bulleted && block.words >= PARAGRAPH_WORDS) inParagraphs += block.words;
-  }
-  if (inParagraphs >= MIN_PARAGRAPH_WORDS && inParagraphs >= total * PARAGRAPH_SHARE) {
-    return check(
-      "bullets",
-      "warn",
-      "Long paragraphs in your jobs",
-      "Your job details are written as long paragraphs. Short bullet points are easier to skim and to match.",
-      "Break each job into 3-5 short bullet points that start with a verb.",
-      copyOf("bulletsParagraphs", "bullets"),
-    );
-  }
-  return check(
-    "bullets",
-    "pass",
-    "Easy to skim",
-    "No long paragraphs, so your jobs are quick to scan.",
-    null,
-    copyOf("bulletsGood"),
-  );
-};
 
 function textBlocks(
   lines: readonly string[],
@@ -635,19 +271,3 @@ function textBlocks(
 function lineHasBullet(line: string): boolean {
   return line.split("\t").some((segment) => bulletText(segment) !== null);
 }
-
-const CHECKS: readonly Check[] = [
-  textLayer,
-  contactEmail,
-  contactPhone,
-  contactInHeader,
-  sections,
-  columns,
-  tables,
-  textBoxes,
-  images,
-  icons,
-  dates,
-  length,
-  bullets,
-];

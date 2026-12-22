@@ -1,6 +1,15 @@
 import { staticFilesUrl } from "@/lib/assets/static-files-url";
 import { LEAN_ASSET_DIR, LEAN_ASSET_PREFIX } from "./paths";
 
+// A finished company or job list page, printed on GitHub: its fonts, drawings and script at the CDN's address, the ones the
+// site's own pages use, so a visitor who goes on has them already. The run puts the fonts there (cdnKeyOf); the script is
+// the live deployment's (scripts/site-build/static-files.ts). Off without STATIC_FILES_URL, as on the site.
+export function filesOnCdn(html: string): string {
+  const cdn = process.env.STATIC_FILES_URL?.trim().replace(/\/+$/, "");
+  return cdn ? html.replaceAll(`/${LEAN_ASSET_DIR}/`, `${cdn}/${LEAN_ASSET_PREFIX}`) : html;
+}
+export const cdnKeyOf = (file: string) => `${LEAN_ASSET_PREFIX}${file}`;
+
 // The address a page gives a built asset: the CDN's in a production build (docs/static-files.md), the site's own
 // everywhere else, as on GitHub, where the company and job list pages are printed.
 export function servedAsset(file: string): string {

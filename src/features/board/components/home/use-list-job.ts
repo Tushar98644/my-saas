@@ -1,16 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { arrival, useKept } from "@/lib/arrival";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import { useAppQueryClient } from "@/lib/queries/client";
+import { smoothly } from "@/lib/smoothly";
 import { jobFromAddress, setJobInAddress, setSearchInAddress } from "../search/address";
+import { openMove } from "../job/open-move";
 import { jobQuery } from "../data/queries";
 import type { BoardJob } from "../data/types";
 import type { useBoard } from "../search/use-board";
 
 // Where the list was when the person left the page; used once, when Back or a reload brings them here again.
 const SPOT_KEY = "board-spot";
+const NONE: ReadonlySet<string> = new Set();
 const cameBack = () => {
   const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
   return entry?.type === "back_forward" || entry?.type === "reload";
@@ -68,7 +72,7 @@ export function useListJob({
   }, [openId]);
 
   // Jobs opened in this visit, dimmed in the list so it's easy to see where you were.
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  const [seen, setSeen] = useKept("seen", NONE);
   const appliedRef = useRef(applied);
   useEffect(() => {
     appliedRef.current = applied;
@@ -94,6 +98,11 @@ export function useListJob({
   useEffect(() => {
     if (!loaded || restored.current) return;
     restored.current = true;
+    const came = arrival();
+    if (came) {
+      if (came.back) window.scrollTo({ top: came.y, behavior: "instant" });
+      return;
+    }
     const spot = readJsonItem(SPOT_KEY, "session") as { at: string; y: number } | null;
     removeItem(SPOT_KEY, "session");
     if (spot?.at === window.location.href && cameBack())
@@ -103,10 +112,12 @@ export function useListJob({
   const openOne = useCallback(
     (id: string | null) => {
       const was = openRef.current;
-      keepRow(id ?? was);
       openRef.current = id;
-      open(id);
-      if (id) setSeen((ids) => (ids.has(id) ? ids : new Set(ids).add(id)));
+      smoothly(openMove(was, id), () => {
+        keepRow(id ?? was);
+        open(id);
+        if (id) setSeen((ids) => (ids.has(id) ? ids : new Set(ids).add(id)));
+      });
       if (id === was) return;
       if (id && !was) {
         setJobInAddress(id, true);
@@ -117,7 +128,7 @@ export function useListJob({
         window.history.back();
       } else setJobInAddress(null);
     },
-    [open, keepRow],
+    [open, keepRow, setSeen],
   );
 
   // A similar job may not be in the list, so the job itself comes along.
@@ -133,12 +144,17 @@ export function useListJob({
       openRef.current = first;
       open(first);
     }
-    const onPop = () => {
+    const onPop = (event: PopStateEvent) => {
       const id = jobFromAddress();
+      const was = openRef.current;
       pushed.current = !!id;
-      keepRow(id ?? openRef.current);
       openRef.current = id;
-      open(id);
+      // Closing a job steps back by itself, with the job already closed.
+      if (id !== was)
+        smoothly(event.hasUAVisualTransition ? null : openMove(was, id), () => {
+          keepRow(id ?? was);
+          open(id);
+        });
       setSearchInAddress(appliedRef.current);
     };
     window.addEventListener("popstate", onPop);

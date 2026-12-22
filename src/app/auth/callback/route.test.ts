@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "@/features/auth/lib/session";
 import { AUTH_COOKIE, cookieJar, fakeAuth, resetDb } from "@/features/auth/lib/test-helpers";
-import { findUserById } from "@/features/auth/lib/users";
+import { getDb } from "@/db/client";
+import { users } from "@/db/schema";
 import { GET } from "./route";
 
 vi.mock(
@@ -33,7 +34,8 @@ describe("GET /auth/callback", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const user = await getCurrentUser();
     expect(user).toMatchObject({ email: "ada@gmail.com", plan: "free" });
-    expect(await findUserById(user?.id ?? "")).not.toBeNull();
+    const db = await getDb();
+    expect((await db.select().from(users)).map((row) => row.id)).toEqual([user?.id]);
   });
 
   it("defaults to the dashboard and never leaves the site", async () => {

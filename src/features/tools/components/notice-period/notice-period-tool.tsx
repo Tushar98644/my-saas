@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import {
+  ANSWER_LIST,
+  ANSWER_NOTE,
+  Answer,
+  AnswerRow,
+  AnswerValue,
+  Workbench,
+  WorkCheck,
+  WorkError,
+  WorkForm,
+} from "@/features/tools/components/shared/workbench";
 import { useLocalDay } from "@/features/tools/lib/dates/use-local-day";
 import type { Locale } from "@/i18n/config";
 import { formatFor } from "@/i18n/intl";
@@ -13,10 +24,15 @@ import {
   dayToDate,
   noticeEnd,
   parseDay,
+  type CalendarDay,
   type NoticeUnit,
 } from "@/features/tools/lib/notice/period";
 
 const MAX: Record<NoticeUnit, number> = { days: 365, weeks: 52, months: 12 };
+// Stands in the box until a number is typed, so picking another unit is never an error by itself.
+const USUAL: Record<NoticeUnit, string> = { days: "30", weeks: "2", months: "1" };
+// Holds the answer's place until there is one, so nothing moves when it comes.
+const BLANK = "–";
 
 export function NoticePeriodTool({
   t,
@@ -27,80 +43,102 @@ export function NoticePeriodTool({
 }) {
   const format = formatFor(locale);
   const [picked, setGiven] = useState<string | null>(null);
-  const [amount, setAmount] = useState("30");
+  const [typed, setAmount] = useState<string | null>(null);
+  // Something that is no number ("--"): the browser shows it but gives its value as empty.
+  const [unreadable, setUnreadable] = useState(false);
   const [unit, setUnit] = useState<NoticeUnit>("days");
   const [countFirstDay, setCountFirstDay] = useState(false);
+  const limitId = useId();
 
   const today = useLocalDay();
   const given = picked ?? today;
+  const amount = typed ?? USUAL[unit];
 
   const start = parseDay(given);
   const length = Number(amount);
   const valid = Number.isInteger(length) && length >= 1 && length <= MAX[unit];
+  const wrong = unreadable || (amount !== "" && !valid);
   const result = start && valid ? noticeEnd(start, length, unit, countFirstDay) : null;
+  const written = (day: CalendarDay | undefined, length: "long" | "short") =>
+    day
+      ? format.date(dayToDate(day), {
+          weekday: length,
+          month: length,
+          day: "numeric",
+          year: "numeric",
+        })
+      : BLANK;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
-        <Field label={t.given}>
-          <Input type="date" value={given} onChange={(event) => setGiven(event.target.value)} />
-        </Field>
-        <Field label={t.amount}>
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX[unit]}
-            value={amount}
-            invalid={Boolean(amount) && !valid}
-            onChange={(event) => setAmount(event.target.value)}
-          />
-        </Field>
-        <Field label={t.unit}>
-          <Select value={unit} onChange={(event) => setUnit(event.target.value as NoticeUnit)}>
-            {NOTICE_UNITS.map((key) => (
-              <option key={key} value={key}>
-                {t.units[key]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <div>
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <input
-            type="checkbox"
-            className="size-4 accent-current"
-            checked={countFirstDay}
-            onChange={(event) => setCountFirstDay(event.target.checked)}
-          />
-          {t.countFirstDay}
-        </label>
-        <p className="mt-1 pl-6 text-sm text-muted">{t.countFirstDayHint}</p>
-      </div>
+    <Workbench>
+      <WorkForm onSubmit={(event) => event.preventDefault()}>
+        <div className="flex flex-wrap gap-x-4 gap-y-5">
+          <Field label={t.given} className="w-40 max-sm:w-full">
+            <Input
+              type="date"
+              max="9999-12-31"
+              value={given}
+              onChange={(event) => setGiven(event.target.value)}
+            />
+          </Field>
+          <Field label={t.amount} className="w-27 max-sm:flex-1">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX[unit]}
+              value={amount}
+              invalid={wrong}
+              aria-describedby={limitId}
+              onChange={({ target }) => {
+                setAmount(target.value);
+                setUnreadable(target.validity.badInput);
+              }}
+            />
+          </Field>
+          <Field label={t.unit} className="w-29 max-sm:flex-1">
+            <Select value={unit} onChange={(event) => setUnit(event.target.value as NoticeUnit)}>
+              {NOTICE_UNITS.map((key) => (
+                <option key={key} value={key}>
+                  {t.units[key]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {/* Starts under the number it belongs to, past the date. */}
+          <div className="-mt-3 w-full sm:pl-44">
+            {wrong ? (
+              <WorkError id={limitId}>{t.limit[unit]}</WorkError>
+            ) : (
+              <p id={limitId} className="text-sm text-muted">
+                {t.limit[unit]}
+              </p>
+            )}
+          </div>
+        </div>
+        <WorkCheck
+          label={t.countFirstDay}
+          hint={t.countFirstDayHint}
+          checked={countFirstDay}
+          onChange={setCountFirstDay}
+        />
+      </WorkForm>
 
-      <section aria-live="polite" className="rounded-2xl border border-border bg-surface-muted p-5">
-        <h2 className="text-base font-semibold text-ink">{t.result.title}</h2>
-        {!valid && amount ? (
-          <p className="mt-2 text-sm font-medium text-fail-ink">{t.invalid}</p>
-        ) : result ? (
-          <>
-            <p className="mt-3 text-2xl font-semibold text-ink">
-              {format.date(dayToDate(result.lastDay), { dateStyle: "full" })}
-            </p>
-            <ul className="mt-3 space-y-1 text-sm text-ink">
-              <li>{format.plural(t.result.calendar, result.calendarDays)}</li>
-              <li>{format.plural(t.result.working, result.workingDays)}</li>
-            </ul>
-            {result.weekday === 0 || result.weekday === 6 ? (
-              <p className="mt-3 text-sm font-medium text-ink">{t.result.weekend}</p>
-            ) : null}
-            <p className="mt-3 text-sm text-muted">{t.result.note}</p>
-          </>
-        ) : (
-          <p className="mt-2 text-sm text-muted">{t.empty}</p>
-        )}
-      </section>
-    </div>
+      <Answer id="notice-answer" title={t.result.title}>
+        <AnswerValue className="max-sm:text-[length:min(6.4vw,26px)]">
+          {written(result?.lastWorkday, "long")}
+        </AnswerValue>
+        <ul className={ANSWER_LIST}>
+          <AnswerRow label={t.result.ends}>{written(result?.lastDay, "short")}</AnswerRow>
+          <AnswerRow label={t.result.calendar}>
+            {result ? format.number(result.calendarDays) : BLANK}
+          </AnswerRow>
+          <AnswerRow label={t.result.working}>
+            {result ? format.number(result.workingDays) : BLANK}
+          </AnswerRow>
+        </ul>
+        <p className={ANSWER_NOTE}>{t.result.note}</p>
+      </Answer>
+    </Workbench>
   );
 }

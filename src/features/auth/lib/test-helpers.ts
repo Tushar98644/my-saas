@@ -12,7 +12,6 @@ import {
   type SignInWithOAuthCredentials,
   type SignInWithPasswordlessCredentials,
   type User,
-  type UserIdentity,
   type UserResponse,
   type VerifyOtpParams,
 } from "@supabase/supabase-js";
@@ -72,14 +71,9 @@ type FakeMethod =
   | "signInWithOAuth"
   | "exchangeCodeForSession"
   | "signOut"
-  | "deleteUser"
-  | "linkIdentity"
-  | "getUserIdentities"
-  | "unlinkIdentity";
+  | "deleteUser";
 
-type AuthUser = { id: string; email: string; github: string | null; githubOnly?: boolean };
-
-type OAuthGrant = { email: string; github?: string } | { linkTo: string; github: string };
+type AuthUser = { id: string; email: string };
 
 const state = {
   configured: true,
@@ -89,7 +83,8 @@ const state = {
   // Every token ever handed out: like a JWT, it keeps its claims after the session ends.
   issued: new Map<string, string>(),
   codes: new Map<string, string>(),
-  oauthCodes: new Map<string, OAuthGrant>(),
+  // Each code's email address.
+  oauthCodes: new Map<string, string>(),
   failures: new Map<FakeMethod, AuthError>(),
   sent: [] as {
     email: string;
@@ -98,35 +93,7 @@ const state = {
     data?: object;
   }[],
   oauthStarts: [] as SignInWithOAuthCredentials[],
-  linkStarts: [] as SignInWithOAuthCredentials[],
 };
-
-function identity(user: AuthUser, provider: string, data: Record<string, unknown>): UserIdentity {
-  return {
-    id: String(data.sub),
-    identity_id: `${provider}-${user.id}`,
-    user_id: user.id,
-    provider,
-    identity_data: data,
-  };
-}
-
-function identitiesOf(user: AuthUser): UserIdentity[] {
-  const list = user.githubOnly
-    ? []
-    : [identity(user, "email", { sub: user.id, email: user.email })];
-  if (user.github) {
-    const login = user.github;
-    list.push(
-      identity(user, "github", {
-        sub: `gh-${login.toLowerCase()}`,
-        user_name: login,
-        preferred_username: login,
-      }),
-    );
-  }
-  return list;
-}
 
 function userObject(user: AuthUser): User {
   return {
@@ -134,9 +101,9 @@ function userObject(user: AuthUser): User {
     email: user.email,
     aud: "authenticated",
     role: "authenticated",
-    app_metadata: { provider: user.githubOnly ? "github" : "email" },
+    app_metadata: { provider: "email" },
     user_metadata: {},
-    identities: identitiesOf(user),
+    identities: [],
     created_at: new Date(0).toISOString(),
   };
 }
@@ -161,13 +128,11 @@ function findByEmail(email: string): AuthUser | undefined {
   return [...state.users.values()].find((user) => user.email === email);
 }
 
-async function createAuthUser(email: string, githubOnly?: string): Promise<AuthUser> {
+async function createAuthUser(email: string): Promise<AuthUser> {
   const address = normalizeEmail(email);
   const existing = findByEmail(address);
   if (existing) return existing;
-  const user: AuthUser = githubOnly
-    ? { id: crypto.randomUUID(), email: address, github: githubOnly, githubOnly: true }
-    : { id: crypto.randomUUID(), email: address, github: null };
+  const user: AuthUser = { id: crypto.randomUUID(), email: address };
   await execSql("insert into auth.users (id, email) values ($1, $2)", [user.id, user.email]);
   state.users.set(user.id, user);
   return user;
@@ -195,11 +160,7 @@ type FakeServerAuth = Pick<
   | "signInWithOAuth"
   | "exchangeCodeForSession"
   | "signOut"
-  | "getUserIdentities"
-  | "unlinkIdentity"
-> & {
-  linkIdentity: (credentials: SignInWithOAuthCredentials) => Promise<OAuthResponse>;
-};
+>;
 
 function sessionUser(): { user: AuthUser; error: null } | { user: null; error: AuthError } {
   const token = cookieJar.get(AUTH_COOKIE)?.value;
@@ -239,33 +200,6 @@ function issuedUserId(): string | null {
   return token ? (state.issued.get(token) ?? null) : null;
 }
 
-function startOAuth(path: string, credentials: SignInWithOAuthCredentials): OAuthResponse {
-  cookieJar.set(`${AUTH_COOKIE}-code-verifier`, "verifier", { httpOnly: true, path: "/" });
-  const url = new URL(`https://project.supabase.test/auth/v1${path}`);
-  url.searchParams.set("provider", credentials.provider);
-  url.searchParams.set("redirect_to", credentials.options?.redirectTo ?? "");
-  return { data: { provider: credentials.provider, url: url.toString() }, error: null };
-}
-
-async function grantUser(grant: OAuthGrant): Promise<AuthUser | AuthError> {
-  const taken = (login: string, owner?: string) =>
-    [...state.users.values()].some(
-      (user) => user.id !== owner && user.github?.toLowerCase() === login.toLowerCase(),
-    );
-  if ("linkTo" in grant) {
-    const user = state.users.get(grant.linkTo);
-    if (!user) return apiError("User not found", 404, "user_not_found");
-    if (taken(grant.github, user.id)) {
-      return apiError("Identity is already linked to another user", 422, "identity_already_exists");
-    }
-    user.github = grant.github;
-    return user;
-  }
-  const user = await createAuthUser(grant.email, grant.github);
-  if (grant.github && !user.github && !taken(grant.github)) user.github = grant.github;
-  return user;
-}
-
 const serverAuth: FakeServerAuth = {
   async getUser(): Promise<UserResponse> {
     const failure = takeFailure("getUser");
@@ -279,7 +213,7 @@ const serverAuth: FakeServerAuth = {
   async getSession() {
     const userId = issuedUserId();
     if (!userId) return { data: { session: null }, error: null };
-    const user = state.users.get(userId) ?? { id: userId, email: "", github: null };
+    const user = state.users.get(userId) ?? { id: userId, email: "" };
     return { data: { session: sessionObject(user, fakeAccessToken(userId)) }, error: null };
   },
 
@@ -330,53 +264,18 @@ const serverAuth: FakeServerAuth = {
     const failure = takeFailure("signInWithOAuth");
     if (failure) return { data: { provider: credentials.provider, url: null }, error: failure };
     state.oauthStarts.push(credentials);
-    return startOAuth("/authorize", credentials);
-  },
-
-  async linkIdentity(credentials: SignInWithOAuthCredentials): Promise<OAuthResponse> {
-    const failure = takeFailure("linkIdentity");
-    if (failure) return { data: { provider: credentials.provider, url: null }, error: failure };
-    const { error } = sessionUser();
-    if (error) return { data: { provider: credentials.provider, url: null }, error };
-    state.linkStarts.push(credentials);
-    return startOAuth("/user/identities/authorize", credentials);
-  },
-
-  async getUserIdentities() {
-    const failure = takeFailure("getUserIdentities");
-    if (failure) return { data: null, error: failure };
-    const { user, error } = sessionUser();
-    if (error) return { data: null, error };
-    return { data: { identities: identitiesOf(user) }, error: null };
-  },
-
-  async unlinkIdentity(target: UserIdentity) {
-    const failure = takeFailure("unlinkIdentity");
-    if (failure) return { data: null, error: failure };
-    const { user, error } = sessionUser();
-    if (error) return { data: null, error };
-    if (target.user_id !== user.id || target.provider !== "github" || !user.github) {
-      return { data: null, error: apiError("Identity doesn't exist", 404, "identity_not_found") };
-    }
-    if (identitiesOf(user).length < 2) {
-      return {
-        data: null,
-        error: apiError(
-          "User must have at least 1 identity after unlinking",
-          422,
-          "single_identity_not_deletable",
-        ),
-      };
-    }
-    user.github = null;
-    return { data: {}, error: null };
+    cookieJar.set(`${AUTH_COOKIE}-code-verifier`, "verifier", { httpOnly: true, path: "/" });
+    const url = new URL("https://project.supabase.test/auth/v1/authorize");
+    url.searchParams.set("provider", credentials.provider);
+    url.searchParams.set("redirect_to", credentials.options?.redirectTo ?? "");
+    return { data: { provider: credentials.provider, url: url.toString() }, error: null };
   },
 
   async exchangeCodeForSession(code: string): Promise<AuthTokenResponse> {
     const failure = takeFailure("exchangeCodeForSession");
     if (failure) return { data: { user: null, session: null }, error: failure };
-    const grant = state.oauthCodes.get(code);
-    if (!grant || !cookieJar.get(`${AUTH_COOKIE}-code-verifier`)?.value) {
+    const email = state.oauthCodes.get(code);
+    if (!email || !cookieJar.get(`${AUTH_COOKIE}-code-verifier`)?.value) {
       return {
         data: { user: null, session: null },
         error: apiError("invalid flow state", 404, "flow_state_not_found"),
@@ -384,8 +283,7 @@ const serverAuth: FakeServerAuth = {
     }
     state.oauthCodes.delete(code);
     cookieJar.delete(`${AUTH_COOKIE}-code-verifier`);
-    const user = await grantUser(grant);
-    if (!("id" in user)) return { data: { user: null, session: null }, error: user };
+    const user = await createAuthUser(email);
     const token = startSession(user);
     return { data: { user: userObject(user), session: sessionObject(user, token) }, error: null };
   },
@@ -435,7 +333,6 @@ export const fakeAuth = {
     state.failures.clear();
     state.sent.length = 0;
     state.oauthStarts.length = 0;
-    state.linkStarts.length = 0;
   },
   setConfigured(configured: boolean, { admin = configured }: { admin?: boolean } = {}): void {
     state.configured = configured;
@@ -459,26 +356,15 @@ export const fakeAuth = {
   get oauthStarts(): readonly SignInWithOAuthCredentials[] {
     return state.oauthStarts;
   },
-  get linkStarts(): readonly SignInWithOAuthCredentials[] {
-    return state.linkStarts;
-  },
   lastCode(email?: string): string {
     const last = email ? state.sent.findLast((entry) => entry.email === email) : state.sent.at(-1);
     if (!last) throw new Error("fake Supabase: no code was sent");
     return last.code;
   },
-  issueOAuthCode(email: string, { github }: { github?: string } = {}): string {
+  issueOAuthCode(email: string): string {
     const code = crypto.randomUUID();
-    state.oauthCodes.set(code, { email: normalizeEmail(email), github });
+    state.oauthCodes.set(code, normalizeEmail(email));
     return code;
-  },
-  issueLinkCode(userId: string, login: string): string {
-    const code = crypto.randomUUID();
-    state.oauthCodes.set(code, { linkTo: userId, github: login });
-    return code;
-  },
-  githubOf(userId: string): string | null {
-    return state.users.get(userId)?.github ?? null;
   },
   hasAuthUser(id: string): boolean {
     return state.users.has(id);
@@ -495,14 +381,14 @@ export async function createUser(email = "ada@example.com", now?: number): Promi
 
 export async function insertUserRow(row: typeof users.$inferInsert): Promise<void> {
   await execSql("insert into auth.users (id, email) values ($1, $2)", [row.id, row.email]);
-  state.users.set(row.id, { id: row.id, email: row.email, github: null });
+  state.users.set(row.id, { id: row.id, email: row.email });
   await (await getDb()).insert(users).values(row);
 }
 
 // Signs in to an account made with exactly this row.
 export async function signInRow(row: typeof users.$inferInsert): Promise<void> {
   await insertUserRow(row);
-  startSession({ id: row.id, email: row.email, github: null });
+  startSession({ id: row.id, email: row.email });
 }
 
 export async function signInAs(email = "ada@example.com"): Promise<SessionUser> {
@@ -511,12 +397,6 @@ export async function signInAs(email = "ada@example.com"): Promise<SessionUser> 
   if (!authUser) throw new Error("fake Supabase: user vanished");
   startSession(authUser);
   return user;
-}
-
-export function linkGitHub(user: Pick<SessionUser, "id">, login: string): void {
-  const authUser = state.users.get(user.id);
-  if (!authUser) throw new Error("fake Supabase: no such user");
-  authUser.github = login;
 }
 
 const TRIAL_MS = 3 * 24 * 60 * 60 * 1000;

@@ -103,7 +103,3 @@ export function captureBatch(events: readonly BatchEvent[]): void {
     void send();
   }
 }
-
-export function resetServerAnalyticsForTests(): void {
-  client = null;
-}

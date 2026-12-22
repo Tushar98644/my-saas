@@ -448,7 +448,7 @@ describe("job files match the database", () => {
     await syncBoards(db, [{ ats: "greenhouse", token: "acme", company: "Acme" }]);
     const board = { source: "greenhouse" as const, board: "acme" };
     const old = raw("old", { title: "Data Analyst", postedAt: null });
-    await saveJobs(db, board, [old], NOW - 100 * DAY, { snapshot: true });
+    await saveJobs(db, board, [old], NOW - 4_000 * DAY, { snapshot: true });
     await saveJobs(db, board, [old, raw("new")], NOW, { snapshot: true });
     await rebuildMatchIndex(db, NOW);
     dir = await mkdtemp(path.join(os.tmpdir(), "job-files-"));

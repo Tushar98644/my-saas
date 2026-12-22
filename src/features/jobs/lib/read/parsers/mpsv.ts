@@ -2,7 +2,7 @@ import { z } from "zod";
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { eachItem, FeedShapeError, httpsLink, joinLocation, type RawJob } from "./shared";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
-import type { EmploymentType } from "@/features/jobs/lib/types";
+import type { StatedType } from "@/features/jobs/lib/facts/job-type";
 
 // The Czech Labour Office's vacancy register (MPSV open data, `data.mpsv.cz/od/soubory/volna-mista/volna-mista.json.gz`,
 // `{ polozky: [...] }`, about 39,000 vacancies, rebuilt nightly). The dataset states no copyright and no database
@@ -47,6 +47,7 @@ const Vacancy = z.object({
   urlAdresa: z.string().nullish(),
   mesicniMzdaOd: z.number().nullish(),
   mesicniMzdaDo: z.number().nullish(),
+  typMzdy: Ref,
   pocetHodinTydne: z.number().nullish(),
   pracovnePravniVztahy: z.array(z.object({ id: z.string() })).nullish(),
   mistoVykonuPrace: z
@@ -70,10 +71,11 @@ export function withoutContacts(text: string): string {
     .trim();
 }
 
-function typeOf(vacancy: Vacancy): EmploymentType | null {
+function typeOf(vacancy: Vacancy): StatedType | null {
   const kinds = (vacancy.pracovnePravniVztahy ?? []).map((kind) => kind.id);
-  if (kinds.includes("PracovnepravniVztah/plny")) return "full_time";
-  if (kinds.includes("PracovnepravniVztah/zkraceny")) return "part_time";
+  const part = kinds.includes("PracovnepravniVztah/zkraceny");
+  if (kinds.includes("PracovnepravniVztah/plny")) return part ? "full_or_part" : "full_time";
+  if (part) return "part_time";
   // Agreements to do work or a job (DPP, DPČ): short contracts.
   if (kinds.some((kind) => /dpp|dpc/.test(kind))) return "contract";
   return null;
@@ -94,11 +96,17 @@ function placeOf(vacancy: Vacancy): string {
 
 const czk = (value: number) => `${value.toLocaleString("en-US").replace(/,/g, " ")} CZK`;
 
-function payLine(vacancy: Vacancy): string | null {
-  const { mesicniMzdaOd: from, mesicniMzdaDo: to } = vacancy;
-  if (!from && !to) return null;
-  const range = from && to && to !== from ? `${czk(from)} to ${czk(to)}` : czk((from ?? to)!);
-  return `Monthly pay: ${range}`;
+// "TypMzdy/hod" is by the hour, whatever the fields' names say; the rest is by the month.
+function payOf({ mesicniMzdaOd: from, mesicniMzdaDo: to, typMzdy }: Vacancy) {
+  if (!from) return { pay: null, line: null };
+  const [period, words] = /hod$/.test(typMzdy?.id ?? "")
+    ? ["hour", "Hourly pay"]
+    : ["month", "Monthly pay"];
+  const range = !to ? `from ${czk(from)}` : to === from ? czk(from) : `${czk(from)} to ${czk(to)}`;
+  return {
+    pay: payFromFields({ min: from, max: to, currency: "CZK", period }),
+    line: `${words}: ${range}`,
+  };
 }
 
 export function parseMpsv(data: unknown): RawJob[] {
@@ -110,6 +118,7 @@ export function parseMpsv(data: unknown): RawJob[] {
     if (!title || !company) return [];
     const own = httpsLink(vacancy.urlAdresa);
     const notes = withoutContacts(vacancy.upresnujiciInformace?.cs ?? "");
+    const { pay, line } = payOf(vacancy);
     const hours = vacancy.pocetHodinTydne ? `Hours a week: ${vacancy.pocetHodinTydne}` : null;
     return [
       {
@@ -122,17 +131,8 @@ export function parseMpsv(data: unknown): RawJob[] {
         postedAt: toTime(vacancy.datumVlozeni),
         validThrough: toTime(vacancy.expirace),
         url: own ?? mpsvDetailUrl(vacancy.portalId),
-        text: [notes, payLine(vacancy), hours].filter(Boolean).join("\n\n"),
-        // Both ends a month in koruna; "from" alone is a floor, not a range, so the text's figure isn't read either.
-        pay:
-          vacancy.mesicniMzdaOd && vacancy.mesicniMzdaDo
-            ? payFromFields({
-                min: vacancy.mesicniMzdaOd,
-                max: vacancy.mesicniMzdaDo,
-                currency: "CZK",
-                period: "month",
-              })
-            : null,
+        text: [notes, line, hours].filter(Boolean).join("\n\n"),
+        pay,
       },
     ];
   });

@@ -12,6 +12,7 @@ import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { exportJobFiles } from "@/features/jobs/lib/files/export";
 import { resetJobFiles } from "@/features/jobs/lib/files/read";
+import { openingLines } from "@/features/jobs/lib/match/paywall";
 import { localSink } from "@/features/jobs/lib/files/sink";
 import { GET as getMore } from "./[id]/more/route";
 import { GET as getJob } from "./[id]/route";
@@ -32,6 +33,8 @@ vi.mock(
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.now();
+// Two lines anyone may read, and what comes after them.
+const OPENING = "We make calm software for nurses. ".repeat(6);
 const SECRET = "Secret post text the board must never print";
 
 function raw(id: string, overrides: Partial<RawJob> = {}): RawJob {
@@ -45,7 +48,7 @@ function raw(id: string, overrides: Partial<RawJob> = {}): RawJob {
     postedAt: NOW - DAY / 2,
     validThrough: null,
     url: `https://job-boards.greenhouse.io/acme/jobs/${id}`,
-    text: `${SECRET}. Build services in Go and PostgreSQL. Job ${id}.`,
+    text: `${OPENING}${SECRET}. Build services in Go and PostgreSQL. Job ${id}.`,
     ...overrides,
   };
 }
@@ -92,7 +95,14 @@ type Body = {
   pages: number;
   updatedAt: string;
   facets: { workplace: Record<string, number>; level: Record<string, number>; visa: number };
-  jobs: { id: string; title: string; company: string; workplace: string; visa: boolean }[];
+  jobs: {
+    id: string;
+    title: string;
+    company: string;
+    workplace: string;
+    visa: boolean;
+    first?: [text: string, cut: boolean];
+  }[];
 };
 
 async function read(
@@ -125,7 +135,7 @@ describe("GET /api/board", () => {
         raw("2", { title: "Senior Backend Engineer", location: "Berlin, Germany", remote: false }),
         raw("3", {
           title: "Account Executive",
-          text: `${SECRET}. Sell SaaS. Salesforce.\nSalary: €70,000 - €90,000 per year`,
+          text: `${OPENING}${SECRET}. Sell SaaS. Salesforce.\nSalary: €70,000 - €90,000 per year`,
         }),
         raw("4", { title: "Frontend Engineer", location: "Hybrid - London, UK", remote: false }),
         raw("5", { title: "Data Engineer", postedAt: NOW - 20 * DAY }),
@@ -169,13 +179,14 @@ describe("GET /api/board", () => {
     dir = "";
   });
 
-  it("lists every open job with facets, cacheable, and no link, board or post", async () => {
+  it("lists every open job with facets, cacheable, and no link, board or more than a post's first lines", async () => {
     const { status, cache, body, text } = await read();
     expect(status).toBe(200);
     expect(cache).toBe("public, max-age=60, s-maxage=900, stale-while-revalidate=3600");
     expect(body.total).toBe(6);
     expect(body.pages).toBe(1);
     expect(body.jobs.map((job) => job.title)).toContain("Product Designer");
+    for (const { first } of body.jobs) expect(first).toEqual([openingLines(OPENING).text, true]);
     expect(body.facets.workplace).toEqual({ remote: 3, hybrid: 1, onsite: 2 });
     expect(body.facets.visa).toBe(1);
     const more = body.facets as unknown as {

@@ -8,6 +8,8 @@ export type CompanyAbout = {
   founded?: number;
   hq?: string;
   industry?: string;
+  // How many people work there, as a range: "51-200", "10001+".
+  size?: string;
 };
 
 export type Founder = {
@@ -24,11 +26,13 @@ export type OpenFounders = { locked: false; people: Founder[] };
 export type FactsRecord = {
   at: number;
   domain?: string;
+  // A website that may be its own (bulk.ts), until the refresh has looked.
+  hint?: string;
   about: CompanyAbout;
   founders: Founder[];
   // The version of its logo in the public bucket (logo.ts), when its site gives one.
   logo?: string;
-  // Field name ("founded", "founder:Ada Lovelace") -> Wikidata item or page address.
+  // Field name ("founded", "founder:Ada Lovelace") -> page address, Wikidata item or open file (bulk.ts rank).
   sources: Record<string, string>;
   // Refreshes in a row that could not read the company's site; the last good record is kept meanwhile.
   misses?: number;

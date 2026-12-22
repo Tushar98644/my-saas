@@ -7,7 +7,8 @@
   "eyebrow": "Free, no sign-in",
   "title": "Does your resume",
   "titleEm": "match this job?",
-  "intro": "See which skills the post names, where your resume shows each one, and what's missing, with a score out of 100 that shows every point.",
+  "intro": "See which skills the post asks for, which you show and what's missing.",
+  "privacy": "Pasted text never leaves your browser. A file or link is read on our server, then thrown away.",
   "faqTitle": "What the check does",
   "faq": {
     "looksFor": {

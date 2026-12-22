@@ -8,7 +8,8 @@ import { useFormat, useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import type { GuestJob } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { DAY_MS } from "@/lib/time";
+import { dayOffset } from "@/lib/time";
+import { formatDay } from "@/features/dashboard/components/i18n";
 import { countText } from "../count";
 import type { GuestJobsData } from "./use-guest-jobs";
 import { UnlockApply } from "@/features/jobs/components/unlock-apply";
@@ -16,21 +17,11 @@ import { UnlockApply } from "@/features/jobs/components/unlock-apply";
 type Words = Messages["studio"]["review"]["guestJobs"];
 
 function postedText(postedAt: number, now: number, t: Words, format: Format): string {
-  const day = (time: number) => {
-    const date = new Date(time);
-    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  };
-  const days = Math.round((day(now) - day(postedAt)) / DAY_MS);
+  const days = dayOffset(now, postedAt);
   if (days <= 0) return t.postedToday;
   if (days === 1) return t.postedYesterday;
   if (days < 30) return countText(format, t.postedDaysAgo, days);
-  const sameYear = new Date(postedAt).getFullYear() === new Date(now).getFullYear();
-  const date = format.date(postedAt, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-  return fmt(t.postedOn, { date });
+  return fmt(t.postedOn, { date: formatDay(format, postedAt, now) });
 }
 
 // The ranking's own facts: the post's skills found on the resume, else its reason line. Never a made-up score.

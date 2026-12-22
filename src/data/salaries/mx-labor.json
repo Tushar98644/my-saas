@@ -28,10 +28,9 @@
   "finiquito": {
     "title": "Calculadora de finiquito 2026 (México): renuncia y despido",
     "description": "Calcula tu finiquito o liquidación 2026 en México por renuncia o despido, con ISR. Con {monthly} al mes, 3.5 años y despido injustificado: {net} netos.",
-    "eyebrow": "Finiquito y liquidación en México",
     "h1": "Calculadora de finiquito y liquidación 2026 en México",
-    "lead": "Escribe tu sueldo, tus fechas y el motivo de salida, y mira tu finiquito por renuncia o tu liquidación por despido, con la Ley Federal del Trabajo y el ISR de 2026. Ejemplo: {monthly} al mes, 3 años y medio, despido injustificado: {gross} brutos, {net} netos.",
-    "updated": "Actualizado el 15/12/2026 con la Ley Federal del Trabajo (vacaciones de la reforma de 2023), la UMA 2026 ({uma} al día), el salario mínimo 2026 ({minimumDay} al día) y la tarifa del ISR 2026.",
+    "lead": "Mira cuánto te toca por renuncia o por despido, con la ley y el ISR de 2026.",
+    "updated": "Actualizado el 15/12/2026, con la Ley Federal del Trabajo, la UMA y el ISR de 2026.",
     "form": {
       "title": "Calcula tu finiquito",
       "monthly": "Sueldo mensual bruto ($)",
@@ -52,7 +51,7 @@
       "pendingVacation": "Vacaciones de años anteriores sin tomar (días)",
       "aguinaldoDays": "Días de aguinaldo al año",
       "premium": "Prima vacacional (%)",
-      "result": "Resultado",
+      "order": "Usa una fecha posterior al ingreso.",
       "empty": "Escribe tu sueldo y dos fechas válidas (la salida después del ingreso)."
     },
     "rows": {
@@ -239,16 +238,14 @@
   "aguinaldo": {
     "title": "Calculadora de aguinaldo 2026 (México): proporcional e ISR",
     "description": "Calcula tu aguinaldo 2026 en México: 15 días o los tuyos, proporcional por días trabajados, exento de 30 UMA e ISR. Con {monthly} al mes son {net} netos.",
-    "eyebrow": "Aguinaldo en México",
     "h1": "Calculadora de aguinaldo 2026 en México",
-    "lead": "Escribe tu sueldo mensual, tus días de aguinaldo y los días que trabajaste en el año, y mira tu aguinaldo bruto, el ISR y el neto. Con {monthly} al mes y el año completo: {gross} brutos, {net} netos.",
-    "updated": "Actualizado el 15/12/2026 con la Ley Federal del Trabajo, la UMA 2026 ({uma} al día) y la tarifa del ISR 2026.",
+    "lead": "Mira tu aguinaldo bruto, el ISR y el neto, con el año completo o proporcional.",
+    "updated": "Actualizado el 15/12/2026, con la Ley Federal del Trabajo, la UMA y el ISR de 2026.",
     "form": {
       "title": "Calcula tu aguinaldo",
       "monthly": "Sueldo mensual bruto ($)",
       "days": "Días de aguinaldo",
       "worked": "Días trabajados en 2026",
-      "result": "Resultado",
       "empty": "Escribe tu sueldo mensual para ver tu aguinaldo."
     },
     "rows": {

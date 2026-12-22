@@ -25,22 +25,25 @@ export const SCAM_MAX_CHARS = 20_000;
 
 export type ScamHit = { flag: ScamFlag; found: string[] };
 
+// The words found are the text's own. Fake recruiters write in English everywhere, so English is always looked for too.
 export function checkScamFlags(text: string, lang: ContentLang): ScamHit[] {
-  const body = text.slice(0, SCAM_MAX_CHARS);
-  const lower = body.toLowerCase();
-  const phrases = PHRASES[lang];
+  // A pasted email breaks its lines anywhere and curls its apostrophes; the phrases do neither.
+  const body = text.slice(0, SCAM_MAX_CHARS).replace(/\s+/g, " ").replace(/[‘’]/g, "'");
   const hits: ScamHit[] = [];
   for (const flag of SCAM_FLAGS) {
     const found =
       flag === "freeEmail"
-        ? [...new Set(body.match(FREE_EMAIL) ?? [])]
-        : (phrases[flag] ?? []).filter((phrase) =>
-            new RegExp(
-              `(?<![\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?(?![\\p{L}\\p{N}])`,
-              "u",
-            ).test(lower),
+        ? (body.match(FREE_EMAIL) ?? [])
+        : [...(PHRASES[lang][flag] ?? []), ...(PHRASES.en[flag] ?? [])].flatMap(
+            (phrase) =>
+              body.match(
+                new RegExp(
+                  `(?<![\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?(?![\\p{L}\\p{N}])`,
+                  "iu",
+                ),
+              )?.[0] ?? [],
           );
-    if (found.length) hits.push({ flag, found });
+    if (found.length) hits.push({ flag, found: [...new Set(found)] });
   }
   return hits;
 }

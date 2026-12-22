@@ -1,9 +1,13 @@
 import type { ApplicationsResponse } from "@/lib/api/types";
+import type { Resume } from "@/features/resume/lib/schema";
 import type { KnownResumes, ResumeList } from "@/features/resume/lib/sync/api-types";
 
-// Reads the dashboard layout answers in the page itself, so a full page load doesn't wait to ask again.
+// What POST /api/start answered for each read, so opening the app asks once (src/features/dashboard/components/start.ts).
 
 export type SeedKey =
+  | "me"
+  | "extension"
+  | "emailUpdates"
   | "workProfile"
   | "accountSetup"
   | "applications"
@@ -11,14 +15,16 @@ export type SeedKey =
   | "writings"
   | "savedPosts"
   | "resumeVersions"
-  | "applicationsNext";
+  | "applicationsNext"
+  | "applicationThread";
 
 // Each resolves to the route's own JSON answer, or null when the browser should ask the route itself.
 export type ApiSeeds = Partial<Record<SeedKey, Promise<unknown>>>;
 
-// The account's resumes as version numbers only (top 50 by edit, like POST /api/resumes).
+// The account's resumes (top 50 by edit, like POST /api/resumes): the version of each, and in full where this browser
+// didn't have that one.
 export type ResumeVersions = {
-  resumes: { id: string; updatedAt: number }[];
+  resumes: { id: string; updatedAt: number; resume?: Resume }[];
   deletedIds: string[];
 };
 
@@ -34,9 +40,9 @@ type Planted = { value: Promise<unknown>; until: number };
 const planted = new Map<SeedKey, Planted>();
 let closed = false;
 
-// Once per page load, and never after a write: an answer from before it could be out of date.
-export function plantSeeds(seeds: ApiSeeds, now = Date.now()): void {
-  if (closed) return;
+// Once for each start (`again`: a later one), and never after a write: an answer from before it could be out of date.
+export function plantSeeds(seeds: ApiSeeds, now = Date.now(), again = false): void {
+  if (closed && !again) return;
   closed = true;
   for (const [key, value] of Object.entries(seeds) as [SeedKey, Promise<unknown> | undefined][]) {
     if (!value) continue;
@@ -63,18 +69,14 @@ export function takeSeed(key: SeedKey, now = Date.now()): Promise<unknown> | nul
   return Promise.race([seed.value, giveUp]).finally(() => clearTimeout(timer));
 }
 
-// What POST /api/resumes would answer when the browser already holds every listed version.
+// What POST /api/resumes would answer; null when a resume the browser needs isn't here.
 export function listFromVersions(versions: ResumeVersions, known: KnownResumes): ResumeList | null {
-  if (versions.resumes.some(({ id, updatedAt }) => known[id] !== updatedAt)) return null;
-  return {
-    ok: true,
-    resumes: [],
-    deletedIds: versions.deletedIds,
-    unchanged: versions.resumes.map(({ id }) => id),
-  };
-}
-
-export function resetSeedsForTests(): void {
-  planted.clear();
-  closed = false;
+  const resumes: Resume[] = [];
+  const unchanged: string[] = [];
+  for (const { id, updatedAt, resume } of versions.resumes) {
+    if (known[id] === updatedAt) unchanged.push(id);
+    else if (resume) resumes.push(resume);
+    else return null;
+  }
+  return { ok: true, resumes, deletedIds: versions.deletedIds, unchanged };
 }

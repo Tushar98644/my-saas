@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { inject } from "vitest";
+import { inject, vi } from "vitest";
 import type { Db } from "./client";
 import { PGLITE_EXTENSIONS } from "./pglite-extensions";
 import * as schema from "./schema";
@@ -48,6 +48,17 @@ export async function resetDb(): Promise<void> {
        auth.users, dev_auth.login_codes,
        dev_auth.sessions cascade`,
   );
+}
+
+// What `run` answers, and how many statements the database got for it.
+export async function countStatements<T>(run: () => Promise<T>): Promise<[T, number]> {
+  const query = vi.spyOn((await instance()).client, "query");
+  try {
+    const answer = await run();
+    return [answer, query.mock.calls.length];
+  } finally {
+    query.mockRestore();
+  }
 }
 
 export { schema };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FormatImage } from "@/features/resume/components/formats/format-image";
-import { OttoNote } from "@/components/mascot/otto-note";
+import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { k } from "@/components/site/kit";
 import { toolFrame } from "@/components/site/tool-frame";
@@ -10,24 +10,16 @@ import { getLocalize, localizedMetadata } from "@/i18n/publish";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { isProTemplate, TEMPLATE_LIST } from "@/features/resume/lib/pdf/templates";
 import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
+import { breadcrumbJsonLd } from "@/content/json-ld";
 import { RESUME_TEMPLATES_PAGE } from "@/content/pages";
+import { appUrl } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { displayItalic } from "@/components/marketing/display-italic";
-import { FaqList } from "@/components/marketing/faq-list";
+import { FaqColumns } from "@/components/marketing/faq-list";
+import { NoteColumns } from "@/components/marketing/note-rows";
 import { freeFormats } from "@/components/marketing/product-copy";
-import { MoreTools, ToolArt } from "@/components/marketing/section";
+import { MoreTools, ToolClosing, ToolHero, ToolSection } from "@/components/marketing/section";
 import { seoRelated, templatesMeta } from "@/components/marketing/seo-copy";
-import {
-  Band,
-  Breadcrumbs,
-  CheckCta,
-  H2_CLASSES,
-  H3_CLASSES,
-  PAGE_CLASSES,
-  PageIntro,
-  RelatedLinks,
-  TEXT_CLASSES,
-} from "@/components/marketing/guide-parts";
+import { RelatedLinks } from "@/components/marketing/guide-parts";
 import { formatInfo, proCount, templatesContent } from "./content";
 import {
   FormatPreviewHost,
@@ -40,9 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata(templatesMeta(await getMessages("resumeTemplates"), await getFormat()));
 }
 
-// The drawn widths: three columns of at most 20rem, two of half the page, one of the page less its padding.
+// The drawn widths: a third, a half or all of the page, less its padding and the gaps.
 const IMAGE_SIZES =
-  "(min-width: 1344px) 18.25rem, (min-width: 1024px) calc(33vw - 8.5rem), (min-width: 640px) calc(50vw - 9.125rem), calc(100vw - 7.125rem)";
+  "(min-width: 1360px) 411px, (min-width: 1024px) calc(33vw - 43px), (min-width: 640px) calc(50vw - 40px), calc(100vw - 32px)";
 
 export default async function ResumeTemplatesPage() {
   const locale = await getLocale();
@@ -68,123 +60,103 @@ export default async function ResumeTemplatesPage() {
     pro: pro.comesWith,
     gallery,
   };
+  const crumbs = [
+    { name: product.common.home, path: href(ROUTES.home) },
+    { name: t.crumb, path: href(RESUME_TEMPLATES_PAGE.path) },
+  ];
   return (
-    <div className={PAGE_CLASSES}>
-      <Breadcrumbs
-        back={frame.back}
-        language={locale}
-        label={product.common.breadcrumb}
-        crumbs={[
-          { name: product.common.home, path: href(ROUTES.home) },
-          { name: t.crumb, path: href(RESUME_TEMPLATES_PAGE.path) },
-        ]}
-      />
-      <PageIntro
-        art={<ToolArt src={frame.art} />}
+    <>
+      <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), locale)} />
+      <ToolHero
+        frame={frame}
         eyebrow={t.eyebrow}
-        title={
-          <>
-            {fmt(t.title, { count: format.number(TEMPLATE_IDS.length) })}{" "}
-            <em className={displayItalic.className}>{t.titleEm}</em>
-          </>
-        }
+        privacy={fmt(t.planNote, {
+          freeFormats: freeFormats(format),
+          proCount: format.number(proCount),
+          pro: PLANS.pro.name,
+        })}
+        title={fmt(t.title, { count: format.number(TEMPLATE_IDS.length) })}
+        titleEm={t.titleEm}
       >
-        <p>
-          {fmt(t.intro, {
-            freeFormats: freeFormats(format),
-            proCount: format.number(proCount),
-            pro: PLANS.pro.name,
-          })}
-        </p>
-      </PageIntro>
-      <OttoNote live={false} message={t.tip} className="mt-2 max-w-2xl" />
-
-      <section aria-labelledby="formats-title" className="mt-8">
-        <h2 id="formats-title" className="sr-only">
-          {t.formatsTitle}
-        </h2>
-        <ul role="list" className={cn(k.cells, "sm:grid-cols-2 lg:grid-cols-3")}>
-          {formats.map(({ info }) => {
-            const titleId = `format-${info.id}`;
-            return (
-              <li key={info.id} id={info.id} className="scroll-mt-24">
-                <article aria-labelledby={titleId} className={cn(k.cell, "group")}>
-                  <h3 id={titleId} className={k.cellTitle}>
-                    {info.name}
-                  </h3>
-                  <span
-                    className={cn(
-                      k.panel,
-                      "mt-3 block h-56 overflow-hidden px-6 pt-6 has-[[data-format-failed]]:z-10",
-                    )}
+        {t.intro}
+      </ToolHero>
+      <div className="container-page flex flex-col gap-14 pb-16 max-sm:gap-10 max-sm:pb-12">
+        <section aria-labelledby="formats-title">
+          <h2 id="formats-title" className="sr-only">
+            {t.formatsTitle}
+          </h2>
+          <ul
+            role="list"
+            className="grid gap-x-6 gap-y-12 max-sm:gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {formats.map(({ info, pro: comesWithPro }) => {
+              const titleId = `format-${info.id}`;
+              return (
+                <li key={info.id} id={info.id} className="scroll-mt-24">
+                  <article
+                    aria-labelledby={titleId}
+                    className="group relative flex h-full flex-col"
                   >
-                    <FormatImage
-                      info={info}
-                      sizes={IMAGE_SIZES}
-                      late
-                      alt={fmt(t.imageAlt, { name: info.name })}
-                      words={gallery}
-                      className="shadow-page transition-[translate,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-page-lift"
-                    />
-                  </span>
-                  <PreviewFormatButton id={info.id} name={info.name} label={t.preview} />
-                  <p className="mt-3 text-[15px]/6 font-medium text-pretty text-ink">
-                    {info.bestFor}
-                  </p>
-                  <p className={k.cellText}>{info.description}</p>
-                  <div className="mt-auto flex pt-4">
-                    <UseFormatButton id={info.id} name={info.name} label={t.use} />
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-        <FormatPreviewHost formats={formats} labels={labels} />
-      </section>
+                    <span
+                      className={cn(
+                        k.panel,
+                        "block h-80 overflow-hidden transition-shadow group-hover:shadow-[0_0_0_1px_var(--ink)] has-[[data-format-failed]]:z-10 max-sm:h-56",
+                      )}
+                    >
+                      <FormatImage
+                        info={info}
+                        sizes={IMAGE_SIZES}
+                        late
+                        alt={fmt(t.imageAlt, { name: info.name })}
+                        words={gallery}
+                      />
+                    </span>
+                    <PreviewFormatButton id={info.id} name={info.name} label={t.preview} />
+                    <div className="mt-4 flex items-baseline justify-between gap-4">
+                      <h3 id={titleId} className="text-[16px]/6 font-semibold text-ink">
+                        {info.name}
+                      </h3>
+                      <span className="text-[14px]/6 text-muted">
+                        {PLANS[comesWithPro ? "pro" : "free"].name}
+                      </span>
+                    </div>
+                    <p className="text-[15px]/6 text-pretty text-ink">{info.bestFor}</p>
+                    <p className="mt-1.5 text-[14.5px]/[1.5] text-pretty text-muted">
+                      {info.description}
+                    </p>
+                    <div className="mt-auto flex pt-4">
+                      <UseFormatButton id={info.id} name={info.name} label={t.use} />
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+          <FormatPreviewHost formats={formats} labels={labels} />
+        </section>
 
-      <Band />
+        <ToolSection id="common-title" title={t.commonTitle}>
+          <NoteColumns notes={content.common} />
+        </ToolSection>
 
-      <section aria-labelledby="common-title">
-        <h2 id="common-title" className={H2_CLASSES}>
-          {t.commonTitle}
-        </h2>
-        <ul role="list" className={cn(k.rows, "mt-8")}>
-          {content.common.map(({ title, text }) => (
-            <li key={title} className="grid gap-2 py-6 sm:grid-cols-2 sm:gap-8">
-              <h3 className={H3_CLASSES}>{title}</h3>
-              <p className={TEXT_CLASSES}>{text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <ToolSection id="templates-faq-title" title={product.common.questions}>
+          <FaqColumns items={content.faq} />
+        </ToolSection>
 
-      <section
-        aria-labelledby="templates-faq-title"
-        className="mt-16 grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)]"
-      >
-        <h2 id="templates-faq-title" className={H2_CLASSES}>
-          {product.common.questions}
-        </h2>
-        <FaqList items={content.faq} />
-      </section>
-
-      <CheckCta
-        className="mt-16"
-        title={seo.checkCta.title}
-        labels={product.common.checkButtons}
-        href={href}
-      >
-        {seo.checkCta.text}
-      </CheckCta>
-
-      <MoreTools frame={frame} className="mt-16" />
-
-      <RelatedLinks
-        className="mt-16"
-        title={product.common.keepReading}
-        links={await seoRelated(product, seo, format, href, ["ats", "compare", "pricing"])}
-      />
-    </div>
+        <ToolClosing
+          titleId="templates-end-title"
+          title={seo.checkCta.title}
+          art={product.builder.closing.otto}
+          note={product.builder.closing.note}
+          href={href(ROUTES.studio)}
+          action={product.common.checkButtons.check}
+        />
+        <MoreTools frame={frame} />
+        <RelatedLinks
+          title={product.common.keepReading}
+          links={await seoRelated(product, seo, format, href, ["ats", "compare", "pricing"])}
+        />
+      </div>
+    </>
   );
 }

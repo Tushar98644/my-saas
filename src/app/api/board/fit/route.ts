@@ -2,7 +2,16 @@ import { accountRoute } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
 import { afterResponse, type Write } from "@/lib/api/after-response";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
+import { boardFounders } from "@/features/board/lib/companies";
 import { boardBest, boardFit, fitReads, FIT_MAX_IDS } from "@/features/board/lib/fit";
+import { mePayload } from "@/app/api/me/payload";
+import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
+import type { AccountId } from "@/features/auth/lib/session";
+import { meterReads, metersOf } from "@/features/billing/lib/usage/meter-rows";
+import { isSlug } from "@/features/jobs/lib/companies/public-pages";
+import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
+import type { Parts, RowsOf } from "@/db/together";
+import { log } from "@/lib/log";
 import { parseBoardQuery } from "@/features/board/lib/query";
 import { uiLocaleOf } from "@/i18n/request";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
@@ -14,18 +23,27 @@ export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 60;
 
+// ?me=1: the page also asks who is looking (GET /api/me), so both come in one answer, from one statement.
+const wantsMe = (req: Request) => new URL(req.url).searchParams.get("me") === "1";
+type Rows = RowsOf<ReturnType<typeof fitReads>>;
+type MeRows = RowsOf<ReturnType<typeof meterReads>>;
+
 // How well board jobs fit the signed-in person's own resume (fit.ts), never cached: GET ?ids=<public id>,<...> for at
 // most 20 jobs, or ?best=1 (&page=2) for their best matches; on Pro, best=1 with the board's own search params
 // (query.ts) ranks that whole search. &tz= is the device's time zone, which starts Free's day.
 // Free gets scores for its matches of the day only (locked: true); hasResume false when there is no resume yet.
+// &founders=<company>: on Pro, that company's founders beside them, for its page.
 export const GET = accountRoute(
   {
     signIn: "Sign in to see how jobs fit your resume.",
     name: "board.fit",
     failed: "Couldn't read the fit right now. Please try again.",
-    reads: fitReads,
+    readsFor: async (req: Request) => (id: AccountId, now: number) =>
+      ({ ...fitReads(id), ...(wantsMe(req) ? meterReads(id, now) : {}) }) as Parts,
   },
-  async ({ user, rows }, req: Request) => {
+  async (account, req: Request) => {
+    const { user } = account;
+    const rows = account.rows as Rows;
     const params = new URL(req.url).searchParams;
     const best = params.get("best") === "1";
     const page = Number(params.get("page") ?? 1);
@@ -59,10 +77,35 @@ export const GET = accountRoute(
       rows,
       defer: (write: Write) => writes.push(write),
     };
-    const answer = best
-      ? await boardBest(db, user, page, ask, search?.query ?? null)
-      : await boardFit(db, user, ids, ask);
+    // The statement has read them already: the page's bookmarks need no question of their own.
+    const pro = seesFullJobs(user);
+    const saved = pro ? rows.saved.map(({ jobId }) => jobId) : undefined;
+    const slug = params.get("founders");
+    const founders =
+      pro && !best && slug && isSlug(slug)
+        ? await boardFounders(slug, true).catch(() => undefined)
+        : undefined;
+    if (best) {
+      const answer = await boardBest(db, user, page, ask, search?.query ?? null);
+      await afterResponse(writes);
+      return ok(answer, { headers: NO_STORE });
+    }
+    if (!wantsMe(req)) {
+      const answer = await boardFit(db, user, ids, ask);
+      await afterResponse(writes);
+      return ok({ ...answer, saved, founders }, { headers: NO_STORE });
+    }
+    // Who they are is answered even when the job files can't be read.
+    const [fit, me] = await Promise.all([
+      boardFit(db, user, ids, ask).catch((error: unknown) => {
+        log.error("board.fit_failed", error);
+        return null;
+      }),
+      mePayload(user, account.billing, metersOf({ ...account, rows: account.rows as MeRows })),
+    ]);
     await afterResponse(writes);
-    return ok(answer, { headers: NO_STORE });
+    const headers = new Headers(NO_STORE);
+    headers.append("Set-Cookie", sessionHintHeader(user.id));
+    return ok({ fit: fit && { ...fit, saved, founders }, me }, { headers });
   },
 );

@@ -12,13 +12,13 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
 import type { WorkdayBoard } from "../careers";
+import type { FiledPost } from "../workday-posts";
 
 const JOB_PATH = /^\/job\/[^?#\s]{1,400}$/;
 const MAX_ID_CHARS = 300;
@@ -45,6 +45,8 @@ export type WorkdayListing = {
   title: string;
   locationsText: string;
   postedOn: string;
+  // The employer's own word where it has one: "Hybrid", "Onsite", "Office or Home".
+  remoteType?: string | null;
 };
 
 const Listing = z.object({
@@ -52,6 +54,7 @@ const Listing = z.object({
   externalPath: z.string().regex(JOB_PATH),
   locationsText: nullishString,
   postedOn: nullishString,
+  remoteType: nullishString,
 });
 
 const FacetValue = z.object({
@@ -104,6 +107,7 @@ export function parseWorkdayList(json: unknown): WorkdayPage {
       title: listing.title,
       locationsText: listing.locationsText?.trim() ?? "",
       postedOn: listing.postedOn?.trim() ?? "",
+      remoteType: listing.remoteType,
     })),
     facets,
   };
@@ -230,9 +234,6 @@ export function workdayExternalId(board: WorkdayBoard, externalPath: string): st
   return `${board.tenant}/${board.site}${externalPath}`;
 }
 
-const remoteFrom = (texts: readonly string[], remoteType: string) =>
-  /\bremote\b/i.test(remoteType) || texts.some((text) => REMOTE_WORDS.test(text));
-
 const COUNT_ONLY = /^\d+\s+\w+$/;
 
 // Where a listing is. A job in several places says only how many ("3 Locations"); its address still names the main one:
@@ -274,14 +275,11 @@ export function workdayListingJob(
 ): RawJob | null {
   const fields = listedFields(board, listing);
   if (!fields) return null;
-  const location = listingPlace(listing);
-  const remote = remoteFrom([location], "");
   return {
     ...fields,
     company,
     title: listing.title,
-    location,
-    remote,
+    ...placed(listing.remoteType, [listingPlace(listing)]),
     employmentType: null,
     postedAt: workdayPostedAt(listing.postedOn, readAt),
     validThrough: null,
@@ -334,16 +332,11 @@ export function parseWorkdayJob(
     Boolean,
   );
   if (places.length === 0 && listing.locationsText) places.push(listing.locationsText);
-  const remoteType = job.remoteType?.trim() ?? "";
-  const remote = remoteFrom(places, remoteType);
-  const named = places.some((place) => REMOTE_WORDS.test(place));
-  const label = remote && !named ? "Remote" : /\bhybrid\b/i.test(remoteType) ? "Hybrid" : null;
   return {
     ...fields,
     company,
     title: job.title,
-    location: joinLocation([label, ...places.slice(0, 3)]),
-    remote,
+    ...placed(job.remoteType, places.slice(0, 3)),
     employmentType: typeFrom(job.timeType),
     postedAt:
       toTime(job.startDate) ??
@@ -352,4 +345,27 @@ export function parseWorkdayJob(
     validThrough: null,
     text: htmlToText(job.jobDescription ?? ""),
   };
+}
+
+// The same job with its post from a file (workday-posts.ts), which keeps no HTML.
+export function filedWorkdayJob(
+  post: FiledPost,
+  board: WorkdayBoard,
+  listing: WorkdayListing,
+  company: string,
+  readAt: number,
+): RawJob | null {
+  const [location, ...additionalLocations] = post.location.split(" | ");
+  const jobPostingInfo = {
+    title: listing.title,
+    location,
+    additionalLocations,
+    remoteType: listing.remoteType ?? post.remoteType,
+    startDate: post.startedAt === null ? null : new Date(post.startedAt).toISOString(),
+    postedOn: listing.postedOn,
+    timeType: post.type,
+    jobRequisitionLocation: { country: { alpha2Code: post.country } },
+  };
+  const job = parseWorkdayJob({ jobPostingInfo }, board, listing, company, readAt);
+  return job && { ...job, text: post.text };
 }

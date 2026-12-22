@@ -84,7 +84,7 @@ describe("GET /api/board/[id]/post", () => {
   it("gives nothing of a job too old for the board", async () => {
     const id = await seedJob();
     const now = Date.now();
-    vi.spyOn(Date, "now").mockReturnValue(now + 91 * 24 * 60 * 60 * 1_000);
+    vi.spyOn(Date, "now").mockReturnValue(now + 4_000 * 24 * 60 * 60 * 1_000);
     expect((await open(id)).status).toBe(404);
   });
 });

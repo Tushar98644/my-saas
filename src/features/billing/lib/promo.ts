@@ -1,5 +1,6 @@
 import {
   BILLING_INTERVALS,
+  FIRST_MONTH,
   PAID_PLANS,
   PRO_TRIAL,
   type BillingInterval,
@@ -49,7 +50,13 @@ export function resetPromoCacheForTests(): void {
 // Null for a code Dodo doesn't know, or one expired, used up, not started or only for named customers.
 export async function lookupPromo(raw: unknown, now = Date.now()): Promise<Promo | null> {
   const code = parsePromoCode(raw);
-  if (!code || billingMode() !== "dodo") return null;
+  // The first-month code works only through its own offer (first-month.ts), never from a ?code= link.
+  if (!code || code === FIRST_MONTH.code) return null;
+  return readPromo(code, now);
+}
+
+export async function readPromo(code: string, now = Date.now()): Promise<Promo | null> {
+  if (billingMode() !== "dodo") return null;
   const hit = cache.get(code);
   if (hit && now - hit.at < CACHE_MS) return usable(hit.promo, now);
   let promo: Promo | null;

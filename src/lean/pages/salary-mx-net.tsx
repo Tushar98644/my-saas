@@ -94,9 +94,9 @@ export function renderSalaryMxNet(assets: LeanAssets): Promise<string> {
     form: {
       id: "sm",
       says: { e: form.empty, m: fmt(notes.minimum, values), b: notes.sbc, s: notes.subsidy },
-      title: form.title,
+      name: form.title,
       fields: [{ name: "b", label: form.gross, value: EXAMPLE.toLocaleString("es-MX") }],
-      result: form.result,
+      main: "net",
       labels: w.rows,
       rows: amounts,
       note: fmt(note, { ...values, subsidy: amounts.subsidy }),

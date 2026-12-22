@@ -14,6 +14,7 @@ import {
 import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
 import { Kbd } from "./kbd";
+import { placeSide, type Align } from "./place-side";
 import { ProMark } from "./pro-mark";
 
 export type MenuAction = {
@@ -40,7 +41,7 @@ export type MenuProps = {
   triggerClassName?: string;
   triggerId?: string;
   items: readonly MenuEntry[];
-  align?: "start" | "end";
+  align?: Align;
   // Shown above the items as plain text (the account menu's who-and-plan block).
   header?: ReactNode;
   // 32px rows with 15px icons, as in the account menus.
@@ -277,10 +278,9 @@ function MenuItemButton({
   );
 }
 
-function place(trigger: HTMLElement | null, panel: HTMLElement | null, align: "start" | "end") {
+function place(trigger: HTMLElement | null, panel: HTMLElement | null, align: Align) {
   if (!trigger || !panel) return;
   const rect = trigger.getBoundingClientRect();
-  const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = window.innerHeight;
   const below = viewportHeight - rect.bottom - OFFSET_PX - GUTTER_PX;
   const above = rect.top - OFFSET_PX - GUTTER_PX;
@@ -295,15 +295,5 @@ function place(trigger: HTMLElement | null, panel: HTMLElement | null, align: "s
     panel.style.maxHeight = `${below}px`;
     panel.style.setProperty("--menu-rise", "-4px");
   }
-  if (align === "end") {
-    const right = Math.max(GUTTER_PX, viewportWidth - rect.right);
-    panel.style.right = `${right}px`;
-    panel.style.left = "auto";
-    panel.style.maxWidth = `${viewportWidth - right - GUTTER_PX}px`;
-  } else {
-    const left = Math.max(GUTTER_PX, rect.left);
-    panel.style.left = `${left}px`;
-    panel.style.right = "auto";
-    panel.style.maxWidth = `${viewportWidth - left - GUTTER_PX}px`;
-  }
+  placeSide(panel, rect, align, GUTTER_PX);
 }

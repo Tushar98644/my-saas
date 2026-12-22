@@ -14,8 +14,8 @@ import type {
   JobMatch,
 } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
-import { DAY_MS } from "@/lib/time";
-import type { JobsMessages } from "@/features/dashboard/components/i18n";
+import { dayOffset } from "@/lib/time";
+import { formatDay, type JobsMessages } from "@/features/dashboard/components/i18n";
 
 // The map's height, shared with its loading place; beside the list it fits the first screen with its foot.
 // Beside the list the map takes what the first screen has left under the page's header.
@@ -79,12 +79,7 @@ export function historyLabel(
   format: Format,
 ): string {
   if (!history || now === 0) return "";
-  const sameYear = new Date(history.firstAt).getFullYear() === new Date(now).getFullYear();
-  const date = format.date(history.firstAt, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  const date = formatDay(format, history.firstAt, now);
   return history.posts >= 2
     ? fmt(card.reposted, { count: format.number(history.posts), date })
     : fmt(card.openSince, { date });
@@ -97,21 +92,11 @@ export function postedLabel(
   format: Format,
 ): string {
   if (now === 0) return "";
-  const day = (time: number) => {
-    const date = new Date(time);
-    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  };
-  const days = Math.round((day(now) - day(postedAt)) / DAY_MS);
+  const days = dayOffset(now, postedAt);
   if (days <= 0) return card.postedToday;
   if (days === 1) return card.postedYesterday;
   if (days < 30) return format.plural(card.postedDaysAgo, days);
-  const sameYear = new Date(postedAt).getFullYear() === new Date(now).getFullYear();
-  const date = format.date(postedAt, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-  return fmt(card.postedOn, { date });
+  return fmt(card.postedOn, { date: formatDay(format, postedAt, now) });
 }
 
 type Placed = Pick<FeedJob, "location" | "remote" | "employmentType"> & {
@@ -138,7 +123,7 @@ export function placeOnly(job: Pick<Placed, "location" | "otherPlaces" | "morePl
       place
         .split("·")
         .map((part) => part.trim())
-        .filter((part) => part && !/^remote$/i.test(part))
+        .filter((part) => part && !/^(?:remote|on-?site)$/i.test(part))
         .join(", "),
     )
     .filter(Boolean)

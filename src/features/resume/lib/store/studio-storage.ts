@@ -10,6 +10,7 @@ import {
   type SavedStudio,
 } from "./persisted";
 import { sameStudio } from "./tab-merge";
+import { createListeners } from "@/lib/listeners";
 
 type Area = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -66,13 +67,13 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
   let tight: { trash: unknown; versions: unknown; level: number } | null = null;
   let lostWrite = false;
   let reported: LocalSave = "saved";
-  const saveListeners = new Set<() => void>();
+  const saves = createListeners();
 
   function report() {
     const next: LocalSave = pending ? "pending" : lostWrite ? "failed" : "saved";
     if (next === reported) return;
     reported = next;
-    for (const listener of saveListeners) listener();
+    saves.notify();
   }
 
   function area(): Area | null {
@@ -274,11 +275,6 @@ export function createStudioStorage(options: StudioStorageOptions): StudioStorag
     flush,
     sync,
     saveState: () => reported,
-    subscribeSaves(listener) {
-      saveListeners.add(listener);
-      return () => {
-        saveListeners.delete(listener);
-      };
-    },
+    subscribeSaves: saves.subscribe,
   };
 }

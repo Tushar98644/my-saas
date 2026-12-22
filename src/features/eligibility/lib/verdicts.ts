@@ -1,13 +1,7 @@
+import { offsetMinutes } from "@/lib/day-start";
 import { placeContains, placeName, rightsRegionOf, type Place } from "./places";
 import { REGION_NAMES, type WorkProfile, type WorkRegion } from "./profile";
-import {
-  formatHours,
-  formatOffset,
-  gapMinutes,
-  offsetMinutes,
-  zoneOffset,
-  type TimeRule,
-} from "./time";
+import { formatHours, formatOffset, gapMinutes, zoneOffset, type TimeRule } from "./time";
 import type { EligibilityFinding, EligibilityRule, EligibilityVerdict, ProfileGap } from "./types";
 
 export type Source = "post" | "location";
@@ -84,91 +78,52 @@ function locationVerdict(
   context: Context,
 ): EligibilityFinding {
   const { quote, source } = claim;
+  const say = (verdict: EligibilityVerdict, note: string, gap?: ProfileGap) =>
+    finding("location", verdict, note, quote, { source, gap });
   const country = context.profile?.country ?? "";
   if (!country) {
-    return finding(
-      "location",
-      "check",
-      "Add your country to your work profile to check this.",
-      quote,
-      { source, gap: "country" },
-    );
+    return say("check", "Add your country to your work profile to check this.", "country");
   }
   const home = homeName(country);
   const where = listPlaces(places);
   if (mode === "restricted") {
     return claim.moves
-      ? finding(
-          "location",
+      ? say(
           "check",
           `This is for people in ${where}, or willing to move there. You live in ${home}.`,
-          quote,
-          { source },
         )
-      : finding(
-          "location",
-          "blocked",
-          `This is for people in ${where}. You live in ${home}.`,
-          quote,
-          { source },
-        );
+      : say("blocked", `This is for people in ${where}. You live in ${home}.`);
   }
   if (mode === "unclear") {
-    return finding(
-      "location",
-      "check",
-      `The post lists ${where} and says remote. Ask if they hire from ${home}.`,
-      quote,
-      { source },
-    );
+    return say("check", `The post lists ${where} and says remote. Ask if they hire from ${home}.`);
   }
   const canWork = places.some((place) => {
     const region = rightsRegionOf(place);
     return region !== null && context.profile?.rights[region] === "authorized";
   });
   if (canWork) {
-    return finding(
-      "location",
-      "check",
-      `The job is in ${where}. You can work there, so it comes down to moving.`,
-      quote,
-      { source },
-    );
+    return say("check", `The job is in ${where}. You can work there, so it comes down to moving.`);
   }
   if (context.sponsorOffered) {
-    return finding(
-      "location",
-      "check",
-      `The job is in ${where}, and they sponsor visas. You'd need to move.`,
-      quote,
-      { source },
-    );
+    return say("check", `The job is in ${where}, and they sponsor visas. You'd need to move.`);
   }
   const listed = listedSponsor(
     places.flatMap((place) => rightsRegionOf(place) ?? []),
     context,
   );
   if (listed) {
-    return finding(
-      "location",
+    return say(
       "check",
       `The job is in ${where}, and the company ${REGISTER_NAMES[listed]}. Ask whether they'd sponsor you before you apply.`,
-      quote,
-      { source },
     );
   }
   if (context.relocation) {
-    return finding(
-      "location",
+    return say(
       "check",
       `The job is in ${where}, and the post mentions relocation. Ask if they'd move you.`,
-      quote,
-      { source },
     );
   }
-  return finding("location", "blocked", `The job is in ${where}, and it isn't remote.`, quote, {
-    source,
-  });
+  return say("blocked", `The job is in ${where}, and it isn't remote.`);
 }
 
 export function locationFinding(
@@ -239,6 +194,8 @@ export function rightsVerdict(
 ): EligibilityFinding {
   const rule = kind === "sponsorship" ? "sponsorship" : "authorization";
   const { quote } = unit;
+  const say = (verdict: EligibilityVerdict, note: string, gap?: ProfileGap) =>
+    finding(rule, verdict, note, quote, { gap });
   if (kind !== "citizenship" && places.length === 0 && unit.home) {
     const country = context.profile?.country ?? "";
     const home = country ? homeName(country) : "";
@@ -247,10 +204,8 @@ export function rightsVerdict(
         ? `They don't sponsor visas, but you'd work from ${home}, where you live.`
         : `They ask for the right to work where you live, in ${home}.`;
     return country
-      ? finding(rule, "ok", note, quote)
-      : finding(rule, "check", "Add your country to your work profile to check this.", quote, {
-          gap: "country",
-        });
+      ? say("ok", note)
+      : say("check", "Add your country to your work profile to check this.", "country");
   }
   const { regions, named } = regionsFor(places, unit.visa, context);
   const what = unit.permanent ? "citizenship or permanent residence" : "citizenship";
@@ -258,13 +213,8 @@ export function rightsVerdict(
   if (!first && context.worksFromHome && kind !== "citizenship") {
     const home = context.worksFromHome;
     return kind === "sponsorship"
-      ? finding(
-          rule,
-          "ok",
-          `They don't sponsor visas, but you'd work from ${home}, where you live.`,
-          quote,
-        )
-      : finding(rule, "ok", `You'd work from ${home}, where you live.`, quote);
+      ? say("ok", `They don't sponsor visas, but you'd work from ${home}, where you live.`)
+      : say("ok", `You'd work from ${home}, where you live.`);
   }
   if (!first) {
     const note = named
@@ -274,44 +224,36 @@ export function rightsVerdict(
         : kind === "citizenship"
           ? `They ask for ${what}. Check which country they mean.`
           : "Check which country they mean.";
-    return finding(rule, "check", note, quote);
+    return say("check", note);
   }
   const rights = context.profile?.rights;
   const authorized = regions.find((region) => rights?.[region] === "authorized");
   const unanswered = regions.find((region) => (rights?.[region] ?? null) === null);
   if (kind === "citizenship") {
     if (authorized) {
-      return finding(
-        rule,
+      return say(
         "check",
         `They ask for ${what} in ${REGION_NAMES[authorized]}, not just the right to work. Check that you have it.`,
-        quote,
       );
     }
     if (unanswered)
-      return finding(
-        rule,
+      return say(
         "check",
         `Add whether you can work in ${REGION_NAMES[unanswered]} to your work profile.`,
-        quote,
-        { gap: "rights" },
+        "rights",
       );
-    return finding(
-      rule,
+    return say(
       "blocked",
       `They ask for ${what}, and you said you'd need a visa for ${REGION_NAMES[first]}.`,
-      quote,
     );
   }
   if (authorized) {
     return kind === "sponsorship"
-      ? finding(
-          rule,
+      ? say(
           "ok",
           `They don't sponsor visas, but you said you don't need one for ${REGION_NAMES[authorized]}.`,
-          quote,
         )
-      : finding(rule, "ok", `You said you can work in ${REGION_NAMES[authorized]}.`, quote);
+      : say("ok", `You said you can work in ${REGION_NAMES[authorized]}.`);
   }
   if (unanswered) {
     const where = REGION_NAMES[unanswered];
@@ -319,32 +261,23 @@ export function rightsVerdict(
       kind === "sponsorship"
         ? `Add whether you'd need a visa for ${where} to your work profile.`
         : `Add whether you can work in ${where} to your work profile.`;
-    return finding(rule, "check", note, quote, { gap: "rights" });
+    return say("check", note, "rights");
   }
   const where = REGION_NAMES[first];
   if (kind === "sponsorship")
-    return finding(
-      rule,
-      "blocked",
-      `They don't sponsor visas, and you said you'd need one for ${where}.`,
-      quote,
-    );
+    return say("blocked", `They don't sponsor visas, and you said you'd need one for ${where}.`);
   if (context.sponsorOffered)
-    return finding(
-      rule,
+    return say(
       "check",
       `You'd need a visa for ${where}, and the post mentions sponsorship. Ask before you apply.`,
-      quote,
     );
   const listed = listedSponsor(regions, context);
   return listed
-    ? finding(
-        rule,
+    ? say(
         "check",
         `You'd need a visa for ${where}, and the company ${REGISTER_NAMES[listed]}. Ask before you apply.`,
-        quote,
       )
-    : finding(rule, "blocked", `You said you'd need a visa to work in ${where}.`, quote);
+    : say("blocked", `You said you'd need a visa to work in ${where}.`);
 }
 
 export function sponsorOfferVerdict(
@@ -366,16 +299,12 @@ export function timeVerdict(
   profile: WorkProfile | null,
   options: CheckOptions,
 ): EligibilityFinding {
+  const say = (verdict: EligibilityVerdict, note: string, gap?: ProfileGap) =>
+    finding("time_zone", verdict, note, quote, { gap });
   const zone = profile?.timeZone || options.deviceTimeZone || "";
   const mine = zone ? offsetMinutes(zone, options.now) : null;
   if (mine === null) {
-    return finding(
-      "time_zone",
-      "check",
-      "Add your time zone to your work profile to check this.",
-      quote,
-      { gap: "time_zone" },
-    );
+    return say("check", "Add your time zone to your work profile to check this.", "time_zone");
   }
   const you = profile?.timeZone
     ? `You're on ${formatOffset(mine)}`
@@ -384,55 +313,41 @@ export function timeVerdict(
   if (rule.kind === "range") {
     const min = zoneOffset(rule.min, at) ?? 0;
     const max = zoneOffset(rule.max, at) ?? 0;
-    if (mine >= min && mine <= max)
-      return finding("time_zone", "ok", `${you}, inside ${rule.label}.`, quote);
+    if (mine >= min && mine <= max) return say("ok", `${you}, inside ${rule.label}.`);
     const distance = Math.min(gapMinutes(mine, min), gapMinutes(mine, max));
     const verdict = distance <= 120 ? "check" : "blocked";
-    return finding(
-      "time_zone",
-      verdict,
-      `${you}, ${formatHours(distance)} outside ${rule.label}.`,
-      quote,
-    );
+    return say(verdict, `${you}, ${formatHours(distance)} outside ${rule.label}.`);
   }
   if (rule.kind === "within") {
     const gap = gapMinutes(mine, zoneOffset(rule.zone, at) ?? 0);
     return gap <= rule.hours * 60
-      ? finding(
-          "time_zone",
+      ? say(
           "ok",
           `${you}, ${formatHours(gap)} from ${rule.zone.label}. The post allows ${rule.hours}.`,
-          quote,
         )
-      : finding(
-          "time_zone",
+      : say(
           "blocked",
           `${you}, ${formatHours(gap)} from ${rule.zone.label}. The post asks for ${rule.hours} at most.`,
-          quote,
         );
   }
   if (rule.kind === "overlap") {
     const gap = gapMinutes(mine, zoneOffset(rule.zone, at) ?? 0);
     if (rule.hours === null) {
       return gap <= 180
-        ? finding(
-            "time_zone",
+        ? say(
             "ok",
             `${you}, ${formatHours(gap)} from ${rule.zone.label}, so most of your day overlaps.`,
-            quote,
           )
-        : finding(
-            "time_zone",
+        : say(
             "check",
             `${you}, ${formatHours(gap)} from ${rule.zone.label}. You'd need to shift your hours.`,
-            quote,
           );
     }
     const shared = Math.max(0, 480 - gap);
     const note = `A 9 to 5 day gives you ${formatHours(shared)} of overlap with ${rule.zone.label}. They ask for ${rule.hours}.`;
     return shared >= rule.hours * 60
-      ? finding("time_zone", "ok", note, quote)
-      : finding("time_zone", "check", `${note} You'd need to shift your hours.`, quote);
+      ? say("ok", note)
+      : say("check", `${note} You'd need to shift your hours.`);
   }
   let closest = Number.POSITIVE_INFINITY;
   let label = "";
@@ -444,7 +359,7 @@ export function timeVerdict(
     }
   }
   const verdict = closest <= 60 ? "ok" : closest <= 180 ? "check" : "blocked";
-  return finding("time_zone", verdict, `${you}, ${formatHours(closest)} from ${label}.`, quote);
+  return say(verdict, `${you}, ${formatHours(closest)} from ${label}.`);
 }
 
 export function workTypeVerdict(

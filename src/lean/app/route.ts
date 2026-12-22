@@ -4,7 +4,19 @@ import { DEFAULT_LOCALE, isEnabledLocale, localeFromSegment, localeSegment } fro
 import { publishedLocales } from "@/i18n/publish";
 import { builtAssets } from "@/lean/assets";
 import { renderNotFound } from "@/lean/pages/not-found";
+import { staticFilesUrl } from "@/lib/assets/static-files-url";
 import type { Host } from "./context";
+
+// The same page for everyone, so a browser may show it again for half an hour without asking, and for the rest of twelve
+// hours while it asks for the new one behind it. Only with the static files on the CDN, which keeps the files an older
+// page names (docs/static-files.md): from the site itself they are gone with the next deploy. Signing in is never kept.
+const KEPT = "public, max-age=1800, stale-while-revalidate=41400";
+const PRIVATE = /\b(login|account)\b/;
+export const keptHeaders = (
+  name: string,
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string> =>
+  staticFilesUrl(env) && !PRIVATE.test(name) ? { "Cache-Control": KEPT } : {};
 
 type Params = Record<string, string>;
 type Context = { params: Promise<Params> };
@@ -15,7 +27,8 @@ export function lightPage(name: string, host: Host = {}) {
     const params = await given;
     const html = await print(name, { params, path: addressOf(name, params), host });
     const headers = { "Content-Type": "text/html; charset=utf-8" };
-    if (html !== null) return new Response(html, { headers });
+    if (html !== null)
+      return new Response(html, { headers: { ...headers, ...keptHeaders(name, process.env) } });
     const locale = localeFromSegment(params.lang ?? "");
     const missing = await renderNotFound(
       isEnabledLocale(locale) ? locale : DEFAULT_LOCALE,

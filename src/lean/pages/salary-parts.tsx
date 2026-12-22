@@ -1,15 +1,29 @@
 /** @jsxImportSource @/lean */
-// What the pay pages share (src/lean/pages/salary-*.tsx): the page, its steps, questions, tables, links and sources, a
-// country's whole calculator page (renderCalculator), and the pay form of the hub and the amount pages (run by
-// src/lean/client/calc.ts).
+// What the pay pages share (src/lean/pages/salary-*.tsx): the page in the tools' one layout (docs/design.md, Tool pages),
+// its steps, questions, tables, links and sources, the calculator's sheet, the pay form of the hub and the amount pages,
+// and a country's whole calculator page (renderCalculator).
 import { pageMetadata } from "@/components/site/page-metadata";
 import { ROUTES } from "@/components/site/routes";
+import { toolFrame } from "@/components/site/tool-frame";
 import { keptLinks } from "@/content/kept";
-import { LOCALE_CURRENCY, PAY_CURRENCIES, payNumber } from "@/features/salaries/lib/amount-copy";
+import {
+  HOURLY_ANSWER,
+  LOCALE_CURRENCY,
+  PAY_CURRENCIES,
+  payNumber,
+} from "@/features/salaries/lib/amount-copy";
 import type { PayAmount } from "@/features/salaries/lib/amounts";
 import { CLT_WEEKS, type CltWeek } from "@/features/salaries/lib/clt";
-import { DEFAULT_SCHEDULE, PAY_PERIODS } from "@/features/salaries/lib/convert";
-import { CLT_WORDS } from "@/features/salaries/lib/local-words";
+import {
+  DEFAULT_SCHEDULE,
+  PAY_PERIODS,
+  SCHEDULE_LIMITS,
+  type WorkSchedule,
+} from "@/features/salaries/lib/convert";
+import { payLocaleTag } from "@/features/salaries/lib/locale-tag";
+import { CLT_WORDS, PAGAS_WORDS } from "@/features/salaries/lib/local-words";
+import { decimalMarkOf, parseAmount } from "@/features/salaries/lib/parse-amount";
+import { payAnswer } from "@/features/salaries/lib/pay-answer";
 import { localeSegment, type Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/fmt";
 import { loadMessages, type Messages } from "@/i18n/messages";
@@ -19,6 +33,8 @@ import type { LeanAssets } from "../assets";
 import { headTags, withRootMetadata } from "../head";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
 import { Document, shellWords } from "../shell";
+import { MoreTools, ToolClosing, ToolHead } from "../tool-parts";
+import { FaqColumns } from "./guide-parts";
 
 // Where scripts/site-build/lean-build.ts writes a page, under public/: at its rewritten address.
 export function payPageFile(locale: Locale, slug: string): string {
@@ -30,8 +46,9 @@ export const AMOUNT_ROUTE = "/salary-to-hourly-calculator/[amount]";
 
 export type PayHref = (path: string) => string;
 
-// A whole pay page: what `main` prints (it gets the links kept in this language), then the closing panel, then
-// `after`. In one language unless `locales` names more; `route` is the App Router route it reports to analytics.
+// A whole pay page: its title block, what `main` prints (it gets the links kept in this language), Otto's one line and
+// three more tools. In one language unless `locales` names more; `route` is the App Router route it reports to
+// analytics.
 export async function renderPayPage({
   locale,
   locales = [locale],
@@ -41,8 +58,12 @@ export async function renderPayPage({
   assets,
   scripts,
   jsonLd,
+  tool = "salaryCalculator",
+  parent,
+  title,
+  lead,
+  updated,
   main,
-  after,
 }: {
   locale: Locale;
   locales?: readonly Locale[];
@@ -50,17 +71,27 @@ export async function renderPayPage({
   route?: string;
   meta: { title: string; description: string; absoluteTitle?: boolean };
   assets: LeanAssets;
-  scripts?: readonly string[];
   jsonLd?: readonly object[];
-  main: (href: PayHref) => Html;
-  after?: Html;
+  tool?: "salaryCalculator" | "inHand";
+  // The calculator an amount's own page goes back to; a calculator goes back to Tools.
+  parent?: PageLink;
+  title: Child;
+  lead: string;
+  // When its rules were last checked.
+  updated?: string;
+  // Its calculator's: a page with one says that the sums stay in the browser.
+  scripts?: readonly string[];
+  main: (href: PayHref) => readonly (Html | null)[];
 }): Promise<string> {
-  const [{ closing }, words, published, metadata] = await Promise.all([
+  const [t, words, published, frame, metadata] = await Promise.all([
     loadMessages(locale, "salaryCalculator"),
     shellWords(locale),
     publishedPages(locale),
+    toolFrame(locale, tool),
     withRootMetadata(locale, pageMetadata({ ...meta, path, locale, locales })),
   ]);
+  const href = keptLinks(locale, published);
+  const { closing } = t;
   return Document({
     locale,
     head: headTags({ meta: metadata, assets, scripts, jsonLd }),
@@ -69,24 +100,28 @@ export async function renderPayPage({
     languages: locales.map((other) => ({ locale: other, href: localizedPath(other, path) })),
     children: (
       <Fragment>
-        {main(keptLinks(locale, published))}
-        <section class="cs">
-          <div>
-            <img
-              src={assets.otto.read ?? ""}
-              alt={closing.otto}
-              width="144"
-              height="144"
-              loading="lazy"
-            />
-            <h2>{closing.title}</h2>
+        <ToolHead
+          back={parent ? { href: href(parent[0]), label: parent[1] } : frame.back}
+          art={frame.art}
+          title={title}
+          lead={lead}
+          free={t.eyebrow}
+          facts={[scripts && t.tool.privacy, updated].filter(Boolean).join(" ")}
+        />
+        <div class="qc">
+          {main(href)}
+          <ToolClosing
+            otto={assets.otto.read}
+            alt={closing.otto}
+            title={closing.title}
+            note={closing.note}
+          >
             <a class="b g" href={ROUTES.dashboardJobs}>
               {closing.cta}
             </a>
-            <p>{closing.note}</p>
-          </div>
-        </section>
-        {after}
+          </ToolClosing>
+          <MoreTools frame={frame} />
+        </div>
       </Fragment>
     ),
   });
@@ -94,50 +129,34 @@ export async function renderPayPage({
 
 type Values = Record<string, string | number>;
 
-// A page's first lines: `lead`'s class, when it has one, sets it larger.
-export function PayHead({
-  eyebrow,
+// A titled part of the page. Two of them in <Beside> stand side by side.
+export function Section({
   title,
-  lead,
-  leadClass,
-  basis,
+  intro,
   children,
 }: {
-  eyebrow: string;
   title: string;
-  lead: string;
-  leadClass?: string;
-  basis: string;
+  intro?: Child;
   children?: Child;
 }): Html {
   return (
-    <header class="h">
-      <p>{eyebrow}</p>
-      <h1>{title}</h1>
-      <p class={leadClass}>{lead}</p>
-      <p>{basis}</p>
+    <section>
+      <h2>{title}</h2>
+      {intro ? <p>{intro}</p> : null}
       {children}
-    </header>
+    </section>
   );
 }
 
-// The page's parts, each with a rule under it; a part this page doesn't have is left out.
-export function Ruled({ parts }: { parts: readonly (Html | null)[] }): Html {
-  return (
-    <Fragment>
-      {parts.map((part) =>
-        part === null ? null : (
-          <Fragment>
-            {part}
-            <hr />
-          </Fragment>
-        ),
-      )}
-    </Fragment>
-  );
+// Parts in the same two halves as the tool above them.
+export function Beside({ children }: { children?: Child }): Html {
+  return <div class="hv">{children}</div>;
 }
 
-// A numbered list (or a plain one), its {placeholders} filled from `values`.
+// Small print under a table.
+export const Note = ({ children }: { children?: Child }) => <p class="nn">{children}</p>;
+
+// Steps (numbered) or facts, their {placeholders} filled from `values`.
 export function Steps({
   title,
   intro,
@@ -155,12 +174,10 @@ export function Steps({
 }): Html {
   const lines = items.map((line) => <li>{fmt(line, values)}</li>);
   return (
-    <section class="f gd">
-      <h2>{title}</h2>
-      {intro ? <p>{intro}</p> : null}
-      {plain ? <ul>{lines}</ul> : <ol>{lines}</ol>}
+    <Section title={title} intro={intro}>
+      {plain ? <ul class="ns">{lines}</ul> : <ol class="ns">{lines}</ol>}
       {children}
-    </section>
+    </Section>
   );
 }
 
@@ -174,44 +191,48 @@ export function Questions({
   values?: Values;
 }): Html {
   return (
-    <section class="f q">
-      <h2>{title}</h2>
-      <div>
-        {items.map((item) => (
-          <details>
-            <summary>{fmt(item.question, values)}</summary>
-            <p>{fmt(item.answer, values)}</p>
-          </details>
-        ))}
-      </div>
-    </section>
+    <Section title={title}>
+      <FaqColumns
+        items={items.map(({ question, answer }) => ({
+          question: fmt(question, values),
+          answer: fmt(answer, values),
+        }))}
+      />
+    </Section>
   );
 }
 
-type Source = { href: string; text: string };
+export type PageLink = readonly [href: string, text: string];
 
-export function SourceList({ sources }: { sources: readonly Source[] }): Html {
+// Links to nearby pages, on one line where they fit. `grid`: many short ones, in columns.
+export function LinkList({
+  links,
+  grid = false,
+}: {
+  links: readonly PageLink[];
+  grid?: boolean;
+}): Html {
   return (
-    <ul>
-      {sources.map((source) => (
+    <ul class={grid ? "la" : "ll"}>
+      {links.map(([href, text]) => (
         <li>
-          <a href={source.href} rel="noopener">
-            {source.text}
-          </a>
+          <a href={href}>{text}</a>
         </li>
       ))}
     </ul>
   );
 }
 
-export type PageLink = readonly [href: string, text: string];
+export type Source = { href: string; text: string };
 
-export function LinkList({ links }: { links: readonly PageLink[] }): Html {
+export function SourceList({ sources }: { sources: readonly Source[] }): Html {
   return (
-    <ul>
-      {links.map(([href, text]) => (
+    <ul class="ll">
+      {sources.map((source) => (
         <li>
-          <a href={href}>{text}</a>
+          <a href={source.href} rel="noopener">
+            {source.text}
+          </a>
         </li>
       ))}
     </ul>
@@ -227,100 +248,26 @@ export function LinkLine({ link: [href, text] }: { link: PageLink }): Html {
   );
 }
 
-// The pay form's fields: the amount (an amount page's own, filled in), its period and currency, Brazil's choice of
-// CLT week (src/features/salaries/lib/clt.ts) and the working hours.
-export function PayFields({
-  tool,
-  locale,
-  item,
-  hoursPerWeek = DEFAULT_SCHEDULE.hoursPerWeek,
-  clt,
-}: {
-  tool: Messages["salaryCalculator"]["tool"];
-  locale: Locale;
-  item?: PayAmount;
-  hoursPerWeek?: number;
-  clt?: CltWeek | null;
-}): Html {
-  return (
-    <Fragment>
-      <div class="g3">
-        <label>
-          {tool.amount}
-          <input
-            name="a"
-            placeholder={tool.amountPlaceholder}
-            value={item ? payNumber(item.amount, locale) : undefined}
-          />
-        </label>
-        <label>
-          {tool.period}
-          <select name="p">
-            {PAY_PERIODS.map((period) => (
-              <option selected={period === (item?.period ?? "year")}>{tool.periods[period]}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {tool.currency}
-          <select name="c">
-            {PAY_CURRENCIES.map((code) => (
-              <option selected={code === LOCALE_CURRENCY[locale]}>{code}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {clt ? (
-        <label>
-          {CLT_WORDS.calc.label}
-          <select name="j">
-            {CLT_WEEKS.map((week) => (
-              <option value={String(week.divisor)} selected={week === clt}>
-                {CLT_WORDS.calc.options[week.hours]}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <div class="g3">
-        <label>
-          {tool.hours}
-          <input name="h" value={hoursPerWeek} />
-        </label>
-        <label>
-          {tool.days}
-          <input name="d" value={DEFAULT_SCHEDULE.daysPerWeek} />
-        </label>
-        <div>
-          <label>
-            {tool.weeks}
-            <input name="w" value={DEFAULT_SCHEDULE.weeksPerYear} aria-describedby="wh" />
-          </label>
-          <p id="wh">{tool.weeksHint}</p>
-        </div>
-      </div>
-    </Fragment>
-  );
-}
-
-type Column = readonly Child[];
 type TableProps = {
   head: Readonly<Record<string, string>> | readonly string[];
-  rows: readonly Column[];
+  rows: readonly (readonly Child[])[];
+  // Sentences instead of amounts: read from the left, and stacked on a phone, each under its column's name.
+  text?: boolean;
 };
 
-export function Table({ head, rows }: TableProps): Html {
+export function Table({ head, rows, text = false }: TableProps): Html {
+  const names = Object.values(head);
   return (
-    <table>
+    <table class={text ? "tv" : undefined}>
       <tr>
-        {Object.values(head).map((cell) => (
+        {names.map((cell) => (
           <th>{cell}</th>
         ))}
       </tr>
       {rows.map((row) => (
         <tr>
-          {row.map((cell) => (
-            <td>{cell}</td>
+          {row.map((cell, index) => (
+            <td data-h={text && index ? names[index] : undefined}>{cell}</td>
           ))}
         </tr>
       ))}
@@ -332,20 +279,12 @@ export function Table({ head, rows }: TableProps): Html {
 export function WideTable({
   title,
   intro,
-  bare = false,
   ...table
-}: TableProps & { title: string; intro?: string; bare?: boolean }): Html {
-  const words = (
-    <Fragment>
-      <h2>{title}</h2>
-      {intro ? <p>{intro}</p> : null}
-    </Fragment>
-  );
+}: TableProps & { title: string; intro?: string }): Html {
   return (
-    <section class="f g1 gw">
-      {bare ? words : <div>{words}</div>}
+    <Section title={title} intro={intro}>
       <Table {...table} />
-    </section>
+    </Section>
   );
 }
 
@@ -354,18 +293,16 @@ type Half = { title: string; text: string; table?: TableProps; notes?: readonly 
 // Two subjects side by side, each with its table and the notes under it.
 export function Halves({ halves }: { halves: readonly Half[] }): Html {
   return (
-    <section class="f g1">
+    <Beside>
       {halves.map(({ title, text, table, notes = [] }) => (
-        <div>
-          <h2>{title}</h2>
-          <p>{text}</p>
+        <Section title={title} intro={text}>
           {table ? <Table {...table} /> : null}
           {notes.map((note) => (
-            <p>{note}</p>
+            <Note>{note}</Note>
           ))}
-        </div>
+        </Section>
       ))}
-    </section>
+    </Beside>
   );
 }
 
@@ -376,32 +313,16 @@ export function Pairs({ rows }: { rows: readonly Pair[] }): Html {
   return (
     <dl class="pl">
       {rows.map(([label, value]) => (
-        <Fragment>
+        <div>
           <dt>{label}</dt>
           <dd>{value}</dd>
-        </Fragment>
+        </div>
       ))}
     </dl>
   );
 }
 
-// The card a form stands in.
-export function Card({ children }: { children?: Child }): Html {
-  return (
-    <div class="k">
-      <div>{children}</div>
-    </div>
-  );
-}
-
-export function Result({ title, children }: { title: string; children?: Child }): Html {
-  return (
-    <section aria-live="polite">
-      <h2>{title}</h2>
-      <output>{children}</output>
-    </section>
-  );
-}
+// --- The calculators ---
 
 export type Field = {
   name: string;
@@ -410,31 +331,54 @@ export type Field = {
   value?: string;
   min?: number;
   max?: number;
+  step?: "any";
   options?: readonly (readonly [value: string, text: string])[];
   placeholder?: string;
-  // The id of the hint that explains it.
+  // Help under it; what is wrong with it takes the same place.
   hint?: string;
+  // A short choice, two to a line on a phone too, as whole numbers are.
+  short?: boolean;
 };
 
-function Input({ field }: { field: Field }): Html {
-  const { name, label, type = "money", value, min = 0, max = 99, options = [] } = field;
+// A field in three rows (its label, itself, its help), which line up with the ones beside it. `full`: on a line of its own.
+function Input({ field, full }: { field: Field; full: boolean }): Html {
+  const { name, label, type = "money", value, min = 0, max = 99, step, options = [], hint } = field;
+  if (type === "check")
+    return (
+      <label class="a">
+        <input name={name} type="checkbox" />
+        {label}
+      </label>
+    );
+  const line = `h-${name}`;
+  const own = { id: `f-${name}`, name, "aria-describedby": line };
   const input = {
+    // As long as the largest pay anyone types, so an answer never runs out of its sheet.
     money: () => (
       <input
-        name={name}
+        {...own}
         inputmode="decimal"
         autocomplete="off"
+        maxlength="15"
         placeholder={field.placeholder}
         value={value}
-        aria-describedby={field.hint}
       />
     ),
     int: () => (
-      <input name={name} type="number" inputmode="numeric" min={min} max={max} value={value} />
+      <input
+        {...own}
+        type="number"
+        required={min > 0}
+        inputmode={step ? "decimal" : "numeric"}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+      />
     ),
-    date: () => <input name={name} type="date" value={value} />,
+    date: () => <input {...own} type="date" value={value} />,
     select: () => (
-      <select name={name}>
+      <select {...own}>
         {options.map(([key, text]) => (
           <option value={key} selected={key === value}>
             {text}
@@ -442,35 +386,244 @@ function Input({ field }: { field: Field }): Html {
         ))}
       </select>
     ),
-    check: () => <input name={name} type="checkbox" />,
   }[type]();
   return (
-    <label>
-      {type === "check" ? null : label}
+    <div class={full ? "a" : type === "int" || field.short ? undefined : "o"}>
+      <label for={own.id}>{label}</label>
       {input}
-      {type === "check" ? label : null}
-    </label>
+      <p class="fh" id={line}>
+        <span>{hint}</span>
+        <b class="er" aria-live="polite"></b>
+      </p>
+    </div>
   );
 }
 
-// Fields as a country's rules list them, with their words: each one's label, and its choices'.
-export type FieldRule = Omit<Field, "label" | "options"> & { options?: readonly string[] };
+// Fields as a country's rules list them, with their words: each one's label, its choices' and its help.
+export type FieldRule = Omit<Field, "label" | "hint" | "options"> & { options?: readonly string[] };
 
 export function worded(
   fields: readonly FieldRule[],
-  words: { fields: Record<string, string>; options?: Record<string, Record<string, string>> },
+  words: {
+    fields: Record<string, string>;
+    options?: Record<string, Record<string, string>>;
+    hints?: Record<string, string>;
+  },
 ): Field[] {
   return fields.map(({ options, ...field }) => ({
     ...field,
     label: words.fields[field.name] ?? field.name,
+    hint: words.hints?.[field.name],
     options: options?.map((value) => [value, words.options?.[field.name]?.[value] ?? value]),
   }));
+}
+
+export type AnswerRow = {
+  key: string;
+  label: string;
+  value: string | undefined;
+  hidden?: boolean;
+  // The label's own template, when the script rewrites it.
+  template?: string;
+};
+
+export type CalculatorForm = {
+  id: string;
+  // The sentences its script says, as data-* attributes: data-e, what is missing, and the page's own. The ones every
+  // calculator has are `tool`'s: its limits, a whole number, a number over 0.
+  says: Record<string, string>;
+  title?: string;
+  // The form's name for a reader, when it has no title.
+  name?: string;
+  tool: Pick<Messages["salaryCalculator"]["tool"], "limits" | "whole" | "number">;
+  fields: readonly Field[];
+  // Three short ones to a line, not two.
+  thirds?: boolean;
+  answer: {
+    title: string;
+    // "Example", on an answer that isn't the visitor's own yet.
+    example?: string;
+    // The one thing it comes down to.
+    main: AnswerRow;
+    rows: readonly AnswerRow[];
+    note: string;
+  };
+};
+
+// A pay tool: one white sheet, the form on the left and its answer on the right (the lean pages' own Workbench,
+// features/tools/components/shared/workbench.tsx), with the answer already in it. src/lean/client/answer.ts runs it.
+export function Calculator({
+  id,
+  says,
+  tool: { limits, whole, number },
+  title,
+  name,
+  fields,
+  thirds = false,
+  answer: { example, main, rows, note, ...answer },
+}: CalculatorForm): Html {
+  const words = { ...says, limits, whole, number };
+  const data = Object.entries(words).map(([key, text]) => [`data-${key}`, text]);
+  // Two to a line, so with an odd one the first has the whole line; of three to a line, the long choice has it.
+  const odd = fields.filter(({ type }) => type !== "check").length % 2 === 1;
+  const isFull = ({ type, short }: Field, index: number) =>
+    thirds ? type === "select" && !short : odd && index === 0;
+  return (
+    <form
+      class={example ? "k xm" : "k"}
+      id={id}
+      aria-label={name}
+      novalidate
+      {...Object.fromEntries(data)}
+    >
+      <div>
+        {title ? <h2>{title}</h2> : null}
+        <div class={thirds ? "fs t" : "fs"}>
+          {fields.map((field, index) => (
+            <Input field={field} full={isFull(field, index)} />
+          ))}
+        </div>
+      </div>
+      <section aria-labelledby="ra">
+        <h2 id="ra">
+          {answer.title}
+          {example ? <span>{example}</span> : null}
+        </h2>
+        <output data-k={main.key}>{main.value}</output>
+        <dl class="pl">
+          {rows.map((row) => (
+            <div hidden={row.hidden}>
+              <dt data-t={row.template}>{row.label}</dt>
+              <dd data-k={row.key}>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Note>{note}</Note>
+      </section>
+    </form>
+  );
+}
+
+// The pay calculator of the hub and the amount pages, answered for `item`, or on the hub for the example its empty box
+// shows, with the same code its script runs (src/lean/client/calc.ts). Brazil's answers by the CLT, on the week picked in it.
+export function payForm({
+  t,
+  locale,
+  item,
+  schedule = DEFAULT_SCHEDULE,
+  clt,
+}: {
+  t: Messages["salaryCalculator"];
+  locale: Locale;
+  item?: PayAmount;
+  schedule?: WorkSchedule;
+  clt?: CltWeek | null;
+}): CalculatorForm {
+  const { tool, amount: words } = t;
+  const tag = payLocaleTag(locale);
+  const placeholder = item ? payNumber(item.amount, locale) : tool.amountPlaceholder;
+  const from = item?.period ?? "year";
+  const amount = item?.amount ?? parseAmount(placeholder, decimalMarkOf(tag));
+  if (amount === null) throw new Error(`${locale}: ${placeholder} is not an amount`);
+  const labels = {
+    hour: words.labelHour,
+    month: words.labelMonth,
+    year: words.labelYear,
+    ...(clt ? CLT_WORDS.calc.main : {}),
+  };
+  // A year's pay is answered as the page asks it: by the month outside English, but by the hour on the hub.
+  const asks = {
+    hour: HOURLY_ANSWER[locale],
+    year: item && locale !== "en" ? ("month" as const) : ("hour" as const),
+  };
+  const note = tool.result.note;
+  const currency = LOCALE_CURRENCY[locale];
+  const question = { amount, from, schedule, currency, tag, divisor: clt?.divisor };
+  const answer = payAnswer(question, { labels, asks, note });
+  const limit = (key: keyof WorkSchedule) => ({
+    type: "int" as const,
+    step: "any" as const,
+    value: String(schedule[key]),
+    ...SCHEDULE_LIMITS[key],
+  });
+  const row = (key: string, label: string): AnswerRow => ({
+    key,
+    label,
+    value: answer.rows[key],
+    hidden: key === answer.twin,
+  });
+  return {
+    id: "pay",
+    says: {
+      e: tool.empty,
+      n: note,
+      h: labels.hour,
+      m: labels.month,
+      y: labels.year,
+      q: `${asks.hour} ${asks.year}`,
+    },
+    tool,
+    thirds: true,
+    fields: [
+      { name: "a", label: tool.amount, placeholder, value: item && placeholder },
+      {
+        name: "p",
+        label: tool.period,
+        type: "select",
+        short: true,
+        value: from,
+        options: PAY_PERIODS.map((period) => [period, tool.periods[period]]),
+      },
+      {
+        name: "c",
+        label: tool.currency,
+        type: "select",
+        short: true,
+        value: currency,
+        options: PAY_CURRENCIES.map((code) => [code, code]),
+      },
+      ...(clt
+        ? [
+            {
+              name: "j",
+              label: CLT_WORDS.calc.label,
+              hint: CLT_WORDS.calc.hint,
+              type: "select" as const,
+              value: String(clt.divisor),
+              options: CLT_WEEKS.map(
+                (week) => [String(week.divisor), CLT_WORDS.calc.options[week.hours]] as const,
+              ),
+            },
+          ]
+        : []),
+      { name: "h", label: tool.hours, ...limit("hoursPerWeek") },
+      { name: "d", label: tool.days, ...limit("daysPerWeek") },
+      { name: "w", label: tool.weeks, hint: tool.weeksHint, ...limit("weeksPerYear") },
+    ],
+    answer: {
+      title: item ? words.periodsTitle : tool.result.title,
+      example: item ? undefined : tool.example,
+      main: row("main", ""),
+      rows: [
+        ...(clt
+          ? CLT_WORDS.calc.rows.split("|").map((template, index) => ({
+              ...row(index ? "cltMonth" : "cltHour", fmt(template, { divisor: clt.divisor })),
+              template,
+            }))
+          : []),
+        ...PAY_PERIODS.flatMap((period) => [
+          row(period, tool.result.rows[period]),
+          ...(period === "month" && locale === "es" ? [row("month14", PAGAS_WORDS.row)] : []),
+        ]),
+      ],
+      note: answer.note,
+    },
+  };
 }
 
 type CalculatorWords = {
   title: string;
   description: string;
-  eyebrow: string;
   h1: string;
   lead: string;
   updated: string;
@@ -486,12 +639,11 @@ type CalculatorWords = {
 
 // A country's calculator page: its form with the example already worked out, the example in steps, the country's own
 // tables, then questions, links and sources. The words' {placeholders} are filled from `values`.
-export function renderCalculator({
+export async function renderCalculator({
   words: w,
   values,
   metaValues = values,
-  leadClass,
-  form,
+  form: { labels, main, rows, note, ...form },
   sections,
   links,
   script,
@@ -502,21 +654,16 @@ export function renderCalculator({
   route?: string;
   assets: LeanAssets;
   jsonLd?: readonly object[];
+  tool?: "salaryCalculator" | "inHand";
   script: string;
   words: CalculatorWords;
   values: Values;
   // Where the description writes an amount another way than the page.
   metaValues?: Values;
-  leadClass?: string;
-  form: {
-    id: string;
-    // The sentences its script says, as data-* attributes.
-    says: Record<string, string>;
-    title?: string;
-    fields: readonly Field[];
-    hint?: string;
-    result: string;
+  form: Omit<CalculatorForm, "title" | "tool" | "answer"> & {
     labels: Record<string, string>;
+    // The row the answer comes down to, which names it.
+    main: string;
     // The example's result, by row.
     rows: Record<string, string>;
     note: string;
@@ -525,65 +672,49 @@ export function renderCalculator({
   // The related pages, by path.
   links: readonly PageLink[];
 }): Promise<string> {
-  const says = Object.entries(form.says).map(([key, text]) => [`data-${key}`, text]);
-  const inputs = form.fields.map((field) => <Input field={field} />);
-  const rows = Array.from({ length: Math.ceil(inputs.length / 3) }, (_, i) => (
-    <div class="g3">{inputs.slice(i * 3, i * 3 + 3)}</div>
-  ));
+  const answers = Object.entries(rows).map(([key, value]) => ({
+    key,
+    label: labels[key] ?? key,
+    value,
+  }));
+  const answer = answers.find((row) => row.key === main);
+  if (!answer) throw new Error(`calculator ${form.id}: no row ${main}`);
+  const { tool } = await loadMessages(page.locale, "salaryCalculator");
   return renderPayPage({
     ...page,
     meta: { title: w.title, description: fmt(w.description, metaValues), absoluteTitle: true },
     scripts: [script],
-    main: (href) => (
-      <Fragment>
-        <PayHead
-          eyebrow={w.eyebrow}
-          title={w.h1}
-          lead={fmt(w.lead, values)}
-          leadClass={leadClass}
-          basis={fmt(w.updated, values)}
-        />
-        <div class="w">
-          <Card>
-            <form id={form.id} {...Object.fromEntries(says)}>
-              {form.title ? <h2>{form.title}</h2> : null}
-              {inputs.length === 1 ? inputs : rows}
-              {form.hint ? <p id="wh">{form.hint}</p> : null}
-              <Result title={form.result}>
-                <dl>
-                  {Object.entries(form.rows).map(([row, value]) => (
-                    <div>
-                      <dt>{form.labels[row]}</dt>
-                      <dd data-k={row}>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p>{form.note}</p>
-              </Result>
-            </form>
-          </Card>
-          <hr />
-          <Ruled
-            parts={[
-              <Steps
-                title={fmt(w.exampleTitle, values)}
-                intro={w.exampleIntro ? fmt(w.exampleIntro, values) : undefined}
-                items={w.exampleSteps}
-                values={values}
-              />,
-              ...sections(href),
-              <Questions title={w.faqTitle} items={w.faq} values={values} />,
-              <section class="f n">
-                <h2>{w.linksTitle}</h2>
-                <LinkList links={links.map(([to, text]) => [href(to), text])} />
-                <h3>{w.sourcesTitle}</h3>
-                <SourceList sources={w.sources} />
-              </section>,
-            ]}
-          />
-        </div>
-      </Fragment>
-    ),
+    title: w.h1,
+    lead: fmt(w.lead, values),
+    updated: fmt(w.updated, values),
+    main: (href) => [
+      <Calculator
+        {...form}
+        tool={tool}
+        answer={{
+          title: answer.label,
+          main: answer,
+          rows: answers.filter((row) => row !== answer),
+          note,
+        }}
+      />,
+      <Steps
+        title={fmt(w.exampleTitle, values)}
+        intro={w.exampleIntro ? fmt(w.exampleIntro, values) : undefined}
+        items={w.exampleSteps}
+        values={values}
+      />,
+      ...sections(href),
+      <Questions title={w.faqTitle} items={w.faq} values={values} />,
+      <Beside>
+        <Section title={w.linksTitle}>
+          <LinkList links={links.map(([to, text]) => [href(to), text])} />
+        </Section>
+        <Section title={w.sourcesTitle}>
+          <SourceList sources={w.sources} />
+        </Section>
+      </Beside>,
+    ],
   });
 }
 

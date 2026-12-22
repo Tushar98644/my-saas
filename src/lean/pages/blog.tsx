@@ -33,7 +33,7 @@ import {
 import { BLOG_FEED_PATH, blogPath } from "@/content/paths";
 import type { LeanAssets } from "../assets";
 import { Fragment, type Child, type Html } from "../jsx-runtime";
-import { LOGO_SRC } from "../shell";
+import { LOGO } from "@/lib/assets/logo";
 import {
   Crumbs,
   crumbsJsonLd,
@@ -338,7 +338,7 @@ function ArticleMeta({
   return (
     <div class="am">
       <span>
-        <img src={LOGO_SRC} alt="" width="24" height="24" />
+        <img src={LOGO} alt="" width="24" height="24" />
         {fmt(words.byline, { brand: BRAND.name })}
       </span>
       <span aria-hidden="true">·</span>

@@ -1,8 +1,7 @@
 import "server-only";
 import { pageOf } from "@/app/api/applications/records";
+import { threadOf } from "@/app/api/applications/thread";
 import { MAX_DELETED_IDS_LISTED } from "@/app/api/resumes/backups";
-import { ROUTES } from "@/components/site/routes";
-import { hasProTools } from "@/config/plans";
 import { getDb } from "@/db/client";
 import { APPLICATION_LIMITS } from "@/features/applications/lib/schema";
 import type { SessionUser } from "@/features/auth/lib/types";
@@ -10,84 +9,91 @@ import { workProfileOf } from "@/features/eligibility/lib/records";
 import { toSavedPost } from "@/features/extension/lib/posts";
 import { lockJobs, seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { listSavedJobs } from "@/features/jobs/lib/read/records";
+import { emailConfigured, mailPostalAddress } from "@/features/notifications/lib/email";
+import { updatesOf } from "@/features/notifications/lib/updates";
 import { toWriting } from "@/features/letters/lib/records";
 import { setupOf } from "@/features/onboarding/lib/records";
-import type { ApiSeeds, NextApplications, ResumeVersions } from "@/lib/api/seeds";
+import { ResumeSchema } from "@/features/resume/lib/validation";
+import type { NextApplications, ResumeVersions, SeedKey } from "@/lib/api/seeds";
 import { log } from "@/lib/log";
-import { listRows, type FrameRows, type ListRows } from "./account-rows";
+import type { StartRows } from "./account-rows";
 
-// The pages that draw the applications and saved jobs as they open: up to 500 applications, so no other page
-// carries them.
-const LIST_PAGES: readonly string[] = [
-  ROUTES.dashboard,
-  ROUTES.dashboardResumes,
-  ROUTES.dashboardJobs,
-];
-
-function versionsOf({ resumes, settings: [settings] }: FrameRows): ResumeVersions {
+function versionsOf({ resumes, settings: [settings] }: StartRows): ResumeVersions {
   const deletedIds = Object.entries(settings?.deletedResumes ?? {})
     .sort(([a, at], [b, bt]) => bt - at || (a < b ? 1 : -1))
     .slice(0, MAX_DELETED_IDS_LISTED)
     .map(([id]) => id);
-  return { resumes, deletedIds };
+  return {
+    // A body that can't be read is left out, as POST /api/resumes leaves it.
+    resumes: resumes.flatMap(({ id, updatedAt, data }) => {
+      if (data === null) return [{ id, updatedAt }];
+      const { data: resume } = ResumeSchema.safeParse(data);
+      if (!resume) log.warn("resumes.invalid_row", { resumeId: id });
+      return resume ? [{ id, updatedAt, resume }] : [];
+    }),
+    deletedIds,
+  };
 }
 
 // Past one page of applications, the next one too, so the list is whole when the page hydrates.
-function nextApplications({ applications }: ListRows): NextApplications | null {
+function nextApplications({ applications }: StartRows): NextApplications | null {
   const { pageSize } = APPLICATION_LIMITS;
   const cursor = pageOf(applications, pageSize).nextCursor;
   if (!cursor) return null;
   return { cursor, page: { ok: true, ...pageOf(applications.slice(pageSize), pageSize) } };
 }
 
-async function savedJobsOf(user: SessionUser, { savedJobs }: ListRows) {
+async function savedJobsOf(user: SessionUser, { savedJobs }: StartRows) {
   const jobs = await listSavedJobs(await getDb(), user.id, savedJobs);
   return { ok: true, jobs: seesFullJobs(user) ? jobs : lockJobs(jobs) };
 }
 
-// Each answer is what its route would send (seeds.test.ts), or null when the browser should ask the route itself.
-// Started, not awaited: the page streams out at once and the lists follow in the same response.
-export function dashboardSeeds(
-  user: SessionUser,
-  path: string | null,
-  frame: FrameRows,
-): ApiSeeds {
-  const pathname = (path ?? "").split(/[?#]/, 1)[0] ?? "";
-  const [settings = null] = frame.settings;
-  const seeds: ApiSeeds = {
-    workProfile: Promise.resolve({ ok: true, ...workProfileOf(settings) }),
-    accountSetup: Promise.resolve({ ok: true, setup: setupOf(settings) }),
-    resumeVersions: Promise.resolve(versionsOf(frame)),
-  };
-  const tracker = pathname === ROUTES.dashboardApplications;
-  if (
-    !tracker &&
-    !LIST_PAGES.includes(pathname) &&
-    !pathname.startsWith(`${ROUTES.dashboardApplications}/`)
-  )
-    return seeds;
+const noAnswer = (event: string) => (error: unknown) => {
+  log.warn(event, {}, error);
+  return null;
+};
 
-  const saved = tracker || hasProTools(user.plan);
-  const lists = listRows(user, { saved, tracker });
-  lists.catch((error: unknown) => log.warn("dashboard.lists_failed", {}, error));
-  const from = (answer: (rows: ListRows) => unknown) =>
-    lists.then((rows) => (rows ? answer(rows) : null)).catch(() => null);
-  seeds.applications = from(({ applications }) => ({
-    ok: true,
-    ...pageOf(applications, APPLICATION_LIMITS.pageSize),
-  }));
-  seeds.applicationsNext = from(nextApplications);
-  if (saved) seeds.savedJobs = from((rows) => savedJobsOf(user, rows));
-  if (tracker) {
-    seeds.writings = from(({ writings, letters }) => ({
+// POST /api/start: every list at once, so moving between the app's pages asks for nothing. Each answer is what its
+// route would send (seeds.test.ts), or null when the browser should ask the route itself.
+export async function startSeeds(
+  user: SessionUser,
+  rows: StartRows,
+): Promise<Record<Exclude<SeedKey, "me">, unknown>> {
+  const [settings = null] = rows.settings;
+  const [link] = rows.extension;
+  const [choice] = rows.emailChoice;
+  const { applications, writings, savedPosts } = rows;
+  const [savedJobs, thread] = await Promise.all([
+    savedJobsOf(user, rows).catch(noAnswer("dashboard.saved_jobs_failed")),
+    threadOf(rows, seesFullJobs(user)).catch(noAnswer("dashboard.thread_failed")),
+  ]);
+  return {
+    workProfile: { ok: true, ...workProfileOf(settings) },
+    accountSetup: { ok: true, setup: setupOf(settings) },
+    resumeVersions: versionsOf(rows),
+    extension: {
       ok: true,
-      writings: writings.map(toWriting),
-      total: letters,
-    }));
-    seeds.savedPosts = from(({ savedPosts }) => ({
-      ok: true,
-      posts: savedPosts.map(toSavedPost),
-    }));
-  }
-  return seeds;
+      connection:
+        link && Number(link.browsers) > 0
+          ? {
+              connectedAt: Number(link.connectedAt),
+              lastUsedAt: Number(link.lastUsedAt),
+              browsers: Number(link.browsers),
+            }
+          : null,
+    },
+    emailUpdates: choice
+      ? {
+          ok: true,
+          ...updatesOf(choice, Date.now()),
+          emailAvailable: emailConfigured() && mailPostalAddress() !== null,
+        }
+      : null,
+    applications: { ok: true, ...pageOf(applications, APPLICATION_LIMITS.pageSize) },
+    applicationsNext: nextApplications(rows),
+    savedJobs,
+    writings: { ok: true, writings: writings.map(toWriting), total: writings[0]?.total ?? 0 },
+    savedPosts: { ok: true, posts: savedPosts.map(toSavedPost) },
+    applicationThread: thread && { ok: true, thread },
+  };
 }

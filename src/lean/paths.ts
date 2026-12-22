@@ -71,6 +71,26 @@ const LIGHT_PATH = new RegExp(
   `^(?:/(?:en|${LEAN_LANGS}))?(?:/(?:(?:map|company|login)(?:/[^/?#]+)?|salaries|chrome-extension|free-tools|pricing|account|${TOOL_PAGES.join("|")}))?/?(?:[?#]|$)`,
 );
 
+// The light pages shown without a page load when the visitor is already on one (./app/switch.ts), in the language they
+// read. Never sign-in or the account: src/proxy.ts can answer those differently, and both ask who is signed in anew.
+export const IN_PAGE_PATTERNS = [
+  `/{:lang(${LEAN_LANGS})}?`,
+  `{/:lang(${LEAN_LANGS})}?/:page(companies|salaries|map|company|free-tools|pricing)`,
+  `{/:lang(${LEAN_LANGS})}?/:page(map|company)/:one`,
+];
+const IN_PAGE = new RegExp(
+  `^(?:/(${LEAN_LANGS}))?(?:/(?:companies|salaries|free-tools|pricing|(?:map|company)(?:/[^/]+)?))?/?$`,
+);
+export function inPagePath(path: string, lang: string): boolean {
+  const found = IN_PAGE.exec(path);
+  return found !== null && (found[1] ?? "en") === lang.toLowerCase();
+}
+
+// Links whose page is not fetched while a mouse merely rests on them (./prefetch.ts, ./app/switch.ts): the ones in long
+// lists are passed over far more than clicked, so theirs is fetched on the press; the others never.
+export const LISTED_LINKS = "main li a, main article a, main tr a";
+export const NEVER_AHEAD = `[rel~="nofollow"], [href^="#"]`;
+
 // The job list pages (wave 7): the startup jobs hub and each facet under it, the startup hiring
 // report and hiring signals, lean HTML from ISR route handlers beside them; next.config.ts serves English from /en
 // and src/proxy.ts skips them. The report's CSV (data.csv) is no page, so not one of them.

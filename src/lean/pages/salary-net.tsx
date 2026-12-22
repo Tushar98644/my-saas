@@ -95,14 +95,13 @@ export function renderSalaryNet(assets: LeanAssets): Promise<string> {
         z: notes.zeroed,
         r: notes.reduced,
       },
-      title: form.title,
+      name: form.title,
       fields: [
         { name: "b", label: form.gross, value: payNumber(EXAMPLE, LOCALE) },
         { name: "d", label: form.dependents, type: "int", max: 20, value: "0" },
-        { name: "o", label: form.other, placeholder: "0", hint: "wh" },
+        { name: "o", label: form.other, placeholder: "0", hint: form.otherHint },
       ],
-      hint: form.otherHint,
-      result: form.result,
+      main: "net",
       labels: w.rows,
       rows: each(brl, {
         gross: pay.gross,

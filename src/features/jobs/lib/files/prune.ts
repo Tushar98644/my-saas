@@ -1,4 +1,5 @@
 import type { R2Client, R2Object } from "@/lib/r2/client";
+import { NEWEST_ANSWERS, type NewestAnswers } from "@/features/board/lib/ready";
 import { bucketName, LATEST, type Latest } from "./layout";
 
 // The run a job file belongs to: v/<day>/<run>/... (layout.ts versionOf), else null. The collectors' files, under
@@ -43,9 +44,21 @@ export async function pruneRuns(
 }
 
 // The live run, what latest.json names; null when it can't be read.
-export async function liveRun(client: Pick<R2Client, "get">): Promise<Latest | null> {
+async function liveRun(client: Pick<R2Client, "get">): Promise<Latest | null> {
   const bytes = await client.get(bucketName("public"), LATEST).catch(() => null);
   return bytes ? (JSON.parse(bytes.toString("utf8")) as Latest) : null;
+}
+
+// Whether the site still reads a run's files: the live run, and the one its ready answers are of, which is older while
+// the live run's answers are being made or have failed. Null when either can't be read: then nothing may be deleted.
+export async function runsInUse(
+  client: Pick<R2Client, "get">,
+): Promise<{ live: Latest; answers: string | null; uses: (run: string) => boolean } | null> {
+  const live = await liveRun(client);
+  const bytes = await client.get(bucketName("public"), NEWEST_ANSWERS).catch(() => undefined);
+  if (!live || bytes === undefined) return null;
+  const answers = bytes && (JSON.parse(bytes.toString("utf8")) as NewestAnswers).version;
+  return { live, answers, uses: (run) => run === live.version || run === answers };
 }
 
 // Both buckets, one line each.

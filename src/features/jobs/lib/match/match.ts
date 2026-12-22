@@ -22,7 +22,7 @@ export type MatchPerson = {
 export type MatchableJob = {
   title: string;
   keywords: readonly string[];
-  seniority: Seniority;
+  seniority: Seniority | null;
   minYears: number | null;
   family?: RoleFamily | null;
   occupation?: string | null;
@@ -181,13 +181,15 @@ export function matchJob(
 
   const notes: string[] = [];
   if (person.seniority) {
-    const gap = SENIORITY_RANK[job.seniority] - SENIORITY_RANK[person.seniority];
+    // A level nothing states counts as mid, but the card doesn't say so.
+    const gap = SENIORITY_RANK[job.seniority ?? "mid"] - SENIORITY_RANK[person.seniority];
+    const level = job.seniority && words.levels[job.seniority];
     if (gap >= 2) {
       label = "stretch";
-      notes.push(fmt(words.stepUp, { level: words.levels[job.seniority] }));
+      if (level) notes.push(fmt(words.stepUp, { level }));
     } else if (gap <= -2 && label === "strong") {
       label = "good";
-      notes.push(fmt(words.stepDown, { level: words.levels[job.seniority] }));
+      if (level) notes.push(fmt(words.stepDown, { level }));
     }
   }
   if (

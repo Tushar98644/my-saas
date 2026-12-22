@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ViewLink } from "@/features/dashboard/components/view-link";
 import { useMemo } from "react";
 import { useNow } from "@/features/studio/components/use-now";
 import { buttonClasses } from "@/components/ui/button";
@@ -21,9 +21,12 @@ export function RecentlyDeletedLink() {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm/6 text-subtle">
       <Trash2 className="size-4 text-muted" aria-hidden />
-      <Link href={TRASH_ROUTE} className={buttonClasses({ variant: "link", className: "text-sm" })}>
+      <ViewLink
+        href={TRASH_ROUTE}
+        className={buttonClasses({ variant: "link", className: "text-sm" })}
+      >
         {t.link}
-      </Link>
+      </ViewLink>
       <span>{format.plural(t.kept, count, { days: format.number(TRASH_DAYS) })}</span>
     </p>
   );

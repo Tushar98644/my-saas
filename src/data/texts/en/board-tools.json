@@ -1,8 +1,8 @@
 {
   "h1": "Free tools for your job search",
-  "lede": "What do you need help with? These {count} tools work with no account, unless one says otherwise.",
+  "lede": "{count} free tools. No account needed, unless one says otherwise.",
   "find": "Find a tool",
-  "findHint": "Find a tool, like scam or hourly pay",
+  "findHint": "Find a tool, like scam or pay",
   "kinds": "Kinds of tools",
   "all": "All",
   "found": {
@@ -10,8 +10,7 @@
     "other": "{count} tools found"
   },
   "start": "Start with one of these",
-  "add": "You add",
-  "get": "You get",
+  "add": "You add:",
   "none": "No tool matches “{words}”.",
   "noneIn": "No tool matches “{words}” in {kind}.",
   "lookAll": "Look in all tools",
@@ -165,6 +164,7 @@
     }
   },
   "preview": {
+    "example": "Example",
     "resume": {
       "readable": "Text is readable",
       "email": "Email address found",

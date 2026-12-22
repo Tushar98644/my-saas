@@ -6,8 +6,8 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -66,19 +66,16 @@ export function parseAshby(json: unknown, company: string): RawJob[] {
   return eachItem(board.data.jobs, AshbyJob).flatMap((job) => {
     const url = httpsLink(job.jobUrl);
     if (!url || job.isListed === false) return [];
-    const workplace = job.workplaceType?.toLowerCase();
-    const remote = job.isRemote === true || workplace === "remote";
     return [
       {
         externalId: job.id.toLowerCase(),
         company,
         title: job.title.trim(),
-        location: joinLocation([
-          remote ? "Remote" : workplace === "hybrid" ? "Hybrid" : null,
+        // isRemote is true for hybrid jobs too, so it counts only alone.
+        ...placed(job.workplaceType || (job.isRemote ? "Remote" : null), [
           job.location,
           ...(job.secondaryLocations ?? []).slice(0, 2).map((entry) => entry.location),
         ]),
-        remote,
         employmentType: typeFrom(job.employmentType),
         postedAt: toTime(job.publishedAt),
         validThrough: null,

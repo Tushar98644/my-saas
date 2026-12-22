@@ -161,6 +161,24 @@ export function useBoard(
     [ask],
   );
 
+  // Asks for a page ahead of the click that opens it, when it is theirs to see.
+  const near = useCallback(
+    (page: number) => {
+      const { applied, exact } = now.current;
+      const { question } = lockOf({ ...applied, page }, viewer);
+      if (question.page === page) void client.prefetchQuery(optionsFor(question, exact));
+    },
+    [client, optionsFor, viewer],
+  );
+  // Whoever has turned a page mostly turns the next, which is then there already.
+  const after =
+    settled && settled.data.page > 1 && settled.data.page < settled.data.pages
+      ? settled.data.page + 1
+      : null;
+  useEffect(() => {
+    if (after) near(after);
+  }, [after, near]);
+
   // The words exactly as typed, without the correction.
   const setExact = useCallback((q: string) => ask({ ...now.current.query, q, page: 1 }, q), [ask]);
 
@@ -190,6 +208,7 @@ export function useBoard(
     // What would open the page they asked for; `data` is then the first one's, to stand blurred under the lock.
     locked: page > 1 ? locked : null,
     turn,
+    near,
     setQuery,
     setExact,
     draft,

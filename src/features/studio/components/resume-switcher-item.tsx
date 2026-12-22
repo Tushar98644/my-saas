@@ -11,7 +11,7 @@ import { fmt } from "@/i18n/format";
 import type { Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { cn } from "@/lib/utils";
-import { relativeTimeIn } from "./relative-time";
+import { relativeTime } from "@/features/dashboard/components/i18n";
 import { resumeLabel, tailoredLabel } from "./resume-label";
 
 const TITLE_MAX = 200;
@@ -128,7 +128,7 @@ export function ResumeSwitcherItem({
           ) : null}
           <span>
             {fmt(studio.resume.edited, {
-              when: relativeTimeIn(format, studio.justNow, resume.updatedAt, now),
+              when: relativeTime(format, studio.justNow, resume.updatedAt, now),
             })}
           </span>
         </span>

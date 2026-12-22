@@ -7,6 +7,9 @@ const SECOND_LEVEL = new Set(["co", "com", "org", "net", "ac", "gov", "edu", "ne
 // Addresses many companies share: never one company's website.
 const SHARED =
   /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|personio\.(?:de|com)|teamtailor\.com|homerun\.co|pinpointhq\.com|jobvite\.com|gem\.com|myworkdayjobs\.com|myworkdaysite\.com|applytojob\.com|zohorecruit\.\w+|jobscore\.com|careers-page\.com|hirehive\.com|hrmos\.co|softgarden\.io|easycruit\.com|talent-soft\.com|pageuppeople\.com|jobicy\.com|remoteok\.com|himalayas\.app|usajobs\.gov|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|youtube\.com|tiktok\.com|github\.(?:com|io)|gitlab\.io|medium\.com|notion\.(?:so|site)|google\.com|goo\.gl|bit\.ly|glassdoor\.\w+|indeed\.com|wikipedia\.org|webflow\.io|wixsite\.com|wordpress\.com|squarespace\.com|myshopify\.com|vercel\.app|netlify\.app|herokuapp\.com|amazonaws\.com|cloudfront\.net|typeform\.com|calendly\.com|gmail\.com|outlook\.com|hotmail\.com)$/;
+// Endings many organizations have their own name before ("gjovik.kommune.no"), and site builders.
+const SUFFIX =
+  /(?:^|\.)(?:kommune\.no|(?:sch|ltd|me|nhs|2day)\.uk|(?:uk|us|eu|co)\.com|uk\.net|asso\.fr|(?:bc|ab|on)\.ca|(?:vic|nsw|qld|catholic)\.edu\.au|(?:canva|negocio|square)\.site|substack\.com|behance\.net|myportfolio\.com|web\.app|godaddysites\.com|carrd\.co|indiamart\.com|alibaba\.com|odoo\.com|dbprimary\.com|linktr\.ee|forms\.gle|(?:t|wa)\.me)$/;
 
 export function registrable(host: string): string | null {
   const labels = host.toLowerCase().replace(/\.$/, "").split(".");
@@ -15,7 +18,7 @@ export function registrable(host: string): string | null {
   const deep =
     labels.length >= 3 && labels.at(-1)!.length === 2 && SECOND_LEVEL.has(labels.at(-2)!);
   const domain = labels.slice(deep ? -3 : -2).join(".");
-  return SHARED.test(domain) ? null : domain;
+  return SHARED.test(domain) || SUFFIX.test(domain) ? null : domain;
 }
 
 const AFTER =

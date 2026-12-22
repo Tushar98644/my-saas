@@ -47,7 +47,7 @@ const SIGNED_OUT: Failure = {
 };
 
 // Every call carries the token and never cookies, so a page can't act with the person's session.
-async function call<T>(path: string, init: RequestInit = {}): Promise<Called<T>> {
+async function request(path: string, init: RequestInit = {}): Promise<Response | Failure> {
   const { token } = await readStored();
   if (!token) return SIGNED_OUT;
   let res: Response;
@@ -61,21 +61,32 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<Called<T>>
   } catch {
     return OFFLINE;
   }
-  const body = (await res.json().catch(() => null)) as
-    ({ ok?: boolean; error?: { code?: string; message?: string } } & T) | null;
-  if (res.status === 401) {
-    await clearAccount();
-    return SIGNED_OUT;
-  }
-  if (!res.ok || body?.ok !== true) {
-    return {
-      ok: false,
-      code: body?.error?.code ?? "server_error",
-      message: body?.error?.message ?? t("somethingWrong"),
-    };
-  }
+  if (res.status !== 401) return res;
+  await clearAccount();
+  return SIGNED_OUT;
+}
+
+type ErrorBody = { error?: { code?: string; message?: string } } | null;
+
+const refused = (body: ErrorBody, otherwise: string): Failure => ({
+  ok: false,
+  code: body?.error?.code ?? "server_error",
+  message: body?.error?.message ?? otherwise,
+});
+
+async function call<T>(path: string, init?: RequestInit): Promise<Called<T>> {
+  const res = await request(path, init);
+  if (!(res instanceof Response)) return res;
+  const body = (await res.json().catch(() => null)) as (ErrorBody & { ok?: boolean } & T) | null;
+  if (!res.ok || body?.ok !== true) return refused(body, t("somethingWrong"));
   return { ok: true, data: body };
 }
+
+const post = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 function base64(bytes: ArrayBuffer): string {
   const view = new Uint8Array(bytes);
@@ -88,31 +99,10 @@ function base64(bytes: ArrayBuffer): string {
 
 // The resume's PDF, as base64: messages to the page carry JSON only.
 async function callFile(path: string): Promise<FileReply> {
-  const { token } = await readStored();
-  if (!token) return SIGNED_OUT;
-  let res: Response;
-  try {
-    res = await fetch(ottoUrl(path), {
-      credentials: "omit",
-      cache: "no-store",
-      headers: { authorization: `Bearer ${token}` },
-    });
-  } catch {
-    return OFFLINE;
-  }
-  if (res.status === 401) {
-    await clearAccount();
-    return SIGNED_OUT;
-  }
+  const res = await request(path);
+  if (!(res instanceof Response)) return res;
   if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("application/pdf")) {
-    const body = (await res.json().catch(() => null)) as {
-      error?: { code?: string; message?: string };
-    } | null;
-    return {
-      ok: false,
-      code: body?.error?.code ?? "server_error",
-      message: body?.error?.message ?? t("pdfFailed"),
-    };
+    return refused((await res.json().catch(() => null)) as ErrorBody, t("pdfFailed"));
   }
   const disposition = res.headers.get("content-disposition") ?? "";
   const name = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
@@ -190,12 +180,8 @@ async function connect(
   return { ok: true, email: profile.email };
 }
 
-async function save(post: SavePostBody): Promise<SaveReply> {
-  const res = await call<SavePostResponse>("/api/extension/posts", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(post),
-  });
+async function save(job: SavePostBody): Promise<SaveReply> {
+  const res = await call<SavePostResponse>("/api/extension/posts", post(job));
   if (!res.ok) return res;
   const { profile } = await readStored();
   if (profile) {
@@ -234,16 +220,7 @@ async function fillData(resumeId: string | null, url: string): Promise<FillReply
 }
 
 async function answers(patch: ApplyAnswersPatch | null): Promise<AnswersReply> {
-  const res = await call<ApplyAnswersResponse>(
-    "/api/extension/answers",
-    patch
-      ? {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(patch),
-        }
-      : {},
-  );
+  const res = await call<ApplyAnswersResponse>("/api/extension/answers", patch ? post(patch) : {});
   return res.ok ? { ok: true, answers: res.data.answers, saved: res.data.saved } : res;
 }
 
@@ -253,11 +230,8 @@ async function draft(
   question: string,
   requestId: string,
 ): Promise<DraftReply> {
-  const res = await call<{ result: AnswerResult }>("/api/extension/answer", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ resumeId, job, question, requestId }),
-  });
+  const body = post({ resumeId, job, question, requestId });
+  const res = await call<{ result: AnswerResult }>("/api/extension/answer", body);
   return res.ok ? { ok: true, answer: res.data.result.answer } : res;
 }
 
@@ -307,17 +281,11 @@ async function applied(sender: MessageSender): Promise<AppliedReply> {
   }
   // Taken first, so a thank-you page drawn twice can't add the application twice.
   await chrome.storage.session.remove(pendingKey(tabId));
-  const res = await call<ExtensionApplicationResponse>("/api/extension/applications", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      id: pending.applicationId,
-      url: pending.url,
-      title: pending.title,
-      company: pending.company,
-      resumeId: pending.resumeId,
-    }),
-  });
+  const { applicationId: id, url, title, company, resumeId } = pending;
+  const res = await call<ExtensionApplicationResponse>(
+    "/api/extension/applications",
+    post({ id, url, title, company, resumeId }),
+  );
   if (!res.ok) return res;
   const { application, boardPath } = res.data;
   return {

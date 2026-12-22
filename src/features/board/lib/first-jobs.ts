@@ -53,6 +53,15 @@ async function forPage<T>(read: () => Promise<T>, failed: string): Promise<T | n
 // The newest jobs, for the home page's own HTML.
 export const firstJobs = () => forPage(newestJobs, "board.first_jobs_failed");
 
+// How much the whole board holds, for the Pricing page: the same read as the home page's.
+export type BoardCounts = Pick<BoardResponse, "total" | "newToday" | "companies">;
+export async function boardCounts(): Promise<BoardCounts | null> {
+  const found = await firstJobs();
+  if (!found || found.total === 0) return null;
+  const { total, newToday, companies } = found;
+  return { total, newToday, companies };
+}
+
 // The companies with the most open jobs, for the Companies page's own HTML.
 export const firstCompanies = () => forPage(firstOnes, "board.first_companies_failed");
 

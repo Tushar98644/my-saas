@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EMAIL_CAMPAIGNS, TRAFFIC_UTM_KEYS } from "./landing";
-import type { ClientEvent } from "./events";
+import type { PlanId } from "@/config/plans";
+import type { ClientEvent, ServerEventProps } from "./events";
 import type { BatchEvent } from "./server";
 
 // What the browser's first-party beacon may say: page templates, counts and flags, never a raw address.
@@ -31,6 +32,7 @@ const Route = z
   .max(200)
   .regex(/^\/[^\s?#@]*$/);
 const Id = z.uuid();
+export const TimeZone = z.string().min(1).max(64);
 const Utm = z.strictObject(
   Object.fromEntries(TRAFFIC_UTM_KEYS.map((key) => [key, z.string().max(100).optional()])),
 );
@@ -54,7 +56,10 @@ const View = z.strictObject({
     .regex(/^[a-z0-9.-]+$/i)
     .optional(),
   utm: Utm.optional(),
-  timeZone: z.string().min(1).max(64).optional(),
+  // An app page, and this browser's first on that day.
+  timeZone: TimeZone.optional(),
+  // POST /api/start counted this app page already.
+  opened: z.literal(true).optional(),
   email: z
     .strictObject({
       campaign: z.enum(EMAIL_CAMPAIGNS),
@@ -126,15 +131,45 @@ function scrollProps(scroll: Scroll | undefined): Record<string, number> {
   };
 }
 
+const Items = z
+  .array(z.discriminatedUnion("type", [View, Leave, Event, Vitals]))
+  .min(1)
+  .max(20);
+
 export const BeaconSchema = z.strictObject({
   visitor: Id.optional(),
   linked: z.boolean().optional(),
   session: Id.optional(),
-  items: z
-    .array(z.discriminatedUnion("type", [View, Leave, Event, Vitals]))
-    .min(1)
-    .max(20),
+  items: Items,
 });
+
+// How the last app page was left, kept in this browser until the next POST /api/start takes it along (client.ts).
+export const KeptNotesSchema = z.strictObject({ at: z.number(), session: Id, items: Items });
+export type KeptNotes = z.input<typeof KeptNotesSchema>;
+const MAX_KEPT_MS = 7 * 24 * 60 * 60_000;
+
+export function keptEvents(
+  { at, session, items }: z.output<typeof KeptNotesSchema>,
+  sentAt: number,
+  context: Omit<BeaconContext, "session">,
+): BatchEvent[] {
+  const since = Math.min(Math.max(sentAt - at, 0), MAX_KEPT_MS);
+  return items.map((item) =>
+    beaconEvent({ ...item, age: since + (item.age ?? 0) }, { ...context, session }),
+  );
+}
+
+// Joins what the browser did signed out to the account.
+export function linkEvents(
+  { id, plan }: { id: string; plan: PlanId },
+  visitor: string,
+): BatchEvent[] {
+  const signedIn: ServerEventProps["signed_in"] = { plan };
+  return [
+    { event: "$identify", distinctId: id, properties: { $anon_distinct_id: visitor } },
+    { event: "signed_in", distinctId: id, properties: signedIn },
+  ];
+}
 
 export type Beacon = z.input<typeof BeaconSchema>;
 export type BeaconItem = Beacon["items"][number];

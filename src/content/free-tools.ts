@@ -155,13 +155,6 @@ export const LOCAL_TITLE: Partial<Record<Locale, string>> = {
   es: "Sueldos en España y México",
 };
 
-// The countries they are for, as flags beside that title.
-export const LOCAL_FLAGS: Partial<Record<Locale, readonly string[]>> = {
-  en: ["IN"],
-  "pt-BR": ["BR"],
-  es: ["ES", "MX"],
-};
-
 // Public directories that list Otto Jobs; names stay as written.
 export const MCP_LISTINGS = [
   {

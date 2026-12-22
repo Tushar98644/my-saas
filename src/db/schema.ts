@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -372,7 +372,7 @@ export const jobPacks = pgTable(
     hashes: integer("hashes").array().notNull().default([]),
     // least(posted, seen): when the job came, as every reader counts it.
     posted: integer("posted").array().notNull().default([]),
-    // packs.ts hotFacts: flags | family << 14 | level << 19 | min_years << 22.
+    // packs.ts hotFacts: flags | family << 14 | level << 19 | min_years << 22 | said on-site << 27 | visa mark << 28.
     facts: integer("facts").array().notNull().default([]),
     occ: integer("occ").array().notNull().default([]),
     city: integer("city").array().notNull().default([]),
@@ -486,6 +486,8 @@ export const jobCountsRow = pgTable("job_counts", {
   matchable: integer("matchable").notNull(),
   checkedAt: epochMs("checked_at"),
   builtAt: epochMs("built_at").notNull(),
+  // Whose rules every job was last settled by (match-index.ts RULES_VERSION); 0 before there was one.
+  rules: smallint("rules").notNull().default(0),
 });
 
 export const matchCache = pgTable(
@@ -638,36 +640,3 @@ export const companyAlerts = pgTable(
 );
 
 export type UserRow = typeof users.$inferSelect;
-
-// What an account owns, so a dashboard page reads it in one statement (src/app/[lang]/dashboard/account-rows.ts).
-export const usersRelations = relations(users, ({ one, many }) => ({
-  settings: one(userSettings, { fields: [users.id], references: [userSettings.userId] }),
-  usage: many(usage),
-  billing: many(billingLog),
-  resumes: many(resumes),
-  applications: many(applications),
-  writings: many(writings),
-  savedJobs: many(savedJobs),
-  savedPosts: many(savedPosts),
-}));
-export const usageRelations = relations(usage, ({ one }) => ({
-  user: one(users, { fields: [usage.subject], references: [users.id] }),
-}));
-export const billingLogRelations = relations(billingLog, ({ one }) => ({
-  user: one(users, { fields: [billingLog.userId], references: [users.id] }),
-}));
-export const resumesRelations = relations(resumes, ({ one }) => ({
-  user: one(users, { fields: [resumes.userId], references: [users.id] }),
-}));
-export const applicationsRelations = relations(applications, ({ one }) => ({
-  user: one(users, { fields: [applications.userId], references: [users.id] }),
-}));
-export const writingsRelations = relations(writings, ({ one }) => ({
-  user: one(users, { fields: [writings.userId], references: [users.id] }),
-}));
-export const savedJobsRelations = relations(savedJobs, ({ one }) => ({
-  user: one(users, { fields: [savedJobs.userId], references: [users.id] }),
-}));
-export const savedPostsRelations = relations(savedPosts, ({ one }) => ({
-  user: one(users, { fields: [savedPosts.userId], references: [users.id] }),
-}));

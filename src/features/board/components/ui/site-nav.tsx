@@ -1,6 +1,6 @@
 "use client";
 
-import { picture } from "@/lib/assets/pictures";
+import { LOGO } from "@/lib/assets/logo";
 import { useEffect, useRef, useState } from "react";
 import { hoverIntent } from "@/features/dashboard/components/hover-intent";
 import { IntentLink } from "@/components/site/intent-link";
@@ -11,6 +11,7 @@ import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName, BookmarkIcon } from "./icons";
 import { APP_PATHS, BOARD_PATHS, useBoardHref, useSignInLink, type boardHref } from "./links";
+import { useMenuOffer } from "../pro/pro-offer";
 import { openProSheet, ProSheetHost } from "../pro/pro-sheet";
 import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "../search/use-viewer";
@@ -62,12 +63,17 @@ export function SiteNav({
   active,
   onFeedback,
   onIntent,
+  onOpen,
+  held,
 }: {
   active: NavPage;
   // Inside the app: opens the feedback dialog from the account menu.
   onFeedback?: () => void;
   // Inside the app: warms a section's code and data when the pointer rests on its link.
   onIntent?: (href: string) => void;
+  // Inside the app: shows a page the browser already has. False leaves the click to the link.
+  onOpen?: (href: string) => boolean;
+  held?: (href: string) => boolean;
 }) {
   const linkTo = useBoardHref();
   const t = useMessages("boardFrame").nav;
@@ -90,7 +96,7 @@ export function SiteNav({
   const pricing: NavLink = {
     page: "pricing",
     icon: "pricing",
-    text: t.pricing,
+    text: useMenuOffer(),
     href: linkTo(BOARD_PATHS.pricing),
   };
   const render = ({ page, icon, text, href, app }: NavLink, onClick?: () => void) =>
@@ -100,6 +106,10 @@ export function SiteNav({
         href={href}
         aria-current={here(page)}
         onClick={onClick}
+        held={held}
+        onNavigate={(event) => {
+          if (onOpen?.(href)) event.preventDefault();
+        }}
         {...(onIntent ? hoverIntent().handlers(() => onIntent(href)) : {})}
       >
         <Icon name={icon} size={17} />
@@ -114,14 +124,14 @@ export function SiteNav({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 bg-page shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200",
+        "sticky top-0 z-40 bg-page shadow-[0_1px_0_transparent] transition-[box-shadow] duration-200 [view-transition-name:site-bar]",
         scrolled && "shadow-[0_1px_0_var(--color-neutral-200)]",
       )}
     >
       <div
         className={cn(
-          "mx-auto grid h-(--navH) max-w-310 grid-cols-[1fr_auto_1fr] items-center px-10 max-wide:grid-cols-[auto_1fr] max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-1 max-sm:px-4",
-          active === "jobs" && "max-w-340 max-sm:px-3 max-sm:[--edge:12px]",
+          "mx-auto grid h-(--navH) max-w-340 grid-cols-[1fr_auto_1fr] items-center px-10 max-wide:grid-cols-[auto_1fr] max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-1 max-sm:px-4",
+          active === "jobs" && "max-sm:px-3 max-sm:[--edge:12px]",
         )}
       >
         <a
@@ -131,7 +141,7 @@ export function SiteNav({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="relative -top-px size-9 max-sm:size-7.5"
-            src={picture("/brand/otto-sensei-mark.svg")}
+            src={LOGO}
             alt=""
             width={28}
             height={28}
@@ -183,11 +193,11 @@ export function SiteNav({
           ) : (
             <>
               <a
-                className="hover:text-neutral-950 max-sm:hidden"
+                className="font-medium whitespace-nowrap text-neutral-950 hover:underline hover:underline-offset-4 max-sm:hidden"
                 href={pricing.href}
                 aria-current={here("pricing")}
               >
-                {t.pricing}
+                {pricing.text}
               </a>
               <a
                 className="hover:text-neutral-950 max-sm:hidden"
@@ -227,7 +237,7 @@ export function SiteNav({
             </button>
           </div>
           <nav
-            className="grid grid-cols-3 gap-2 px-4 py-3.5 [&_a]:flex [&_a]:min-h-21 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1.75 [&_a]:rounded-[14px] [&_a]:bg-[#f3f6fb] [&_a]:text-[14px] [&_a]:font-medium [&_a]:text-neutral-950 [&_a_svg]:size-5.5 [&_a[aria-current]]:bg-pen-50 [&_a[aria-current]]:text-pen-700 [&_a[aria-current]]:shadow-[inset_0_0_0_2px_var(--color-pen-600)]"
+            className="grid grid-cols-3 gap-2 px-4 py-3.5 text-center [&_a]:flex [&_a]:min-h-21 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1.75 [&_a]:rounded-[14px] [&_a]:bg-[#f3f6fb] [&_a]:text-[14px] [&_a]:font-medium [&_a]:text-neutral-950 [&_a_svg]:size-5.5 [&_a[aria-current]]:bg-pen-50 [&_a[aria-current]]:text-pen-700 [&_a[aria-current]]:shadow-[inset_0_0_0_2px_var(--color-pen-600)]"
             aria-label={t.main}
           >
             {[...links, ...(viewer.pro ? [] : [pricing])].map((item) =>

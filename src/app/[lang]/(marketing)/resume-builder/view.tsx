@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Otto } from "@/components/mascot/otto";
 import { IntentLink } from "@/components/site/intent-link";
+import { JsonLd } from "@/components/site/json-ld";
 import { ROUTES } from "@/components/site/routes";
 import { TextLink } from "@/components/site/text-link";
 import { siteButton } from "@/components/site/button";
@@ -8,42 +8,33 @@ import { Icon } from "@/components/site/icons";
 import { k } from "@/components/site/kit";
 import { toolFrame } from "@/components/site/tool-frame";
 import { fmt } from "@/i18n/format";
-import type { Format } from "@/i18n/intl";
-import type { Localize } from "@/i18n/pages";
 import { getLocalize, isPublished, localizedMetadata, requirePublished } from "@/i18n/publish";
 import { rich } from "@/i18n/rich";
 import { getFormat, getLocale, getMessages } from "@/i18n/server";
 import { trialOffered } from "@/features/billing/lib/intervals";
-import type { RoleExample } from "@/content/examples";
+import { cardSource, FIRST_TRY } from "@/features/resume/components/formats/format-image-sources";
+import { TEMPLATE_INFO } from "@/features/resume/lib/pdf/templates";
+import { DEFAULT_TEMPLATE } from "@/features/resume/lib/schema";
 import { examplesIn } from "@/content/locales/examples";
+import { breadcrumbJsonLd } from "@/content/json-ld";
 import { RESUME_BUILDER_PAGE, RESUME_EXAMPLES_PAGE } from "@/content/pages";
 import { SEO_PATHS } from "@/content/paths";
+import { appUrl } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { displayItalic } from "@/components/marketing/display-italic";
-import { FaqList } from "@/components/marketing/faq-list";
-import { NoteRows } from "@/components/marketing/note-rows";
-import { PLANS_PANEL, PlanCard } from "@/components/marketing/plan-card";
+import { FaqColumns } from "@/components/marketing/faq-list";
+import { Notes } from "@/components/marketing/feature-page";
+import { NoteColumns } from "@/components/marketing/note-rows";
+import { PlanCards } from "@/components/marketing/plan-card";
 import { planCopy } from "@/components/marketing/plan-features";
-import { priceCopy, type PriceCopy, type PricingMessages } from "@/components/marketing/price-copy";
+import { priceCopy } from "@/components/marketing/price-copy";
 import {
   PLAN_NAMES,
   productMeta,
   publishedRelated,
   relatedLinks,
-  type ProductMessages,
 } from "@/components/marketing/product-copy";
-import { MoreTools, ToolArt } from "@/components/marketing/section";
-import {
-  Band,
-  Breadcrumbs,
-  H2_CLASSES,
-  HERO_ACTIONS_CLASSES,
-  HERO_BUTTONS_CLASSES,
-  INTRO_CLASSES,
-  PAGE_CLASSES,
-  PageIntro,
-  RelatedLinks,
-} from "@/components/marketing/guide-parts";
+import { MoreTools, ToolClosing, ToolHero, ToolSection } from "@/components/marketing/section";
+import { HERO_BUTTONS_CLASSES, RelatedLinks } from "@/components/marketing/guide-parts";
 import { ExampleCards } from "@/components/marketing/example-cards";
 import { builderContent } from "./content";
 
@@ -54,107 +45,34 @@ const SHOWN_EXAMPLES = 6;
 // The page is built once, so it makes no job count claim a live count could outdate.
 const NO_COUNT = { open: 0, matchable: 0 };
 
-type BuilderMessages = ProductMessages["builder"];
+// A line under a section's title, before what the section holds.
+const UNDER_TITLE = cn(k.body, "-mt-2 mb-4");
 
 export async function generateMetadata(): Promise<Metadata> {
   const meta = productMeta(await getMessages("product"), await getFormat(), "builder");
   return localizedMetadata({ ...meta, path: PATH });
 }
 
-function Plans({
-  t,
-  pricing,
-  format,
-  href,
-  prices,
-}: {
-  t: BuilderMessages["plans"];
-  pricing: PricingMessages;
-  format: Format;
-  href: Localize;
-  prices: PriceCopy;
-}) {
-  const month = pricing.plans.period.month;
+// What comes out: page 1 of a sample resume, cut off where the steps beside it end. On a phone its top is above them.
+function SampleSheet({ alt }: { alt: string }) {
   return (
-    <section aria-labelledby="plans-title" className="mt-16">
-      <h2 id="plans-title" className={H2_CLASSES}>
-        {fmt(t.title, { pro: PLAN_NAMES.pro })}
-      </h2>
-      <p className={INTRO_CLASSES}>
-        {fmt(t.intro, { pro: PLAN_NAMES.pro, price: prices.fromPrice() })}
-      </p>
-      <div className={cn("mt-8", PLANS_PANEL)}>
-        <PlanCard
-          planId="free"
-          copy={planCopy(pricing, format, "free")}
-          price={{ amount: prices.usd(0), period: month.short, spoken: pricing.plans.free }}
-          cta={{ href: href(ROUTES.studio), label: t.freeCta, primary: true }}
-          notes={[t.freeNote]}
-        />
-        <PlanCard
-          planId="pro"
-          copy={planCopy(pricing, format, "pro", "month", NO_COUNT)}
-          price={{
-            amount: prices.planPrice("pro", "month"),
-            period: month.short,
-            spoken: month.spoken,
-          }}
-          cta={{
-            href: href(ROUTES.pricing),
-            label: fmt(t.paidCta, { pro: PLAN_NAMES.pro }),
-            primary: false,
-          }}
-          notes={[trialOffered() ? prices.trialHeadline() : t.cancelAnytime]}
+    <div className="relative max-lg:order-first max-lg:mb-10 max-lg:h-80 max-sm:h-52">
+      <div
+        className={cn(
+          k.panel,
+          "absolute top-0 left-0 aspect-[1200/1553] max-h-full w-full overflow-hidden",
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- already the right sizes and format */}
+        <img
+          {...cardSource(DEFAULT_TEMPLATE, FIRST_TRY)}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          alt={alt}
+          loading="lazy"
+          className="h-auto w-full"
         />
       </div>
-    </section>
-  );
-}
-
-function ClosingPanel({ t, href }: { t: BuilderMessages["closing"]; href: Localize }) {
-  return (
-    <section aria-labelledby="builder-end-title" className={k.cta}>
-      <Otto pose="read" size={144} title={t.otto} className={k.ctaOtto} />
-      <h2 id="builder-end-title" className={cn(k.h2, k.ctaTitle)}>
-        {t.title}
-      </h2>
-      <IntentLink
-        href={href(ROUTES.studio)}
-        className={siteButton({ size: "lg", className: k.ctaAction })}
-      >
-        {t.cta}
-        <Icon name="arrow" />
-      </IntentLink>
-      <p className={cn(k.ctaNote, "text-subtle")}>{t.note}</p>
-    </section>
-  );
-}
-
-// Shown only where the examples are published, in that language.
-function Examples({
-  t,
-  format,
-  href,
-  examples,
-}: {
-  t: BuilderMessages;
-  format: Format;
-  href: Localize;
-  examples: readonly RoleExample[];
-}) {
-  const all = (chunk: string) => (
-    <TextLink href={href(RESUME_EXAMPLES_PAGE.path)}>{chunk}</TextLink>
-  );
-  return (
-    <section aria-labelledby="examples-title" className="mt-16">
-      <h2 id="examples-title" className={H2_CLASSES}>
-        {t.examplesTitle}
-      </h2>
-      <p className={INTRO_CLASSES}>
-        {rich(t.examplesIntro, { link: all }, { count: format.number(examples.length) })}
-      </p>
-      <ExampleCards examples={examples.slice(0, SHOWN_EXAMPLES)} href={href} className="mt-8" />
-    </section>
+    </div>
   );
 }
 
@@ -164,105 +82,150 @@ export default async function ResumeBuilderPage() {
   const format = await getFormat();
   const href = await getLocalize();
   const pricing = await getMessages("pricing");
+  const { imageAlt } = await getMessages("resumeTemplates");
   const prices = priceCopy(pricing, format);
   const page = t.builder;
   const content = builderContent(page, format, href, prices);
   const locale = await getLocale();
   const frame = await toolFrame(locale, "resumeBuilder");
-  const examples = await isPublished(locale, SEO_PATHS.resumeExamples);
-  const related = await publishedRelated(["examples", "templates", "jobMatch", "ats", "compare"]);
+  // Shown only where the examples are published, in that language.
+  const examples = (await isPublished(locale, SEO_PATHS.resumeExamples))
+    ? await examplesIn(locale)
+    : null;
+  // Not the job match check: it is in the steps and among the tools.
+  const related = await publishedRelated(["examples", "templates", "ats", "compare"]);
+  const month = pricing.plans.period.month;
+  const crumbs = [
+    { name: t.common.home, path: href(ROUTES.home) },
+    { name: page.crumb, path: href(PATH) },
+  ];
   return (
-    <div className={PAGE_CLASSES}>
-      <Breadcrumbs
-        back={frame.back}
-        language={locale}
-        label={t.common.breadcrumb}
-        crumbs={[
-          { name: t.common.home, path: href(ROUTES.home) },
-          { name: page.crumb, path: href(PATH) },
-        ]}
-      />
-      <PageIntro
-        art={<ToolArt src={frame.art} />}
+    <>
+      <JsonLd data={breadcrumbJsonLd(crumbs, appUrl(), locale)} />
+      <ToolHero
+        frame={frame}
         eyebrow={page.eyebrow}
-        title={
-          <>
-            {page.title} <em className={displayItalic.className}>{page.titleEm}</em>
-          </>
+        privacy={page.privacy}
+        title={page.title}
+        titleEm={page.titleEm}
+        actions={
+          <div className={cn(HERO_BUTTONS_CLASSES, "mt-5")}>
+            <IntentLink
+              href={href(ROUTES.studio)}
+              className={siteButton({ size: "lg", className: "w-full sm:w-auto" })}
+            >
+              {page.action}
+              <Icon name="arrow" />
+            </IntentLink>
+            {examples ? (
+              <IntentLink
+                href={href(RESUME_EXAMPLES_PAGE.path)}
+                className={siteButton({
+                  variant: "ghost",
+                  size: "lg",
+                  className: "w-full sm:w-auto",
+                })}
+              >
+                {page.seeExamples}
+              </IntentLink>
+            ) : null}
+          </div>
         }
       >
-        <p>{page.intro}</p>
-      </PageIntro>
-      <div className={cn(HERO_ACTIONS_CLASSES, HERO_BUTTONS_CLASSES)}>
-        <IntentLink
-          href={href(ROUTES.studio)}
-          className={siteButton({ size: "lg", className: "w-full sm:w-auto" })}
-        >
-          {page.action}
-          <Icon name="arrow" />
-        </IntentLink>
+        {page.intro}
+      </ToolHero>
+      <div className="container-page flex flex-col gap-14 pt-8 pb-16 max-sm:gap-10 max-sm:pt-5 max-sm:pb-12">
+        <div className="grid gap-x-12 lg:grid-cols-2">
+          <ToolSection id="steps-title" title={page.stepsTitle}>
+            <p className={UNDER_TITLE}>{page.stepsIntro}</p>
+            <Notes notes={content.steps} numbered />
+          </ToolSection>
+          <SampleSheet alt={fmt(imageAlt, { name: TEMPLATE_INFO[DEFAULT_TEMPLATE].name })} />
+        </div>
+
         {examples ? (
-          <IntentLink
-            href={href(RESUME_EXAMPLES_PAGE.path)}
-            className={siteButton({ variant: "ghost", size: "lg", className: "w-full sm:w-auto" })}
-          >
-            {page.seeExamples}
-          </IntentLink>
+          <ToolSection id="examples-title" title={page.examplesTitle}>
+            <p className={UNDER_TITLE}>
+              {rich(
+                page.examplesIntro,
+                {
+                  link: (chunk) => (
+                    <TextLink href={href(RESUME_EXAMPLES_PAGE.path)}>{chunk}</TextLink>
+                  ),
+                },
+                { count: format.number(examples.length) },
+              )}
+            </p>
+            <ExampleCards
+              examples={examples.slice(0, SHOWN_EXAMPLES)}
+              href={href}
+              className="max-sm:[&>li:nth-child(n+5)]:hidden"
+            />
+          </ToolSection>
         ) : null}
+
+        <ToolSection id="who-title" title={page.audiencesTitle}>
+          <NoteColumns notes={content.audiences} />
+        </ToolSection>
+
+        <ToolSection id="plans-title" title={fmt(page.plans.title, { pro: PLAN_NAMES.pro })}>
+          <p className={UNDER_TITLE}>
+            {fmt(page.plans.intro, { pro: PLAN_NAMES.pro, price: prices.fromPrice() })}
+          </p>
+          <PlanCards
+            plans={[
+              {
+                planId: "free",
+                copy: planCopy(pricing, format, "free"),
+                price: { amount: prices.usd(0), period: month.short, spoken: pricing.plans.free },
+                cta: { href: href(ROUTES.studio), label: page.plans.freeCta, primary: true },
+                note: page.plans.freeNote,
+              },
+              {
+                planId: "pro",
+                copy: planCopy(pricing, format, "pro", "month", NO_COUNT),
+                price: {
+                  amount: prices.planPrice("pro", "month"),
+                  period: month.short,
+                  spoken: month.spoken,
+                },
+                cta: {
+                  href: href(ROUTES.pricing),
+                  label: fmt(page.plans.paidCta, { pro: PLAN_NAMES.pro }),
+                  primary: false,
+                },
+                note: trialOffered() ? prices.trialHeadline() : page.plans.cancelAnytime,
+              },
+            ]}
+          />
+        </ToolSection>
+
+        <ToolSection id="india-title" title={page.indiaTitle}>
+          <p className={UNDER_TITLE}>{page.indiaIntro}</p>
+          <FaqColumns
+            items={content.india.map(({ title, text }) => ({ question: title, answer: text }))}
+          />
+        </ToolSection>
+
+        <ToolSection id="builder-faq-title" title={t.common.questions}>
+          <FaqColumns items={content.faq} />
+        </ToolSection>
+
+        <ToolClosing
+          titleId="builder-end-title"
+          title={page.closing.title}
+          art={page.closing.otto}
+          note={page.closing.note}
+          href={href(ROUTES.studio)}
+          action={page.closing.cta}
+          variant="primary"
+        />
+        <MoreTools frame={frame} />
+        <RelatedLinks
+          title={t.common.keepReading}
+          links={relatedLinks(t.related, format, href, related)}
+        />
       </div>
-
-      <Band />
-
-      <section aria-labelledby="steps-title">
-        <h2 id="steps-title" className={H2_CLASSES}>
-          {page.stepsTitle}
-        </h2>
-        <p className={INTRO_CLASSES}>{page.stepsIntro}</p>
-        <NoteRows notes={content.steps} numbered className="mt-8" />
-      </section>
-
-      <Plans t={page.plans} pricing={pricing} format={format} href={href} prices={prices} />
-
-      <section aria-labelledby="who-title" className="mt-16">
-        <h2 id="who-title" className={H2_CLASSES}>
-          {page.audiencesTitle}
-        </h2>
-        <NoteRows notes={content.audiences} className="mt-8" />
-      </section>
-
-      <section aria-labelledby="india-title" className="mt-16">
-        <h2 id="india-title" className={H2_CLASSES}>
-          {page.indiaTitle}
-        </h2>
-        <p className={INTRO_CLASSES}>{page.indiaIntro}</p>
-        <NoteRows notes={content.india} className="mt-8" />
-      </section>
-
-      {examples ? (
-        <Examples t={page} format={format} href={href} examples={await examplesIn(locale)} />
-      ) : null}
-
-      <section
-        aria-labelledby="builder-faq-title"
-        className="mt-16 grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)]"
-      >
-        <h2 id="builder-faq-title" className={H2_CLASSES}>
-          {t.common.questions}
-        </h2>
-        <FaqList items={content.faq} />
-      </section>
-
-      <Band />
-
-      <ClosingPanel t={page.closing} href={href} />
-
-      <MoreTools frame={frame} className="mt-16" />
-
-      <RelatedLinks
-        className="mt-16"
-        title={t.common.keepReading}
-        links={relatedLinks(t.related, format, href, related)}
-      />
-    </div>
+    </>
   );
 }

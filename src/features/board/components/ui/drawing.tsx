@@ -14,8 +14,7 @@ export function Drawing({
     | "salaries"
     | "tools"
     | "map-small"
-    | "jobs-left"
-    | "jobs-right"
+    | "jobs-sides"
     | "front-door"
     | "pricing";
   width: number;

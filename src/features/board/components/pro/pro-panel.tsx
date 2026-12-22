@@ -2,71 +2,85 @@
 
 // How long Pro runs and the button that buys it: one panel, on the Pricing page and in the Get Pro sheet.
 import { IntentLink } from "@/components/site/intent-link";
+import { MERCHANT } from "@/components/marketing/merchant";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { useBillingRedirect } from "@/features/account/components/upgrade/use-billing-redirect";
 import { meSnapshot, refreshMe, useMe } from "@/features/account/components/use-me";
 import {
   DEFAULT_INTERVAL,
+  FIRST_MONTH,
   FREE_JOB_MATCHES,
+  FREE_TEMPLATES,
   PLANS,
   PRICES_USD,
+  RESUME_LIMITS,
   type BillingInterval,
 } from "@/config/plans";
+import { dollars } from "@/config/offer";
+import { FREE_PAGES } from "@/features/board/lib/page-door";
+import { useFirstMonth } from "@/features/billing/components/first-month";
+import { TEMPLATE_IDS } from "@/features/resume/lib/schema";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
-import { perWeekUsd } from "@/features/billing/lib/prices";
+import { perDayUsd } from "@/features/billing/lib/prices";
+import { cn } from "@/lib/utils";
 import { APP_PATHS, BOARD_PATHS, useBoardHref } from "../ui/links";
-import { closeProSheet, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
+import { closeProSheet, PRO_FIRST, PRO_PARAM, PRO_PERIODS } from "./pro-sheet";
+import { Check } from "../ui/check";
 import { CloseIcon } from "../ui/sheet";
 import { ToolDrawing } from "../tools/tool-drawing";
 import type { TOOL_SETS } from "../tools/tool-sets";
 import { btn } from "../ui/ui";
 
-const dollars = (n: number) => `$${n.toFixed(2).replace(".00", "")}`;
-
 // Where a person lands after sign-in or checkout: this same page, with its search and open job.
-function here(period?: BillingInterval): string {
+function here(back?: BillingInterval | typeof PRO_FIRST): string {
   const url = new URL(window.location.href);
-  if (period) url.searchParams.set(PRO_PARAM, period);
+  if (back) url.searchParams.set(PRO_PARAM, back);
   return `${url.pathname}${url.search}`;
 }
 
-export function useGetPro(start: BillingInterval) {
+// promo: a ?code= offer is on the page, which the checkout takes off instead of the first-month price.
+export function useGetPro(start: BillingInterval, promo = false) {
   const router = useRouter();
   const linkTo = useBoardHref();
   const { me, user, loading } = useMe();
   const { go, pending } = useBillingRedirect("checkout");
   const [picked, pick] = useState<BillingInterval>(start);
+  const first = useFirstMonth() && !promo;
   const busy = useRef(false);
   const offered = me?.billing.offer.pro;
   const periods = PRO_PERIODS.filter((p) => !offered || offered.includes(p.id));
   const chosen = periods.find((p) => p.id === picked) ?? periods[0] ?? PRO_PERIODS[1]!;
 
-  // Signed out: sign in first. On Free: straight to checkout.
+  // Signed out: sign in first. On Free: straight to checkout, at the first-month price when that is what was shown.
   const buy = useCallback(
-    async (period: BillingInterval) => {
+    async (period: BillingInterval, shown = first) => {
       if (busy.current) return;
       busy.current = true;
       pick(period);
+      const firstMonth = shown && period === "month";
       try {
         // A press before the page knows who is signed in waits for the answer.
         if (meSnapshot().status !== "ready") await refreshMe();
         const now = meSnapshot().me;
         if (!now?.user) {
-          router.push(linkTo(BOARD_PATHS.signIn, { next: here(period) }));
+          const next = here(firstMonth ? PRO_FIRST : period);
+          router.push(linkTo(BOARD_PATHS.signIn, { next }));
         } else if (now.user.plan === "free" && now.billing.mode !== "disabled") {
-          await go("pro", period, here());
+          await go("pro", period, here(), firstMonth);
         }
       } finally {
         busy.current = false;
       }
     },
-    [go, linkTo, router],
+    [first, go, linkTo, router],
   );
 
   return {
+    start,
+    first,
     periods,
     chosen: chosen.id,
     pick,
@@ -78,18 +92,24 @@ export function useGetPro(start: BillingInterval) {
 }
 
 export function ProPanel({
-  pro: { periods, chosen, pick, buy, pending, closed, who },
-  label,
-  fine,
+  pro: { start, first, periods, chosen, pick, buy, pending, closed, who },
+  note,
   plain = false,
 }: {
   pro: ReturnType<typeof useGetPro>;
-  label: string;
-  fine: string;
+  // One more fact after the line on renewing.
+  note?: string;
   // In the sheet: no coloured panel and no second price above the rows.
   plain?: boolean;
 }) {
   const { pro: t, nav } = useMessages("boardFrame");
+  const nowUsd = (id: BillingInterval) =>
+    first && id === "month" ? FIRST_MONTH.priceUsd : PRICES_USD.pro[id];
+  const intro = first && chosen === "month";
+  const price = dollars(PRICES_USD.pro[chosen]);
+  const renews = intro
+    ? fmt(t.first.renews, { first: dollars(FIRST_MONTH.priceUsd), price })
+    : fmt(t.renews[chosen], { price });
   return (
     <div
       className={
@@ -101,11 +121,11 @@ export function ProPanel({
       {plain ? null : (
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="font-title text-[30px] leading-[1.15] font-normal">Pro</h2>
-          <p className="text-[15px] text-[#3d4468]" aria-live="polite">
+          <p className="text-right text-[15px] text-[#3d4468]" aria-live="polite">
             <b className="mr-1 text-[42px] leading-[1.1] font-medium tracking-[-0.035em] text-neutral-950 tabular-nums">
-              ${PRICES_USD.pro[chosen]}
+              {dollars(nowUsd(chosen))}
             </b>{" "}
-            {t.per[chosen]}
+            {intro ? t.first.per : t.per[chosen]}
           </p>
         </div>
       )}
@@ -130,8 +150,19 @@ export function ProPanel({
               {t.howLong}
             </legend>
             {periods.map(({ id, months }) => {
-              const price = PRICES_USD.pro[id];
-              const saved = months ? PRICES_USD.pro.month * months - price : 0;
+              const usd = nowUsd(id);
+              // Against paying by the month for as long, a cheaper first month included.
+              const monthly = nowUsd("month") + PRICES_USD.pro.month * ((months ?? 1) - 1);
+              const saved = months ? monthly - usd : 0;
+              const isFirst = first && id === "month";
+              const tag = isFirst
+                ? t.first.tag
+                : saved > 0
+                  ? fmt(t.save, { amount: dollars(saved) })
+                  : // Only where the panel opens on it: one length is put forward, never two.
+                    id === DEFAULT_INTERVAL && start === id
+                    ? t.popular
+                    : null;
               return (
                 <label
                   key={id}
@@ -148,22 +179,20 @@ export function ProPanel({
                   <span className="mr-auto flex flex-col gap-px">
                     <b className="text-[15px] font-semibold in-[.b-pro-plain]:text-[14px] in-[.b-pro-plain]:font-medium">
                       {t.period[id]}
-                      {id === DEFAULT_INTERVAL ? (
-                        <span className="ml-2 rounded-full bg-pen-50 px-1.75 py-px text-[12px] font-medium tracking-normal text-pen-700 in-[.b-pro-plain]:bg-paint-iris-soft in-[.b-pro-plain]:text-paint-iris-ink">
-                          {t.suggested}
-                        </span>
-                      ) : saved > 0 ? (
-                        <span className="ml-2 rounded-full bg-paint-iris-soft px-1.75 py-px text-[12px] font-medium tracking-normal text-paint-iris-ink in-[.b-pro-plain]:bg-paint-iris-soft in-[.b-pro-plain]:text-paint-iris-ink">
-                          {fmt(t.save, { amount: dollars(saved) })}
+                      {tag ? (
+                        <span className="ml-2 rounded-full bg-paint-iris-soft px-1.75 py-px text-[12px] font-medium tracking-normal text-paint-iris-ink">
+                          {tag}
                         </span>
                       ) : null}
                     </b>
                     <small className="text-[13px] text-neutral-600">
-                      {fmt(t.perWeek, { price: dollars(perWeekUsd("pro", id)) })}
+                      {isFirst
+                        ? fmt(t.first.then, { price: dollars(PRICES_USD.pro.month) })
+                        : fmt(t.perDay, { price: dollars(perDayUsd("pro", id)) })}
                     </small>
                   </span>
                   <b className="text-[20px] font-semibold tabular-nums in-[.b-pro-plain]:text-[16px] in-[.b-pro-plain]:font-semibold">
-                    ${price}
+                    {dollars(usd)}
                   </b>
                 </label>
               );
@@ -183,11 +212,17 @@ export function ProPanel({
                 disabled={pending}
                 onClick={() => void buy(chosen)}
               >
-                {pending ? t.opening : label}
+                {pending ? t.opening : fmt(t.get, { price: dollars(nowUsd(chosen)) })}
               </button>
               <p className="mt-2.5 text-center text-[13px] leading-[1.45] text-balance text-[#3d4468] in-[.b-pro-plain]:text-neutral-600">
-                {fine}
+                {renews}
+                {note ? ` ${note}` : null}
               </p>
+              <ul className="mt-4 grid gap-1.75 border-t border-[#c9cdf3] pt-4 text-[13.5px] leading-[1.45] in-[.b-pro-plain]:border-rule [&_li]:grid [&_li]:grid-cols-[15px_minmax(0,1fr)] [&_li]:gap-2.25 [&_svg]:mt-[2.5px] [&_svg]:text-pen-600">
+                {who === "out" ? <Safe line={t.comeBack} /> : null}
+                <Safe line={t.safe.cancel} />
+                <Safe line={fmt(t.safe.card, { merchant: MERCHANT.name })} />
+              </ul>
             </>
           )}
         </>
@@ -196,24 +231,75 @@ export function ProPanel({
   );
 }
 
-type ProArt = (typeof TOOL_SETS)["pro"][number];
-// Each with its pen drawing (scripts/assets/drawings/tool-sets.mjs). The first is why most people pay, so it leads.
-const getsOf = (t: Messages["boardFrame"]["pro"]): { art: ProArt; line: string }[] => [
-  { art: "who-is-hiring", line: t.get4 },
-  { art: "job-match", line: fmt(t.get1, { count: FREE_JOB_MATCHES }) },
-  {
-    art: "resume-builder",
-    line: fmt(t.get2, { resumes: PLANS.pro.limits.tailor, letters: PLANS.pro.limits.letter }),
-  },
-  { art: "extension", line: t.get3 },
-  { art: "application-tracker", line: t.get5 },
+function Safe({ line }: { line: string }) {
+  return (
+    <li>
+      <Check />
+      <span>{line}</span>
+    </li>
+  );
+}
+
+type Gets = Messages["boardFrame"]["pro"]["gets"];
+type Get = { art: (typeof TOOL_SETS)["pro"][number]; id: keyof Gets };
+// Each with its pen drawing (scripts/assets/drawings/tool-sets.mjs). The first is why people pay, so it leads.
+const SHORT: readonly Get[] = [
+  { art: "who-is-hiring", id: "links" },
+  { art: "job-match", id: "fit" },
+  { art: "resume-builder", id: "tailor" },
+  { art: "extension", id: "forms" },
+  { art: "application-tracker", id: "pages" },
+];
+const ALL: readonly Get[] = [
+  ...SHORT.slice(0, 3),
+  { art: "interview-emails", id: "letters" },
+  ...SHORT.slice(3),
+  { art: "resume-templates", id: "formats" },
 ];
 
-// The Get Pro sheet's inside: why, how long, and what Pro adds.
+const PRO_LIMITS = PLANS.pro.limits;
+const FREE_LIMITS = PLANS.free.limits;
+// The numbers in each line, on Pro and on Free.
+const NUMBERS: { [Id in keyof Gets]?: Record<"pro" | "free", Record<string, number>> } = {
+  fit: { pro: {}, free: { count: FREE_JOB_MATCHES } },
+  tailor: { pro: { count: PRO_LIMITS.tailor }, free: { count: FREE_LIMITS.tailor } },
+  letters: { pro: { count: PRO_LIMITS.letter }, free: {} },
+  pages: { pro: {}, free: { count: FREE_PAGES } },
+  formats: {
+    pro: { formats: TEMPLATE_IDS.length, resumes: RESUME_LIMITS.pro },
+    free: { formats: FREE_TEMPLATES.length },
+  },
+};
+
+// What Pro opens, and with each line what Free has of it: beside it on a wide Pricing page, else under it.
+export function ProGets({ all = false }: { all?: boolean }) {
+  const { gets } = useMessages("boardFrame").pro;
+  return (
+    <ul
+      className={cn(
+        "grid [&_li]:grid [&_li]:grid-cols-[auto_minmax(0,1fr)] [&_li]:items-center [&_li]:text-pretty [&_small]:block [&_small]:text-[13px] [&_small]:leading-[1.45] [&_small]:font-normal [&_small]:text-neutral-600",
+        all
+          ? "h-full content-between gap-4 [&_li]:gap-3.5 [&_li]:text-[15px] [&_li]:leading-[1.45] [&_li:first-child]:text-[17px] [&_li:first-child]:font-medium [&_li>span:first-child]:mx-[3.5px] [&_li>span:first-child]:w-11.25 min-[1062px]:[&_li>span:last-child]:flex min-[1062px]:[&_li>span:last-child]:items-baseline min-[1062px]:[&_li>span:last-child]:justify-between min-[1062px]:[&_li>span:last-child]:gap-6 min-[1062px]:[&_small]:w-44 min-[1062px]:[&_small]:flex-none min-[1062px]:[&_small]:text-[14px]"
+          : "gap-2.75 [&_li]:gap-3 [&_li]:text-[14px] [&_li]:leading-[1.4] [&_li>span:first-child]:mx-[2.5px] [&_li>span:first-child]:w-7.25",
+      )}
+    >
+      {(all ? ALL : SHORT).map(({ art, id }) => (
+        <li key={id}>
+          <ToolDrawing set="pro" art={art} />
+          <span>
+            {fmt(gets[id].pro, NUMBERS[id]?.pro ?? {})}
+            <small>{fmt(gets[id].free, NUMBERS[id]?.free ?? {})}</small>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The Get Pro sheet's inside: what it opens here, how long, and what else Pro opens.
 export function ProOffer({ reason, start }: { reason: string | null; start: BillingInterval }) {
   const { pro: t, close } = useMessages("boardFrame");
   const pro = useGetPro(start);
-  const out = pro.who === "out";
   return (
     <div className="h-full overflow-y-auto overscroll-contain p-6">
       <div className="flex items-start gap-3">
@@ -229,22 +315,10 @@ export function ProOffer({ reason, start }: { reason: string | null; start: Bill
           <CloseIcon />
         </button>
       </div>
-      <ProPanel
-        plain
-        pro={pro}
-        label={out ? t.signIn : fmt(t.get, { period: t.period[pro.chosen] })}
-        fine={out ? `${t.comeBack} ${t.renews[pro.chosen]}` : t.renews[pro.chosen]}
-      />
-      <div className="mt-5 border-t border-rule pt-4.5 [&_h3]:mx-0 [&_h3]:mt-0 [&_h3]:mb-2.5 [&_h3]:text-[14px] [&_h3]:leading-[1.45] [&_h3]:font-semibold">
-        <h3>{t.adds}</h3>
-        <ul className="grid gap-2.5 [&_li]:grid [&_li]:grid-cols-[auto_minmax(0,1fr)] [&_li]:items-center [&_li]:gap-3 [&_li]:text-[14px] [&_li]:leading-[1.45] [&_li]:text-pretty [&_li]:text-neutral-600 [&_li>span:first-child]:mx-[2.5px] [&_li>span:first-child]:w-7.25">
-          {getsOf(t).map(({ art, line }) => (
-            <li key={art}>
-              <ToolDrawing set="pro" art={art} />
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
+      <ProPanel plain pro={pro} />
+      <div className="mt-5 border-t border-rule pt-4.5">
+        <h3 className="mb-3 text-[14px] leading-[1.45] font-semibold">{t.adds}</h3>
+        <ProGets />
       </div>
     </div>
   );

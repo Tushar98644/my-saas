@@ -28,18 +28,30 @@ export function repeatGroups(jobs: readonly RepeatInput[]): Int32Array {
 
 type RepeatScan = Pick<ScanData, "id" | "posted" | "payCode" | "payMin" | "payMax">;
 
+// The highest group number of each numbering.
+const groupsOf = new WeakMap<Int32Array, number>();
+
 // One row per repeat group: whether a matching row is the same listing as its group's newest matching one (same
 // pay, or one without). Give it matching rows newest first; it answers the leader to fold into, or -1 to count it.
 export function foldRepeats(
   { payCode, payMin, payMax }: Pick<RepeatScan, "payCode" | "payMin" | "payMax">,
   rep: Int32Array | null,
 ): (row: number) => number {
-  const leaders = new Map<number, number>();
+  if (rep === null) return () => -1;
+  let groups = groupsOf.get(rep);
+  if (groups === undefined) {
+    groups = 0;
+    for (const group of rep) if (group > groups) groups = group;
+    groupsOf.set(rep, groups);
+  }
+  // Each group's leader, plus 1.
+  const leaders = new Int32Array(groups + 1);
   return (i) => {
-    if (rep === null || rep[i] === 0) return -1;
-    const lead = leaders.get(rep[i]!);
-    if (lead === undefined) {
-      leaders.set(rep[i]!, i);
+    const group = rep[i]!;
+    if (group === 0) return -1;
+    const lead = leaders[group]! - 1;
+    if (lead < 0) {
+      leaders[group] = i + 1;
       return -1;
     }
     const same =

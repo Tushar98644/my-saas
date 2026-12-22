@@ -186,7 +186,7 @@
       "title": "The service",
       "asIs": "{brand} finds jobs that fit your resume, fills in application forms for you to check and send, and lets you check, edit and tailor your resume and download it as a PDF. We provide it as is. We work hard to keep it accurate and online, but we can't promise it will always be error-free or available.",
       "guidance": "Otto's checks and suggestions are guidance, not a guarantee. Hiring software differs between employers, and no tool can promise you an interview or a job. You decide what goes on your resume, so read every suggestion before you keep it.",
-      "openData": "Some of the jobs come from official open data: <link>Teaching Vacancies</link> and <link>NHS Jobs</link> (contain public sector information licensed under the <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> of Taiwan's Ministry of Labor (<link>Open Government Data License, version 1.0</link>), <link>SeasonalJobs.dol.gov</link> of the US Department of Labor and <link>Работа в России</link> of Russia's Federal Service for Labor and Employment. These offices don't endorse {brand}."
+      "openData": "Some of the jobs come from official open data: <link>Teaching Vacancies</link> and <link>NHS Jobs</link> (contain public sector information licensed under the <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> of Taiwan's Ministry of Labor (<link>Open Government Data License, version 1.0</link>), <link>SeasonalJobs.dol.gov</link> of the US Department of Labor and <link>Работа в России</link> of Russia's Federal Service for Labor and Employment. These offices don't endorse {brand}. Some company details come from the free company data of <link>People Data Labs</link> (<link>CC BY 4.0</link>), which we matched to the employers here and shortened."
     },
     "account": {
       "title": "Your account",
@@ -271,6 +271,7 @@
     "payments": {
       "title": "Payments and cancelling",
       "prices": "Pro costs {week} a week, {month} a month or {threeMonths} every 3 months. Prices are in US dollars, plus any taxes where you live.",
+      "firstMonth": "When the pricing page offers a first month at {price}, that price covers your first payment only, once per account. After it, Pro renews at {month} a month until you cancel.",
       "trial": "New accounts can have a {days}-day Pro trial for {price}, once per person. You add a card at checkout, and the {price} (plus any taxes) is charged when the trial starts. When the trial ends, Pro starts at {proMonth} a month unless you cancel before then.",
       "merchant": "{disclosure} Its <link>buyer terms</link> also apply to the purchase.",
       "renewal": "Pro renews at the end of every period you picked (1 week, 1 month or 3 months) until you cancel. Cancel anytime from your <link>account page</link>, and you keep it until the end of the period you paid for. A plan can't change length partway through: to pay for another length, cancel and pick it once your current period ends.",

@@ -7,10 +7,9 @@ import {
   eachItem,
   FeedShapeError,
   httpsLink,
-  joinLocation,
   nullishString,
   placeWithCountry,
-  REMOTE_WORDS,
+  placed,
   typeFrom,
   type RawJob,
 } from "./shared";
@@ -85,17 +84,12 @@ export function parseHirehive(json: unknown, company: string, host: string): Raw
     url.search = "";
     url.protocol = "https:";
     const where = [job.location?.trim(), job.state_code?.trim()].filter(Boolean).join(", ");
-    const remote = REMOTE_WORDS.test(where);
     return [
       {
         externalId: String(job.id),
         company,
         title: job.title.trim(),
-        location: joinLocation([
-          remote && !REMOTE_WORDS.test(where) ? "Remote" : null,
-          placeWithCountry(where, job.country?.code),
-        ]),
-        remote,
+        ...placed(null, [placeWithCountry(where, job.country?.code)]),
         employmentType: typeFrom(job.type?.type ?? job.type?.name),
         seniority:
           LEVELS[(job.experience?.type ?? "").toLowerCase().replace(/[\s_-]+/g, "")] ?? null,

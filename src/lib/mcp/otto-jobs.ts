@@ -56,7 +56,7 @@ const JOB_DETAILS = z.object({
     location: z.string(),
     remote: z.boolean(),
     employmentType: z.string().optional(),
-    seniority: z.string(),
+    seniority: z.string().optional(),
     postedAt: z.string(),
     skills: z.array(z.string()),
     source: z.string(),
@@ -148,7 +148,7 @@ function detailsText(job: PublicJob): string {
     job.company ? `${job.title} at ${job.company}` : job.title,
     `Location: ${placeOf(job) || "Not stated"}`,
     job.employmentType ? `Job type: ${EMPLOYMENT_LABELS[job.employmentType]}` : null,
-    `Level: ${SENIORITY_LABELS[job.seniority]}`,
+    job.seniority ? `Level: ${SENIORITY_LABELS[job.seniority]}` : null,
     `Posted: ${job.postedAt.slice(0, 10)}`,
     job.skills.length > 0 ? `Skills: ${job.skills.slice(0, MAX_SKILLS).join(", ")}` : null,
     `See the job: ${job.applyUrl} (${job.sourceCredit})`,
@@ -287,7 +287,7 @@ export function createOttoJobsServer(): McpServer {
             ...(job.employmentType
               ? { employmentType: EMPLOYMENT_LABELS[job.employmentType] }
               : {}),
-            seniority: SENIORITY_LABELS[job.seniority],
+            ...(job.seniority ? { seniority: SENIORITY_LABELS[job.seniority] } : {}),
             postedAt: job.postedAt,
             skills: job.skills.slice(0, MAX_SKILLS),
             source: job.sourceCredit,

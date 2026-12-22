@@ -14,7 +14,7 @@ export function FaqList({ items, className }: { items: readonly FaqItem[]; class
             {item.question}
             <span
               aria-hidden
-              className="grid size-6 flex-none place-items-center text-muted transition-[rotate] duration-200 group-open:rotate-45"
+              className="-mr-1.5 grid size-6 flex-none place-items-center text-muted transition-[rotate] duration-200 group-open:rotate-45"
             >
               <Icon name="plus" />
             </span>
@@ -24,6 +24,17 @@ export function FaqList({ items, className }: { items: readonly FaqItem[]; class
           </div>
         </details>
       ))}
+    </div>
+  );
+}
+
+// A tool page's questions in the same two halves as the tool above them.
+export function FaqColumns({ items }: { items: readonly FaqItem[] }) {
+  const half = Math.ceil(items.length / 2);
+  return (
+    <div className="grid gap-x-12 lg:grid-cols-2 lg:items-start">
+      <FaqList items={items.slice(0, half)} />
+      <FaqList items={items.slice(half)} className="max-lg:border-t-0" />
     </div>
   );
 }

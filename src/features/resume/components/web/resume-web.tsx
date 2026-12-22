@@ -1,10 +1,4 @@
-import {
-  Fragment,
-  createElement,
-  type CSSProperties,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import {
   bulletMark,
   contactLines,
@@ -18,7 +12,6 @@ import {
 } from "@/features/resume/components/pdf/layout";
 import type { EntryKind, PdfStyle, TemplateTheme } from "@/features/resume/components/pdf/theme";
 import { themeFor } from "@/features/resume/components/pdf/themes";
-import type { PdfLink } from "@/features/resume/lib/pdf/links";
 import {
   buildPdfModel,
   type PdfEntry,
@@ -28,21 +21,17 @@ import {
 } from "@/features/resume/lib/pdf/model";
 import { templateOf } from "@/features/resume/lib/pdf/templates";
 import type { Resume } from "@/features/resume/lib/schema";
-import { cn } from "@/lib/utils";
 import { points, webStyle } from "./web-style";
 import { documentTitles } from "@/features/resume/lib/labels";
 
-type Styled = { theme: TemplateTheme };
-
-// The heading level of the name; sections and entries sit one and two levels below it.
-type Level = 1 | 3;
-type Leveled = { level: Level };
-type Heading = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-const heading = (level: number) => `h${level}` as Heading;
-
-function HeadingTag({ level, ...props }: { level: number } & ComponentProps<"h1">) {
-  return createElement(heading(level), props);
-}
+// `mini` draws the picture on a resume card: laid out as the PDF is, in plain tags without ids, links in
+// the format's own look. Without it the resume is real text on a page, its links plain text.
+type Look = {
+  theme: TemplateTheme;
+  mini: boolean;
+  css: (style: PdfStyle | undefined, omit?: readonly string[]) => CSSProperties;
+};
+type Drawn = { look: Look };
 
 const HEADING: CSSProperties = { fontFamily: "inherit", fontWeight: "inherit" };
 const PAGE_SPACING = [
@@ -54,174 +43,162 @@ const PAGE_SPACING = [
 ];
 const ROW: CSSProperties = { display: "flex", flexWrap: "wrap", columnGap: points(12) };
 const LEAD: CSSProperties = { flex: "1 1 16rem", minWidth: 0 };
-const LINK =
-  "underline decoration-border-strong decoration-1 underline-offset-2 hover:decoration-current";
 
-function LinkText({ link, theme, style }: Styled & { link: PdfLink; style?: PdfStyle }) {
-  if (!link.href) return <span style={webStyle(style)}>{link.text}</span>;
-  const web = !link.href.startsWith("mailto:");
-  const own = web ? theme.styles.webLink : theme.styles.link;
+function Piece({ text, style, link, look }: Drawn & Run) {
+  const { link: mail, webLink } = look.theme.styles;
+  const own = look.mini && link?.href ? (link.href.startsWith("mailto:") ? mail : webLink) : {};
+  return <span style={look.css({ ...style, ...own })}>{text}</span>;
+}
+
+type LineProps = Drawn & {
+  as: "h3" | "h4" | "h5" | "h6" | "p";
+  id?: string;
+  style: CSSProperties;
+  runs: readonly Run[];
+};
+
+function Line({ as, id, style, runs, look }: LineProps) {
+  const Tag = look.mini ? "p" : as;
   return (
-    <a
-      href={link.href}
-      style={webStyle({ ...style, ...own }, ["textDecoration"])}
-      className={LINK}
-      {...(web ? { target: "_blank", rel: "noopener noreferrer nofollow ugc" } : {})}
-    >
-      {link.text}
-    </a>
+    <Tag id={id} style={Tag === "p" ? style : { ...HEADING, ...style }}>
+      {runs.map((run, index) =>
+        run.style ? (
+          <Piece key={index} {...run} look={look} />
+        ) : (
+          <Fragment key={index}>{run.text}</Fragment>
+        ),
+      )}
+    </Tag>
   );
 }
 
-function Runs({ runs, theme }: Styled & { runs: readonly Run[] }) {
-  return runs.map((run, index) =>
-    run.link ? (
-      <LinkText
-        key={index}
-        link={{ ...run.link, text: run.text }}
-        theme={theme}
-        style={run.style}
-      />
-    ) : run.style ? (
-      <span key={index} style={webStyle(run.style)}>
-        {run.text}
-      </span>
-    ) : (
-      <Fragment key={index}>{run.text}</Fragment>
-    ),
-  );
-}
-
-function Header({ model, theme, level }: Styled & Leveled & { model: PdfModel }) {
+function Header({ model, look }: Drawn & { model: PdfModel }) {
+  const { theme, css } = look;
   const { styles } = theme;
   const name = nameRuns(model, theme);
   const headline = headlineLine(model, theme);
   return (
-    <header style={{ display: "flex", flexDirection: "column", ...webStyle(styles.header) }}>
+    <header style={{ display: "flex", flexDirection: "column", ...css(styles.header) }}>
       {name.length > 0 ? (
-        <HeadingTag level={level} style={{ ...HEADING, ...webStyle(styles.name) }}>
-          <Runs runs={name} theme={theme} />
-        </HeadingTag>
-      ) : (
-        <HeadingTag level={level} className="sr-only">
-          {documentTitles(model.lang ?? "en").resume}
-        </HeadingTag>
+        <Line as="h3" style={css(styles.name)} runs={name} look={look} />
+      ) : look.mini ? null : (
+        <h3 className="sr-only">{documentTitles(model.lang ?? "en").resume}</h3>
       )}
-      {headline ? <p style={webStyle(styles.headline)}>{headline}</p> : null}
+      {headline ? <p style={css(styles.headline)}>{headline}</p> : null}
       {contactLines(model, theme).map((items, line) => (
-        <p key={line} style={webStyle(line === 0 ? styles.contact : styles.contactNext)}>
+        <p key={line} style={css(line === 0 ? styles.contact : styles.contactNext)}>
           {items.map((item, index) => (
             <Fragment key={`${index}-${item.text}`}>
               {index > 0 ? <span aria-hidden>{theme.contactSeparator}</span> : null}
-              <LinkText link={item} theme={theme} />
+              <Piece text={item.text} link={item} look={look} />
             </Fragment>
           ))}
         </p>
       ))}
-      {theme.headerRule ? <div aria-hidden style={webStyle(styles.headerRule)} /> : null}
+      {theme.headerRule ? <div aria-hidden style={css(styles.headerRule)} /> : null}
     </header>
   );
 }
 
-function Row({ row, theme, lead }: Styled & { row: PlannedRow; lead: Heading | "p" }) {
-  const Lead = lead;
+// On a page the dates drop under a long title; the card's picture keeps the PDF's one line.
+function Row({ row, as, look }: Drawn & { row: PlannedRow; as: LineProps["as"] }) {
+  const { lead, side, box, text } = row;
+  const { css } = look;
+  if (look.mini) {
+    return (
+      <div style={{ display: "flex", ...css(box) }}>
+        <Line as="p" style={css(text)} runs={lead} look={look} />
+        {side ? (
+          <p style={css(side.style)}>
+            <Piece text={side.text} link={side.link} look={look} />
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  const leadStyle = { ...css(text, ["flex", "paddingRight"]), ...LEAD };
   return (
-    <div style={{ ...ROW, ...webStyle(row.box, ["flexDirection", "justifyContent"]) }}>
-      <Lead
-        style={{
-          ...(lead === "p" ? {} : HEADING),
-          ...webStyle(row.text, ["flex", "paddingRight"]),
-          ...LEAD,
-        }}
-      >
-        <Runs runs={row.lead} theme={theme} />
-      </Lead>
-      {row.side ? (
-        <p style={webStyle(row.side.style, ["textAlign"])} className="sm:text-right">
-          {row.side.link ? <LinkText link={row.side.link} theme={theme} /> : row.side.text}
+    <div style={{ ...ROW, ...css(box, ["flexDirection", "justifyContent"]) }}>
+      <Line as={as} style={leadStyle} runs={lead} look={look} />
+      {side ? (
+        <p style={css(side.style, ["textAlign"])} className="sm:text-right">
+          {side.text}
         </p>
       ) : null}
     </div>
   );
 }
 
-function entrySpacing(entry: PdfEntry, index: number, theme: TemplateTheme): CSSProperties {
-  if (index === 0) return {};
-  return webStyle(entry.company && !entry.company.first ? theme.styles.role : theme.styles.entry);
-}
-
-function BulletList({ items, theme }: Styled & { items: { id: string; content: ReactNode }[] }) {
+function BulletList({ items, look }: Drawn & { items: { id: string; content: ReactNode }[] }) {
+  const { theme, mini, css } = look;
   const { styles } = theme;
   if (items.length === 0) return null;
   const mark = bulletMark(theme);
   const color = typeof styles.bulletMark.color === "string" ? styles.bulletMark.color : undefined;
+  const Text = mini ? "p" : "span";
   return (
     // role="list": Safari drops list semantics once list-style is none.
     <ul role="list">
       {items.map((item) => (
-        <li key={item.id} style={{ display: "flex", ...webStyle(styles.bullet) }}>
-          <span aria-hidden style={{ flexShrink: 0, ...webStyle(styles.bulletGlyph) }}>
+        <li key={item.id} style={{ display: "flex", ...css(styles.bullet) }}>
+          <span aria-hidden style={{ flexShrink: 0, ...css(styles.bulletGlyph) }}>
             {mark.kind === "glyph" ? (
               mark.glyph
             ) : (
               <span
                 style={{
                   display: "block",
-                  ...webStyle(styles.bulletMark),
+                  ...css(styles.bulletMark),
                   ...(mark.shape === "square"
                     ? { backgroundColor: color }
-                    : { border: `1px solid ${color}`, borderRadius: "50%" }),
+                    : { border: `${mini ? 0.7 : 1}px solid ${color}`, borderRadius: "50%" }),
                 }}
               />
             )}
           </span>
-          <span style={{ minWidth: 0, ...webStyle(styles.bulletText) }}>{item.content}</span>
+          <Text style={{ ...(mini ? {} : { minWidth: 0 }), ...css(styles.bulletText) }}>
+            {item.content}
+          </Text>
         </li>
       ))}
     </ul>
   );
 }
 
-function Entries({
-  entries,
-  kind,
-  theme,
-  level,
-}: Styled & Leveled & { entries: readonly PdfEntry[]; kind: EntryKind }) {
-  return entries.map((entry, index) => (
-    <div key={entry.id} style={entrySpacing(entry, index, theme)}>
-      {entryRows(entry, kind, theme).map((row, at) => (
-        <Row
-          key={row.key}
-          row={row}
-          theme={theme}
-          lead={
-            at > 0 ? "p" : heading(entry.company && !entry.company.first ? level + 3 : level + 2)
-          }
+const isLaterRole = ({ company }: PdfEntry) => company !== undefined && !company.first;
+
+type EntriesProps = Drawn & { entries: readonly PdfEntry[]; kind: EntryKind };
+
+function Entries({ entries, kind, look }: EntriesProps) {
+  const { theme, css } = look;
+  const { styles } = theme;
+  return entries.map((entry, index) => {
+    const later = isLaterRole(entry);
+    return (
+      <div key={entry.id} style={index === 0 ? {} : css(later ? styles.role : styles.entry)}>
+        {entryRows(entry, kind, theme).map((row, at) => (
+          <Row key={row.key} row={row} as={at > 0 ? "p" : later ? "h6" : "h5"} look={look} />
+        ))}
+        {entry.note ? <p style={css(styles.entryNote)}>{entry.note}</p> : null}
+        <BulletList
+          items={entry.bullets.map((bullet) => ({ id: bullet.id, content: bullet.text }))}
+          look={look}
         />
-      ))}
-      {entry.note ? <p style={webStyle(theme.styles.entryNote)}>{entry.note}</p> : null}
-      <BulletList
-        items={entry.bullets.map((bullet) => ({ id: bullet.id, content: bullet.text }))}
-        theme={theme}
-      />
-    </div>
-  ));
+      </div>
+    );
+  });
 }
 
-const spaced = (style: PdfStyle, index: number) =>
-  webStyle(index > 0 ? style : { ...style, marginTop: 0 });
+const spaced = (style: PdfStyle, index: number, { css }: Look) =>
+  css(index > 0 ? style : { ...style, marginTop: 0 });
 
-function SectionBody({
-  section,
-  theme,
-  level,
-}: Styled & Leveled & { section: PdfSection }): ReactNode {
+function SectionBody({ section, look }: Drawn & { section: PdfSection }): ReactNode {
+  const { theme, css } = look;
   const { styles } = theme;
   switch (section.key) {
     case "summary":
       return section.paragraphs.map((paragraph, index) => (
-        <p key={index} style={spaced(styles.paragraph, index)}>
+        <p key={index} style={spaced(styles.paragraph, index, look)}>
           {paragraph}
         </p>
       ));
@@ -230,63 +207,51 @@ function SectionBody({
         id: line.id,
         content: (
           <>
-            {line.label ? (
-              <span style={webStyle(styles.skillLabel)}>{`${line.label}: `}</span>
-            ) : null}
-            <span style={webStyle(styles.skillItems)}>{line.items}</span>
+            {line.label ? <span style={css(styles.skillLabel)}>{`${line.label}: `}</span> : null}
+            <span style={css(styles.skillItems)}>{line.items}</span>
           </>
         ),
       }));
-      if (theme.skills === "bullets") return <BulletList items={lines} theme={theme} />;
+      if (theme.skills === "bullets") return <BulletList items={lines} look={look} />;
       return lines.map((line, index) => (
-        <p key={line.id} style={spaced(styles.skillLine, index)}>
+        <p key={line.id} style={spaced(styles.skillLine, index, look)}>
           {line.content}
         </p>
       ));
     }
     default:
-      return (
-        <Entries
-          entries={section.entries}
-          kind={SECTION_KINDS[section.key]}
-          theme={theme}
-          level={level}
-        />
-      );
+      return <Entries entries={section.entries} kind={SECTION_KINDS[section.key]} look={look} />;
   }
 }
 
-function ExtraBody({
-  section,
-  theme,
-  level,
-}: Styled & Leveled & { section: PdfExtraSection }): ReactNode {
-  if (section.list !== null) return <p style={spaced(theme.styles.paragraph, 0)}>{section.list}</p>;
-  return <Entries entries={section.entries} kind="item" theme={theme} level={level} />;
+function ExtraBody({ section, look }: Drawn & { section: PdfExtraSection }): ReactNode {
+  if (section.list === null) return <Entries entries={section.entries} kind="item" look={look} />;
+  return <p style={spaced(look.theme.styles.paragraph, 0, look)}>{section.list}</p>;
 }
 
-type SectionProps = Styled & Leveled & { id: string; title: string; children: ReactNode };
+type SectionProps = Drawn & { id: string; title: string; children: ReactNode };
 
-function Section({ id, title, theme, level, children }: SectionProps) {
-  const { styles } = theme;
+function Section({ id, title, look, children }: SectionProps) {
+  const { theme, css } = look;
+  const { styles, headingRule } = theme;
+  const titleId = look.mini ? undefined : `section-${id}`;
+  const runs = headingRuns(title, theme);
   const titled = (
-    <HeadingTag level={level + 1} id={id} style={{ ...HEADING, ...webStyle(styles.sectionTitle) }}>
-      <Runs runs={headingRuns(title, theme)} theme={theme} />
-    </HeadingTag>
+    <Line as="h4" id={titleId} style={css(styles.sectionTitle)} runs={runs} look={look} />
   );
-  const rule = <div aria-hidden style={webStyle(styles.sectionTitleRule)} />;
+  const rule = <div aria-hidden style={css(styles.sectionTitleRule)} />;
   return (
-    <section aria-labelledby={id} style={webStyle(styles.section)}>
-      {theme.headingRule === "after" ? (
-        <div style={{ display: "flex", ...webStyle(styles.sectionTitleRow) }}>
+    <section aria-labelledby={titleId} style={css(styles.section)}>
+      {headingRule === "after" ? (
+        <div style={{ display: "flex", ...css(styles.sectionTitleRow) }}>
           {titled}
           {rule}
         </div>
       ) : (
         <>
-          {theme.headingRule === "above" ? rule : null}
+          {headingRule === "above" ? rule : null}
           {titled}
-          {theme.headingRule === "below" ? rule : null}
+          {headingRule === "below" ? rule : null}
         </>
       )}
       {children}
@@ -294,56 +259,44 @@ function Section({ id, title, theme, level, children }: SectionProps) {
   );
 }
 
-// Every address keeps its text and loses its link.
-function unlinked<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(unlinked) as T;
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, key === "href" ? null : unlinked(item)]),
-  ) as T;
-}
+const miniStyle: Look["css"] = (style, omit) => webStyle(style, omit, true);
 
-// headingLevel 3 nests the resume under a page's own h1 and h2; linked false suits made-up addresses.
-export type ResumeWebProps = {
-  resume: Resume;
-  className?: string;
-  headingLevel?: Level;
-  linked?: boolean;
-};
+type BodyProps = { model: PdfModel; theme: TemplateTheme; mini?: boolean };
 
-export function ResumeWeb({ resume, className, headingLevel = 1, linked = true }: ResumeWebProps) {
-  const theme = themeFor(resume);
-  const built = buildPdfModel(resume, { charset: "unicode" });
-  const model = linked ? built : unlinked(built);
+export function ResumeBody({ model, theme, mini = false }: BodyProps) {
+  const look: Look = { theme, mini, css: mini ? miniStyle : webStyle };
   return (
-    <article
-      data-format={templateOf(resume)}
-      style={webStyle(theme.styles.page, PAGE_SPACING)}
-      className={cn("wrap-anywhere [--pt:1.45px] sm:[--pt:1.6px]", className)}
-    >
-      <Header model={model} theme={theme} level={headingLevel} />
+    <>
+      <Header model={model} look={look} />
       {model.sections.map((section) => (
-        <Section
-          key={section.key}
-          id={`section-${section.key}`}
-          title={section.title}
-          theme={theme}
-          level={headingLevel}
-        >
-          <SectionBody section={section} theme={theme} level={headingLevel} />
+        <Section key={section.key} id={section.key} title={section.title} look={look}>
+          <SectionBody section={section} look={look} />
         </Section>
       ))}
       {(model.extras ?? []).map((section) => (
         <Section
           key={`extra-${section.id}`}
-          id={`section-extra-${section.id}`}
+          id={`extra-${section.id}`}
           title={section.title}
-          theme={theme}
-          level={headingLevel}
+          look={look}
         >
-          <ExtraBody section={section} theme={theme} level={headingLevel} />
+          <ExtraBody section={section} look={look} />
         </Section>
       ))}
+    </>
+  );
+}
+
+// The resume under a page's own h1 and h2.
+export function ResumeWeb({ resume }: { resume: Resume }) {
+  const theme = themeFor(resume);
+  return (
+    <article
+      data-format={templateOf(resume)}
+      style={webStyle(theme.styles.page, PAGE_SPACING)}
+      className="wrap-anywhere [--pt:1.45px] sm:[--pt:1.6px]"
+    >
+      <ResumeBody model={buildPdfModel(resume, { charset: "unicode" })} theme={theme} />
     </article>
   );
 }

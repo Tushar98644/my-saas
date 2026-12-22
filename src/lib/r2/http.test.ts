@@ -2,7 +2,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { brotliCompressSync } from "node:zlib";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { httpRead } from "./http";
 
 let server: http.Server | null = null;
@@ -40,6 +40,29 @@ describe("httpRead", () => {
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/scan.br`;
     expect((await httpRead(url, { unbrotli: true })).body.equals(whole)).toBe(true);
     expect((await httpRead(url)).body.equals(packed)).toBe(true);
+  });
+  it("opens a new line after a quiet minute, as the old one may be dead", async () => {
+    // Answers once a line, then never again, as a line the network dropped.
+    const answered = new WeakSet<object>();
+    server = http.createServer((req, res) => {
+      if (answered.has(req.socket)) return;
+      answered.add(req.socket);
+      res.end("a job");
+    });
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/file`;
+    await httpRead(url);
+    vi.stubEnv("GITHUB_ACTIONS", "");
+    await expect(httpRead(url, { timeoutMs: 100 })).rejects.toThrow("Timed out");
+    await httpRead(url);
+    // A daily run asks again on a new line by itself.
+    vi.stubEnv("GITHUB_ACTIONS", "true");
+    expect(String((await httpRead(url, { timeoutMs: 100 })).body)).toBe("a job");
+    vi.unstubAllEnvs();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 120_000 });
+    expect(String((await httpRead(url, { timeoutMs: 100 })).body)).toBe("a job");
+    vi.useRealTimers();
+    server.closeAllConnections();
   });
   it("gives the last answer after three tries, and a missing file at once", async () => {
     const busy = await answering([503]);

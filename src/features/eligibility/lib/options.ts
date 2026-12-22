@@ -1,9 +1,10 @@
+import { offsetMinutes } from "@/lib/day-start";
 import { intlLocale, type Locale } from "@/i18n/config";
 import { COUNTRY_CODES, countryName } from "./places";
 import { isTimeZone } from "./profile";
 
 export { deviceTimeZone } from "./profile";
-import { formatOffset, offsetMinutes } from "./time";
+import { formatOffset } from "./time";
 
 export type Option = { value: string; label: string };
 

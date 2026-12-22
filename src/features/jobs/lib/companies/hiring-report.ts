@@ -174,6 +174,7 @@ export async function hiringReport(db: Db, now: number): Promise<HiringReport> {
     }
     for (const row of levels) {
       const level = seniorityOf(Number(row.level));
+      if (!level) continue;
       const list = side(Boolean(row.startup)).levels;
       const found = list.find((tally) => tally.key === level);
       if (found) found.n += Number(row.n);

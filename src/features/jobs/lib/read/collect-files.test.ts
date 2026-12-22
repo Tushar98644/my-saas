@@ -1,11 +1,11 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { R2Client } from "@/lib/r2/client";
 import { bucketName } from "../files/layout";
 import { BucketFullError, r2Sink } from "../files/sink";
-import { dropCollected, fetchCollected, sendCollected } from "./collect-files";
+import { arriving, dropCollected, endedJobs, sendCollected, type Ended } from "./collect-files";
 
 const PRIVATE = bucketName("private");
 
@@ -43,14 +43,37 @@ describe("the collectors' files on their way to the merge", () => {
     await writeFile(file, text);
     return sendCollected(r2Sink(client), file, { run, attempt, waitMs: 0 });
   };
-  const fetched = async (client: R2Client, run: number) => {
-    const out = await mkdtemp(path.join(dir, "merge-"));
-    const { failed } = await fetchCollected(client, run, out);
-    const texts: Record<string, string> = {};
-    for (const name of await readdir(out))
-      texts[name] = await readFile(path.join(out, name), "utf8");
-    return { failed, texts };
+  // What the merge gets, in order, with GitHub's answers one a look (the last one again after that; null: no answer).
+  const merged = async (
+    client: R2Client,
+    run: number,
+    looks: (Record<number, string> | null)[],
+    { ids = [1, 2, 3], attempt = 1, limitMs = 5_000 } = {},
+  ) => {
+    const troubles: string[] = [];
+    const texts: [string, string][] = [];
+    let look = 0;
+    let meanwhile = 0;
+    const files = arriving(client, {
+      ids,
+      run,
+      attempt,
+      dir: await mkdtemp(path.join(dir, "merge-")),
+      until: Date.now() + limitMs,
+      lookMs: 1,
+      ended: async (): Promise<Ended> => {
+        const answer = looks[Math.min(look++, looks.length - 1)];
+        if (!answer) throw new Error("GitHub answered 502");
+        return new Map(Object.entries(answer).map(([id, how]) => [Number(id), how]));
+      },
+      trouble: (id, why) => troubles.push(`${id}: ${why.replace(/ \(.*/, "")}`),
+      meanwhile: async () => void (meanwhile += 1),
+    });
+    for await (const file of files)
+      texts.push([path.basename(file, ".jsonl"), await readFile(file, "utf8")]);
+    return { texts, troubles, look, meanwhile };
   };
+  const done = (...ids: number[]) => Object.fromEntries(ids.map((id) => [id, "success"]));
 
   it("go through the private bucket alone, one object each", async () => {
     const { client, objects, put } = memoryClient();
@@ -62,12 +85,12 @@ describe("the collectors' files on their way to the merge", () => {
       `${PRIVATE}/v/collect/70-1/collector-1.jsonl.gz`,
       `${PRIVATE}/v/collect/70-1/collector-2.jsonl.gz`,
     ]);
-    expect(await fetched(client, 70)).toEqual({
-      failed: [],
-      texts: {
-        "collector-1.jsonl": line.repeat(5_000),
-        "collector-2.jsonl": '{"k":"end"}\n{"k":"sa',
-      },
+    expect(await merged(client, 70, [done(1, 2)], { ids: [1, 2] })).toMatchObject({
+      troubles: [],
+      texts: [
+        ["collector-1", line.repeat(5_000)],
+        ["collector-2", '{"k":"end"}\n{"k":"sa'],
+      ],
     });
   });
 
@@ -78,20 +101,92 @@ describe("the collectors' files on their way to the merge", () => {
     await send(client, 70, 10, 2, "tenth");
     await send(client, 7, 1, 3, "another run");
     await send(client, 701, 1, 3, "another run");
-    expect((await fetched(client, 70)).texts).toEqual({
-      "collector-1.jsonl": "first",
-      "collector-2.jsonl": "tenth",
+    // The third's were saved and deleted by the attempt before.
+    expect(await merged(client, 70, [done(1, 2, 3)], { attempt: 10 })).toMatchObject({
+      troubles: [],
+      texts: [
+        ["collector-1", "first"],
+        ["collector-2", "tenth"],
+      ],
     });
+  });
+
+  it("are merged in the collectors' order, each once its job is over", async () => {
+    const { client } = memoryClient();
+    for (const id of [3, 2, 1]) await send(client, 70, 1, id, `read ${id}`);
+    const { texts, look, meanwhile } = await merged(client, 70, [
+      {},
+      done(3),
+      done(1, 3),
+      done(1, 3),
+      done(1, 2, 3),
+    ]);
+    expect(texts.map(([name]) => name)).toEqual(["collector-1", "collector-2", "collector-3"]);
+    expect(look).toBe(5);
+    // Before each file, at each look that waited, and after the last.
+    expect(meanwhile).toBe(3 + 3 + 1);
+  });
+
+  it("are passed over, and named, when a collector failed or is still reading at the limit", async () => {
+    const { client } = memoryClient();
+    await send(client, 70, 1, 3, "read");
+    // An earlier attempt's file of one still reading stays for the re-run.
+    await send(client, 70, 1, 2, "old");
+    const { texts, troubles } = await merged(client, 70, [{ 1: "cancelled", 3: "success" }], {
+      attempt: 2,
+      limitMs: 30,
+    });
+    expect(texts).toEqual([["collector-3", "read"]]);
+    expect(troubles).toEqual(["1: its job ended with cancelled", "2: still reading"]);
+  });
+
+  it("are known by being there when GitHub doesn't answer", async () => {
+    const { client } = memoryClient();
+    await send(client, 70, 1, 1, "an earlier attempt's");
+    await send(client, 70, 2, 2, "read");
+    const { texts, troubles } = await merged(client, 70, [null], {
+      ids: [1, 2],
+      attempt: 2,
+      limitMs: 30,
+    });
+    expect(texts).toEqual([["collector-2", "read"]]);
+    expect(troubles).toEqual(["1: still reading"]);
+  });
+
+  it("are over when the newest attempt of their job is", async () => {
+    const job = (name: string, run_attempt: number, conclusion: string | null) => ({
+      name,
+      run_attempt,
+      conclusion,
+      status: conclusion ? "completed" : "in_progress",
+    });
+    const jobs = [
+      job("Room in R2", 1, "success"),
+      job("Collect 1", 1, "success"),
+      job("Collect 2", 2, null),
+      job("Collect 2", 1, "failure"),
+      job("Collect 3", 1, "failure"),
+      job("Collect 3", 2, "timed_out"),
+      job("daily", 2, null),
+    ];
+    const ask = vi.fn(async () => Response.json({ jobs })) as unknown as typeof fetch;
+    const env = { GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "7" } as unknown as NodeJS.ProcessEnv;
+    expect([...(await endedJobs(env, ask))]).toEqual([
+      [1, "success"],
+      [3, "timed_out"],
+    ]);
+    const down = vi.fn(async () => new Response("", { status: 502 })) as unknown as typeof fetch;
+    await expect(endedJobs(env, down)).rejects.toThrow("502");
   });
 
   it("are none when no collector sent one, and one that can't be read leaves the others", async () => {
     const { client, objects } = memoryClient();
-    expect(await fetched(client, 70)).toEqual({ failed: [], texts: {} });
-    await send(client, 70, 1, 1, "read");
+    expect(await merged(client, 70, [done(1, 2, 3)])).toMatchObject({ troubles: [], texts: [] });
+    await send(client, 70, 1, 3, "read");
     objects.set(`${PRIVATE}/v/collect/70-1/collector-2.jsonl.gz`, Buffer.from("not gzip"));
-    expect(await fetched(client, 70)).toEqual({
-      failed: ["collector-2.jsonl"],
-      texts: { "collector-1.jsonl": "read" },
+    expect(await merged(client, 70, [done(1, 2, 3)])).toMatchObject({
+      troubles: ["2: its file could not be fetched"],
+      texts: [["collector-3", "read"]],
     });
   });
 
@@ -115,11 +210,13 @@ describe("the collectors' files on their way to the merge", () => {
     await send(client, 69, 1, 1, "left behind");
     await send(client, 70, 1, 1, "merged");
     await send(client, 70, 2, 1, "merged");
+    await send(client, 70, 1, 2, "too late for the merge");
     await send(client, 71, 1, 1, "a later run");
     objects.set(`${PRIVATE}/v/2026-12-22/70-1/links/b0.bin`, Buffer.from("links"));
-    expect(await dropCollected(client, 70)).toBe(3);
+    expect(await dropCollected(client, 70, ["collector-1.jsonl"])).toBe(3);
     expect([...objects.keys()].sort()).toEqual([
       `${PRIVATE}/v/2026-12-22/70-1/links/b0.bin`,
+      `${PRIVATE}/v/collect/70-1/collector-2.jsonl.gz`,
       `${PRIVATE}/v/collect/71-1/collector-1.jsonl.gz`,
     ]);
   });

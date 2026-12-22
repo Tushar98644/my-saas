@@ -2,6 +2,7 @@ import { FACTS_SHIFT } from "@/features/jobs/lib/store/packs";
 import {
   currencyOfCode,
   currencyPart,
+  isFromCode,
   isOteCode,
   PER_YEAR,
   periodOfCode,
@@ -11,13 +12,15 @@ import type { ScanData } from "@/features/jobs/lib/files/format";
 // Pay over the scan's pay columns (jobs/lib/facts/pay.ts): one currency at a time, never converted. A yearly figure is a
 // range's midpoint times 12 months, 52 weeks, 260 days or 2,080 hours.
 
-// ote: on-target earnings (base plus commission), shown as such and left out of medians.
+// ote: on-target earnings (base plus commission); from: only the least is known ("From $20 an hour"). Shown as such and
+// left out of medians.
 export type BoardPay = {
   min: number;
   max: number;
   currency: string;
   period: string;
   ote?: boolean;
+  from?: boolean;
 };
 
 // Least jobs behind any median the board shows.
@@ -40,6 +43,7 @@ export function payOfRow(scan: ScanData, row: number): BoardPay | null {
     period: periodOfCode(code),
   };
   if (isOteCode(code)) pay.ote = true;
+  if (isFromCode(code)) pay.from = true;
   return pay;
 }
 
@@ -48,12 +52,15 @@ export const yearlyMid = (scan: ScanData, row: number): number =>
 
 // The scan's currency code part (pay.ts currencyPart) of each row, counted; most first, the first seen first on a tie.
 export function currencyCounts(scan: ScanData, rows: readonly number[]): [number, number][] {
-  const counts = new Map<number, number>();
+  const counts = new Uint32Array(currencyPart(0xffff) + 1);
+  const seen: number[] = [];
   for (const row of rows) {
     const currency = currencyPart(scan.payCode[row]!);
-    counts.set(currency, (counts.get(currency) ?? 0) + 1);
+    if (counts[currency]!++ === 0) seen.push(currency);
   }
-  return [...counts].sort((a, b) => b[1] - a[1]);
+  return seen
+    .map((currency): [number, number] => [currency, counts[currency]!])
+    .sort((a, b) => b[1] - a[1]);
 }
 
 // The q-th quantile (0..1) of ascending values, linearly between neighbours.
@@ -67,10 +74,35 @@ export function quantile(sorted: ArrayLike<number>, q: number): number {
 
 export const median = (sorted: ArrayLike<number>) => Math.round(quantile(sorted, 0.5));
 
+// The median of values in no order, which it moves about: only the ones beside the middle are put in theirs
+// (quickselect), as a search has a hundred thousand.
+export function middleOf(values: Float64Array): number {
+  const middle = Math.floor((values.length - 1) / 2);
+  for (let from = 0, to = values.length - 1; from < to;) {
+    const pivot = values[(from + to) >>> 1]!;
+    let low = from;
+    let high = to;
+    while (low <= high) {
+      while (values[low]! < pivot) low++;
+      while (values[high]! > pivot) high--;
+      if (low > high) break;
+      [values[low], values[high]] = [values[high]!, values[low]!];
+      low++;
+      high--;
+    }
+    if (middle <= high) to = high;
+    else if (middle >= low) from = low;
+    else break;
+  }
+  const next =
+    values.length % 2 === 0 ? values.subarray(middle + 1).reduce((a, b) => Math.min(a, b)) : 0;
+  return median(values.length % 2 === 0 ? [values[middle]!, next] : [values[middle]!]);
+}
+
 export const sortedYearly = (scan: ScanData, rows: readonly number[]): Float64Array =>
   Float64Array.from(rows, (row) => yearlyMid(scan, row)).sort();
 
-// Rows whose pay no median should count (1): on-target earnings, and ranges far from their currency and level's
+// Rows whose pay no median should count (1): on-target earnings, floors, and ranges far from their currency and level's
 // median over every row given (groups of PAY_MIN_N or more; smaller groups use the currency's median).
 export function oddPay(scan: ScanData, rows: readonly number[]): Uint8Array {
   const odd = new Uint8Array(scan.n);
@@ -79,7 +111,7 @@ export function oddPay(scan: ScanData, rows: readonly number[]): Uint8Array {
   for (const row of rows) {
     const code = scan.payCode[row]!;
     if (code === 0) continue;
-    if (isOteCode(code)) {
+    if (isOteCode(code) || isFromCode(code)) {
       odd[row] = 1;
       continue;
     }
@@ -111,19 +143,30 @@ export function oddPay(scan: ScanData, rows: readonly number[]): Uint8Array {
 
 // sort=pay: the result's main currency first, highest yearly midpoint first, then each other currency (most jobs
 // first) the same way; on-target earnings and outliers (odd) after every other paid job. Currencies are never compared
-// by amount. Ties keep their order (newest first).
+// by amount. Ties keep their order (newest first). At least the first `most` of them.
 export function byPay(
   scan: ScanData,
   rows: readonly number[],
   odd: Uint8Array | null = null,
+  most = rows.length,
 ): number[] {
   const rank = new Map(currencyCounts(scan, rows).map(([currency], i) => [currency, i]));
-  const keyed = rows.map((row) => ({
-    row,
-    odd: odd?.[row] ?? 0,
-    rank: rank.get(currencyPart(scan.payCode[row]!))!,
-    yearly: yearlyMid(scan, row),
-  }));
-  keyed.sort((a, b) => a.odd - b.odd || a.rank - b.rank || b.yearly - a.yearly);
-  return keyed.map((entry) => entry.row);
+  const groups: number[][] = [];
+  for (const row of rows) {
+    const group = (odd?.[row] ?? 0) * rank.size + rank.get(currencyPart(scan.payCode[row]!))!;
+    (groups[group] ??= []).push(row);
+  }
+  const out: number[] = [];
+  for (const group of groups) {
+    const room = most - out.length;
+    if (room <= 0) break;
+    if (!group) continue;
+    const yearly = Float64Array.from(group, (row) => yearlyMid(scan, row));
+    const least = group.length > room ? yearly.slice().sort()[group.length - room]! : -Infinity;
+    const best: number[] = [];
+    yearly.forEach((value, at) => value >= least && best.push(at));
+    best.sort((a, b) => yearly[b]! - yearly[a]! || a - b);
+    for (const at of best) out.push(group[at]!);
+  }
+  return out;
 }

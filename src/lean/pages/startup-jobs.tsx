@@ -198,7 +198,10 @@ function Filters({ page, facet }: { page: PageWords; facet: Facet | null }): Htm
           name: "workplace",
           label: words.workplace,
           any: words.workplace,
-          options: WORKPLACES.map((value) => ({ value, label: board.workplace[value] })),
+          options: WORKPLACES.map((value) => ({
+            value,
+            label: value === "onsite" ? board.filters.onsite : board.workplace[value],
+          })),
           value: chosen.workplace,
         },
         {

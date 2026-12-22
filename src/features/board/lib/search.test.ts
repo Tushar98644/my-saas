@@ -1,13 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FLAG, toMinutes } from "@/features/jobs/lib/store/codes";
+import { FLAG, FULL_OR_PART, levelCode, toMinutes } from "@/features/jobs/lib/store/codes";
 import { FACTS_SHIFT, HOT_HYBRID } from "@/features/jobs/lib/store/packs";
 import { payCodeOf, type Pay } from "@/features/jobs/lib/facts/pay";
-import {
-  EMPLOYMENT_TYPES,
-  SENIORITIES,
-  type EmploymentType,
-  type Seniority,
-} from "@/features/jobs/lib/types";
+import { VISA_MARK } from "@/features/jobs/lib/facts/visa";
+import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import type { ScanData } from "@/features/jobs/lib/files/format";
 import { DAY_MS } from "@/lib/time";
 import { boardHistory, boardJobOf, foldedRows, groupRepeats } from "./board";
@@ -41,7 +37,7 @@ const LONDON = 2643743;
 type Row = {
   board?: number;
   daysAgo: number;
-  level?: Seniority;
+  level?: Seniority | null;
   remote?: boolean;
   hybrid?: boolean;
   flags?: number;
@@ -57,6 +53,7 @@ type Row = {
   family?: number;
   // format.ts rep: a repeat group's number.
   rep?: number;
+  visa?: number;
 };
 
 // Boards: 1 Acme (greenhouse), 2 Beta (lever), 3 hidden (Himalayas).
@@ -102,7 +99,8 @@ function dataOf(rows: readonly Row[]): BoardData {
         (row.remote ? FLAG.remote : 0) |
         (row.hybrid ? HOT_HYBRID : 0) |
         ((row.family ?? 0) << FACTS_SHIFT.family) |
-        (SENIORITIES.indexOf(row.level ?? "mid") << FACTS_SHIFT.level),
+        ((row.visa ?? 0) << FACTS_SHIFT.visa) |
+        (levelCode(row.level === undefined ? "mid" : row.level) << FACTS_SHIFT.level),
     ),
     occ: Int32Array.from(rows, (row) => row.occ ?? 0),
     city: Int32Array.from(rows, (row) => row.city ?? 0),
@@ -137,9 +135,10 @@ function dataOf(rows: readonly Row[]): BoardData {
       [6, "kubernetes"],
     ]),
     visa: new Map([["beta", { ukSponsor: true, h1bYear: null }]]),
-    docsOf: async () => [],
-    chunkIds: async () => [],
-    cards: async (ids) => new Map(ids.map((id) => [id, { title: `Job ${id}`, location: "" }])),
+    postings: async () => [],
+    docRows: async () => new Int32Array(),
+    cards: async (rows) => new Map(rows.map((row) => [row, { title: `Job ${row}`, location: "" }])),
+    load: async () => {},
   };
 }
 
@@ -157,16 +156,25 @@ const JOBS: Row[] = [
     places: "GB",
     city: LONDON,
     location: "Hybrid - London",
+    visa: VISA_MARK.degree,
   },
   // 3: remote US, junior, 40 days.
   { daysAgo: 40, remote: true, level: "junior", places: "US", location: "Remote - United States" },
   // 4: worldwide remote, Beta, lead, 1 day.
-  { board: 2, daysAgo: 1, remote: true, level: "lead", places: "*", location: "Remote" },
-  // Never shown: a copy, a general application, Himalayas, older than 90 days.
+  {
+    board: 2,
+    daysAgo: 1,
+    remote: true,
+    level: "lead",
+    places: "*",
+    location: "Remote",
+    visa: VISA_MARK.offers,
+  },
+  // Never shown: a copy, a general application, Himalayas, a wrong date.
   { daysAgo: 1, flags: FLAG.copy, places: "DE", city: BERLIN },
   { daysAgo: 1, flags: FLAG.evergreen, places: "DE", city: BERLIN },
   { board: 3, daysAgo: 1, remote: true, places: "*" },
-  { daysAgo: 91, places: "DE", city: BERLIN },
+  { daysAgo: 4_000, places: "DE", city: BERLIN },
 ];
 
 const query = (params: string): BoardQuery => {
@@ -180,13 +188,19 @@ function run(params: string, rows: readonly Row[] = JOBS, qRows: Uint8Array | nu
   const q = query(params);
   return {
     prep,
-    result: searchBoard(prep, { query: q, qRows, where: whereTest(prep, q.where), now: NOW }),
+    result: searchBoard(prep, {
+      query: q,
+      qRows,
+      where: whereTest(prep, q.where),
+      now: NOW,
+      cities: true,
+    }),
   };
 }
 
 describe("the number of jobs", () => {
   it("is the same however long after the run it is asked, in any order", () => {
-    const rows = [{ daysAgo: 89.9 }, { daysAgo: 2 }, { daysAgo: 90.1 }];
+    const rows = [{ daysAgo: 3_649.9 }, { daysAgo: 2 }, { daysAgo: 3_650.1 }];
     const prep = prepareBoard(dataOf(rows), NOW);
     const total = (params: string, now: number) =>
       searchBoard(prep, { query: query(params), qRows: null, where: null, now }).total;
@@ -277,6 +291,19 @@ describe("public board search", () => {
     });
   });
 
+  it("counts and finds a job of either hours under both", () => {
+    const either = { daysAgo: 1, flags: FULL_OR_PART << 6 };
+    const rows: Row[] = [
+      either,
+      { daysAgo: 1, type: "full_time" },
+      { daysAgo: 1, type: "contract" },
+    ];
+    const { result } = run("", rows);
+    expect(result.facets.type).toEqual({ full_time: 2, part_time: 1, contract: 1 });
+    expect(run("type=full_time", rows).result.total).toBe(2);
+    expect(run("type=part_time", rows).result.total).toBe(1);
+  });
+
   it("filters by job type, startup and country, each facet ignoring its own filter", () => {
     const typed: Row[] = [
       { daysAgo: 1, type: "full_time", places: "US", board: 2 },
@@ -334,6 +361,18 @@ describe("public board search", () => {
     // ...and workplace counts ignore the workplace filter (senior or lead jobs: on site, hybrid, remote).
     expect(result.facets.workplace).toEqual({ remote: 1, hybrid: 1, onsite: 1 });
     expect(result.facets.posted.any).toBe(1);
+  });
+
+  it("keeps the jobs that state no level out of every level, under a choice of their own", () => {
+    const rows: Row[] = [
+      { daysAgo: 1, level: "mid" },
+      { daysAgo: 2, level: null },
+      { daysAgo: 3, level: null },
+    ];
+    expect(run("", rows).result.facets.level).toEqual({ mid: 1, unstated: 2 });
+    expect(run("level=mid", rows).result.rows).toEqual([0]);
+    expect(run("level=unstated", rows).result.rows).toEqual([1, 2]);
+    expect(run("level=mid,unstated", rows).result.total).toBe(3);
   });
 
   it("filters by posted, region, visa and pay", () => {
@@ -810,9 +849,7 @@ describe("board data quality", () => {
       "Derry, NH",
       "Derry, NH",
     ];
-    const cards = new Map(
-      rows.map((_, i) => [(i + 1) * 1000, { title: titles[i]!, location: places[i]! }]),
-    );
+    const cards = new Map(rows.map((_, i) => [i, { title: titles[i]!, location: places[i]! }]));
     const shown = groupRepeats(prep, { before: [], rows: [0, 1, 2, 3], after: [4, 5] }, cards);
     // The dental assistant takes the repeat's pay; the hygienist's repeat is in the same place.
     expect(shown).toEqual([

@@ -218,6 +218,32 @@ Credit line, as StoreSignal asks: "Company board list: StoreSignal ATS job board
 boards on the systems it reads that weren't already in its seed lists, dropped second boards and
 staffing firms, and re-checked each board live.
 
+## Company details
+
+Facts on the company pages (`src/features/companies/lib/facts/bulk.ts`, docs/job-files.md "Company details").
+
+| Data                                                                        | Version                                                     | Owner                 | Licence                                                       | Source                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free Company Dataset: founding year, size, industry, city, country, website | Downloaded 2025-07-28 by the copy's keeper, read 2026-12-22 | People Data Labs      | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     | [peopledatalabs.com](https://www.peopledatalabs.com/data-lab/dataset/company-dataset), read from [this copy](https://huggingface.co/datasets/andreaaltomani/company-dataset) on Hugging Face |
+| Wikidata, through QLever's public endpoint                                  | Read by each run                                            | Wikidata contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [wikidata.org](https://www.wikidata.org), [qlever.dev](https://qlever.dev)                                                                                                                   |
+
+Credit (shown on the terms page): "Some company details come from the free company data of People Data
+Labs (CC BY 4.0), which we matched to the employers here and shortened." What Otto changed: kept only
+rows that match an employer with open jobs, and only the fields above; LinkedIn addresses are dropped.
+
+## Startup marks
+
+Which employers are startups or funded companies (`scripts/sources/mark-startups.ts`, docs/job-sources.md "Startups by
+proof"). The free company data above is used here too.
+
+| Data                                                   | Version         | Owner                 | Licence                                                       | Source                                                                                           |
+| ------------------------------------------------------ | --------------- | --------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Venture rounds: company, website, date, stage          | Read 2026-12-22 | Fundraising Fox       | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     | [fundraisingfox/venture-capital](https://huggingface.co/datasets/fundraisingfox/venture-capital) |
+| Wikidata (websites of owned companies), through QLever | Read 2026-12-22 | Wikidata contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [wikidata.org](https://www.wikidata.org), [qlever.dev](https://qlever.dev)                       |
+
+What Otto changed: kept only companies whose website matches an employer it reads jobs from, and of their rounds only the
+stage and the year ("Raised Series B 2021").
+
 ## Job registers and seed lists (worldwide round, 2026-12-18)
 
 Read only by the daily workflow's own job database (`JOB_DB_IN_CI`; docs/job-sources.md, "Worldwide round").
@@ -259,7 +285,7 @@ The Map page (`/map`, `src/features/board/components/map/city-map.tsx`) uses the
 From far out it draws its own countries, and the country list shows flags. They are made from:
 
 - `public/board/world.json`: country shapes from Natural Earth (public domain), by way of `world-atlas` 2.0.2 (ISC). `globe.json`, the map as the page opens, is cut from it (`scripts/assets/globe.mjs`).
-- `public/board/flags.svg`: flags from `@iconify-json/circle-flags` 1.2.15 (MIT, HatScripts). `flags-local.svg` has four of them for the Free tools page.
+- `public/board/flags.svg`: flags from `@iconify-json/circle-flags` 1.2.15 (MIT, HatScripts).
 
 ### City photos
 

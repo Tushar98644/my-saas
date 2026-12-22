@@ -1,5 +1,6 @@
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
+import { seniorityForYears } from "@/features/jobs/lib/match/level";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 import { withoutPeople } from "./contacts";
 import { FeedShapeError, httpsLink, type RawJob } from "./shared";
@@ -74,6 +75,12 @@ const CITIES: Record<string, string> = {
 const TYPES: Record<string, EmploymentType> = { 全職: "full_time", 兼職: "part_time" };
 const PERIODS: Record<string, string> = { 月薪: "month", 時薪: "hour", 日薪: "day", 年薪: "year" };
 
+// "無" asks for no experience, "3年以上" for three years or more.
+const levelAsked = (experience: string) => {
+  const years = experience === "無" ? 0 : Number.parseInt(experience, 10);
+  return Number.isNaN(years) ? null : seniorityForYears(years);
+};
+
 // "20261231", Taiwan time. "額滿為止" (until filled) gives none.
 const dayOf = (value: string, end = false) => {
   const parts = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
@@ -118,6 +125,7 @@ export function parseTaiwanJobs(xml: string): { jobs: RawJob[]; rows: number } {
         location: city ? `${city}, Taiwan` : "Taiwan",
         remote: false,
         employmentType: TYPES[field.get("WK_TYPE") ?? ""] ?? null,
+        seniority: levelAsked(field.get("EXPERIENCE") ?? ""),
         postedAt: dayOf(field.get("TRANDATE") ?? ""),
         validThrough: dayOf(field.get("STOP_DATE") ?? "", true),
         url,

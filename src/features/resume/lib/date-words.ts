@@ -1,5 +1,7 @@
 // Date words in Spanish, Portuguese, French and German CVs, for the import parser and the lint.
 
+export const SHORT_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
 // Month names and short forms; "out", "set" and "ago" are English words too, so they need a "/" or "." after them.
 export const MONTH_NAMES =
   "ene(?:ro)?|feb(?:rero)?|marzo|abr(?:il)?|mayo|jun(?:io)?|jul(?:io)?|agosto|sep(?:tiembre)?|setiembre|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?" +

@@ -38,7 +38,7 @@ export function SignInPage({
       <SiteNav active="signIn" />
       <main
         id="main"
-        className="mx-auto grid max-w-310 grid-cols-[440px_minmax(0,1fr)] items-start gap-x-24 gap-y-10 px-10 pt-7.5 pb-10 max-[981px]:grid-cols-[minmax(0,480px)] max-[981px]:justify-center max-sm:gap-9 max-sm:px-4 max-sm:pt-4.5 max-sm:pb-16 [&_h1]:m-0 [&_h1]:font-title [&_h1]:text-[42px] [&_h1]:leading-[1.1] [&_h1]:font-normal [&_h1]:tracking-[-0.02em] [&_h1]:text-balance [&_h1]:text-neutral-950 max-sm:[&_h1]:text-[34px] [&_section>p]:mx-0 [&_section>p]:mt-2 [&_section>p]:mb-0 [&_section>p]:text-[16px] [&_section>p]:leading-[1.55] [&_section>p]:text-pretty [&_section>p]:text-neutral-600"
+        className="mx-auto grid max-w-340 grid-cols-[440px_minmax(0,1fr)] items-start gap-x-24 gap-y-10 px-10 pt-7.5 pb-10 max-[981px]:grid-cols-[minmax(0,480px)] max-[981px]:justify-center max-sm:gap-9 max-sm:px-4 max-sm:pt-4.5 max-sm:pb-16 [&_h1]:m-0 [&_h1]:font-title [&_h1]:text-[42px] [&_h1]:leading-[1.1] [&_h1]:font-normal [&_h1]:tracking-[-0.02em] [&_h1]:text-balance [&_h1]:text-neutral-950 max-sm:[&_h1]:text-[34px] [&_section>p]:mx-0 [&_section>p]:mt-2 [&_section>p]:mb-0 [&_section>p]:text-[16px] [&_section>p]:leading-[1.55] [&_section>p]:text-pretty [&_section>p]:text-neutral-600"
       >
         <section>
           <h1>{title}</h1>

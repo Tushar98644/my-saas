@@ -20,13 +20,15 @@ import {
   hash32,
   jobUrlOf,
   levelCode,
-  seniorityOf,
+  readFlags,
+  statedTypeOf,
   toMinutes,
+  TYPE_BITS,
 } from "@/features/jobs/lib/store/codes";
 import { readStoredCounts } from "@/features/jobs/lib/match/match-index";
 import {
   coldOf,
-  FRESH_FOR_MS,
+  SHOWN_FOR_MS,
   hotFacts,
   OLD_AFTER_MS,
   partJobs,
@@ -36,9 +38,15 @@ import {
 import { decodePay, payCodeOf } from "@/features/jobs/lib/facts/pay";
 import { packPost } from "@/features/jobs/lib/store/post-bytes";
 import { rowsOf } from "@/features/jobs/lib/read/records";
-import { jobSeniority } from "@/features/jobs/lib/match/roles";
+import { SOURCE_INFO } from "@/features/jobs/lib/read/sources";
+import { jobSeniority } from "@/features/jobs/lib/match/level";
+import { NO_POST } from "@/features/jobs/lib/match/paywall";
+import { jobType } from "@/features/jobs/lib/facts/job-type";
+import { SENIORITIES, type Seniority } from "@/features/jobs/lib/types";
 import { SHARDS } from "@/features/jobs/lib/companies/company-page-files";
 import { companyKey } from "@/features/jobs/lib/facts/visa";
+import { dataOfScan, rowsOfDocs } from "@/features/board/lib/data";
+import { prepareBoard } from "@/features/board/lib/search";
 import {
   brotliAside,
   encodeScanAside,
@@ -70,6 +78,8 @@ import {
   type Bundled,
   type Latest,
 } from "./layout";
+import { boardFiles } from "./board-export";
+import { indexOfId } from "./read";
 import { splitScan } from "./regions";
 import type { FileSink } from "./sink";
 
@@ -166,11 +176,36 @@ function dictionary() {
   };
 }
 
+// Workday's list gives no level, so what an older rule stored for one of its jobs ("tenant/site/job/...") is only the
+// old rule's guess: "mid" or "senior" with no years asked, "junior" for an associate ("Associate Veterinarian"), or a
+// level the title no longer says.
+const FROM_WORKDAY = /^[^/]+\/[^/]+\/job\//;
+const GUESSED: ReadonlySet<Seniority> = new Set(["intern", "lead", "director"]);
+
 // A job's level by today's rules: jobs stored before a rule changed keep their old one until they are read again.
-export function levelNow(job: Pick<PackJob, "title" | "level" | "flags">): number {
+export function levelNow(
+  job: Pick<PackJob, "ext" | "title" | "level" | "flags" | "minYears">,
+): number {
   if (!job.title) return job.level;
   const internship = employmentTypeOf(job.flags) === "internship";
-  return levelCode(jobSeniority(job.title, seniorityOf(job.level), internship));
+  const stored = SENIORITIES[job.level] ?? null;
+  const guess =
+    stored !== null &&
+    FROM_WORKDAY.test(job.ext) &&
+    (stored === "mid" || stored === "senior"
+      ? job.minYears === 0
+      : GUESSED.has(stored) || /\bassociate\b/i.test(job.title));
+  // Years an older rule read without setting the level by them; from 8 on it also took the employer's own age.
+  const senior = stored === "mid" && job.minYears >= 5 && job.minYears < 8;
+  const board = guess ? null : senior ? "senior" : stored;
+  return levelCode(jobSeniority(job.title, { board, internship }));
+}
+
+// Its type the same way: the one stored, corrected or filled by what the title says ("Software Engineer Intern").
+export function flagsNow({ title, flags }: Pick<PackJob, "title" | "flags">): number {
+  if (!title) return flags;
+  const employmentType = jobType(title, statedTypeOf(flags), "");
+  return (flags & ~TYPE_BITS) | readFlags({ remote: false, evergreen: false, employmentType });
 }
 
 // The scan's arrays from jobs in id order (packs.ts packBoard's hot values).
@@ -208,7 +243,7 @@ export function scanOf(jobs: readonly PackJob[]): ScanData {
     data.id[i] = job.id;
     data.board[i] = boardOfId(job.id);
     data.posted[i] = Math.min(job.posted, job.seen);
-    data.facts[i] = hotFacts({ ...job, level: levelNow(job) });
+    data.facts[i] = hotFacts({ ...job, level: levelNow(job), flags: flagsNow(job) });
     data.occ[i] = job.occ;
     data.city[i] = job.city;
     data.grp[i] = job.grp;
@@ -316,7 +351,15 @@ export async function exportJobFiles(
   const scanFiles = await inOrder(scans.length, (at) => encodeScanAside(scans[at]![1]));
   scans.forEach(([key], at) => add("private", key, scanFiles[at]!));
 
-  // Cards: public, so no link, no board id (a board's link pattern with it is the link) and no post.
+  // Cards: no link, no board id (a board's link pattern with it is the link) and no word of a post: its first lines are
+  // in the board's own rows alone.
+  const historyOf = (job: PackJob) => {
+    const [posts, first] = history.get(job.dedupe) ?? [
+      1,
+      job.posted > 0 ? Math.min(job.posted, job.seen) : job.seen,
+    ];
+    return { posts, first };
+  };
   const byCard = groupBy(jobs, (job) => cardShard(job.id));
   const cardFiles = await inOrder(CARD_SHARDS, (shard) => {
     const list = byCard.get(shard) ?? [];
@@ -324,13 +367,9 @@ export async function exportJobFiles(
       ids: list.map((job) => job.id),
       dedupes: [],
       hashes: [],
-      hp: list.map((job) => history.get(job.dedupe)?.[0] ?? 1),
-      hf: list.map(
-        (job) =>
-          history.get(job.dedupe)?.[1] ??
-          (job.posted > 0 ? Math.min(job.posted, job.seen) : job.seen),
-      ),
-      cold: coldOf(list.map((job) => ({ ...job, url: "", ext: "" }))),
+      hp: list.map((job) => historyOf(job).posts),
+      hf: list.map((job) => historyOf(job).first),
+      cold: coldOf(list.map((job) => ({ ...job, url: "", ext: "", opening: "" }))),
     };
     return jsonFileAside(card, 7);
   });
@@ -376,7 +415,7 @@ export async function exportJobFiles(
 
   // Search postings (packs.ts searchDocs): words by their first two characters; the remote list and each id map apart.
   let docs = 0;
-  let maps = 0;
+  const maps: Uint8Array[] = [];
   const wordFiles = new Map<string, [string, Uint8Array][]>();
   const plainWords: [string, Uint8Array][] = [];
   for (const row of words) {
@@ -389,7 +428,7 @@ export async function exportJobFiles(
       continue;
     }
     if (row.word.startsWith("#m")) {
-      maps = Math.max(maps, Number(row.word.slice(2)) + 1);
+      maps[Number(row.word.slice(2))] = row.docs;
       plainWords.push([`_m${row.word.slice(2)}`, row.docs]);
       continue;
     }
@@ -438,7 +477,7 @@ export async function exportJobFiles(
   );
 
   if (options.pages) {
-    const fresh = toMinutes(now - FRESH_FOR_MS);
+    const fresh = toMinutes(now - SHOWN_FOR_MS);
     const repeats = foldedIds(
       scan,
       (row) =>
@@ -446,6 +485,7 @@ export async function exportJobFiles(
         (scan.facts[row]! & (FLAG.evergreen | FLAG.copy)) === 0 &&
         boardById.get(scan.board[row]!)?.startup === true,
     );
+    log("jobs packed; the public pages next");
     const pages = await options.pages(db, now, repeats);
     add("private", `v/${version}/pages.br`, jsonFile(pages), "application/json");
   }
@@ -455,6 +495,45 @@ export async function exportJobFiles(
   for (const job of jobs)
     names.add(companyKey(job.company || boardById.get(boardOfId(job.id))?.company || ""));
   const visa = (await db.select().from(companyVisa)).filter((row) => names.has(row.companyKey));
+  const skillRows = await db.select().from(skills);
+
+  // The board's own files: the rows it shows, as it reads them.
+  const prep = prepareBoard(
+    dataOfScan({
+      version,
+      updatedAt: now,
+      scan,
+      boardSource: (board) => boardById.get(board)?.source,
+      boardCompany: (board) => boardById.get(board)?.company ?? "",
+      boardStartup: (board) => boardById.get(board)?.startup === true,
+      skillNames: new Map(
+        skillRows.flatMap(({ sid, skill }) => (sid === null ? [] : [[sid, skill]])),
+      ),
+      visa: new Map(
+        visa.map((row) => [
+          row.companyKey,
+          { ukSponsor: row.ukName !== null, h1bYear: row.h1bYear },
+        ]),
+      ),
+    }),
+    now,
+  );
+  const own = await boardFiles(
+    prep,
+    {
+      cardOf: (row) => {
+        const job = jobs[row]!;
+        const source = boardById.get(boardOfId(job.id))?.source;
+        const opening = source && SOURCE_INFO[source].noPost ? NO_POST : job.opening;
+        return { title: job.title, location: job.location, opening, ...historyOf(job) };
+      },
+      docRows: rowsOfDocs(Array.from(maps), (id) => indexOfId(scan.id, id)),
+      words: bundles.words,
+    },
+    inOrder,
+  );
+  for (const [name, bytes] of own) add("private", `v/${version}/${name}`, bytes);
+
   const meta: MetaFile = {
     version,
     at: now,
@@ -466,7 +545,7 @@ export async function exportJobFiles(
           builtAt: counts.builtAt,
         }
       : { openJobs: 0, matchable: 0, checkedAt: null, builtAt: 0 },
-    skills: (await db.select().from(skills)).map((row) => [row.skill, row.sid, row.weight]),
+    skills: skillRows.map((row) => [row.skill, row.sid, row.weight]),
     boards: boards.map((board) => [
       board.id,
       board.source,
@@ -492,7 +571,7 @@ export async function exportJobFiles(
     postBoards: [...postBoards].sort((a, b) => a - b),
     regions: regionJobs,
     docs,
-    maps,
+    maps: maps.length,
   };
   add("private", paths.meta(version), jsonFile(meta), "application/json");
 

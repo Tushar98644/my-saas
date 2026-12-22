@@ -15,16 +15,9 @@
   font-display: swap;
   src: url("lean-font:text") format("woff2");
   unicode-range:
-    U+0-A0, U+A3, U+A9, U+AB, U+B7, U+BB, U+D7, U+E7, U+E9-EA, U+F1, U+F7, U+2011, U+2013-2014,
-    U+2018-2019, U+201C-201D, U+2022, U+2026, U+202F, U+20AC;
-}
-@font-face {
-  font-family: Geist;
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("lean-font:more") format("woff2");
-  unicode-range: U+C0-D6, U+D8-E6, U+E8, U+EB-F0, U+F2-F6, U+F8-FF, U+131, U+152-153;
+    U+0-A1, U+A3, U+A9-AB, U+AE, U+B0, U+B2-B4, U+B7, U+BA-BB, U+BF-FF, U+131, U+152-153, U+2011,
+    U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+202F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212;
 }
 @font-face {
   font-family: Geist;
@@ -33,9 +26,9 @@
   font-display: swap;
   src: url("lean-font:signs") format("woff2");
   unicode-range:
-    U+A1-A2, U+A4-A8, U+AA, U+AC-B6, U+B8-BA, U+BC-BF, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308,
-    U+329, U+2000-2010, U+2012, U+2015-2017, U+201A-201B, U+201E-2021, U+2023-2025, U+2027-202E,
-    U+2030-206F, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    U+A2, U+A4-A8, U+AC-AD, U+AF, U+B1, U+B5-B6, U+B8-B9, U+BC-BE, U+2BB-2BC, U+2C6, U+2DA, U+2DC,
+    U+304, U+308, U+329, U+2000-2010, U+2012, U+2015-2017, U+201A-201B, U+201E-2021, U+2023-2025,
+    U+2027-202E, U+2030-206F, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Geist Fallback";
@@ -150,6 +143,7 @@ body {
   box-shadow: 0 0 0 1px var(--ink);
 }
 .cs .b::after,
+.h .b::after,
 #hd.o .b::after {
   content: "";
   width: 16px;
@@ -164,6 +158,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 60;
+  view-transition-name: site-bar;
   background: var(--bg);
   box-shadow: 0 1px 0 transparent;
   transition: box-shadow 0.2s;
@@ -194,6 +189,12 @@ body {
   letter-spacing: -0.005em;
   color: var(--ink);
 }
+/* The bar's own name is drawn as the board's (site-nav-menu.tsx). */
+#hd > div > a {
+  font-size: 24px;
+  letter-spacing: -0.022em;
+  white-space: nowrap;
+}
 #hd > div > a img,
 .fg > div > a img {
   width: 36px;
@@ -216,7 +217,7 @@ body {
   white-space: nowrap;
 }
 #mn nav a:hover {
-  background: var(--surface-3);
+  background: #eaecf5;
 }
 /* On a tool's page (its way back marks it) Tools is where you are. */
 body:has([data-tool-back]) #mn nav a:last-child {
@@ -234,6 +235,12 @@ body:has([data-tool-back]) #mn nav a:last-child {
   font-size: 14.5px;
   color: var(--ink-2);
 }
+/* The offer. */
+#mn > div > a:first-child {
+  font-weight: 500;
+  white-space: nowrap;
+}
+#mn > div > a:first-child,
 #mn nav a:hover,
 #mn > div > a:not(.b):hover {
   color: var(--ink);
@@ -280,13 +287,12 @@ body:has([data-tool-back]) #mn nav a:last-child {
 #main h1,
 #main
   :is(
-    .f h2,
+    .qc h2:not(.k *, .hx *),
     .co section > h2,
     .gu h2:not(.sp *, aside *, .tb *),
     .af h2:not(.tb *),
     .bf h2,
     .ck h2,
-    .cs h2,
     .ys h2
   ) {
   font-family: var(--title);
@@ -302,13 +308,12 @@ body:has([data-tool-back]) #mn nav a:last-child {
 }
 #main
   :is(
-    .f h2,
+    .qc h2:not(.k *, .hx *, .cs *),
     .co section > h2,
     .gu h2:not(.sp *, aside *, .tb *),
     .af h2:not(.tb *),
     .bf h2,
     .ck h2,
-    .cs h2,
     .ys h2
   ) {
   font-size: 30px;
@@ -321,13 +326,12 @@ body:has([data-tool-back]) #mn nav a:last-child {
   }
   #main
     :is(
-      .f h2,
+      .qc h2:not(.k *, .hx *, .cs *),
       .co section > h2,
       .gu h2:not(.sp *, aside *, .tb *),
       .af h2:not(.tb *),
       .bf h2,
       .ck h2,
-      .cs h2,
       .ys h2
     ) {
     font-size: 27px;
@@ -343,33 +347,26 @@ body:has([data-tool-back]) #mn nav a:last-child {
   box-shadow: none;
 }
 
-/* A page's title block (ToolHero): the way back to Tools, the title, the lead and the small line under it (first in the
-   source, so a reader hears it first), with a tool's pen picture on the right. */
+/* ===== Tool pages (tool-parts.tsx, salary-parts.tsx, hiring-signals.tsx, resume-examples.tsx): docs/design.md, "Tool pages" ===== */
+/* The title block (ToolHero in components/marketing/section.tsx): the way back, the title, the lead and one quiet line of
+   facts, with the tool's pen picture on the right. */
 .h {
-  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 40px;
   width: var(--fw);
   margin-inline: auto;
-  padding: 30px var(--px) 34px;
+  padding: 12px var(--px) 24px;
 }
-.h:has(> .ht) {
-  min-height: 190px;
-  padding-top: 2px;
-  padding-right: calc(var(--px) + 190px);
-}
-.ph:has(> .hi) {
-  min-height: 160px;
-  padding-right: 190px;
+.h > div {
+  min-width: 0;
 }
 .ht {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 28px;
-  margin: 0 0 -8px -3px;
+  margin-left: -3px;
   font-size: 14.5px;
   font-weight: 500;
   color: var(--ink-2);
@@ -379,377 +376,837 @@ body:has([data-tool-back]) #mn nav a:last-child {
 }
 .ht::before {
   content: "";
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   background: currentColor;
   mask: var(--ic) center / contain no-repeat;
   rotate: 180deg;
 }
-.hi {
-  position: absolute;
-  top: 22px;
-  right: calc(var(--px) + 22px);
-  width: 124px;
-  height: auto;
+.h h1 {
+  margin-top: 10px;
 }
-.ph .hi {
-  top: -6px;
-  right: 22px;
-}
-.h > p {
-  max-width: 62ch;
+.h p {
+  max-width: 800px;
+  margin-top: 10px;
   font-size: 16px;
   line-height: 1.55;
   text-wrap: pretty;
   color: var(--ink-2);
 }
-.h > p:first-of-type {
-  order: 1;
+.h .ff {
+  max-width: none;
+  margin-top: 8px;
   font-size: 14px;
-  font-weight: 500;
-  color: var(--accent);
+  line-height: 1.5;
 }
-/* An amount page's answer is the line under its title. */
-.h h1 + p:not(.l) {
-  font-size: 19px;
-  font-weight: 600;
+.ff b {
+  margin-right: 9px;
+  font-weight: 500;
   color: var(--ink);
 }
-/* An amount page's basis line under its answer, and its "Updated, Source" line. */
-.h h1 + p + p,
-.h .ps {
-  font-size: 14px;
+.h .b {
+  margin-top: 16px;
+}
+.hi {
+  flex: none;
+  align-self: flex-end;
+  width: 96px;
+  height: auto;
 }
 
-/* A page's sections in one column (kit .fr .gc), parted by hairlines (.gap). */
-.w {
-  overflow-x: clip;
-}
-.f,
-.k {
-  position: relative;
-  width: var(--fw);
-  margin-inline: auto;
-}
-.f {
+/* The page under it: its parts one below the other, with the same space between them and no lines. */
+.qc {
   display: flex;
   flex-direction: column;
-  padding: var(--py) var(--px);
+  gap: 56px;
+  width: var(--fw);
+  margin-inline: auto;
+  padding: 0 var(--px) 64px;
 }
-.w hr {
-  height: 0;
-  margin-inline: max(var(--px), calc((100% - 1160px) / 2));
-  border: 0;
-  border-top: 1px solid var(--line);
+.qc > *,
+.hv > *,
+.rx > * {
+  min-width: 0;
 }
-
-/* Salary amount: every pay period, and the table at other hours. */
-.g1 {
-  @apply grid gap-10 py-10 md:grid-cols-2;
-}
-.pl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  margin-top: 1.5rem;
-}
-.pl dt,
-.pl dd {
-  @apply border-b border-border py-2.5;
-}
-.pl dt {
-  @apply text-muted;
-}
-.pl dd {
-  @apply pl-4 text-right font-semibold text-ink tabular-nums;
-}
-.g1 table {
-  @apply mt-6 w-full text-left;
-}
-.g1 tr:first-child {
-  @apply text-sm text-muted;
-}
-.g1 tr + tr {
-  @apply border-b border-border;
-}
-.g1 th {
-  @apply py-2 font-normal;
-}
-.g1 td {
-  @apply py-2.5 text-muted;
-}
-.g1 th + th,
-.g1 td + td {
-  text-align: right;
-}
-.g1 td + td {
-  @apply font-semibold text-ink tabular-nums;
-}
-
-/* Salary pages' own notes (src/features/salaries/lib/local-words.ts): a sentence under a title, today's CLT week marked, a table
-   across the frame, and the 42-hour week guide's lists (src/lean/pages/salary-week.tsx). */
-.g1 h2 ~ p,
-.gd li {
-  max-width: 68ch;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-.g1 h2 ~ p {
-  @apply mt-4;
-}
-.g1 td small {
-  @apply block text-xs text-muted;
-}
-.g1.gw {
-  @apply gap-2 md:grid-cols-1;
-}
-.gw > p {
-  @apply max-w-prose text-[15px]/6 text-muted;
-}
-.gd ul,
-.gd ol {
-  @apply mt-6 grid gap-3 pl-5;
-}
-.gd ul {
-  list-style: disc;
-}
-.gd ol {
-  list-style: decimal;
-}
-.gd > p {
-  @apply mt-6;
-}
-.g1 p a,
-.g1 td a,
-.gd a {
-  @apply rounded-sm font-medium text-ink underline decoration-[var(--line-2,var(--color-border-strong))] underline-offset-4 transition-colors hover:decoration-ink;
-}
-
-/* A tool on one white card (ToolStage: kit .pnl .stage), and the calculator form. */
-.k h2,
-.yc h2 {
-  font-family: var(--sans);
-  font-size-adjust: none;
-}
-.k {
-  padding: 0 var(--px) var(--py);
-}
-.k > div {
-  padding: 28px 32px 30px;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.k form {
-  @apply flex flex-col gap-6;
-}
-.k form > h2 {
-  @apply text-lg font-semibold text-ink;
-}
-.g3 {
-  @apply grid gap-4 sm:grid-cols-[1fr_auto_auto];
-}
-.g3 + .g3 {
-  @apply sm:grid-cols-3;
-}
-.k label,
-.g3 div {
-  @apply flex flex-col gap-2;
-}
-.k label {
-  @apply text-sm font-medium text-ink;
-}
-#wh {
-  @apply text-sm text-muted;
-}
-.k input,
-.k select {
-  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface text-base font-normal text-ink outline-hidden transition-colors placeholder:text-subtle aria-invalid:border-fail sm:text-sm;
-}
-.k input {
-  @apply px-3.5;
-}
-.k select {
-  @apply cursor-pointer appearance-none pr-10 pl-3.5;
-  background-image: var(--id);
-  background-repeat: no-repeat;
-  background-position: right 0.875rem center;
-  background-size: 1rem;
-}
-.k section {
-  padding: 22px 0 0;
-  border-top: 1px solid var(--line);
-}
-.k section h2 {
-  @apply text-base font-semibold text-ink;
-}
-/* Room for the six results and the note before the script fills them, so nothing moves (CLS 0). */
-.k output {
-  display: block;
-  min-height: 23rem;
-}
-@media (width >= 40rem) {
-  .k output {
-    min-height: 13rem;
-  }
-}
-.k output dl {
-  @apply mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2;
-}
-.k output dl > div {
-  @apply flex items-baseline justify-between gap-4 border-b border-border pb-2;
-}
-.k output dt {
-  @apply text-sm text-muted;
-}
-.k output dd {
-  @apply text-lg font-semibold text-ink tabular-nums;
-}
-.k output p {
-  @apply mt-4 text-sm text-muted;
-}
-.k output .e {
-  @apply mt-2;
-}
-.k output .x {
-  @apply mt-2 font-medium text-fail-ink;
-}
-/* The hub opens on the empty sentence and grows only when someone types, so it keeps no room (as today). */
-.k .z output {
-  min-height: 0;
-}
-
-/* Questions beside their title (FaqSection: kit .rows .faqQ .faqIcon .faqA). */
-.q {
-  @apply grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start;
-}
-.q > div {
-  border-top: 1px solid var(--line);
-}
-.q details {
-  border-bottom: 1px solid var(--line);
-}
-.q summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 56px;
-  padding-block: 16px;
-  border-radius: 8px;
-  list-style: none;
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-.q summary::-webkit-details-marker {
-  display: none;
-}
-.q summary:focus-visible {
+.qc :is(a, button, summary):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.q summary::after {
-  content: "";
-  flex: none;
-  width: 24px;
-  height: 24px;
-  background: var(--ip) center / 13px no-repeat;
-  transition: rotate 0.2s var(--ez);
+.qc h2 + *,
+.qc h2 + p + * {
+  margin-top: 16px;
 }
-.q details[open] summary::after {
-  rotate: 45deg;
+.qc .sr + * {
+  margin-top: 0;
 }
-.q p {
-  max-width: 68ch;
-  padding-bottom: 24px;
+.qc section > p {
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.6;
   color: var(--ink-2);
+}
+.qc h2 + p {
+  max-width: 800px;
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.55;
   text-wrap: pretty;
+  color: var(--ink-2);
 }
-
-/* The hub's common amounts: two lists of links under small titles (FramedSection py-10, TextLink). */
-.c h3,
-.n h3 {
-  @apply mt-6 text-sm font-semibold text-ink;
+.qc section > * + h3 {
+  margin-top: 28px;
 }
-.c ul {
-  @apply mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-6;
+.qc h3 + ul,
+.qc section > :is(ul, ol, dl, table) + p {
+  margin-top: 12px;
 }
-
-/* Links to nearby pages (TextLink). */
-.n ul {
-  @apply mt-6 flex flex-wrap gap-x-6 gap-y-3;
+.qc h3 {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-wrap: pretty;
+  color: var(--ink);
 }
-.n > p {
-  @apply mt-6;
+.qc :is(p, td, dd) a:not(.b),
+.ll a,
+.la a {
+  @apply font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
 }
-.n a,
-.c a {
-  @apply rounded-sm font-medium text-ink underline decoration-[var(--line-2,var(--color-border-strong))] underline-offset-4 transition-colors hover:decoration-ink;
-}
-
-/* The closing call to action (ClosingCta: kit .cta): a white card with Otto, the title over its note, one button. */
-.cs {
-  width: var(--fw);
-  margin-inline: auto;
-  padding: var(--py) var(--px) 96px;
-}
-.cs > div,
-.ce {
+/* Two parts side by side, in the halves of the tool above them. */
+.hv {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 24px;
-  padding: 26px 32px;
+  gap: 40px 48px;
+}
+/* Lists of questions keep their rows together. */
+.hv:has(> .fq) {
+  row-gap: 0;
+}
+.hv > .fq:nth-child(n + 3) {
+  border-top: 0;
+}
+/* Small print. */
+.qc .nn {
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.qc * + .nn,
+.qc .nn + p {
+  margin-top: 12px;
+}
+
+/* A tool (Workbench): one white sheet in two halves, what goes in on the left and the answer on the right, there from
+   the start. `xm`: the answer is the example of an empty box, so its title says so and its number is grey. */
+.k,
+.hx {
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
-.cs img,
-.ce img {
-  grid-row: 1 / span 2;
-  width: 84px;
-  height: 84px;
+.k {
+  display: grid;
 }
-.cs h2,
-.ce h2 {
-  align-self: end;
+.k > *,
+.hx > * {
+  min-width: 0;
+  padding: 24px;
 }
-.cs p,
-.ce p {
-  grid-column: 2;
-  align-self: start;
-  @apply max-w-prose text-sm/6 text-pretty text-muted;
+.k > :nth-child(2) {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 20px 20px;
+  background: var(--surface-2);
 }
-.cs .b,
-.ce .b {
-  grid-area: 1 / 3 / span 2;
-  height: 48px;
-  padding: 0 24px;
+.k h2,
+.hx h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.k h2 span {
+  border-radius: 999px;
+  background: var(--accent-soft);
+  padding: 2px 10px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+.k:not(.xm) h2 span {
+  display: none;
+}
+.k output {
+  display: block;
+  font-family: var(--title);
+  font-size: 34px;
+  font-size-adjust: 0.425;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.k.xm output {
+  color: var(--ink-3);
+}
+/* The note's two lines are kept, so a shorter one moves nothing. The first two calculators' notes never change. */
+.k .nn {
+  min-height: 40px;
+}
+:is(#pay, #ih) .nn {
+  min-height: 0;
+}
+/* Its fields, two to a line (t: three), each in three rows that line up with the ones beside it: its name, itself, and a
+   line whose place is always kept, for its help or for what is wrong with it. a: across the whole line. */
+.fs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.fs > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.fs .a {
+  grid-column: 1 / -1;
+}
+.fs label {
+  align-self: end;
+  padding-bottom: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.k :is(input:not([type="checkbox"]), select) {
+  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface px-3.5 text-base font-normal text-ink outline-hidden transition-colors placeholder:text-subtle aria-invalid:border-fail sm:text-sm;
+}
+.k .fs select {
+  @apply cursor-pointer appearance-none truncate pr-10;
+  background: var(--color-surface) var(--id) right 0.875rem center / 1rem no-repeat;
+}
+/* A text box has its cursor; a choice has nothing else to say that it is the one in use. */
+.k select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.k label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-bottom: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ink);
+  cursor: pointer;
+}
+.k [type="checkbox"] {
+  @apply size-5 flex-none cursor-pointer accent-ink;
+}
+/* The help and the error lie on each other, so the line is as tall as the longer one and changing them moves nothing. */
+.fh {
+  display: grid;
+  min-height: 30px;
+  padding-block: 4px 6px;
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.fh:has(> span:not(:empty)) {
+  padding-bottom: 14px;
+}
+.fh > * {
+  grid-area: 1 / 1;
+}
+.fh > :has(+ :not(:empty)) {
+  visibility: hidden;
+}
+.k .er {
+  font-weight: 500;
+  color: var(--color-fail-ink);
+}
+
+/* Labels with their amounts, and tables: rows between hairlines, the amounts at the end of the line. */
+.pl {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 24px;
+}
+.pl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  color: var(--ink);
+}
+.pl dd {
+  flex: none;
+  max-width: 65%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.qc table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ink);
+}
+.qc tr {
+  border-bottom: 1px solid var(--line);
+}
+.qc :is(td, th) {
+  padding: 10px 16px 10px 0;
+  vertical-align: top;
+}
+.qc :is(td, th):last-child {
+  padding-right: 0;
+}
+.qc th {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.qc table:not(.tv, .hx *) :is(td, th) + * {
+  text-align: right;
+}
+.qc table:not(.tv, .hx *) td + td {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qc td small {
+  display: block;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+/* Sentences instead of amounts. */
+.tv td:first-child {
+  font-weight: 600;
+}
+.tv td + td {
+  color: var(--ink-2);
+}
+
+/* Steps and facts in rows, numbered ones with their number; links to nearby pages, on one line where they fit, or many
+   short ones in columns. */
+.ns {
+  display: grid;
+  column-gap: 48px;
+  counter-reset: ns;
+}
+/* The line above a row and the one below the row before it are the same line, in one column or in more. */
+.ns li,
+.nl li,
+.qc .rl li {
+  border: 0;
+  box-shadow:
+    0 -1px var(--line),
+    inset 0 -1px var(--line);
+}
+.ns li {
+  display: flex;
+  gap: 12px;
+  padding-block: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+ol.ns > li::before {
+  counter-increment: ns;
+  content: counter(ns);
+  min-width: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 15px;
+  line-height: 24px;
+}
+.la a {
+  white-space: nowrap;
+}
+.fq .la {
+  padding-bottom: 24px;
+}
+/* The plus itself, not the room around it, ends the line. */
+.qc .fq summary::after {
+  margin-right: -6px;
+}
+.la {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px 24px;
+  font-size: 15px;
+  line-height: 24px;
+}
+/* Short notes, each under its own small title: in one column, two (d) or three (t). */
+.nl {
+  display: grid;
+  column-gap: 48px;
+}
+.nl li {
+  padding-block: 16px;
+}
+.nl p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+
+/* Otto's one line and its button at the end (ToolClosing). */
+.cs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  padding: 16px 24px;
+}
+.cs img {
+  width: 56px;
+  height: 56px;
+  margin-left: -8px;
+}
+.cs > div {
+  flex: 1;
+  min-width: 0;
+}
+.cs h2 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.qc .cs p {
+  margin-top: 2px;
+  max-width: 720px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Hiring signals: the live example on one sheet, a search picked by its button (its table is the one shown). */
+.hx > * + * {
+  padding-top: 0;
+}
+.hx [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hx [role="radiogroup"] > span {
+  margin-right: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.hx label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--line-2);
+  padding-inline: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.hx label:hover {
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.hx label:has(:checked) {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-ink);
+  color: var(--accent-ink);
+}
+.hx label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.hx input {
+  position: absolute;
+  opacity: 0;
+}
+/* The tables lie on each other, so the sheet is as tall as the tallest and picking one moves nothing. */
+.hx > div + div {
+  display: grid;
+}
+.hx > div + div > div {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+}
+.hx:has(label:nth-child(1) :checked) > div + div > :nth-child(1),
+.hx:has(label:nth-child(2) :checked) > div + div > :nth-child(2),
+.hx:has(label:nth-child(3) :checked) > div + div > :nth-child(3) {
+  visibility: visible;
+}
+.hx table {
+  table-layout: fixed;
+}
+.hx tbody th {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hx thead th:first-child {
+  width: 20%;
+}
+.hx thead th:nth-child(2) {
+  width: 17%;
+}
+.hx thead th:nth-child(4) {
+  width: 15%;
+}
+.hx td:nth-child(2) {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hx td:nth-child(3) {
+  color: var(--ink-2);
+}
+.hx table + p,
+.hx p:only-child {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+/* How to use it: the address and the command beside each other, then the question to ask. */
+.us > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.us p {
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.us h3:not(:first-child) {
+  margin-top: 12px;
+}
+.us code {
+  @apply block rounded-xl bg-surface px-4 py-3 text-[13px]/6 wrap-anywhere text-ink ring-1 ring-(--line);
+  font-family: var(--mono);
+  font-feature-settings: "zero" 0;
+}
+.us blockquote {
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+/* The waitlist: what we may build, and where to write. */
+.wl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.qc .wl > div > * {
+  margin-top: 0;
+}
+.wl h2 + p,
+.wl [id$="-h"] {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.qc .wl h2 + p {
+  margin-top: -12px;
+}
+.wl .nn {
+  min-height: 0;
+}
+.wl .b {
+  align-self: flex-start;
+}
+.wl fieldset label {
+  display: flex;
+}
+.wl legend,
+.wl div > div > label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.wl legend {
+  margin-bottom: 4px;
+}
+.wl div > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wl [id$="-h"]:has(+ .er) {
+  display: none;
+}
+.wl .er,
+.wl [role="status"] {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-fail-ink);
+}
+.wl [role="status"]:empty,
+.wl [role="status"]:not(:empty) + .nn {
+  display: none;
+}
+.wl .b[aria-busy] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+.qc .wl .dn {
+  margin-block: auto;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+/* Resume examples: the resume as the share page draws it, with its skills and job titles beside it. */
+.rx {
+  display: grid;
+  gap: 40px 48px;
+}
+.rv {
+  --pt: 1.45px;
+  overflow-wrap: anywhere;
+  @apply rounded-[20px] bg-surface px-5 py-8 ring-1 ring-(--line) sm:px-12 sm:py-11 sm:[--pt:1.6px];
+}
+.rv .r {
+  @apply sm:text-right;
+}
+/* Skills by group, then the titles to use. */
+.dr {
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.dr > div {
+  border-bottom: 1px solid var(--line);
+  padding-block: 14px;
+}
+.dr dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+.dr dd {
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+/* Weak and strong lines side by side, Otto's line check under the weak one. */
+.ln {
+  border-top: 1px solid var(--line);
+}
+.ln li {
+  display: grid;
+  gap: 16px 48px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 20px;
+}
+.ln li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ln li > div > p,
+.ln li > p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--ink-2);
+}
+.ln li > p,
+.ln li > p .km {
+  color: var(--ink);
+}
+/* Pages to read next, in the page's two halves. */
+.qc .rl ul {
+  display: grid;
+  column-gap: 48px;
+  border: 0;
+}
+.qc .rl a {
+  height: 100%;
+  padding-block: 16px;
+}
+.qc .rl b {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: normal;
+}
+
+@media (width > 640px) {
+  .fs.t {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* The pay's own error runs on under the two choices beside it, which never have one. */
+  .fs.t > :first-child .er {
+    margin-right: calc(-200% - 32px);
+  }
+}
+@media (width >= 1024px) {
+  .hv,
+  .k,
+  .ln li,
+  .nl.d,
+  .ns,
+  .qc .rl ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .k > :nth-child(2) {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0 20px 20px 0;
+  }
+  .nl.t {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 1200px) {
+  .rx {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+@media (width < 1024px) {
+  /* One list of questions again. */
+  .fq + .fq {
+    border-top: 0;
+  }
+}
+@media (width <= 640px) {
+  .h {
+    padding: 2px var(--px) 20px;
+  }
+  .ht {
+    height: 44px;
+  }
+  .h h1 {
+    margin-top: 2px;
+  }
+  .hi {
+    display: none;
+  }
+  .h .b,
+  .cs .b,
+  .wl .b {
+    width: 100%;
+  }
+  .qc {
+    gap: 40px;
+    padding-bottom: 48px;
+  }
+  .k > *,
+  .hx > * {
+    padding: 16px;
+  }
+  .k output {
+    font-size: 26px;
+  }
+  .fs .o,
+  .fs.t > :last-child {
+    grid-column: 1 / -1;
+  }
+  /* Alone on its line and still as short as the numbers above it. */
+  .fs.t > :last-child input {
+    width: calc(50% - 8px);
+  }
+  .ll {
+    row-gap: 0;
+  }
+  .ll a,
+  .la a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .la {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0 12px;
+  }
+  .la:lang(en) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    font-size: 14px;
+  }
+  .cs {
+    padding: 16px;
+  }
+  /* Rows of words, each cell under the last. */
+  .tv tr:first-child,
+  .hx thead {
+    @apply sr-only;
+  }
+  .tv :is(tr, td),
+  .hx :is(tbody, tr, th, td) {
+    display: block;
+    width: auto;
+  }
+  .tv tr,
+  .hx tr {
+    padding-block: 10px;
+  }
+  .qc .tv td,
+  .qc .hx :is(th, td) {
+    padding: 0;
+  }
+  .tv td[data-h],
+  .hx td[data-h] {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: right;
+  }
+  .tv td[data-h]::before,
+  .hx td[data-h]::before {
+    content: attr(data-h);
+    flex: none;
+    max-width: 50%;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    color: var(--ink-2);
+  }
+  .hx td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* A part that may be wider than the page, such as a row that scrolls. */
+.w {
+  overflow-x: clip;
 }
 
 /* Three more tools at the end of a tool's page (MoreTools: kit .more). */
-.mt {
-  width: var(--fw);
-  margin-inline: auto;
-  padding: var(--py) var(--px) 96px;
-}
-.gu .mt {
-  width: auto;
-  margin-top: 64px;
-  padding: 0;
-}
-.cs:has(+ .mt) {
-  padding-bottom: 0;
-}
 .mt > div {
   display: flex;
   flex-wrap: wrap;
@@ -760,12 +1217,6 @@ body:has([data-tool-back]) #mn nav a:last-child {
 .mt > div > a {
   @apply text-[14.5px] font-medium text-ink underline decoration-(--line-2) underline-offset-4 hover:decoration-ink;
 }
-#main .mt h2 {
-  font: 400 30px/1.15 var(--title);
-  font-size-adjust: 0.425;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
 .mt ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -775,7 +1226,7 @@ body:has([data-tool-back]) #mn nav a:last-child {
 .mt li a {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  align-content: center;
+  align-content: start;
   gap: 2px 16px;
   height: 100%;
   padding: 16px 18px;
@@ -931,15 +1382,32 @@ body:has([data-tool-back]) #mn nav a:last-child {
   }
 }
 
-@media (width <= 1000px) {
+@media (width <= 1100px) {
+  /* As on the board: the name, the resume button, then Menu in words. */
   #hd > div {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
   }
-  #mn {
+  #mn nav,
+  #mn > div > a:not(.b) {
     display: none;
   }
+  #mn > div {
+    grid-area: 1 / 2;
+  }
   #hd button {
-    display: grid;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    grid-area: 1 / 3;
+    width: auto;
+    margin: 0;
+    padding: 0 4px 0 8px;
+    border-radius: 10px;
+    font: 500 14px/1 var(--sans);
+  }
+  #hd button::after {
+    content: attr(aria-label);
   }
   #hd.o #mn {
     position: absolute;
@@ -954,6 +1422,8 @@ body:has([data-tool-back]) #mn nav a:last-child {
   }
   #hd.o nav,
   #hd.o #mn > div {
+    display: flex;
+    justify-self: stretch;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
@@ -983,6 +1453,9 @@ body:has([data-tool-back]) #mn nav a:last-child {
     margin-top: 24px;
     font-size: 16px;
   }
+}
+
+@media (width <= 1000px) {
   .mt ul {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -999,6 +1472,17 @@ body:has([data-tool-back]) #mn nav a:last-child {
     min-height: 44px;
     font-size: 21px;
   }
+  /* On a narrow phone the name drops out of its line. */
+  #hd > div {
+    column-gap: 4px;
+  }
+  #hd > div > a {
+    flex-wrap: wrap;
+    gap: 8px;
+    height: 44px;
+    padding-block: 7px;
+    overflow: hidden;
+  }
   #main .b {
     min-height: 44px;
   }
@@ -1011,43 +1495,6 @@ body:has([data-tool-back]) #mn nav a:last-child {
   .fg > div > a img {
     width: 30px;
     height: 30px;
-  }
-  .h {
-    padding: 18px var(--px) 20px;
-  }
-  .h:has(> .ht) {
-    min-height: 0;
-    padding: 0 var(--px) 20px;
-  }
-  .ht {
-    height: 44px;
-    margin-bottom: -10px;
-  }
-  .ph:has(> .hi) {
-    min-height: 0;
-    padding-right: 0;
-  }
-  .hi {
-    display: none;
-  }
-  .k > div {
-    padding: 18px 16px 20px;
-  }
-  .cs > div,
-  .ce {
-    grid-template-columns: 60px minmax(0, 1fr);
-    gap: 4px 14px;
-    padding: 20px 18px;
-  }
-  .cs img,
-  .ce img {
-    width: 60px;
-    height: 60px;
-  }
-  .cs .b,
-  .ce .b {
-    grid-area: auto / 1 / auto / span 2;
-    margin-top: 12px;
   }
   #ft > div::before {
     margin-bottom: 44px;
@@ -2153,7 +2600,7 @@ img.lo {
 .cn > li::after {
   content: "";
   position: absolute;
-  inset: 0 0 -1px;
+  inset: 0 -1px -1px 0;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   pointer-events: none;
@@ -2174,7 +2621,7 @@ img.lo {
 .lc a:hover {
   background: var(--bg);
 }
-.gu .lc a:focus-visible {
+:is(.gu, .qc) .lc a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
@@ -2382,79 +2829,8 @@ img.lo {
 .ha {
   @apply mt-5 flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center;
 }
-.ha p,
-.ce .b + p {
+.ha p {
   @apply max-w-prose text-sm/6 text-pretty text-subtle;
-}
-/* The resume on a soft panel, as the share page draws it, and the note under it. */
-.rp {
-  border-radius: 20px;
-  background: var(--surface-3);
-  @apply p-3 sm:p-6 lg:p-10;
-}
-.rv {
-  --pt: 1.45px;
-  overflow-wrap: anywhere;
-  @apply mx-auto max-w-3xl rounded-xl bg-surface px-5 py-8 shadow-page sm:px-12 sm:py-12 sm:[--pt:1.6px];
-}
-.rv .r {
-  @apply sm:text-right;
-}
-.rp > p {
-  @apply mx-auto mt-4 max-w-3xl px-1 text-sm/6 text-pretty text-muted sm:px-0;
-}
-/* Weak and strong lines (kit .rows), Otto's line check under the weak one. */
-.ln,
-.dr {
-  border-top: 1px solid var(--line);
-  @apply mt-8;
-}
-.ln li {
-  border-bottom: 1px solid var(--line);
-  @apply grid gap-6 py-8 sm:grid-cols-2 sm:gap-8;
-}
-.ln li > div {
-  @apply flex flex-col gap-4;
-}
-.ln li > div > p,
-.ln li > p {
-  @apply flex flex-col gap-2 text-base/7 text-pretty text-muted;
-}
-.ln li > p {
-  color: var(--color-ink);
-}
-.ln li > p .km {
-  color: var(--accent-ink);
-}
-/* Skills by group, then the titles to use (kit .rows of H3 and TEXT_CLASSES). */
-.dr > div {
-  border-bottom: 1px solid var(--line);
-  @apply grid gap-2 py-6 sm:grid-cols-2 sm:gap-8;
-}
-.dr dt {
-  @apply text-[17px]/7 font-semibold tracking-[-0.015em] text-pretty text-ink;
-}
-.dr dd {
-  @apply max-w-prose text-[15px]/[1.65] text-pretty text-muted;
-}
-/* Questions beside their title, the list two columns wide from lg up. */
-.qa {
-  @apply grid gap-x-10 gap-y-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start;
-}
-/* The closing card's line under its button (.ce: the shared closing card above). */
-.ce .b + p {
-  grid-area: 2 / 3;
-  justify-self: center;
-  max-width: 34ch;
-  text-align: center;
-}
-.ce:has(.b + p) .b {
-  grid-row: 1;
-}
-@media (width <= 640px) {
-  .ce .b + p {
-    grid-area: auto / 1 / auto / span 2;
-  }
 }
 /* ----- Blog (blog.tsx) ----- */
 :root {
@@ -3419,214 +3795,6 @@ ol.fd li::before {
   background: currentColor;
   mask: var(--ik) center / contain no-repeat;
 }
-/* Hiring signals: sections (.w .f) under the title. */
-.hs > hr:last-child {
-  display: none;
-}
-.hs .f > p.l,
-.wl p.l {
-  @apply mt-2 max-w-prose text-base/[1.55] text-pretty;
-  color: var(--ink-2);
-}
-.ex {
-  @apply mt-7 flex flex-col gap-10;
-}
-.ex h3 {
-  @apply text-[17px]/6 font-semibold text-balance;
-  color: var(--ink);
-}
-.ex h3 + p {
-  @apply mt-1.5;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-.ex .tx {
-  @apply mt-4 rounded-2xl bg-surface ring-1 ring-(--line);
-}
-.ex table {
-  @apply w-full min-w-xl text-left text-sm;
-}
-.ex thead {
-  background: var(--bg-2);
-}
-.ex thead th {
-  font: 500 14px/1.4 var(--sans);
-  color: var(--ink-3);
-}
-.ex th,
-.ex td {
-  @apply px-4 py-3;
-}
-.ex th {
-  font-weight: 500;
-}
-.ex thead th:nth-child(2),
-.ex td:nth-child(2) {
-  text-align: right;
-}
-.ex tbody tr {
-  @apply border-t border-border;
-}
-.ex tbody th,
-.ex td:nth-child(2) {
-  color: var(--ink);
-}
-.ex td:nth-child(2) {
-  font-variant-numeric: tabular-nums;
-}
-.ex td:nth-child(3) {
-  color: var(--color-muted);
-}
-.ex td a {
-  @apply rounded-sm font-medium text-ink underline decoration-(--line-2) underline-offset-4 transition-colors hover:decoration-ink;
-}
-.ex .tx > p {
-  @apply border-t border-border px-4 py-3 text-sm text-subtle;
-}
-.hs .un {
-  @apply mt-7 rounded-2xl p-6;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-.hs .nt {
-  @apply mt-8 max-w-prose text-sm/6 text-pretty text-subtle;
-}
-/* What it shows: the title, then three cells in one white card (FramedCells, kit .cells). */
-.hs .f:has(+ .hc) {
-  padding-bottom: 0;
-}
-.hc {
-  width: var(--fw);
-  margin-inline: auto;
-  padding: 20px var(--px) var(--py);
-}
-.hc ul {
-  display: grid;
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  @apply sm:grid-cols-3;
-}
-.hc li {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 20px 24px 22px;
-  border-left: 1px solid var(--line);
-}
-.hc li:first-child {
-  border-left: 0;
-}
-.hc h3 {
-  @apply text-base/6 font-semibold text-balance;
-  color: var(--ink);
-}
-.hc p {
-  @apply text-[14.5px]/[1.5] text-pretty;
-  color: var(--ink-2);
-}
-/* Use it: the address and commands beside an example question. */
-.us {
-  @apply mt-7 grid gap-10 lg:grid-cols-2 lg:gap-12;
-}
-.us > div {
-  @apply flex min-w-0 flex-col gap-4;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-.us > div > p:first-child {
-  font-size: 14px;
-  line-height: 1.4;
-  font-weight: 500;
-  color: var(--ink);
-}
-.us code {
-  @apply block overflow-x-auto rounded-xl bg-surface px-4 py-3 text-[13px]/6 break-all text-ink ring-1 ring-(--line);
-  font-family: var(--mono);
-  font-feature-settings: "zero" 0;
-}
-.us blockquote {
-  @apply rounded-2xl p-6 text-lg/7 text-pretty text-ink;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.us blockquote + p {
-  @apply text-sm/6 text-subtle;
-}
-/* The waitlist: its title beside the form on a card (kit .card .cb). */
-.hs .wl {
-  @apply grid gap-10 lg:grid-cols-2 lg:gap-12;
-}
-.wl > div:last-child {
-  min-width: 0;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.wl form,
-.wl .dn {
-  @apply flex flex-col gap-6 p-5 sm:p-7;
-}
-.wl .dn {
-  @apply text-lg/7 text-ink;
-}
-.wl fieldset {
-  @apply flex flex-col gap-1;
-}
-.wl legend {
-  @apply mb-2 text-sm font-medium text-ink;
-}
-.wl fieldset label {
-  @apply flex min-h-11 cursor-pointer items-start gap-3 text-sm text-ink;
-}
-.wl [type="checkbox"] {
-  @apply mt-0.5 size-5 shrink-0 cursor-pointer accent-ink;
-}
-.wl form > div {
-  @apply flex flex-col gap-2;
-}
-.wl form > div > label {
-  @apply text-sm font-medium text-ink;
-}
-.wl form > div > input {
-  @apply h-11 w-full min-w-0 rounded-xl border border-border-strong bg-surface px-3.5 text-base text-ink outline-hidden transition-colors placeholder:text-subtle aria-invalid:border-fail aria-invalid:focus-visible:ring-fail/15 sm:text-sm;
-}
-.wl form > div > p {
-  @apply text-sm text-muted;
-}
-.wl form > div > .er,
-.wl [role="status"] {
-  @apply text-sm font-medium text-fail-ink;
-}
-.wl form > div:has(.b) {
-  gap: 12px;
-}
-.wl .b {
-  height: 48px;
-  padding: 0 24px;
-  font-size: 16px;
-  @apply sm:self-start;
-}
-.wl .b[aria-busy] {
-  opacity: 0.7;
-  pointer-events: none;
-}
-.wl [role="status"]:empty {
-  display: none;
-}
-.wl form > p {
-  @apply text-sm text-subtle;
-}
-.wl form > p a {
-  @apply rounded-sm underline decoration-(--line-2) underline-offset-4 transition-colors hover:text-ink hover:decoration-ink;
-}
 /* Job rows on lists of many companies (job-rows.tsx listRow, the React .meta .place .when): items with dots
    between that wrap, the place cut with an ellipsis. */
 .jb a + p.jm,
@@ -3660,15 +3828,5 @@ ol.fd li::before {
   font-size: 1rem;
   line-height: 1.75rem;
   color: var(--ink-2);
-}
-@media (width <= 640px) {
-  .hc li {
-    padding: 16px 18px 18px;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-  .hc li:first-child {
-    border-top: 0;
-  }
 }
 /* ===== end job list pages ===== */

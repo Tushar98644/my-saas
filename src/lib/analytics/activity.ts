@@ -1,15 +1,13 @@
 import { isNull, lt, or, sql } from "drizzle-orm";
-import { getDb } from "@/db/client";
 import { userSettings } from "@/db/schema";
+import { insertFrom, type Part } from "@/db/together";
+import type { AccountId } from "@/features/auth/lib/session";
 import { DAY_MS } from "@/lib/time";
+import { isAutomatedAgent } from "./agents";
+import { posthogKey } from "./config";
 import type { DashboardSection, EmailLanding } from "./landing";
+import { trackingRefusedByHeaders } from "./privacy";
 import { trackDashboardView, trackEmailClick, trackReturn } from "./retention";
-
-export type Activity = {
-  section: DashboardSection;
-  timeZone?: string;
-  email?: EmailLanding;
-};
 
 const DAY_PARTS = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
 
@@ -31,54 +29,53 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 }
 
-// The day each account was last marked for, by this server: most app pages are opened on a day already marked.
-const MAX_MARKED = 10_000;
-const marked = new Map<string, string>();
-export const dayMarked = (userId: string, now: number, timeZone?: string): boolean =>
-  marked.get(userId) === calendarDay(now, timeZone);
+// What signedIn (features/auth/lib/session.ts) is asked, to mark the day in the statement that finds the account: no
+// row unless it is the account's first app page on that day, and never a day moved backwards. It writes, so the
+// session is checked before the statement and not beside it, which `limits` asks for. Nothing without a day.
+type Marked = { previous: string | null };
+export const markingDay = (day: string | null) => ({
+  reads: (id: AccountId, now: number): { marked?: Part<Marked> } =>
+    day === null
+      ? {}
+      : {
+          marked: insertFrom(userSettings, {
+            values: { userId: sql`${id}`, activeOn: day, updatedAt: now },
+            from: sql`from "user"`,
+            conflict: {
+              on: [userSettings.userId],
+              set: { activeOn: day },
+              where: or(isNull(userSettings.activeOn), lt(userSettings.activeOn, day)),
+            },
+            // A sub-select sees the table as it was before this statement: no day yet means the first one.
+            returning: {
+              previous: sql<
+                string | null
+              >`(select a.active_on::text from ${userSettings} a where a.user_id = ${id})`,
+            },
+          }),
+        },
+  ...(day === null ? {} : { limits: async () => [] }),
+});
 
-export type ActiveDayMark = { previous: string | null };
+export type AppView = { section: DashboardSection; email?: EmailLanding | null };
 
-// Null unless this is the account's first app page on that day; never moves the day backwards.
-export async function markActiveDay(
+// `marked`: what the statement above gave back, for the day it asked about.
+export function trackAppView(
   userId: string,
-  day: string,
-  now = Date.now(),
-): Promise<ActiveDayMark | null> {
-  const db = await getDb();
-  const [row] = await db
-    .insert(userSettings)
-    .values({ userId, activeOn: day, updatedAt: now })
-    .onConflictDoUpdate({
-      target: userSettings.userId,
-      set: { activeOn: day },
-      setWhere: or(isNull(userSettings.activeOn), lt(userSettings.activeOn, day)),
-    })
-    // A sub-select sees the table as it was before this statement: no day yet means the first one.
-    .returning({
-      previous: sql<
-        string | null
-      >`(select a.active_on::text from ${userSettings} a where a.user_id = ${userId})`,
-    });
-  return row ? { previous: row.previous } : null;
+  { section, email }: AppView,
+  day: string | null = null,
+  marked: readonly Marked[] = [],
+): void {
+  trackDashboardView(userId, section);
+  if (email) trackEmailClick(userId, email);
+  const [mark] = marked;
+  if (day && mark)
+    trackReturn(userId, section, mark.previous === null ? null : daysBetween(mark.previous, day));
 }
 
-export async function recordActivity(
-  userId: string,
-  activity: Activity,
-  now = Date.now(),
-): Promise<void> {
-  trackDashboardView(userId, activity.section);
-  if (activity.email) trackEmailClick(userId, activity.email);
-  const day = calendarDay(now, activity.timeZone);
-  if (marked.get(userId) === day) return;
-  const mark = await markActiveDay(userId, day, now);
-  if (marked.size >= MAX_MARKED) marked.clear();
-  marked.set(userId, day);
-  if (!mark) return;
-  trackReturn(
-    userId,
-    activity.section,
-    mark.previous === null ? null : daysBetween(mark.previous, day),
-  );
-}
+// Off without a key; and crawlers, speed tests, headless browsers and people who refuse to be counted aren't visits.
+// PostHog can't tell without the agent.
+export const isCounted = (req: Request): boolean =>
+  Boolean(posthogKey()) &&
+  !trackingRefusedByHeaders(req.headers) &&
+  !isAutomatedAgent(req.headers.get("user-agent"));

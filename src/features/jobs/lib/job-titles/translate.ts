@@ -61,10 +61,14 @@ const SIGNS: Partial<Record<Lang, RegExp>> = {
 type Lexicon = {
   sign: RegExp | undefined;
   entries: Map<string, Unit>;
-  longest: number;
+  // The most words an entry has, by its first word.
+  longest: Map<string, number>;
   suffixes: [string, Unit][];
   compounds: boolean;
+  // Words no entry holds, as they were read before: a million titles share a few of them.
+  read: Map<string, Unit[] | null>;
 };
+const READ_MAX = 100_000;
 
 const SHARED_RANKS: Readonly<Record<string, string>> = {
   senior: "senior",
@@ -76,17 +80,18 @@ const SHARED_RANKS: Readonly<Record<string, string>> = {
   staff: "staff",
 };
 
-const GENDER =
+export const GENDER =
   /\(\s*(?:[mwfdhxi]|gn|div|all genders?|tous genres|todos os g[eê]neros)(?:\s*[/|,]\s*(?:[mwfdhxi]|gn|div))*\s*\)|(?<![\p{L}])(?:[mwfh]\s*\/\s*[mwfdhx](?:\s*\/\s*[mwfdhx])?)(?![\p{L}])/giu;
 // Inclusive endings: "Entwickler:in", "Desarrollador/a", "Engenheiro(a)", "Développeur·se".
-const ENDINGS =
+export const ENDINGS =
   /(?<=\p{L})(?:[:*_/]innen|[:*_/]in|\(in\)|\/(?:a|as|o|os|e|i|ne|r|se|euse|ice|rice|trice|ère|re)|\((?:a|as|o|e|i|ne|r|se|euse|ice|rice|trice|ère|re)\)|[·.](?:e|ne|se|euse|ice|rice|es)(?=\s|$))(?![\p{L}])/gu;
+const CHEFFE = /(?<!\p{L})chef(?:fe)?(?:\s*\/\s*chef(?:fe)?|\s?[/.·*:(-]+fe\)?)?(?!\p{L})/giu;
 // "Kaufmann/-frau", "Fachmann / Fachfrau": one job.
 const MAN_OR_WOMAN = /(?<=(?:mann|frau))\s*[/_*:]+\s*-?\s*\p{L}*(?:frau|mann)(?!\p{L})/giu;
 const BINNEN_I = /(?<=\p{Ll})In(?:nen)?(?![\p{L}])/gu;
 // "Gesundheits- und Krankenpfleger" shares its last word.
 const SHARED_ENDING = /(?<=\p{L})-\s+(?=(?:und|oder|et|ou|y|e)\s)/gu;
-const SPLIT = /(\s+[-–—|/•·]+\s+|\s*[,;:|•·]\s*|\s*[()[\]{}]\s*|\s+[-–—]|[-–—]\s+)/u;
+export const SPLIT = /(\s+[-–—|/•·]+\s+|\s*[,;:|•·]\s*|\s*[()[\]{}]\s*|\s+[-–—]|[-–—]\s+)/u;
 const TOKEN = /[\p{L}\p{N}+#.]+(?:'[\p{L}\p{N}]*)?/gu;
 
 const fold = (text: string) => foldCase(text.replaceAll("ß", "ss"));
@@ -136,8 +141,11 @@ function lexiconOf(table: TitleTable, sign?: RegExp): Lexicon {
     if (!entries.has(key))
       entries.set(key, { kind: "join", out: "", alt: "", marker: false, moved: false, size: 1 });
   }
-  let longest = 1;
-  for (const key of entries.keys()) longest = Math.max(longest, key.split(" ").length);
+  const longest = new Map<string, number>();
+  for (const key of entries.keys()) {
+    const words = key.split(" ");
+    longest.set(words[0]!, Math.max(longest.get(words[0]!) ?? 0, words.length));
+  }
   const suffixes = [...entries]
     .filter(
       ([key, unit]) =>
@@ -148,7 +156,7 @@ function lexiconOf(table: TitleTable, sign?: RegExp): Lexicon {
         !whole.has(key),
     )
     .sort((a, b) => b[0].length - a[0].length);
-  return { sign, entries, longest, suffixes, compounds: table.compounds ?? false };
+  return { sign, entries, longest, suffixes, compounds: table.compounds ?? false, read: new Map() };
 }
 
 const LEXICONS: readonly Lexicon[] = Object.entries(TITLE_TABLES).map(([lang, table]) =>
@@ -217,11 +225,22 @@ function masculine(word: string, lexicon: Lexicon): Unit[] | null {
   return null;
 }
 
+function partsOf(word: string, lexicon: Lexicon): Unit[] | null {
+  let parts = lexicon.read.get(word);
+  if (parts === undefined) {
+    parts = lexicon.compounds ? wordParts(word, lexicon) : masculine(word, lexicon);
+    if (lexicon.read.size >= READ_MAX) lexicon.read.clear();
+    lexicon.read.set(word, parts);
+  }
+  return parts;
+}
+
 function unitsOf(tokens: readonly Token[], lexicon: Lexicon): Unit[] {
   const units: Unit[] = [];
   let i = 0;
   while (i < tokens.length) {
-    let size = Math.min(lexicon.longest, tokens.length - i);
+    const token = tokens[i]!;
+    let size = Math.min(lexicon.longest.get(token.text) ?? 0, tokens.length - i);
     for (; size >= 1; size--) {
       const slice = tokens.slice(i, i + size);
       const unit = lexicon.entries.get(slice.map((token) => token.text).join(" "));
@@ -240,14 +259,13 @@ function unitsOf(tokens: readonly Token[], lexicon: Lexicon): Unit[] {
       i += size;
       continue;
     }
-    const token = tokens[i]!;
-    const parts = lexicon.compounds
-      ? wordParts(token.text, lexicon)
-      : masculine(token.text, lexicon)?.map((unit) => ({
-          ...unit,
-          marker: unit.marker || token.accented,
-          moved: unit.moved || token.accented,
-        }));
+    // Copies: a title may hold a word twice, and englishPart tells the two apart.
+    const accented = !lexicon.compounds && token.accented;
+    const parts = partsOf(token.text, lexicon)?.map((unit) => ({
+      ...unit,
+      marker: unit.marker || accented,
+      moved: unit.moved || accented,
+    }));
     units.push(...(parts ?? [other(token.text)]));
     i += 1;
   }
@@ -352,17 +370,17 @@ function translate(title: string): string {
   const pieces = title
     .replace(GENDER, " ")
     .replace(MAN_OR_WOMAN, "")
+    .replace(CHEFFE, "chef")
     .replace(ENDINGS, "")
     .replace(BINNEN_I, "")
     .replace(SHARED_ENDING, " ")
     .replace(/\s+/g, " ")
     .trim()
     .split(SPLIT);
+  const tokens = pieces.map((piece, i) => (i % 2 === 1 ? null : tokensOf(piece)));
   let best: { text: string; score: number } | null = null;
   for (const lexicon of LEXICONS) {
-    const parts = pieces.map((piece, i) =>
-      i % 2 === 1 ? null : unitsOf(tokensOf(piece), lexicon),
-    );
+    const parts = tokens.map((words) => words && unitsOf(words, lexicon));
     const told = lexicon.sign?.test(title) ?? false;
     if (!told && !parts.some((units) => units && isForeign(units))) continue;
     let score = told ? 1 : 0;

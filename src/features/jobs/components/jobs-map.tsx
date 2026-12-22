@@ -5,7 +5,7 @@ import { LocateFixed, Maximize2, X } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { errorMessage } from "@/features/account/components/errors";
-import { createGlobe, type Globe } from "@/components/globe/create-globe";
+import { createGlobe, tipBox, type Globe } from "@/components/globe/create-globe";
 import { citiesFromPins, GLOBE_ZOOM, spansWorld } from "@/components/globe/globe-config";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -59,16 +59,6 @@ const NO_FOCUS: Pick<JobFocus, "get" | "subscribe"> = {
   get: serverFocus,
   subscribe: () => () => {},
 };
-
-function tipBox(title: string, line: string): HTMLElement {
-  const box = document.createElement("div");
-  const name = document.createElement("b");
-  name.textContent = title;
-  const rest = document.createElement("span");
-  rest.textContent = line;
-  box.append(name, rest);
-  return box;
-}
 
 export default function JobsMap({
   userId,
@@ -395,7 +385,7 @@ export default function JobsMap({
                   {t.map.city.companies}
                 </h4>
                 <ul>
-                  {(city.companies ?? []).map((company) => {
+                  {city.companies.map((company) => {
                     const inner = (
                       <>
                         <span className="flex min-w-0 items-center gap-2">

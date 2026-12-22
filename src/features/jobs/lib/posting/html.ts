@@ -67,6 +67,15 @@ const PAGE_CHROME = new Set([
   "svg",
 ]);
 const FRAGMENT_CHROME = new Set(["button", "form", "select", "svg"]);
+// Plain tags that hold a part of a page and are always closed.
+const BOXES = new Set(["div", "section", "span", "td", "ul"]);
+// The class or id of a cookie notice, not of a page that says it has one ("has-cookie-banner").
+const COOKIES =
+  /(?<!(?:^|\s)(?:has|hide|no|show|with|without)[-_]?)cookies?[-_]?(?:policy|manager|consent|notice|banner|bar|popup|modal|dialog|info|message|law|overlay|settings)s?(?:\s|$)|(?:^|\s)(?:onetrust-|cybotcookiebot)/i;
+const POSTING_TYPE = /schema\.org\/JobPosting\b/i;
+// schema.org's names for the rest of a post, on a page that doesn't put all of it in the description.
+const OTHER_PARTS =
+  /^(?:responsibilities|qualifications|skills|experiencerequirements|educationrequirements)$/;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
@@ -305,11 +314,24 @@ function addBreaks(builder: TextBuilder, token: Token) {
   }
 }
 
+// A cookie notice or a menu made of plain boxes.
+function isNotice(token: Token): boolean {
+  if (token.type !== "open" || !BOXES.has(token.name)) return false;
+  if (!/cookie|onetrust|navigation/i.test(token.attrs)) return false;
+  return (
+    attribute(token.attrs, "role")?.trim().toLowerCase() === "navigation" ||
+    ["class", "id"].some((name) => COOKIES.test(attribute(token.attrs, name) ?? ""))
+  );
+}
+
 class Skipper {
   private name: string | null = null;
   private depth = 0;
 
-  constructor(private readonly names: ReadonlySet<string>) {}
+  constructor(
+    private readonly names: ReadonlySet<string>,
+    private readonly also: (token: Token) => boolean = () => false,
+  ) {}
 
   get active(): boolean {
     return this.name !== null;
@@ -317,7 +339,11 @@ class Skipper {
 
   take(token: Token): boolean {
     if (token.type === "open") {
-      if (this.name === null && this.names.has(token.name) && !token.selfClosing) {
+      if (
+        this.name === null &&
+        !token.selfClosing &&
+        (this.names.has(token.name) || this.also(token))
+      ) {
         this.name = token.name;
         this.depth = 1;
         return true;
@@ -329,6 +355,65 @@ class Skipper {
       return true;
     }
     return this.name !== null;
+  }
+}
+
+// What a page's own markup calls the job's description: schema.org's name for it inside a JobPosting, or the class
+// SuccessFactors gives it. A page that names other parts of the post beside it is read whole.
+class PostFinder {
+  private readonly parts: string[] = [];
+  private text: TextBuilder | null = null;
+  private name = "";
+  private depth = 0;
+  private inPosting = false;
+  private split = false;
+  // The employer and the place have descriptions of their own.
+  private readonly others = new Skipper(
+    new Set(),
+    (token) =>
+      this.inPosting &&
+      token.type === "open" &&
+      BOXES.has(token.name) &&
+      /itemtype/i.test(token.attrs) &&
+      !POSTING_TYPE.test(token.attrs),
+  );
+
+  take(token: Token) {
+    if (this.text === null) {
+      if (this.others.take(token) || token.type !== "open") return;
+      this.inPosting ||= POSTING_TYPE.test(token.attrs);
+      if (token.selfClosing || !BOXES.has(token.name) || !this.opens(token.attrs)) return;
+      this.text = new TextBuilder();
+      this.name = token.name;
+      this.depth = 1;
+      return;
+    }
+    if (token.type === "open" && token.name === this.name && !token.selfClosing) this.depth++;
+    if (token.type === "close" && token.name === this.name && --this.depth === 0) this.close();
+    else if (token.type === "text") this.text.text(inlineText(token.text));
+    else addBreaks(this.text, token);
+  }
+
+  private opens(attrs: string): boolean {
+    const part = this.inPosting ? attribute(attrs, "itemprop")?.trim().toLowerCase() : null;
+    if (part && OTHER_PARTS.test(part)) this.split = true;
+    return (
+      part === "description" ||
+      (/jobdescription/i.test(attrs) &&
+        /(?:^|\s)jobdescription(?:\s|$)/i.test(attribute(attrs, "class") ?? ""))
+    );
+  }
+
+  private close() {
+    const part = this.text?.finish();
+    this.text = null;
+    // A page made for phones and desktops may hold it twice.
+    if (part && !this.parts.some((other) => other.includes(part))) this.parts.push(part);
+  }
+
+  finish(): string {
+    this.close();
+    return this.split ? "" : this.parts.join("\n\n");
   }
 }
 
@@ -348,6 +433,8 @@ export type ScannedPage = {
   h1: string | null;
   meta: ReadonlyMap<string, string>;
   jsonLd: readonly string[];
+  // The description by the page's own markup, or "".
+  post: string;
   main: string;
   article: string;
   body: string;
@@ -364,7 +451,8 @@ export function scanPage(html: string): ScannedPage {
   const body = new TextBuilder();
   const main = new TextBuilder();
   const article = new TextBuilder();
-  const skip = new Skipper(PAGE_CHROME);
+  const post = new PostFinder();
+  const skip = new Skipper(PAGE_CHROME, isNotice);
   const meta = new Map<string, string>();
   const jsonLd: string[] = [];
   const flight: string[] = [];
@@ -402,6 +490,7 @@ export function scanPage(html: string): ScannedPage {
     } else if (token.type === "text" && h1Text !== null) h1Text.push(inlineText(token.text));
 
     if (skip.take(token)) continue;
+    post.take(token);
     if (token.type === "open" && token.name === "main") mainDepth++;
     if (token.type === "open" && token.name === "article") articleDepth++;
 
@@ -427,6 +516,7 @@ export function scanPage(html: string): ScannedPage {
     h1,
     meta,
     jsonLd,
+    post: post.finish(),
     main: main.finish(),
     article: article.finish(),
     body: body.finish(),

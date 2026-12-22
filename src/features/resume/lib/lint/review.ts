@@ -1,10 +1,15 @@
 import { resumeLang } from "@/features/resume/lib/lang";
-import { listBullets, type BulletRef } from "@/features/resume/lib/ops";
+import { listBullets } from "@/features/resume/lib/ops";
 import type { Resume } from "@/features/resume/lib/schema";
 import { findTermIn } from "@/features/tailor/lib/keywords";
+import { refPlace } from "@/features/tailor/lib/place";
 import { textTokens } from "@/features/tailor/lib/tokens";
+import type { Locale } from "@/i18n/config";
+import { fmt, selectPlural } from "@/i18n/format";
+import type { PluralForms } from "@/i18n/types";
 import { lintResume, lintSummary } from "./bullets";
-import type { LintIssue, LintIssueId, LintSeverity, ResumeLint } from "./types";
+import { issueText, joinList, type LintMessages } from "./i18n";
+import type { LintIssueId, LintSeverity, ResumeLint } from "./types";
 
 type ReviewItemId = LintIssueId | "first-look" | "summary-voice" | "skills-unshown" | "headline";
 
@@ -14,32 +19,7 @@ export type ReviewTarget =
   | { kind: "summary" }
   | { kind: "basics" };
 
-type ReviewMissing = "title" | "company" | "dates";
-
-// What rebuilds an item's or a line's words in the UI's language (review-text.ts); non-enumerable, so the English shape stays the same.
-type ReviewItemCopy =
-  | { kind: "group"; id: LintIssueId; count: number }
-  | { kind: "summary"; variant: "both" | "firstPerson" | "stock" }
-  | { kind: "firstLook"; count: number }
-  | { kind: "headline" }
-  | { kind: "skills"; count: number; named: readonly string[]; rest: number };
-
-type ReviewLineCopy =
-  | {
-      kind: "issue";
-      issue: LintIssue;
-      ref: Pick<BulletRef, "section" | "parentLabel" | "roleTitle" | "company">;
-    }
-  | { kind: "summary"; issues: readonly LintIssue[] }
-  | { kind: "firstLook"; title: string; company: string; missing: readonly ReviewMissing[] };
-
-export type ReviewLine = {
-  target: ReviewTarget;
-  place: string;
-  text: string;
-  message: string;
-  readonly copy?: ReviewLineCopy;
-};
+export type ReviewLine = { target: ReviewTarget; place: string; text: string; message: string };
 
 export type ReviewItem = {
   id: ReviewItemId;
@@ -49,13 +29,15 @@ export type ReviewItem = {
   lines: ReviewLine[];
   more: number;
   target: ReviewTarget | null;
-  readonly copy?: ReviewItemCopy;
 };
 
 export type ResumeReview = {
   items: ReviewItem[];
   top: ReviewItem[];
 };
+
+// The lint namespace of the reader's language.
+type Words = { t: LintMessages; locale: Locale };
 
 export const MAX_TOP = 3;
 const MAX_LINES = 5;
@@ -85,180 +67,76 @@ const RANK: Record<ReviewItemId, number> = {
 };
 const FILLERS: readonly ReviewItemId[] = ["no-number", "punctuation"];
 
-type Group = { title: (count: number) => string; reason: string };
+const counted = (forms: PluralForms, count: number, locale: Locale) =>
+  fmt(selectPlural(locale, forms, count), { count });
 
-function withCopy(value: ReviewItem, copy: ReviewItemCopy): ReviewItem {
-  return Object.defineProperty(value, "copy", { value: copy });
-}
+const capped = (lines: ReviewLine[], cap = MAX_LINES) => ({
+  lines: lines.slice(0, cap),
+  more: Math.max(0, lines.length - cap),
+  target: lines[0]?.target ?? null,
+});
 
-function lineWithCopy(value: ReviewLine, copy: ReviewLineCopy): ReviewLine {
-  return Object.defineProperty(value, "copy", { value: copy });
-}
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
-const lines = (count: number) => `${count} ${plural(count, "line", "lines")}`;
-
-const GROUPS: Record<LintIssueId, Group> = {
-  duty: {
-    title: (n) => `${lines(n)} ${plural(n, "reads", "read")} like a job description`,
-    reason: "Recruiters look for what you did and what changed, not the duty itself.",
-  },
-  "no-result": {
-    title: (n) => `${lines(n)} ${plural(n, "doesn't", "don't")} say what changed`,
-    reason:
-      "Each line should end in a result: what got better, for whom, and how much if you know.",
-  },
-  "weak-start": {
-    title: (n) => `${lines(n)} ${plural(n, "starts", "start")} weak`,
-    reason: "Start with what you did, like Built, Cut, Led or Wrote.",
-  },
-  "first-person": {
-    title: (n) => `${lines(n)} ${plural(n, "uses", "use")} I, me or we`,
-    reason: "Resume lines leave out I, me and my.",
-  },
-  "stock-phrase": {
-    title: (n) => `${lines(n)} ${plural(n, "uses", "use")} stock phrases`,
-    reason: "Phrases every resume has get skimmed past. Show the result instead.",
-  },
-  "too-long": {
-    title: (n) => `${lines(n)} ${plural(n, "runs", "run")} past two lines`,
-    reason: "Long lines get skipped. Keep each one to one or two lines.",
-  },
-  tense: {
-    title: (n) => `${lines(n)} in past jobs ${plural(n, "uses", "use")} present tense`,
-    reason: "Jobs you've left read in past tense: Built, not Build.",
-  },
-  passive: {
-    title: (n) => `${lines(n)} ${plural(n, "hides", "hide")} who did the work`,
-    reason: "Say what you did, not what was done.",
-  },
-  vague: {
-    title: (n) => `${lines(n)} ${plural(n, "uses", "use")} vague words`,
-    reason: "Words like various or several stand in for a real number or name.",
-  },
-  duplicate: {
-    title: (n) => `${lines(n)} ${plural(n, "repeats", "repeat")} another`,
-    reason: "Keep one, or make each say something new.",
-  },
-  "too-short": {
-    title: (n) => `${lines(n)} ${plural(n, "is", "are")} too short`,
-    reason: "A few words can't show what you did and what changed.",
-  },
-  "no-method": {
-    title: (n) => `${n} ${plural(n, "result doesn't", "results don't")} say how`,
-    reason: "A result reads stronger with how you got it: by doing what.",
-  },
-  "no-number": {
-    title: (n) => `${lines(n)} could use a number`,
-    reason: "Where you know it, a number shows the size: how many, how much, how fast.",
-  },
-  punctuation: {
-    title: (n) => `Full stops don't match in ${lines(n)}`,
-    reason:
-      "Lines under one job or project read neater when they all end the same way: with a full stop, or without.",
-  },
-};
-
-function summaryItem(resume: Resume): ReviewItem | null {
+function summaryItem(resume: Resume, { t, locale }: Words): ReviewItem | null {
   const issues = lintSummary(resume.summary, resumeLang(resume));
   if (issues.length === 0) return null;
-  const target: ReviewTarget = { kind: "summary" };
+  const words = t.review.summary;
   const variant =
     issues.length > 1 ? "both" : issues[0]?.id === "first-person" ? "firstPerson" : "stock";
-  const line = lineWithCopy(
-    {
-      target,
-      place: "Summary",
-      text: resume.summary.trim(),
-      message: issues.map((issue) => issue.message).join(" "),
-    },
-    { kind: "summary", issues },
-  );
-  return withCopy(
-    {
-      id: "summary-voice",
-      severity: "high",
-      title:
-        variant === "both"
-          ? "Your summary uses stock phrases and I"
-          : variant === "firstPerson"
-            ? "Your summary uses I or we"
-            : "Your summary uses stock phrases",
-      reason:
-        "The top of the page gets read first, so it should sound like your lines: facts, no I.",
-      lines: [line],
-      more: 0,
-      target,
-    },
-    { kind: "summary", variant },
-  );
+  const line: ReviewLine = {
+    target: { kind: "summary" },
+    place: words.place,
+    text: resume.summary.trim(),
+    message: issues.map((issue) => issueText(issue, t, locale)).join(" "),
+  };
+  return {
+    id: "summary-voice",
+    severity: "high",
+    title: words[variant],
+    reason: words.reason,
+    ...capped([line]),
+  };
 }
 
-const MISSING_WORDS: Record<ReviewMissing, string> = {
-  title: "job title",
-  company: "company",
-  dates: "dates",
-};
-
-function firstLookItem(resume: Resume): ReviewItem | null {
-  const found: ReviewLine[] = [];
-  for (const job of resume.experience) {
-    if (job.hidden) continue;
-    const parts = [
-      job.title.trim() ? null : "title",
-      job.company.trim() ? null : "company",
-      job.startDate.trim() ? null : "dates",
-    ].filter((part): part is ReviewMissing => part !== null);
-    if (parts.length === 0) continue;
-    const missing = parts.map((part) => MISSING_WORDS[part]);
-    const label = [job.title, job.company].filter((part) => part.trim()).join(" at ") || "A job";
-    const list =
-      missing.length > 1 ? `${missing.slice(0, -1).join(", ")} or ${missing.at(-1)}` : missing[0];
-    found.push(
-      lineWithCopy(
-        {
-          target: { kind: "entry", entryId: job.id },
-          place: label,
-          text: label,
-          message: `No ${list}.`,
-        },
-        { kind: "firstLook", title: job.title, company: job.company, missing: parts },
-      ),
-    );
-  }
-  const [first] = found;
-  if (!first) return null;
-  return withCopy(
-    {
-      id: "first-look",
-      severity: "high",
-      title: `${found.length} ${plural(found.length, "job is", "jobs are")} missing a title, company or dates`,
-      reason: "A recruiter's first look goes to your job titles, companies and dates.",
-      lines: found.slice(0, MAX_LINES),
-      more: Math.max(0, found.length - MAX_LINES),
-      target: first.target,
-    },
-    { kind: "firstLook", count: found.length },
-  );
+function firstLookItem(resume: Resume, { t, locale }: Words): ReviewItem | null {
+  const words = t.review.firstLook;
+  const found = resume.experience.flatMap((job): ReviewLine[] => {
+    if (job.hidden) return [];
+    const missing = [
+      job.title.trim() ? null : words.parts.title,
+      job.company.trim() ? null : words.parts.company,
+      job.startDate.trim() ? null : words.parts.dates,
+    ].filter((part) => part !== null);
+    if (missing.length === 0) return [];
+    const { title, company } = job;
+    const label =
+      title.trim() && company.trim()
+        ? fmt(words.at, { title, company })
+        : title.trim()
+          ? title
+          : company.trim()
+            ? company
+            : words.aJob;
+    const message = fmt(words.missing, { parts: joinList(missing, locale, "disjunction") });
+    return [{ target: { kind: "entry", entryId: job.id }, place: label, text: label, message }];
+  });
+  if (found.length === 0) return null;
+  return {
+    id: "first-look",
+    severity: "high",
+    title: counted(words.title, found.length, locale),
+    reason: words.reason,
+    ...capped(found),
+  };
 }
 
-function headlineItem(resume: Resume): ReviewItem | null {
+function headlineItem(resume: Resume, { t }: Words): ReviewItem | null {
   if (resume.basics.headline.trim()) return null;
-  return withCopy(
-    {
-      id: "headline",
-      severity: "low",
-      title: "No job title under your name",
-      reason: "Put the job you want at the top, so the reader knows what you're applying as.",
-      lines: [],
-      more: 0,
-      target: { kind: "basics" },
-    },
-    { kind: "headline" },
-  );
+  const { title, reason } = t.review.headline;
+  const target: ReviewTarget = { kind: "basics" };
+  return { id: "headline", severity: "low", title, reason, lines: [], more: 0, target };
 }
 
-function skillsItem(resume: Resume): ReviewItem | null {
+function skillsItem(resume: Resume, { t, locale }: Words): ReviewItem | null {
   const shown = listBullets(resume)
     .filter((ref) => ref.section === "experience" || ref.section === "projects")
     .map((ref) => ref.text)
@@ -275,69 +153,48 @@ function skillsItem(resume: Resume): ReviewItem | null {
       if (!findTermIn(shown, tokens, skill).found) unshown.push(skill);
     }
   }
-  if (unshown.length === 0) return null;
+  const count = unshown.length;
+  if (count === 0) return null;
+  const words = t.review.skills;
   const named = unshown.slice(0, MAX_SKILL_NAMES);
-  const rest = unshown.length - named.length;
-  const list = rest > 0 ? `${named.join(", ")} and ${rest} more` : joinAnd(named);
+  const rest = count - named.length;
+  const skills =
+    rest > 0 ? fmt(words.more, { names: named.join(", "), count: rest }) : joinList(named, locale);
   const first = listBullets(resume).find((ref) => ref.section === "experience" && ref.text.trim());
-  return withCopy(
-    {
-      id: "skills-unshown",
-      severity: "low",
-      title: `${unshown.length} ${plural(unshown.length, "skill is", "skills are")} only in your Skills list`,
-      reason: `${list}: no job or project line shows you using ${plural(unshown.length, "it", "them")}. Recruiters and screeners trust a skill more in a line about what you did.`,
-      lines: [],
-      more: 0,
-      target: first ? { kind: "line", bulletId: first.bulletId } : null,
-    },
-    { kind: "skills", count: unshown.length, named, rest },
-  );
+  return {
+    id: "skills-unshown",
+    severity: "low",
+    title: counted(words.title, count, locale),
+    reason: fmt(selectPlural(locale, words.reason, count), { skills }),
+    lines: [],
+    more: 0,
+    target: first ? { kind: "line", bulletId: first.bulletId } : null,
+  };
 }
 
-function joinAnd(items: readonly string[]): string {
-  if (items.length < 2) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
-function lineGroups(resume: Resume, lint: ResumeLint): ReviewItem[] {
+function lineGroups(resume: Resume, lint: ResumeLint, { t, locale }: Words): ReviewItem[] {
+  const words = t.review;
   const byId = new Map<LintIssueId, { severity: LintSeverity; lines: ReviewLine[] }>();
   for (const ref of listBullets(resume)) {
-    if (!ref.text.trim()) continue;
-    const issues: readonly LintIssue[] = Object.hasOwn(lint.byBullet, ref.bulletId)
-      ? (lint.byBullet[ref.bulletId] ?? [])
-      : [];
-    for (const issue of issues) {
+    if (!ref.text.trim() || !Object.hasOwn(lint.byBullet, ref.bulletId)) continue;
+    for (const issue of lint.byBullet[ref.bulletId] ?? []) {
       const group = byId.get(issue.id) ?? { severity: issue.severity, lines: [] };
-      group.lines.push(
-        lineWithCopy(
-          {
-            target: { kind: "line", bulletId: ref.bulletId },
-            place: ref.parentLabel,
-            text: ref.text.trim(),
-            message: issue.message,
-          },
-          { kind: "issue", issue, ref },
-        ),
-      );
+      group.lines.push({
+        target: { kind: "line", bulletId: ref.bulletId },
+        place: refPlace(ref, { at: words.firstLook.at, ...words.places }),
+        text: ref.text.trim(),
+        message: issueText(issue, t, locale),
+      });
       byId.set(issue.id, group);
     }
   }
-  return [...byId].map(([id, group]) => {
-    const cap = id === "no-number" ? MAX_NUMBER_LINES : MAX_LINES;
-    const [first] = group.lines;
-    return withCopy(
-      {
-        id,
-        severity: group.severity,
-        title: GROUPS[id].title(group.lines.length),
-        reason: GROUPS[id].reason,
-        lines: group.lines.slice(0, cap),
-        more: Math.max(0, group.lines.length - cap),
-        target: first?.target ?? null,
-      },
-      { kind: "group", id, count: group.lines.length },
-    );
-  });
+  return [...byId].map(([id, { severity, lines }]) => ({
+    id,
+    severity,
+    title: counted(words.groups[id].title, lines.length, locale),
+    reason: words.groups[id].reason,
+    ...capped(lines, id === "no-number" ? MAX_NUMBER_LINES : MAX_LINES),
+  }));
 }
 
 export function rankReview(items: readonly ReviewItem[]): ResumeReview {
@@ -353,13 +210,19 @@ export function rankReview(items: readonly ReviewItem[]): ResumeReview {
   return { items: sorted, top };
 }
 
-export function reviewResume(resume: Resume, lint: ResumeLint = lintResume(resume)): ResumeReview {
+export function reviewResume(
+  resume: Resume,
+  t: LintMessages,
+  locale: Locale,
+  lint: ResumeLint = lintResume(resume),
+): ResumeReview {
+  const words = { t, locale };
   const items = [
-    firstLookItem(resume),
-    summaryItem(resume),
-    headlineItem(resume),
-    skillsItem(resume),
-    ...lineGroups(resume, lint),
+    firstLookItem(resume, words),
+    summaryItem(resume, words),
+    headlineItem(resume, words),
+    skillsItem(resume, words),
+    ...lineGroups(resume, lint, words),
   ].filter((item): item is ReviewItem => item !== null);
   return rankReview(items);
 }

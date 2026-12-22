@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api/client";
-import { emptyResume, type Resume } from "@/features/resume/lib/schema";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
-import type { KnownResumes, PutResumeOptions, PutResumeResult, ResumeList } from "./api-types";
+import { fakeAccount, memoryStorage, resume } from "@/features/resume/lib/test-helpers";
+import type { ResumeList } from "./api-types";
 import {
   cloudVersions,
   startCloudSync,
@@ -10,25 +10,11 @@ import {
   type CloudSyncOptions,
   type SyncApi,
 } from "./cloud-sync";
-import { createLedger, type LedgerStorage, type SyncLedger } from "./ledger";
+import { createLedger, type SyncLedger } from "./ledger";
 
 const USER = "user-1";
 const DEBOUNCE_MS = 5_000;
 const RETRY_MS = 5_000;
-
-function memoryStorage(): LedgerStorage {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-  };
-}
-
-function resume(title: string, updatedAt: number): Resume {
-  return { ...emptyResume(updatedAt), title };
-}
 
 function gate() {
   let open = () => {};
@@ -36,39 +22,6 @@ function gate() {
     open = resolve;
   });
   return { opened, open };
-}
-
-// Answers like the resume routes: stale on a base that isn't the account's, ids only when unchanged.
-function fakeAccount(initial: Resume[] = []) {
-  const cloud = new Map(initial.map((r) => [r.id, structuredClone(r)]));
-  const tombstones = new Set<string>();
-  const api = {
-    listResumes: vi.fn(async (known?: KnownResumes): Promise<ResumeList> => {
-      const all = [...cloud.values()];
-      const same = (r: Resume) => known?.[r.id] === r.updatedAt;
-      return {
-        ok: true,
-        resumes: all.filter((r) => !same(r)).map((r) => structuredClone(r)),
-        deletedIds: [...tombstones],
-        unchanged: all.filter(same).map((r) => r.id),
-      };
-    }),
-    putResume: vi.fn(async (next: Resume, options?: PutResumeOptions): Promise<PutResumeResult> => {
-      if (tombstones.has(next.id)) return { ok: true, deleted: true };
-      const current = cloud.get(next.id);
-      if (current && options?.base !== undefined && options.base !== current.updatedAt) {
-        return { ok: true, deleted: false, stale: true };
-      }
-      cloud.set(next.id, structuredClone(next));
-      return { ok: true, deleted: false };
-    }),
-    deleteResume: vi.fn(async (id: string) => {
-      if (!cloud.delete(id)) throw new ApiClientError("not_found", "Not found.", 404);
-      tombstones.add(id);
-      return { ok: true as const };
-    }),
-  } satisfies SyncApi;
-  return { api, cloud, tombstones };
 }
 
 const running: CloudSync[] = [];
