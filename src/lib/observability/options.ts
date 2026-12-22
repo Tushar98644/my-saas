@@ -74,7 +74,11 @@ export function sentryOptions(runtime: SentryRuntime) {
           integrations: (standard: { name: string }[]) =>
             standard.filter(({ name }) => name !== "BrowserSession"),
         }
-      : {}),
+      : {
+          // Its place is taken by src/instrumentation.ts, which listens from the start: both would report it twice.
+          integrations: (standard: { name: string }[]) =>
+            standard.filter(({ name }) => name !== "OnUnhandledRejection"),
+        }),
     maxBreadcrumbs: 50,
     beforeSend: (event: ErrorEvent) => scrubEvent(event),
     beforeBreadcrumb: (crumb: Breadcrumb) => scrubBreadcrumb(crumb),

@@ -25,6 +25,7 @@ import { useOpenJob } from "../job/use-open-job";
 import { useCompany, useFounders } from "./use-companies";
 import { useFit } from "../search/use-fit";
 import { useViewer } from "../search/use-viewer";
+import { PageLock } from "../search/page-lock";
 import { ListWaiting, useSlow } from "../ui/waiting";
 import { type BoardWords, useBoardWords } from "../ui/words";
 import { btn, H1, CARD, LIST_CARD, PAGE, BackLink, EmptyState, Facts, LEDE } from "../ui/ui";
@@ -794,7 +795,17 @@ function CompanyPage({ slug }: { slug: string }) {
                     </EmptyState>
                   ) : null}
                   <div>
-                    {(waiting ? [] : jobs).map((job) => (
+                    {board.locked && !waiting ? (
+                      <PageLock
+                        door={board.locked}
+                        jobs={jobs}
+                        total={data?.total ?? 0}
+                        signedIn={!!viewer.user}
+                        compact={!!openJob && !narrow}
+                        own
+                      />
+                    ) : null}
+                    {(waiting || board.locked ? [] : jobs).map((job) => (
                       <JobRow
                         key={job.id}
                         job={job}
@@ -808,10 +819,11 @@ function CompanyPage({ slug }: { slug: string }) {
                   </div>
                   {data && data.pages > 1 ? (
                     <Pages
-                      page={data.page}
+                      page={board.page}
                       pages={data.pages}
                       onTurn={(page) => {
-                        ask({ page });
+                        show(null);
+                        void board.turn(page);
                         document.getElementById("board-list")?.scrollIntoView({ block: "start" });
                       }}
                     />

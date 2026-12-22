@@ -10,7 +10,8 @@ export type RateLimitResult = {
   retryAfterMs: number;
 };
 
-export type Limit = { key: string; max: number; windowMs: number };
+// cost: how much one call takes, 1 unless said.
+export type Limit = { key: string; max: number; windowMs: number; cost?: number };
 // Counted in the statement that reads an account. whole: the key isn't the account's own; when: only then counted.
 export type AnyonesLimit = Limit & { whole?: boolean; when?: SQL };
 
@@ -32,7 +33,7 @@ export async function rateLimit(
 // One call counted against a limit, as a part of a larger statement; `from` decides whether it is counted at all.
 // `owner` ends the key when only the statement itself knows whose it is.
 export function limitPart(
-  { key, windowMs }: Pick<Limit, "key" | "windowMs">,
+  { key, windowMs, cost = 1 }: Pick<Limit, "key" | "windowMs" | "cost">,
   now: number,
   from: SQL = sql``,
   owner?: SQL,
@@ -42,12 +43,12 @@ export function limitPart(
     values: {
       key: owner ? sql`(${clipped}::text || ${owner}::text)` : clipped,
       windowStart: windowStartOf(now, windowMs),
-      count: 1,
+      count: cost,
     },
     from,
     conflict: {
       on: [rateLimits.key, rateLimits.windowStart],
-      set: { count: sql`${rateLimits.count} + 1` },
+      set: { count: sql`${rateLimits.count} + ${cost}::integer` },
     },
     returning: { count: rateLimits.count },
   });

@@ -945,9 +945,11 @@ vercel env add NEXT_PUBLIC_POSTHOG_KEY production    # the project key (safe in 
 vercel env add NEXT_PUBLIC_POSTHOG_HOST production   # only for EU: https://eu.i.posthog.com
 ```
 
-- No PostHog script on any page. The browser sends a small beacon to our own `/api/activity`
-  (after the first tap, key, scroll or five seconds on the page, so a page only loaded and closed
-  sends nothing) and the server forwards it to PostHog in one batch.
+- No PostHog script on any page. The browser sends a small beacon to our own `/api/activity` once,
+  when the page is hidden or left (with a tap, key, scroll or five seconds on it before, so a page
+  only loaded and closed sends nothing), and the server forwards it to PostHog in one batch, each
+  item stamped with the time it happened. Named events, pages of the app and the first page after
+  signing in go at once.
 - Page views on every page (`$pageview`): the page's template (`/resume-examples/[role]`, never
   the address with its ids or slugs), the referring site's name only, utm tags, the device type
   and a session id, so PostHog's **Web analytics** works. Web vitals (LCP, INP, CLS, TTFB) for a
@@ -984,7 +986,8 @@ GitHub Actions, 05:40 UTC daily (daily.yml)
                      (company_page_shards); company-pages.yml runs this step alone, e.g. to fill them the first time.
                      Each deploy copies them into its files (scripts/site-build/company-pages-files.ts in "build")
   2d. Page cache     POST /api/cron/jobs-cache drops the site's cached job pages, after 2b; company pages
-                     show the new shards after the next deploy
+                     show the new shards after the next deploy (company-details.yml calls it with ?only=logos,
+                     which drops the board's own pages alone)
   3. Daily routes    one call each: /api/cron/cleanup, company-alerts, trial-reminders and
                      optional-emails
   4. IndexNow        the URLs that changed in every sitemap /sitemaps/index.xml names (new, new lastmod,

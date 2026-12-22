@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { loginHref, safeNextPath } from "@/features/account/components/sign-in/next-path";
+import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { finishOAuthSignIn } from "@/features/auth/lib/oauth";
 import { log } from "@/lib/log";
 
@@ -11,8 +12,13 @@ export async function GET(req: NextRequest) {
   const next = safeNextPath(params.get("next"));
   const code = params.get("code");
   try {
-    if (code && (await finishOAuthSignIn(code)))
-      return noStore(NextResponse.redirect(new URL(next, req.url)));
+    const user = code ? await finishOAuthSignIn(code) : null;
+    if (user) {
+      const done = NextResponse.redirect(new URL(next, req.url));
+      // The page it lands on shows the person at once instead of guessing "signed out" (session-hint.ts).
+      done.headers.append("Set-Cookie", sessionHintHeader(user.id));
+      return noStore(done);
+    }
   } catch (error) {
     log.error("auth.oauth_callback_failed", error);
   }

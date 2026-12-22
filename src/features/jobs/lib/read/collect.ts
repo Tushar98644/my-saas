@@ -5,12 +5,14 @@ import type { Db } from "@/db/client";
 import { log } from "@/lib/log";
 import { noteNewPosts, type NewPost } from "../store/history";
 import { databaseSink, refreshVisaIfDue, type IngestSink } from "./ingest";
+import { onItsDay } from "./workday";
 import { workdayBoard } from "./careers";
 import { noteBoardsRead } from "../match/match-index";
 import { boilerplateLines, contentHash, normalizeJob } from "./normalize";
 import {
   FEED_TOKEN,
   jobRoom,
+  jobRows,
   openDedupeKeys,
   postChars,
   refreshSkillWeights,
@@ -71,20 +73,8 @@ const COLLECTOR_SOURCES: Record<JobSourceId, CollectorId> = {
   seasonaljobs: 6,
   taiwanjobs: 6,
   nhsjobs: 6,
+  trudvsem: 6,
 };
-
-const dayOf = (now: number) => Math.floor(now / 86_400_000);
-
-function tokenHash(token: string): number {
-  let hash = 0;
-  for (const char of token) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash);
-}
-
-// Workable is one host at 3 s a request: half its boards a day, alternating (each board every other day).
-export function workableHalf(token: string, now: number): boolean {
-  return tokenHash(token) % 2 === dayOf(now) % 2;
-}
 
 export function collectorOf(source: JobSourceId, token: string): CollectorId {
   if (source !== "workday") return COLLECTOR_SOURCES[source];
@@ -96,11 +86,12 @@ export function collectorOf(source: JobSourceId, token: string): CollectorId {
   }
 }
 
-// Whether this collector reads the board today.
+// Whether this collector reads the board today. Workable is one host at 3 s a request: half its boards a day,
+// alternating (each board every other day).
 export function collects(id: CollectorId, now: number) {
   return (source: JobSourceId, token: string): boolean =>
     collectorOf(source, token) === id &&
-    (source !== "workable" || token === FEED_TOKEN || workableHalf(token, now));
+    (source !== "workable" || token === FEED_TOKEN || onItsDay(token, now));
 }
 
 type SaveRecord = {
@@ -119,6 +110,11 @@ export type CollectRecord = SaveRecord | FailRecord | DueRecord | EndRecord;
 
 const NO_STATS: SaveStats = { added: 0, updated: 0, seen: 0, duplicates: 0, closed: 0, skipped: 0 };
 
+// Bun lets garbage grow with the machine's memory: a long list first clears what the lists before it left. With
+// Russia's 460,000 jobs a collector needed 4 GB without it, 1.8 GB with it (2026-12-22).
+const LONG_LIST = 5_000;
+const clearGarbage = () => (globalThis as { Bun?: { gc: (now: boolean) => void } }).Bun?.gc(true);
+
 // A collector's sink: one line a read. A post the copy already holds with the same hash goes without its text (the
 // merge only marks it seen), so the file carries the list and what was worked out from the new and changed posts
 // (normalize.ts), never their text: that was two thirds of the merge's time and most of the files (2026-12-21).
@@ -126,6 +122,7 @@ export function fileSink(db: Db, file: string): IngestSink {
   const write = (record: CollectRecord) => appendFileSync(file, `${JSON.stringify(record)}\n`);
   return {
     async save(scope, raws, now, { snapshot, incremental }) {
+      if (raws.length >= LONG_LIST) clearGarbage();
       const board = scope.board || FEED_TOKEN;
       const stored = await storedHashes(
         db,
@@ -222,7 +219,28 @@ export type MergeStats = SaveStats & {
   trimmed: number;
   skills: number;
   visa: number;
+  // Jobs stored before the merge and after it.
+  before: number;
+  after: number;
 };
+
+// The merge's own sums don't meet the jobs it left: some were lost (or made) on the way, so what it left must be
+// neither saved nor exported (src/db/job-db.ts refuseJobDb).
+export class RowsLostError extends Error {
+  constructor({ before, added, closed, expired, aged, trimmed, after }: MergeStats) {
+    const tidied = expired + aged + trimmed;
+    super(
+      `${before} jobs + ${added} added - ${closed} closed - ${tidied} tidied = ${before + added - closed - tidied}, ` +
+        `but ${after} are stored`,
+    );
+    this.name = "RowsLostError";
+  }
+}
+
+export function checkRows(stats: MergeStats): void {
+  const { before, added, closed, expired, aged, trimmed, after } = stats;
+  if (before + added - closed - expired - aged - trimmed !== after) throw new RowsLostError(stats);
+}
 
 // The merge job: the collectors' reads saved as one run would save them, then the run's closing work.
 export async function applyCollected(
@@ -253,6 +271,8 @@ export async function applyCollected(
     trimmed: 0,
     skills: -1,
     visa: visa ? await refreshVisaIfDue(db, deadline) : -1,
+    before: await jobRows(db),
+    after: 0,
   };
   const synced = await syncBoards(db, seeds);
   stats.closed += synced.dropped;
@@ -312,6 +332,8 @@ export async function applyCollected(
   progress(
     `tidied: ${tidy.expired} expired, ${tidy.aged} aged, ${tidy.trimmed} trimmed, ${tidy.texts} old posts dropped`,
   );
+  stats.after = await jobRows(db);
+  checkRows(stats);
   stats.skills = await refreshSkillWeights(db, Date.now());
   // The workflow's Match index step rebuilds the index once, after the title vectors.
   await noteBoardsRead(db);

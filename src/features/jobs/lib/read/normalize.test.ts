@@ -8,8 +8,10 @@ import {
   groupKey,
   isFillerTitle,
   normalizeJob,
+  postLanguage,
   searchText,
 } from "./normalize";
+import { langCode, langCodes } from "../store/codes";
 import { workdayBoard } from "./careers";
 import { parseGreenhouse, parseHimalayas } from "./parsers";
 import { searchWords } from "../match/search-words";
@@ -157,6 +159,15 @@ describe("normalizeJob", () => {
     ).toBe(" acme engineer js node senior switzerland zurich ");
     expect(searchText(["İstanbul", "ÉCOLE"])).toBe(" ecole istanbul ");
     expect(searchText(["", " – "])).toBe("  ");
+  });
+});
+
+describe("postLanguage", () => {
+  it("never leaves a post in another alphabet among the English ones", () => {
+    const lang = postLanguage("Водитель погрузчика", "");
+    expect(lang).toBe("other");
+    expect(langCodes(["en"])).not.toContain(langCode(lang));
+    expect(postLanguage("Senior Nurse", "")).not.toBe("other");
   });
 });
 

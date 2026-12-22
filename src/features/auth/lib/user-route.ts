@@ -27,13 +27,15 @@ type UserRoute = {
 
 export type NoParts = Record<never, never>;
 
+type Limits = AccountLimit | readonly AccountLimit[] | null;
+
 // What the route wants from the statement that finds its account, so it needn't ask again (session.ts Ask).
 type AccountRoute<P extends Parts, Args extends unknown[]> = UserRoute & {
   reads?: (id: AccountId, now: number) => P;
   // The same, for reads that depend on the request; asked before anyone is known, so it refuses nothing.
   readsFor?: (...args: Args) => Promise<(id: AccountId, now: number) => P>;
-  // One unit of a limit, or null for a call that takes none.
-  limit?: (...args: NoInfer<Args>) => AccountLimit | null | Promise<AccountLimit | null>;
+  // What the call takes from a limit, or from several, each only once the one before allowed it; null for none.
+  limit?: (...args: NoInfer<Args>) => Limits | Promise<Limits>;
   // The plans the limit counts: the others are refused by the route itself.
   counted?: (plan: PlanId) => boolean;
   tooMany?: (result: RateLimitResult) => Response;

@@ -28,8 +28,9 @@ begin
     return;
   end if;
   select * into marker from public.job_files_state where id = 1;
-  if marker is null or marker.served_at is null
-    or marker.exported_at < (extract(epoch from now()) * 1000)::bigint - ${3 * DAY_MS} then
+  -- A new, empty database has no jobs to lose.
+  if exists (select 1 from public.job_packs) and (marker is null or marker.served_at is null
+    or marker.exported_at < (extract(epoch from now()) * 1000)::bigint - ${3 * DAY_MS}) then
     raise exception 'job files not served in production yet: keeping the job tables (docs/job-files.md)';
   end if;
   drop view if exists public.packed_jobs;

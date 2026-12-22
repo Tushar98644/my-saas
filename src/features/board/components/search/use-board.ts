@@ -3,16 +3,21 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { refreshMe } from "@/features/account/components/use-me";
+import { isApiError } from "@/lib/api/account";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { queryFromAddress } from "./address";
 import { searchQuery, type Search } from "../data/queries";
 import { EMPTY_QUERY, queryParams, type BoardQuery, type BoardResponse } from "../data/types";
+import { lockOf, nextSearch, type PageViewer } from "./lock";
+import { useViewer } from "./use-viewer";
 
 // What a page kept as one static file reads from its address, once it is shown; null until then.
 const never = () => () => {};
@@ -44,6 +49,8 @@ type Asked = {
   keep: boolean;
   // False until the page's address was read.
   ready: boolean;
+  // The server said no to this page: they signed out, or Pro ended, since the account was read.
+  refused: boolean;
 };
 
 // correct: a misspelled search with no jobs shows the corrected one's (BoardResponse.didYouMean) at once.
@@ -61,6 +68,7 @@ export function useBoard(
     instead: null,
     keep: true,
     ready: !address,
+    refused: false,
   });
   const [typed, setTyped] = useState<Partial<BoardQuery> | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -69,9 +77,16 @@ export function useBoard(
     (query: BoardQuery, exact: string | null) => searchQuery(query, correct && query.q !== exact),
     [correct],
   );
+  const { user, pro, loading } = useViewer();
+  const signedIn = user !== null;
+  const viewer = useMemo<PageViewer>(() => ({ signedIn, pro, loading }), [signedIn, pro, loading]);
+  const { question, holding, locked } = useMemo(
+    () => lockOf(asked.query, viewer, asked.refused),
+    [asked.query, asked.refused, viewer],
+  );
   const answer = useQuery(
     {
-      ...optionsFor(asked.query, asked.exact),
+      ...optionsFor(question, asked.exact),
       enabled: asked.ready,
       placeholderData: asked.keep ? keepPreviousData : undefined,
       initialData: (): Search | undefined =>
@@ -81,9 +96,20 @@ export function useBoard(
     },
     client,
   );
+  if (question.page > 1 && isApiError(answer.error) && [401, 403].includes(answer.error.status))
+    setAsked((was) => ({ ...was, refused: true }));
+  // The page still shows the account as it was: it is read again.
+  useEffect(() => {
+    if (asked.refused) void refreshMe();
+  }, [asked.refused]);
+
   const shown = answer.data ?? null;
   const settled = shown && !answer.isPlaceholderData ? shown : null;
-  const applied = settled?.query ?? asked.query;
+  // With the page they asked for, so the address, a sign-in and a checkout come back to a locked one.
+  const applied = useMemo(
+    () => (settled ? { ...settled.query, page: asked.query.page } : asked.query),
+    [settled, asked.query],
+  );
   const instead = settled?.instead ?? asked.instead;
   const query = useMemo(() => (typed ? { ...applied, ...typed } : applied), [applied, typed]);
 
@@ -111,8 +137,8 @@ export function useBoard(
       const instead = was.applied.q === query.q ? was.instead : null;
       now.current = { query, applied: query, instead, exact };
       setTyped(null);
-      setAsked({ query, exact, instead, keep: true, ready: true });
-      const options = optionsFor(query, exact);
+      setAsked({ query, exact, instead, keep: true, ready: true, refused: false });
+      const options = optionsFor(lockOf(query, viewer).question, exact);
       // The same search again after a failure starts over.
       if (client.getQueryState(options.queryKey)?.status === "error")
         client.removeQueries({ queryKey: options.queryKey, exact: true });
@@ -121,12 +147,17 @@ export function useBoard(
         () => null,
       );
     },
-    [client, optionsFor],
+    [client, optionsFor, viewer],
   );
 
   const setQuery = useCallback(
-    (patch: Partial<BoardQuery>) =>
-      ask({ ...now.current.query, ...patch, page: patch.page ?? 1 }, now.current.exact),
+    (patch: Partial<BoardQuery>) => ask(nextSearch(now.current.query, patch), now.current.exact),
+    [ask],
+  );
+
+  // Another page of the jobs on screen: words typed but not searched yet stay out of it.
+  const turn = useCallback(
+    (page: number) => ask({ ...now.current.applied, page }, now.current.exact),
     [ask],
   );
 
@@ -140,15 +171,28 @@ export function useBoard(
   }, []);
 
   const failed = answer.isError && !shown;
+  const data = shown?.data ?? null;
+  // The page they are on: a locked one is never past the search's last.
+  const page = locked || holding ? Math.min(asked.query.page, data?.pages || 1) : (data?.page ?? 1);
   const state: BoardState = {
     query,
-    data: shown?.data ?? null,
-    loading: !failed && settled === null,
+    data,
+    loading: !failed && (settled === null || holding),
     failed,
     ready: asked.ready,
     openId,
     applied,
     instead,
   };
-  return { state, setQuery, setExact, draft, open: setOpenId };
+  return {
+    state,
+    page,
+    // What would open the page they asked for; `data` is then the first one's, to stand blurred under the lock.
+    locked: page > 1 ? locked : null,
+    turn,
+    setQuery,
+    setExact,
+    draft,
+    open: setOpenId,
+  };
 }

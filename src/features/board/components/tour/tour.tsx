@@ -19,7 +19,7 @@ export function Tour({ board }: { board: TourBoard }) {
   const [welcome, setWelcome] = useState(false);
   // Which tour is on, from 1: starting again begins a new one.
   const [run, setRun] = useState(0);
-  const { ready } = board;
+  const { ready, setSample } = board;
 
   const start = useCallback(() => {
     markTourSeen();
@@ -30,7 +30,9 @@ export function Tour({ board }: { board: TourBoard }) {
     markTourSeen();
     setWelcome(false);
     setRun(0);
-  }, []);
+    // Closed halfway, the sample resume's scores go with it.
+    setSample(false);
+  }, [setSample]);
 
   useEffect(() => {
     window.addEventListener(START, start);

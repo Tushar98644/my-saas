@@ -34,11 +34,19 @@ const Id = z.uuid();
 const Utm = z.strictObject(
   Object.fromEntries(TRAFFIC_UTM_KEYS.map((key) => [key, z.string().max(100).optional()])),
 );
+// Milliseconds since it happened, on the browser's word: never a time to come, nor one from long ago. Scripts from
+// before 2026-12-22 send none.
+const MAX_AGE_MS = 6 * 60 * 60_000;
+const Age = z
+  .number()
+  .transform((age) => Math.min(Math.max(age, 0), MAX_AGE_MS))
+  .optional();
 const Prop = z.union([z.string().max(40), z.number().finite(), z.boolean()]);
 
 const View = z.strictObject({
   type: z.literal("view"),
   route: Route,
+  age: Age,
   device: z.enum(["Mobile", "Tablet", "Desktop"]),
   referrer: z
     .string()
@@ -61,6 +69,7 @@ const View = z.strictObject({
 const Event = z.strictObject({
   type: z.literal("event"),
   route: Route,
+  age: Age,
   event: z.enum(CLIENT_EVENTS),
   props: z
     .record(z.string().regex(/^[a-z_]{1,40}$/), Prop)
@@ -71,6 +80,7 @@ const Event = z.strictObject({
 const Vitals = z.strictObject({
   type: z.literal("vitals"),
   route: Route,
+  age: Age,
   metrics: z.strictObject(
     Object.fromEntries(VITALS.map((name) => [name, z.number().finite().min(0).optional()])),
   ),
@@ -82,6 +92,7 @@ const Pixels = z.number().int().min(0).max(10_000_000);
 const Leave = z.strictObject({
   type: z.literal("leave"),
   route: Route,
+  age: Age,
   seconds: z.number().int().min(0).max(86_400),
   scroll: z
     .strictObject({
@@ -148,7 +159,7 @@ function pageProps(route: string, { session, origin, anonymous }: BeaconContext)
 
 // The names PostHog's web analytics and web vitals views read, so they work without posthog-js.
 export function beaconEvent(item: ParsedItem, context: BeaconContext): BatchEvent {
-  const base = { distinctId: context.distinctId };
+  const base = { distinctId: context.distinctId, age: item.age };
   const page = pageProps(item.route, context);
   switch (item.type) {
     case "view":

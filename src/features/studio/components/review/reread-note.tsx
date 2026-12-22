@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { useMessages } from "@/i18n/client";
 import { api, isApiError } from "@/lib/api/client";
 import type { Resume } from "@/features/resume/lib/schema";
+import { newVersion } from "@/features/resume/lib/store/history";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 import { noteReadByAI, noteReadByRules, rereadableFile } from "../import-notes";
 
@@ -30,15 +31,24 @@ export function RereadNote({ resumeId }: { resumeId: string }) {
   const pro = useProTools();
   const updateResume = useStudioStore((s) => s.updateResume);
   const [busy, setBusy] = useState(false);
-  const t = useMessages("studio").reread;
+  const { reread: t, versions } = useMessages("studio");
   const file = rereadableFile(resumeId);
   if (pro !== true || !file) return null;
 
   async function reread(source: File) {
     setBusy(true);
+    const before = useStudioStore.getState().resumes[resumeId]?.updatedAt;
     try {
       const { resume, usedAI, basicReader } = await api.importFile(source, { reader: "ai" });
-      if (usedAI) {
+      const { resumes, putVersionBack } = useStudioStore.getState();
+      const current = resumes[resumeId];
+      if (usedAI && current && current.updatedAt !== before) {
+        // Edited while Otto read: the edits stay, and the read waits in Versions.
+        const read = newVersion(withReadContent(current, resume), t.done, Date.now(), true);
+        putVersionBack(resumeId, read);
+        noteReadByAI(resumeId);
+        toast({ title: versions.saved, description: read.name, variant: "success" });
+      } else if (usedAI) {
         updateResume(resumeId, (current) => withReadContent(current, resume), {
           label: t.done,
         });

@@ -25,7 +25,7 @@
     },
     "pricing": {
       "title": "Preise: kostenlos suchen, mit Pro bewerben",
-      "description": "Lies alle Jobs kostenlos. Pro öffnet die Bewerbungslinks, passt deinen Lebenslauf an jeden Job an und füllt die Formulare aus. Eine Woche, ein Monat oder drei."
+      "description": "10 Seiten jeder Suche sind mit Konto kostenlos. Pro öffnet alle Seiten und Links, passt deinen Lebenslauf an und füllt Formulare aus. Ab einer Woche."
     },
     "extension": {
       "title": "Chrome-Erweiterung, die Bewerbungen ausfüllt",
@@ -458,10 +458,10 @@
   },
   "boardPricing": {
     "h1": "Kostenlos suchen. Mit Pro bewerben.",
-    "lede": "Alle Jobs zu lesen ist kostenlos, so lange du willst. Wenn du dich bewerben möchtest, öffnet Pro die Links, passt deinen Lebenslauf an und füllt die Formulare aus.",
+    "lede": "Die ersten 10 Seiten jeder Suche sind mit Konto kostenlos, so lange du willst. Wenn du dich bewerben möchtest, öffnet Pro alle Seiten und die Links, passt deinen Lebenslauf an und füllt die Formulare aus.",
     "free": "Kostenlos",
     "freeGets": {
-      "jobs": "Jeder offene Job, mit voller Beschreibung",
+      "jobs": "Die ersten 10 Seiten jeder Suche, mit vollen Beschreibungen",
       "pages": "Alle Unternehmen, die Gehälter und die Karte",
       "fit": "Die {count} Jobs, die am besten zu deinem Lebenslauf passen",
       "resume": {
@@ -770,6 +770,8 @@
   "board": {
     "pay": {
       "month": "{pay} pro Monat",
+      "week": "{pay} pro Woche",
+      "day": "{pay} pro Tag",
       "hour": "{pay} pro Stunde",
       "year": "{pay} pro Jahr",
       "ote": "{pay} OTE",
@@ -844,6 +846,7 @@
       "latam": "Lateinamerika",
       "middle_east": "Naher Osten",
       "africa": "Afrika",
+      "russia": "Russland",
       "other": "Anderswo"
     },
     "history": {
@@ -966,6 +969,16 @@
       },
       "moreNone": "Das war's für heute. Jeden Tag kommen neue Jobs dazu.",
       "morePro": "{line} Pro zeigt sie alle.",
+      "lockFree": {
+        "title": "Seite 2 bis 10 sind mit Konto kostenlos",
+        "line": "Das Konto kostet nichts und ist in einer Minute angelegt. Du liest damit auch jede ganze Beschreibung.",
+        "button": "Kostenloses Konto erstellen"
+      },
+      "lockTitle": "Ab Seite 11 geht es mit Pro weiter",
+      "lockLine": {
+        "one": "Pro zeigt dir alle {count} Stelle dieser Suche, mit Bewerbungslink und deiner Passung.",
+        "other": "Pro zeigt dir alle {count} Stellen dieser Suche, mit Bewerbungslinks und deiner Passung zu jeder."
+      },
       "byEmail": "Neue <b>{title}</b>-Jobs per E-Mail bekommen",
       "createAlert": "Alarm einrichten",
       "hide": "Ausblenden",
@@ -1074,7 +1087,7 @@
       "about": "Über den Job",
       "postLocked": "Melde dich an und lies die ganze Beschreibung",
       "postFailed": "Die Beschreibung wurde nicht geladen.",
-      "noPost": "Das Unternehmen hat diesen Job ohne Beschreibung ausgeschrieben.",
+      "noPost": "Die Beschreibung dieses Jobs haben wir nicht. Sie steht in der Originalanzeige.",
       "postLoading": "Beschreibung wird geladen",
       "aboutCompany": "Über {company}",
       "industry": "Branche",
@@ -1249,7 +1262,7 @@
         },
         "free": {
           "q": "Ist Otto Sensei kostenlos?",
-          "a": "Jobs zu suchen ist kostenlos, so lange du willst. Du siehst Titel, Unternehmen, Ort, Gehalt und die ersten Zeilen, und mit einem kostenlosen Konto liest du jede ganze Beschreibung. Pro öffnet den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
+          "a": "Die erste Seite jeder Suche sieht jeder, mit Titel, Unternehmen, Ort, Gehalt und den ersten Zeilen. Ein kostenloses Konto öffnet die ersten 10 Seiten und jede ganze Beschreibung, so lange du willst. Pro öffnet alle Seiten und den Bewerbungslink, passt deinen Lebenslauf an und füllt die Formulare aus."
         },
         "fit": {
           "q": "Wie findet Otto die Jobs, die zu mir passen?",
@@ -1951,6 +1964,7 @@
       "slow": "Diese Seite hat zu lange zum Öffnen gebraucht. Versuch es noch mal oder füg stattdessen den Anzeigentext ein.",
       "readMany": "Du hast in dieser Stunde viele Stellenlinks gelesen. Versuch es in {wait} noch mal oder füg stattdessen den Anzeigentext ein.",
       "openedMany": "Du hast in dieser Stunde viele Jobs geöffnet. Versuch es in {wait} noch mal.",
+      "openedToday": "Du hast das heutige Limit für geöffnete Jobs erreicht. Versuch es in {wait} noch mal.",
       "searches": "Das sind viele Suchen auf einmal. Versuch es in einer Minute noch mal.",
       "filters": "Diese Filter haben nicht funktioniert. Setz sie zurück und versuch es noch mal.",
       "choice": "Diese Auswahl hat nicht funktioniert. Wähl eine aus der Liste.",
@@ -4582,7 +4596,7 @@
         "title": "Der Dienst",
         "asIs": "{brand} findet Jobs, die zu deinem Lebenslauf passen, füllt Bewerbungsformulare aus, die du prüfst und abschickst, und lässt dich deinen Lebenslauf prüfen, bearbeiten und anpassen und als PDF herunterladen. Wir stellen den Dienst so bereit, wie er ist. Wir arbeiten hart daran, ihn korrekt und online zu halten, können aber nicht versprechen, dass er immer fehlerfrei oder verfügbar ist.",
         "guidance": "Ottos Prüfungen und Vorschläge sind eine Orientierungshilfe, keine Garantie. Bewerbermanagementsysteme unterscheiden sich von Arbeitgeber zu Arbeitgeber, und kein Tool kann dir ein Interview oder einen Job versprechen. Du entscheidest, was in deinem Lebenslauf steht, also lies jeden Vorschlag, bevor du ihn übernimmst.",
-        "openData": "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> und <link>NHS Jobs</link> (enthalten Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>) und <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums. Diese Stellen unterstützen {brand} nicht."
+        "openData": "Einige der Jobs stammen aus amtlichen offenen Daten: <link>Teaching Vacancies</link> und <link>NHS Jobs</link> (enthalten Informationen des öffentlichen Sektors, lizenziert unter der <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> des taiwanischen Arbeitsministeriums (<link>Open Government Data License, Version 1.0</link>), <link>SeasonalJobs.dol.gov</link> des US-Arbeitsministeriums und <link>Работа в России</link> des russischen Föderalen Dienstes für Arbeit und Beschäftigung. Diese Stellen unterstützen {brand} nicht."
       },
       "account": {
         "title": "Dein Konto",

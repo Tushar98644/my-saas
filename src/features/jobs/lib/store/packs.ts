@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { jobPacks, jobPosts } from "@/db/schema";
 import { DAY_MS } from "@/lib/time";
@@ -248,9 +248,17 @@ const PART_CACHE = 400;
 export type PartKey = { board: number; part: number; sig: number };
 const partName = (key: PartKey) => `${key.board}:${key.part}:${key.sig}`;
 
-// The jobs of these parts, from the cache or the database. Shared: copy a job before changing it.
+// The jobs of these parts, from the cache or the database. Shared: copy a job before changing it. The cache is only a
+// shortcut: a call may ask for more parts than it holds, and a part that is gone throws. A board is written again from
+// this answer, so a part left out would delete its jobs (over 400 parts, until 2026-12-22).
 export async function partJobs(db: Db | Tx, keys: readonly PartKey[]): Promise<PackJob[]> {
-  const missing = keys.filter((key) => !partCache.has(partName(key)));
+  const slot = (part: { board: number; part: number }) => `${part.board}:${part.part}`;
+  const found = new Map<string, PackJob[]>();
+  for (const key of keys) {
+    const jobs = partCache.get(partName(key));
+    if (jobs) found.set(slot(key), jobs);
+  }
+  const missing = keys.filter((key) => !found.has(slot(key)));
   for (let i = 0; i < missing.length; i += 200) {
     const slice = missing.slice(i, i + 200);
     const rows = noteRead(
@@ -274,11 +282,30 @@ export async function partJobs(db: Db | Tx, keys: readonly PartKey[]): Promise<P
         ),
     );
     for (const row of rows) {
+      const jobs = decodeCold(row.cold, row);
+      found.set(slot(row), jobs);
       if (partCache.size >= PART_CACHE) partCache.delete(partCache.keys().next().value!);
-      partCache.set(partName(row), decodeCold(row.cold, row));
+      partCache.set(partName(row), jobs);
     }
   }
-  return keys.flatMap((key) => partCache.get(partName(key)) ?? []);
+  return keys.flatMap((key) => {
+    const jobs = found.get(slot(key));
+    if (!jobs) throw new Error(`Part ${slot(key)} of the job store is missing.`);
+    return jobs;
+  });
+}
+
+// The content hash of every job a board holds, by id: two columns, no cold bytes, so a register's 460,000 are one read.
+export async function boardHashes(db: Db | Tx, board: number): Promise<Map<number, number>> {
+  const parts = noteRead(
+    await db
+      .select({ ids: jobPacks.ids, hashes: jobPacks.hashes })
+      .from(jobPacks)
+      .where(eq(jobPacks.board, board)),
+  );
+  const out = new Map<number, number>();
+  for (const { ids, hashes } of parts) ids.forEach((id, i) => out.set(id, hashes[i]!));
+  return out;
 }
 
 // Every job of these boards, by board.
@@ -292,7 +319,7 @@ export async function boardJobs(
     .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
     .from(jobPacks)
     .where(inArray(jobPacks.board, [...new Set(boards)]));
-  for (const job of await partJobs(db, keys)) out.get(boardOfId(job.id))?.push(job);
+  for (const job of await partJobs(db, keys)) out.get(boardOfId(job.id))!.push(job);
   return out;
 }
 

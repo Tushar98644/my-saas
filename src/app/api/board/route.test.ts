@@ -1,11 +1,12 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { companyVisa } from "@/db/schema";
-import { resetDb } from "@/features/auth/lib/test-helpers";
+import { companyVisa, rateLimits } from "@/db/schema";
+import { cookieJar, resetDb, setPlan, signInAs } from "@/features/auth/lib/test-helpers";
 import { resetBoardData } from "@/features/board/lib/data";
+import { DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
@@ -19,6 +20,15 @@ import { GET as getCompanies } from "./companies/route";
 import { GET } from "./route";
 import { GET as getSalaries } from "./salaries/route";
 import { GET as getSuggest } from "./suggest/route";
+
+vi.mock(
+  "next/headers",
+  async () => (await import("@/features/auth/lib/test-helpers")).nextHeadersMock,
+);
+vi.mock(
+  "@/features/auth/lib/supabase/server",
+  async () => (await import("@/features/auth/lib/test-helpers")).supabaseServerMock,
+);
 
 const DAY = 24 * 60 * 60 * 1_000;
 const NOW = Date.now();
@@ -216,6 +226,31 @@ describe("GET /api/board", () => {
       const res = await ask(bad);
       expect(res.status).toBe(400);
     }
+  });
+
+  it("opens pages 2 to 10 with an account and the rest with Pro, out of shared caches", async () => {
+    const refuses = async (page: number, status: number, code: string) => {
+      const res = await ask(`page=${page}`);
+      expect(res.status).toBe(status);
+      expect(res.headers.get("cache-control")).toContain("no-store");
+      expect(await res.json()).toMatchObject({ error: { code } });
+    };
+    const opens = async (page: number) => {
+      const res = await ask(`page=${page}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("private, max-age=300");
+    };
+    for (const page of [2, 11]) await refuses(page, 401, "unauthorized");
+    const user = await signInAs("ada@example.com");
+    for (const page of [2, 10]) await opens(page);
+    await refuses(11, 403, "upgrade_required");
+    await setPlan(user, "pro");
+    await opens(11);
+    // No account reads its way through the whole list, paid or not.
+    await (await getDb()).update(rateLimits).set({ count: DAILY_JOBS.pages });
+    expect((await ask("page=3")).status).toBe(429);
+    cookieJar.clear();
+    expect((await ask("")).headers.get("cache-control")).toContain("s-maxage");
   });
 
   it("answers the same from the job files as from the database", async () => {

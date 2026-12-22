@@ -18,6 +18,7 @@ export const REGIONS = [
   "east_asia",
   "southeast_asia_oceania",
   "other",
+  "russia",
 ] as const;
 export type Region = (typeof REGIONS)[number];
 export const SHARED = "shared";
@@ -36,9 +37,11 @@ const OF: [Region, Set<string>][] = [
   [
     "europe",
     set(
-      "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK IS LI NO CH GB AD AL BA BY FO GG GI IM JE MC MD ME MK RS RU SM UA VA AX SJ XK",
+      "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK IS LI NO CH GB AD AL BA BY FO GG GI IM JE MC MD ME MK RS SM UA VA AX SJ XK",
     ),
   ],
+  // Its register alone is some 460,000 jobs (parsers/trudvsem.ts): a reader of Europe's doesn't load them.
+  ["russia", set("RU")],
   ["middle_east", set("AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE EG")],
   [
     "africa",
@@ -65,8 +68,9 @@ const groupRegions = new Map<string, Region[]>();
 function regionsOfGroup(group: string): Region[] | null {
   const known = groupRegions.get(group);
   if (known) return known;
-  const members = COUNTRY_CODES.filter((code) =>
-    placeContains({ kind: "group", group: group as PlaceGroup }, code),
+  // Without Russia, or "Europe" would point at two regions and its jobs go to the shared file.
+  const members = COUNTRY_CODES.filter(
+    (code) => code !== "RU" && placeContains({ kind: "group", group: group as PlaceGroup }, code),
   );
   if (members.length === 0) return null;
   const regions = [...new Set(members.map(regionOfCountry))].sort();

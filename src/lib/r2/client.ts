@@ -77,6 +77,7 @@ export class R2Client {
     url: URL,
     body?: Uint8Array,
     headers: Record<string, string> = {},
+    unbrotli = false,
   ) {
     const signed = signRequest(
       {
@@ -92,19 +93,20 @@ export class R2Client {
     // A large body (the job database's state, scripts/db/job-db.ts) may take R2 longer than the default to take in.
     const timeoutMs = body && body.byteLength > 8 * 1024 ** 2 ? 300_000 : undefined;
     const ask = method === "GET" ? httpRead : httpRequest;
-    return ask(url, { method, headers: signed, body, timeoutMs });
+    return ask(url, { method, headers: signed, body, timeoutMs, unbrotli });
   }
 
-  // The object's bytes, or null when there is none. Asked for a part, the answer may still be the whole.
+  // The object's bytes, or null when there is none. Asked for a part, the answer may still be the whole. unbrotli: a
+  // Brotli file, opened while it arrives.
   async get(
     bucket: string,
     key: string,
-    part?: { from: number; length: number },
+    { part, unbrotli }: { part?: { from: number; length: number }; unbrotli?: boolean } = {},
   ): Promise<Buffer | null> {
     const headers: Record<string, string> = part
       ? { range: `bytes=${part.from}-${part.from + part.length - 1}` }
       : {};
-    const reply = await this.send("GET", this.url(bucket, key), undefined, headers);
+    const reply = await this.send("GET", this.url(bucket, key), undefined, headers, unbrotli);
     if (reply.status === 404) return null;
     if (reply.status !== 200 && !(part && reply.status === 206))
       throw new R2Error(`R2 GET ${key}: ${reply.status}`, reply.status);

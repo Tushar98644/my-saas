@@ -206,7 +206,9 @@ describe("clearSession", () => {
     cookieJar.set(`${AUTH_COOKIE}.0`, "chunk");
     cookieJar.set(`${AUTH_COOKIE}-code-verifier`, "verifier");
     cookieJar.set("otto_did", "device");
+    cookieJar.set("otto_si", "aaaaaaaa");
     await clearSession();
+    expect(cookieJar.get("otto_si")?.value ?? "").toBe("");
     expect(cookieJar.get(`${AUTH_COOKIE}.0`)).toMatchObject({ value: "", maxAge: 0 });
     expect(cookieJar.get(`${AUTH_COOKIE}-code-verifier`)).toMatchObject({ value: "", maxAge: 0 });
     expect(cookieJar.get("otto_did")?.value).toBe("device");

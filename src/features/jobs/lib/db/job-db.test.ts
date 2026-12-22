@@ -166,14 +166,20 @@ describe("bootstrap copy", () => {
 
 describe("drop migration", () => {
   it(
-    "does nothing on a PGlite and raises on a database whose files never served",
+    "does nothing on a PGlite, raises where files never served the jobs, and drops empty tables",
     async () => {
       const client = await buildDatabase();
       await client.exec(DROP_SQL);
       const kept = await client.query("select to_regclass('public.job_packs') as t");
       expect((kept.rows[0] as { t: string | null }).t).toBe("job_packs");
       await client.exec("select set_config('otto.keep_job_tables', '', false)");
+      await client.exec(`insert into public.job_packs (board, part, lo, n, sig, skills, cold)
+        values (1, 0, 1, 0, 1, '{}', '')`);
       await expect(client.exec(DROP_SQL)).rejects.toThrow(/not served/);
+      await client.exec("delete from public.job_packs");
+      await client.exec(DROP_SQL);
+      const gone = await client.query("select to_regclass('public.job_packs') as t");
+      expect((gone.rows[0] as { t: string | null }).t).toBeNull();
       await client.close();
     },
     MIGRATIONS_TIMEOUT_MS,

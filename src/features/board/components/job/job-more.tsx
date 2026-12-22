@@ -2,16 +2,19 @@
 
 // Under an open job: others like it and the company's other openings.
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { Logo } from "../ui/logo";
 import { BOARD_PATHS, useBoardHref } from "../ui/links";
-import { moreQuery } from "../data/queries";
+import { moreQuery, postQuery } from "../data/queries";
 import type { BoardJob } from "../data/types";
 import { useSettledValue } from "../search/use-settled";
+import { useViewer } from "../search/use-viewer";
 import { fmt } from "@/i18n/fmt";
 import { useBoardWords } from "../ui/words";
 
-// A quick look through the list asks for nothing.
+// Asked once the panel's end stays this near for a moment: a quick look, or a job read from its top, asks for nothing.
+const NEAR = "120px";
 const SETTLE_MS = 450;
 
 function Jobs({
@@ -64,17 +67,42 @@ function Jobs({
 
 export function JobMore({ job, onOpen }: { job: BoardJob; onOpen?: (job: BoardJob) => void }) {
   const t = useBoardWords().t.panel;
-  const settled = useSettledValue(job.id, SETTLE_MS, null);
-  // The job reads fine without these, so a failure shows nothing.
-  const { data: more } = useQuery(
-    { ...moreQuery(job.id), enabled: settled === job.id },
-    useAppQueryClient(),
+  const client = useAppQueryClient();
+  const { user, pro } = useViewer();
+  // FullPost asks for it; until the post is in, the panel is short and its end always near.
+  const { isPending: reading } = useQuery(
+    { ...postQuery(job.id, user ? { id: user.id, pro } : null), enabled: false },
+    client,
   );
-  if (!more) return null;
+  const end = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (reading || !end.current) return;
+    // The panel scrolls by itself, and a margin counts only around the box named here.
+    const watch = new IntersectionObserver(
+      (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
+      { root: end.current.parentElement, rootMargin: NEAR },
+    );
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [reading]);
+  const settled = useSettledValue(near, SETTLE_MS, false);
+  // The job reads fine without these, so a failure shows nothing.
+  const { data: more } = useQuery({ ...moreQuery(job.id), enabled: settled }, client);
   return (
     <>
-      <Jobs title={t.similar} jobs={more.similar} onOpen={onOpen} />
-      <Jobs title={fmt(t.moreAt, { company: job.company })} jobs={more.company} onOpen={onOpen} />
+      {/* Takes no room: the margin gives back the panel's gap. */}
+      <div ref={end} className="-mt-4" aria-hidden />
+      {more ? (
+        <>
+          <Jobs title={t.similar} jobs={more.similar} onOpen={onOpen} />
+          <Jobs
+            title={fmt(t.moreAt, { company: job.company })}
+            jobs={more.company}
+            onOpen={onOpen}
+          />
+        </>
+      ) : null}
     </>
   );
 }

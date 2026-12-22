@@ -3,7 +3,7 @@
     {
       "name": "search",
       "title": "Search Otto jobs",
-      "description": "Search open jobs on Otto Sensei by job title, skill, company, city or country. Include the word remote to keep remote jobs only. Returns up to 10 of the newest matching openings, each with an id, a title naming the role, company, place and source, and the link to the original posting. Call fetch with an id for that job's details.",
+      "description": "Search open jobs on Otto Sensei by job title, skill, company, city or country. Include the word remote to keep remote jobs only. Returns up to 10 of the newest matching openings, each with an id, a title naming the role, company, place and source, and a link to the job on Otto Sensei. Call fetch with an id for that job's details.",
       "inputSchema": {
         "type": "object",
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -55,7 +55,7 @@
     {
       "name": "fetch",
       "title": "Get job details",
-      "description": "Get one open job's details by an id from search: title, company, location, job type, level, posting date, skills, the link to apply on the original posting with its source, and a link to tailor a resume to the job on Otto Sensei. The full job description is not included.",
+      "description": "Get one open job's details by an id from search: title, company, location, job type, level, posting date, skills, its source, the link to the job on Otto Sensei, and a link to tailor a resume to the job on Otto Sensei. The full job description is not included.",
       "inputSchema": {
         "type": "object",
         "$schema": "https://json-schema.org/draft/2020-12/schema",

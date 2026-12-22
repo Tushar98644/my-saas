@@ -65,7 +65,9 @@ describe("the tool, about and legal pages", () => {
       expect(runsProxy(`/${page}?code=REDDIT`), page).toBe(true);
       expect(runsProxy(`/fr/${page}?code=REDDIT`), page).toBe(true);
     }
-    expect(runsProxy("/account")).toBe(true);
+    // Its /en address sets the app's language on the way, so that one still runs.
+    expect(await route("/account")).toEqual({ status: 200, to: "/en/account", proxy: false });
+    expect(runsProxy("/en/account")).toBe(true);
     expect(runsProxy("/terms/unknown")).toBe(false);
   });
 });

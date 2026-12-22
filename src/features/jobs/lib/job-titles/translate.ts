@@ -4,10 +4,11 @@ import fr from "@/data/job-titles/fr.json";
 import it from "@/data/job-titles/it.json";
 import nl from "@/data/job-titles/nl.json";
 import pt from "@/data/job-titles/pt.json";
+import ru from "@/data/job-titles/ru.json";
 import sv from "@/data/job-titles/sv.json";
 import { foldCase } from "@/features/tailor/lib/tokens";
 
-// Job titles in Spanish, Portuguese, French, German, Italian, Dutch and Swedish read as the English the title rules know
+// Job titles in Spanish, Portuguese, French, German, Italian, Dutch, Swedish and Russian read as the English the title rules know
 // ("Analista de Dados Sênior" is "senior data analyst"). JobBERT-v2 reads English only (docs/matching.md).
 
 export type TitleTable = {
@@ -25,11 +26,20 @@ export type TitleTable = {
   compounds?: boolean;
 };
 
-type Lang = "es" | "pt" | "fr" | "de" | "it" | "nl" | "sv";
+type Lang = "es" | "pt" | "fr" | "de" | "it" | "nl" | "sv" | "ru";
 
 // French and others: words English spells the same way ("commercial", "chef") count only inside a phrase, so English
 // titles never read as foreign.
-export const TITLE_TABLES: Readonly<Record<Lang, TitleTable>> = { es, pt, fr, de, it, nl, sv };
+export const TITLE_TABLES: Readonly<Record<Lang, TitleTable>> = {
+  es,
+  pt,
+  fr,
+  de,
+  it,
+  nl,
+  sv,
+  ru,
+};
 
 type Kind = "head" | "word" | "rank" | "join" | "other";
 // marker: the word is this language's own; moved: it reads differently in English; size: title words read.

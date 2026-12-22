@@ -27,7 +27,7 @@ export const mapParams = (query: BoardQuery): string =>
 
 // Where the matching jobs are. The last answer stays on the map while the next one loads. `query` null: the page's
 // address is still being read. `initial`: the answer for all jobs, from the page's own HTML, with the details of the
-// first cities only; it stands until they are all wanted (`whole`).
+// first cities only; it stands until they are all wanted (`whole`), and when the rest don't come.
 export function usePlaces(
   query: BoardQuery | null,
   initial: PlacesResponse | null,
@@ -42,7 +42,7 @@ export function usePlaces(
     },
     useAppQueryClient(),
   );
-  return { data: data ?? null, failed: isError };
+  return { data: data ?? (isError && !params ? initial : null), failed: isError };
 }
 
 // A city, and the others its page may point to, for one search's words; null while loading. All jobs' come from the

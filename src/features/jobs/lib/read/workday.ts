@@ -36,7 +36,8 @@ export const WORKDAY_LIMITS = {
   startBeforeMs: 60_000,
   // CI only: post reads one Workday shard (wd1, wd5, ...) may make in a run, over all its sites. The list adds the jobs
   // without them (STORE_LIMITS.listOnlyRows), so the posts can wait for a later run or the person who opens the job.
-  postsPerShard: 1_500,
+  // 1,500 until 2026-12-22, when all of a shard's sites were due on one day and none the next (onItsDay).
+  postsPerShard: 750,
   // A day read stops at the first page whose jobs are all stored; this many pages at most.
   dayPages: 10,
 } as const;
@@ -62,14 +63,22 @@ export function isShardStop(error: unknown): boolean {
   );
 }
 
+export function tokenHash(token: string): number {
+  let hash = 0;
+  for (const char of token) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return Math.abs(hash);
+}
+
+// Every other day is a board's own, so half of them are read each day.
+export const onItsDay = (token: string, now: number): boolean =>
+  tokenHash(token) % 2 === Math.floor(now / DAY_MS) % 2;
+
 // Each site's full read falls on its own weekday, so a seventh of the sites sweep each day; a site not read on that
 // day (they are read every other day) sweeps on its next read, not a week or more later.
 export function fullReadDay(token: string, now: number, readBefore: number | null = null): boolean {
-  let hash = 0;
-  for (const char of token) hash = (hash * 31 + char.charCodeAt(0)) | 0;
   const day = Math.floor(now / DAY_MS);
   // Days since the site's weekday: 0 today, 6 when it is tomorrow.
-  const since = (((day - (Math.abs(hash) % 7)) % 7) + 7) % 7;
+  const since = (((day - (tokenHash(token) % 7)) % 7) + 7) % 7;
   return since === 0 || (readBefore !== null && Math.floor(readBefore / DAY_MS) < day - since);
 }
 

@@ -8,6 +8,7 @@ import {
   type ResumeVersions,
   type SeedKey,
 } from "@/lib/api/seeds";
+import { readItem, removeItem, writeItem } from "@/lib/browser-storage";
 import type {
   ExtensionConnectionResponse,
   ExtensionConnectResponse,
@@ -105,6 +106,23 @@ function withRun(init: RequestInit, run: MeteredRun): RequestInit {
   return { ...init, headers };
 }
 
+function shortHash(text: string): string {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  return (hash >>> 0).toString(36);
+}
+
+// The id stays in this tab until the answer lands, so asking again after a dropped connection never pays twice.
+// Another input is another run, even if two hashes meet: the server keys a run by its id and its whole input.
+async function paidOnce<T>(path: string, body: unknown): Promise<T> {
+  const key = `otto-paid-run-v1:${path}:${shortHash(JSON.stringify(body))}`;
+  const id = readItem(key, "session") ?? crypto.randomUUID();
+  writeItem(key, id, "session");
+  const answer = await request<T>(path, withRun(postJson(body), { id }));
+  removeItem(key, "session");
+  return answer;
+}
+
 function fileForm(file: Blob, filename?: string): FormData {
   const form = new FormData();
   if (filename) form.append("file", file, filename);
@@ -127,7 +145,7 @@ export const api = {
   draft: (body: DraftRequestBody) => request<DraftResponse>("/api/draft", postJson(body)),
   checkFile: (file: Blob, filename: string) =>
     request<CheckResponse>("/api/check", { method: "POST", body: fileForm(file, filename) }),
-  fix: (body: FixRequestBody) => request<FixResponse>("/api/fix", postJson(body)),
+  fix: (body: FixRequestBody) => paidOnce<FixResponse>("/api/fix", body),
   transcribe: (clip: Blob, seconds: number, signal?: AbortSignal) =>
     request<TranscribeResponse>("/api/transcribe", {
       method: "POST",
@@ -136,14 +154,14 @@ export const api = {
     }),
   tailor: (body: TailorRequestBody, run: MeteredRun) =>
     request<TailorResponse>("/api/tailor", withRun(postJson(body), run)),
-  letter: (body: LetterRequestBody) => request<LetterResponse>("/api/letter", postJson(body)),
+  letter: (body: LetterRequestBody) => paidOnce<LetterResponse>("/api/letter", body),
   writings: () =>
     seeded("writings", () => request<WritingsResponse>("/api/writings", { cache: "no-store" })),
   saveWriting: (body: CreateWritingBody) =>
     request<WritingResponse>("/api/writings", postJson(body)),
   editWriting: (id: string, body: UpdateWritingBody) =>
     request<WritingResponse>(`/api/writings/${encodeURIComponent(id)}`, postJson(body, "PATCH")),
-  summary: (body: SummaryRequestBody) => request<SummaryResponse>("/api/summary", postJson(body)),
+  summary: (body: SummaryRequestBody) => paidOnce<SummaryResponse>("/api/summary", body),
   readJob: (body: JobRequestBody) => request<JobResponse>("/api/job", postJson(body)),
   jobMatches: (body: JobMatchesRequestBody, { prefetch = false }: { prefetch?: boolean } = {}) =>
     request<JobMatchesResponse>("/api/jobs/matches", {

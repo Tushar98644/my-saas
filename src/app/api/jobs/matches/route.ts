@@ -10,6 +10,7 @@ import { settingsPart } from "@/features/account/lib/settings";
 import type { AccountId } from "@/features/auth/lib/session";
 import { workProfileOf } from "@/features/eligibility/lib/records";
 import { uiLocaleOf } from "@/i18n/request";
+import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { freeMatchesLeft } from "@/features/jobs/lib/match/free-matches";
 import { jobLangsFor } from "@/features/jobs/lib/match/job-langs";
 import { rankingReads, savedViewReads, titleReads } from "@/features/jobs/lib/match/known";
@@ -37,6 +38,13 @@ export const POST = accountRoute(
     signIn: "Sign in to see jobs that match your resume.",
     name: "jobs.match",
     failed: "Couldn't load jobs right now. Please try again.",
+    // Free gets a few cards a day and no links; a person's own saved jobs are theirs.
+    counted: hasProTools,
+    limit: async (req: Request) =>
+      (await bodyIfFits(req, JobMatchesRequestSchema))?.view === "saved"
+        ? null
+        : dailyJobs("links", JOB_PAGE_SIZE),
+    tooMany: tooManyJobs,
     readsFor: async (req: Request) => {
       const asked = await bodyIfFits(req, JobMatchesRequestSchema);
       const titles = titlesOf(asked);

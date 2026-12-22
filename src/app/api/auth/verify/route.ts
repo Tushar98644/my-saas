@@ -1,8 +1,9 @@
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { VerifyCodeSchema, type VerifyCodeResponse } from "@/lib/api/types";
+import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { AuthError, normalizeEmail, verifyLoginCode } from "@/features/auth/lib/codes";
 import { rejectNonJson } from "@/features/auth/lib/route-guards";
-import { clientIp, readJson } from "@/lib/http";
+import { clientIp, ipBucket, readJson } from "@/lib/http";
 import { log } from "@/lib/log";
 import { rateLimitsAtOnce, retryAfterHeader, waitText } from "@/lib/limits/rate-limit";
 import { HOUR_MS } from "@/lib/time";
@@ -13,7 +14,6 @@ export const runtime = "nodejs";
 // Supabase doesn't lock a code after wrong tries, so these limits do (per IP and per address).
 const VERIFY_PER_IP_PER_HOUR = 30;
 const VERIFY_PER_EMAIL_PER_HOUR = 10;
-// Responses that set session cookies must never be stored by a shared cache.
 
 export const POST = withApiLocale(async function POST(req: Request): Promise<Response> {
   const notJson = rejectNonJson(req);
@@ -24,7 +24,11 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
   try {
     const address = normalizeEmail(body.data.email);
     const limits = await rateLimitsAtOnce([
-      { key: `verify:ip:${clientIp(req)}`, max: VERIFY_PER_IP_PER_HOUR, windowMs: HOUR_MS },
+      {
+        key: `verify:ip:${ipBucket(clientIp(req))}`,
+        max: VERIFY_PER_IP_PER_HOUR,
+        windowMs: HOUR_MS,
+      },
       { key: `verify:email:${address}`, max: VERIFY_PER_EMAIL_PER_HOUR, windowMs: HOUR_MS },
     ]);
     if (limits.some((limit) => !limit.allowed)) {
@@ -38,7 +42,8 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     }
     const user = await verifyLoginCode(body.data.email, body.data.code);
     const response: Omit<VerifyCodeResponse, "ok"> = { user };
-    return ok(response, { headers: NO_STORE });
+    // The next page shows the person at once, even when this one closes before it reads the answer (session-hint.ts).
+    return ok(response, { headers: { ...NO_STORE, "Set-Cookie": sessionHintHeader(user.id) } });
   } catch (error) {
     if (error instanceof AuthError) {
       log.info("auth.code_rejected", { reason: error.code });

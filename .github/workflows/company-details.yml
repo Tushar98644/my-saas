@@ -64,7 +64,8 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/jobs/jobs-prune.ts
-      # The board's finished pages are rendered again with the new logos (/api/cron/jobs-cache).
+      # The board's finished pages are rendered again with the new logos (/api/cron/jobs-cache); the startup pages get
+      # them with the next daily run.
       - name: Page cache
         if: ${{ always() }}
         continue-on-error: true
@@ -77,4 +78,4 @@ jobs:
             exit 0
           fi
           curl -sS --fail --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" \
-            "${OTTO_APP_URL%/}/api/cron/jobs-cache"
+            "${OTTO_APP_URL%/}/api/cron/jobs-cache?only=logos"

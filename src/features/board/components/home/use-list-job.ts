@@ -35,8 +35,10 @@ export function useListJob({
 
   const listed =
     jobs.find((j) => j.id === openId) ?? data?.related?.jobs.find((j) => j.id === openId) ?? null;
-  // A job from the address, or a similar one, that is not on this page of results is read on its own.
-  const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: openId !== null && !listed }, client);
+  // A job from the address, or a similar one, that is not on this page of results is read on its own, once the results
+  // are in: most are on it.
+  const alone = openId !== null && !listed && state.ready && !state.loading;
+  const lone = useQuery({ ...jobQuery(openId ?? ""), enabled: alone }, client);
   const openJob = listed ?? (openId ? (lone.data ?? null) : null);
 
   // Opening or closing a job makes the rows shorter or taller: the row the person is on stays where it was.
@@ -144,7 +146,7 @@ export function useListJob({
   }, [open, keepRow]);
 
   // When it is gone, or didn't load, the list stays.
-  const loneId = listed ? null : openId;
+  const loneId = alone ? openId : null;
   useEffect(() => {
     if (!loneId) return;
     let live = true;

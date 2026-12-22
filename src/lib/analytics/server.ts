@@ -69,17 +69,19 @@ export type BatchEvent = {
   event: string;
   distinctId: string;
   properties: Record<string, string | number | boolean>;
+  // Milliseconds since it happened, already bounded (beacon.ts).
+  age?: number;
 };
 
 // One request to PostHog for a whole beacon, instead of one per event.
 export function captureBatch(events: readonly BatchEvent[]): void {
   const key = posthogKey();
   if (!key || events.length === 0) return;
-  const timestamp = new Date().toISOString();
-  const batch = events.map(({ event, distinctId, properties }) => ({
+  const now = Date.now();
+  const batch = events.map(({ event, distinctId, properties, age = 0 }) => ({
     event,
     distinct_id: distinctId,
-    timestamp,
+    timestamp: new Date(now - age).toISOString(),
     properties: { ...cleanProps(properties), $lib: "otto-web", $geoip_disable: true },
   }));
   const send = async () => {

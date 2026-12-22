@@ -38,7 +38,8 @@ export async function retryPendingReplacements({
     .select(REPLACEMENT)
     .from(billingLog)
     .where(and(eq(billingLog.kind, "replacement"), isNull(billingLog.doneAt)))
-    .orderBy(asc(billingLog.at))
+    // Fewest tries first: cancels that keep failing must not hold back newer ones.
+    .orderBy(asc(billingLog.attempts), asc(billingLog.at))
     .limit(limit);
   let cancelled = 0;
   for (const replacement of pending) {

@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
 import { readFullPost, readsLive } from "@/features/jobs/lib/read/full-post";
 import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
+import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { lockJob, seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { jobById, keptJob } from "@/features/jobs/lib/read/records";
 import type { JobPostResponse } from "@/features/jobs/lib/types";
@@ -94,14 +95,17 @@ export const GET = accountRoute(
     signIn: "Sign in to tailor your resume to this job.",
     name: "jobs.read",
     failed: "Couldn't open that job. Please try again.",
-    limit: () => OPENS,
-    tooMany: ({ retryAfterMs }) =>
-      fail(
+    limit: () => [OPENS, dailyJobs("posts")],
+    tooMany: (limit) => {
+      const { retryAfterMs } = limit;
+      if (retryAfterMs > HOUR_MS) return tooManyJobs(limit);
+      return fail(
         "rate_limited",
         `You've opened a lot of jobs this hour. Try again in ${waitText(retryAfterMs)}.`,
         429,
         { ...NO_STORE, ...retryAfterHeader(retryAfterMs) },
-      ),
+      );
+    },
   },
   async ({ user }, _req: Request, context: { params: Promise<{ id: string }> }) => {
     const id = JobIdSchema.safeParse((await context.params).id);

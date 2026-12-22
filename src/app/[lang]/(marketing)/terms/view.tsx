@@ -43,6 +43,7 @@ const OPEN_DATA_LINKS = [
   SOURCE_INFO.taiwanjobs.homeUrl,
   SOURCE_INFO.taiwanjobs.termsUrl,
   SOURCE_INFO.seasonaljobs.homeUrl,
+  SOURCE_INFO.trudvsem.homeUrl,
 ];
 
 export async function generateMetadata(): Promise<Metadata> {

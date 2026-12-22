@@ -11,6 +11,7 @@ export function freeMatchesLeft(
 ): { left: number; passedToday: number } {
   const zone = knownTimeZone(timeZone);
   const since = startOfDay(dayIn(now, zone), zone);
-  const passedToday = passes.filter(({ at }) => at >= since).length;
+  // A repeated pass is logged again, but it is still one job.
+  const passedToday = new Set(passes.flatMap(({ jobId, at }) => (at >= since ? [jobId] : []))).size;
   return { left: Math.max(0, FREE_JOB_MATCHES - passedToday), passedToday };
 }

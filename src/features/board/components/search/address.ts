@@ -24,6 +24,7 @@ export const REGIONS: readonly Region[] = [
   "latam",
   "middle_east",
   "africa",
+  "russia",
   "other",
 ];
 const MAX_WORDS = 100;

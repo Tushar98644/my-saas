@@ -1,9 +1,8 @@
-import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { rateLimits } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
-import { resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
+import { burstAllowed, resetBurstLimitsForTests } from "@/lib/limits/burst-limit";
 import { publicJobId } from "@/features/jobs/lib/store/codes";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
@@ -56,6 +55,10 @@ type RpcReply = {
 };
 
 let nextId = 1;
+
+function useUp(key: string, calls: number): void {
+  for (let i = 0; i < calls; i++) burstAllowed(key, calls, MINUTE_MS);
+}
 
 function rpc(
   method: string,
@@ -178,12 +181,14 @@ describe("/api/mcp", () => {
       });
     }
 
+    // Never the posting's own link: that is Pro's, and this answers without an account.
+    const jobUrl = `http://localhost:3000/?job=${id}&utm_source=mcp&utm_medium=connector`;
     const found = await legacyCall("search", { query: "backend engineer jobs remote" });
     const results = [
       {
         id,
         title: "Senior Backend Engineer at GitLab (Remote, United States), via Greenhouse",
-        url: "https://job-boards.greenhouse.io/gitlab/jobs/8638232002",
+        url: jobUrl,
       },
     ];
     expect(found.isError).toBeFalsy();
@@ -196,7 +201,7 @@ describe("/api/mcp", () => {
     expect(details).toMatchObject({
       id,
       title: "Senior Backend Engineer at GitLab (Remote, United States), via Greenhouse",
-      url: "https://job-boards.greenhouse.io/gitlab/jobs/8638232002",
+      url: jobUrl,
       metadata: {
         company: "GitLab",
         remote: true,
@@ -204,9 +209,8 @@ describe("/api/mcp", () => {
         source: "via Greenhouse",
       },
     });
-    expect(details.text).toContain(
-      "Apply: https://job-boards.greenhouse.io/gitlab/jobs/8638232002 (via Greenhouse)",
-    );
+    expect(details.text).toContain(`See the job: ${jobUrl} (via Greenhouse)`);
+    expect(JSON.stringify([found, job])).not.toContain("greenhouse.io");
     expect(details.text).toMatch(
       /Tailor your resume to this job with Otto Sensei Pro: https?:\/\/\S+\/login\?next=%2Fdashboard%2Fjobs%3Ftailor%3D[\w-]+&utm_source=mcp&utm_medium=connector&utm_campaign=otto_jobs/,
     );
@@ -260,12 +264,7 @@ describe("/api/mcp", () => {
 
   it("limits tool calls per network, not the handshake", async () => {
     const ip = "203.0.113.9";
-    const db = await getDb();
-    await db.insert(rateLimits).values({
-      key: `mcp:ip:${ip}`,
-      windowStart: Math.floor(NOW / MINUTE_MS) * MINUTE_MS,
-      count: 60,
-    });
+    useUp(`mcp:call:${ip}`, 60);
     expect((await legacy("tools/list", undefined, ip)).status).toBe(200);
     const limited = await legacy("tools/call", { name: "search", arguments: { query: "x" } }, ip);
     expect(limited.status).toBe(429);
@@ -281,24 +280,18 @@ describe("/api/mcp", () => {
     );
     expect(hiring.status).toBe(429);
     expect((await legacyCall("search", { query: "x" })).isError).toBeFalsy();
+    // Counted in memory only: a call writes nothing to the database.
+    expect(await (await getDb()).select().from(rateLimits)).toEqual([]);
   });
 
   it("gives calls that name an AI platform their own, higher limit per network", async () => {
     const ip = "203.0.113.10";
-    const db = await getDb();
-    await db.insert(rateLimits).values({
-      key: `mcp:ip:${ip}`,
-      windowStart: Math.floor(NOW / MINUTE_MS) * MINUTE_MS,
-      count: 60,
-    });
+    useUp(`mcp:call:${ip}`, 60);
     const claude = { "mcp-protocol-version": LEGACY, "user-agent": "Claude-User/1.0" };
     const call = { name: "search", arguments: { query: "x" } };
     expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(200);
     expect((await legacy("tools/call", call, ip)).status).toBe(429);
-    await db
-      .update(rateLimits)
-      .set({ count: 600 })
-      .where(eq(rateLimits.key, `mcp:ai:${ip}`));
+    useUp(`mcp:call:ai:${ip}`, 600);
     expect((await POST(rpc("tools/call", call, claude, ip))).status).toBe(429);
   });
 
@@ -350,12 +343,7 @@ describe("/api/mcp", () => {
   it("refuses batches and bodies it can't parse, so neither skips the tool-call limit", async () => {
     await seedJobs();
     const limitedIp = "203.0.113.11";
-    const db = await getDb();
-    await db.insert(rateLimits).values({
-      key: `mcp:ip:${limitedIp}`,
-      windowStart: Math.floor(NOW / MINUTE_MS) * MINUTE_MS,
-      count: 60,
-    });
+    useUp(`mcp:call:${limitedIp}`, 60);
     const call = (id: number) => ({
       jsonrpc: "2.0",
       id,

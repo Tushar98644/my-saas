@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { failToast } from "@/features/account/components/fail-toast";
-import { useMe } from "@/features/account/components/use-me";
+import { forgetKeptMe, useMe } from "@/features/account/components/use-me";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import { useFormat, useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import { api } from "@/lib/api/client";
+import { forgetMatches } from "@/lib/queries/matches-memory";
 import { useStudioStore } from "@/features/resume/lib/store/resume-store";
 
 export type DeleteAccountDialogProps = {
@@ -48,6 +49,8 @@ export function DeleteAccountDialog({ open, onOpenChange, isPro }: DeleteAccount
       return;
     }
     clearLocalStudio();
+    forgetKeptMe();
+    forgetMatches();
     // Full page load so no in-memory copy of the account survives; replace so Back can't return.
     window.location.replace("/");
   }

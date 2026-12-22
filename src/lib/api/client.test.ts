@@ -379,6 +379,50 @@ describe("api paid runs", () => {
     expect(headerOf(REQUEST_ID_HEADER)).toBe("run-1");
     expect(headerOf(RESUME_HEADER)).toBe("1");
   });
+
+  describe.each([
+    ["fix", (body: never) => api.fix(body)],
+    ["letter", (body: never) => api.letter(body)],
+    ["summary", (body: never) => api.summary(body)],
+  ])("%s", (_name, call) => {
+    const other = { sample: "other" } as never;
+    let kept: Map<string, string>;
+
+    beforeEach(() => {
+      kept = new Map();
+      const sessionStorage = {
+        getItem: (key: string) => kept.get(key) ?? null,
+        setItem: (key: string, value: string) => void kept.set(key, value),
+        removeItem: (key: string) => void kept.delete(key),
+      };
+      vi.stubGlobal("window", { sessionStorage });
+    });
+
+    async function idOf(body: never): Promise<string | null> {
+      await call(body).catch(() => undefined);
+      return headerOf(REQUEST_ID_HEADER);
+    }
+
+    it("asks again under the same id until the answer lands, then under a new one", async () => {
+      answer = () => Promise.reject(new TypeError("Failed to fetch"));
+      const first = await idOf(BODY);
+      expect(first).toMatch(/^[A-Za-z0-9_-]{16,100}$/);
+      expect(headerOf("content-type")).toBe("application/json");
+
+      answer = () => Response.json({ ok: true });
+      expect(await idOf(BODY)).toBe(first);
+      expect(kept.size).toBe(0);
+      expect(await idOf(BODY)).not.toBe(first);
+    });
+
+    it("takes a new id for another input, and still knows the first one", async () => {
+      answer = () => Promise.reject(new TypeError("Failed to fetch"));
+      const first = await idOf(BODY);
+      expect(await idOf(other)).not.toBe(first);
+      expect(await idOf(BODY)).toBe(first);
+      expect([...kept.keys()].join()).not.toContain("sample");
+    });
+  });
 });
 
 describe("api file uploads", () => {

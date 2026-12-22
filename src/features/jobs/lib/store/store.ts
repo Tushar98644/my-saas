@@ -1,6 +1,7 @@
 import { and, count, eq, gt, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { jobBoards, jobPacks, jobPosts, packedJobs, skills, titles } from "@/db/schema";
+import { log } from "@/lib/log";
 import { DAY_MS } from "@/lib/time";
 import {
   boardRange,
@@ -14,7 +15,7 @@ import {
   toMinutes,
 } from "./codes";
 import { noteNewPosts, pruneHistory, type NewPost } from "./history";
-import { noteBytes, noteRead } from "./egress";
+import { noteBytes } from "./egress";
 import { jobCity } from "../facts/job-city";
 import {
   boilerplateLines,
@@ -24,6 +25,7 @@ import {
   type NormalizedJob,
 } from "../read/normalize";
 import {
+  boardHashes,
   boardJobs,
   boardOfId,
   dropPosts,
@@ -50,23 +52,23 @@ import {
 } from "../types";
 
 // The daily workflow's own job database (JOB_DB_DIR, set only when the repository variable JOB_DB_IN_CI is 1;
-// docs/job-files.md): the jobs no longer count against Supabase's 500 MB, so the caps are sized for the owner's 2
-// million jobs worldwide (2026-12-18). The limit there is R2's: the job database's 3 archives plus 3 days of job
+// docs/job-files.md): the jobs no longer count against Supabase's 500 MB, so the caps are sized for the owner's 2.5
+// million jobs worldwide (2026-12-22). The limit there is R2's: the job database's 2 archives plus 2 runs of job
 // files under the 5 GB bucket guard (sink.ts R2_MAX_BYTES).
 const IN_CI_JOB_DB = Boolean(process.env.JOB_DB_DIR?.trim());
 
 const CI_JOB_DB_LIMITS = {
   perBoard: 20_000,
   perOtherBoard: 20_000,
-  maxRows: 2_200_000,
+  maxRows: 3_000_000,
   // A Workday list entry adds a job (title, place, date, link) before its post is read; the post fills it in on a
   // later run (WORKDAY_LIMITS.postsPerRead) or live when someone opens the job (full-post.ts).
   listOnlyRows: true,
   // The worldwide round's sources and boards (JazzHR, Zoho, the registers, the new Workday sites): CI only, so the
   // Supabase path keeps today's boards and its 175 MB guard.
   worldwide: true,
-  // About 250 bytes a job is 500 MB at 2M; 900 MB leaves room for free space between vacuums.
-  maxDatabaseBytes: 900 * 1024 * 1024,
+  // 1.3M jobs were 599 MB after a vacuum (2026-12-21), so 2.5M are about 1,150 MB; the rest is a day's rewrites.
+  maxDatabaseBytes: 1_500 * 1024 * 1024,
 } as const;
 
 export const STORE_LIMITS = {
@@ -87,8 +89,8 @@ export const STORE_LIMITS = {
   // The least a job is counted at when the tables are too small to measure it.
   minJobBytes: 250,
   writeChunk: 200,
-  // A register (JobTech, MPSV) is one board holding a whole country's list.
-  perRegister: 200_000,
+  // A register (JobTech, MPSV) is one board holding a whole country's list; Russia's has about 460,000 jobs.
+  perRegister: 600_000,
   listOnlyRows: false,
   worldwide: false,
   ...(IN_CI_JOB_DB ? CI_JOB_DB_LIMITS : {}),
@@ -131,9 +133,15 @@ const SOURCE_PRIORITY: Record<JobSourceId, number> = {
   seasonaljobs: 1,
   taiwanjobs: 1,
   nhsjobs: 1,
+  trudvsem: 1,
 };
 
 export const FEED_TOKEN = "feed";
+const RUSSIAN_REGIONS = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, "0"));
+// A feed's or register's boards: one, but one a region for Russia's register, whose 460,000 jobs are too many to
+// write, parse and merge as one list. Its regions are read and saved together, so the first one's dates are all's.
+export const feedTokens = (source: JobSourceId): readonly string[] =>
+  source === "trudvsem" ? RUSSIAN_REGIONS : [FEED_TOKEN];
 
 export type SaveStats = {
   added: number;
@@ -429,13 +437,9 @@ export async function syncBoards(
       startup: seed.startup === true,
       yc: seed.yc ?? null,
     })),
-    ...[...FEED_SOURCES, ...(STORE_LIMITS.worldwide ? REGISTER_SOURCES : [])].map((source) => ({
-      source,
-      token: FEED_TOKEN,
-      company: "",
-      startup: false,
-      yc: null,
-    })),
+    ...[...FEED_SOURCES, ...(STORE_LIMITS.worldwide ? REGISTER_SOURCES : [])].flatMap((source) =>
+      feedTokens(source).map((token) => ({ source, token, company: "", startup: false, yc: null })),
+    ),
   ];
   const held = new Map(
     (
@@ -493,6 +497,14 @@ export async function syncBoards(
   return { dropped, changed };
 }
 
+// How many jobs the store holds, shown or not.
+export async function jobRows(db: Db): Promise<number> {
+  const [total] = await db
+    .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
+    .from(jobPacks);
+  return Number(total?.n ?? 0);
+}
+
 // A closed job is deleted at once: saved jobs and applications keep their own snapshot of it.
 async function closeBoard(db: Db, board: number): Promise<number> {
   const [low, high] = boardRange(board);
@@ -529,7 +541,7 @@ export async function removeJobs(db: Db, ids: readonly number[], now: number): P
         const drop = byBoard.get(board)!;
         const left = jobs.filter((job) => !drop.has(job.id)).map((job) => ({ ...job }));
         if (left.length === jobs.length) continue;
-        gone.push(...jobs.filter((job) => drop.has(job.id)).map((job) => job.id));
+        for (const job of jobs) if (drop.has(job.id)) gone.push(job.id);
         kept.set(board, left);
       }
       const ctx = await settleContext(tx, [...kept.values()].flat());
@@ -603,6 +615,13 @@ export async function saveJobs(
   const overCap = (snapshot && !incremental ? newest.slice(cap) : []).map((raw) =>
     listingId(board.id, listingExt(scope.source, board.token, raw.externalId)),
   );
+  if (overCap.length > 0)
+    log.warn("jobs.over_cap", {
+      source: scope.source,
+      board: board.token,
+      cap,
+      leftOut: overCap.length,
+    });
   const feedCutoff = now - STORE_LIMITS.feedMaxAgeMs;
   const fresh = (
     snapshot
@@ -627,34 +646,13 @@ export async function saveJobs(
     await db.update(jobBoards).set({ urlTemplate: template }).where(eq(jobBoards.id, board.id));
   }
 
-  // The database compares the hashes and answers with only the jobs it lacks (stored false) or holds with another
-  // hash (true): a board read every day sends back its few new and changed jobs, not every job's hash (at 600K
-  // jobs about 1 MB a run instead of 24). A job not in the answer is stored and the same.
-  const differs = new Map<number, boolean>();
-  for (const part of chunks(fresh, 500)) {
-    const values = part.map(
-      ({ raw, id }) =>
-        sql`(${id}::bigint, ${raw.listingOnly ? null : (raw.done?.contentHash ?? contentHash(raw))}::integer)`,
-    );
-    const rows = noteRead(
-      rowsOf<{ id: number | string; stored: boolean }>(
-        await db.execute(sql`
-          select v.id, l.id is not null as stored
-          from (values ${sql.join(values, sql`, `)}) as v(id, hash)
-          left join (select id, hash from ${packedJobs} where board = ${board.id}::integer) l on l.id = v.id
-          where l.id is null or (v.hash is not null and l.hash <> v.hash)
-        `),
-      ),
-    );
-    for (const row of rows) differs.set(Number(row.id), Boolean(row.stored));
-  }
-
+  const hashes = await boardHashes(db, board.id);
   const seenIds: number[] = [];
   const additions: Prepared[] = [];
   const changed: Prepared[] = [];
   for (const { raw, ext, id } of fresh) {
-    const stored = differs.get(id);
-    if (stored === false) {
+    const stored = hashes.get(id);
+    if (stored === undefined) {
       // Too old to show. A Workday job is kept all the same (tidyJobs says why).
       if (scope.source !== "workday" && raw.postedAt !== null && raw.postedAt < now - FRESH_FOR_MS)
         continue;
@@ -667,7 +665,7 @@ export async function saveJobs(
       continue;
     }
     seenIds.push(id);
-    if (stored === undefined || raw.listingOnly) continue;
+    if (raw.listingOnly || stored === (raw.done?.contentHash ?? contentHash(raw))) continue;
     changed.push({ id, ext, job: jobOfPost(raw) });
   }
   const written = [...additions, ...changed];
@@ -759,7 +757,7 @@ export async function saveJobs(
           const drop = new Set(displaced);
           const list = boards.get(board) ?? [];
           const left = list.filter((job) => !drop.has(job.id)).map((job) => ({ ...job }));
-          closed.push(...list.filter((job) => drop.has(job.id)).map((job) => job.id));
+          for (const job of list) if (drop.has(job.id)) closed.push(job.id);
           touched.set(board, left);
         }
         for (const id of displaced) if (jobs.delete(id)) closed.push(id);
@@ -811,7 +809,8 @@ export async function saveJobs(
           posted: job.posted,
           seen: job.seen,
         }));
-        if (history) history.push(...posts);
+        // One by one: a register's 460,000 are too many to pass as arguments.
+        if (history) for (const post of posts) history.push(post);
         else await noteNewPosts(tx, posts);
         open = jobs.size;
       } else stats.seen = seenIds.length;
@@ -861,29 +860,18 @@ async function noteJobTitles(
   return codes;
 }
 
-// The content hashes of a Workday site's stored jobs, by the ids its list gives.
+// The content hashes of a board's stored jobs, by the ids its list gives.
 export async function storedHashes(
   db: Db,
   scope: { source: JobSourceId; board: string },
   externalIds: readonly string[],
 ): Promise<Map<string, number>> {
   const board = await boardOf(db, scope.source, scope.board);
-  const byId = new Map(
-    externalIds.map((externalId) => [
-      listingId(board.id, listingExt(scope.source, board.token, externalId)),
-      externalId,
-    ]),
-  );
+  const hashes = await boardHashes(db, board.id);
   const out = new Map<string, number>();
-  for (const part of chunks([...byId.keys()], 500)) {
-    const rows = await db
-      .select({ id: packedJobs.id, hash: packedJobs.hash })
-      .from(packedJobs)
-      .where(and(eq(packedJobs.board, board.id), inArray(packedJobs.id, part)));
-    for (const row of rows) {
-      const externalId = byId.get(row.id);
-      if (externalId !== undefined) out.set(externalId, row.hash);
-    }
+  for (const externalId of externalIds) {
+    const hash = hashes.get(listingId(board.id, listingExt(scope.source, board.token, externalId)));
+    if (hash !== undefined) out.set(externalId, hash);
   }
   return out;
 }
@@ -951,13 +939,11 @@ export async function tidyJobs(
     .select({ board: jobPacks.board, part: jobPacks.part, sig: jobPacks.sig })
     .from(jobPacks)
     .where(sql`${jobPacks.expires} > 0 and ${jobPacks.expires} < ${toMinutes(now)}`);
-  const expired = await removeJobs(
-    db,
-    (await partJobs(db, due))
-      .filter((job) => job.valid > 0 && job.valid < toMinutes(now))
-      .map((job) => job.id),
-    now,
-  );
+  const closing: number[] = [];
+  for (const slice of chunks(due, 200))
+    for (const job of await partJobs(db, slice))
+      if (job.valid > 0 && job.valid < toMinutes(now)) closing.push(job.id);
+  const expired = await removeJobs(db, closing, now);
   const feeds = (
     await db
       .select({ id: jobBoards.id })
@@ -1002,10 +988,7 @@ export async function tidyJobs(
       select count(*)::int as n from dropped`),
   );
 
-  const [total] = await db
-    .select({ n: sql<number>`coalesce(sum(${jobPacks.n}), 0)::int` })
-    .from(jobPacks);
-  const excess = Number(total?.n ?? 0) - Math.min(cap, STORE_LIMITS.maxRows);
+  const excess = (await jobRows(db)) - Math.min(cap, STORE_LIMITS.maxRows);
   const trimmed = excess > 0 ? await removeJobs(db, await ids(sql`true`, excess), now) : 0;
   return {
     expired,

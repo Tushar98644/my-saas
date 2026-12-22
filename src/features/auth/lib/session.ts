@@ -7,6 +7,7 @@ import { users, type UserRow } from "@/db/schema";
 import { part, selecting, together, type Part, type Parts, type RowsOf } from "@/db/together";
 import { firstRefused, limitParts, type AnyonesLimit, type Refusal } from "@/lib/limits/rate-limit";
 import { log } from "@/lib/log";
+import { SESSION_HINT_COOKIE } from "@/features/account/components/sign-in/session-hint";
 import { authCookieOptions, isAuthCookie } from "@/features/auth/lib/supabase/cookies";
 import {
   createSupabaseServerClient,
@@ -219,6 +220,8 @@ export async function hasSessionCookie(): Promise<boolean> {
 }
 
 export async function clearSession(): Promise<void> {
+  // First: left behind, /login would take the person for signed in.
+  (await cookies()).delete(SESSION_HINT_COOKIE);
   if (devAuthActive()) return clearDevSession();
   const supabase = await createSupabaseServerClient();
   if (supabase) {

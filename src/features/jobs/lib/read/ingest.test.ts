@@ -19,7 +19,7 @@ import {
   withPlace,
 } from "./ingest";
 import { STORE_LIMITS } from "../store/store";
-import { WORKDAY_LIMITS } from "./workday";
+import { onItsDay, WORKDAY_LIMITS } from "./workday";
 import { listingRows } from "./records";
 import {
   ASHBY_BOARD,
@@ -582,6 +582,26 @@ describe("runJobsIngest on a Workday career site", () => {
     expect(again.stats).toMatchObject({ boards: 1, added: 0, updated: 0, closed: 0 });
     // The two that failed last time are tried again; the two saved ones aren't.
     expect(postReads()).toBe(2);
+  });
+
+  it("reads half of the sites each day in the daily workflow, and one that missed its day on the next", async () => {
+    const { worldwide } = STORE_LIMITS;
+    STORE_LIMITS.worldwide = true;
+    const token = options.seeds![0]!.token;
+    const readAfter = async (days: number) => {
+      vi.setSystemTime(NOW + days * 24 * 60 * 60 * 1_000);
+      return (await runJobsIngest(long(), { ...options, feeds: false })).stats.boards;
+    };
+    try {
+      expect(await readAfter(0)).toBe(1);
+      const own = onItsDay(token, NOW) ? 2 : 1;
+      expect(await readAfter(3 - own)).toBe(0);
+      expect(await readAfter(own + 2)).toBe(1);
+      expect(await readAfter(own + 3)).toBe(0);
+      expect(await readAfter(own + 7)).toBe(1);
+    } finally {
+      STORE_LIMITS.worldwide = worldwide;
+    }
   });
 
   it("reads a saved post again when its listing changes", async () => {

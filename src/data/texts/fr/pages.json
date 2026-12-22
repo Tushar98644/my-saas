@@ -25,7 +25,7 @@
     },
     "pricing": {
       "title": "Tarifs : gratuit pour chercher, Pro pour postuler",
-      "description": "Lis toutes les offres gratuitement. Pro ouvre les liens pour postuler, adapte ton CV à chaque offre et remplit les formulaires. Deux semaines, un mois ou trois."
+      "description": "10 pages de chaque recherche sont gratuites avec un compte. Pro ouvre toutes les pages et les liens, adapte ton CV et remplit les formulaires. Dès une semaine."
     },
     "extension": {
       "title": "Extension Chrome qui remplit les candidatures",
@@ -458,10 +458,10 @@
   },
   "boardPricing": {
     "h1": "Gratuit pour chercher. Pro pour postuler.",
-    "lede": "Lire toutes les offres est gratuit, aussi longtemps que tu veux. Quand tu veux postuler, Pro ouvre les liens, adapte ton CV et remplit les formulaires.",
+    "lede": "Les 10 premières pages de chaque recherche sont gratuites avec un compte, aussi longtemps que tu veux. Quand tu veux postuler, Pro ouvre toutes les pages et les liens, adapte ton CV et remplit les formulaires.",
     "free": "Gratuit",
     "freeGets": {
-      "jobs": "Toutes les offres ouvertes, avec leur description complète",
+      "jobs": "Les 10 premières pages de chaque recherche, avec les descriptions complètes",
       "pages": "Toutes les entreprises, les salaires et la carte",
       "fit": "Les {count} offres qui correspondent le mieux à ton CV",
       "resume": {
@@ -770,6 +770,8 @@
   "board": {
     "pay": {
       "month": "{pay} par mois",
+      "week": "{pay} par semaine",
+      "day": "{pay} par jour",
       "hour": "{pay} de l'heure",
       "year": "{pay} par an",
       "ote": "{pay} OTE",
@@ -844,6 +846,7 @@
       "latam": "Amérique latine",
       "middle_east": "Moyen-Orient",
       "africa": "Afrique",
+      "russia": "Russie",
       "other": "Ailleurs"
     },
     "history": {
@@ -966,6 +969,16 @@
       },
       "moreNone": "C'est tout pour aujourd'hui. De nouvelles offres arrivent chaque jour.",
       "morePro": "{line} Pro les montre toutes.",
+      "lockFree": {
+        "title": "Les pages 2 à 10 sont gratuites avec un compte",
+        "line": "Le compte ne coûte rien et se crée en une minute. Tu lis aussi chaque description complète.",
+        "button": "Créer un compte gratuit"
+      },
+      "lockTitle": "Les pages après la 10 sont réservées à Pro",
+      "lockLine": {
+        "one": "Pro ouvre l'offre de cette recherche, avec le lien pour postuler et ton adéquation.",
+        "other": "Pro ouvre les {count} offres de cette recherche, avec les liens pour postuler et ton adéquation à chacune."
+      },
       "byEmail": "Reçois par e-mail les nouvelles offres <b>{title}</b>",
       "createAlert": "Créer une alerte",
       "hide": "Masquer ceci",
@@ -1074,7 +1087,7 @@
       "about": "À propos du poste",
       "postLocked": "Connecte-toi pour lire la description complète",
       "postFailed": "La description n'a pas pu être chargée.",
-      "noPost": "L'entreprise a publié cette offre sans description.",
+      "noPost": "Nous n'avons pas la description de cette offre. Elle se trouve dans l'annonce d'origine.",
       "postLoading": "Chargement de la description",
       "aboutCompany": "À propos de {company}",
       "industry": "Secteur",
@@ -1249,7 +1262,7 @@
         },
         "free": {
           "q": "Otto Sensei est-il gratuit ?",
-          "a": "Chercher des offres est gratuit, aussi longtemps que tu veux. Tu vois le poste, l'entreprise, le lieu, le salaire et les premières lignes, et avec un compte gratuit tu lis chaque description complète. Pro ouvre le lien pour postuler, adapte ton CV et remplit les formulaires."
+          "a": "Tout le monde voit la première page de chaque recherche : le poste, l'entreprise, le lieu, le salaire et les premières lignes. Un compte gratuit ouvre les 10 premières pages et chaque description complète, aussi longtemps que tu veux. Pro ouvre toutes les pages et le lien pour postuler, adapte ton CV et remplit les formulaires."
         },
         "fit": {
           "q": "Comment Otto trouve-t-il les offres qui me correspondent ?",
@@ -1951,6 +1964,7 @@
       "slow": "Cette page a mis trop de temps à s'ouvrir. Réessaie, ou colle plutôt le texte de l'offre.",
       "readMany": "Tu as lu beaucoup de liens d'offres cette heure-ci. Réessaie dans {wait}, ou colle plutôt le texte de l'offre.",
       "openedMany": "Tu as ouvert beaucoup d'offres cette heure-ci. Réessaie dans {wait}.",
+      "openedToday": "Tu as atteint la limite d'offres du jour. Réessaie dans {wait}.",
       "searches": "Ça fait beaucoup de recherches d'un coup. Réessaie dans une minute.",
       "filters": "Ces filtres n'ont pas marché. Réinitialise-les et réessaie.",
       "choice": "Ce choix n'a pas marché. Choisis-en un dans la liste.",
@@ -4582,7 +4596,7 @@
         "title": "Le service",
         "asIs": "{brand} trouve des offres qui correspondent à ton CV, remplit les formulaires de candidature pour que tu les vérifies et les envoies, et te permet de vérifier, modifier et adapter ton CV, et de le télécharger en PDF. Nous le fournissons tel quel. Nous faisons tout pour qu'il reste exact et en ligne, mais nous ne pouvons pas promettre qu'il sera toujours exempt d'erreurs ou disponible.",
         "guidance": "Les vérifications et suggestions d'Otto sont des conseils, pas une garantie. Les logiciels de recrutement diffèrent d'un employeur à l'autre, et aucun outil ne peut te promettre un entretien ou un emploi. C'est toi qui décides de ce qui figure sur ton CV, alors lis chaque suggestion avant de la garder.",
-        "openData": "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> et <link>NHS Jobs</link> (contiennent des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>) et <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis. Ces organismes ne cautionnent pas {brand}."
+        "openData": "Certaines offres proviennent de données ouvertes officielles : <link>Teaching Vacancies</link> et <link>NHS Jobs</link> (contiennent des informations du secteur public sous licence <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> du ministère du Travail de Taïwan (<link>Open Government Data License, version 1.0</link>), <link>SeasonalJobs.dol.gov</link> du ministère du Travail des États-Unis et <link>Работа в России</link> du Service fédéral du travail et de l'emploi de Russie. Ces organismes ne cautionnent pas {brand}."
       },
       "account": {
         "title": "Ton compte",

@@ -28,7 +28,7 @@ import { RESULTS, RESULTS_MAIN } from "../panel";
 import { Questions } from "../questions";
 import { revealSection } from "../reveal";
 import type { Screener } from "../screener";
-import { saveTailorResult, type SavedResult, type SavedWriting } from "../session";
+import { loadResult, saveTailorResult, type SavedResult, type SavedWriting } from "../session";
 import { Tips } from "./tips";
 import { useInView } from "../use-in-view";
 import type { ResultPatch } from "../use-tailor";
@@ -101,8 +101,13 @@ export function TailorResults({
     const letter = await writing.letter(preview);
     if (!letter) return;
     const kept = await keep(letter);
-    onPatch({ letter: kept ? { ...letter, savedId: kept.id } : letter });
-    saveLetterOnCopy(saved.copyId, letter.text);
+    const written = kept ? { ...letter, savedId: kept.id } : letter;
+    onPatch({ letter: written });
+    // A copy made while Otto wrote closed this step, so only the stored result knows it and can still take the letter.
+    const stored = loadResult(source.id);
+    const newest = stored?.id === saved.id ? stored : saved;
+    if (newest === stored) saveTailorResult({ ...newest, letter: written });
+    saveLetterOnCopy(newest.copyId, letter.text);
   }
 
   const writeRequestedLetter = useEffectEvent(() => {

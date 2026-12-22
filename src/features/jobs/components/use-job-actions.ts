@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loggedToast } from "@/features/applications/components/undo";
 import { failToast } from "@/features/account/components/fail-toast";
 import { roomForApplication } from "@/features/account/components/upgrade/pro-tools";
@@ -53,6 +53,12 @@ export function useJobActions({
   const format = useFormat();
   const [busy, setBusy] = useState<{ id: string; action: "apply" | "tailor" } | null>(null);
   const saveQueue = useRef(new Map<string, Promise<void>>());
+  // The saved count on screen now, and how many answers from the server have set it.
+  const savedCount = useRef(data?.savedCount ?? 0);
+  const countAnswers = useRef(0);
+  useEffect(() => {
+    if (data) savedCount.current = data.savedCount;
+  }, [data]);
 
   function note(
     job: { id: string },
@@ -169,26 +175,32 @@ export function useJobActions({
       return;
     }
     const save = !job.saved;
-    const mark = (saved: boolean, savedCount: number) => ({ jobId: job.id, saved, savedCount });
-    const show = (saved: boolean, savedCount: number) =>
+    const show = (saved: boolean, count: number) => {
+      savedCount.current = Math.max(0, count);
+      const mark = { jobId: job.id, saved, savedCount: savedCount.current };
       patch(
         (current) => ({
           ...current,
-          savedCount,
+          savedCount: mark.savedCount,
           jobs: current.jobs.map((item) => (item.id === job.id ? { ...item, saved } : item)),
         }),
-        mark(saved, savedCount),
+        mark,
       );
-    const before = data;
-    show(save, Math.max(0, (data?.savedCount ?? 0) + (save ? 1 : -1)));
+    };
+    const step = save ? 1 : -1;
+    const answersBefore = countAnswers.current;
+    show(save, savedCount.current + step);
     const previous = saveQueue.current.get(job.id) ?? Promise.resolve();
     const next = previous.then(async () => {
       try {
         const res = save ? await api.saveJob(job.id) : await api.unsaveJob(job.id);
         if (res.saved) note(job, "save");
+        countAnswers.current += 1;
         show(res.saved, res.savedCount);
       } catch (error) {
-        if (before) patch(() => before, mark(job.saved, before.savedCount));
+        // Only this job goes back: others may have been saved since. A count the server gave since never had this one.
+        const counted = countAnswers.current === answersBefore;
+        show(job.saved, savedCount.current - (counted ? step : 0));
         failToast(save ? t.cantSave : t.cantRemove, error);
       } finally {
         forgetSavedJobs();

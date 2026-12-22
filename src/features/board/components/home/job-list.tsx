@@ -10,6 +10,7 @@ import { CLEAR_FILTERS } from "../search/filter-chips";
 import { BellIcon, BookmarkIcon, LockIcon } from "../ui/icons";
 import { JobRow } from "../job/job-row";
 import { OttoNote } from "./otto-note";
+import { PageLock } from "../search/page-lock";
 import { Pages } from "../search/pages";
 import { openProSheet } from "../pro/pro-sheet";
 import { RollingNumber } from "./rolling-number";
@@ -359,6 +360,8 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
     !state.failed &&
     jobs.length === 0 &&
     (!data.related || saved.jobs);
+  const placeholders =
+    waiting || (!data && state.loading) || (best.on && best.loading && !best.data);
   useFlip(list, `${jobs.map((j) => j.id).join(",")}|${open.openJob ? 1 : 0}`);
 
   return (
@@ -403,7 +406,16 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
       ) : null}
       {/* The site's "Skip to content" link lands here, past the filters. */}
       <div ref={list} id="main" tabIndex={-1} onKeyDown={open.onListKey}>
-        {(waiting ? [] : jobs).map((job) => (
+        {home.locked && !placeholders ? (
+          <PageLock
+            door={home.locked}
+            jobs={jobs}
+            total={home.total}
+            signedIn={!!viewer.user}
+            compact={compact}
+          />
+        ) : null}
+        {(waiting || home.locked ? [] : jobs).map((job) => (
           <JobRow
             key={job.id}
             job={job}
@@ -419,9 +431,7 @@ export function JobList({ home, list }: { home: Home; list: RefObject<HTMLDivEle
       {!saved.jobs && best.data?.locked && !best.loading ? (
         <MoreMatches more={best.data.more} shown={jobs.length} />
       ) : null}
-      {waiting || (!data && state.loading) || (best.on && best.loading && !best.data) ? (
-        <ListWaiting label={t.loading} />
-      ) : null}
+      {placeholders ? <ListWaiting label={t.loading} /> : null}
       {best.on && best.failed ? (
         <EmptyState title={t.matchesFailed} alert>
           <span>{words.t.checkConnection}</span>

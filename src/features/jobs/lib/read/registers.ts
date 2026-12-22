@@ -16,6 +16,12 @@ import {
 } from "./parsers/taiwan-jobs";
 import { parseTeachingVacancies, teachingVacanciesUrl } from "./parsers/teaching-vacancies";
 import { robotsAllows } from "./robots";
+import {
+  parseTrudvsemVacancy,
+  TRUDVSEM_LIST,
+  trudvsemFile,
+  trudvsemRegion,
+} from "./parsers/trudvsem";
 import type { RegisterSource } from "../types";
 
 // The public job registers (REGISTER_SOURCES): each read gives the whole current list, saved as one board's snapshot,
@@ -23,8 +29,11 @@ import type { RegisterSource } from "../types";
 
 export type RegisterFetch = {
   json: (url: URL) => Promise<unknown>;
-  text: (url: URL) => Promise<string>;
+  // xml: what the feed is served as; a host may refuse a request that doesn't accept it (NHS Jobs answers 403).
+  text: (url: URL, kind: "text" | "xml") => Promise<string>;
   bytes: (url: URL, maxBytes: number) => Promise<Buffer>;
+  // A file's bytes from `from` on as they arrive (below 0: its last ones), and its whole size.
+  range: (url: URL, from: number) => Promise<{ size: number; body: AsyncIterable<Uint8Array> }>;
 };
 
 export const REGISTER_LIMITS = {
@@ -34,7 +43,9 @@ export const REGISTER_LIMITS = {
   // The oldest ad still open is well inside this.
   jobtechDays: 400,
   jobtechRequests: 1_500,
-  mpsvMaxBytes: 64 * 1024 * 1024,
+  // 181 MB of JSON for 39,000 jobs (2026-12-22): the server packs its .gz again and fetch unpacks both. Read whole, it
+  // takes about 1 GB of memory.
+  mpsvMaxBytes: 512 * 1024 * 1024,
   seasonalMaxBytes: 96 * 1024 * 1024,
   // A day's file appears the next morning, US time.
   seasonalDaysBack: 4,
@@ -43,6 +54,14 @@ export const REGISTER_LIMITS = {
   nhsPages: 400,
   // Taiwan's list keeps ads for years; one not updated for this long is hidden here anyway, so it isn't stored.
   taiwanDays: 90,
+  trudvsemDays: 90,
+  // About 2.9 GB at 1.5 MB/s a connection: some 8 minutes.
+  trudvsemParts: 4,
+  // Each part carries on from its last whole record.
+  trudvsemTries: 6,
+  trudvsemListBytes: 4 * 1024 * 1024,
+  // The largest of 1,576 records was 28 KB: far more without a closing tag is another file.
+  trudvsemRecordBytes: 4 * 1024 * 1024,
   // One failed answer of hundreds must not lose the whole register.
   tries: 3,
   retryMs: 5_000,
@@ -112,7 +131,7 @@ export async function readMpsv(get: RegisterFetch): Promise<RawJob[]> {
   const url = new URL(MPSV_DUMP_URL);
   let robots = "";
   try {
-    robots = await get.text(new URL("/robots.txt", url));
+    robots = await get.text(new URL("/robots.txt", url), "text");
   } catch (error) {
     if (!(error instanceof JobReadError && error.reason === "not_found")) throw error;
   }
@@ -126,7 +145,12 @@ export async function readMpsv(get: RegisterFetch): Promise<RawJob[]> {
 const DAY_MS = 86_400_000;
 
 // Asked again when an answer fails, except a refusal, which is final.
-async function again<T>(ask: () => Promise<T>, deadline: number, waitMs: number): Promise<T> {
+async function again<T>(
+  ask: () => Promise<T>,
+  deadline: number,
+  waitMs: number,
+  tries: number = REGISTER_LIMITS.tries,
+): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     if (Date.now() >= deadline) throw new JobReadError("timeout", { detail: "register_budget" });
     try {
@@ -135,7 +159,7 @@ async function again<T>(ask: () => Promise<T>, deadline: number, waitMs: number)
       const final =
         error instanceof JobReadError &&
         (error.reason === "blocked" || error.reason === "not_found");
-      if (final || attempt >= REGISTER_LIMITS.tries) throw error;
+      if (final || attempt >= tries) throw error;
       await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
     }
   }
@@ -167,7 +191,9 @@ export async function readNhsJobs(
 ): Promise<RawJob[]> {
   const out = new Map<string, RawJob>();
   for (let page = 1, pages = 1; page <= pages; page++) {
-    const read = parseNhsJobs(await again(() => get.text(nhsJobsUrl(page)), deadline, waitMs));
+    const read = parseNhsJobs(
+      await again(() => get.text(nhsJobsUrl(page), "xml"), deadline, waitMs),
+    );
     pages = Math.min(read.pages, REGISTER_LIMITS.nhsPages);
     for (const raw of read.jobs) out.set(raw.externalId, raw);
   }
@@ -217,7 +243,7 @@ export async function readTaiwanJobs(
   const oldest = now - REGISTER_LIMITS.taiwanDays * DAY_MS;
   const read = async (district: string, category = "") => {
     const answer = parseTaiwanJobs(
-      await again(() => get.text(taiwanJobsUrl(district, category)), deadline, waitMs),
+      await again(() => get.text(taiwanJobsUrl(district, category), "xml"), deadline, waitMs),
     );
     for (const raw of answer.jobs)
       if ((raw.postedAt ?? now) >= oldest && (raw.validThrough ?? now) >= now)
@@ -231,9 +257,98 @@ export async function readTaiwanJobs(
   return [...out.values()];
 }
 
+const OPEN = Buffer.from("<vacancy ");
+const CLOSE = Buffer.from("</vacancy>");
+
+// The jobs of each region. One file, read in parts side by side as bytes; a record belongs to the part its opening tag
+// starts in. Whatever can't be read to its end throws: a short list would close every job missing from it.
+export async function readTrudvsem(
+  get: RegisterFetch,
+  now: number,
+  deadline: number,
+  waitMs: number = REGISTER_LIMITS.retryMs,
+  parts: number = REGISTER_LIMITS.trudvsemParts,
+): Promise<Map<string, RawJob[]>> {
+  const list = await again(
+    () => get.bytes(new URL(TRUDVSEM_LIST), REGISTER_LIMITS.trudvsemListBytes),
+    deadline,
+    waitMs,
+  );
+  const url = trudvsemFile(list.toString("utf8"));
+  if (!url) throw new FeedShapeError("trudvsem");
+  const size = await again(
+    async () => {
+      const end = await get.range(url, -64);
+      let text = "";
+      for await (const chunk of end.body) text += Buffer.from(chunk).toString("latin1");
+      if (!text.includes("</vacancies>"))
+        throw new JobReadError("unreachable", { detail: "trudvsem_unfinished" });
+      return end.size;
+    },
+    deadline,
+    waitMs,
+  );
+
+  const out = new Map<string, RawJob[]>();
+  const oldest = now - REGISTER_LIMITS.trudvsemDays * DAY_MS;
+  const keep = (record: string) => {
+    const raw = parseTrudvsemVacancy(record);
+    // Copied: a field cut out of the record would hold all of its text in memory, for 460,000 jobs.
+    if (!raw || (raw.postedAt ?? now) < oldest) return;
+    const region = trudvsemRegion(record);
+    const jobs = out.get(region) ?? [];
+    out.set(region, jobs);
+    jobs.push(JSON.parse(JSON.stringify(raw)) as RawJob);
+  };
+  let failed = false;
+  const readPart = (from: number, to: number) => {
+    // Everything before it is read, so a new connection starts here.
+    let at = from;
+    const read = async () => {
+      // Another part gave up, and the whole read with it.
+      if (failed) return;
+      const file = await get.range(url, at);
+      if (file.size !== size) throw new JobReadError("unreachable", { detail: "trudvsem_changed" });
+      let held = Buffer.alloc(0);
+      for await (const chunk of file.body) {
+        if (failed) return;
+        if (Date.now() >= deadline)
+          throw new JobReadError("timeout", { detail: "register_budget" });
+        held = Buffer.concat([held, chunk]);
+        let done = 0;
+        for (;;) {
+          const open = held.indexOf(OPEN, done);
+          // The chunk may end inside a tag.
+          done = open === -1 ? Math.max(done, held.length - OPEN.length + 1) : open;
+          if (at + done >= to) return;
+          const close = open === -1 ? -1 : held.indexOf(CLOSE, open);
+          if (close === -1) break;
+          done = close + CLOSE.length;
+          keep(held.toString("utf8", open, done));
+        }
+        at += done;
+        held = held.subarray(done);
+        if (held.length > REGISTER_LIMITS.trudvsemRecordBytes) throw new FeedShapeError("trudvsem");
+      }
+      if (at + held.length < size)
+        throw new JobReadError("unreachable", { detail: "trudvsem_short" });
+    };
+    return again(read, deadline, waitMs, REGISTER_LIMITS.trudvsemTries).catch((error) => {
+      failed = true;
+      throw error;
+    });
+  };
+  const step = Math.ceil(size / parts);
+  await Promise.all(
+    Array.from({ length: parts }, (_, i) => readPart(i * step, Math.min(size, (i + 1) * step))),
+  );
+  if (out.size === 0) throw new FeedShapeError("trudvsem");
+  return out;
+}
+
 // One register's whole current list.
 export function readRegister(
-  source: RegisterSource,
+  source: Exclude<RegisterSource, "trudvsem">,
   get: RegisterFetch,
   now: number,
   deadline: number,

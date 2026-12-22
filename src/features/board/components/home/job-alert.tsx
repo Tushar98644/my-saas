@@ -21,17 +21,17 @@ import {
   SENIORITIES,
   type LookingForChoice,
   type PlaceChoice,
-  type Seniority,
 } from "@/features/jobs/lib/types";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { alertRole, keepAlert } from "./alert-choice";
-import { BellIcon } from "../ui/icons";
 import { SuggestBox } from "../search/search-bar";
+import { PlaceBox, type PlaceOption } from "./place-box";
 import { CloseIcon } from "../ui/sheet";
 import { useViewer } from "../search/use-viewer";
 import { useBoardWords } from "../ui/words";
 
 const ROLES = ["role"] as const;
+const LEVEL_CHOICES = ["", ...SENIORITIES] as const;
 
 // Mounted only while it is open, so a visit that never opens it reads no profile and loads none of this.
 export function JobAlert({
@@ -108,6 +108,14 @@ export function JobAlert({
     mutate({ id: userId, next: before });
   }, [before, userId, read, mutate]);
 
+  const places: PlaceOption[] = [
+    { value: "anywhere", label: t.anywhere },
+    { value: "remote", label: t.remote },
+    ...PLACE_GROUPS.map((g) => ({ value: `g:${g}`, label: t.group[g], group: t.regions })),
+    ...countries
+      .map((code) => ({ value: `c:${code}`, label: words.country(code), group: t.countries }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  ];
   const place = choice.remote ? "remote" : (choice.place ?? "anywhere");
   const setPlace = (value: string) =>
     setEdited({
@@ -146,9 +154,6 @@ export function JobAlert({
       }}
     >
       <div className="flex items-center gap-3.5">
-        <span className="grid size-11 flex-none place-items-center rounded-xl bg-pen-50 text-pen-600 [&_svg]:size-5">
-          <BellIcon />
-        </span>
         <h2
           className="flex-1 font-title text-[30px] leading-[1.1] font-normal tracking-[-0.01em] max-[561px]:text-[25px]"
           id="alert-title"
@@ -216,7 +221,7 @@ export function JobAlert({
             label={t.role}
             placeholder={t.roleHint}
             value={typed}
-            className="rounded-[9px] border border-neutral-200 bg-white [&_ul]:top-[calc(100%_+_6px)] [&_ul]:max-h-58 [&_ul]:overflow-y-auto"
+            className="rounded-[14px] border border-neutral-200 bg-white focus-within:border-neutral-950 [&_ul]:top-[calc(100%_+_6px)] [&_ul]:max-h-64 [&_ul]:overflow-y-auto"
             kinds={ROLES}
             quiet
             maxLength={LOOKING_FOR_LIMITS.titleChars}
@@ -227,55 +232,37 @@ export function JobAlert({
             onPick={setTyped}
           />
 
-          <div className="mt-4.5 grid grid-cols-[1fr_1fr] gap-3 max-[561px]:grid-cols-[1fr]">
-            <label>
-              <span className="mb-2 block text-[14px] font-semibold">{t.location}</span>
-              <select
-                className="h-11.5 w-full rounded-[14px] border border-neutral-200 bg-white px-3.5 font-board text-[15px] leading-[normal] font-normal text-neutral-950"
-                value={place}
-                onChange={(event) => setPlace(event.target.value)}
-              >
-                <option value="anywhere">{t.anywhere}</option>
-                <option value="remote">{t.remote}</option>
-                <optgroup label={t.regions}>
-                  {PLACE_GROUPS.map((g) => (
-                    <option key={g} value={`g:${g}`}>
-                      {t.group[g]}
-                    </option>
-                  ))}
-                </optgroup>
-                {countries.length ? (
-                  <optgroup label={t.countries}>
-                    {countries.map((code) => (
-                      <option key={code} value={`c:${code}`}>
-                        {words.country(code)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
-            </label>
-            <label>
-              <span className="mb-2 block text-[14px] font-semibold">{t.level}</span>
-              <select
-                className="h-11.5 w-full rounded-[14px] border border-neutral-200 bg-white px-3.5 font-board text-[15px] leading-[normal] font-normal text-neutral-950"
-                value={choice.level ?? ""}
-                onChange={(event) =>
-                  setEdited({
-                    ...choice,
-                    level: (event.target.value || null) as Seniority | null,
-                  })
-                }
-              >
-                <option value="">{t.anyLevel}</option>
-                {SENIORITIES.map((level) => (
-                  <option key={level} value={level}>
-                    {words.level(level)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <span className="mt-5 mb-2 block text-[14px] font-semibold" aria-hidden>
+            {t.location}
+          </span>
+          <PlaceBox
+            id="alert-place"
+            label={t.location}
+            value={place}
+            options={places}
+            onPick={setPlace}
+          />
+
+          <fieldset className="mt-5">
+            <legend className="mb-2 text-[14px] font-semibold">{t.level}</legend>
+            <div className="flex flex-wrap gap-2">
+              {LEVEL_CHOICES.map((level) => (
+                <label
+                  key={level}
+                  className="flex h-10 cursor-pointer items-center rounded-full border border-neutral-200 px-4 text-[14.5px] font-medium text-neutral-950 select-none hover:border-[#cfd3da] has-checked:border-neutral-950 has-checked:bg-neutral-950 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-neutral-950"
+                >
+                  <input
+                    type="radio"
+                    name="alert-level"
+                    className="sr-only"
+                    checked={(choice.level ?? "") === level}
+                    onChange={() => setEdited({ ...choice, level: level || null })}
+                  />
+                  {level ? words.level(level) : t.anyLevel}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           {noRole || failed ? (
             <p className="mt-3.5 text-[14px] text-[#b42318]" role="alert">

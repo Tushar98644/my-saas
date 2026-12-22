@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { nf } from "../ui/format";
+import { useBoardWords } from "../ui/words";
 
 // A count that runs from its last value to the new one, so a filter visibly changes the numbers. The first number
 // shows at once: a count climbing from 0 would say wrong numbers for a second.
@@ -14,6 +14,7 @@ export function RollingNumber({
   duration?: number;
   from?: number;
 }) {
+  const { n } = useBoardWords();
   const [shown, setShown] = useState(from ?? value);
   const current = useRef(from ?? value);
 
@@ -33,14 +34,14 @@ export function RollingNumber({
     const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
-      const n = Math.round(start + (value - start) * eased);
-      current.current = n;
-      setShown(n);
+      const next = Math.round(start + (value - start) * eased);
+      current.current = next;
+      setShown(next);
       if (p < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value, duration]);
 
-  return <span className="tabular-nums">{nf.format(shown)}</span>;
+  return <span className="tabular-nums">{n(shown)}</span>;
 }

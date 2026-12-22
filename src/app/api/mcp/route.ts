@@ -1,4 +1,4 @@
-import { burstAllowed } from "@/lib/limits/burst-limit";
+import { burstAllowed, burstLimit } from "@/lib/limits/burst-limit";
 import { clientIp, ipBucket } from "@/lib/http";
 import { log } from "@/lib/log";
 import { staticReply } from "@/lib/mcp/static-replies";
@@ -19,14 +19,14 @@ const CORS: Record<string, string> = {
 };
 
 const MCP_LIMITS = {
-  // Tool calls per network a minute; Claude and ChatGPT share a few egress addresses, so it stays generous.
-  callsPerMinute: 60,
-  // Every request, counted in memory first so a flood never reaches the database.
-  burstPerMinute: 240,
+  // Tool calls per network a minute: ten jobs each, so this is also how fast the list could be copied from here.
+  callsPerMinute: 20,
+  // Every request, handshakes included.
+  burstPerMinute: 120,
   // Calls that name an AI platform (Claude, ChatGPT): many people's calls share one of its addresses. The name can be
-  // faked, so the ceiling stays per address and the database search's own cost bounds it.
-  platformCallsPerMinute: 600,
-  platformBurstPerMinute: 1200,
+  // faked, so the ceiling stays per address.
+  platformCallsPerMinute: 300,
+  platformBurstPerMinute: 900,
   maxBodyBytes: 64 * 1024,
 } as const;
 
@@ -75,20 +75,11 @@ function noteOrigin(req: Request): void {
     log.info("mcp.unknown_origin", { origin: origin.slice(0, 100) });
 }
 
-// The key holds the IP address, so only the error goes to the log, and a broken limiter never blocks a call.
-async function callAllowed(
-  bucket: string,
-  platform: boolean,
-): Promise<{ allowed: boolean; retryAfterMs: number }> {
-  try {
-    const { rateLimit } = await import("@/lib/limits/rate-limit");
-    return platform
-      ? await rateLimit(`mcp:ai:${bucket}`, MCP_LIMITS.platformCallsPerMinute, MINUTE_MS)
-      : await rateLimit(`mcp:ip:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);
-  } catch (error) {
-    log.warn("mcp.rate_limit_unavailable", {}, error);
-    return { allowed: true, retryAfterMs: 0 };
-  }
+// In memory, per instance: the answers come from files, so a database write per call would cost more than the call.
+function callLimit(bucket: string, platform: boolean) {
+  return platform
+    ? burstLimit(`mcp:call:ai:${bucket}`, MCP_LIMITS.platformCallsPerMinute, MINUTE_MS)
+    : burstLimit(`mcp:call:${bucket}`, MCP_LIMITS.callsPerMinute, MINUTE_MS);
 }
 
 // Claude's and ChatGPT's connector calls name themselves in the user agent.
@@ -133,7 +124,7 @@ export async function POST(req: Request): Promise<Response> {
     });
     if (fast) return withCors(fast);
     if (message.method === "tools/call") {
-      const limit = await callAllowed(bucket, platform);
+      const limit = callLimit(bucket, platform);
       if (!limit.allowed)
         return rpcError(message.id, -32000, SLOW_DOWN, 429, retryAfterHeader(limit.retryAfterMs));
     }

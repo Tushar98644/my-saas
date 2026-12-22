@@ -1,13 +1,15 @@
 import type { captureRequestError } from "@sentry/nextjs";
-import { sentryEnabled, serverRuntime } from "@/lib/observability/config";
+import { sentryEnabled, serverRuntime, traceSampleRate } from "@/lib/observability/config";
 
-// Sentry.init must run inside register(): @sentry/nextjs 11 checks for it at build time.
+// The Sentry SDK is about 0.3 s of CPU, so a server starts without it and the first error brings it (loadSentry).
+// Tracing alone needs it from the first request.
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && sentryEnabled("nodejs")) {
-    await import("../sentry.server.config");
-  }
-  if (process.env.NEXT_RUNTIME === "edge" && sentryEnabled("edge")) {
-    await import("../sentry.edge.config");
+    // In place of the SDK's own listener, which would only be there after an error (options.ts leaves it out).
+    process.on("unhandledRejection", (reason) => {
+      void import("@/lib/log").then(({ log }) => log.error("process.unhandled_rejection", reason));
+    });
+    if (traceSampleRate()) await (await import("@/lib/observability/report")).loadSentry();
   }
 }
 
@@ -15,6 +17,6 @@ export async function onRequestError(
   ...args: Parameters<typeof captureRequestError>
 ): Promise<void> {
   if (!sentryEnabled(serverRuntime())) return;
-  const Sentry = await import("@sentry/nextjs");
-  Sentry.captureRequestError(...args);
+  const { withSentry } = await import("@/lib/observability/report");
+  await withSentry((Sentry) => Sentry.captureRequestError(...args));
 }

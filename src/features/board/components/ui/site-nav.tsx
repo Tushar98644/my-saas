@@ -10,7 +10,7 @@ import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName, BookmarkIcon } from "./icons";
-import { APP_PATHS, BOARD_PATHS, useBoardHref, type boardHref } from "./links";
+import { APP_PATHS, BOARD_PATHS, useBoardHref, useSignInLink, type boardHref } from "./links";
 import { openProSheet, ProSheetHost } from "../pro/pro-sheet";
 import { CloseIcon, Sheet } from "./sheet";
 import { useViewer } from "../search/use-viewer";
@@ -80,6 +80,7 @@ export function SiteNav({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const signIn = useSignInLink();
   const addResume = linkTo(BOARD_PATHS.signIn, { next: ROUTES.dashboard });
   const saved = linkTo(BOARD_PATHS.jobs, { saved: "1" });
   const links = navLinks(t, viewer.user ? true : viewer.loading ? null : false, linkTo);
@@ -190,9 +191,7 @@ export function SiteNav({
               </a>
               <a
                 className="hover:text-neutral-950 max-sm:hidden"
-                href={linkTo(BOARD_PATHS.signIn, {
-                  next: linkTo(BOARD_PATHS.jobs),
-                })}
+                {...signIn}
                 aria-current={active === "signIn" ? "page" : undefined}
               >
                 {t.signIn}
@@ -285,12 +284,7 @@ export function SiteNav({
               </>
             ) : (
               <>
-                <a
-                  className={ROW}
-                  href={linkTo(BOARD_PATHS.signIn, {
-                    next: linkTo(BOARD_PATHS.jobs),
-                  })}
-                >
+                <a className={ROW} {...signIn}>
                   {t.signIn}
                 </a>
                 <IntentLink className={btn("ink", "lg", "mt-3 w-full")} href={addResume}>

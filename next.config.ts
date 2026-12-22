@@ -86,6 +86,11 @@ const PROXY_FREE_PATHS = [
   .flatMap((page) => [page, `${page}/:path+`])
   // The tool, about and legal pages: one prebuilt page each, with nothing below them.
   .concat(TOOL_PAGES.map((page) => `/${page}`));
+// The studio, /account and /login: the same English file for everyone, unless src/proxy.ts runs first and picks another
+// language or heading. It keeps their /en/… addresses too: those set the app's language on the way.
+const APP_REWRITES = ["/studio", "/account", "/login"]
+  .flatMap((page) => [page, `${page}/:path+`])
+  .map((path) => ({ source: path, destination: `/en${path}` }));
 // The home page has no name to move, so it has rules of its own. /company/<slug> is one static page for every company
 // (src/app/[lang]/(site)/company): the browser reads which one from the address.
 const COMPANY_VIEW = "/company/:slug([a-z0-9-]+)";
@@ -276,7 +281,12 @@ const nextConfig: NextConfig = {
       { source: "/brands/:file*", headers: assetCache },
       { source: "/formats/:file*", headers: assetCache },
       { source: "/fonts/:file*", headers: assetCache },
-      { source: "/icon.svg", headers: assetCache },
+      { source: "/:icon(icon.svg|favicon.ico|apple-icon)", headers: assetCache },
+      // Asked for more than any page: a crawler may go by the same answer for a day.
+      {
+        source: "/robots.txt",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
       // Lean assets carry their content hash in their names.
       {
         source: `/${LEAN_ASSET_DIR}/:file*`,
@@ -377,6 +387,7 @@ const nextConfig: NextConfig = {
         ...MARKDOWN_REWRITES,
         ...LEAN_REWRITES,
         ...BOARD_REWRITES,
+        ...APP_REWRITES,
         ...LEAN_LIST_REWRITES,
         ...LEAN_GUIDE_REWRITES,
         ...COMPANY_FILE_REWRITES,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/toast";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { jobFromAddress, setJobInAddress } from "../search/address";
@@ -14,16 +14,45 @@ import { useBoardWords } from "../ui/words";
 export function useOpenJob({ state, open }: ReturnType<typeof useBoard>) {
   const { t } = useBoardWords();
   const { openId, data } = state;
+  // Opening one adds a history step, so Back closes it, as on the home page (use-list-job.ts).
+  const opened = useRef<string | null>(null);
+  const pushed = useRef(false);
   const show = useCallback(
     (id: string | null) => {
+      const was = opened.current;
+      opened.current = id;
       open(id);
-      setJobInAddress(id);
+      if (id === was) return;
+      if (id && !was) {
+        // Closing it must not move the list back to where it was at the click: this step's own mode says so.
+        window.history.scrollRestoration = "manual";
+        setJobInAddress(id, true);
+        window.history.scrollRestoration = "auto";
+        pushed.current = true;
+      } else if (id) setJobInAddress(id);
+      else if (pushed.current) {
+        pushed.current = false;
+        window.history.back();
+      } else setJobInAddress(null);
     },
     [open],
   );
   useEffect(() => {
-    const id = jobFromAddress();
-    if (id) open(id);
+    const read = () => {
+      opened.current = jobFromAddress();
+      open(opened.current);
+    };
+    if (jobFromAddress()) read();
+    const onPop = () => {
+      read();
+      pushed.current = opened.current !== null;
+      // Once the browser is done with this step, so that leaving the page and coming back finds the spot again.
+      window.setTimeout(() => {
+        window.history.scrollRestoration = "auto";
+      });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, [open]);
 
   const listed = data?.jobs.find((job) => job.id === openId) ?? null;

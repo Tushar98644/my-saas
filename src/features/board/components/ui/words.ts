@@ -45,9 +45,14 @@ function wordsFor(locale: Locale, t: Messages["board"], live = true) {
   // A year's pay is the bare amount; the rest says what it is for. fullYear adds "a year" too.
   const pay = (value: BoardPay, fullYear = false): string => {
     const amount = moneyText(value);
+    const { period } = value;
     const text =
-      value.period === "month" || value.period === "hour" || (fullYear && value.period === "year")
-        ? fmt(t.pay[value.period], { pay: amount })
+      period === "month" ||
+      period === "week" ||
+      period === "day" ||
+      period === "hour" ||
+      (fullYear && period === "year")
+        ? fmt(t.pay[period], { pay: amount })
         : amount;
     return value.ote ? fmt(t.pay.ote, { pay: text }) : text;
   };

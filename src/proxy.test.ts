@@ -188,9 +188,11 @@ describe("proxy", () => {
       "/dashboard",
       "/dashboard/jobs",
       "/dashboard/applications",
-      "/studio?step=fix",
-      "/account?upgrade=1",
       "/login?next=%2Fstudio",
+      "/de/studio?step=fix",
+      "/en/account",
+      "/studio?code=REDDIT",
+      "/login?code=REDDIT",
       "/extension/connect",
       "/de/dashboard/jobs",
       "/en/login",
@@ -200,6 +202,10 @@ describe("proxy", () => {
       expect(runsOn(url), url).toBe(true);
     }
     for (const url of [
+      "/studio?step=fix",
+      "/studio.rsc",
+      "/account?upgrade=1",
+      "/login",
       "/auth/callback?code=x",
       "/guides/jobs-board.mp4",
       "/dashboardish",
@@ -233,6 +239,35 @@ describe("proxy", () => {
     ]) {
       expect(runsOn(url), url).toBe(false);
     }
+  });
+
+  // next.config.ts rewrites them to the English page, as the proxy would.
+  it("runs on the studio, /account and /login only when something changes the page", async () => {
+    const rules = await nextConfig.rewrites?.();
+    const plain = Array.isArray(rules) ? [] : (rules?.beforeFiles ?? []);
+    for (const page of ["/studio", "/account", "/login", "/login/jobs"]) {
+      expect(unstable_doesMiddlewareMatch({ config, url: page }), page).toBe(false);
+      const rule = plain.find(({ source }) => getPathMatch(source, { strict: true })(page))!;
+      const params = getPathMatch(rule.source, { strict: true })(page) || {};
+      const { parsedDestination } = prepareDestination({
+        destination: rule.destination,
+        params,
+        query: {},
+        appendParamsToQuery: false,
+      });
+      const proxied = await proxy(visit(page, `${COOKIE}=token`));
+      expect(proxied.headers.get("x-middleware-rewrite"), page).toBe(
+        `https://otto.test${parsedDestination.pathname}`,
+      );
+      // Its cookie jar and its session are left alone, so a skipped run loses nothing.
+      expect(proxied.cookies.getAll(), page).toEqual([]);
+    }
+    const cookies = { otto_lang: "de" };
+    for (const url of ["/studio", "/account?upgrade=1", "/studio.rsc"])
+      expect(unstable_doesMiddlewareMatch({ config, url, cookies }), url).toBe(true);
+    expect(unstable_doesMiddlewareMatch({ config, url: "/login", cookies })).toBe(false);
+    const german = await proxy(visit("/studio", "otto_lang=de"));
+    expect(german.headers.get("x-middleware-rewrite")).toBe("https://otto.test/de/studio");
   });
 
   describe("languages", () => {

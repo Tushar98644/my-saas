@@ -51,7 +51,7 @@ function newJobsFor(
     const jobs = page.detail.jobs
       .filter((job) => httpUrl(job.url) && (seen.get(job.id) ?? 0) > since)
       .slice(0, room)
-      .map(({ title, location, remote, url }) => ({ title, location, remote, url }));
+      .map(({ id, title, location, remote, url }) => ({ id, title, location, remote, url }));
     if (jobs.length === 0) continue;
     room -= jobs.length;
     companies.push({ slug: row.company, name: page.name, jobs });

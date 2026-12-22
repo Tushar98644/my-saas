@@ -72,6 +72,8 @@ export const cityById = (id: number): City | null =>
   id > 0 ? (loadRows().byId.get(id) ?? null) : null;
 
 // Every city of that name, the most people first.
+export const citiesIn = (country: string): City[] =>
+  loadRows().list.filter((city) => city.country === country);
 export const citiesNamed = (key: string): readonly City[] => loadNames().byName.get(key) ?? [];
 
 const EARTH_KM = 6371;

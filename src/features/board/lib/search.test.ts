@@ -261,6 +261,7 @@ describe("public board search", () => {
         south_asia: 1,
         east_asia: 1,
         southeast_asia_oceania: 1,
+        russia: 1,
         other: 1,
       },
       pay: 0,

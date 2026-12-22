@@ -37,7 +37,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # The page build reads Bun.build's metafile, which 1.2.20 lacks.
       - uses: ./.github/actions/setup
+        with:
+          bun-version: 1.4.4
 
       # The shards as the last run wrote them (this workflow or daily.yml), so this run reads from the database only
       # those that changed since (~5 to 10 MB when none is cached). Saved again after the run.

@@ -281,6 +281,15 @@ export const SOURCE_INFO: Record<JobSourceId, SourceInfo> = {
     republish: true,
     liveText: false,
   },
+  // Open data "для использования без ограничений" (for use without limits), with a link to trudvsem.ru when copied:
+  // credited on the terms page. Contact people and the post's text are never read.
+  trudvsem: {
+    name: "Работа в России",
+    homeUrl: "https://trudvsem.ru",
+    termsUrl: "https://trudvsem.ru/opendata",
+    republish: true,
+    liveText: false,
+  },
 };
 
 export function sourceCredit(source: JobSourceId): string {

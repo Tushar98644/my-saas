@@ -174,7 +174,7 @@ describe("company alert emails", () => {
     });
   });
 
-  it("lists each job with its post and a match check that reads the post", () => {
+  it("lists each job with its page on Otto and a match check that reads the post", () => {
     const message = digestEmail({
       to: "ada@example.com",
       locale: "en",
@@ -187,7 +187,10 @@ describe("company alert emails", () => {
     expect(match.pathname).toBe("/job-match");
     expect(match.searchParams.get("job")).toBe(job(1).url);
     expect(message?.html).toContain("See your match");
-    expect(message?.html).toContain(`href="${job(2).url}"`);
+    expect(message?.html).toContain(
+      `href="${ORIGIN}/?job=${encodeURIComponent(job(2).id)}&amp;utm_`,
+    );
+    expect(message?.html).not.toContain(`href="${job(2).url}"`);
     expect(message?.text).toContain("Remote · Dublin");
     expect(message?.text).toContain(`${ORIGIN}/companies/stripe?utm_source=otto`);
     expect(

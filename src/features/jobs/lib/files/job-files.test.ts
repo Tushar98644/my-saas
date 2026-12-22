@@ -491,46 +491,41 @@ describe("job files match the database", () => {
       const { bytes } = fileAt(`/cards/b${file}.bin`);
       for (let at = 0, k = 0; k < SHARDS_IN_FILE; k++, shard++) {
         const length = bundles!.cards[shard]!;
-        parts.push({ bucket: "public", key: "card", bytes: bytes.subarray(at, at + length) });
+        parts.push({ bucket: "private", key: "card", bytes: bytes.subarray(at, at + length) });
         at += length;
       }
     }
     for (const kind of ["links", "posts", "company-pages"] as const) {
       const files = written.filter(({ key }) => key.includes(`/${kind}/`));
-      expect(files.every(({ bucket }) => bucket === "private")).toBe(true);
       expect(files).toHaveLength(256 / SHARDS_IN_FILE);
       expect(bundles![kind]).toHaveLength(256);
     }
     for (const [file, from, length] of Object.values(bundles!.words)) {
       const { bytes } = fileAt(`/words/b${file}.bin`);
-      parts.push({ bucket: "public", key: "word", bytes: bytes.subarray(from, from + length) });
+      parts.push({ bucket: "private", key: "word", bytes: bytes.subarray(from, from + length) });
     }
     expect(parts.some(({ bytes }) => unbrotli(bytes).includes("Backend Engineer"))).toBe(true);
     // R2's free plan counts every file written.
     expect(written.length).toBeLessThan(120);
-    const publicText = [...written, ...parts]
-      .filter((file) => file.bucket === "public")
-      .map((file) => {
-        try {
-          return unbrotli(file.bytes).toString("latin1");
-        } catch {
-          return Buffer.from(file.bytes).toString("latin1");
-        }
-      })
-      .join("\n");
-    expect(publicText).not.toContain("greenhouse.io");
-    expect(publicText).not.toContain("secret-77");
-    expect(written.some((file) => file.bucket === "private" && file.key.includes("/links/"))).toBe(
-      true,
-    );
+    // Together these files are the whole job list, one download for a scraper: only the pointer is public.
+    const open = written.filter(({ bucket }) => bucket === "public");
+    expect(open.map(({ key }) => key)).toEqual(["latest.json"]);
+    expect(JSON.parse(Buffer.from(open[0]!.bytes).toString())).toMatchObject({ closed: true });
 
-    // Without the read key, rows come without links rather than failing.
+    // A run from before 2026-12-22 is still read: its files are public, and without the read key rows come without links.
     process.env.JOBS_FROM_FILES = "1";
     resetJobFiles({
       pub: async (key, part) => {
-        const file = written.find((item) => item.bucket === "public" && item.key === key);
-        if (!file) return null;
-        const bytes = Buffer.from(file.bytes);
+        const file = written.find((item) => item.key === key);
+        if (!file || /\/(links|posts)\//.test(key)) return null;
+        const bytes = Buffer.from(
+          key === "latest.json"
+            ? JSON.stringify({
+                ...JSON.parse(Buffer.from(file.bytes).toString()),
+                closed: undefined,
+              })
+            : file.bytes,
+        );
         return part ? bytes.subarray(part.from, part.from + part.length) : bytes;
       },
       priv: null,

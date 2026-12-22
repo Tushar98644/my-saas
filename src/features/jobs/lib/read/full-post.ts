@@ -56,6 +56,7 @@ function targetOf(job: Stored, url: URL): JobTarget | null {
     case "seasonaljobs":
     case "taiwanjobs":
     case "nhsjobs":
+    case "trudvsem":
       return null;
   }
 }

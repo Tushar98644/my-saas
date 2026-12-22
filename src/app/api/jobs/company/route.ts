@@ -1,7 +1,9 @@
-import { userRoute } from "@/features/auth/lib/user-route";
+import { hasProTools } from "@/config/plans";
+import { accountRoute, type NoParts } from "@/features/auth/lib/user-route";
 import { getDb } from "@/db/client";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
-import { companyJobs } from "@/features/jobs/lib/match/map";
+import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
+import { COMPANY_JOBS_SHOWN, companyJobs } from "@/features/jobs/lib/match/map";
 import type { CompanyJobsResponse } from "@/features/jobs/lib/types";
 import { limitPerMinute } from "@/lib/api/limits";
 import { requireProTool } from "../../pro-tools";
@@ -12,13 +14,16 @@ export const dynamic = "force-dynamic";
 const PER_MINUTE = 60;
 const MAX_NAME_CHARS = 200;
 
-export const GET = userRoute(
+export const GET = accountRoute<NoParts, [Request]>(
   {
     signIn: "Sign in to see this company.",
     name: "jobs.company",
     failed: "Couldn't load this company. Please try again.",
+    counted: hasProTools,
+    limit: () => dailyJobs("links", COMPANY_JOBS_SHOWN),
+    tooMany: tooManyJobs,
   },
-  async (user, req: Request) => {
+  async ({ user }, req) => {
     const locked = requireProTool(user, "jobs");
     if (locked) return locked;
     const name = (new URL(req.url).searchParams.get("name") ?? "").trim();

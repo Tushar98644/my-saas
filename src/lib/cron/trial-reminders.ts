@@ -51,6 +51,7 @@ type Claimed = {
   endsAt: number;
   timeZone: string | null;
   locale: Locale;
+  previous: number | null;
 };
 
 // Up to the start of the hour + 36 h, so daily runs leave no gap whatever minute they start.
@@ -86,6 +87,7 @@ async function claimForUser(userId: string, window: Window, now: number): Promis
         endsAt: users.trialEndsAt,
         timeZone: userSettings.timeZone,
         locale: userSettings.locale,
+        previous: userSettings.trialRemindedFor,
       })
       .from(users)
       .leftJoin(userSettings, eq(userSettings.userId, users.id))
@@ -108,8 +110,20 @@ async function claimForUser(userId: string, window: Window, now: number): Promis
       endsAt: row.endsAt,
       timeZone: row.timeZone || null,
     };
-    return { userId, email: row.email, ...trial, locale: emailLocale(row.locale) };
+    const { email, previous } = row;
+    return { userId, email, ...trial, locale: emailLocale(row.locale), previous };
   });
+}
+
+// Resend took none of the batch: put each account back as it was, so a later run reminds it.
+async function release(claimed: readonly Claimed[]): Promise<void> {
+  const db = await getDb();
+  for (const { userId, endsAt, previous } of claimed) {
+    await db
+      .update(userSettings)
+      .set({ trialRemindedFor: previous })
+      .where(and(eq(userSettings.userId, userId), eq(userSettings.trialRemindedFor, endsAt)));
+  }
 }
 
 // Same batch, same key: a retried run inside Resend's 24-hour window can't send it twice.
@@ -178,9 +192,14 @@ export async function runTrialReminders(
         const result = await sender.sendBatch(mail.map(emailFor), batchKey(mail));
         stats.emailsSent += result.sent;
         stats.emailsFailed += result.failed;
+        if (result.refused) {
+          failed.add("send");
+          await release(mail);
+        }
       } catch (error) {
         log.error("cron.trial_reminders.email_failed", error, { messages: mail.length });
         stats.emailsFailed += mail.length;
+        failed.add("send");
       }
     }
 

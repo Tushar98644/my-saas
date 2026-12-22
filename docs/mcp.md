@@ -10,8 +10,8 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 
 | Tool               | Input                                                                                              | Returns                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search`           | `query`: 1–100 characters of free text, e.g. `react developer remote berlin`                       | `{ results: [{ id, title, url }] }`: up to 10 of the newest matching openings. `title` reads "Job title at Company (place), via Source" and `url` is the original posting. The word `remote` anywhere in the query keeps remote jobs only. A second text block gives the total, or tips when nothing matched.                                                                                  |
-| `fetch`            | `id`: an id from `search`                                                                          | `{ id, title, text, url, metadata }`: a short plain summary with the location, job type, level, posting date, skills, the apply link with its source credit, and the Otto link.                                                                                                                                                                                                                |
+| `search`           | `query`: 1–100 characters of free text, e.g. `react developer remote berlin`                       | `{ results: [{ id, title, url }] }`: up to 10 of the newest matching openings. `title` reads "Job title at Company (place), via Source" and `url` is the job on Otto's board. The word `remote` anywhere in the query keeps remote jobs only. A second text block gives the total, or tips when nothing matched.                                                                               |
+| `fetch`            | `id`: an id from `search`                                                                          | `{ id, title, text, url, metadata }`: a short plain summary with the location, job type, level, posting date, skills, its source credit, the job's link and the Otto link.                                                                                                                                                                                                                     |
 | `companies_hiring` | `query`: 1–100 characters of role or skill words, e.g. `data engineer`; `remote`: optional boolean | `{ companies: [{ company, openRoles, exampleTitles, careersUrl, source }] }`: up to 15 companies with the most matching openings first posted in the last 30 days, most first. `exampleTitles` holds up to 3 job titles, newest first; `careersUrl` is the company's own board; `source` reads "via Greenhouse". A second text block gives how many companies matched. Counts and titles only. |
 
 - `search` and `fetch` are the names and shapes ChatGPT deep research and company knowledge expect.
@@ -33,7 +33,7 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 
 ## Links in results
 
-- `url` / `applyUrl`: the posting link exactly as stored, credited "via <Source>". It has no UTM, because the sources require their own links unchanged.
+- `url` / `applyUrl`: the job on Otto's board (`/?job=<id>`), credited "via <Source>"; Pro opens the posting there. Apply links are what Pro sells, and a connector without sign-in was a way to copy them all (2026-12-22). Remote OK's jobs keep the posting's own link, unchanged, as its terms ask (`linkRequired` in `src/features/jobs/lib/match/paywall.ts`).
 - `ottoUrl`: `/login?next=/dashboard/jobs?tailor=<id>` with top-level `utm_source=mcp&utm_medium=connector&utm_campaign=otto_jobs`.
   - After sign-in, it opens "tailor resume" for that job.
   - PostHog page views pick up the UTM tags.
@@ -44,11 +44,9 @@ Otto Jobs is a public, read-only [MCP](https://modelcontextprotocol.io) server. 
 - **Logs keep counts only:** the number of query words, the result (or company) count, the total and the time taken. They never keep the query text or the IP address.
 - **Unknown origins.** A browser client from an origin outside the known list (Otto, Claude, ChatGPT, localhost) is logged by origin only, and still served. Strict Origin checks break real hosts.
 - **Rate limits:**
-  - 60 tool calls a minute per network (an IPv4 address, or an IPv6 /64), counted in `rate_limits`. Rows are kept 2 days.
-  - 240 requests a minute per network on each server instance, counted in memory.
+  - 20 tool calls and 120 requests a minute per network (an IPv4 address, or an IPv6 /64), counted in each server's memory; 300 and 900 for calls that name an AI platform, whose people share a few addresses.
   - One JSON-RPC message per request: batches (dropped from MCP in 2025-06-18) get a -32600 error, and a body that isn't valid JSON gets -32700, so neither can carry tool calls past the limit.
   - Over a limit, the answer is a JSON-RPC 429 with `Retry-After`.
-  - If the limiter's database write fails, the call goes through.
 - **Search limits:**
   - One SQL query per search or `companies_hiring` call, with an 8-second `statement_timeout`; search answers are cached per query until the next job ingest.
   - Both read each job's stored search words (`listings.search`) through a GIN word index, `listings_words_idx` (each query word a word start, `'word':*`; a trigram index before 2026-12-16), so a query costs about its matches, not all 150,000 jobs: 3 to 70 ms per query on a synthetic copy of that size, against 0.5 to 2.3 s for the old scan.
@@ -139,7 +137,7 @@ Checked 2026-12-16 against the registry docs (mcp-publisher v1.8.33, schema 2025
   - "Which companies are hiring Rust engineers right now?" (`companies_hiring`)
   - "Show me nurse jobs in London." (`search`)
 - **Description:** Otto Jobs searches open jobs that Otto Sensei collects from employers' own career sites (Greenhouse, Lever, Ashby, Workday and others) and public job boards. Ask for a role, skill, company or place, add "remote" for remote jobs only, and get up to 10 of the newest matching openings, each with a link to the original posting. Ask for one job's details to see its location, job type, level, posting date, skills and apply link. Or ask which companies are hiring for a role or skill: it counts openings first posted in the last 30 days on employers' career sites and returns up to 15 companies with example titles and careers pages. Read-only, no account needed, and no conversation data is stored. Full job descriptions are not included; the apply link opens the original posting.
-- **Watch after listing:** Claude's calls come from a few shared addresses, and the limit is 60 tool calls a minute per network. If 429s show up for real use, raise `MCP_LIMITS.callsPerMinute` in `src/app/api/mcp/route.ts`.
+- **Watch after listing:** Claude's calls come from a few shared addresses. If 429s show up for real use, raise `MCP_LIMITS.platformCallsPerMinute` in `src/app/api/mcp/route.ts`, and the firewall's limit per visitor with it.
 - **Optional:** the privacy page has no MCP line (its abuse-counter line covers the per-network counter). A short "Otto Jobs MCP" line would help if it goes to Verified review.
 
 ### ChatGPT plugins (note only)
@@ -157,12 +155,12 @@ Checked 2026-12-16 against the registry docs (mcp-publisher v1.8.33, schema 2025
 
 ## Code
 
-| File                                                                                | What                                                                                               |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/app/api/mcp/route.ts`                                                          | The route: CORS, origin logging, rate limits and the SDK handler                                   |
-| `src/lib/mcp/otto-jobs.ts`                                                          | The server: instructions, the three tools, query parsing and result text                           |
+| File                                                                                     | What                                                                                               |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/app/api/mcp/route.ts`                                                               | The route: CORS, origin logging, rate limits and the SDK handler                                   |
+| `src/lib/mcp/otto-jobs.ts`                                                               | The server: instructions, the three tools, query parsing and result text                           |
 | `src/features/jobs/lib/companies/public-search.ts`                                       | `searchPublicJobs` and `publicJobById`: the bounded query and the public field whitelist           |
 | `src/app/api/mcp/route.test.ts`, `src/features/jobs/lib/companies/public-search.test.ts` | Both eras end to end, errors, limits, CORS, and what is left out                                   |
-| `src/lib/mcp/server-info.ts`                                                        | The server name, version, path and the `companies_hiring` name, for pages that link to it          |
+| `src/lib/mcp/server-info.ts`                                                             | The server name, version, path and the `companies_hiring` name, for pages that link to it          |
 | `src/features/jobs/lib/companies/hiring-signals.ts`, `hiring-signals.test.ts`            | `companiesHiring`: the bounded per-company count, the source allow-list and its tests              |
-| `src/app/[lang]/(marketing)/hiring-signals/`                                        | The public `/hiring-signals` page: live examples cached a day, how to use the tool, and a waitlist |
+| `src/app/[lang]/(marketing)/hiring-signals/`                                             | The public `/hiring-signals` page: live examples cached a day, how to use the tool, and a waitlist |

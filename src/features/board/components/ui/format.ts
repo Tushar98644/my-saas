@@ -1,8 +1,10 @@
-import { formatFor } from "@/i18n/intl";
 import type { Seniority } from "@/features/jobs/lib/types";
 import type { BoardPay } from "../data/types";
 
-const short = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+// "2.7k", "120k", "1.5M": one decimal under ten, none above.
+const brief = (n: number) => (n < 9.95 ? Math.round(n * 10) / 10 : Math.round(n));
+const short = (n: number) =>
+  n >= 999_500 ? `${brief(n / 1e6)}M` : n >= 1000 ? `${brief(n / 1000)}k` : String(n);
 const SYMBOL: Record<string, string> = {
   USD: "$",
   EUR: "€",
@@ -17,23 +19,21 @@ const SYMBOL: Record<string, string> = {
 // "$120k–150k": the amount alone, the same in every language.
 export function moneyText(pay: Pick<BoardPay, "min" | "max" | "currency">): string {
   const sign = SYMBOL[pay.currency];
-  const range =
-    pay.min && pay.max && pay.min !== pay.max
-      ? `${short(pay.min)}–${short(pay.max)}`
-      : short(pay.max || pay.min);
+  const [min, max] = [short(pay.min || pay.max), short(pay.max || pay.min)];
+  const range = min === max ? max : `${min}–${max}`;
   return sign ? `${sign}${range}` : `${pay.currency} ${range}`;
 }
 
+// A year's pay is the bare amount.
+const PER: Record<string, string> = {
+  month: " a month",
+  week: " a week",
+  day: " a day",
+  hour: " an hour",
+};
+
 export function payText(pay: BoardPay): string {
-  const per =
-    pay.period === "year"
-      ? ""
-      : pay.period === "month"
-        ? " a month"
-        : pay.period === "hour"
-          ? " an hour"
-          : "";
-  return `${moneyText(pay)}${per}`;
+  return `${moneyText(pay)}${PER[pay.period] ?? ""}`;
 }
 
 export const LEVEL_LABEL: Record<Seniority, string> = {
@@ -44,9 +44,6 @@ export const LEVEL_LABEL: Record<Seniority, string> = {
   lead: "Lead and staff",
   director: "Director",
 };
-
-// The board's copy is English for now, so its numbers are too.
-export const nf = { format: formatFor("en").number };
 
 // A title's dash stays with the word before it, so a line never starts with one.
 export function titleText(title: string): string {

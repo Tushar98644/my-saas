@@ -5,6 +5,7 @@ import { absoluteUrl } from "@/lib/seo/urls";
 import { FLAG, listingIdOf } from "../store/codes";
 import { searchDocs } from "../store/packs";
 import { FRESH_FOR_MS, listingRows, queryWords, type CandidateRow } from "../read/records";
+import { linkRequired } from "../match/paywall";
 import { sourceCredit } from "../read/sources";
 import type { EmploymentType, Seniority } from "../types";
 
@@ -22,6 +23,7 @@ export type PublicJob = {
   seniority: Seniority;
   postedAt: string;
   skills: string[];
+  // The job's page on the board, where Pro opens the posting; the posting itself where its source's terms need that.
   applyUrl: string;
   sourceCredit: string;
   ottoUrl: string;
@@ -32,6 +34,9 @@ export type PublicJobPage = { limit: number; offset: number };
 
 // Himalayas' terms bar passing its jobs to other search engines.
 export const HIDDEN_SOURCE = "himalayas";
+
+const boardJobUrl = (id: string) =>
+  absoluteUrl(`/?${new URLSearchParams({ job: id, utm_source: "mcp", utm_medium: "connector" })}`);
 
 export function ottoJobUrl(id: string): string {
   const query = new URLSearchParams({
@@ -54,7 +59,7 @@ function publicJob(row: CandidateRow): PublicJob {
     seniority: row.seniority,
     postedAt: new Date(row.postedAt).toISOString(),
     skills: row.keywords,
-    applyUrl: row.url,
+    applyUrl: linkRequired(row.source) ? row.url : boardJobUrl(row.id),
     sourceCredit: sourceCredit(row.source),
     ottoUrl: ottoJobUrl(row.id),
   };

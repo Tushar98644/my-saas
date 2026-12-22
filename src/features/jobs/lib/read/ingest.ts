@@ -41,7 +41,7 @@ import { sfSearchUrl } from "./parsers/successfactors";
 import { hirehiveListUrl, parseHirehive } from "./parsers/hirehive";
 import { manatalListUrl, parseManatal } from "./parsers/manatal";
 import { parseZoho, zohoCompanyName, zohoRssUrl } from "./parsers/zoho";
-import { readRegister, type RegisterFetch } from "./registers";
+import { readRegister, readTrudvsem, type RegisterFetch } from "./registers";
 import { robotsAllows } from "./robots";
 import { jobPlaceTokens } from "../facts/job-places";
 import { noteBoardsRead, readStoredCounts, rebuildMatchIndex } from "../match/match-index";
@@ -50,17 +50,19 @@ import { readTalentsoft } from "./talentsoft";
 import { talentsoftHost, talentsoftListUrl } from "./parsers/talentsoft";
 import { readPhenom } from "./phenom";
 import { readSuccessFactors } from "./successfactors";
-import { fullReadDay, isShardStop, readWorkday, WORKDAY_LIMITS } from "./workday";
+import { fullReadDay, isShardStop, onItsDay, readWorkday, WORKDAY_LIMITS } from "./workday";
 import {
   refreshVisaRegisters,
   VISA_REFRESH_AFTER_MS,
   visaCheckedAt,
 } from "../facts/visa-registers";
-import { BOARD_SEEDS, WORLDWIDE_SEEDS } from "./seeds";
+import { BOARD_SEEDS, STAPPLY_SEEDS, WORLDWIDE_SEEDS } from "./seeds";
+import { stapplyReads } from "./stapply";
 import {
   boardFailed,
   dueAgain,
   FEED_TOKEN,
+  feedTokens,
   jobRoom,
   jobsFileStats,
   openDedupeKeys,
@@ -101,6 +103,9 @@ export const INGEST_LIMITS = {
   refreshAfterMs: 20 * HOUR_MS,
   // A Workday site costs a request per 20 jobs listed and one per new post, so it's read every other day.
   workdayRefreshAfterMs: 44 * HOUR_MS,
+  // CI only: a Workday site is read on its own every other day (workday.ts onItsDay), or when this old, after a day the
+  // run missed or a read cut short. Every site due on the same day took wd3 115 minutes (2026-12-21).
+  workdayOffDayAfterMs: 60 * HOUR_MS,
   // CI only: a site with no new job for this long is read every third day, so the hosts' time goes to the sites that
   // change. A job closes after two reads without it (STORE_LIMITS.missedRunsToClose), so within a week there too.
   quietAfterMs: 45 * DAY_MS,
@@ -162,6 +167,7 @@ export const HOST_SPACING_MS: Record<string, number> = {
   "api.seasonaljobs.dol.gov": 2_000,
   "free.taiwanjobs.gov.tw": 1_500,
   "www.jobs.nhs.uk": 1_000,
+  "opendata.trudvsem.ru": 1_000,
   "himalayas.app": 1_000,
   "remoteok.com": 1_000,
   "jobicy.com": 2_000,
@@ -788,25 +794,83 @@ async function readFeed(
   return raws;
 }
 
+function checkStatus(res: Response) {
+  if (res.status === 404 || res.status === 410) throw new JobReadError("not_found");
+  if (!res.ok) throw new JobReadError("unreachable", { detail: `http_${res.status}` });
+}
+
 async function getBytes(url: URL, pace: Pace, maxBytes: number): Promise<Buffer> {
   await pace(url);
   const res = await fetch(url, {
     headers: { "user-agent": USER_AGENT },
     signal: AbortSignal.timeout(180_000),
   });
-  if (res.status === 404 || res.status === 410) throw new JobReadError("not_found");
-  if (!res.ok) throw new JobReadError("unreachable", { detail: `http_${res.status}` });
+  checkStatus(res);
   if (Number(res.headers.get("content-length")) > maxBytes) throw new JobReadError("too_large");
   const body = Buffer.from(await res.arrayBuffer());
   if (body.length > maxBytes) throw new JobReadError("too_large");
   return body;
 }
 
-function registerFetch(pace: Pace, deadline: number): RegisterFetch {
+// A minute without a byte ends the read; the register asks again from where it stopped.
+const STALL_MS = 60_000;
+
+async function getRange(url: URL, pace: Pace, deadline: number, from: number) {
+  await pace(url);
+  const stop = new AbortController();
+  // Raced, as a stalled body may never notice the abort.
+  const within = async <T>(work: Promise<T>): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      const ms = Math.max(0, Math.min(STALL_MS, deadline - Date.now()));
+      timer = setTimeout(() => reject(new JobReadError("timeout")), ms);
+    });
+    try {
+      return await Promise.race([work, late]);
+    } catch (error) {
+      stop.abort();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const res = await within(
+    fetch(url, {
+      headers: {
+        "user-agent": USER_AGENT,
+        "accept-encoding": "identity",
+        range: from < 0 ? `bytes=${from}` : `bytes=${from}-`,
+      },
+      signal: stop.signal,
+    }),
+  );
+  checkStatus(res);
+  const size = Number(/\/(\d+)$/.exec(res.headers.get("content-range") ?? "")?.[1]);
+  const reader = res.body?.getReader();
+  if (res.status !== 206 || !size || !reader) {
+    stop.abort();
+    throw new JobReadError("unreachable", { detail: "no_range" });
+  }
+  const body = async function* () {
+    try {
+      for (;;) {
+        const { done, value } = await within(reader.read());
+        if (done) return;
+        yield value;
+      }
+    } finally {
+      stop.abort();
+    }
+  };
+  return { size, body: body() };
+}
+
+export function registerFetch(pace: Pace, deadline: number): RegisterFetch {
   return {
     json: (url) => getJson(url, pace, deadline),
-    text: (url) => getText(url, "text", pace, deadline),
+    text: (url, kind) => getText(url, kind, pace, deadline),
     bytes: (url, maxBytes) => getBytes(url, pace, maxBytes),
+    range: (url, from) => getRange(url, pace, deadline, from),
   };
 }
 
@@ -829,11 +893,16 @@ async function readFeeds(
 ): Promise<void> {
   const sources: JobSourceId[] = [...FEED_SOURCES, ...(worldwide ? REGISTER_SOURCES : [])];
   const due = await db
-    .select({ source: jobBoards.source, lastFetchedAt: jobBoards.lastFetchedAt })
+    .select({
+      source: jobBoards.source,
+      token: jobBoards.token,
+      lastFetchedAt: jobBoards.lastFetchedAt,
+    })
     .from(jobBoards)
-    .where(and(eq(jobBoards.token, FEED_TOKEN), inArray(jobBoards.source, sources)));
+    .where(inArray(jobBoards.source, sources));
   for (const feed of due) {
-    if (only && !only(feed.source, FEED_TOKEN)) continue;
+    const boards = feedTokens(feed.source);
+    if (feed.token !== boards[0] || (only && !only(feed.source, feed.token))) continue;
     if (feed.lastFetchedAt !== null && now - feed.lastFetchedAt < INGEST_LIMITS.refreshAfterMs)
       continue;
     if (feed.source === "usajobs" && !usajobsAccess()) continue;
@@ -842,17 +911,30 @@ async function readFeeds(
     const source = feed.source as FeedSource | RegisterSource;
     try {
       // A register is read whole: saved as a snapshot, so what it dropped closes.
-      const raws = isRegister(source)
-        ? await readRegister(source, registerFetch(pace, deadline), Date.now(), deadline)
-        : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages);
-      add(
-        totals,
-        await sink.save({ source, board: "" }, raws, Date.now(), {
-          snapshot: isRegister(source),
-          dedupe,
-          room,
-        }),
-      );
+      const get = registerFetch(pace, deadline);
+      const lists =
+        source === "trudvsem"
+          ? await readTrudvsem(get, Date.now(), deadline)
+          : new Map([
+              [
+                FEED_TOKEN,
+                isRegister(source)
+                  ? await readRegister(source, get, Date.now(), deadline)
+                  : await readFeed(source, feed.lastFetchedAt, pace, deadline, himalayasPages),
+              ],
+            ]);
+      for (const board of boards) {
+        add(
+          totals,
+          await sink.save({ source, board }, lists.get(board) ?? [], Date.now(), {
+            snapshot: isRegister(source),
+            dedupe,
+            room,
+          }),
+        );
+        // Let go as it is written.
+        lists.delete(board);
+      }
       totals.feeds += 1;
     } catch (error) {
       totals.feedsFailed += 1;
@@ -866,7 +948,9 @@ async function readFeeds(
               ? error.name
               : "unknown",
       });
-      await sink.failed(source, FEED_TOKEN, failureStatus(error), Date.now());
+      // Russia's file may be replaced while it is read: a 404 there never closes its jobs.
+      const status = source === "trudvsem" ? "failed" : failureStatus(error);
+      for (const board of boards) await sink.failed(source, board, status, Date.now());
     }
   }
 }
@@ -897,6 +981,18 @@ export async function runJobsIngest(
   const collect = options.collect;
   const sink = collect?.sink ?? databaseSink(db);
   const run = newRunState(worldwide, options.workdayAll);
+  const fromFile = stapplyReads(
+    worldwide && !options.seeds ? STAPPLY_SEEDS : [],
+    async (ats) => {
+      const tokens = STAPPLY_SEEDS.filter((seed) => seed.ats === ats).map((seed) => seed.token);
+      const [row] = await db
+        .select({ jobs: sql<number>`coalesce(sum(${jobBoards.openJobs}), 0)::int` })
+        .from(jobBoards)
+        .where(and(eq(jobBoards.source, ats), inArray(jobBoards.token, tokens)));
+      return row?.jobs ?? 0;
+    },
+    now,
+  );
   // Workday shards, and other systems' hosts, that answered with a challenge or a 429: done for this run. Workable
   // takes about 500 reads, then refuses every one for a while (2026-12-20); counted as failures, those refusals closed
   // the jobs of 1,244 boards.
@@ -931,6 +1027,14 @@ export async function runJobsIngest(
   const company = new Map(seeds.map((seed) => [`${seed.ats}:${seed.token}`, seed.company]));
   const place = new Map(seeds.map((seed) => [`${seed.ats}:${seed.token}`, seed.place]));
   const quiet = worldwide ? await quietBoards(db, now) : new Set<number>();
+  const dueAfter = (board: { id: number; source: string; token: string }) => {
+    if (quiet.has(board.id)) return INGEST_LIMITS.quietRefreshAfterMs;
+    if (worldwide && board.source === "workday")
+      return onItsDay(board.token, now)
+        ? INGEST_LIMITS.refreshAfterMs
+        : INGEST_LIMITS.workdayOffDayAfterMs;
+    return refreshAfter(board.source as BoardSource);
+  };
   const queue = (
     await db
       .select({
@@ -949,10 +1053,7 @@ export async function runJobsIngest(
         (board.lastFetchedAt === null ||
           options.everyBoard ||
           (options.workdayAll && board.source === "workday") ||
-          now - board.lastFetchedAt >=
-            (quiet.has(board.id)
-              ? INGEST_LIMITS.quietRefreshAfterMs
-              : refreshAfter(board.source as BoardSource))),
+          now - board.lastFetchedAt >= dueAfter(board)),
     )
     .slice(0, options.maxBoards ?? Number.POSITIVE_INFINITY);
   say(`${queue.length} boards due, ${quiet.size} quiet ones read every third day`);
@@ -1005,16 +1106,20 @@ export async function runJobsIngest(
       if (source === "workday") workdayBusy += 1;
       const started = Date.now();
       try {
-        const { raws, partial, incremental, shardStop } = await readBoard(
-          db,
-          source,
-          board.token,
-          company.get(`${source}:${board.token}`) ?? board.token,
-          pace,
-          deadline,
-          run,
-          board.lastFetchedAt,
-        );
+        const listed = await fromFile(source, board.token);
+        const read: BoardRead = listed
+          ? { raws: listed, partial: false }
+          : await readBoard(
+              db,
+              source,
+              board.token,
+              company.get(`${source}:${board.token}`) ?? board.token,
+              pace,
+              deadline,
+              run,
+              board.lastFetchedAt,
+            );
+        const { raws, partial, incremental, shardStop } = read;
         const placed = withPlace(raws, place.get(`${source}:${board.token}`));
         add(
           totals,

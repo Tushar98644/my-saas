@@ -8,6 +8,7 @@ import { loadMessages } from "@/i18n/messages";
 import { appUrl } from "@/lib/env";
 import type { LeanAssets } from "./assets";
 import { Fragment, raw, type Html } from "./jsx-runtime";
+import { LEAN_LANGS } from "./paths";
 
 // The root layout's metadata under a page's, merged one level deep as Next merges them (src/app/[lang]/layout.tsx).
 export async function withRootMetadata(locale: Locale, page: Metadata): Promise<Metadata> {
@@ -37,6 +38,36 @@ function themeColor(viewport: Viewport): string | undefined {
   const [first] = listOf(viewport.themeColor);
   return typeof first === "string" ? first : first?.color;
 }
+
+// The page behind a link is fetched when a mouse rests on it (about 200 ms), so the click shows it at once. Only pages
+// that are the same for everyone, at a plain address: each fetch is a request of ours, and one without a click is lost.
+export const PREFETCH_RULES = {
+  prefetch: [
+    {
+      where: {
+        and: [
+          { href_matches: "/*" },
+          {
+            not: {
+              href_matches: [
+                `{/:lang(en|${LEAN_LANGS})}?/:part(api|auth|dashboard|studio|account|login|extension){/*}?`,
+                // Any query string; files (a feed, a CSV).
+                "/*\\?(.+)",
+                "/*.*",
+              ],
+            },
+          },
+          { not: { selector_matches: '[rel~="nofollow"], [href^="#"]' } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
+};
+// Added by script, since a phone, which has no hover, would take the same rule as leave to fetch links it merely shows.
+const PREFETCH_SCRIPT = `if(matchMedia("(hover:hover)").matches){let s=document.createElement("script");s.type="speculationrules";s.text=${JSON.stringify(
+  JSON.stringify(PREFETCH_RULES),
+)};document.head.append(s)}`;
 
 // The head the App Router prints for the same metadata (title, description, canonical, every hreflang and
 // x-default, og:*, twitter:card, robots, icons), less what search and sharing never read: application-name,
@@ -136,6 +167,7 @@ export function headTags({
       {scripts.map((src) => (
         <script type="module" src={src}></script>
       ))}
+      <script>{raw(PREFETCH_SCRIPT)}</script>
       {jsonLd.map((data) => (
         <script type="application/ld+json">
           {raw(JSON.stringify(data).replace(/</g, "\\u003c"))}

@@ -65,8 +65,8 @@ const runId = () =>
     ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}`
     : `l${Date.now().toString(36)}`;
 
-// 60% of the job database's size limit (store.ts CI_JOB_DB_LIMITS.maxDatabaseBytes, 900 MB).
-const COMPACT_OVER_MB = 540;
+// 80% of the job database's size limit (store.ts CI_JOB_DB_LIMITS.maxDatabaseBytes, 1,500 MB).
+const COMPACT_OVER_MB = 1_200;
 
 async function databaseMb(dir: string): Promise<number> {
   const client = new PGlite(dir, { extensions: PGLITE_EXTENSIONS });

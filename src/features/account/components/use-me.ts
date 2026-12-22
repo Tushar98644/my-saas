@@ -6,9 +6,16 @@ import { ROUTES } from "@/components/site/routes";
 import { unprefixedPath } from "@/i18n/pages";
 import { BOARD_PATHS, SEO_PATHS } from "@/content/paths";
 import { accountApi } from "@/lib/api/account";
+import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import type { PlanId } from "@/config/plans";
 import type { MeResponse } from "@/lib/api/types";
-import { clearSessionHint, hasSessionHint, setSessionHint } from "./sign-in/session-hint";
+import {
+  clearSessionHint,
+  hasSessionHint,
+  sessionHint,
+  sessionHintOf,
+  setSessionHint,
+} from "./sign-in/session-hint";
 
 export type Me = Pick<MeResponse, "user" | "usage" | "period" | "aiBudget" | "billing" | "auth">;
 
@@ -52,6 +59,18 @@ let answeredAt = 0;
 const RETRY_MS = 1_000;
 // How old a Free account's answer may be when its tab comes back: the upgrade may have been paid for in another.
 const PLAN_MS = 5 * 60_000;
+// The last answer, kept in this browser: every page shows the person at once, and one younger than KEPT_MS isn't asked
+// again (each ask is a function call and a Supabase read). Only while the hint cookie names the same person. A new shape
+// of `Me` needs a new key.
+const KEPT_KEY = "otto.me.1";
+const KEPT_MS = 5 * 60_000;
+// Always asked: signing in must not trust a session that may have ended, and people come back to the account page from
+// Dodo, where they just changed the plan.
+const NEVER_KEPT: ReadonlySet<string> = new Set([
+  ROUTES.login,
+  ROUTES.account,
+  ROUTES.dashboardAccount,
+]);
 let inflight: { version: number; promise: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 
@@ -61,7 +80,11 @@ function setState(next: MeState) {
   if (next.me) {
     const id = next.me.user?.id ?? null;
     if (id === null) clearSessionHint();
-    else if (id !== was) setSessionHint();
+    else if (id !== was) setSessionHint(id);
+    if (id === null) removeItem(KEPT_KEY);
+    // An old tab still showing somebody else must not write them back.
+    else if (sessionHint() === sessionHintOf(id))
+      writeJsonItem(KEPT_KEY, { at: answeredAt, me: next.me });
   }
   for (const listener of listeners) listener();
 }
@@ -71,7 +94,8 @@ function setState(next: MeState) {
 function lookAgain() {
   if (document.visibilityState === "hidden" || state.status === "loading") return;
   const user = state.me?.user ?? null;
-  const changed = state.status !== "idle" && (user !== null) !== hasSessionHint();
+  const changed =
+    state.status !== "idle" && (user ? sessionHintOf(user.id) : null) !== sessionHint();
   const paid = user?.plan === "free" && Date.now() - answeredAt > PLAN_MS;
   if (changed || paid || (state.status === "error" && !state.me)) void refreshMe();
 }
@@ -106,6 +130,7 @@ export function refreshMe(): Promise<void> {
       if (asked !== version) return askAgain();
       answered = asked;
       answeredAt = Date.now();
+      if (res.user) setSessionHint(res.user.id);
       setState({
         status: "ready",
         me: {
@@ -140,8 +165,30 @@ export function seedMe(me: Me): void {
   setState({ status: "ready", me });
 }
 
-function loadMeFor(pathname: string): void {
+function keptMe(): { at: number; me: Me } | null {
+  const kept = readJsonItem(KEPT_KEY) as { at?: unknown; me?: Me } | null;
+  if (!kept || typeof kept.at !== "number" || !kept.me?.user) return null;
+  return sessionHintOf(kept.me.user.id) === sessionHint() ? { at: kept.at, me: kept.me } : null;
+}
+
+// The account is gone. The page still open keeps showing it until it is left.
+export function forgetKeptMe(): void {
+  clearSessionHint();
+  removeItem(KEPT_KEY);
+}
+
+export function loadMeFor(pathname: string): void {
   const sales = isSalesPath(pathname);
+  const kept =
+    state.status === "idle" && !NEVER_KEPT.has(unprefixedPath(pathname)) ? keptMe() : null;
+  if (kept) {
+    answeredAt = kept.at;
+    setState({ status: "ready", me: kept.me });
+    // A time ahead of now is a clock that was moved back.
+    const age = Date.now() - kept.at;
+    if (age < 0 || age > KEPT_MS) void refreshMe();
+    return;
+  }
   if (state.status === "idle") {
     if (!sales || hasSessionHint()) {
       void refreshMe();
@@ -178,6 +225,8 @@ export async function currentPlan(): Promise<PlanId | null> {
 
 export function patchMe(patch: Partial<Me>) {
   version += 1;
+  // A new person's kept answer holds only what the patch says: the next page asks for the rest.
+  if (patch.user !== undefined && patch.user?.id !== state.me?.user?.id) answeredAt = 0;
   if (state.me) setState({ status: state.status, me: { ...state.me, ...patch } });
 }
 

@@ -2,6 +2,7 @@ import type { Db } from "@/db/client";
 import { COUNTRY_CODES, countryName } from "@/features/eligibility/lib/places";
 import { cityById } from "@/features/jobs/lib/geo/cities";
 import {
+  boardOfId,
   employmentTypeOf,
   fromMinutes,
   listingIdOf,
@@ -12,7 +13,10 @@ import { occupationOf, readTitle, wordsBesideOccupation } from "@/features/jobs/
 import { companySlug, plainName } from "@/features/jobs/lib/companies/public-pages";
 import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import { DAY_MS } from "@/lib/time";
-import { boardData, type BoardCard } from "./data";
+import { jobFilesOn } from "@/features/jobs/lib/files/layout";
+import { isOteCode } from "@/features/jobs/lib/facts/pay";
+import { companyKey } from "@/features/jobs/lib/facts/visa";
+import { boardData, type BoardCard, type BoardData } from "./data";
 import {
   BOARD_MAX_PAGE,
   BOARD_PAGE_SIZE,
@@ -23,12 +27,13 @@ import {
 import { qRowsFor } from "./postings";
 import { correctedQuery, FEW_JOBS } from "./suggest";
 import { understand } from "./understand";
-import { logoOf } from "@/features/companies/lib/facts/logos";
+import { loadLogos, logoOf } from "@/features/companies/lib/facts/logos";
 import { payOfRow, type BoardPay } from "./pay";
 import { displayPlace, displayTitle, plainRole, titleKey } from "./display";
 import { usualPayOf, type UsualPay } from "./usual-pay";
 import { historyFor } from "@/features/jobs/lib/store/history";
 import {
+  prepareBoard,
   preparedFor,
   relaxCounts,
   roleRankOf,
@@ -431,10 +436,74 @@ export async function boardJobById(
   const id = listingIdOf(publicId.trim());
   if (id === null) return null;
   const data = await boardData(db);
-  const prep = preparedFor(data, now);
+  return listedJob(preparedFor(data, now), id, now);
+}
+
+async function listedJob(prep: Prepared, id: number, now: number): Promise<BoardJob | null> {
+  const { data } = prep;
   const row = data.rowOf(id);
   if (row < 0 || prep.shown[row] !== 1) return null;
   if (data.scan.posted[row]! < oldestShown(data)) return null;
   const card = (await data.cards([id])).get(id);
   return card ? boardJobOf(prep, row, card, now) : null;
+}
+
+// The same for a page that opens this one job: from the job's own card, as the whole list takes a cold server a second
+// or more to load. Only a job the card can't say everything of is looked up in the list.
+export async function boardJobAlone(
+  db: Db,
+  publicId: string,
+  now = Date.now(),
+): Promise<BoardJob | null> {
+  const id = listingIdOf(publicId.trim());
+  if (id === null) return null;
+  if (jobFilesOn()) {
+    const data = await dataOfOne(id);
+    if (!data) return null;
+    const prep = prepareBoard(data, now);
+    const job = await listedJob(prep, id, now);
+    if (!job || !needsTheList(prep)) return job;
+  }
+  return boardJobById(db, publicId, now);
+}
+
+// The board's data with this job alone in it, so it is read by the very code that reads the list; null when it's gone.
+async function dataOfOne(id: number): Promise<BoardData | null> {
+  const { fileJobsByIds, jobRun } = await import("@/features/jobs/lib/files/read");
+  const { scanOf } = await import("@/features/jobs/lib/files/export");
+  const [run, [job]] = await Promise.all([
+    jobRun(),
+    fileJobsByIds([id], { withLinks: false }),
+    loadLogos(),
+  ]);
+  if (!job) return null;
+  const board = run.boards.get(boardOfId(id));
+  const company = companyKey(job.company || (board?.company ?? ""));
+  const { title, location, history } = job;
+  return {
+    version: `job:${run.version}:${id}`,
+    updatedAt: run.meta.at,
+    scan: scanOf([job]),
+    rowOf: (of) => (of === id ? 0 : -1),
+    boardSource: () => board?.source,
+    boardCompany: () => board?.company ?? "",
+    boardStartup: () => board?.startup === true,
+    skillNames: run.skillNames,
+    visa: new Map(
+      run.meta.visa
+        .filter(([key]) => key === company)
+        .map(([key, ukSponsor, h1bYear]) => [key, { ukSponsor, h1bYear }]),
+    ),
+    docsOf: async () => [],
+    chunkIds: async () => [],
+    cards: async () => new Map([[id, { title, location, ...history }]]),
+  };
+}
+
+// What only the other jobs tell of the one in `prep`: how its pay compares (usual-pay.ts), and the country of a place
+// that names none (search.ts prepareBoard, from its employer's other jobs).
+function needsTheList({ data: { scan }, country, region, workplace }: Prepared): boolean {
+  const pay = scan.payCode[0]!;
+  const compared = pay !== 0 && !isOteCode(pay) && scan.occ[0]! > 0;
+  return compared || (country[0]! < 0 && region[0] === 0 && workplace[0] !== 1);
 }

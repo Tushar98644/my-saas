@@ -59,6 +59,8 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.5",
     "eslint-plugin-drizzle": "0.2.3",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "lightningcss": "^1.33.0",
     "pdf-lib": "^1.17.1",
     "prettier": "^3.9.10",

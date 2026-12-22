@@ -118,7 +118,7 @@ export function pinsForJobs(
   return [...pins.values()];
 }
 
-const COMPANY_JOBS_SHOWN = 50;
+export const COMPANY_JOBS_SHOWN = 50;
 
 // A company's open jobs, newest first, and what Otto knows of it; null when it has none open.
 export async function companyJobs(

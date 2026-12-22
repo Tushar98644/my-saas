@@ -116,7 +116,7 @@ export const levelCode = (seniority: Seniority) => SENIORITIES.indexOf(seniority
 export const seniorityOf = (code: number): Seniority => SENIORITIES[code] ?? "mid";
 
 // Listing flags: what the read set (low bits), what the rebuild set, the job type in bits 6-8 and
-// the post's language in bits 9-11 (0: not known, read as English). Bit 12, dirty, marks a job written since the
+// the post's language in bits 9-11 (0: not known, read as English; 6: another one). Bit 12, dirty, marks a job written since the
 // last match index build: the daily build reads only those jobs' openings (match-index.ts), not every job.
 export const FLAG = {
   remote: 1,
@@ -135,7 +135,7 @@ export function readFlags(input: {
   remote: boolean;
   evergreen: boolean;
   employmentType: EmploymentType | null;
-  lang?: ContentLang | null;
+  lang?: PostLang | null;
 }): number {
   const type = input.employmentType ? EMPLOYMENT_TYPES.indexOf(input.employmentType) + 1 : 0;
   return (
@@ -149,7 +149,10 @@ export function readFlags(input: {
 export const employmentTypeOf = (flags: number): EmploymentType | null =>
   EMPLOYMENT_TYPES[((flags >> TYPE_SHIFT) & 7) - 1] ?? null;
 
-export const langCode = (lang: ContentLang | null) => (lang ? CONTENT_LANGS.indexOf(lang) + 1 : 0);
+// "other": sure to be none of the languages a person can choose, so no choice keeps it.
+export type PostLang = ContentLang | "other";
+export const langCode = (lang: PostLang | null) =>
+  lang === "other" ? CONTENT_LANGS.length + 1 : lang ? CONTENT_LANGS.indexOf(lang) + 1 : 0;
 export const langOfFlags = (flags: number): ContentLang | null =>
   CONTENT_LANGS[((flags >> LANG_SHIFT) & 7) - 1] ?? null;
 

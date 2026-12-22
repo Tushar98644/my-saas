@@ -1,7 +1,8 @@
 // Where the job files live (docs/job-files.md): every day's files under v/<day>/<run>/, which both buckets delete
-// after 3 days, and one small pointer, latest.json, outside it. Public (otto-jobs, served at JOBS_DATA_URL): the scan,
-// the cards, the search words and meta. Private (otto-jobs-private, read only by the server with the read key):
-// apply links and feed posts, which only Pro may see (src/features/jobs/lib/match/paywall.ts).
+// after 3 days. Private (otto-jobs-private, read only by the server with the read key): every job file, since the scan
+// and the cards together are the whole job list, one download for a scraper; apply links and feed posts are for Pro
+// alone (src/features/jobs/lib/match/paywall.ts). Public (otto-jobs, served at JOBS_DATA_URL): what a browser reads
+// itself, the ready answers, finished pages and logos, and one small pointer, latest.json, outside the runs.
 
 export const CARD_SHARDS = 8_192;
 // Shards are stored 128 to a file (and the word files in files of about 1 MB), read by byte range: R2's free plan
@@ -25,7 +26,7 @@ export const IMMUTABLE = "public, max-age=31536000, immutable";
 export const POINTER_CACHE = "public, max-age=60";
 
 export type Bucket = "public" | "private";
-// The files kept in shards, each kind a folder; all but the cards are private.
+// The files kept in shards, each kind a folder.
 export type Bundled = "cards" | "links" | "posts" | "company-pages";
 
 export const paths = {
@@ -48,6 +49,8 @@ export type Latest = {
   at: number;
   builtAt: number;
   jobs: number;
+  // Every file of the run is in the private bucket; runs before 2026-12-22 had the scan, cards, words and meta public.
+  closed?: true;
   // Set when the daily workflow's own job database wrote the run (docs/job-files.md): runs counts the runs that
   // began from its archive in R2 since the bootstrap (0 on the bootstrap run). Absent: the jobs came from DATABASE_URL.
   jobDb?: { kind: "ci"; runs: number };

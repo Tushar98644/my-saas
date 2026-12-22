@@ -150,7 +150,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     setFitAsk(false);
     setFitSort(false);
     setSample(false);
-    if (query.sort !== mode) void setQuery({ sort: mode });
+    if (query.sort !== mode || board.locked) void setQuery({ sort: mode });
   };
   const sortNow = sample || byFit ? "fit" : query.sort;
 
@@ -172,9 +172,10 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     open.openOne(null);
     toTop();
     if (byFit) best.load(page);
-    else void setQuery({ page });
+    else void board.turn(page);
   };
-  const pageNow = byFit ? (bestData?.page ?? 1) : (data?.page ?? 1);
+  const pageNow = byFit ? (bestData?.page ?? 1) : board.page;
+  const locked = byFit || savedJobs || sample ? null : board.locked;
   const pageCount = savedJobs ? 1 : byFit ? (bestData?.pages ?? 1) : (data?.pages ?? 1);
 
   const chips = filterChips(applied, words);
@@ -209,6 +210,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     total,
     pageNow,
     pageCount,
+    locked,
     saved: { jobs: savedJobs, toggle: showSaved },
     fit: { mine: fit, of: fitOf, real: realFit, ask: fitAsk, setAsk: setFitAsk },
     best: { ...best, on: byFit, list: bestList, search: bestSearch, data: bestData },

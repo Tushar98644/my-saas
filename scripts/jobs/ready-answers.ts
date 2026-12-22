@@ -3,7 +3,8 @@
 //   bun scripts/jobs/ready-answers.ts              to R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and the
 //                                             read names R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY)
 //   bun scripts/jobs/ready-answers.ts --dir <out>  to a folder; JOB_FILES_DIR=.jobs-data reads a local run
-//   bun scripts/jobs/ready-answers.ts --processes 3  the work split between so many processes (up to 3 GB each at 1M jobs)
+//   bun scripts/jobs/ready-answers.ts --processes 3  the work split between so many processes at most: fewer when their
+//                                             copies of the run would not fit the runner's memory (fitting)
 import { fork, type ChildProcess } from "node:child_process";
 import type { AnswersPart } from "@/features/jobs/lib/files/ready-answers";
 import type { NameCounts } from "@/features/board/lib/suggest";
@@ -12,6 +13,7 @@ process.env.JOBS_FROM_FILES = "1";
 
 const { exportReadyAnswers } = await import("@/features/jobs/lib/files/ready-answers");
 const { bucketName } = await import("@/features/jobs/lib/files/layout");
+const { jobRun } = await import("@/features/jobs/lib/files/read");
 const { localSink, r2Sink } = await import("@/features/jobs/lib/files/sink");
 const { R2Client, r2ConfigFromEnv } = await import("@/lib/r2/client");
 
@@ -47,9 +49,20 @@ function next<K extends string>(from: ChildProcess | NodeJS.Process, kind: K): P
   });
 }
 
+// A process holds about 3 GB at 800,000 jobs (2026-12-20); together they may take 12 of a runner's 16 GB: 3 processes to
+// 1 million jobs, 2 to 1.6 million, then 1.
+const BYTES_A_JOB = 3_750;
+const MEMORY = 12e9;
+async function fitting(of: number): Promise<number> {
+  if (of === 1) return of;
+  const { meta } = await jobRun();
+  return Math.max(1, Math.min(of, Math.floor(MEMORY / (BYTES_A_JOB * meta.counts.openJobs))));
+}
+
 // This process and `of` - 1 helpers, each with its own copy of the run, each writing its share of the files.
 async function together(of: number, now: number): Promise<Done> {
-  const args = process.argv.slice(2);
+  // Its own count first: option() takes the first of a name.
+  const args = ["--processes", String(of), ...process.argv.slice(2)];
   const helpers = Array.from({ length: of - 1 }, (_, i) =>
     fork(process.argv[1]!, [...args, "--helper", String(i + 1), "--now", String(now)]),
   );
@@ -100,14 +113,15 @@ async function help(at: number, of: number, now: number): Promise<void> {
 
 async function main() {
   const started = Date.now();
-  const of = Number(option("--processes") ?? 1);
-  if (!(Number.isInteger(of) && of >= 1 && of <= 8))
+  const asked = Number(option("--processes") ?? 1);
+  if (!(Number.isInteger(asked) && asked >= 1 && asked <= 8))
     throw new Error("--processes takes a number from 1 to 8");
   const helper = Number(option("--helper") ?? 0);
   if (helper > 0) {
-    await help(helper, of, Number(option("--now")));
+    await help(helper, asked, Number(option("--now")));
     process.exit(0);
   }
+  const of = await fitting(asked);
   const stats = await together(of, started);
   console.log(
     `ready answers: ${stats.answers} answers, ${stats.companies} companies, ` +

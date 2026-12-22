@@ -36,12 +36,15 @@ export const companyJobs = (slug: string) => `company=${slug}`;
 // What a city's page and its panel on the map open with.
 export const cityJobs = (where: string) =>
   new URLSearchParams({ companies: "1", where: where.toLowerCase() }).toString();
-export const READY_PAGES = 3;
+// From page 2 a search needs an account (page-door.ts), so a public file never holds one. The list of companies is open to its end.
+const READY_PAGES = 1;
+export const READY_COMPANY_PAGES = 3;
 
 const HOUR = 60 * 60 * 1_000;
-// A day's run, with room for a late one; past it the API answers. "Last 24 hours" goes stale sooner.
+// A day's run, with room for a late one; past it the API answers. "Last 24 hours" goes stale sooner, but the API reads the
+// same run, so before the next one it has nothing newer to say.
 const KEPT_MS = 36 * HOUR;
-const DAY_VIEW_KEPT_MS = 12 * HOUR;
+const DAY_VIEW_KEPT_MS = 26 * HOUR;
 
 // cyrb53 (public domain): 53 bits, the same in every browser and on GitHub.
 function hash(text: string): number {
@@ -82,21 +85,24 @@ export const cityFile = (where: string, files: number) =>
   `city/${hash(where.toLowerCase()) % files}.json`;
 export const SUGGEST_FILE = "suggest.json";
 
-// Whether a question is of the kind the writer answers ahead of time: one or two choices, near the first page. Others
-// would only cost a missing file before the API is asked.
+// Whether a question is of the kind the writer answers ahead of time: one or two choices (three for
+// a remote role in a place, as the job list pages have), first page. Others would only cost a missing file before the
+// API is asked.
 export function maybeReady(name: ReadyName, params: string): boolean {
   const asked = new URLSearchParams(params);
   // A company's jobs as its page opens; any filter or later page of them is asked of the API.
   if (name === "board" && asked.has("company")) return asked.size === 1;
   if (asked.has("company") || asked.has("job") || asked.has("currency")) return false;
   const page = Number(asked.get("page") ?? "1");
-  if (!(page <= READY_PAGES)) return false;
+  if (!(page <= (name === "companies" ? READY_COMPANY_PAGES : READY_PAGES))) return false;
   asked.delete("page");
   // Two values of one filter; a place's own comma ("berlin, germany") is part of its name.
   for (const [of, value] of asked)
     if (of !== "q" && of !== "where" && value.includes(",")) return false;
   const choices = [...asked.keys()];
   if (name === "companies" || name === "places") return choices.length <= 1;
+  if (choices.length === 3)
+    return asked.has("q") && asked.has("workplace") && (asked.has("country") || asked.has("where"));
   return choices.length <= 2;
 }
 

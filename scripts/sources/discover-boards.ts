@@ -44,7 +44,14 @@ import {
 } from "@/features/jobs/lib/read/parsers/workday";
 import { parseZoho, zohoCompanyName } from "@/features/jobs/lib/read/parsers/zoho";
 import { robotsAllows } from "@/features/jobs/lib/read/robots";
-import { BOARD_SEEDS, seedFile, seedLines, WORLDWIDE_SEEDS } from "@/features/jobs/lib/read/seeds";
+import {
+  BOARD_SEEDS,
+  readSeeds,
+  seedFile,
+  seedLines,
+  WORLDWIDE_SEEDS,
+} from "@/features/jobs/lib/read/seeds";
+import { STAPPLY_SOURCES, stapplyBoards } from "@/features/jobs/lib/read/stapply";
 import type { BoardSeed, BoardSource } from "@/features/jobs/lib/types";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 
@@ -238,10 +245,12 @@ const SEEDED_NAMES = new Set(
 
 // Second boards, job boards, staffing and participant pools: not one employer's own openings.
 const NOT_EMPLOYER =
-  /staffing|recruit|talent (partners|community|network|pool|solutions|acquisition)|\btalent\b|personnel|headhunt|job ?board|jobs? (portal|network|abroad)|employment|workforce|manpower|outsourc|\bagency\b|consultancy|consulting group|\bhire\b|hiring|\bgig (work|jobs|economy|platform|marketplace)\b|freelance|\bclients?\b|referral|general application|\binternal\b|\btest\b|\bsandbox\b|\bdemo\b|prolific academic|participant|american ?income ?life|adjuster|inspections$|^aflac|globe ?life|primerica/i;
+  /staffing|recruit|recrut|bemanning|personaldienst|personalvermittl|zeitarbeit|detacher|uitzend|\binterim|\b(?:hr|rh)\b|randstad|talent (partners|community|network|pool|solutions|acquisition)|\btalent\b|personnel|headhunt|job ?board|jobs? (portal|network|abroad)|employment|workforce|manpower|outsourc|\bagency\b|consultancy|consulting group|\bhire\b|hiring|\bgig (work|jobs|economy|platform|marketplace)\b|freelance|\bclients?\b|referral|general application|\binternal\b|\btest\b|\bsandbox\b|\bdemo\b|prolific academic|participant|american ?income ?life|adjuster|inspections$|^aflac|globe ?life|primerica/i;
 // The same kind under names that don't say so, found by reading the biggest boards.
 const NOT_EMPLOYER_TOKENS = new Set(
-  `lever:jobgether lever:aogarciaagency lever:bluelightconsulting workable:kreyco workable:next-job-abroad
+  `teamtailor:migen teamtailor:eworgmbh teamtailor:gendajob teamtailor:worksterjobs lever:destinationknot
+   lever:aisle_and_abroad jazzhr:jazzwebinars jazzhr:behatplanthreesub recruitee:eworgmbh jazzhr:aoglobelifesholaadebayo
+   lever:jobgether lever:aogarciaagency lever:bluelightconsulting workable:kreyco workable:next-job-abroad
    workable:mercier-consultancy-group workable:pavago workable:clients-blackbox-inc workable:toloka-ai workable:huzzle
    workable:nogigiddy workable:hire-resolve-the-top-recruitment-agency workable:tehora workable:cxg workable:weekday-1
    workable:fuku workable:apt-resources workable:raydar workable:wealthbridge-financial-group
@@ -520,7 +529,11 @@ function choose(): Probe[] {
 
 async function main() {
   mkdirSync(CACHE, { recursive: true });
-  if (existsSync(PROBES))
+  if (has("--stapply"))
+    for (const ats of STAPPLY_SOURCES.filter((one) => listOf("--only")?.includes(one) ?? true))
+      for (const board of await stapplyBoards(ats, Date.now()))
+        noteProbe({ ...board, at: Date.now(), name: cleanName(board.name) });
+  else if (existsSync(PROBES))
     for (const line of readFileSync(PROBES, "utf8").trim().split("\n"))
       noteProbe(JSON.parse(line) as Probe);
   const systems = (Object.keys(SYSTEMS) as BoardSource[]).filter(
@@ -561,8 +574,9 @@ async function main() {
     const { ats, token, name } = board;
     return { ats, token, company: name, ...startup(board, yc) };
   });
-  writeFileSync(seedFile("worldwide"), seedLines([...WORLDWIDE_SEEDS, ...seeds]));
-  console.log(`Added ${seeds.length} boards to the worldwide list.`);
+  const target = has("--stapply") ? "stapply" : "worldwide";
+  writeFileSync(seedFile(target), seedLines([...readSeeds(target), ...seeds]));
+  console.log(`Added ${seeds.length} boards to the ${target} list.`);
 }
 
 if (import.meta.main) await main();

@@ -71,18 +71,25 @@ function hasSessionCookie(request: NextRequest, dev: boolean): boolean {
     .some(({ name }) => isAuthCookie(name) && !name.includes("-code-verifier"));
 }
 
-// Only the pages that need a run at all: the signed-in app and sign-in (their language comes from a cookie, their
-// heading from ?next=, and /dashboard's session is refreshed here). Every other page is the same file for everyone and
-// each run here is billed CPU, so next.config.ts does this file's work for them on the CDN: English from /en, /en/*
-// moves for good, and an address that is no page goes to the 404. API routes refresh the session themselves.
+// Only the pages that need a run at all: the dashboard, whose session is refreshed here; the extension's; and the
+// studio, /account and /login when something changes what they show: a language in the address, the language cookie
+// (LOCALE_COOKIE) or the ?next= that picks /login's heading. Anything else is the same file for everyone and each run
+// here is billed CPU, so next.config.ts does this file's work for it on the CDN: English from /en, /en/* moves for
+// good, and an address that is no page goes to the 404. API routes refresh the session themselves.
 // A promo link (?code=, PROMO_PARAM) to a page still comes here, which keeps the code in a cookie; the lean pages keep it
 // with their own script (src/lean/client/a.ts). Next also matches each matcher with .rsc and .segments suffixes.
 export const config = {
   matcher: [
-    "/:lang(en|es|pt-br|fr|de)?/:page(dashboard|studio|account|extension|login)/:path*",
+    "/:lang(en|es|pt-br|fr|de)?/:page(dashboard|extension)/:path*",
+    "/:lang(en|es|pt-br|fr|de)/:page(studio|account|login)/:path*",
+    {
+      source: "/:page(studio|account)/:path*",
+      has: [{ type: "cookie", key: "otto_lang" }],
+    },
+    { source: "/login/:path*", has: [{ type: "query", key: "next" }] },
     {
       source:
-        "/:lang(en|es|pt-br|fr|de)?/:page(companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing|about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)/:path*",
+        "/:lang(en|es|pt-br|fr|de)?/:page(studio|account|login|companies|startup-jobs|map|salaries|chrome-extension|free-tools|pricing|about|acceptable-use|does-my-resume-sound-like-ai|interview-thank-you-email|is-this-job-a-scam|job-application-tracker|job-match|job-post-checker|notice-period-calculator|privacy|refunds|resignation-letter-generator|resume-builder|resume-bullet-checker|resume-checker|resume-templates|students|terms|two-weeks-notice-letter)/:path*",
       has: [{ type: "query", key: "code" }],
     },
     { source: "/:lang(en|es|pt-br|fr|de)?", has: [{ type: "query", key: "code" }] },

@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import { ruleLines } from "@/features/eligibility/lib/check";
 import { detectLanguage } from "@/i18n/detect";
-import type { ContentLang } from "@/i18n/languages";
 import { postFacts } from "@/features/eligibility/lib/facts";
 import { decodeEntities } from "@/features/jobs/lib/posting/html";
 import { capText } from "@/features/jobs/lib/posting/posting";
 import { foldCase } from "@/features/tailor/lib/tokens";
-import { hash32 } from "../store/codes";
+import { hash32, type PostLang } from "../store/codes";
 import { jobPlaces } from "../facts/job-places";
 import type { RawJob } from "./parsers";
 import { readTitle } from "../job-titles";
@@ -44,7 +43,7 @@ export type NormalizedJob = {
   occupation: string | null;
   minYears: number | null;
   // The language the post is written in, when the detector is sure (docs/i18n.md, job-post language).
-  lang: ContentLang | null;
+  lang: PostLang | null;
   postedAt: number;
   validThrough: number | null;
   url: string;
@@ -209,9 +208,14 @@ export function boilerplateLines(texts: readonly string[]): Set<string> {
 const LANGUAGE_SAMPLE_CHARS = 4_000;
 
 // Read from the post's own words, so a careers page's shared English footer doesn't decide.
-export function postLanguage(title: string, text: string): ContentLang | null {
-  const { lang } = detectLanguage(`${title}\n${text.slice(0, LANGUAGE_SAMPLE_CHARS)}`);
-  return lang === "unknown" ? null : lang;
+export function postLanguage(title: string, text: string): PostLang | null {
+  const sample = `${title}\n${text.slice(0, LANGUAGE_SAMPLE_CHARS)}`;
+  const { lang } = detectLanguage(sample);
+  if (lang !== "unknown") return lang;
+  // Mostly another alphabet (Russian, Japanese): not known would read as English.
+  const letters = sample.match(/\p{L}/gu)?.length ?? 0;
+  const latin = sample.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  return letters > latin * 2 ? "other" : null;
 }
 
 export function normalizeJob(

@@ -216,6 +216,7 @@
     "slow": "That page took too long to open. Try again, or paste the job text instead.",
     "readMany": "You've read a lot of job links this hour. Try again in {wait}, or paste the job text instead.",
     "openedMany": "You've opened a lot of jobs this hour. Try again in {wait}.",
+    "openedToday": "You've reached today's limit for opening jobs. Try again in {wait}.",
     "searches": "That's a lot of searches at once. Try again in a minute.",
     "filters": "Those filters didn't work. Reset them and try again.",
     "choice": "That choice didn't work. Pick one from the list.",

@@ -314,7 +314,7 @@ export async function exportJobFiles(
     ...regions.map(([file, part]) => [paths.region(version, file), part] as const),
   ];
   const scanFiles = await inOrder(scans.length, (at) => encodeScanAside(scans[at]![1]));
-  scans.forEach(([key], at) => add("public", key, scanFiles[at]!));
+  scans.forEach(([key], at) => add("private", key, scanFiles[at]!));
 
   // Cards: public, so no link, no board id (a board's link pattern with it is the link) and no post.
   const byCard = groupBy(jobs, (job) => cardShard(job.id));
@@ -338,7 +338,7 @@ export async function exportJobFiles(
   const bundled = (kind: Bundled, shards: readonly Uint8Array[]): number[] => {
     for (let at = 0; at < shards.length; at += SHARDS_IN_FILE)
       add(
-        kind === "cards" ? "public" : "private",
+        "private",
         paths.bundle(version, kind, at / SHARDS_IN_FILE),
         Buffer.concat(shards.slice(at, at + SHARDS_IN_FILE)),
       );
@@ -410,7 +410,7 @@ export async function exportJobFiles(
   let wordBundle = 0;
   const closeBundle = () => {
     if (held.length > 0)
-      add("public", paths.wordBundle(version, wordBundle++), Buffer.concat(held));
+      add("private", paths.wordBundle(version, wordBundle++), Buffer.concat(held));
     held = [];
     heldBytes = 0;
   };
@@ -494,7 +494,7 @@ export async function exportJobFiles(
     docs,
     maps,
   };
-  add("public", paths.meta(version), jsonFile(meta), "application/json");
+  add("private", paths.meta(version), jsonFile(meta), "application/json");
 
   const bytes: Record<string, number> = {};
   for (const file of out) {
@@ -517,6 +517,7 @@ export async function exportJobFiles(
     at: now,
     builtAt: counts?.builtAt ?? 0,
     jobs: jobs.length,
+    closed: true,
     ...(options.jobDb ? { jobDb: options.jobDb } : {}),
   };
   await sink.put("public", LATEST, Buffer.from(JSON.stringify(latest)), {

@@ -1,9 +1,9 @@
 {
   "h1": "Free to browse. Pro to apply.",
-  "lede": "Reading every job is free, for as long as you like. When you are ready to apply, Pro opens the links, tailors your resume and fills in the forms.",
+  "lede": "The first 10 pages of every search are free with an account, for as long as you like. When you are ready to apply, Pro opens all pages and the links, tailors your resume and fills in the forms.",
   "free": "Free",
   "freeGets": {
-    "jobs": "Every open job, with its full description",
+    "jobs": "The first 10 pages of every search, with full descriptions",
     "pages": "Every company, what jobs pay, and the map",
     "fit": "The {count} jobs that fit your resume best",
     "resume": {

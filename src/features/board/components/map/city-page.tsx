@@ -17,6 +17,7 @@ import { useNarrow } from "../ui/sheet";
 import { useFit } from "../search/use-fit";
 import { ListWaiting } from "../ui/waiting";
 import { useViewer } from "../search/use-viewer";
+import { PageLock } from "../search/page-lock";
 import { JobRow } from "../job/job-row";
 import { Logo } from "../ui/logo";
 import { Rail } from "../search/rail";
@@ -381,7 +382,15 @@ function CityPage({
               {state.failed && !data ? <EmptyState alert>{c.failed}</EmptyState> : null}
               {!data && !state.failed ? <ListWaiting label={board.jobs.loading} rows={5} /> : null}
               <div style={{ opacity: state.loading ? 0.75 : 1, transition: "opacity .2s" }}>
-                {jobs.length ? (
+                {boardState.locked ? (
+                  <PageLock
+                    door={boardState.locked}
+                    jobs={jobs}
+                    total={data?.total ?? 0}
+                    signedIn={!!viewer.user}
+                    compact={!!openJob && !narrow}
+                  />
+                ) : jobs.length ? (
                   jobs.map((job) => (
                     <JobRow
                       key={job.id}
@@ -423,12 +432,12 @@ function CityPage({
               </div>
               {data && data.pages > 1 ? (
                 <Pages
-                  page={data.page}
+                  page={boardState.page}
                   pages={data.pages}
                   onTurn={(page) => {
                     show(null);
                     document.getElementById("board-list")?.scrollIntoView({ block: "start" });
-                    void setQuery({ page });
+                    void boardState.turn(page);
                   }}
                 />
               ) : data && data.total >= MOSTLY_FROM ? (

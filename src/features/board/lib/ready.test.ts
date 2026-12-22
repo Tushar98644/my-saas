@@ -5,7 +5,7 @@ import {
   companiesFrom,
   companiesParams,
 } from "@/features/board/components/companies/use-companies";
-import { commonQuestions } from "@/features/jobs/lib/files/ready-answers";
+import { commonQuestions, filtersOf } from "@/features/jobs/lib/files/ready-answers";
 import type { BoardFacets } from "./search";
 import {
   parseBoardQuery,
@@ -81,7 +81,12 @@ const NAMES: SuggestFile = {
   ),
   where: packKeys(keysOf(entry("city", "Berlin, Germany", 7), entry("country", "Germany", 8))),
 };
-const questions = commonQuestions(FACETS, NAMES);
+const LISTS = ["remote-registered-nurse/canada", "visa-sponsorship/canada", "chef/berlin"];
+const questions = commonQuestions(
+  FACETS,
+  NAMES,
+  LISTS.map((page) => filtersOf(page)!),
+);
 
 describe("ready answers", () => {
   it("are written under the very words the API and the browser use", () => {
@@ -113,15 +118,28 @@ describe("ready answers", () => {
       "country=DE",
       "posted=24h",
       "role=sales&workplace=remote",
-      "page=2&role=sales",
       "q=software+engineer",
       "q=c%2B%2B+developer",
       "where=berlin%2C+germany",
+      // The job list pages' own.
+      "country=CA&q=registered+nurse&workplace=remote",
+      "country=CA&visa=1",
+      "q=chef&where=berlin%2C+germany",
     ])
       expect(questions.board).toContain(asked);
+    // From page 2 a search is part of Pro: no public file holds one.
+    expect(questions.board.join()).not.toContain("page=");
     expect(questions.board).not.toContain("role=data");
     expect(questions.board).not.toContain("q=acme");
     expect(questions.salaries).toContain("q=software+engineer");
+  });
+
+  it("read a job list page's filters from its address", () => {
+    expect(filtersOf("in/germany")).toEqual({ country: "DE" });
+    expect(filtersOf("remote")).toEqual({ workplace: "remote" });
+    expect(filtersOf("remote-chef")).toEqual({ q: "chef", workplace: "remote" });
+    expect(filtersOf("juggler/berlin")).toBeNull();
+    expect(filtersOf("chef/nowhere-at-all")).toBeNull();
   });
 
   it("share files only where the answers are short, each under its own words", () => {
@@ -149,15 +167,22 @@ describe("ready answers", () => {
     expect(maybeReady("board", "company=acme&page=2")).toBe(false);
     expect(maybeReady("board", "level=mid%2Csenior")).toBe(false);
     expect(maybeReady("board", "level=mid&role=sales&workplace=remote")).toBe(false);
-    expect(maybeReady("board", "page=9")).toBe(false);
+    // Three choices only as a job list page has them.
+    expect(maybeReady("board", "country=CA&q=nurse&workplace=remote")).toBe(true);
+    expect(maybeReady("board", "q=nurse&where=toronto%2C+canada&workplace=remote")).toBe(true);
+    expect(maybeReady("board", "country=CA&level=senior&q=nurse")).toBe(false);
+    expect(maybeReady("board", "page=2")).toBe(false);
+    expect(maybeReady("companies", "page=3")).toBe(true);
+    expect(maybeReady("companies", "page=4")).toBe(false);
     expect(maybeReady("companies", "q=acme&sort=new")).toBe(false);
   });
 
-  it("stop counting after a day and a half, and 'last 24 hours' after half a day", () => {
+  it("stop counting after a day and a half, and 'last 24 hours' soon after the next run is due", () => {
     const hours = (n: number) => n * 60 * 60 * 1_000;
     expect(stillFresh(0, "role=sales", hours(35))).toBe(true);
     expect(stillFresh(0, "role=sales", hours(37))).toBe(false);
-    expect(stillFresh(0, "posted=24h", hours(13))).toBe(false);
+    expect(stillFresh(0, "posted=24h", hours(25))).toBe(true);
+    expect(stillFresh(0, "posted=24h", hours(27))).toBe(false);
   });
 
   it("keep the search boxes' names whole on the way to the browser", () => {

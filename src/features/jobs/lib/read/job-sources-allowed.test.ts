@@ -18,6 +18,9 @@ describe("job sources", () => {
         .values({ source, token: "allowed-source-test" })
         .catch(() => refused.push(source));
     }
-    expect(refused, "add a migration that widens job_boards_source_check").toEqual([]);
+    expect(
+      refused,
+      "add a migration that widens job_boards_source_check, with `alter table if exists`: production has no job tables",
+    ).toEqual([]);
   });
 });

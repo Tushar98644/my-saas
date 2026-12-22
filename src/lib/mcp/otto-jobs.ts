@@ -3,7 +3,10 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { countClaim } from "@/features/jobs/lib/companies/counts";
-import { companiesHiring, HIRING_SIGNALS_LIMITS } from "@/features/jobs/lib/companies/hiring-signals";
+import {
+  companiesHiring,
+  HIRING_SIGNALS_LIMITS,
+} from "@/features/jobs/lib/companies/hiring-signals";
 import { loadJobCounts } from "@/features/jobs/lib/match/live-counts";
 import { cachedForDay } from "@/features/jobs/lib/companies/public-cache";
 import { searchWords } from "@/features/jobs/lib/match/search-words";
@@ -148,7 +151,7 @@ function detailsText(job: PublicJob): string {
     `Level: ${SENIORITY_LABELS[job.seniority]}`,
     `Posted: ${job.postedAt.slice(0, 10)}`,
     job.skills.length > 0 ? `Skills: ${job.skills.slice(0, MAX_SKILLS).join(", ")}` : null,
-    `Apply: ${job.applyUrl} (${job.sourceCredit})`,
+    `See the job: ${job.applyUrl} (${job.sourceCredit})`,
     `Tailor your resume to this job with Otto Sensei Pro: ${job.ottoUrl}`,
   ];
   return lines.filter((line): line is string => line !== null).join("\n");
@@ -197,7 +200,7 @@ export function createOttoJobsServer(): McpServer {
       description:
         "Search open jobs on Otto Sensei by job title, skill, company, city or country. " +
         "Include the word remote to keep remote jobs only. " +
-        "Returns up to 10 of the newest matching openings, each with an id, a title naming the role, company, place and source, and the link to the original posting. " +
+        "Returns up to 10 of the newest matching openings, each with an id, a title naming the role, company, place and source, and a link to the job on Otto Sensei. " +
         "Call fetch with an id for that job's details.",
       inputSchema: z.object({
         query: queryWords(
@@ -248,7 +251,7 @@ export function createOttoJobsServer(): McpServer {
       title: "Get job details",
       description:
         "Get one open job's details by an id from search: title, company, location, job type, level, posting date, skills, " +
-        "the link to apply on the original posting with its source, and a link to tailor a resume to the job on Otto Sensei. " +
+        "its source, the link to the job on Otto Sensei, and a link to tailor a resume to the job on Otto Sensei. " +
         "The full job description is not included.",
       inputSchema: z.object({
         id: z

@@ -221,7 +221,7 @@ describe("runTrialReminders", () => {
     expect(sender.calls[0]!.messages[0]!.text).toContain("Tuesday, November 17 at 19:30 GMT+5:30");
   });
 
-  it("counts failed emails without failing the run or sending them again", async () => {
+  it("never sends again when Resend may have taken the batch", async () => {
     await trialist("maya@example.com", NOW + 25 * HOUR);
     const failing: EmailSender = {
       sendBatch: async (messages) => ({ sent: 0, failed: messages.length }),
@@ -234,6 +234,23 @@ describe("runTrialReminders", () => {
     const sender = fakeSender();
     await runTrialReminders(context(), { sender });
     expect(sender.calls).toHaveLength(0);
+  });
+
+  it("puts the claim back and fails the run when Resend takes none of the batch", async () => {
+    const maya = await trialist("maya@example.com", NOW + 25 * HOUR);
+    const refusing: EmailSender = {
+      sendBatch: async (messages) => ({ sent: 0, failed: messages.length, refused: true }),
+    };
+
+    const outcome = await runTrialReminders(context(), { sender: refusing });
+    expect(outcome.failed).toEqual(["send"]);
+    expect(outcome.stats).toMatchObject({ users: 1, emailsSent: 0, emailsFailed: 1 });
+    expect(await remindersOf(maya.id)).toHaveLength(0);
+
+    const sender = fakeSender();
+    await runTrialReminders(context(NOW + HOUR), { sender });
+    expect(sender.calls).toHaveLength(1);
+    expect(await remindersOf(maya.id)).toHaveLength(1);
   });
 
   it("stops at its deadline, and the next day's run reminds the trials that haven't ended", async () => {

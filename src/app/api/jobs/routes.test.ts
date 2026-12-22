@@ -2,7 +2,7 @@ import { ne } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FREE_JOB_MATCHES } from "@/config/plans";
 import { getDb } from "@/db/client";
-import { matchEvents } from "@/db/schema";
+import { matchEvents, rateLimits, users } from "@/db/schema";
 import type { ApiErrorBody, JobMatchesResponse, SavedJobResponse } from "@/lib/api/types";
 import {
   cookieJar,
@@ -16,6 +16,7 @@ import type { RawJob } from "@/features/jobs/lib/read/parsers";
 import { forgetSkillNames } from "@/features/jobs/lib/read/records";
 import { saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { storedJobIds } from "@/features/jobs/lib/test-fixtures";
+import { DAILY_JOBS } from "@/features/jobs/lib/match/daily-jobs";
 import { JOBS_PREFETCH_HEADER } from "@/features/jobs/lib/match/prefetch-header";
 import type { JobMatchesRequestBody } from "@/features/jobs/lib/types";
 import { freezeClock } from "@/lib/timing-testing";
@@ -24,6 +25,7 @@ import type { LookingForResponse, WorkProfileResponse } from "@/lib/api/types";
 import { POST as event } from "./events/route";
 import { PUT as putLookingFor } from "./looking-for/route";
 import { POST as matches } from "./matches/route";
+import { GET as links } from "./links/route";
 import { DELETE as unsave, PUT as save } from "./saved/[id]/route";
 
 vi.mock(
@@ -587,6 +589,30 @@ describe("POST /api/jobs/matches", () => {
     expect(await db.select().from(matchEvents)).toHaveLength(20);
     const open = { kind: "open", jobId: batch.jobs[0]!.jobId, requestId: batch.requestId };
     expect((await sendEvent(open)).status).toBe(200);
+  });
+
+  it("gives one account only so many links a day, whichever route it asks, and nothing without Pro", async () => {
+    const db = await getDb();
+    const used = async () =>
+      (await db.select().from(rateLimits)).find(({ key }) => key.startsWith("daily-links:"))?.count;
+    await signInAs();
+    const [one, two] = await seedJobs();
+    const ask = () =>
+      links(new Request(`http://localhost/api/jobs/links?ids=${one!.id},${two!.id}`));
+    expect((await ask()).status).toBe(200);
+    expect(await used()).toBe(2);
+    await ranked();
+    expect(await used()).toBe(22);
+    // Somebody's own saved jobs take nothing.
+    await ranked({ view: "saved" });
+    expect(await used()).toBe(22);
+    await db.update(rateLimits).set({ count: DAILY_JOBS.links });
+    const refused = await ask();
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await call({ profile: PROFILE })).status).toBe(429);
+    await db.update(users).set({ plan: "free" });
+    expect((await ask()).status).toBe(402);
   });
 
   it("refuses saves for unknown jobs, signed-out callers and other websites", async () => {

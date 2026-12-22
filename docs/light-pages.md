@@ -18,7 +18,7 @@ Every public page a person can use (the job board, companies, map, salaries, pri
 
 - **Add one**: a folder with a `view.tsx`. One folder deep with no data, it is served already; add its address to `TOOL_PAGES` in `src/lean/paths.ts`. With data, or deeper, give it a `route.ts` like `(site)/salaries/route.ts`.
 - **Data** comes from the `route.ts`: the printer has no database. Name the read in `src/lean/app/context.ts` and `shims/server.ts`.
-- **Links** between pages are plain links (`isLeanPath`), so each click is a normal page load.
+- **Links** between pages are plain links (`isLeanPath`), so each click is a normal page load. Where there is a mouse, resting on a link for about 200 ms fetches its page ahead (`PREFETCH_RULES` in `src/lean/head.tsx`): plain pages only, never the app, sign-in, an API or an address with a query.
 - `src/lean/app/shims` stands in for `react`, `react-dom` and `next/*`. A part of React 19 that Preact 10 lacks goes there.
 - A value that differs between the server and the browser (the address, saved settings) goes through `useSyncExternalStore` with a server value, as in Next.js: the first draw must match the printed HTML.
 - A value read from the browser while drawing (`?checkout=`, a saved setting) needs `<InBrowser>` (`components/site/in-browser.tsx`) around the part, or the first draw differs from the printed HTML.

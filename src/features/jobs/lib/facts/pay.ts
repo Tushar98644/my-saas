@@ -61,6 +61,7 @@ export const PAY_CURRENCIES = [
   "SAR",
   "UAH",
   "ISK",
+  "RUB",
 ] as const;
 const CURRENCY_INDEX = new Map<string, number>(PAY_CURRENCIES.map((code, i) => [code, i]));
 export const isPayCurrency = (code: string) => CURRENCY_INDEX.has(code);
@@ -111,6 +112,7 @@ const PER_USD: Record<string, number> = {
   SAR: 3.75,
   UAH: 41,
   ISK: 138,
+  RUB: 80,
 };
 
 // An amount in another currency at PER_USD's fixed rates; null for a currency it doesn't know.

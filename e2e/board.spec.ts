@@ -163,7 +163,7 @@ test.describe("finding a job", () => {
     await expect(jobPanel(page, NURSE_BERLIN.title)).toBeVisible();
   });
 
-  test("the next page of jobs has its own address", async ({ page }) => {
+  test("the next page of jobs opens with a free account, at its own address", async ({ page }) => {
     await open(page, "/");
     const pages = page.getByRole("navigation", { name: "Pages" });
     const number = (n: number) =>
@@ -171,8 +171,10 @@ test.describe("finding a job", () => {
     await expect(number(1)).toHaveAttribute("aria-current", "page");
     await pages.getByRole("button", { name: "Next", exact: true }).click();
     await expect(number(2)).toHaveAttribute("aria-current", "page");
-    await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
     await expect.poll(() => params(page)).toEqual({ page: "2" });
+    await expect(page.getByText("Pages 2 to 10 are free with an account")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create a free account" })).toBeVisible();
+    await signIn(page);
     await page.reload();
     await expect(number(2)).toHaveAttribute("aria-current", "page");
     await expect(results(page)).toHaveCount(BOARD_JOBS.length - PER_PAGE);
@@ -274,7 +276,8 @@ test.describe("companies, places and pay", () => {
     await where.fill("Nairobi");
     await where.press("Enter");
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    expect(params(page)).toEqual({ where: "Nairobi" });
+    // The list writes its words in small letters once it has loaded.
+    await expect.poll(() => params(page)).toEqual({ where: "nairobi" });
     await expect(page.getByRole("heading", { level: 1, name: "Jobs in Nairobi" })).toBeVisible();
 
     // A title and a place in one go: both count.
@@ -380,7 +383,7 @@ test.describe("windows over the board", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Job alert", exact: true }).click();
     await expect(alert.getByRole("combobox", { name: "Role" })).toHaveValue("data analyst");
-    await expect(alert.getByLabel("Level")).toHaveValue("mid");
+    await expect(alert.getByRole("radio", { name: "Mid-level" })).toBeChecked();
   });
 
   test("picking an order leaves the saved jobs for the board's own list", async ({ page }) => {

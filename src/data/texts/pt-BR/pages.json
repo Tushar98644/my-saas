@@ -25,7 +25,7 @@
     },
     "pricing": {
       "title": "Preços: grátis para buscar, Pro para se candidatar",
-      "description": "Leia todas as vagas de graça. O Pro abre os links de candidatura, personaliza seu currículo e preenche os formulários. Pague por uma semana, um mês ou três."
+      "description": "10 páginas de cada busca são grátis com uma conta. O Pro abre todas as páginas e links, personaliza seu currículo e preenche formulários. A partir de uma semana."
     },
     "extension": {
       "title": "Extensão do Chrome que preenche candidaturas",
@@ -458,10 +458,10 @@
   },
   "boardPricing": {
     "h1": "Grátis para buscar. Pro para se candidatar.",
-    "lede": "Ler todas as vagas é grátis, por quanto tempo você quiser. Quando quiser se candidatar, o Pro abre os links, personaliza seu currículo e preenche os formulários.",
+    "lede": "As 10 primeiras páginas de cada busca são grátis com uma conta, por quanto tempo você quiser. Quando quiser se candidatar, o Pro abre todas as páginas e os links, personaliza seu currículo e preenche os formulários.",
     "free": "Grátis",
     "freeGets": {
-      "jobs": "Todas as vagas abertas, com a descrição completa",
+      "jobs": "As 10 primeiras páginas de cada busca, com as descrições completas",
       "pages": "Todas as empresas, quanto as vagas pagam e o mapa",
       "fit": "As {count} vagas que mais combinam com seu currículo",
       "resume": {
@@ -770,6 +770,8 @@
   "board": {
     "pay": {
       "month": "{pay} por mês",
+      "week": "{pay} por semana",
+      "day": "{pay} por dia",
       "hour": "{pay} por hora",
       "year": "{pay} por ano",
       "ote": "{pay} OTE",
@@ -844,6 +846,7 @@
       "latam": "América Latina",
       "middle_east": "Oriente Médio",
       "africa": "África",
+      "russia": "Rússia",
       "other": "Outros lugares"
     },
     "history": {
@@ -966,6 +969,16 @@
       },
       "moreNone": "Por hoje é só. Chegam vagas novas todos os dias.",
       "morePro": "{line} O Pro mostra todas.",
+      "lockFree": {
+        "title": "As páginas 2 a 10 são grátis com uma conta",
+        "line": "A conta não custa nada e fica pronta em um minuto. Você também lê cada descrição completa.",
+        "button": "Criar conta grátis"
+      },
+      "lockTitle": "As páginas depois da 10 são do Pro",
+      "lockLine": {
+        "one": "O Pro mostra a vaga desta busca, com link para se candidatar e seu encaixe.",
+        "other": "O Pro mostra as {count} vagas desta busca, com links para se candidatar e seu encaixe em cada uma."
+      },
       "byEmail": "Receba por e-mail as novas vagas de <b>{title}</b>",
       "createAlert": "Criar alerta",
       "hide": "Ocultar isto",
@@ -1074,7 +1087,7 @@
       "about": "Sobre a vaga",
       "postLocked": "Entre para ler a descrição completa",
       "postFailed": "A descrição não carregou.",
-      "noPost": "A empresa publicou esta vaga sem descrição.",
+      "noPost": "Não temos a descrição desta vaga. Ela está no anúncio original.",
       "postLoading": "Carregando a descrição",
       "aboutCompany": "Sobre a {company}",
       "industry": "Setor",
@@ -1249,7 +1262,7 @@
         },
         "free": {
           "q": "O Otto Sensei é grátis?",
-          "a": "Buscar vagas é grátis, por quanto tempo você quiser. Você vê o cargo, a empresa, o local, o salário e as primeiras linhas, e com uma conta grátis lê cada descrição completa. O Pro abre o link de candidatura, personaliza seu currículo e preenche os formulários."
+          "a": "Qualquer pessoa vê a primeira página de cada busca: o cargo, a empresa, o local, o salário e as primeiras linhas. Uma conta grátis abre as 10 primeiras páginas e cada descrição completa, por quanto tempo você quiser. O Pro abre todas as páginas e o link de candidatura, personaliza seu currículo e preenche os formulários."
         },
         "fit": {
           "q": "Como o Otto encontra as vagas que combinam comigo?",
@@ -1951,6 +1964,7 @@
       "slow": "Essa página demorou demais para abrir. Tente de novo ou cole o texto da vaga.",
       "readMany": "Você leu muitos links de vagas nesta hora. Tente de novo em {wait}, ou cole o texto da vaga.",
       "openedMany": "Você abriu muitas vagas nesta hora. Tente de novo em {wait}.",
+      "openedToday": "Você chegou ao limite de vagas de hoje. Tente de novo em {wait}.",
       "searches": "São muitas buscas de uma vez. Tente de novo em um minuto.",
       "filters": "Esses filtros não funcionaram. Limpe os filtros e tente de novo.",
       "choice": "Essa opção não funcionou. Escolha uma da lista.",
@@ -4582,7 +4596,7 @@
         "title": "O serviço",
         "asIs": "O {brand} encontra vagas que combinam com seu currículo, preenche formulários de candidatura para você revisar e enviar, e permite que você revise, edite e personalize seu currículo e o baixe em PDF. Nós o oferecemos no estado em que se encontra. Trabalhamos muito para mantê-lo preciso e no ar, mas não podemos prometer que ele estará sempre livre de erros ou disponível.",
         "guidance": "As verificações e sugestões do Otto são orientações, não uma garantia. O software de recrutamento varia de um empregador para outro, e nenhuma ferramenta pode prometer uma entrevista ou um emprego. Você decide o que vai no seu currículo, então leia cada sugestão antes de mantê-la.",
-        "openData": "Algumas vagas vêm de dados abertos oficiais: <link>Teaching Vacancies</link> e <link>NHS Jobs</link> (contêm informações do setor público licenciadas sob a <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> do Ministério do Trabalho de Taiwan (<link>Open Government Data License, versão 1.0</link>) e <link>SeasonalJobs.dol.gov</link> do Departamento do Trabalho dos EUA. Esses órgãos não endossam o {brand}."
+        "openData": "Algumas vagas vêm de dados abertos oficiais: <link>Teaching Vacancies</link> e <link>NHS Jobs</link> (contêm informações do setor público licenciadas sob a <link>Open Government Licence v3.0</link>), <link>TaiwanJobs</link> do Ministério do Trabalho de Taiwan (<link>Open Government Data License, versão 1.0</link>), <link>SeasonalJobs.dol.gov</link> do Departamento do Trabalho dos EUA e <link>Работа в России</link> do Serviço Federal de Trabalho e Emprego da Rússia. Esses órgãos não endossam o {brand}."
       },
       "account": {
         "title": "Sua conta",

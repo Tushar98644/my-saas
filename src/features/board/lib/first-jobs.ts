@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { cachedForRun } from "@/features/jobs/lib/companies/public-cache";
+import { cachedForRun, cachedWithLogos } from "@/features/jobs/lib/companies/public-cache";
 import { keptRead } from "@/features/jobs/lib/companies/public-pages-load";
 import { log } from "@/lib/log";
 import { boardPage, type BoardResponse } from "./board";
@@ -14,13 +14,13 @@ import {
 import { salariesPage, type SalariesResponse } from "./salaries";
 
 // One read for the home page in every language, dropped by the daily job run.
-const newestJobs = cachedForRun("board.first_jobs", async (): Promise<BoardResponse> => {
+const newestJobs = cachedWithLogos("board.first_jobs", async (): Promise<BoardResponse> => {
   const parsed = parseBoardQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardPage(await getDb(), parsed.query);
 });
 
-const firstOnes = cachedForRun("board.first_companies", async (): Promise<CompaniesResponse> => {
+const firstOnes = cachedWithLogos("board.first_companies", async (): Promise<CompaniesResponse> => {
   const parsed = parseCompaniesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardCompanies(await getDb(), parsed.query);
@@ -32,7 +32,7 @@ const firstPay = cachedForRun("board.first_salaries", async (): Promise<Salaries
   return salariesPage(await getDb(), parsed.query);
 });
 
-const firstMap = cachedForRun("board.first_places", async (): Promise<PlacesResponse> => {
+const firstMap = cachedWithLogos("board.first_places", async (): Promise<PlacesResponse> => {
   const parsed = parsePlacesQuery(new URLSearchParams());
   if (!parsed.ok) throw new Error(parsed.message);
   return boardPlaces(await getDb(), parsed.query);

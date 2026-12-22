@@ -8,7 +8,7 @@ import {
 } from "@/features/board/lib/companies";
 import { boardData } from "@/features/board/lib/data";
 import { citiesAround } from "@/features/board/lib/near";
-import { boardPlaces, type PlaceCity } from "@/features/board/lib/places";
+import { boardPlaces, cityOfSlug, type PlaceCity } from "@/features/board/lib/places";
 import {
   COMPANY_SIZES,
   parseBoardQuery,
@@ -22,7 +22,7 @@ import {
   maybeReady,
   NEWEST_ANSWERS,
   ofRun,
-  READY_PAGES,
+  READY_COMPANY_PAGES,
   readyFile,
   readyKey,
   READY_SIZES,
@@ -34,12 +34,17 @@ import {
   type ReadyName,
 } from "@/features/board/lib/ready";
 import { salariesPage } from "@/features/board/lib/salaries";
-import { preparedFor } from "@/features/board/lib/search";
+import { placeLabel, preparedFor } from "@/features/board/lib/search";
 import { countNames, suggestFileOf, type NameCounts } from "@/features/board/lib/suggest";
 import type { SuggestFile } from "@/features/board/lib/suggest-match";
+import { decodeJson } from "@/features/jobs/lib/companies/company-page-files";
+import { LIST_COUNTRIES } from "@/features/jobs/lib/lists/countries";
+import { listOf } from "@/features/jobs/lib/lists/lists";
+import { KIND_SUBJECTS, REMOTE_PREFIX, ROLE_SUBJECTS } from "@/features/jobs/lib/lists/subjects";
 import { brotliAside } from "./format";
+import { LISTS_MANIFEST } from "./job-lists";
 import { POINTER_CACHE } from "./layout";
-import { jobRun, keepEveryCard } from "./read";
+import { jobRun, keepEveryCard, privateObject } from "./read";
 import type { FileSink } from "./sink";
 
 // Writes the ready answers (src/features/board/lib/ready.ts, docs/job-files.md "Ready answers") for the newest job files: the
@@ -95,6 +100,8 @@ const times = <A, B>(first: readonly A[], second: readonly B[], join: (a: A, b: 
 export function commonQuestions(
   facets: Awaited<ReturnType<typeof boardPage>>["facets"],
   names: SuggestFile,
+  // The filters of each job list page (/jobs/<role>/<place>), whose every link opens the board on them.
+  pages: readonly Filters[] = [],
 ): Record<ReadyName, string[]> {
   const on = (of: string, counts: Record<string, number | undefined>) =>
     Object.keys(counts)
@@ -129,24 +136,22 @@ export function commonQuestions(
   const q = roles.map((name) => new URLSearchParams({ q: name }).toString());
   const where = places.map((name) => new URLSearchParams({ where: name }).toString());
   const rest = [...posted, ...level, ...workplace, ...type, ...flags];
-  const pages = Array.from({ length: READY_PAGES - 1 }, (_, at) => `page=${at + 2}`);
   const join = (a: string, b: string) => params(a, b);
   const lists: Record<ReadyName, string[]> = {
     board: [
       "",
-      ...pages,
       "sort=pay",
       ...single,
-      ...times([...single, ...q.slice(0, 40), ...where.slice(0, 40)], pages, join),
       ...times([...single, ...q, ...where], ["sort=pay"], join),
       ...q,
       ...where,
       ...times(role, [...rest, ...country.slice(0, TOP_COUNTRIES)], join),
       ...times(country.slice(0, TOP_COUNTRIES), [...posted, ...level, ...workplace], join),
+      ...pages.map((filters) => new URLSearchParams(filters).toString()),
     ],
     companies: [
       "",
-      ...pages,
+      ...Array.from({ length: READY_COMPANY_PAGES - 1 }, (_, at) => `page=${at + 2}`),
       "sort=name",
       "sort=new",
       "sort=pay",
@@ -208,7 +213,9 @@ export async function exportReadyAnswers(
   const counts = await part.exchange(await countNames(data, prep, now, held, part));
   const names = suggestFileOf(data, prep, counts, held);
   done("names");
-  const questions = commonQuestions(base.facets, names);
+  const lists = await listPages();
+  const questions = commonQuestions(base.facets, names, lists);
+  log(`${questions.board.length} board questions, ${lists.length} job lists among them`);
 
   const stats: ReadyStats = { answers: 0, companies: 0, bytes: 0 };
   let waiting: Promise<void>[] = [];
@@ -297,6 +304,38 @@ export async function exportReadyAnswers(
     });
   }
   return stats;
+}
+
+type Filters = Readonly<Record<string, string>>;
+
+// The filters of the job list pages people can open, read from the lists' own manifest (scripts/jobs/job-lists.ts runs
+// first): choosing the lists again would be 280 searches. None without the read key.
+async function listPages(): Promise<Filters[]> {
+  const bytes = await privateObject(LISTS_MANIFEST);
+  if (!bytes) return [];
+  const { pages } = decodeJson<{ pages: Record<string, string> }>(bytes);
+  return Object.keys(pages)
+    .filter((page) => pages[page] !== "moved")
+    .map(filtersOf)
+    .filter((filters) => filters !== null);
+}
+
+// The board's filters behind a list's address, as lists.ts listOf has them ("remote-registered-nurse/canada"); null for
+// a role or place no list has any more.
+export function filtersOf(page: string): Filters | null {
+  const [what = "", where] = page.split("/");
+  const named = (slug: string) =>
+    [...KIND_SUBJECTS, ...ROLE_SUBJECTS].find((subject) => subject.slug === slug);
+  const remote = !named(what) && what.startsWith(REMOTE_PREFIX);
+  const subject = named(remote ? what.slice(REMOTE_PREFIX.length) : what);
+  if (!subject) return null;
+  const { params: filters } = listOf(subject, remote, null, 0);
+  if (!where) return filters;
+  const country = LIST_COUNTRIES.find(({ slug }) => slug === where);
+  if (country) return { ...filters, country: country.code };
+  const city = cityOfSlug(where);
+  const label = city && placeLabel(city.id);
+  return label ? { ...filters, where: label.toLowerCase() } : null;
 }
 
 async function eachAtOnce<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {

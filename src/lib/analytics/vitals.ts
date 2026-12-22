@@ -1,4 +1,4 @@
-import { trackVitals } from "./client";
+import { sendVitalsOnLeave } from "./client";
 
 const SAMPLE_RATE = 0.2;
 
@@ -14,20 +14,16 @@ export function startVitals(route: string, sample = Math.random()): void {
   const keep = ({ name, value }: Metric) => {
     metrics[name] = name === "CLS" ? Math.round(value * 1000) / 1000 : Math.round(value);
   };
-  const sendOnce = () => {
-    if (document.visibilityState !== "hidden" || Object.keys(metrics).length === 0) return;
-    document.removeEventListener("visibilitychange", sendOnce);
-    trackVitals(route, metrics);
-  };
   const load = () =>
     import("web-vitals")
       .then(({ onCLS, onINP, onLCP, onTTFB }) => {
-        onLCP(keep);
-        onINP(keep);
-        onCLS(keep);
+        // Each change, not the settled value alone: a page left by a link is sent off before the library settles them.
+        const changes = { reportAllChanges: true };
+        onLCP(keep, changes);
+        onINP(keep, changes);
+        onCLS(keep, changes);
         onTTFB(keep);
-        // After the library's own listeners, which settle CLS and INP as the page hides.
-        document.addEventListener("visibilitychange", sendOnce);
+        sendVitalsOnLeave(route, metrics);
       })
       .catch(() => {});
   if (typeof window.requestIdleCallback === "function") {

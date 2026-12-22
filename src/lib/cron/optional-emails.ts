@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { asPlan } from "@/config/plans";
-import { and, asc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { accountSectionHref } from "@/features/onboarding/components/setup/links";
 import { ROUTES, upgradeHref } from "@/components/site/routes";
 import { BRAND } from "@/config/brand";
@@ -76,6 +76,7 @@ export type OptionalEmailDeps = {
 
 type Row = {
   userId: string;
+  lastEmailed: number;
   email: string;
   plan: PlanId;
   locale: Locale;
@@ -134,6 +135,13 @@ function eligible(now: number): SQL {
     ),
     sql`not coalesce(${users.trialEndsAt} > ${now - afterEndMs}::bigint and ${users.trialEndsAt} <= ${now + beforeEndMs}::bigint, false)`,
   ) as SQL;
+}
+
+// Never emailed counts as 0, so those accounts come first, then whoever has waited longest.
+const LAST_EMAILED = sql<number>`coalesce(${userSettings.marketingEmailedAt}, 0)`.mapWith(Number);
+
+function afterRow({ lastEmailed, userId }: Row): SQL {
+  return sql`(${LAST_EMAILED}, ${users.id}) > (${lastEmailed}::bigint, ${userId}::uuid)`;
 }
 
 function rowDue(row: Row, kind: OptionalKind, now: number): boolean {
@@ -279,7 +287,7 @@ export async function runOptionalEmails(
   const kinds = openKinds(now);
   const anyDue = or(...kinds.map((kind) => dueSql(kind, now))) as SQL;
   let counts: StoredCounts | null | undefined;
-  let cursor: string | null = null;
+  let last: Row | undefined;
   let complete = false;
 
   while (stats.checked < OPTIONAL_EMAILS.maxChecksPerRun && Date.now() < deadline) {
@@ -290,6 +298,7 @@ export async function runOptionalEmails(
     const rows: Row[] = await db
       .select({
         userId: users.id,
+        lastEmailed: LAST_EMAILED,
         email: users.email,
         plan: users.plan,
         locale: userSettings.locale,
@@ -298,13 +307,13 @@ export async function runOptionalEmails(
       })
       .from(users)
       .innerJoin(userSettings, eq(userSettings.userId, users.id))
-      .where(and(eligible(now), anyDue, cursor === null ? undefined : gt(users.id, cursor)))
-      .orderBy(asc(users.id))
+      .where(and(eligible(now), anyDue, last && afterRow(last)))
+      .orderBy(asc(LAST_EMAILED), asc(users.id))
       .limit(OPTIONAL_EMAILS.usersPerBatch)
       .then((found) =>
         found.map((row) => ({ ...row, plan: asPlan(row.plan), locale: emailLocale(row.locale) })),
       );
-    cursor = rows.at(-1)?.userId ?? cursor;
+    last = rows.at(-1) ?? last;
     if (rows.length === 0) {
       complete = true;
       break;

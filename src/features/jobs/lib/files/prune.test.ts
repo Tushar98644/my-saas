@@ -7,6 +7,7 @@ describe("pruning old job file runs", () => {
     expect(runOfKey("v/2026-12-20/123-1")).toBeNull();
     expect(runOfKey("pages/company/en/acme.html")).toBeNull();
     expect(runOfKey("latest.json")).toBeNull();
+    expect(runOfKey("v/collect/123-1/collector-1.jsonl.gz")).toBeNull();
   });
 
   it("tells a run from one still being written after it", () => {
@@ -27,6 +28,7 @@ describe("pruning old job file runs", () => {
       ["answers.json", 1],
       ["latest.json", 1],
       ["pages/company/en/acme.html", 2],
+      ["v/collect/2-1/collector-1.jsonl.gz", 9],
     ]);
     const store = {
       list: async (prefix: string) =>
@@ -44,6 +46,7 @@ describe("pruning old job file runs", () => {
       "latest.json",
       "pages/company/en/acme.html",
       "v/2026-12-20/3-1/scan.br",
+      "v/collect/2-1/collector-1.jsonl.gz",
     ]);
   });
 });

@@ -53,6 +53,13 @@ export function matchUrl(locale: Locale, jobUrl: string): string {
   return url.toString();
 }
 
+// The job's own page on Otto, where its apply link is.
+const jobUrl = (locale: Locale, id: string): string => {
+  const url = new URL(localizedPath(locale, "/"), appUrl());
+  url.searchParams.set("job", id);
+  return emailLink(url.toString(), CAMPAIGN, "job");
+};
+
 const links = (token: string) => ({
   ottoHeadUrl: at(OTTO_HEAD_EMAIL_PATH),
   settingsUrl: null,
@@ -85,7 +92,7 @@ export function confirmEmail(input: ConfirmInput): EmailMessage {
   });
 }
 
-type AlertJob = { title: string; location: string; remote: boolean; url: string };
+type AlertJob = { id: string; title: string; location: string; remote: boolean; url: string };
 export type CompanyJobs = { slug: string; name: string; jobs: readonly AlertJob[] };
 
 export type DigestInput = {
@@ -111,7 +118,7 @@ function jobList(input: DigestInput): EmailBlock {
         title: clip(job.title),
         detail: [remote, place].filter(Boolean).join(" · "),
         match: emailLink(matchUrl(input.locale, job.url), CAMPAIGN, "match"),
-        post: job.url,
+        post: jobUrl(input.locale, job.id),
       };
     }),
   }));

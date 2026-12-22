@@ -1,4 +1,4 @@
-import { boardJobById } from "@/features/board/lib/board";
+import { boardJobAlone } from "@/features/board/lib/board";
 import { boardJob, cachedFor, jobCache } from "@/features/board/lib/http";
 import { ok } from "@/lib/api/respond";
 
@@ -11,7 +11,7 @@ export const GET = boardJob(
   "board.job",
   "Couldn't open that job. Please try again.",
   async (db, id) => {
-    const job = await boardJobById(db, id);
+    const job = await boardJobAlone(db, id);
     return job && ok({ job }, cachedFor(await jobCache()));
   },
 );

@@ -1,14 +1,22 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
 import { jobPacks } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { poolOpenings, readStoredCounts, rebuildMatchIndex } from "../match/match-index";
-import { decodeCold, encodeCold, readDocs } from "./packs";
+import {
+  boardHashes,
+  boardJobs,
+  decodeCold,
+  encodeCold,
+  partJobs,
+  readDocs,
+  writeBoards,
+} from "./packs";
 import type { RawJob } from "../read/parsers";
 import { searchPublicJobs } from "../companies/public-search";
 import { linkedJob } from "@/features/applications/lib/links";
-import { FLAG, publicJobId } from "./codes";
+import { FLAG, listingId, publicJobId } from "./codes";
 import { hiringReport } from "../companies/hiring-report";
 import { companiesHiring } from "../companies/hiring-signals";
 import { historyFor } from "./history";
@@ -203,6 +211,39 @@ describe("packed job store", () => {
     expect((await linkedJob(db, null, "https://jobs.example/own/1"))?.id).toBe(
       publicJobId(first!.id),
     );
+  });
+
+  it("reads back every part a call asks for, more than its cache holds, and throws for one that is gone", async () => {
+    const db = await getDb();
+    const [job] = await storedJobs(db);
+    // The cache holds 400 parts; each of these boards is one.
+    const boards = Array.from({ length: 450 }, (_, i) => 5_000 + i);
+    await db.transaction((tx) =>
+      writeBoards(
+        tx,
+        new Map(boards.map((board) => [board, [{ ...job!, id: listingId(board, "1") }]])),
+      ),
+    );
+    const ids = boards.map((board) => listingId(board, "1"));
+    // Cold, then with its last 400 parts cached.
+    for (let read = 0; read < 2; read++) {
+      const held = await boardJobs(db, boards);
+      expect(boards.map((board) => held.get(board)!.map((job) => job.id))).toEqual(
+        ids.map((id) => [id]),
+      );
+    }
+    expect([...(await boardHashes(db, boards[0]!))]).toEqual([[ids[0], job!.hash]]);
+
+    // A sig the cache has not seen, as after a write.
+    const keys = boards.slice(0, 2).map((board) => ({ board, part: 0, sig: 1 }));
+    expect(await partJobs(db, keys)).toHaveLength(2);
+    await db.delete(jobPacks).where(inArray(jobPacks.board, boards.slice(0, 1)));
+    await expect(
+      partJobs(
+        db,
+        keys.map((key) => ({ ...key, sig: 2 })),
+      ),
+    ).rejects.toThrow(`Part ${boards[0]}:0`);
   });
 
   it("round-trips a part's cold bytes, the migration's plain JSON too, and reads varint postings", async () => {

@@ -168,6 +168,7 @@ describe("POST /api/auth/verify", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Set-Cookie")).toMatch(/^otto_si=\w+;/);
     expect(await res.json()).toMatchObject({
       ok: true,
       user: { email: "ada@example.com", plan: "free" },
@@ -224,6 +225,21 @@ describe("POST /api/auth/verify", () => {
     const res = await check("ada@example.com", "123456", "192.0.2.9");
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("counts one IPv6 network as one visitor, for codes and guesses", async () => {
+    freezeClock();
+    for (let i = 1; i <= 10; i++) {
+      expect((await ask(`user${i}@example.com`, `2001:db8:1:2::${i}`)).status).toBe(200);
+    }
+    expect((await ask("ada@example.com", "2001:db8:1:2::99")).status).toBe(429);
+    expect((await ask("ada@example.com", "2001:db8:1:3::1")).status).toBe(200);
+
+    for (let i = 1; i <= 30; i++) {
+      const guess = await check(`user${i % 3}@example.com`, "000000", `2001:db8:1:2::${i}`);
+      expect(guess.status).toBe(400);
+    }
+    expect((await check("ada@example.com", "000000", "2001:db8:1:2::99")).status).toBe(429);
   });
 
   it("limits guesses per address, from any IP", async () => {

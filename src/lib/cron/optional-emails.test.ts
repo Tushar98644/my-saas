@@ -10,7 +10,13 @@ import type { EmailMessage, EmailSender } from "@/features/notifications/lib/ema
 import { verifyUnsubscribeToken } from "@/features/notifications/lib/unsubscribe";
 import { readEmailUpdates, saveEmailUpdates } from "@/features/notifications/lib/updates";
 import type { NewMatches } from "@/features/notifications/lib/weekly-jobs";
-import { isoWeek, januaryOpen, runOptionalEmails, weeklyOpen } from "./optional-emails";
+import {
+  isoWeek,
+  januaryOpen,
+  OPTIONAL_EMAILS,
+  runOptionalEmails,
+  weeklyOpen,
+} from "./optional-emails";
 
 const HOUR = 60 * 60 * 1_000;
 const DAY = 24 * HOUR;
@@ -85,6 +91,7 @@ describe("runOptionalEmails", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     delete process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.CRON_SECRET;
     delete process.env.MAIL_POSTAL_ADDRESS;
@@ -236,6 +243,27 @@ describe("runOptionalEmails", () => {
     await run(Date.UTC(2027, 0, 11, 7), sender, ranker(2));
     expect(allMessages(sender)).toHaveLength(2);
     expect(allMessages(sender)[1]!.subject).toBe("2 new jobs match you this week");
+  });
+
+  it("starts with accounts never emailed, then the longest wait, across batches", async () => {
+    vi.stubEnv("OPTIONAL_EMAILS_PER_DAY", "100");
+    const db = await getDb();
+    const emailed = async (email: string, at: number) => {
+      const user = await optedIn(email);
+      await db
+        .update(userSettings)
+        .set({ marketingEmailedAt: at })
+        .where(eq(userSettings.userId, user.id));
+    };
+    await emailed("recent@example.com", MON - 7 * DAY);
+    await emailed("older@example.com", MON - 14 * DAY);
+    const fresh = OPTIONAL_EMAILS.usersPerBatch;
+    for (let i = 0; i < fresh; i++) await optedIn(`new${i}@example.com`);
+    const sender = fakeSender();
+    await run(MON, sender);
+    const to = allMessages(sender).map((message) => message.to);
+    expect(new Set(to).size).toBe(fresh + 2);
+    expect(to.slice(fresh)).toEqual(["older@example.com", "recent@example.com"]);
   });
 
   it("puts the claim back when Resend takes none of the batch", async () => {

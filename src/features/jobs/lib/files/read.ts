@@ -32,17 +32,16 @@ import {
 } from "./layout";
 
 // The app's reads of the job files (docs/job-files.md). A warm instance keeps the run's meta and scan (one read a
-// run) and the card, link and post shards it read last; latest.json is asked again after a minute. Public files come
-// from the CDN (JOBS_DATA_URL), private ones from R2 with the read-only key; JOB_FILES_DIR reads a local folder.
+// run) and the card, link and post shards it read last; latest.json is asked again after a minute. The run's files come
+// from R2 with the read-only key, public ones from the CDN (JOBS_DATA_URL); JOB_FILES_DIR reads a local folder.
 
 export type FilePart = { from: number; length: number };
 export type FileSource = {
   // With a part, only those bytes of the file.
   pub(key: string, part?: FilePart): Promise<Buffer | null>;
-  // A whole public Brotli file, opened as it arrives; without it, read whole and then opened.
-  opened?(key: string): Promise<Buffer | null>;
-  // With a part, those bytes or the whole file. Null when this server has no read key: links, board ids and posts
-  // then stay empty.
+  // A whole Brotli file, opened as it arrives; without it, read whole and then opened.
+  opened?(key: string, closed: boolean): Promise<Buffer | null>;
+  // With a part, those bytes or the whole file. Null when this server has no read key.
   priv: ((key: string, part?: FilePart) => Promise<Buffer | null>) | null;
 };
 
@@ -76,7 +75,9 @@ export function sourceFromEnv(): FileSource {
   const config = r2ConfigFromEnv("read");
   const client = config ? new R2Client(config) : null;
   return {
-    async opened(key) {
+    async opened(key, closed) {
+      if (closed)
+        return client ? client.get(bucketName("private"), key, { unbrotli: true }) : noKey();
       const reply = await httpRead(`${base}/${key}`, { unbrotli: true });
       if (reply.status === 404) return null;
       if (reply.status !== 200) throw new Error(`Job file ${key}: ${reply.status}`);
@@ -95,8 +96,23 @@ export function sourceFromEnv(): FileSource {
         throw new Error(`Job file ${key}: ${reply.status}`);
       return reply.body;
     },
-    priv: client ? (key, part) => client.get(bucketName("private"), key, part) : null,
+    priv: client ? (key, part) => client.get(bucketName("private"), key, { part }) : null,
   };
+}
+
+function noKey(): never {
+  throw new Error(
+    "The job files are private: set R2_READ_ACCESS_KEY_ID and R2_READ_SECRET_ACCESS_KEY",
+  );
+}
+
+// One of the run's own files: private, but public in runs before 2026-12-22 (Latest.closed).
+async function runFile(closed: boolean, key: string, part?: FilePart): Promise<Buffer | null> {
+  const files = src();
+  if (!closed) return files.pub(key, part);
+  const bytes = await (files.priv ?? noKey)(key, part);
+  // A store may answer a range with the whole file.
+  return bytes && part && bytes.byteLength !== part.length ? partOf(bytes, part) : bytes;
 }
 
 const onGitHub = () => process.env.GITHUB_ACTIONS === "true";
@@ -158,6 +174,7 @@ export type BoardInfo = {
 // The run without its scan: what most readers need (boards, skills, counts, version), one small file.
 export type JobRun = {
   version: string;
+  closed: boolean;
   meta: MetaFile;
   boards: Map<number, BoardInfo>;
   skillIds: Map<string, number>;
@@ -181,6 +198,7 @@ const REGION_SETS = 8;
 let pointer: { at: number; latest: Latest } | null = null;
 type Loaded = {
   version: string;
+  closed: boolean;
   run: Promise<JobRun>;
   full: Promise<JobFiles> | null;
   regionScans: Map<string, Promise<ScanData>>;
@@ -219,7 +237,7 @@ async function askLatest(now: number): Promise<Latest> {
   return pointer.latest;
 }
 
-function runOf(meta: MetaFile): JobRun {
+function runOf(meta: MetaFile, closed: boolean): JobRun {
   const boards = new Map<number, BoardInfo>(
     meta.boards.map(([id, source, token, company, startup, yc, lastFetchedAt]) => [
       id,
@@ -238,6 +256,7 @@ function runOf(meta: MetaFile): JobRun {
   }
   return {
     version: meta.version,
+    closed,
     meta,
     boards,
     skillIds,
@@ -295,12 +314,16 @@ function withScan(run: JobRun, scan: ScanData): JobFiles {
   };
 }
 
-async function readScan(key: string, what: Record<string, unknown>): Promise<ScanData> {
+async function readScan(
+  closed: boolean,
+  key: string,
+  what: Record<string, unknown>,
+): Promise<ScanData> {
   const started = performance.now();
   const files = src();
   const bytes = files.opened
-    ? await files.opened(key)
-    : await files.pub(key).then((file) => file && unbrotli(file));
+    ? await files.opened(key, closed)
+    : await runFile(closed, key).then((file) => file && unbrotli(file));
   if (!bytes) throw new Error(`Job file ${key} is missing`);
   const scan = scanFrom(bytes);
   log.info("job_files.loaded", {
@@ -328,13 +351,14 @@ export async function jobRun(now = Date.now(), whole = false): Promise<JobRun> {
   const latest = await readLatest(now);
   if (current?.version === latest.version) return current.run;
   const version = latest.version;
+  const closed = latest.closed === true;
   const run = (async () => {
-    const metaBytes = await src().pub(paths.meta(version));
+    const metaBytes = await runFile(closed, paths.meta(version));
     if (!metaBytes) throw new Error(`Job files ${version} are incomplete`);
-    return runOf(readJsonFile<MetaFile>(metaBytes));
+    return runOf(readJsonFile<MetaFile>(metaBytes), closed);
   })();
   const previous = current;
-  current = { version, run, full: null, regionScans: new Map(), regionSets: new Map() };
+  current = { version, closed, run, full: null, regionScans: new Map(), regionSets: new Map() };
   if (whole) void wholeOf(current);
   try {
     const loaded = await run;
@@ -362,6 +386,7 @@ async function loadedFor(now: number, whole = false): Promise<{ run: JobRun; loa
       ? current
       : {
           version: run.version,
+          closed: run.closed,
           run: Promise.resolve(run),
           full: null,
           regionScans: new Map(),
@@ -378,9 +403,10 @@ export async function jobFiles(now = Date.now()): Promise<JobFiles> {
 function wholeOf(loaded: Loaded): Promise<JobFiles> {
   if (!loaded.full) {
     const { version } = loaded;
-    const full = Promise.all([loaded.run, readScan(paths.scan(version), { version })]).then(
-      ([run, scan]) => withScan(run, scan),
-    );
+    const full = Promise.all([
+      loaded.run,
+      readScan(loaded.closed, paths.scan(version), { version }),
+    ]).then(([run, scan]) => withScan(run, scan));
     full.catch(() => {
       if (loaded.full === full) loaded.full = null;
     });
@@ -406,7 +432,10 @@ export async function regionFiles(
     const scans = await Promise.all(
       present.map((file) =>
         kept(loaded.regionScans, file, () =>
-          readScan(paths.region(run.version, file), { version: run.version, region: file }),
+          readScan(run.closed, paths.region(run.version, file), {
+            version: run.version,
+            region: file,
+          }),
         ),
       ),
     );
@@ -482,13 +511,13 @@ export async function privateShard(
 // A card shard's bytes, from the file that holds it with its neighbours.
 let everyCard = false;
 const cardFiles = new Lru<Buffer | null>(CARD_SHARDS / OLD_SHARDS_IN_FILE);
-async function cardBytes({ version, meta }: JobRun, shard: number): Promise<Buffer | null> {
+async function cardBytes({ version, closed, meta }: JobRun, shard: number): Promise<Buffer | null> {
   const sizes = meta.bundles?.cards;
-  if (!sizes) return src().pub(paths.card(version, shard));
+  if (!sizes) return runFile(closed, paths.card(version, shard));
   const { file, part } = spotOf(sizes, shard, meta.bundles?.per);
   const key = paths.bundle(version, "cards", file);
-  if (!everyCard) return src().pub(key, part);
-  const whole = await cardFiles.get(key, () => src().pub(key));
+  if (!everyCard) return runFile(closed, key, part);
+  const whole = await cardFiles.get(key, () => runFile(closed, key));
   return whole && partOf(whole, part);
 }
 
@@ -631,12 +660,12 @@ export async function filePosts(ids: readonly number[]): Promise<Map<number, Uin
   return out;
 }
 
-function wordFileBytes({ version, meta }: JobRun, file: string): Promise<Buffer | null> {
-  if (!meta.bundles) return src().pub(paths.words(version, file));
+function wordFileBytes({ version, closed, meta }: JobRun, file: string): Promise<Buffer | null> {
+  if (!meta.bundles) return runFile(closed, paths.words(version, file));
   const spot = meta.bundles.words[file];
   if (!spot) return Promise.resolve(null);
   const [bundle, from, length] = spot;
-  return src().pub(paths.wordBundle(version, bundle), { from, length });
+  return runFile(closed, paths.wordBundle(version, bundle), { from, length });
 }
 
 // A word file's postings (word -> docs), or a special file's bytes ("_r", "_m<k>").

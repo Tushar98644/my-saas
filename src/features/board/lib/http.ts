@@ -1,4 +1,7 @@
 import { getDb, type Db } from "@/db/client";
+import { signedIn } from "@/features/auth/lib/session";
+import { dailyJobs, tooManyJobs } from "@/features/jobs/lib/match/daily-jobs";
+import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { listingIdOf } from "@/features/jobs/lib/store/codes";
 import { withApiLocale } from "@/lib/api/localize";
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
@@ -8,10 +11,11 @@ import { retryAfterHeader, waitText, type RateLimitResult } from "@/lib/limits/r
 import { log } from "@/lib/log";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { jobsMadeAt } from "./data";
+import type { PageDoor } from "./page-door";
 
 // Per network only: a device cookie would make every answer uncacheable. Only CDN misses reach here. Counted in this
 // server's memory: a row written per question made the database the slowest part of an answer that needs no database.
-export const BOARD_LIMITS = { perIpPerHour: 1200 } as const;
+export const BOARD_LIMITS = { perIpPerHour: 300 } as const;
 
 export function limitBoard(req: Request, now = Date.now()): RateLimitResult | null {
   const limit = burstLimit(
@@ -40,6 +44,7 @@ export const jobCache = () => untilNextRun({ browser: 300, least: 3_600, stale: 
 export const BOARD_POST_CACHE =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 export const REDIRECT_CACHE = "public, max-age=3600, s-maxage=86400";
+const MEMBERS_CACHE = "private, max-age=300";
 export const BAD_CACHE = "public, max-age=300, s-maxage=3600";
 
 export const cachedFor = (cache: string) => ({ headers: { "Cache-Control": cache } });
@@ -83,9 +88,12 @@ export function boardSearch<Query, Answer extends object>({
   parse,
   read,
   size,
+  door,
 }: {
   name: string;
   failed: string;
+  // Questions that need an account or Pro: anyone else is refused, and no shared cache keeps the answer.
+  door?: (query: Query) => PageDoor | null;
   parse: (
     params: URLSearchParams,
   ) => { ok: true; query: Query; canonical: string } | { ok: false; message: string };
@@ -100,13 +108,25 @@ export function boardSearch<Query, Answer extends object>({
     if (url.search.replace(/^\?/, "") !== canonical)
       return redirectTo(canonical ? `${url.pathname}?${canonical}` : url.pathname);
     return boardAnswer(req, { name, failed }, async () => {
+      const needs = door?.(query) ?? null;
+      if (needs) {
+        const account = await signedIn({ limits: async () => [dailyJobs("pages")] });
+        if (!account)
+          return fail("unauthorized", "Sign in to see more pages. It's free.", 401, NO_STORE);
+        if (needs === "pro" && !seesFullJobs(account.user))
+          return fail("upgrade_required", "Pages after the tenth are on Pro.", 403, NO_STORE);
+        if (account.refused) return tooManyJobs(account.refused.result);
+      }
       const started = performance.now();
       const answer = await read(await getDb(), query);
       log.info(`${name}_served`, {
         size: size(answer),
         ms: Math.round(performance.now() - started),
       });
-      return ok(answer, cachedFor(await untilNextRun({ asked: canonical })));
+      return ok(
+        answer,
+        cachedFor(needs ? MEMBERS_CACHE : await untilNextRun({ asked: canonical })),
+      );
     });
   });
 }

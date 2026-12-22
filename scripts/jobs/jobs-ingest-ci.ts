@@ -23,12 +23,12 @@ bun.plugin({
   },
 });
 
-const { closeJobDb, jobDbConfigured, openJobDb } = await import("@/db/job-db");
+const { closeJobDb, jobDbConfigured, openJobDb, refuseJobDb } = await import("@/db/job-db");
 const { ingestConnections, runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
 const { jobStats } = await import("@/features/jobs/lib/read/records");
 const { STORE_LIMITS } = await import("@/features/jobs/lib/store/store");
 const { egressLine } = await import("@/features/jobs/lib/store/egress");
-const { applyCollected, collectFiles, collects, COLLECTORS, endRecord, fileSink } =
+const { applyCollected, collectFiles, collects, COLLECTORS, endRecord, fileSink, RowsLostError } =
   await import("@/features/jobs/lib/read/collect");
 const { BOARD_SEEDS, WORLDWIDE_SEEDS } = await import("@/features/jobs/lib/read/seeds");
 
@@ -116,13 +116,19 @@ async function merge(dir: string, minutes: number) {
     seeds: [...BOARD_SEEDS, ...WORLDWIDE_SEEDS],
     deadline: started + minutes * 60_000,
     progress: (line) => console.log(`[${Math.round((Date.now() - started) / 1000)}s] ${line}`),
+  }).catch(async (error: unknown) => {
+    if (!(error instanceof RowsLostError)) throw error;
+    refuseJobDb(error.message);
+    await closeJobDb();
+    process.exit(1);
   });
   const { openJobs } = await jobStats(db);
   await closeJobDb();
   console.log(
     `Merged ${stats.files} files (${stats.cutShort} cut short) in ${Math.round((Date.now() - started) / 1000)}s: ` +
       `${stats.boards} reads, ${stats.added} added, ${stats.updated} updated, ${stats.closed} closed, ` +
-      `${stats.skipped} left out for room, ${stats.errors} records failed. ${openJobs} open jobs.`,
+      `${stats.skipped} left out for room, ${stats.errors} records failed. ${openJobs} open jobs. ` +
+      `Rows: ${stats.before} before, ${stats.after} after, as added and closed.`,
   );
   if (stats.cutShort > 0)
     console.log(

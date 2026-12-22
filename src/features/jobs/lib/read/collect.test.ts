@@ -5,14 +5,21 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, type Db } from "@/db/client";
-import { jobPosts, titles } from "@/db/schema";
+import { jobPacks, jobPosts, titles } from "@/db/schema";
 import { resetDb } from "@/features/auth/lib/test-helpers";
 import { titleId } from "../match/title-vectors";
 import { parseTitleVectorsStep, runTitleVectorsStep } from "../match/title-vectors-ci";
 import { unpackPost } from "../store/post-bytes";
 import { saveJobs, syncBoards } from "../store/store";
 import { storedJobs } from "../test-fixtures";
-import { applyCollected, collectedTitles, collectFiles, endRecord, fileSink } from "./collect";
+import {
+  applyCollected,
+  collectedTitles,
+  collectFiles,
+  endRecord,
+  fileSink,
+  RowsLostError,
+} from "./collect";
 import type { RawJob } from "./parsers";
 import { fullReadDay } from "./workday";
 
@@ -112,6 +119,7 @@ describe("the collectors' files", () => {
         visa: false,
       });
       expect(stats).toMatchObject({ errors: 0, cutShort: 0, boards: day + 1 });
+      expect(stats.after).toBe((await storedJobs(db)).length);
     }
     expect(await everything(db)).toEqual(direct);
 
@@ -130,6 +138,33 @@ describe("the collectors' files", () => {
       "backend engineer",
       "senior backend engineer",
     ]);
+  });
+
+  it("refuse a merge that leaves another number of jobs than its own sums say", async () => {
+    const db = await getDb();
+    await syncBoards(db, SEEDS);
+    const file = path.join(dir, "lost", "collect.jsonl");
+    await mkdir(path.dirname(file), { recursive: true });
+    await fileSink(db, file).save(
+      { source: "greenhouse", board: "acme" },
+      READS[0]!.raws,
+      READS[0]!.at,
+      { snapshot: true },
+    );
+    endRecord(file, 1, {});
+    let lost: PromiseLike<unknown> | null = null;
+    const merge = applyCollected(db, [file], {
+      seeds: SEEDS,
+      deadline: Date.now() + 60_000,
+      visa: false,
+      // Behind the merge's back, once the file is saved.
+      progress: (line) => {
+        if (line.startsWith("collect.jsonl")) lost = db.delete(jobPacks).then();
+      },
+    });
+    await expect(merge).rejects.toThrow(RowsLostError);
+    await expect(merge).rejects.toThrow("but 0 are stored");
+    await lost;
   });
 });
 

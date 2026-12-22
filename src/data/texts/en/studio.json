@@ -123,7 +123,7 @@
     },
     "suggested": "Version {number}",
     "title": "Versions",
-    "description": "Save this resume as it is now, and come back to it any time. Restoring keeps what you have now as a version too.",
+    "description": "Save this resume as it is now, and come back to it later. Versions stay in this browser until you sign out. Restoring keeps what you have now as a version too.",
     "nameLabel": "Name this version",
     "nameNeeded": "Give it a name, like “Before tailoring”.",
     "gone": "That resume isn't here anymore.",

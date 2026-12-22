@@ -10,10 +10,11 @@ export function useViewer() {
   const signOut = useCallback(async () => {
     if (!id) return;
     // Loaded on the click: it carries the resume store and its sync, which a visitor never needs.
-    await import("@/features/resume/lib/sync/use-cloud-sync")
+    const signedOut = await import("@/features/resume/lib/sync/use-cloud-sync")
       .then((m) => m.signOutAndRelease(id))
       .catch(() => null);
-    patchMe({ user: null, usage: null, period: null });
+    // A sign-out the server never got leaves the session alive: the page must not say otherwise on a shared computer.
+    if (signedOut) patchMe({ user: null, usage: null, period: null });
     void refreshMe();
   }, [id]);
   return { user, loading, pro: !!user && user.plan !== "free", signOut };

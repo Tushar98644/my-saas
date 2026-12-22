@@ -18,9 +18,9 @@ export const HISTORY_KEPT_MS = 400 * DAY_MS;
 // first: every job that ever opened leaves a key, so 600K jobs turning over 4% a day would pass 9M keys in 400 days.
 // 150,000 keeps the whole database under the owner's 200 MB at 500K jobs (2026-12-18). A job whose key is gone still
 // shows "Open since" from its own dates (historyFor).
-// In the daily workflow's own job database (JOB_DB_DIR, docs/job-files.md) the jobs leave Supabase: 2,000,000 keys
-// (about 60 MB) for the owner's 2 million jobs.
-export const HISTORY_MAX_ROWS = process.env.JOB_DB_DIR?.trim() ? 2_000_000 : 150_000;
+// In the daily workflow's own job database (JOB_DB_DIR, docs/job-files.md) the jobs leave Supabase: 3,000,000 keys
+// (about 90 MB) for the owner's 2.5 million jobs.
+export const HISTORY_MAX_ROWS = process.env.JOB_DB_DIR?.trim() ? 3_000_000 : 150_000;
 const MAX_POSTS = 32_767;
 // Keys live in buckets by their low 12 bits (20261218130010_job_history_packs.sql), one row a bucket.
 const BUCKET_MASK = 4095n;

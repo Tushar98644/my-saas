@@ -232,7 +232,8 @@ export function MapPage({
   const router = useRouter();
   // The page comes with the details of the first cities; the rest are fetched once it is used.
   const [used, setUsed] = useState(false);
-  const waiting = useRef<{ value: string; from: BoardQuery } | null>(null);
+  // What was asked for before they came: a place's name, or a city tapped on the map.
+  const waiting = useRef<{ value: string | PlaceCity; from: BoardQuery } | null>(null);
   const opening = useMemo(() => {
     const rest = others.map(([name, lat, lon, jobs], at) => ({
       ...UNTOLD,
@@ -357,11 +358,24 @@ export function MapPage({
     }
   };
 
+  // A city the page only draws (UNTOLD) can't be opened yet: the tap waits for the rest too.
+  const toCity = (tapped: PlaceCity | undefined) => {
+    if (tapped && !tapped.slug && data === opening && !failed)
+      waiting.current = { value: tapped, from: now };
+    else pick(tapped?.slug || null);
+  };
+
   useEffect(() => {
     const asked = waiting.current;
     if (!asked || (data === opening && !failed)) return;
     waiting.current = null;
-    toPlace(asked.value, asked.from);
+    const { value, from } = asked;
+    if (typeof value === "string") return toPlace(value, from);
+    const away = (c: PlaceCity) => Math.hypot(c.lat - value.lat, c.lon - value.lon);
+    const [same] = cities
+      .filter((c) => c.name === value.name && c.slug)
+      .sort((a, b) => away(a) - away(b));
+    if (same) pick(same.slug, from);
   });
 
   return (
@@ -449,7 +463,7 @@ export function MapPage({
             hover={hover}
             country={country}
             label={t.label}
-            onPick={(id) => pick(cities.find((c) => c.id === id)?.slug || null)}
+            onPick={(id) => toCity(cities.find((c) => c.id === id))}
           />
           <div
             className="pointer-events-none absolute inset-x-4 top-4 z-2 flex flex-wrap gap-2 max-[861px]:pointer-events-auto max-[861px]:inset-x-0 max-[861px]:[scrollbar-width:none] max-[861px]:flex-nowrap max-[861px]:overflow-x-auto max-[861px]:px-3 max-[861px]:py-0.5"

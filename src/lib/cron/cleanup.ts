@@ -3,6 +3,7 @@ import { TOMBSTONE_MAX_AGE_MS, trimOldTombstones } from "@/app/api/resumes/backu
 import { getDb } from "@/db/client";
 import { billingLog, matchCache, matchEvents, meteredCalls, rateLimits, usage } from "@/db/schema";
 import { retryPendingReplacements } from "@/features/billing/lib/replacements";
+import { rereadStalePlans } from "@/features/billing/lib/stale-plans";
 import { deleteExpiredExtensionTokens } from "@/features/extension/lib/tokens";
 import { MATCH_CACHE_MAX_AGE_MS } from "@/features/jobs/lib/match/match-cache";
 import { log } from "@/lib/log";
@@ -116,6 +117,8 @@ export async function runCleanup({ now, deadline }: CronContext): Promise<CronOu
       batchSize: TRIAL_CANCEL_BATCH,
       run: () => retryPendingReplacements({ now, deadline, limit: TRIAL_CANCEL_BATCH }),
     },
+    // One batch a run: a plan that stays late is read again tomorrow, not in a loop.
+    { name: "stalePlans", batchSize: Infinity, run: () => rereadStalePlans({ now, deadline }) },
     {
       name: "matchCache",
       run: async () => {

@@ -1,10 +1,10 @@
 import type { R2Client, R2Object } from "@/lib/r2/client";
 import { bucketName, LATEST, type Latest } from "./layout";
 
-// The run a job file belongs to: v/<day>/<run>/... (layout.ts versionOf), else null.
+// The run a job file belongs to: v/<day>/<run>/... (layout.ts versionOf), else null. The collectors' files, under
+// v/collect/ (read/collect-files.ts), are of no such run: the workflow deletes them itself once their jobs are saved.
 export function runOfKey(key: string): string | null {
-  const parts = key.split("/");
-  return parts[0] === "v" && parts.length > 3 ? `${parts[1]}/${parts[2]}` : null;
+  return /^v\/(\d{4}-\d\d-\d\d\/[^/]+)\/./.exec(key)?.[1] ?? null;
 }
 
 export type RunStore = {

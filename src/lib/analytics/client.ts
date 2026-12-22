@@ -1,3 +1,4 @@
+import { hasSessionHint } from "@/features/account/components/sign-in/session-hint";
 import { readJsonItem, removeItem, writeJsonItem } from "@/lib/browser-storage";
 import type { Beacon, BeaconItem } from "./beacon";
 import { posthogKey } from "./config";
@@ -5,7 +6,8 @@ import type { ClientEvent, ClientEventProps, EventArgs } from "./events";
 import { dashboardSection, emailLanding, TRAFFIC_UTM_KEYS, withoutUtm } from "./landing";
 import { trackingRefused } from "./privacy";
 
-// No SDK: a small first-party beacon, which the server forwards to PostHog.
+// No SDK: a small first-party beacon, which the server forwards to PostHog. Each one is a server call, so what a visitor
+// saw goes in a single one when the page is hidden; only what can't wait (enqueue's `now`) goes before.
 
 const ENDPOINT = "/api/activity";
 const VISITOR_KEY = "otto:visitor";
@@ -25,14 +27,17 @@ type Scroll = {
   maxContent: number;
   contentHeight: number;
 };
+type Vitals = Partial<Record<string, number>>;
 type OpenPage = { route: string; start: number; left: boolean; scroll?: Scroll };
 
-let queue: BeaconItem[] = [];
+let queue: { item: BeaconItem; at: number }[] = [];
+let urgent = false;
 let scheduled = false;
 let listening = false;
 let firstView = true;
 let currentRoute = "/";
 let openPage: OpenPage | null = null;
+let pageVitals: { route: string; metrics: Vitals } | null = null;
 let watchingLeave = false;
 let scrollQueued = false;
 let someone = false;
@@ -73,16 +78,21 @@ function isVisitor(value: unknown): value is Visitor {
   );
 }
 
-function visitor(now: number): Visitor {
+function knownVisitor(): Visitor | null {
   const stored = readJsonItem(VISITOR_KEY);
-  const known = isVisitor(stored) ? stored : memory;
+  return isVisitor(stored) ? stored : memory;
+}
+
+// `began`: when the first thing being sent happened, which decides whether it is still the last visit.
+function visitor(began: number, now: number): Visitor {
+  const known = knownVisitor();
   const next: Visitor = known
     ? {
         ...known,
-        session: now - known.seenAt > SESSION_IDLE_MS ? uuidv7(now) : known.session,
+        session: began - known.seenAt > SESSION_IDLE_MS ? uuidv7(began) : known.session,
         seenAt: now,
       }
-    : { id: uuidv7(now), linked: false, session: uuidv7(now), seenAt: now };
+    : { id: uuidv7(began), linked: false, session: uuidv7(began), seenAt: now };
   memory = next;
   writeJsonItem(VISITOR_KEY, next);
   return next;
@@ -103,12 +113,16 @@ function whenIdle(run: () => void): void {
   }
 }
 
-// Straight to fetch, not lib/api/client: a note like this must not drop the layout's seeded answers.
-function send(body: Beacon, visitorId: string): void {
+// Straight to fetch, not lib/api/client: a note like this must not drop the layout's seeded answers. A page on its way
+// out uses sendBeacon, which outlives it everywhere but gives no answer to read.
+function send(body: Beacon, visitorId: string, leaving: boolean): void {
+  const text = JSON.stringify(body);
+  const type = "application/json";
+  if (leaving && navigator.sendBeacon?.(ENDPOINT, new Blob([text], { type }))) return;
   fetch(ENDPOINT, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: { "Content-Type": type },
+    body: text,
     credentials: "same-origin",
     keepalive: true,
   })
@@ -119,19 +133,24 @@ function send(body: Beacon, visitorId: string): void {
     .catch(() => {});
 }
 
-export function flushBeacon(): void {
+export function flushBeacon(leaving = false): void {
   scheduled = false;
-  if (queue.length === 0) return;
-  const items = queue.slice(0, MAX_ITEMS);
+  urgent = false;
+  const [first] = queue;
+  if (!first) return;
+  const now = Date.now();
+  const items = queue
+    .slice(0, MAX_ITEMS)
+    .map(({ item, at }) => ({ ...item, age: Math.max(now - at, 0) }));
   queue = [];
-  const { id, linked, session } = visitor(Date.now());
-  send({ visitor: id, linked, session, items }, id);
+  const { id, linked, session } = visitor(first.at, now);
+  send({ visitor: id, linked, session, items }, id, leaving);
 }
 
 function scheduleFlush(): void {
-  if (scheduled || queue.length === 0) return;
+  if (scheduled || !urgent) return;
   scheduled = true;
-  whenIdle(flushBeacon);
+  whenIdle(() => flushBeacon());
 }
 
 function someoneIsHere(): void {
@@ -143,18 +162,28 @@ function someoneIsHere(): void {
 
 const stayed = () => someone || (openedAt !== null && Date.now() - openedAt >= STAYED_MS);
 
-// On the way out there is no later: send what a real visit left behind, all in one call.
-function flushOnLeave(): void {
-  if (stayed()) flushBeacon();
+// The first time the page is hidden there may be no later: a real visit's page, how long and how far it was read and
+// its vitals, all in one call. A link away fires pagehide and then visibilitychange, a switch of tabs only the second;
+// whichever is first sends it, and the other finds nothing left.
+function onLeave(): void {
+  if (!stayed()) return;
+  measureScroll();
+  leavePage(Date.now());
+  if (pageVitals && Object.keys(pageVitals.metrics).length > 0) {
+    enqueue({ type: "vitals", ...pageVitals });
+    pageVitals = null;
+  }
+  flushBeacon(true);
 }
 
 function onHidden(): void {
-  if (document.visibilityState === "hidden") flushOnLeave();
+  if (document.visibilityState === "hidden") onLeave();
 }
 
-function enqueue(item: BeaconItem): void {
+function enqueue(item: BeaconItem, now = item.type === "event"): void {
   if (!analyticsEnabled()) return;
-  queue.push(item);
+  queue.push({ item, at: Date.now() });
+  urgent ||= now;
   if (!listening) {
     listening = true;
     openedAt = Date.now();
@@ -165,7 +194,9 @@ function enqueue(item: BeaconItem): void {
   }
   // Something done on the page (a button, a download) is a sign of life by itself.
   if (item.type === "event") someoneIsHere();
-  if (someone) scheduleFlush();
+  if (!someone) return;
+  if (queue.length >= MAX_ITEMS) flushBeacon();
+  else scheduleFlush();
 }
 
 function deviceType(): "Mobile" | "Tablet" | "Desktop" {
@@ -242,19 +273,13 @@ function onScroll(): void {
   });
 }
 
-// Once per page, on moving to the next one or closing the tab.
+// Once per page, on moving to the next one or the first time it is hidden.
 function leavePage(now: number): void {
   if (!openPage || openPage.left) return;
   openPage.left = true;
   const seconds = Math.min(Math.max(Math.round((now - openPage.start) / 1000), 0), 86_400);
   const { scroll } = openPage;
   enqueue({ type: "leave", route: openPage.route, seconds, ...(scroll ? { scroll } : {}) });
-}
-
-function onPageHide(): void {
-  measureScroll();
-  leavePage(Date.now());
-  flushOnLeave();
 }
 
 // Back from the browser's page cache: the same page, open again.
@@ -276,7 +301,7 @@ export function trackPageView(route: string, pathname: string): void {
   openPage = { route, start: now, left: false };
   if (!watchingLeave) {
     watchingLeave = true;
-    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pagehide", onLeave);
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("scroll", onScroll, { passive: true });
   }
@@ -287,15 +312,20 @@ export function trackPageView(route: string, pathname: string): void {
   const utm = utmTags(window.location.search);
   const app = dashboardSection(pathname) !== null;
   const email = app ? takeEmailLanding() : null;
-  enqueue({
-    type: "view",
-    route,
-    device: deviceType(),
-    ...(referrer ? { referrer } : {}),
-    ...(utm ? { utm } : {}),
-    ...(app ? { timeZone: deviceTimeZone() } : {}),
-    ...(email ? { email } : {}),
-  });
+  // The app's own days in use are written from its views, and a visitor who signed in is linked by the answer to one.
+  const cannotWait = app || (hasSessionHint() && !knownVisitor()?.linked);
+  enqueue(
+    {
+      type: "view",
+      route,
+      device: deviceType(),
+      ...(referrer ? { referrer } : {}),
+      ...(utm ? { utm } : {}),
+      ...(app ? { timeZone: deviceTimeZone() } : {}),
+      ...(email ? { email } : {}),
+    },
+    cannotWait,
+  );
 }
 
 export function track<E extends ClientEvent>(
@@ -306,9 +336,9 @@ export function track<E extends ClientEvent>(
   enqueue({ type: "event", event, route: currentRoute, ...(props ? { props } : {}) });
 }
 
-export function trackVitals(route: string, metrics: Partial<Record<string, number>>): void {
-  enqueue({ type: "vitals", route, metrics });
-  flushOnLeave();
+// `metrics` is filled in as the page is used and read when it is left.
+export function sendVitalsOnLeave(route: string, metrics: Vitals): void {
+  pageVitals = { route, metrics };
 }
 
 // A new visitor id after signing out, so whoever uses this browser next isn't counted as the same person.
@@ -319,7 +349,9 @@ export function resetUser(): void {
 
 export function resetAnalyticsForTests(): void {
   queue = [];
+  urgent = false;
   scheduled = false;
+  pageVitals = null;
   listening = false;
   firstView = true;
   currentRoute = "/";

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { users } from "@/db/schema";
+import { billingLog, users } from "@/db/schema";
 import { insertUserRow, resetDb } from "@/features/auth/lib/test-helpers";
 import { runCleanup } from "@/lib/cron/cleanup";
 import { resetEnvForTests } from "@/lib/env";
@@ -22,8 +22,14 @@ import {
   type SubscriptionFields,
 } from "./dodo-webhook-testing";
 import { BillingError } from "./errors";
+import { replacementRow } from "./log";
 import { addTrialHistory, eventRows, replacementRows } from "./log-testing";
-import { isOrphan, refundRefusedTrial, settleOrphan } from "./replacements";
+import {
+  isOrphan,
+  refundRefusedTrial,
+  retryPendingReplacements,
+  settleOrphan,
+} from "./replacements";
 import { emailFingerprint } from "./trial";
 import { processWebhook, type WebhookConfig } from "./webhook";
 
@@ -231,6 +237,33 @@ describe("a Pro trial replaced by a separately bought plan", () => {
     const again = await runCleanup({ now: Date.now(), deadline: Date.now() + 30_000 });
     expect(again.stats.replacedTrials).toBe(0);
     expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries the cancels with the fewest tries first, so ones that keep failing hold nothing back", async () => {
+    const user = await trialist();
+    const pending = (id: string, createdAt: number, attempts: number) => ({
+      ...replacementRow({
+        replacedSubscriptionId: id,
+        subscriptionId: SUB_NEW,
+        userId: user.id,
+        createdAt,
+      }),
+      attempts,
+    });
+    const [stuck, older, newer] = [1, 2, 3].map((n) => dodoId("sub", n)) as [
+      string,
+      string,
+      string,
+    ];
+    await (
+      await getDb()
+    )
+      .insert(billingLog)
+      .values([pending(stuck, 1, 9), pending(newer, 3, 0), pending(older, 2, 0)]);
+
+    const now = Date.now();
+    await retryPendingReplacements({ now, deadline: now + 30_000, limit: 2 });
+    expect(cancel.mock.calls.map(([id]) => id)).toEqual([older, newer]);
   });
 
   it("treats a trial Dodo already ended as done, whether the client or the read-back says so", async () => {

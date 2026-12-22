@@ -1,6 +1,7 @@
 import { isAuthApiError, type AuthError as SupabaseAuthError } from "@supabase/supabase-js";
 import { EMAIL_LIMITS, IP_LIMITS } from "@/config/plans";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+import { ipBucket } from "@/lib/http";
 import { log, maskEmail } from "@/lib/log";
 import { rateLimitsAtOnce, waitText } from "@/lib/limits/rate-limit";
 import {
@@ -89,7 +90,7 @@ export async function requestLoginCode(
   const limits = await rateLimitsAtOnce(
     [
       { key: `code:email:${address}`, max: EMAIL_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
-      { key: `code:ip:${ip}`, max: IP_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
+      { key: `code:ip:${ipBucket(ip)}`, max: IP_LIMITS.loginCodesPerHour, windowMs: HOUR_MS },
     ],
     now,
   );

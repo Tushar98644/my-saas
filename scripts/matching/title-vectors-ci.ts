@@ -11,13 +11,14 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { schema, type Db } from "@/db/client";
 import { appPoolOptions, connectionTarget } from "@/db/connection";
-import { closeJobDb, jobDbConfigured, openJobDb } from "@/db/job-db";
+import { closeJobDb, jobDbConfigured, openJobDb, refuseJobDb } from "@/db/job-db";
 import { codedTitles, shareTitles } from "@/features/jobs/lib/match/title-vectors";
 import {
   parseTitleVectorsStep,
   runTitleVectorsStep,
   TITLE_VECTORS_USAGE,
 } from "@/features/jobs/lib/match/title-vectors-ci";
+import { jobRows } from "@/features/jobs/lib/store/store";
 
 // The app's own pool size, so the rebuild runs as it did inside the site.
 const CONNECTIONS = 5;
@@ -62,8 +63,14 @@ async function main(): Promise<number> {
   }
   const db: Db = await openJobDb(CONNECTIONS);
   try {
+    const before = step.step === "rebuild" ? await jobRows(db) : 0;
     console.log(await runTitleVectorsStep(db, step, Date.now()));
-    return 0;
+    if (step.step !== "rebuild") return 0;
+    // The build writes every changed board again, and never adds or closes a job.
+    const after = await jobRows(db);
+    if (after === before) return 0;
+    refuseJobDb(`${before} jobs before the match index build, ${after} after it`);
+    return 1;
   } finally {
     // Closed so the step ends as soon as the work does (and PGlite writes its last pages).
     await closeJobDb();

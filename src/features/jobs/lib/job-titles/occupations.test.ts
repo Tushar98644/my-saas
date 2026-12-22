@@ -190,6 +190,19 @@ describe("readTitle", () => {
   });
 });
 
+describe("Russian titles", () => {
+  it.each([
+    ["Водитель автобуса", "Bus Driver (transit and intercity)"],
+    ["Старшая медицинская сестра", "Registered Nurse"],
+    ["Врач-хирург", "Surgeon (other)"],
+    ["Продавец-кассир", "Cashier"],
+    ["Электромонтер по ремонту и обслуживанию электрооборудования 5 разряда", "Electrician"],
+    ["Инженер-программист", "Software Developer"],
+  ])("reads %s", (title, name) => {
+    expect(occupationOf(readTitle(title).occupation)?.name).toBe(name);
+  });
+});
+
 describe("occupation data", () => {
   it("names occupations in plain words", () => {
     expect(occupationOf("29-1141.00")?.name).toBe("Registered Nurse");

@@ -1,4 +1,5 @@
 import { fail, NO_STORE, ok } from "@/lib/api/respond";
+import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { signedIn } from "@/features/auth/lib/session";
 import { meterReads, metersOf } from "@/features/billing/lib/usage/meter-rows";
 import { log } from "@/lib/log";
@@ -14,7 +15,9 @@ export const GET = withApiLocale(async function GET(): Promise<Response> {
     const payload = await (account
       ? mePayload(account.user, account.billing, metersOf(account))
       : mePayload(null));
-    return ok(payload, { headers: NO_STORE });
+    const headers = new Headers(NO_STORE);
+    if (account) headers.append("Set-Cookie", sessionHintHeader(account.user.id));
+    return ok(payload, { headers });
   } catch (error) {
     log.error("me.failed", error);
     return fail("server_error", "Couldn't load your account. Please try again.", 500, NO_STORE);

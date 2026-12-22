@@ -13,6 +13,7 @@ vi.mock("./places", () => ({ boardPlaces: reads.boardPlaces }));
 vi.mock("./salaries", () => ({ salariesPage: reads.salariesPage }));
 vi.mock("@/features/jobs/lib/companies/public-cache", () => ({
   cachedForRun: (_name: string, load: () => unknown) => load,
+  cachedWithLogos: (_name: string, load: () => unknown) => load,
 }));
 
 import { firstCompanies, firstJobs, firstPlaces, firstSalaries } from "./first-jobs";
