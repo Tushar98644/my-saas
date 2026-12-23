@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toTime } from "@/features/jobs/lib/posting/posting";
+import { iscoKind } from "./official-kinds";
 import { eachItem, FeedShapeError, httpsLink, joinLocation, type RawJob } from "./shared";
 import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import type { StatedType } from "@/features/jobs/lib/facts/job-type";
@@ -40,6 +41,7 @@ const Cs = z.object({ cs: z.string().nullish() }).nullish();
 const Vacancy = z.object({
   portalId: z.number().int().positive(),
   pozadovanaProfese: Cs,
+  profeseCzIsco: Ref,
   zamestnavatel: z.object({ nazev: z.string().nullish() }).nullish(),
   datumVlozeni: z.string().nullish(),
   expirace: z.string().nullish(),
@@ -119,6 +121,7 @@ export function parseMpsv(data: unknown): RawJob[] {
     const own = httpsLink(vacancy.urlAdresa);
     const notes = withoutContacts(vacancy.upresnujiciInformace?.cs ?? "");
     const { pay, line } = payOf(vacancy);
+    const kind = iscoKind(vacancy.profeseCzIsco?.id.split("/")[1]);
     const hours = vacancy.pocetHodinTydne ? `Hours a week: ${vacancy.pocetHodinTydne}` : null;
     return [
       {
@@ -128,6 +131,7 @@ export function parseMpsv(data: unknown): RawJob[] {
         location: placeOf(vacancy),
         remote: false,
         employmentType: typeOf(vacancy),
+        ...(kind ? { work: { kind, coded: true } } : {}),
         postedAt: toTime(vacancy.datumVlozeni),
         validThrough: toTime(vacancy.expirace),
         url: own ?? mpsvDetailUrl(vacancy.portalId),

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
-import { WORK_KINDS } from "@/features/board/lib/kinds";
+import { byJobs, WORK_KINDS } from "@/features/board/lib/kinds";
 import type { Seniority } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { Drawing } from "../ui/drawing";
@@ -478,10 +478,10 @@ export function Side({
   const { c, kind, level, country } = useWords();
   const few = company.jobs <= FEW_JOBS;
   const inCities = company.placesAre !== "countries";
-  const kinds = WORK_KINDS.map((key) => ({ key, n: roles?.[key] ?? 0 }))
-    .filter(({ n }) => n > 0)
-    .sort((a, b) => b.n - a.n)
-    .slice(0, KINDS_SHOWN);
+  const kinds = WORK_KINDS.filter((key) => roles?.[key])
+    .sort(byJobs(roles ?? {}))
+    .slice(0, KINDS_SHOWN)
+    .map((key) => ({ key, n: roles?.[key] ?? 0 }));
   const levels = (Object.keys(LEVEL_TONE) as Seniority[]).filter((key) => company.levels[key]);
   return (
     <div className={cn("flex flex-col gap-4 max-wide:hidden", inHead && "max-wide:flex")}>

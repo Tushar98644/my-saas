@@ -6,6 +6,7 @@ import { FeedShapeError } from "./shared";
 const VACANCY = {
   portalId: 67272804,
   pozadovanaProfese: { cs: "Svářeč" },
+  profeseCzIsco: { id: "CzIsco/72121" },
   zamestnavatel: { nazev: "Kovo s.r.o." },
   datumVlozeni: "2026-12-18T00:00:00",
   expirace: "2027-01-31T00:00:00",
@@ -28,6 +29,7 @@ describe("parseMpsv", () => {
       title: "Svářeč",
       location: "South Moravian Region · Czechia",
       employmentType: "full_time",
+      work: { kind: "factory", coded: true },
       url: mpsvDetailUrl(67272804),
       pay: { currency: "CZK", period: "month", min: 32_000, max: 41_000 },
     });

@@ -25,6 +25,7 @@ bun.plugin({
 
 const { openLocalDb } = await import("@/db/local");
 const { runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
+await import("@/features/jobs/lib/job-titles/kind-model-file");
 const { jobStats } = await import("@/features/jobs/lib/read/records");
 
 function flag(name: string): string | null {

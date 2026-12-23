@@ -50,7 +50,7 @@ import { DAY_MS } from "@/lib/time";
 import type { BoardData } from "./data";
 import { cityLabel } from "./display";
 import { kindOf } from "./kind-of";
-import { kindCode, WORK_KINDS, type WorkKind } from "./kinds";
+import { kindCode, OTHER, WORK_KINDS, type WorkKind } from "./kinds";
 import { byPay, currencyCounts, mainCurrency, middleOf, oddPay, PAY_MIN_N, yearlyMid } from "./pay";
 import {
   BOARD_MAX_PAGE,
@@ -87,7 +87,7 @@ export type Prepared = {
   // FULL_OR_PART).
   startup: Uint8Array;
   type: Uint8Array;
-  // Its kind of work (kinds.ts kindCode), 0 for none, and its kind of role (codes.ts familyCode).
+  // Its kind of work (kinds.ts kindCode) and its kind of role (codes.ts familyCode).
   kind: Uint8Array;
   family: Uint8Array;
   // The job's country (COUNTRY_CODES index) from its places, else its city's; and its city's alone; -1 for none.
@@ -270,7 +270,8 @@ export function prepareBoard(data: BoardData, now: number): Prepared {
     families[i] = family;
     const pair = scan.occ[i]! * 32 + family;
     let workKind = workOf.get(pair);
-    if (workKind === undefined) workOf.set(pair, (workKind = kindOf(scan.occ[i]!, family)));
+    if (workKind === undefined)
+      workOf.set(pair, (workKind = kindOf(scan.occ[i]!, family) || OTHER));
     work[i] = workKind;
     const name = nameOf(i);
     if (name) {

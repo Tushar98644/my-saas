@@ -9,7 +9,7 @@ import { companySlug, plainName } from "@/features/jobs/lib/companies/public-pag
 import { DAY_MS } from "@/lib/time";
 import { boardData } from "./data";
 import { cityLabel } from "./display";
-import { WORK_KINDS, type WorkKind } from "./kinds";
+import { byJobs, WORK_KINDS, type WorkKind } from "./kinds";
 import { currencyCounts, median, PAY_MIN_N, sortedYearly } from "./pay";
 import { qRowsFor } from "./postings";
 import type { PlacesQuery } from "./query";
@@ -175,8 +175,8 @@ export function placesOf(
           week: count.week,
           remote: count.remote,
           pay: usualPay(prep, count.rows),
-          roles: WORK_KINDS.filter((kind) => kinds[kind])
-            .sort((a, b) => kinds[b]! - kinds[a]!)
+          roles: WORK_KINDS.filter((kind) => kind !== "other" && kinds[kind])
+            .sort(byJobs(kinds))
             .slice(0, TOP_ROLES),
           top: [...count.companies]
             .sort((a, b) => b[1] - a[1] || a[0] - b[0])

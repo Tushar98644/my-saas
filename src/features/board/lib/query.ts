@@ -11,7 +11,7 @@ import {
   type EmploymentType,
   type Seniority,
 } from "@/features/jobs/lib/types";
-import { WORK_KINDS, type WorkKind } from "./kinds";
+import { kindsNamed, namesOfKinds, WORK_KINDS, type WorkKind } from "./kinds";
 
 // The public job board's query (GET /api/board): read from the URL, checked, and written back in one canonical form
 // (sorted keys, sorted lists, no defaults, lowercased text) so equal queries share one CDN entry.
@@ -84,14 +84,19 @@ const text = (max: number) =>
     .transform((value) => value.trim().toLowerCase());
 
 // A comma list of one enum's values, each once, sorted.
-const list = <T extends string>(values: readonly [T, ...T[]]) =>
+const list = <T extends string>(
+  values: readonly [T, ...T[]],
+  named = (parts: string[]): string[] => parts,
+) =>
   z
     .string()
     .transform((value) =>
-      value
-        .split(",")
-        .map((part) => part.trim())
-        .filter(Boolean),
+      named(
+        value
+          .split(",")
+          .map((part) => part.trim())
+          .filter(Boolean),
+      ),
     )
     .pipe(z.array(z.enum(values)).max(values.length))
     .transform((items) => [...new Set(items)].sort());
@@ -133,7 +138,7 @@ const Schema = z.object({
     .pipe(z.array(z.string().refine((code) => isCountryCode(code))).max(MAX_COUNTRIES))
     .transform((codes) => [...new Set(codes)].sort())
     .default([]),
-  role: list(WORK_KINDS as unknown as [WorkKind, ...WorkKind[]]).default([]),
+  role: list(WORK_KINDS as unknown as [WorkKind, ...WorkKind[]], kindsNamed).default([]),
   job: text(36)
     .refine((value) => value === "" || JOB_ID.test(value))
     .default(""),
@@ -191,7 +196,7 @@ export function canonicalQuery(query: BoardQuery): string {
   if (query.type?.length) out.push(["type", [...query.type].sort().join(",")]);
   if (query.startup) out.push(["startup", "1"]);
   if (query.country?.length) out.push(["country", [...query.country].sort().join(",")]);
-  if (query.role?.length) out.push(["role", [...query.role].sort().join(",")]);
+  if (query.role?.length) out.push(["role", namesOfKinds(query.role).join(",")]);
   return sortedParams(out);
 }
 
@@ -306,8 +311,9 @@ export function canonicalCompaniesQuery(query: CompaniesQuery): string {
   const out: [string, string][] = [];
   if (query.q) out.push(["q", query.q]);
   if (query.posted !== "any") out.push(["posted", query.posted]);
-  for (const key of ["level", "workplace", "region", "type", "country", "role", "size"] as const)
+  for (const key of ["level", "workplace", "region", "type", "country", "size"] as const)
     if (query[key].length) out.push([key, [...query[key]].sort().join(",")]);
+  if (query.role.length) out.push(["role", namesOfKinds(query.role).join(",")]);
   for (const key of ["pay", "visa", "startup"] as const) if (query[key]) out.push([key, "1"]);
   if (query.sort !== "jobs") out.push(["sort", query.sort]);
   if (query.page > 1) out.push(["page", String(query.page)]);

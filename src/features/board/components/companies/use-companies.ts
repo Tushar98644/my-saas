@@ -3,6 +3,7 @@
 import { isApiError } from "@/lib/api/client";
 import { refusedWith } from "../data/ask";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { kindsNamed, namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
 import { useAppQueryClient } from "@/lib/queries/client";
 import { answerQuery, companyQuery, foundersQuery } from "../data/queries";
 import type { CompaniesQuery, CompaniesResponse, CompanyDetail } from "../data/types";
@@ -31,7 +32,12 @@ export function companiesParams(query: CompaniesQuery, page = 1): string {
   const out: [string, string][] = [];
   const q = query.q.trim().toLowerCase();
   if (q) out.push(["q", q]);
-  for (const key of LISTS) if (query[key].length) out.push([key, [...query[key]].sort().join(",")]);
+  for (const key of LISTS)
+    if (query[key].length)
+      out.push([
+        key,
+        (key === "role" ? namesOfKinds(query.role) : [...query[key]].sort()).join(","),
+      ]);
   for (const key of FLAGS) if (query[key]) out.push([key, "1"]);
   if (query.week) out.push(["posted", "7d"]);
   if (query.sort !== "jobs") out.push(["sort", query.sort]);
@@ -47,7 +53,7 @@ export function companiesFrom(search: string): CompaniesQuery {
   const sort = params.get("sort");
   return {
     q: (params.get("q") ?? "").slice(0, 100),
-    role: list("role"),
+    role: kindsNamed(list("role")) as WorkKind[],
     workplace: list("workplace"),
     country: list("country"),
     level: list("level"),
@@ -70,8 +76,9 @@ export function companiesPageFrom(search: string): number {
 // Typing asks once it rests this long.
 const WAIT_MS = 150;
 
-// The companies list. Only page 1 has the filters' counts, so another page reads them from there. `query` null: the
-// page's address is still being read. `initial` is the plain page's list.
+// The companies list. The number beside each filter is its own, of the name searched for and whatever else is on
+// (search/use-own-counts.ts): the counts of page 1 without filters. `query` null: the page's address is still being
+// read. `initial` is the plain page's list.
 export function useCompanies(
   query: CompaniesQuery | null,
   page = 1,
@@ -90,17 +97,19 @@ export function useCompanies(
     },
     client,
   );
-  const first = useQuery(
+  const alone = useSettledValue(companiesParams({ ...ALL_COMPANIES, q: query?.q ?? "" }), WAIT_MS);
+  const own = useQuery(
     {
-      ...answerQuery<CompaniesResponse>("companies", query ? companiesParams(query) : ""),
-      enabled: query !== null && page > 1,
+      ...answerQuery<CompaniesResponse>("companies", alone),
+      enabled: settled !== null && asked !== alone,
       placeholderData: keepPreviousData,
+      initialData: () => (alone === "" && initial ? initial : undefined),
     },
     client,
   );
   const list = answer.data;
   return {
-    data: list ? { ...list, facets: list.facets ?? first.data?.facets } : null,
+    data: list ? { ...list, facets: own.data?.facets ?? list.facets } : null,
     failed: answer.isError && !list,
     refused: refusedWith(answer.error),
     // The server wants an account, or Pro, for this page.

@@ -15,6 +15,7 @@ const AD = {
   working_hours_type: { label: "Heltid" },
   employment_type: { label: "Vanlig anställning" },
   workplace_model: { label: null },
+  occupation_group: { legacy_ams_taxonomy_id: "2351" },
   workplace_address: { municipality: "Jönköping", region: "Jönköpings län", country: "Sverige" },
   application_contacts: [{ name: "Jessica", email: "j@example.se", telephone: "070" }],
 };
@@ -29,6 +30,7 @@ describe("parseJobtech", () => {
       location: "Jönköping · Jönköpings län · Sverige",
       remote: false,
       employmentType: "full_time",
+      work: { kind: "education" },
       postedAt: Date.parse("2026-12-18T11:38:58Z"),
       validThrough: Date.parse("2027-02-05T23:59:59Z"),
       url: "https://arbetsformedlingen.se/platsbanken/annonser/31871737",

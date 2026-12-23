@@ -116,6 +116,54 @@ test.describe("finding a job", () => {
     await expect.poll(() => params(page)).toEqual({ q: "nurse", where: "berlin" });
   });
 
+  test("each filter keeps its own number while others go on", async ({ page }) => {
+    for (const [path, picks] of [
+      ["/", [/^Healthcare/, /^Shows the pay/]],
+      ["/?q=nurse", [/^Senior/, /^Shows the pay/]],
+      ["/companies", [/^Healthcare/, /^Shows the pay/]],
+    ] as const) {
+      await page.goto(path);
+      const options = filters(page).getByRole("checkbox");
+      await expect(options.first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const heading = page
+        .locator("main")
+        .getByText(/^[\d,]+ (open )?(jobs?|compan(y|ies))/)
+        .first();
+      const [numbers, all] = [await options.allInnerTexts(), await heading.innerText()];
+      for (const pick of picks) {
+        await filters(page).getByRole("checkbox", { name: pick }).first().click();
+        await expect(filters(page).getByRole("checkbox", { name: pick }).first()).toBeChecked();
+        await page.waitForLoadState("networkidle");
+        expect(await options.allInnerTexts(), `${path}, ${pick}`).toEqual(numbers);
+      }
+      await expect(heading).not.toHaveText(all);
+    }
+  });
+
+  test("a group of kinds of work is one choice, and its arrow opens the kinds inside", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const choice = (name: RegExp) => filters(page).getByRole("checkbox", { name });
+    const group = choice(/^Software, IT and data/);
+    await expect(choice(/^Software and IT/)).toHaveCount(0);
+    await group.click();
+    await expect(group).toBeChecked();
+    await expect.poll(() => params(page)).toEqual({ role: "tech" });
+
+    await filters(page).getByRole("button", { name: "What is in Software, IT and data" }).click();
+    await expect(choice(/^Software and IT/)).toBeChecked();
+    await choice(/^Data and AI/).click();
+    await expect(group).toHaveAttribute("aria-checked", "mixed");
+    await expect.poll(() => params(page)).toEqual({ role: "engineering,product" });
+
+    await group.click();
+    await expect.poll(() => params(page)).toEqual({ role: "tech" });
+    await page.getByRole("button", { name: "Remove filter: Software, IT and data" }).click();
+    await expect.poll(() => params(page)).toEqual({});
+  });
+
   test("a job opens beside the list, keeps its own address, and Back closes it", async ({
     page,
   }) => {

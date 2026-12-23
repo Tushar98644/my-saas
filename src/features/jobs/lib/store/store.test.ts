@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -6,7 +7,11 @@ import { getDb, type Db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { applications, jobBoards, jobPosts, savedJobs, titles } from "@/db/schema";
 import { createUser, resetDb } from "@/features/auth/lib/test-helpers";
+import { kindOf } from "@/features/board/lib/kind-of";
+import { WORK_KINDS } from "@/features/board/lib/kinds";
 import { FLAG, listingIdOf, publicJobId } from "./codes";
+import { setKindModel } from "./settle";
+import { kindModelFrom } from "../job-titles/kind-model";
 import { rebuildMatchIndex } from "../match/match-index";
 import type { RawJob } from "../read/parsers";
 import {
@@ -277,6 +282,35 @@ describe("job store", () => {
     });
     const [row] = await stored();
     expect(row!.flags & FLAG.lead).toBe(FLAG.lead);
+  });
+
+  it("keeps the kind a register states where the title names none, and a code's over the title's", async () => {
+    const db = await getDb();
+    const office = raw("1", { title: "Ведущий специалист", work: { kind: "office" } });
+    const read = raw("2", { title: "Backend Engineer 2", work: { kind: "office" } });
+    const coded = raw("3", { work: { kind: "sales", coded: true } });
+    await saveJobs(db, { source: "mpsv", board: "" }, [office, read, coded], NOW, {
+      snapshot: true,
+    });
+    await rebuildMatchIndex(db, NOW, { full: true });
+    const kinds = (await stored()).map((job) => WORK_KINDS[kindOf(job.occ, job.family) - 1]);
+    expect(kinds).toEqual(["office", "engineering", "sales"]);
+  });
+
+  it("reads a title nothing else tells by the title model and the employer's other jobs", async () => {
+    const db = await getDb();
+    const kinds = async () =>
+      (await stored()).map((job) => WORK_KINDS[kindOf(job.occ, job.family) - 1] ?? "none");
+    const shop = Array.from({ length: 20 }, (_, i) =>
+      raw(`1${i}`, { title: `Cashier, shop ${i}` }),
+    );
+    const jobs = [...shop, raw("2", { title: "Assistant Manager" })];
+    await saveJobs(db, ACME, jobs, NOW, { snapshot: true });
+    expect((await kinds()).at(-1)).toBe("none");
+    setKindModel(kindModelFrom(readFileSync("src/data/job-titles/kind-model.br")));
+    await rebuildMatchIndex(db, NOW, { full: true });
+    setKindModel(null);
+    expect(new Set(await kinds())).toEqual(new Set(["retail"]));
   });
 
   it("leaves a board's row alone while its company name stays the same", async () => {

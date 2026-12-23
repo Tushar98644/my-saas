@@ -1,5 +1,6 @@
 import { getDb } from "@/db/client";
 import { closeJobDb, jobDbDir, openJobDb } from "@/db/job-db";
+import "@/features/jobs/lib/job-titles/kind-model-file";
 import { rebuildMatchIndex } from "@/features/jobs/lib/match/match-index";
 import { refreshVisaRegisters } from "@/features/jobs/lib/facts/visa-registers";
 

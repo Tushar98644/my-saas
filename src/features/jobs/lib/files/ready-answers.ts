@@ -14,6 +14,7 @@ import {
   MEMBER_PAGES_TO,
   type MemberPages,
 } from "@/features/board/lib/member-pages";
+import { GROUP_NAMES, kindsIn } from "@/features/board/lib/kinds";
 import { citiesAround } from "@/features/board/lib/near";
 import { boardPlaces, cityOfSlug, type PlaceCity } from "@/features/board/lib/places";
 import {
@@ -115,7 +116,13 @@ export function commonQuestions(
     Object.keys(counts)
       .filter((value) => (counts[value] ?? 0) > 0)
       .map((value) => `${of}=${value}`);
-  const role = on("role", facets.role);
+  const role = [
+    ...on("role", facets.role),
+    // The filter's groups; a group of one kind is asked by that kind.
+    ...GROUP_NAMES.filter(
+      (group) => kindsIn(group).length > 1 && kindsIn(group).some((kind) => facets.role?.[kind]),
+    ).map((group) => `role=${group}`),
+  ];
   const level = on("level", facets.level);
   // The companies and salaries pages have no "not stated".
   const stated = level.filter((asked) => asked !== "level=unstated");

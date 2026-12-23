@@ -16,7 +16,7 @@ crons = ["3-58/5 * * * *"]
 # The guard's memory. The id comes from: npx wrangler kv namespace create GUARD
 [[kv_namespaces]]
 binding = "GUARD"
-id = "00000000000000000000000000000000"
+id = "1ff5d87ae3c240b18c6a1143f54285b9"
 
 # Its own log lines name the step that failed, never an address or a number of ours.
 [observability]

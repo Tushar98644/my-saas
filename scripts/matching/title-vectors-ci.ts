@@ -16,6 +16,7 @@ import {
   runTitleVectorsStep,
   TITLE_VECTORS_USAGE,
 } from "@/features/jobs/lib/match/title-vectors-ci";
+import "@/features/jobs/lib/job-titles/kind-model-file";
 import { jobRows } from "@/features/jobs/lib/store/store";
 
 // The app's own pool size, so the rebuild runs as it did inside the site.

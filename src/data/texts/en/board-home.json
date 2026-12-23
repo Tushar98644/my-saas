@@ -85,7 +85,6 @@
     "say11": "Your turn. What job are you looking for?"
   },
   "browse": {
-    "tech": "Software, IT and data",
     "title": "Browse every open job",
     "lede": "Pick one, and the list above shows only those jobs.",
     "kinds": "By kind of work",

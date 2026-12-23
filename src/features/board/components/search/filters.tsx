@@ -2,11 +2,11 @@
 
 import { type ReactNode, useState } from "react";
 import { fmt } from "@/i18n/fmt";
-import { WORK_KINDS } from "@/features/board/lib/kinds";
 import { BOARD_LEVELS, EMPLOYMENT_TYPES, type Seniority } from "@/features/jobs/lib/types";
 import { cn } from "@/lib/utils";
 import { POSTED, REGIONS, WORKPLACES } from "./address";
 import type { BoardFacets, BoardQuery } from "../data/types";
+import { KindFilter } from "./kind-filter";
 import { useBoardWords } from "../ui/words";
 import { CLEAR_FILTERS, filterChips, listOf, toggled, type ListKey } from "./filter-chips";
 
@@ -19,7 +19,7 @@ const CHOICES = cn(
   // A choice.
   "[&_.b-opt]:relative [&_.b-opt]:isolate [&_.b-opt]:-mx-2 [&_.b-opt]:flex [&_.b-opt]:min-h-8.5 [&_.b-opt]:w-[calc(100%_+_16px)] [&_.b-opt]:cursor-pointer [&_.b-opt]:items-center [&_.b-opt]:gap-2.5 [&_.b-opt]:rounded-lg [&_.b-opt]:px-2 [&_.b-opt]:text-left [&_.b-opt]:text-[14px] [&_.b-opt]:text-neutral-600 [&_.b-opt]:hover:bg-[#eaecf5] [&_.b-opt]:focus-visible:outline-2 [&_.b-opt]:focus-visible:-outline-offset-2 [&_.b-opt]:focus-visible:outline-pen-500 [&_.b-opt]:aria-checked:font-medium [&_.b-opt]:aria-checked:text-neutral-950 max-sm:[&_.b-opt]:min-h-11",
   // Its box, or its circle where only one can be on.
-  "[&_.b-opt>:first-child]:size-4 [&_.b-opt>:first-child]:flex-none [&_.b-opt>:first-child]:rounded-[5px] [&_.b-opt>:first-child]:border-[1.5px] [&_.b-opt>:first-child]:border-[#cfcfcf] [&_[role=checkbox]>:first-child]:transition-[background-color,border-color,box-shadow] [&_[role=checkbox]>:first-child]:duration-150 [&_[role=radio]>:first-child]:rounded-full [&_[aria-checked=true]>:first-child]:border-pen-600 [&_[aria-checked=true]>:first-child]:bg-pen-600 [&_[role=checkbox][aria-checked=true]>:first-child]:bg-tick [&_[role=checkbox][aria-checked=true]>:first-child]:bg-[length:14px] [&_[role=checkbox][aria-checked=true]>:first-child]:bg-center [&_[role=checkbox][aria-checked=true]>:first-child]:bg-no-repeat [&_[role=radio][aria-checked=true]>:first-child]:shadow-[inset_0_0_0_3px_#fff]",
+  "[&_.b-opt>:first-child]:size-4 [&_.b-opt>:first-child]:flex-none [&_.b-opt>:first-child]:rounded-[5px] [&_.b-opt>:first-child]:border-[1.5px] [&_.b-opt>:first-child]:border-[#cfcfcf] [&_[role=checkbox]>:first-child]:transition-[background-color,border-color,box-shadow] [&_[role=checkbox]>:first-child]:duration-150 [&_[role=radio]>:first-child]:rounded-full [&_[aria-checked=true]>:first-child]:border-pen-600 [&_[aria-checked=true]>:first-child]:bg-pen-600 [&_[role=checkbox][aria-checked=true]>:first-child]:bg-tick [&_[role=checkbox][aria-checked=true]>:first-child]:bg-[length:14px] [&_[role=checkbox][aria-checked=true]>:first-child]:bg-center [&_[role=checkbox][aria-checked=true]>:first-child]:bg-no-repeat [&_[role=radio][aria-checked=true]>:first-child]:shadow-[inset_0_0_0_3px_#fff] [&_[aria-checked=mixed]>:first-child]:border-pen-600 [&_[aria-checked=mixed]>:first-child]:bg-pen-600 [&_[aria-checked=mixed]>:first-child]:shadow-[inset_0_0_0_3px_#fff]",
   // Its count.
   "[&_.b-opt>:last-child]:min-w-9 [&_.b-opt>:last-child]:text-right [&_.b-opt>:last-child]:text-[13px] [&_.b-opt>:last-child]:text-[#616161] [&_.b-opt>:last-child]:tabular-nums",
 );
@@ -31,13 +31,16 @@ export function Option({
   onClick,
   id,
   radio = false,
+  className,
 }: {
-  on: boolean;
+  // "mixed": some of what it stands for.
+  on: boolean | "mixed";
   label: string;
   count: number | undefined;
   onClick: () => void;
   id?: string;
   radio?: boolean;
+  className?: string;
 }) {
   const { n } = useBoardWords();
   // A choice with no jobs in this search is left out, unless it is on.
@@ -48,11 +51,11 @@ export function Option({
       id={id}
       role={radio ? "radio" : "checkbox"}
       aria-checked={on}
-      className="b-opt"
+      className={cn("b-opt", className)}
       onClick={onClick}
     >
       <span aria-hidden />
-      <span className="flex-1">{label}</span>
+      <span className="flex-1 py-1.5 leading-4.5">{label}</span>
       <span>{count === undefined ? "" : n(count)}</span>
     </button>
   );
@@ -211,7 +214,6 @@ export function FilterSide({
   const idOf = (id: string) => (inSheet ? undefined : id);
   const [find, setFind] = useState("");
   const [allCountries, setAllCountries] = useState(false);
-  const [allKinds, setAllKinds] = useState(false);
 
   // The choices that find a job, or are on: a group with none left in this search is hidden with them.
   const live = <T extends string>(
@@ -246,9 +248,6 @@ export function FilterSide({
     />
   );
   const groups = (facets: BoardFacets) => {
-    const kinds = live("role", WORK_KINDS, facets.role).sort(
-      (a, b) => (facets.role?.[b] ?? 0) - (facets.role?.[a] ?? 0),
-    );
     const types = live("type", EMPLOYMENT_TYPES, facets.type);
     const workplaces = live("workplace", WORKPLACES, facets.workplace);
     const levels = live("level", BOARD_LEVELS, facets.level);
@@ -273,19 +272,13 @@ export function FilterSide({
             />
           ))}
         </Group>
-        {kinds.length ? (
-          <Group title={t.kind} on={listOf(query, "role").length}>
-            {options(
-              "role",
-              allKinds ? kinds : kinds.filter((k, i) => i < SHORT || query.role?.includes(k)),
-              words.kind,
-              (k) => facets.role?.[k],
-            )}
-            {kinds.length > SHORT ? (
-              <ShowAll all={allKinds} count={kinds.length} onAll={() => setAllKinds(!allKinds)} />
-            ) : null}
-          </Group>
-        ) : null}
+        <KindFilter
+          title={t.kind}
+          on={query.role ?? []}
+          counts={facets.role ?? {}}
+          groups={null}
+          onChange={(role) => onChange({ role })}
+        />
         {types.length ? (
           <Group title={t.type} on={listOf(query, "type").length}>
             {options("type", types, words.type, (type) => facets.type?.[type], true)}

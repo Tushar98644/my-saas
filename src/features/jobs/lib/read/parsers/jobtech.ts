@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { htmlToText } from "@/features/jobs/lib/posting/html";
 import { toTime } from "@/features/jobs/lib/posting/posting";
+import { ssykKind } from "./official-kinds";
 import { eachItem, FeedShapeError, httpsLink, nullishString, placed, type RawJob } from "./shared";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 
@@ -22,6 +23,7 @@ const Ad = z.object({
   working_hours_type: Concept,
   employment_type: Concept,
   workplace_model: Concept,
+  occupation_group: z.object({ legacy_ams_taxonomy_id: nullishString }).nullish(),
   workplace_address: z
     .object({ municipality: nullishString, region: nullishString, country: nullishString })
     .nullish(),
@@ -51,6 +53,7 @@ export function parseJobtech(data: unknown): RawJob[] {
     const company = (ad.employer?.name ?? ad.employer?.workplace ?? "").trim();
     if (ad.removed || !url || !company) return [];
     const address = ad.workplace_address;
+    const kind = ssykKind(ad.occupation_group?.legacy_ams_taxonomy_id);
     const text = ad.description?.text ?? htmlToText(ad.description?.text_formatted ?? "");
     return [
       {
@@ -64,6 +67,7 @@ export function parseJobtech(data: unknown): RawJob[] {
           address?.country ?? "Sverige",
         ]),
         employmentType: typeOf(ad),
+        ...(kind ? { work: { kind } } : {}),
         postedAt: swedishTime(ad.publication_date),
         validThrough: swedishTime(ad.application_deadline),
         url,

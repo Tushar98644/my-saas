@@ -85,7 +85,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "part.oceania",
     "nav.pro",
     "pay.ote",
-    "kind.design",
     "kind.marketing",
     // blog: "Blog" (and "Checklist") are the words these languages use.
     "crumb",
@@ -126,7 +125,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "pay.ote",
     "level.junior",
     "level.senior",
-    "kind.design",
     "kind.marketing",
     "kind.finance",
     "region.europe",
@@ -200,7 +198,6 @@ const SAME_AS_ENGLISH: Record<Exclude<Locale, "en">, ReadonlySet<string>> = {
     "level.senior",
     "workplace.remote",
     "workplace.hybrid",
-    "kind.design",
     "kind.marketing",
     "search.inPlace",
     "jobs.label",

@@ -5,6 +5,7 @@ import { CloseIcon } from "../ui/sheet";
 import { CHIP } from "../ui/ui";
 import { useBoardWords, type BoardWords } from "../ui/words";
 import { fmt } from "@/i18n/fmt";
+import { kindsNamed, namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
 import { cn } from "@/lib/utils";
 
 export const CLEAR_FILTERS: Partial<BoardQuery> = {
@@ -35,6 +36,12 @@ export const toggleRemote = <T extends { workplace: Workplace[] }>({ workplace }
     : [...workplace, "remote" as const],
 });
 
+// The kinds of work left when a group, or one kind, is taken off.
+export const withoutKinds = (kinds: readonly WorkKind[] = [], name: string): WorkKind[] => {
+  const off = kindsNamed([name]);
+  return kinds.filter((kind) => !off.includes(kind));
+};
+
 // Every filter that is on, each with the change that takes it off: the chips above the list.
 export function filterChips(query: BoardQuery, words: BoardWords): FilterChip[] {
   const t = words.t.filters;
@@ -51,7 +58,11 @@ export function filterChips(query: BoardQuery, words: BoardWords): FilterChip[] 
     ...(posted === "any"
       ? []
       : [{ key: `posted-${posted}`, label: t[posted], patch: { posted: "any" as const } }]),
-    ...list("role", "role", words.kind),
+    ...namesOfKinds(query.role ?? []).map((name) => ({
+      key: `role-${name}`,
+      label: words.kindOrGroup(name),
+      patch: { role: withoutKinds(query.role, name) },
+    })),
     ...list("type", "type", words.type),
     ...list("workplace", "wp", words.workplaceChoice),
     ...list("level", "lv", words.levelChoice),

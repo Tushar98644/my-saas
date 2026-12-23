@@ -231,6 +231,6 @@ describe("a stored job's level and type", () => {
       ...words.map((name) => `src/data/job-titles/${name}.json`),
     ])
       rules.update(readFileSync(file, "utf8").replace(/^\s*\/\/.*$|\s+/gm, ""));
-    expect([RULES_VERSION, rules.digest("hex").slice(0, 16)]).toEqual([2, "d4a48656814b62a7"]);
+    expect([RULES_VERSION, rules.digest("hex").slice(0, 16)]).toEqual([3, "d4a48656814b62a7"]);
   });
 });

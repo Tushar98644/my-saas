@@ -4,7 +4,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { FREE_JOB_MATCHES } from "@/config/plans";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
-import { WORK_KINDS, type WorkKind } from "@/features/board/lib/kinds";
+import {
+  byJobs,
+  GROUP_NAMES,
+  KIND_GROUPS,
+  kindsIn,
+  WORK_KINDS,
+  type WorkKind,
+} from "@/features/board/lib/kinds";
 import type { StartupLinks } from "@/features/board/lib/startup-links";
 import { BOARD_LEVELS, EMPLOYMENT_TYPES } from "@/features/jobs/lib/types";
 import { WORKPLACES } from "../search/address";
@@ -115,16 +122,20 @@ export function Browse({
   }, []);
 
   const some = (choices: Choice[]) => choices.filter(({ n }) => n > 0);
-  const most = (choices: Choice[]) => some(choices).sort((x, y) => y.n - x.n);
-  const kindOf = (key: string, label: string, role: WorkKind[]) => ({
+  const kindOf = (key: string, label: string, role: readonly WorkKind[]) => ({
     key,
     label,
     n: role.reduce((n, kind) => n + (facets?.role?.[kind] ?? 0), 0),
-    patch: { role },
+    patch: { role: [...role] },
   });
-  const kinds = most([
-    kindOf("tech", t.tech, ["engineering", "data"]),
-    ...WORK_KINDS.map((kind) => kindOf(kind, words.kind(kind), [kind])),
+  const kinds = some([
+    ...GROUP_NAMES.filter((group) => group !== "other").map((group) =>
+      kindOf(group, words.kindOrGroup(group), kindsIn(group)),
+    ),
+    // "Engineering" is a group and a kind: listed once.
+    ...WORK_KINDS.filter((kind) => kind === "other" || !(kind in KIND_GROUPS))
+      .sort(byJobs(facets?.role ?? {}))
+      .map((kind) => kindOf(kind, words.kind(kind), [kind])),
   ]);
   const countries = some(
     (facets?.country ?? []).map(({ code, n }) => ({

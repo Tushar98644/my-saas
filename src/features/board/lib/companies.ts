@@ -15,7 +15,15 @@ import { SENIORITIES, type EmploymentType, type Seniority } from "@/features/job
 import { foldCase } from "@/features/tailor/lib/tokens";
 import { DAY_MS, HOUR_MS } from "@/lib/time";
 import { boardData } from "./data";
-import { WORK_KINDS, type WorkKind } from "./kinds";
+import {
+  byJobs,
+  GROUP_NAMES,
+  kindCode,
+  type KindGroup,
+  kindsIn,
+  WORK_KINDS,
+  type WorkKind,
+} from "./kinds";
 import { currencyCounts, median, quantile, sortedYearly } from "./pay";
 import {
   COMPANIES_MAX_PAGE,
@@ -68,6 +76,8 @@ export type CompanySummary = {
 // How many companies each choice would list, with every other filter on (not its own).
 export type CompanyFacets = {
   role: Partial<Record<WorkKind, number>>;
+  // A company that hires for two kinds of a group counts once.
+  roleGroup: Record<KindGroup, number>;
   workplace: Record<Workplace, number>;
   country: { code: string; n: number }[];
   level: Partial<Record<Seniority, number>>;
@@ -354,7 +364,7 @@ type Tally = {
   levels: number[];
   workplaces: number[];
   days: number[];
-  // Jobs per kind of work, by its code (kinds.ts kindCode; 0: none).
+  // Jobs per kind of work, by its code (kinds.ts kindCode).
   families: number[];
   startup: boolean;
 };
@@ -438,8 +448,8 @@ function topPlacesOf(places: Map<number, number>, k: number): CompanyPlace[] {
 // The k kinds of work with the most jobs.
 function topRoles(families: readonly number[], k: number): WorkKind[] {
   const counts = roleFacet(families);
-  return WORK_KINDS.filter((value) => counts[value])
-    .sort((a, b) => counts[b]! - counts[a]!)
+  return WORK_KINDS.filter((value) => value !== "other" && counts[value])
+    .sort(byJobs(counts))
     .slice(0, k);
 }
 
@@ -471,6 +481,10 @@ function nameTest(q: string): ((folded: string) => boolean) | null {
   return (folded) => folded.startsWith(want) || folded.includes(inside);
 }
 
+// Each group of kinds as the bits of its kinds (addBits).
+const GROUP_BITS = GROUP_NAMES.map((group) =>
+  kindsIn(group).reduce((bits, kind) => bits | (1 << kindCode(kind)), 0),
+);
 const sizeOf = (jobs: number): number => (jobs <= 10 ? 0 : jobs <= 50 ? 1 : jobs <= 200 ? 2 : 3);
 
 type Matches = { jobs: Uint32Array; week: Uint32Array; latest: Int32Array; facets: CompanyFacets };
@@ -496,6 +510,7 @@ function matchCompanies(
   const works = new Array<number>(32).fill(0);
   const types = new Array<number>(32).fill(0);
   const roles = new Array<number>(32).fill(0);
+  const perGroup = GROUP_BITS.map(() => 0);
   const perSize = [0, 0, 0, 0];
   const perCountry = new Uint32Array(COUNTRY_CODES.length);
   // The company that last counted for a country, so each counts once.
@@ -548,6 +563,7 @@ function matchCompanies(
     addBits(work, works);
     addBits(type, types);
     addBits(role, roles);
+    GROUP_BITS.forEach((bits, at) => (role & bits) !== 0 && perGroup[at]!++);
     if (inWeek) flags.week++;
     if (startup) flags.startup++;
     if (pay) flags.pay++;
@@ -559,6 +575,9 @@ function matchCompanies(
     latest,
     facets: {
       role: roleFacet(roles),
+      roleGroup: Object.fromEntries(
+        GROUP_NAMES.map((group, at) => [group, perGroup[at]!]),
+      ) as Record<KindGroup, number>,
       workplace: { remote: works[1]!, hybrid: works[2]!, onsite: works[3]! },
       country: Array.from(perCountry, (n, at) => ({ code: COUNTRY_CODES[at]! as string, n }))
         .filter(({ n }) => n > 0)

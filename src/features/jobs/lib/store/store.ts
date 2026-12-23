@@ -6,7 +6,6 @@ import { DAY_MS } from "@/lib/time";
 import {
   boardRange,
   MAX_BOARD_ID,
-  familyCode,
   levelCode,
   listingId,
   packOccupation,
@@ -14,6 +13,7 @@ import {
   REBUILD_FLAGS,
   toMinutes,
 } from "./codes";
+import { kindCode } from "@/features/board/lib/kinds";
 import { noteNewPosts, pruneHistory, type NewPost } from "./history";
 import { noteBytes } from "./egress";
 import { jobCity } from "../facts/job-city";
@@ -406,7 +406,7 @@ function rowOf(
     grp: job.groupKey,
     hash: job.contentHash,
     occ: packOccupation(job.occupation),
-    family: familyCode(job.family),
+    family: job.family ? kindCode(job.family) : 0,
     minYears,
     ...labelsNow({
       ext,

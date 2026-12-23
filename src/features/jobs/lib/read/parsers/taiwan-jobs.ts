@@ -3,6 +3,7 @@ import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import { seniorityForYears } from "@/features/jobs/lib/match/level";
 import type { EmploymentType } from "@/features/jobs/lib/types";
 import { withoutPeople } from "./contacts";
+import { TAIWAN_FIELDS } from "./official-kinds";
 import { FeedShapeError, httpsLink, type RawJob } from "./shared";
 
 // TaiwanJobs (Ministry of Labor, dataset 44062): the open jobs of one postal district as XML, at most 1,000 an
@@ -109,6 +110,7 @@ export function parseTaiwanJobs(xml: string): { jobs: RawJob[]; rows: number } {
     if (!url || !externalId || !title || !company) return [];
     const place = field.get("CITYNAME") ?? "";
     const city = CITIES[place.slice(0, 3)];
+    const kind = TAIWAN_FIELDS[field.get("CJOB1_COUNT") ?? ""];
     const period = PERIODS[field.get("SALARYCD") ?? ""];
     const [min, max] = [Number(field.get("NT_L")), Number(field.get("NT_U"))];
     const facts = [
@@ -126,6 +128,7 @@ export function parseTaiwanJobs(xml: string): { jobs: RawJob[]; rows: number } {
         remote: false,
         employmentType: TYPES[field.get("WK_TYPE") ?? ""] ?? null,
         seniority: levelAsked(field.get("EXPERIENCE") ?? ""),
+        ...(kind ? { work: { kind } } : {}),
         postedAt: dayOf(field.get("TRANDATE") ?? ""),
         validThrough: dayOf(field.get("STOP_DATE") ?? "", true),
         url,

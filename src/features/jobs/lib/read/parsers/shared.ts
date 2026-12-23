@@ -8,6 +8,7 @@ import {
 import { toTime } from "@/features/jobs/lib/posting/posting";
 import { jobPlaceTokens } from "@/features/jobs/lib/facts/job-places";
 import { workplaceLabel } from "@/features/jobs/lib/facts/workplace";
+import type { WorkKind } from "@/features/board/lib/kinds";
 import type { Pay } from "@/features/jobs/lib/facts/pay";
 import type { StatedType } from "@/features/jobs/lib/facts/job-type";
 import type { Seniority } from "@/features/jobs/lib/types";
@@ -29,6 +30,9 @@ export type RawJob = {
   // The text is only the post's start, all its source's list gives.
   excerpt?: boolean;
   seniority?: Seniority | null;
+  // The kind of work the source itself states (official-kinds.ts), for a title that names none. Coded: it is an
+  // occupation's own code, surer than a title read in a language the rules know little of.
+  work?: { kind: WorkKind; coded?: boolean };
   // The pay range from the source's own salary fields (pay.ts payFromFields). Absent: normalize reads the text; null:
   // the source's fields say the text's figure is no range (a lower bound only), so nothing is read.
   pay?: Pay | null;

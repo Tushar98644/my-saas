@@ -1,4 +1,4 @@
-import { WORK_KINDS } from "@/features/board/lib/kinds";
+import { kindsNamed, WORK_KINDS } from "@/features/board/lib/kinds";
 import { BOARD_LEVELS, EMPLOYMENT_TYPES } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 import {
@@ -33,10 +33,9 @@ const MAX_COUNTRIES = 20;
 export function queryFromAddress(search: string): BoardQuery {
   const params = new URLSearchParams(search);
   const words = (key: string) => (params.get(key) ?? "").trim().slice(0, MAX_WORDS);
-  const some = <T extends string>(key: string, known: readonly T[]): T[] => {
-    const asked = new Set((params.get(key) ?? "").split(","));
-    return known.filter((value) => asked.has(value));
-  };
+  const listed = (key: string) => (params.get(key) ?? "").split(",");
+  const some = <T extends string>(key: string, known: readonly T[], asked = listed(key)): T[] =>
+    known.filter((value) => asked.includes(value));
   const on = (key: string) => params.get(key) === "1";
   const page = Number(params.get("page"));
   const codes = (params.get("country") ?? "").toUpperCase().split(",");
@@ -49,7 +48,7 @@ export function queryFromAddress(search: string): BoardQuery {
     workplace: some("workplace", WORKPLACES),
     region: some("region", REGIONS),
     type: some("type", EMPLOYMENT_TYPES),
-    role: some("role", WORK_KINDS),
+    role: some("role", WORK_KINDS, kindsNamed(listed("role"))),
     country: [...new Set(codes.filter((code) => /^[A-Z]{2}$/.test(code)))].slice(0, MAX_COUNTRIES),
     startup: on("startup"),
     pay: on("pay"),

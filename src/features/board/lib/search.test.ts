@@ -334,7 +334,8 @@ describe("public board search", () => {
       pay: 0,
       visa: 2,
       type: {},
-      role: {},
+      // No title names a kind here.
+      role: { other: 5 },
       startup: 2,
       country: [
         { code: "DE", n: 1 },

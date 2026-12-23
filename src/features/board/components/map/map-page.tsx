@@ -246,7 +246,7 @@ export function MapPage({
     }));
     return initial && { ...initial, cities: [...initial.cities, ...rest] };
   }, [initial, others]);
-  const { data, failed } = usePlaces(query, opening, used || open !== null);
+  const { data, facets, failed } = usePlaces(query, opening, used || open !== null);
 
   useEffect(() => whenUsed(() => setUsed(true)), []);
 
@@ -304,7 +304,6 @@ export function MapPage({
     (c) => !word || countryName(c.code).toLowerCase().includes(word),
   );
   const chips = filterChips(now, words);
-  const facets = data?.facets ?? null;
   const quick: { label: string; on: boolean; n?: number; patch: Partial<BoardQuery> }[] = [
     {
       label: t.newWeek,

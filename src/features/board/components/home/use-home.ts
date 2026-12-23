@@ -9,6 +9,7 @@ import { savedJobsQuery } from "@/lib/queries/options";
 import { takeFromAddress } from "../search/address";
 import { takeAlert } from "./alert-choice";
 import { filterChips, filterPills, NOT_PILLS } from "../search/filter-chips";
+import { useOwnCounts } from "../search/use-own-counts";
 import { sampleFit } from "../tour/sample-resume";
 import { useNarrow } from "../ui/sheet";
 import type { BoardJob, BoardQuery, BoardResponse } from "../data/types";
@@ -180,7 +181,8 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
 
   const chips = filterChips(applied, words);
   // A pressed pill already shows its filter, so only the other filters get a removable chip.
-  const pills = filterPills(applied, data?.facets ?? null, words);
+  const facets = useOwnCounts(state, initial);
+  const pills = filterPills(applied, facets, words);
   const otherChips = chips.filter((chip) => !NOT_PILLS.has(chip.key));
   const searched = applied.q.trim();
   const filtered = !!searched || !!applied.where.trim() || chips.length > 0;
@@ -206,6 +208,7 @@ export function useHome(initial: BoardResponse | null, list: RefObject<HTMLDivEl
     waiting,
     chips,
     otherChips,
+    facets,
     pills,
     searched,
     filtered,

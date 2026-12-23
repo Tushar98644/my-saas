@@ -63,7 +63,7 @@ export function JobBoard({
             onClose: alert.close,
             before: alert.box.before,
             prefill: home.searched,
-            countries: (data?.facets.country ?? []).map((c) => c.code),
+            countries: (home.facets?.country ?? []).map((c) => c.code),
             signInHref: () =>
               linkTo(BOARD_PATHS.signIn, { next: alertReturn(window.location.href) }),
             hasResume: fit.mine.hasResume,
@@ -83,7 +83,7 @@ export function JobBoard({
         >
           <FilterSide
             query={state.query}
-            facets={data?.facets ?? null}
+            facets={home.facets}
             onChange={(patch) => void search(patch)}
           />
           <JobList home={home} list={list} />

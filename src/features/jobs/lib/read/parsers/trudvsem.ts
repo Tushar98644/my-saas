@@ -3,6 +3,7 @@ import { payFromFields } from "@/features/jobs/lib/facts/pay";
 import { citiesIn, distanceKm, type City } from "@/features/jobs/lib/geo/cities";
 import { seniorityForYears } from "@/features/jobs/lib/match/level";
 import type { EmploymentType } from "@/features/jobs/lib/types";
+import { RUSSIAN_FIELDS } from "./official-kinds";
 import { httpsLink, type RawJob } from "./shared";
 
 // Работа в России (Rostrud), the national job register: every open vacancy in one XML file a day, about 2.9 GB, read in
@@ -104,6 +105,7 @@ export function parseTrudvsemVacancy(record: string): RawJob | null {
   const city = lat && lng ? nearestRussianCity(lat, lng) : null;
   const busy = tag(record, "busyType") ?? "";
   const schedule = tag(record, "scheduleType") ?? "";
+  const field = RUSSIAN_FIELDS[tag(record, "codeProfessionalSphere") ?? ""];
   const [min, max] = [Number(tag(record, "salaryMin")), Number(tag(record, "salaryMax"))];
   return {
     externalId,
@@ -113,6 +115,7 @@ export function parseTrudvsemVacancy(record: string): RawJob | null {
     remote: REMOTE.test(busy) || REMOTE.test(schedule),
     employmentType: TYPES[busy] ?? TYPES[schedule] ?? null,
     seniority: levelAsked(record),
+    ...(field ? { work: { kind: field } } : {}),
     postedAt: timeOf(tag(record, "datePublished")) ?? timeOf(tag(record, "creationDate")),
     validThrough: null,
     url,

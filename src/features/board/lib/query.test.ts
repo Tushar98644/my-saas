@@ -126,6 +126,21 @@ describe("companies query", () => {
     );
   });
 
+  it("reads a kind of work that was merged into another one by its old name", () => {
+    const parsed = companies("role=media,business,sales");
+    expect(parsed.ok && parsed.canonical).toBe("role=design%2Coperations%2Csales");
+  });
+
+  it("reads a group of kinds by its name, and writes all of its kinds as that name", () => {
+    const tech = companies("role=tech");
+    expect(tech.ok && tech.query.role).toEqual(["data", "engineering", "product"]);
+    expect(tech.ok && tech.canonical).toBe("role=tech");
+    const listed = companies("role=product,sales,engineering,data");
+    expect(listed.ok && listed.canonical).toBe("role=sales%2Ctech");
+    const some = companies("role=engineering,data");
+    expect(some.ok && some.canonical).toBe("role=data%2Cengineering");
+  });
+
   it.each([
     "sort=best",
     "size=12",

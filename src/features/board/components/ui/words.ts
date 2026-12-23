@@ -8,7 +8,7 @@ import { formatFor } from "@/i18n/intl";
 import type { Messages } from "@/i18n/messages";
 import { rich, type RichTags } from "@/i18n/rich";
 import type { MessageValue, PluralForms } from "@/i18n/types";
-import type { WorkKind } from "@/features/board/lib/kinds";
+import type { KindGroup, WorkKind } from "@/features/board/lib/kinds";
 import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 import { moneyText, shortDay } from "./format";
@@ -78,6 +78,9 @@ function wordsFor(locale: Locale, t: Messages["board"], live = true) {
     pay,
     yearly,
     kind,
+    // A name from an address or a filter: a group of kinds, or one kind.
+    kindOrGroup: (name: KindGroup | WorkKind) =>
+      name in t.kindGroup ? t.kindGroup[name as KindGroup] : kind(name as WorkKind),
     // "Mostly sales": the kind inside a sentence. German keeps its nouns' capitals.
     kindInText: (value: WorkKind) => (locale === "de" ? kind(value) : lowerFirst(kind(value))),
     level: (value: Seniority) => t.level[value],

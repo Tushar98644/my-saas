@@ -9,7 +9,10 @@ import { hash32, type PostLang } from "../store/codes";
 import { jobPlaces } from "../facts/job-places";
 import type { RawJob } from "./parsers";
 import { joinLocation } from "./parsers/shared";
-import { readJob } from "../job-titles";
+import { kindOf } from "@/features/board/lib/kind-of";
+import { kindCode, type WorkKind } from "@/features/board/lib/kinds";
+import { readJob, readTitle } from "../job-titles";
+import { familyCode, packOccupation } from "../store/codes";
 import { keptOpening } from "../match/paywall";
 import { searchWords } from "../match/search-words";
 import { encodePay, jobPay } from "../facts/pay";
@@ -19,7 +22,7 @@ import { jobType, type StatedType } from "../facts/job-type";
 import { namesSay, workplaceLabel, workplaceOf } from "../facts/workplace";
 import { findSkills } from "../match/skills";
 import { titleVectorKey } from "../match/title-vectors";
-import type { RoleFamily, Seniority } from "../types";
+import type { Seniority } from "../types";
 
 export const JOB_LIMITS = {
   feedDescriptionChars: 6_000,
@@ -44,7 +47,8 @@ export type NormalizedJob = {
   employmentType: StatedType | null;
   // Null: neither the title, the board nor the post says one.
   seniority: Seniority | null;
-  family: RoleFamily | null;
+  // The kind of role its title names, or the kind of work its source states (settle.ts keeps it).
+  family: WorkKind | null;
   occupation: string | null;
   minYears: number | null;
   // The language the post is written in, when the detector is sure (docs/i18n.md, job-post language).
@@ -141,7 +145,22 @@ function fieldParts(job: RawJob): string[] {
     job.seniority ?? "",
     job.text,
     job.pay === undefined ? "" : job.pay === null ? "-" : encodePay(job.pay),
+    ...(job.work ? [job.work.kind] : []),
   ];
+}
+
+// The title's reading, unless it names no kind of work, or another one than the occupation code its source gives.
+function kindOfJob(
+  title: string,
+  work: RawJob["work"],
+  read: ReturnType<typeof readJob>,
+): Pick<NormalizedJob, "family" | "occupation"> {
+  if (!work) return read;
+  const named = kindOf(packOccupation(read.occupation), familyCode(read.family));
+  if (named === kindCode(work.kind)) return read;
+  // "Konsult": only the post's skills spoke.
+  const says = named !== 0 && !readTitle(title).unsaid;
+  return says && !work.coded ? read : { family: work.kind, occupation: null };
 }
 
 const FILLER_TITLE =
@@ -255,7 +274,7 @@ export function normalizeJob(
   const keywords = findSkills(`${title}\n${own}`, JOB_LIMITS.keywords + 1)
     .filter((skill) => searchWords(skill) !== brand)
     .slice(0, JOB_LIMITS.keywords);
-  const kind = readJob(title, keywords);
+  const kind = kindOfJob(title, job.work, readJob(title, keywords));
   const type = jobType(title, job.employmentType, own);
   const years = yearsAsked(own);
   const postedAt = job.postedAt !== null && job.postedAt <= now ? job.postedAt : now;

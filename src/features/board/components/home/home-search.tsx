@@ -304,7 +304,7 @@ export function HomeSearch({ home }: { home: Home }) {
         <FilterSide
           inSheet
           query={query}
-          facets={data?.facets ?? null}
+          facets={home.facets}
           onChange={(patch) => void search(patch)}
         />
       </FilterSheet>

@@ -165,7 +165,7 @@ export const REBUILD_LIMITS = { finishMs: 60_000 } as const;
 export const FULL_REBUILD_DATE = 1;
 // Bump when a stored job's own fields give another answer than before (titles to fields, level and type, remote, visa
 // marks): the next build then settles every job again, whatever the date. 2: 2026-12-23, level and type are stored.
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 export async function builtByTheseRules(db: Db): Promise<boolean> {
   const [row] = await db.select({ rules: jobCountsRow.rules }).from(jobCountsRow).limit(1);

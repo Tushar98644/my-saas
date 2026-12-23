@@ -1,5 +1,5 @@
 import type { MeResponse } from "@/lib/api/types";
-import type { WorkKind } from "@/features/board/lib/kinds";
+import { type KindGroup, namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
 import type { BoardLevel, EmploymentType, Seniority } from "@/features/jobs/lib/types";
 import type { Region } from "@/features/jobs/lib/files/regions";
 
@@ -235,7 +235,7 @@ export function queryParams(query: BoardQuery): string {
   if (query.companies) out.push(["companies", "1"]);
   if (query.type?.length) out.push(["type", [...new Set(query.type)].sort().join(",")]);
   if (query.startup) out.push(["startup", "1"]);
-  if (query.role?.length) out.push(["role", [...new Set(query.role)].sort().join(",")]);
+  if (query.role?.length) out.push(["role", namesOfKinds([...new Set(query.role)]).join(",")]);
   const countries = [...new Set((query.country ?? []).map((code) => code.trim().toUpperCase()))]
     .filter(Boolean)
     .sort();
@@ -279,6 +279,8 @@ export type CompaniesQuery = {
 };
 export type CompanyFacets = {
   role: Partial<Record<WorkKind, number>>;
+  // Left out by an answer written before 24 December 2026.
+  roleGroup?: Record<KindGroup, number>;
   workplace: Record<Workplace, number>;
   country: { code: string; n: number }[];
   level: Partial<Record<Seniority, number>>;

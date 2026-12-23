@@ -4,10 +4,12 @@ import { type ReactNode, useState } from "react";
 import { useMessages } from "@/i18n/client";
 import { fmt } from "@/i18n/fmt";
 import type { Messages } from "@/i18n/messages";
-import { type WorkKind, WORK_KINDS } from "@/features/board/lib/kinds";
+import { namesOfKinds, type WorkKind } from "@/features/board/lib/kinds";
 import { EMPLOYMENT_TYPES, type EmploymentType, type Seniority } from "@/features/jobs/lib/types";
 import { WORKPLACES } from "../search/address";
 import { FindCountry, Group, LEVELS, Option, ShowAll, SideFrame } from "../search/filters";
+import { withoutKinds } from "../search/filter-chips";
+import { KindFilter } from "../search/kind-filter";
 import type { CompaniesQuery, CompanyFacets, CompanySize, Workplace } from "../data/types";
 import { NO_FILTERS } from "./use-companies";
 import { type BoardWords, useBoardWords } from "../ui/words";
@@ -24,7 +26,7 @@ type Flag = (typeof FLAGS)[number];
 // What each choice and each on-or-off filter is called, in the reader's language.
 const labelsOf = (words: BoardWords, t: Messages["boardCompanies"]) => ({
   list: {
-    role: (value) => words.kind(value as WorkKind) ?? value,
+    role: (value) => words.kindOrGroup(value as WorkKind) ?? value,
     workplace: (value) => words.workplaceChoice(value as Workplace) ?? value,
     country: words.country,
     level: (value) => words.level(value as Seniority) ?? value,
@@ -42,9 +44,10 @@ const labelsOf = (words: BoardWords, t: Messages["boardCompanies"]) => ({
   } satisfies Record<Flag, string>,
 });
 
-const without = (query: CompaniesQuery, key: ListKey, value: string): Patch => ({
-  [key]: (query[key] as string[]).filter((each) => each !== value),
-});
+const without = (query: CompaniesQuery, key: ListKey, value: string): Patch =>
+  key === "role"
+    ? { role: withoutKinds(query.role, value) }
+    : { [key]: (query[key] as string[]).filter((each) => each !== value) };
 const toggled = (query: CompaniesQuery, key: ListKey, value: string): Patch =>
   (query[key] as string[]).includes(value)
     ? without(query, key, value)
@@ -59,7 +62,7 @@ export function companyChips(
   const labels = labelsOf(words, t);
   return [
     ...LISTS.flatMap((key) =>
-      (query[key] as string[]).map((value) => ({
+      (key === "role" ? namesOfKinds(query.role) : (query[key] as string[])).map((value) => ({
         key: `${key}-${value}`,
         label: labels.list[key](value),
         patch: without(query, key, value),
@@ -144,13 +147,13 @@ export function CompanyFilters({
 
   const groups = (facets: CompanyFacets) => (
     <>
-      {group(
-        "role",
-        t.hiringFor,
-        WORK_KINDS.map((value): [string, number] => [value, facets.role[value] ?? 0]).sort(
-          (a, b) => b[1] - a[1],
-        ),
-      )}
+      <KindFilter
+        title={t.hiringFor}
+        on={query.role}
+        counts={facets.role}
+        groups={facets.roleGroup ?? {}}
+        onChange={(role) => onChange({ role })}
+      />
       {group(
         "workplace",
         f.workplace,

@@ -34,15 +34,31 @@ export function usePlaces(
   whole: boolean,
 ) {
   const params = query ? mapParams(query) : "";
+  const client = useAppQueryClient();
   const { data, isError } = useQuery(
     {
       ...answerQuery<PlacesResponse>("places", params),
       enabled: query !== null && (whole || !initial || params !== ""),
       placeholderData: (before: PlacesResponse | undefined) => before ?? initial ?? undefined,
     },
-    useAppQueryClient(),
+    client,
   );
-  return { data: data ?? (isError && !params ? initial : null), failed: isError };
+  // The number beside each filter is its own, whatever else is on (search/use-own-counts.ts).
+  const alone = mapParams({ ...EMPTY_QUERY, q: query?.q ?? "" });
+  const own = useQuery(
+    {
+      ...answerQuery<PlacesResponse>("places", alone),
+      enabled: query !== null && params !== alone && !(initial && alone === ""),
+      placeholderData: (before: PlacesResponse | undefined) => before,
+    },
+    client,
+  ).data;
+  const shown = data ?? (isError && !params ? initial : null);
+  return {
+    data: shown,
+    facets: (own ?? (alone === "" ? initial : null) ?? shown)?.facets ?? null,
+    failed: isError,
+  };
 }
 
 // A city, and the others its page may point to, for one search's words; null while loading. All jobs' come from the

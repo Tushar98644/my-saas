@@ -25,6 +25,7 @@ bun.plugin({
 
 const { closeJobDb, jobDbConfigured, openJobDb, refuseJobDb } = await import("@/db/job-db");
 const { ingestConnections, runJobsIngest } = await import("@/features/jobs/lib/read/ingest");
+await import("@/features/jobs/lib/job-titles/kind-model-file");
 const { jobStats } = await import("@/features/jobs/lib/read/records");
 const { STORE_LIMITS } = await import("@/features/jobs/lib/store/store");
 const { egressLine } = await import("@/features/jobs/lib/store/egress");

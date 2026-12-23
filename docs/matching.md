@@ -33,6 +33,26 @@ The hard filters stay: open, not a general application, in a place the person ch
 
 **Occupations.** `src/data/job-titles/vectors.json` holds one vector per occupation (its names twice, Otto's own names for it and its shortest aliases), so a person's role whose title has no stored vector is read through its occupation. The embedding step also stores each title's three nearest occupations.
 
+## Kinds of work
+
+The board sorts every job into one of 28 kinds (`src/features/board/lib/kinds.ts`). The list follows other boards, checked on 2026-12-24: Adzuna, Google's job search, LinkedIn, Indeed and Himalayas all keep software apart from other engineering. That day Operations took in Business and management, Design took in Writing, media and arts (`kindNamed` keeps old links), Beauty, sport and leisure became its own kind, and jobs nothing tells became "Other work", so the kinds add up to every job.
+
+A visitor sees 9 groups first (`KIND_GROUPS`), in a fixed order that starts with software, and opens a group to pick one kind, as on SEEK, which also keeps engineering and construction apart: 28 choices in one list are too many to read. A group whose jobs here are all of one kind shows that kind instead. A whole group is written by its own name (`role=tech`), so its first page is among the ready answers (job-files.md) and costs no request to Vercel. On the companies page a company that hires for two kinds of a group counts once.
+
+A job's kind comes from the first of these that knows it:
+
+1. **A register's occupation code** (Czechia's CZ-ISCO), over the title too: most Czech titles are the code's own name.
+2. **The title**, by the rules in `src/features/jobs/lib/job-titles/`, and the skills when a title says only "Engineer".
+3. **The field a register states** (Sweden, Taiwan, Russia; `read/parsers/official-kinds.ts`).
+4. **The title's nearest occupation**, when at least 0.7 similar (above).
+5. **The title model** (`job-titles/kind-model.ts`) with the kinds of the employer's other jobs, when it is at least 55% sure.
+
+1 and 3 are set when a job is read (`read/normalize.ts`), the rest when its board is settled (`store/settle.ts`). A kind without an occupation is kept in the job's `family` field by its code, so the codes never move.
+
+**The title model** is a logistic regression over a title's words, pairs of words and groups of letters, hashed into 32,768 buckets: 286 KB, whole numbers only, no dependency. `scripts/matching/kind-model.ts` teaches it in about 80 seconds from titles the rules read (825,000 of them, in Stapply's public files of 2026-12-22), and it gets 92% of the titles kept out right. Only the scripts that settle jobs load it (`kind-model-file.ts`); no server carries it. Train it again after the list of kinds or many title rules change.
+
+**What it gave (2026-12-24, samples):** jobs without a kind went from 20.7% to 0.3% in Russia (14,766 jobs), from 48.7% to 0.2% in Czechia (15,008) and from 13.1% to 7.4% on company boards (1.62 million). Read by eye, about 85 in 100 of the model's guesses were right. An employer's own department names were tried and dropped: they told 9% of the unread titles and agreed with the title two times in three.
+
 ## Ranking
 
 For the 300, the person's role becomes a vector (their role's stored title vector, else its occupation's, blended with earlier titles at 0.3), and each job's title vector gives its exact similarity to it. That similarity sets the job's kind of role: the person's own at 0.65 or more, none at 0.45 or less, straight in between; a job the gate let in counts at least as a neighbouring kind, so it is ordered, not dropped. The label (strong, good, stretch) comes from that and the skill coverage, as before, and the order is label first, then this score:

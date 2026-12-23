@@ -9,6 +9,8 @@ import { kindCode, type WorkKind } from "./kinds";
 const FIRST: Partial<Record<WorkKind, readonly string[]>> = {
   healthcare: ["29", "31", "19-303"],
   care: ["21", "39", "31-112"],
+  // Hairdressers, coaches and trainers, lifeguards, casino and cinema staff.
+  personal: ["39-1", "39-3", "39-4", "39-5", "39-903", "27-202", "33-9092"],
   education: ["25"],
   science: ["19"],
   trades: ["47", "49"],
@@ -17,7 +19,8 @@ const FIRST: Partial<Record<WorkKind, readonly string[]>> = {
   design: ["51-6092"],
   driving: ["53", "43-5011", "43-5021", "43-5032", "43-5071"],
   retail: ["41-1011", "41-2", "27-1026"],
-  food: ["35", "39-6", "43-4081"],
+  // With hotels and travel: porters, tour guides, cabin crew, travel agents.
+  food: ["35", "39-6", "39-7", "43-4081", "43-4181", "41-3041", "53-2031"],
   cleaning: ["37"],
   // Guards, and the people who keep a site or its workers safe.
   security: ["33", "19-5", "11-3013.01", "13-1199.07"],
@@ -37,14 +40,14 @@ const NEXT: Partial<Record<WorkKind, readonly string[]>> = {
   trades: ["11-9021"],
   driving: ["11-3071"],
   // Performers, journalists, editors, interpreters and camera crews; the rest of 27 is design and marketing.
-  media: ["27-1013", "27-2", "27-302", "27-304", "27-309", "27-4"],
+  design: ["27-1013", "27-2", "27-302", "27-304", "27-309", "27-4"],
   food: ["11-9051", "11-9081"],
 };
 // What is left when neither the title nor the occupation names a kind.
 const REST: Partial<Record<WorkKind, readonly string[]>> = {
   office: ["43"],
-  media: ["27"],
-  business: ["11", "13"],
+  design: ["27"],
+  operations: ["11", "13"],
 };
 
 function longest(

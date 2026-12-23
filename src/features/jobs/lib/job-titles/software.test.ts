@@ -42,7 +42,7 @@ describe("the kind of work a title names", () => {
     ["TD Securities, Securities Operations Analyst", "finance"],
     ["Security Officer", "security"],
     ["Stage - Community Manager (H/F)", "marketing"],
-    ["Digital News Production Intern", "media"],
+    ["Digital News Production Intern", "design"],
     ["Production Intern", "factory"],
     // Titles in other languages.
     ["法人営業（東京）", "sales"],
@@ -63,6 +63,12 @@ describe("the kind of work a title names", () => {
     ["助理教授", "education"],
     ["強化学習エンジニア", "data"],
     ["Schoonmaak medewerker", "cleaning"],
+    // Kinds that hold more than one trade.
+    ["Hair Stylist", "personal"],
+    ["Personal Trainer", "personal"],
+    ["Travel Agent", "food"],
+    ["Journalist", "design"],
+    ["Facilities Manager", "operations"],
     // Everyday words, where no job name fits.
     ["Overnight Inbound (Stocking) (T1044)", "driving"],
     ["RN PRN Nights", "healthcare"],
