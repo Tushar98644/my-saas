@@ -24,7 +24,8 @@ import { matchesBody } from "./match-request";
 type JobMatchesState =
   | { status: "idle" }
   | { status: "loading"; previous: JobMatchesResponse | null }
-  | { status: "ready"; data: JobMatchesResponse }
+  // `checking`: an earlier list, shown while the newest is on its way.
+  | { status: "ready"; data: JobMatchesResponse; checking: boolean }
   | { status: "error"; error: unknown };
 
 export type SavedMark = { jobId: string; saved: boolean; savedCount: number };
@@ -149,7 +150,8 @@ export function useJobMatches({
   if (!queryKey) state = { status: "idle" };
   else if (query.isError && query.fetchStatus === "idle") {
     state = { status: "error", error: query.error };
-  } else if (query.data && !query.isPlaceholderData) state = { status: "ready", data: query.data };
+  } else if (query.data && !query.isPlaceholderData)
+    state = { status: "ready", data: query.data, checking: query.isFetching };
   else state = { status: "loading", previous: query.data ?? null };
 
   const shown = state.status === "ready" ? state.data : null;

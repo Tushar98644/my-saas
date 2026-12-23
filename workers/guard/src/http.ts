@@ -5,6 +5,8 @@ export class Unread extends Error {
     message: string,
     readonly waitMs = 0,
     readonly status = 0,
+    // The service has the question but answers it to nobody yet, so no key helps.
+    readonly notYet = false,
   ) {
     super(message);
   }
@@ -38,7 +40,12 @@ export async function ask(
     const asked = Number(res.headers.get("retry-after")) * 1_000 || 0;
     const again = res.status === 429 || res.status >= 500;
     if (!again || retried || asked > LONGEST_WAIT_MS)
-      throw new Unread(`${service} answered ${res.status}`, asked, res.status);
+      throw new Unread(
+        `${service} answered ${res.status}`,
+        asked,
+        res.status,
+        /not available yet/i.test(text),
+      );
     await new Promise<void>((resolve) => setTimeout(() => resolve(), asked || 1_000));
   }
 }

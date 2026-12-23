@@ -13,6 +13,7 @@
     "cantSave": "Couldn't save that",
     "openingInTailor": "Opening that job in Tailor…",
     "loading": "Loading jobs",
+    "matchingDetail": "Comparing your resume with every open job. This takes a few seconds.",
     "shown": "{shown} of {total} jobs shown, page {page} of {pages}.",
     "didntLoad": "Jobs didn't load",
     "tryAgain": "Try again",

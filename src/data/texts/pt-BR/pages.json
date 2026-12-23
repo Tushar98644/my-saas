@@ -2109,6 +2109,7 @@
     "working": {
       "import": "O Otto está lendo seu arquivo.",
       "job": "O Otto está lendo a vaga.",
+      "match": "O Otto está buscando as vagas que mais combinam com você.",
       "tailor": "O Otto está lendo a vaga e seu currículo.",
       "fix": "O Otto está pensando em uma linha mais forte.",
       "line": "O Otto está escrevendo sua linha.",
@@ -3937,6 +3938,7 @@
       "cantSave": "Não foi possível salvar",
       "openingInTailor": "Abrindo essa vaga em Personalizar…",
       "loading": "Carregando vagas",
+      "matchingDetail": "Ele compara seu currículo com todas as vagas abertas. Leva alguns segundos.",
       "shown": "{shown} de {total} vagas exibidas, página {page} de {pages}.",
       "didntLoad": "As vagas não carregaram",
       "tryAgain": "Tentar de novo",

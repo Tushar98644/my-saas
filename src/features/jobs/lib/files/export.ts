@@ -69,6 +69,7 @@ import {
 import { boardFiles } from "./board-export";
 import { indexOfId } from "./read";
 import { splitScan } from "./regions";
+import { splitByWork } from "./work-scans";
 import type { FileSink } from "./sink";
 
 // The daily export (docs/job-files.md): every job young enough to show and what the app reads with it, from the job database to
@@ -310,6 +311,16 @@ export async function exportJobFiles(
   ];
   const scanFiles = await inOrder(scans.length, (at) => encodeScanAside(scans[at]![1]));
   scans.forEach(([key], at) => add("private", key, scanFiles[at]!));
+  // And its openings by kind of work (work-scans.ts: Matches for a role), all in one file.
+  const kinds = [...splitByWork(scan)];
+  const kindFiles = await inOrder(kinds.length, (at) => encodeScanAside(kinds[at]![1]));
+  const work: Record<string, [number, number]> = {};
+  let from = 0;
+  kinds.forEach(([kind], at) => {
+    work[kind] = [from, kindFiles[at]!.byteLength];
+    from += kindFiles[at]!.byteLength;
+  });
+  add("private", paths.work(version), Buffer.concat(kindFiles));
 
   // Cards: no link, no board id (a board's link pattern with it is the link) and no word of a post: its first lines are
   // in the board's own rows alone.
@@ -530,6 +541,7 @@ export async function exportJobFiles(
     bundles,
     postBoards: [...postBoards].sort((a, b) => a - b),
     regions: regionJobs,
+    work,
     docs,
     maps: maps.length,
   };

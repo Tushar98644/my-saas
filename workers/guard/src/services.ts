@@ -10,8 +10,8 @@ import { ask, bearer, count, list, post, record, Unread, word } from "./http";
 import type { State } from "./state";
 import { answersGone, answersOld, clock, jobFilesGone, jobFilesOld, number } from "./words";
 
-// "later": the first number comes tomorrow, as it is the difference between two mornings.
-type Level = "fine" | "watch" | "act" | "unknown" | "later";
+// "later": the first number comes tomorrow, as it is the difference between two mornings. "elsewhere": no program is told.
+type Level = "fine" | "watch" | "act" | "unknown" | "later" | "elsewhere";
 // `alarm`: too much to wait for the morning.
 export type Row = { name: string; used: string; limit: string; level: Level; alarm?: boolean };
 
@@ -57,11 +57,25 @@ export async function supabase(env: Env, now: number, n: Numbers): Promise<Row[]
   const total = (from: Record<string, unknown>) =>
     count(record(from.summary, "Supabase's summary").quantity, "Supabase's number");
 
-  const [sent, lastDay, people] = await Promise.all([
+  const answers = await Promise.all([
     meter("egress", { variants: "uncached" }),
     meter("egress", { variants: "uncached", start_at: time(now - DAY) }),
     meter("monthly_active_users"),
-  ]);
+  ]).catch((error: unknown) => {
+    if (error instanceof Unread && error.notYet) return null;
+    throw error;
+  });
+  // What Supabase said on 2026-12-24. The day it opens the question, the numbers come by themselves.
+  if (!answers)
+    return [
+      {
+        name: "Supabase: data sent, 30 days",
+        used: `Supabase tells no program yet: look at https://supabase.com/dashboard/org/${slug}/usage`,
+        limit: `${number(n.SUPABASE_EGRESS_GB)} GB`,
+        level: "elsewhere",
+      },
+    ];
+  const [sent, lastDay, people] = answers;
   const week = list(sent.buckets, "Supabase's days").flatMap((bucket) => {
     const { start_at, quantity } = record(bucket, "a day of Supabase's");
     const start = Date.parse(word(start_at, "a day's start"));
@@ -86,7 +100,8 @@ const WRITES = new Set(
   ),
 );
 const READS = new Set(
-  "HeadBucket HeadObject GetObject UsageSummary GetBucketEncryption GetBucketLocation GetBucketCors GetBucketLifecycleConfiguration".split(
+  // The last two aren't on the price list: Cloudflare's own pages ask them when a bucket is looked at.
+  "HeadBucket HeadObject GetObject UsageSummary GetBucketEncryption GetBucketLocation GetBucketCors GetBucketLifecycleConfiguration GetBucketSippyConfiguration GetBucketNotificationConfiguration".split(
     " ",
   ),
 );

@@ -77,6 +77,7 @@ import {
   JOB_PANEL,
   JobsPager,
   LookingForSkeleton,
+  LoadingMatches,
   LoadingRows,
   MapSkeleton,
   MoreWithPro,
@@ -383,6 +384,7 @@ export function JobsPage() {
   }
   // A new choice, filter or page keeps the last list up while it loads, so Otto says what it's reading.
   const refreshing = state.status === "loading" && data !== null;
+  const checking = state.status === "ready" && state.checking;
   const occupation =
     data?.lookingFor?.title === lookingFor?.title ? (data?.occupation?.name ?? null) : null;
   if (refreshing && lookingFor)
@@ -461,7 +463,7 @@ export function JobsPage() {
     <div className={cn("flex flex-col gap-3.5", waiting && "max-sm:hidden")}>
       <div className="flex items-start justify-between gap-x-6 gap-y-3 sm:items-center">
         {message || waiting ? (
-          <OttoLine message={message} loading={waiting} busy={refreshing} />
+          <OttoLine message={message} loading={waiting} busy={refreshing || checking} />
         ) : (
           <span />
         )}
@@ -501,7 +503,11 @@ export function JobsPage() {
 
   const rows =
     !data || !cards || (showDeck && !deckCode) ? (
-      <LoadingRows />
+      data ? (
+        <LoadingRows />
+      ) : (
+        <LoadingMatches />
+      )
     ) : showDeck && deckCode && userId && data.jobs.length > 0 ? (
       <deckCode.MatchDeck
         jobs={data.jobs}

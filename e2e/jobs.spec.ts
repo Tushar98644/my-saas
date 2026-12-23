@@ -179,6 +179,47 @@ test.describe("Jobs tab", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Job 3 of 5" })).toBeVisible();
   });
 
+  test("the first list says what takes its time, and the next visit has it at once", async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await withResume(page);
+    await fakeJobFeed(page);
+    let hold = Promise.resolve();
+    let release = () => {};
+    const holdMatches = () => (hold = new Promise<void>((resolve) => (release = resolve)));
+    await page.route("**/api/jobs/matches", async (route) => {
+      await hold;
+      await route.fallback();
+    });
+
+    holdMatches();
+    await page.goto("/dashboard/jobs");
+    await expect(page.getByText("Otto is matching you with the best jobs.")).toBeVisible(
+      FIRST_LOAD,
+    );
+    await expect(page.getByText(/This takes a few seconds\.$/)).toBeVisible();
+    release();
+    const [first, second] = FEED_JOBS;
+    await expect(jobCard(page, first!.title)).toBeVisible();
+
+    // Passed, so the list kept in this browser leaves it out too.
+    await page.keyboard.press("ArrowLeft");
+    await page.getByRole("button", { name: "Wrong level" }).click();
+    await expect(jobCard(page, second!.title)).toBeVisible();
+
+    holdMatches();
+    await page.reload();
+    await expect(jobCard(page, second!.title)).toBeVisible();
+    await expect(page.getByText("Otto is matching you with the best jobs.")).toHaveCount(0);
+    // The newer list has the passed job on top again (this feed forgets passes): the one being read stays.
+    const newer = page.waitForResponse("**/api/jobs/matches");
+    release();
+    await (await newer).finished();
+    await expect(page.getByRole("heading", { level: 2, name: "Job 1 of 5" })).toBeVisible();
+    await expect(jobCard(page, second!.title)).toBeVisible();
+  });
+
   test("Pro saves a job, finds it on the board, and removes it again", async ({ page }) => {
     await signedIn(page);
     await withResume(page);

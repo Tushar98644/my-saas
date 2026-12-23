@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { RoleGate } from "@/features/jobs/lib/match/role-gate";
 import { boardOfId } from "@/features/jobs/lib/store/codes";
 import { jobsOfCold, type PackJob } from "@/features/jobs/lib/store/packs";
 import { log } from "@/lib/log";
@@ -17,6 +18,7 @@ import {
   type ScanData,
 } from "./format";
 import { mergeScans, regionFilesFor } from "./regions";
+import { workCellsFor } from "./work-scans";
 import {
   bucketName,
   CARD_SHARDS,
@@ -200,7 +202,8 @@ export type JobFiles = JobRun & {
 };
 
 const POINTER_MS = 60_000;
-// Region combinations kept decoded per run (regionFiles); each region's own scan is kept once below them.
+// Region combinations and roles kept decoded per run (regionFiles, matchingFiles); each region's own scan is kept once
+// below them.
 const REGION_SETS = 8;
 let pointer: { at: number; latest: Latest } | null = null;
 type Loaded = {
@@ -367,12 +370,14 @@ async function readScan(
   closed: boolean,
   key: string,
   what: Record<string, unknown>,
+  part?: FilePart,
 ): Promise<ScanData> {
   const started = performance.now();
   const files = src();
-  const bytes = files.opened
-    ? await files.opened(key, closed)
-    : await runFile(closed, key).then((file) => file && unbrotli(file));
+  const bytes =
+    files.opened && !part
+      ? await files.opened(key, closed)
+      : await runFile(closed, key, part).then((file) => file && unbrotli(file));
   if (!bytes) throw new Error(`Job file ${key} is missing`);
   const scan = scanFrom(bytes);
   log.info("job_files.loaded", {
@@ -477,7 +482,7 @@ export async function regionFiles(
   if (!files || loaded.full) return jobFiles(now);
   const present = files.filter((file) => (counts![file] ?? 0) > 0);
   const key = present.join(",");
-  const value = kept(loaded.regionSets, key, async () => {
+  return regionSet(loaded, key, async () => {
     const scans = await Promise.all(
       present.map((file) =>
         kept(loaded.regionScans, file, () =>
@@ -490,9 +495,37 @@ export async function regionFiles(
     );
     return withScan(run, mergeScans(scans));
   });
+}
+
+function regionSet(loaded: Loaded, key: string, load: () => Promise<JobFiles>): Promise<JobFiles> {
+  const value = kept(loaded.regionSets, key, load);
   if (loaded.regionSets.size > REGION_SETS)
     loaded.regionSets.delete(loaded.regionSets.keys().next().value!);
   return value;
+}
+
+// What a ranking looks for: the places its jobs may be in (null: anywhere) and its role's gate.
+export type Wanted = { places: readonly string[] | null; gate?: RoleGate | null };
+
+// The run with only the jobs a ranking can keep: its role's kinds of work, else its places' regions. Same answers as
+// jobFiles() (match-index.ts).
+export async function matchingFiles({ places, gate }: Wanted, now = Date.now()): Promise<JobFiles> {
+  const { run, loaded } = await loadedFor(now);
+  const { work } = run.meta;
+  if (!gate || !work || loaded.full) return regionFiles(places, now);
+  const kinds = workCellsFor(gate, Object.keys(work));
+  return regionSet(loaded, `work:${kinds.join(",")}`, async () => {
+    const scans = kinds.map((kind) => {
+      const [from, length] = work[kind]!;
+      return readScan(
+        run.closed,
+        paths.work(run.version),
+        { version: run.version, work: kind },
+        { from, length },
+      );
+    });
+    return withScan(run, mergeScans(await Promise.all(scans)));
+  });
 }
 
 // Production's first read of a run stamps job_files_state.served_at, which the drop of the job tables waits for

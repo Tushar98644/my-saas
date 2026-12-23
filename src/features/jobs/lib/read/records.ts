@@ -32,6 +32,7 @@ import { unpackPost } from "../store/post-bytes";
 import { boardJobs, boardOfId, SHOWN_FOR_MS, jobsByIds, type PackJob } from "../store/packs";
 import { titleCodeFrom, type TitleCode } from "../match/title-code";
 import { titleId, titleVectorKey } from "../match/title-vectors";
+import type { Wanted } from "../files/read";
 import type { FeedJob, JobSnapshot, JobSourceId, RoleFamily, SavedJob } from "../types";
 
 export const CANDIDATE_POOL = 300;
@@ -336,16 +337,16 @@ async function fileRows(
   });
 }
 
-// places: the place list the openings were ranked for (match-index.ts), so the job files read only its regions
-// (job-files/regions.ts keeps an opening's copies in its file); undefined reads every job. Without links or posts.
+// wanted: what the openings were ranked for (match-index.ts), so the job files read only its part of the jobs (an
+// opening's copies are in every part it is in); undefined reads every job. Without links or posts.
 async function packCopies(
   db: Db | Tx,
   groups: readonly Group[],
-  places?: readonly string[] | null,
+  wanted?: Wanted,
 ): Promise<CandidateRow[]> {
   if (jobFilesOn()) {
-    const { jobFiles, regionFiles } = await import("@/features/jobs/lib/files/read");
-    const run = places === undefined ? await jobFiles() : await regionFiles(places);
+    const { jobFiles, matchingFiles } = await import("@/features/jobs/lib/files/read");
+    const run = wanted ? await matchingFiles(wanted) : await jobFiles();
     const ids = groups.flatMap((group) =>
       run.copiesOf(group.board, group.grp).map((row) => run.scan.id[row]!),
     );
@@ -355,12 +356,10 @@ async function packCopies(
       ids.sort((a, b) => a - b),
     );
   }
-  const wanted = new Set(groups.map((group) => `${group.board}:${group.grp}`));
+  const keys = new Set(groups.map((group) => `${group.board}:${group.grp}`));
   const jobs = [...(await boardJobs(db, [...new Set(groups.map((group) => group.board))])).values()]
     .flat()
-    .filter(
-      (job) => (job.flags & FLAG.copy) !== 0 && wanted.has(`${boardOfId(job.id)}:${job.grp}`),
-    );
+    .filter((job) => (job.flags & FLAG.copy) !== 0 && keys.has(`${boardOfId(job.id)}:${job.grp}`));
   return packRows(db, jobs);
 }
 
@@ -370,19 +369,19 @@ type Group = { board: number; grp: number };
 export async function copyRows(
   db: Db,
   groups: readonly Group[],
-  places?: readonly string[] | null,
+  wanted?: Wanted,
 ): Promise<CandidateRow[]> {
   if (groups.length === 0) return [];
-  return packCopies(db, groups, places);
+  return packCopies(db, groups, wanted);
 }
 
 export async function searchCopyRows(
   db: Db,
   groups: readonly Group[],
-  places?: readonly string[] | null,
+  wanted?: Wanted,
 ): Promise<SearchRow[]> {
   if (groups.length === 0) return [];
-  return (await packCopies(db, groups, places)).map(searchRowOf);
+  return (await packCopies(db, groups, wanted)).map(searchRowOf);
 }
 
 // A gone job, from what a saved job or application kept of it.

@@ -25,6 +25,7 @@ import { copyRows, jobCounts, listingRows } from "@/features/jobs/lib/read/recor
 import { refreshSkillWeights, saveJobs, syncBoards } from "@/features/jobs/lib/store/store";
 import { changeJobs, storedJobs } from "@/features/jobs/lib/test-fixtures";
 import { acceptedPlaces } from "@/features/jobs/lib/match/looking-for";
+import { roleGate } from "@/features/jobs/lib/match/role-gate";
 import { DEFAULT_FILTERS } from "@/features/jobs/lib/types";
 import { cityJobs, READY_SIZES, readyFile } from "@/features/board/lib/ready";
 import type { NameCounts } from "@/features/board/lib/suggest";
@@ -33,7 +34,7 @@ import { exportReadyAnswers } from "./ready-answers";
 import { decodeScan, encodeScan, packEntries, unpackEntries, type MetaFile } from "./format";
 import { scanOf } from "./export";
 import { localSink, r2Sink, BucketFullError, type FileSink } from "./sink";
-import { jobFiles, regionFiles, resetJobFiles, sourceFromEnv } from "./read";
+import { jobFiles, matchingFiles, regionFiles, resetJobFiles, sourceFromEnv } from "./read";
 import { CARD_SHARDS, OLD_SHARDS_IN_FILE, SHARDS_IN_FILE, versionOf, wordFile } from "./layout";
 
 describe("SigV4", () => {
@@ -359,13 +360,40 @@ describe("job files match the database", () => {
       }
       return out;
     };
+    // Work scans (work-scans.ts): for a role only its kinds of work.
+    const gates = [
+      roleGate({ occupation: "15-1252.00", family: null }),
+      roleGate({ occupation: "29-1141.00", family: null }),
+      roleGate({ occupation: null, family: "engineering" }),
+      roleGate({ occupation: null, family: "data" }),
+    ];
+    const byRole = async () => {
+      const counts = await readStoredCounts(db);
+      const out = [];
+      for (const gate of gates)
+        for (const places of [null, ["DE"]])
+          for (const q of ["", "engineer"]) {
+            const asked = { ...query, places, gate, filters: { ...DEFAULT_FILTERS, q } };
+            const pool = await poolOpenings(db, asked, counts, NOW);
+            const map = await poolCompanies(db, asked, counts, NOW);
+            const found = pool.openings.map((o) => [o.row.id, o.copies.length]);
+            out.push({ found, groups: pool.groups, mapped: map.openings });
+          }
+      return out;
+    };
     delete process.env.JOBS_FROM_FILES;
+    const rolesFromDb = await byRole();
+    expect(rolesFromDb.some(({ found }) => found.length > 0)).toBe(true);
     const placesFromDb = await byPlaces();
     expect(placesFromDb.some((ids) => ids.length > 0)).toBe(true);
     process.env.JOBS_FROM_FILES = "1";
     resetJobFiles();
     expect((await regionFiles(["US"])).scan.n).toBeLessThan(8);
     expect(await byPlaces()).toEqual(placesFromDb);
+    resetJobFiles();
+    const nurses = { places: null, gate: gates[1] };
+    expect((await matchingFiles(nurses)).scan.n).toBe(0);
+    expect(await byRole()).toEqual(rolesFromDb);
   });
 
   it("answers the common searches the same however many processes share them, the pointer last", async () => {

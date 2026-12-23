@@ -34,6 +34,7 @@
   "working": {
     "import": "Otto is reading your file.",
     "job": "Otto is reading the job post.",
+    "match": "Otto is matching you with the best jobs.",
     "tailor": "Otto is reading the job post and your resume.",
     "fix": "Otto is thinking up a stronger line.",
     "line": "Otto is writing your line.",

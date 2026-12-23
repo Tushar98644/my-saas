@@ -2109,6 +2109,7 @@
     "working": {
       "import": "Otto liest deine Datei.",
       "job": "Otto liest die Stellenanzeige.",
+      "match": "Otto sucht die Jobs, die am besten zu dir passen.",
       "tailor": "Otto liest die Stellenanzeige und deinen Lebenslauf.",
       "fix": "Otto überlegt sich eine stärkere Zeile.",
       "line": "Otto schreibt deine Zeile.",
@@ -3937,6 +3938,7 @@
       "cantSave": "Speichern hat nicht geklappt",
       "openingInTailor": "Die Stelle wird in Anpassen geöffnet…",
       "loading": "Jobs werden geladen",
+      "matchingDetail": "Er vergleicht deinen Lebenslauf mit allen offenen Stellen. Das dauert ein paar Sekunden.",
       "shown": "{shown} von {total} Jobs angezeigt, Seite {page} von {pages}.",
       "didntLoad": "Die Jobs wurden nicht geladen",
       "tryAgain": "Erneut versuchen",

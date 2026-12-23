@@ -95,6 +95,22 @@ describe("the morning email", () => {
     expect(text).toContain("I couldn't check the accounts.");
   });
 
+  it("says where to look when Supabase tells no program its numbers, and raises no alarm", async () => {
+    await w.pass(10 * MINUTE);
+    w.now = NIGHT;
+    w.broken.set("api.supabase.com", () =>
+      Response.json(
+        { error: { code: "forbidden", description: "This endpoint is not available yet." } },
+        { status: 403 },
+      ),
+    );
+    await w.pass(10 * MINUTE);
+    expect(last()?.subject).toBe("Otto: all fine");
+    expect(last()?.text).toContain(
+      "https://supabase.com/dashboard/org/org/usage | 5 GB | look there",
+    );
+  });
+
   it("says in the very first email what is wrong with a key or a setting", async () => {
     delete w.env.VERCEL_TOKEN;
     w.env.FLOOR_15MIN = "5.000,-";

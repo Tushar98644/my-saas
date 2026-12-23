@@ -2109,6 +2109,7 @@
     "working": {
       "import": "Otto lit ton fichier.",
       "job": "Otto lit l'offre d'emploi.",
+      "match": "Otto cherche les offres qui te correspondent le mieux.",
       "tailor": "Otto lit l'offre d'emploi et ton CV.",
       "fix": "Otto cherche une ligne plus forte.",
       "line": "Otto écrit ta ligne.",
@@ -3937,6 +3938,7 @@
       "cantSave": "Impossible d'enregistrer",
       "openingInTailor": "Ouverture de cette offre dans Adapter…",
       "loading": "Chargement des offres",
+      "matchingDetail": "Il compare ton CV à toutes les offres ouvertes. Cela prend quelques secondes.",
       "shown": "{shown} offres affichées sur {total}, page {page} sur {pages}.",
       "didntLoad": "Les offres ne se sont pas chargées",
       "tryAgain": "Réessayer",

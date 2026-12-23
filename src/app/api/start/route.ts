@@ -6,7 +6,13 @@ import { hasProTools } from "@/config/plans";
 import { dailyJobs } from "@/features/jobs/lib/match/daily-jobs";
 import { seesFullJobs } from "@/features/jobs/lib/match/paywall";
 import { startSeeds } from "@/app/[lang]/dashboard/seeds";
-import { laterPlan, laterReads, LaterSchema, startLater } from "@/app/[lang]/dashboard/start-later";
+import {
+  laterPlan,
+  laterReads,
+  LaterSchema,
+  readRunFor,
+  startLater,
+} from "@/app/[lang]/dashboard/start-later";
 import { sessionHintHeader } from "@/features/account/components/sign-in/session-hint";
 import { rejectCrossSite, rejectNonJson } from "@/features/auth/lib/route-guards";
 import { signedIn } from "@/features/auth/lib/session";
@@ -89,6 +95,7 @@ export const POST = withApiLocale(async function POST(req: Request): Promise<Res
     const today = counted && !ask.back ? calendarDay(Date.now(), ask.timeZone) : null;
     const plan =
       ask.later && !ask.back ? laterPlan(path, ask.search, opening.application, ask.later) : null;
+    readRunFor(plan);
     const marking = markingDay(today === ask.day ? null : today);
     const account = await signedIn({
       ...marking,

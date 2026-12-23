@@ -34,6 +34,8 @@ export const paths = {
   scan: (version: string) => `v/${version}/scan.br`,
   // regions.ts: one region's (or the shared file's) part of the scan.
   region: (version: string, file: string) => `v/${version}/scan/${file}.br`,
+  // work-scans.ts: the openings of each kind of work, one part after another (format.ts MetaFile.work).
+  work: (version: string) => `v/${version}/scan/work.bin`,
   card: (version: string, shard: number) => `v/${version}/cards/${shard}.br`,
   words: (version: string, file: string) => `v/${version}/words/${file}.br`,
   // Bundles (format.ts Bundles); card, words and shard are the single files of runs written before them.

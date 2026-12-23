@@ -475,13 +475,14 @@ describe("jobs from the job files", () => {
       expect((await open("/dashboard/jobs", { jobs: false, facts: true })).second).toBeUndefined();
     });
 
-    it("never waits for slow job files: the lists go at once, the rest is left to the page", async () => {
-      const { id } = await signIn("pro", "later6@example.com");
+    // Slow files, as a server that has just started reads them: the lists go at once, and then the second line.
+    async function openSlowly(email: string) {
+      const { id } = await signIn("pro", email);
       const files = sourceFromEnv();
       resetJobFiles({
         ...files,
         pub: async (...asked) => {
-          await new Promise((resolve) => setTimeout(resolve, 2_500));
+          await new Promise((resolve) => setTimeout(resolve, 1_200));
           return files.pub(...asked);
         },
       });
@@ -493,14 +494,30 @@ describe("jobs from the job files", () => {
       const words = new TextDecoder();
       expect(words.decode((await read.read()).value)).toMatch(/^\{"ok":true,"me":.*\n$/);
       expect(Date.now() - began).toBeLessThan(1_000);
-      expect(JSON.parse(words.decode((await read.read()).value))).toEqual({
-        matches: null,
-        facts: null,
-        history: null,
-      });
-      expect(Date.now() - began).toBeLessThan(2_200);
-      await new Promise((resolve) => setTimeout(resolve, 1_500));
-      expect(await linksCounted(id)).toBe(0);
+      const second = JSON.parse(words.decode((await read.read()).value)) as StartLater;
+      return { id, second };
+    }
+
+    it("waits for slow job files, so the page never asks a second time", async () => {
+      const { id, second } = await openSlowly("later6@example.com");
+      expect(second.matches!.answer.jobs.length).toBeGreaterThan(0);
+      expect(second.facts).not.toBeNull();
+      expect(await linksCounted(id)).toBe(second.matches!.answer.jobs.length);
+    });
+
+    it("gives up on files that take too long, and counts nothing then", async () => {
+      const real = setTimeout;
+      vi.stubGlobal("setTimeout", (run: () => void, ms: number) =>
+        real(run, ms === 10_000 ? 500 : ms),
+      );
+      try {
+        const { id, second } = await openSlowly("later7@example.com");
+        expect(second).toEqual({ matches: null, facts: null, history: null });
+        await new Promise((resolve) => real(resolve, 4_000));
+        expect(await linksCounted(id)).toBe(0);
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
   });
 });

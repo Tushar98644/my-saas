@@ -6,7 +6,11 @@ import type { JobMatchesResponse } from "@/features/jobs/lib/types";
 import { FACTS_KEY, FIT_KEY, JOB_MATCHES, MATCHES_KEY as KEY } from "./keys";
 import { JOB_MATCHES_STALE_MS } from "./options";
 
-// The opening Jobs list last shown in this browser, so a reload while it's still fresh shows it at once.
+// The opening Jobs list last shown in this browser, so the page has it at once. One past its staleTime is asked for
+// again beside it, and the job on top stays there (use-deck.ts).
+const KEPT_MS = 24 * 60 * 60_000;
+// Passed on this page: the server leaves them out of its next answer, and so does the copy kept here.
+const passed = new Set<string>();
 
 type Remembered = {
   userId: string;
@@ -37,11 +41,18 @@ export function rememberShownMatches(
   const [, userId, body] = queryKey;
   const request = body as { view?: unknown; page?: unknown } | undefined;
   if (typeof userId !== "string" || request?.view !== "matches" || request.page !== 1) return;
-  if (data.locked || at <= 0) return;
-  writeJsonItem(KEY, { userId, queryKey, data, at } satisfies Remembered);
+  if (at <= 0) return;
+  const jobs = data.jobs.filter((job) => !passed.has(job.id));
+  if (jobs.length === 0) return removeItem(KEY);
+  writeJsonItem(KEY, { userId, queryKey, data: { ...data, jobs }, at } satisfies Remembered);
 }
 
-// Fresh only: a list past its staleTime would refetch at once and could change while being read.
+export function forgetPassedMatch(jobId: string): void {
+  passed.add(jobId);
+  const saved = readJsonItem(KEY);
+  if (isRemembered(saved)) rememberShownMatches(saved.queryKey, saved.data, saved.at);
+}
+
 export function recallMatches(client: QueryClient, userId: string, now = Date.now()): void {
   const saved = readJsonItem(KEY);
   if (!isRemembered(saved)) return;
@@ -50,9 +61,11 @@ export function recallMatches(client: QueryClient, userId: string, now = Date.no
     return;
   }
   const age = now - saved.at;
-  if (age < 0 || age >= JOB_MATCHES_STALE_MS) return;
+  if (age < 0 || age >= KEPT_MS) return;
   if (client.getQueryData(saved.queryKey) !== undefined) return;
-  client.setQueryData(saved.queryKey, saved.data, { updatedAt: saved.at });
+  // Free's list is always asked for again: its owner may have Pro since, or a new day's jobs.
+  const updatedAt = saved.data.locked ? Math.min(saved.at, now - JOB_MATCHES_STALE_MS) : saved.at;
+  client.setQueryData(saved.queryKey, saved.data, { updatedAt });
 }
 
 export function forgetMatches(): void {

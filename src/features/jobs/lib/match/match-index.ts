@@ -4,7 +4,13 @@ import { companyVisa, jobBoards, jobCountsRow, jobPacks, packedJobs } from "@/db
 import { postFacts } from "@/features/eligibility/lib/facts";
 import { namesArea, type AreaText } from "@/features/jobs/lib/geo/areas";
 import type { ContentLang } from "@/i18n/languages";
-import { jobFiles, jobRun, regionFiles, type JobFiles } from "@/features/jobs/lib/files/read";
+import {
+  jobFiles,
+  jobRun,
+  matchingFiles,
+  type JobFiles,
+  type Wanted,
+} from "@/features/jobs/lib/files/read";
 import { jobFilesOn } from "@/features/jobs/lib/files/layout";
 import { log } from "@/lib/log";
 import {
@@ -445,6 +451,12 @@ const floatArray = (values: readonly number[]) =>
 const textArrayLiteral = (values: readonly string[]) =>
   `{${values.map((value) => `"${value.replace(/["\\]/g, "")}"`).join(",")}}`;
 
+// The part of the job files a query needs. The kinds of work hold the openings a build marked, and nothing else.
+const wantedOf = ({ places, gate }: PoolQuery, built: boolean): Wanted => ({
+  places,
+  gate: built ? gate : null,
+});
+
 type Scored = { id: number; score: number; near: boolean; posted: number; groups: number };
 
 // What the match scan reads: each job unnested from its part's hot arrays (packs.ts), only the arrays this scan
@@ -504,8 +516,7 @@ async function scoredOpenings(
   built: boolean,
 ): Promise<Scored[]> {
   if (jobFilesOn()) {
-    // Only the regions the person's places reach (job-files/regions.ts); every job for "anywhere".
-    const all = fileScored(await regionFiles(query.places), query, table, now, built);
+    const all = fileScored(await matchingFiles(wantedOf(query, built)), query, table, now, built);
     const window = page ? all.slice(page.offset, page.offset + page.limit) : all;
     return window.map((row) => ({ ...row, groups: all.length }));
   }
@@ -582,7 +593,8 @@ function scoredSource(
   ];
   const gate = query.gate ?? null;
   if (gate) {
-    const gateFamily = familyCode(gate.family);
+    // -1: a role of no kind lets in no job without an occupation (role-gate.ts gateAllows).
+    const gateFamily = familyCode(gate.family) || -1;
     conditions.push(
       gate.codes.length > 0
         ? sql`(case when l.occ <> 0 then l.occ = any(${intArray(gate.codes.map(packOccupation))}::int[])
@@ -723,7 +735,7 @@ function fileScored(
   const own = new Set(families.map((family) => familyCode(family)));
   const pastSet = new Set(past.map((family) => familyCode(family)));
   const gate = query.gate ?? null;
-  const gateFamily = gate ? familyCode(gate.family) : 0;
+  const gateFamily = (gate && familyCode(gate.family)) || -1;
   const gateCodes = new Set(gate ? gate.codes.map(packOccupation) : []);
   const kinCodes = new Set(gate ? gate.kin.map(packOccupation) : []);
   const langs = query.langs ? new Set(langCodes(query.langs)) : null;
@@ -878,7 +890,7 @@ export async function poolOpenings(
   const copies = await copyRows(
     db,
     rows.filter((row) => row.flags & FLAG.hasCopies),
-    query.places,
+    wantedOf(query, counts !== null),
   );
   const byId = new Map(rows.map((row) => [row.listing, row]));
   const byGroup = groupCopies(copies);
@@ -926,7 +938,7 @@ async function searchMatches(
     await searchCopyRows(
       db,
       leads.filter((row) => row.flags & FLAG.hasCopies),
-      query.places,
+      wantedOf(query, built),
     ),
   );
   const hit = new Set(
@@ -957,7 +969,7 @@ export async function poolCompanies(
   const table = await buildTables(db, counts?.builtAt ?? -1);
   const searching = [query.filters.q, query.filters.place].some((text) => queryWords(text).length);
   if (!searching && jobFilesOn()) {
-    const run = await regionFiles(query.places);
+    const run = await matchingFiles(wantedOf(query, counts !== null));
     const all = fileScored(run, query, table, now, counts !== null);
     const tally = new Map<string, PooledCompany>();
     for (const item of all.slice(0, MAP_POOL)) {

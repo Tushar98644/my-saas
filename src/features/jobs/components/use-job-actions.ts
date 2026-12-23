@@ -22,6 +22,7 @@ import type {
 import type { AskedAppliedAnswer, FeedJob } from "@/features/jobs/lib/types";
 import type { Resume } from "@/features/resume/lib/schema";
 import type { CopyRef } from "@/features/resume/lib/sync/api-types";
+import { forgetPassedMatch } from "@/lib/queries/matches-memory";
 import { forgetSavedJobs } from "@/features/applications/components/board/use-board-extras";
 import { formatDay } from "@/features/dashboard/components/i18n";
 import type { StudioActions } from "@/features/dashboard/components/use-studio-actions";
@@ -71,6 +72,7 @@ export function useJobActions({
     if (!data) return;
     const shown = data.jobs.find((item) => item.id === job.id);
     if (!shown && kind !== "asked_applied") return;
+    if (kind === "not_fit") forgetPassedMatch(job.id);
     void api
       .jobEvent({
         kind,

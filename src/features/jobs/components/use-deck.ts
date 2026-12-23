@@ -119,6 +119,8 @@ export function useDeck({
   // A strong match just kept: the moment to offer its tailored resume.
   const [fit, setFit] = useState<MatchedJob | null>(null);
   const [first, setFirst] = useState<string | null>(null);
+  const [shownJobs, setShownJobs] = useState(jobs);
+  const [held, setHeld] = useState<string | null>(null);
   const start = useRef<{ x: number; moved: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -143,19 +145,28 @@ export function useDeck({
     setLikes((all) => ({ ...all, [likeKey(target)]: next }));
     keepLikes(likeKey(target), next);
   }
-  const waiting = jobs.filter(
-    (job) =>
-      !passed.has(job.id) &&
-      !picked(job) &&
-      !job.closed &&
-      !labels.get(job.id)?.applied &&
-      job.id !== asking?.id,
-  );
+  const waits = (job: MatchedJob) =>
+    !passed.has(job.id) &&
+    !picked(job) &&
+    !job.closed &&
+    !labels.get(job.id)?.applied &&
+    job.id !== asking?.id;
   // A job picked from what's next comes to the top; the others keep their order.
-  const lead = first ?? returned;
-  const deck = lead
-    ? [...waiting.filter(({ id }) => id === lead), ...waiting.filter(({ id }) => id !== lead)]
-    : waiting;
+  const topOf = (list: readonly MatchedJob[]) => {
+    for (const id of [first, held, returned]) {
+      const top = list.find((job) => job.id === id);
+      if (top) return top;
+    }
+    return list[0];
+  };
+  const waiting = jobs.filter(waits);
+  // A newer list may take this one's place while its top job is being read: that job stays on top.
+  if (jobs !== shownJobs) {
+    setShownJobs(jobs);
+    setHeld(topOf(shownJobs.filter(waits))?.id ?? null);
+  }
+  const top = topOf(waiting);
+  const deck = top ? [top, ...waiting.filter((job) => job !== top)] : waiting;
   const job = asking ? null : (deck[0] ?? null);
   const chosen = jobs.filter(picked);
 

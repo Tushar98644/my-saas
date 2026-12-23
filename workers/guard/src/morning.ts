@@ -32,6 +32,7 @@ const STATES: Record<Row["level"], string> = {
   act: "LOOK AT THIS",
   unknown: "couldn't check",
   later: "tomorrow",
+  elsewhere: "look there",
 };
 
 // Every service once a day. What can't be read is one of the things to look at, never "fine".
@@ -66,7 +67,7 @@ export async function morningMail(env: Env, run: Run, seen: Seen): Promise<Omit<
     level: "act",
   }));
   const rows = [...services.flat(), ...settings];
-  const wrong = rows.filter(({ level }) => level !== "fine" && level !== "later").length;
+  const wrong = rows.filter(({ level }) => !["fine", "later", "elsewhere"].includes(level)).length;
   const notes = state.notes;
   state.notes = [];
   return {

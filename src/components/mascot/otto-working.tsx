@@ -12,6 +12,7 @@ type OttoTask = keyof Messages["app"]["working"];
 const TASK_POSE: Record<OttoTask, OttoPose> = {
   import: "read",
   job: "read",
+  match: "read",
   tailor: "read",
   fix: "think",
   line: "think",

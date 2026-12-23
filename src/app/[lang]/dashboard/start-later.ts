@@ -13,6 +13,8 @@ import { FACTS_MAX, factsLimit, jobFacts } from "@/features/board/lib/facts";
 import { workProfileOf } from "@/features/eligibility/lib/records";
 import { postsOf } from "@/features/extension/lib/posts";
 import { openingMatchesRequest } from "@/features/jobs/components/match-request";
+import { jobFilesOn } from "@/features/jobs/lib/files/layout";
+import { jobRun } from "@/features/jobs/lib/files/read";
 import {
   answerMatches,
   askedTitles,
@@ -37,9 +39,10 @@ import type { StartRows } from "./account-rows";
 // /api/jobs/facts, /api/billing/history), count against the same numbers, and are answered by the same code, so a plan
 // gets here what it gets there. Whatever is missing, late or refused is null, and the page asks its route.
 
-// The longest the second line is waited for: job files not yet in this server's memory take longer, as may the payment
-// service.
-const LATER_MS = 1_500;
+// The longest the second line is waited for. A server that has just started takes seconds to read the job files, and a
+// page that gave up on it asked again and began anew. The payment service may be slow for everybody: not waited for.
+const LATER_MS = 10_000;
+const HISTORY_MS = 1_500;
 
 // `jobs`: the page's own last question (features/jobs/components/last-ask.ts), true when this browser has none yet, and
 // false when it still has a fresh answer. `facts`: whether it has none.
@@ -105,6 +108,11 @@ type RankingRows = RowsOf<ReturnType<typeof rankingParts>>;
 // Before startReads in the statement: that one names a part "resumes", which hides the table from those after it.
 export const laterReads = (id: AccountId, plan: LaterPlan | null) =>
   plan?.matches ? rankingParts(id, plan) : {};
+
+// Every matches or facts answer needs the newest run's own facts, so they are read beside the account.
+export function readRunFor(plan: LaterPlan | null): void {
+  if ((plan?.matches || plan?.facts) && jobFilesOn()) void jobRun().catch(() => undefined);
+}
 
 type Opened = {
   user: SessionUser;
@@ -208,7 +216,7 @@ async function historyOf({ user, billing, refused, now }: Opened): Promise<Later
 export async function startLater(
   plan: LaterPlan,
   opened: Opened,
-  waitMs = LATER_MS,
+  waitMs = plan.history ? HISTORY_MS : LATER_MS,
 ): Promise<StartLater> {
   let late = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

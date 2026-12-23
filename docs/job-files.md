@@ -232,6 +232,20 @@ Parity: `regions.test.ts` checks every country and group gets every job, and eve
 keep, row for row. `job-files.test.ts` checks that Matches on region files rank the same as the database for 7
 place lists.
 
+## Work scans (2026-12-24)
+
+"Anywhere" still read the whole scan: 162 MB once decoded, 3.2 seconds on a Vercel server that had just started (measured
+2026-12-24, 2.17 million jobs). A person's role lets in only its own kinds of work (`match/role-gate.ts`), so each run also
+writes the openings by kind of work (`files/work-scans.ts`), all in one file, `v/<run>/scan/work.bin`, with each part's place
+in `meta.work`. A job is in one part: its kind of role, with the kind its occupation is listed under where that is another
+(`data~engineering`), or its occupation's major group where no kind has it (`o29`). Only openings are in it, each with its
+copies; a job with neither a kind nor an occupation passes no gate and is in none.
+
+Matches, their copies and the Matches map ask `matchingFiles({ places, gate })`: with a gate the parts it needs, by byte
+range; without one the regions above. An instance that holds the whole scan uses that. `work-scans.test.ts` checks every
+occupation and kind of role gets each of its openings once, with all copies; `job-files.test.ts` that the ranking is the
+same as the database's.
+
 ## Board ids (2026-12-19)
 
 A job's id is its board times 2^38 plus 38 bits of hash (`src/features/jobs/lib/store/codes.ts`). Boards 1 to 32,767 keep the positive ids they always had; boards 32,768 to 65,534 (`MAX_BOARD_ID`) take negative ids (`-1 - ((board - 32,768) * 2^38 + hash)`), so every id stays a safe JS integer and no old id, public id or file changes. `boardOfId` and `BOARD_OF_ID_SQL` read the board back either way. The public id is 72 bits of hex, negative ids as two's complement (they start with `f`). In the files the scan's `board` column is a Uint16Array (fits 65,535), `id` a Float64Array, word `#m` rows signed BigInt64, and card, link and post shards are taken as a non-negative remainder (`layout.ts`), so files written before keep reading. The database columns went from smallint to integer in `20261219020000_wide_board_ids.sql`; 26,005 boards were in use when it was written.

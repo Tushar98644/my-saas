@@ -227,6 +227,8 @@ export type MetaFile = {
   maps: number;
   // Jobs in each region scan file (regions.ts); absent in runs written before them, read whole then.
   regions?: Record<string, number>;
+  // Each kind of work's part of the work file (work-scans.ts): [first byte, length]. Absent in runs written before it.
+  work?: Record<string, [number, number]>;
   // Absent in runs written before them, whose shards and word files are files of their own.
   bundles?: Bundles;
 };

@@ -17,14 +17,15 @@ const storage = (items: Record<string, unknown> = {}) => {
 };
 
 function run(
-  answers: (() => Promise<Response>)[],
+  answers: ((signal: AbortSignal) => Promise<Response>)[],
   { local = {}, tab = {}, path = "/dashboard/jobs" }: Record<string, never> | Options = {},
 ) {
   const asked: Asked[] = [];
   const page: Page = {};
-  const fetching = (_: string, init: { body: string }) => {
+  const fetching = (_: string, init: { body: string; signal: AbortSignal }) => {
     asked.push(JSON.parse(init.body) as Asked);
-    return answers[asked.length - 1]!();
+    const answer = answers[asked.length - 1];
+    return answer ? answer(init.signal) : Promise.reject(new TypeError("No answer"));
   };
   new Function(
     ...["window", "document", "location", "localStorage", "sessionStorage", "fetch"],
@@ -131,6 +132,32 @@ describe("the app's first question", () => {
     expect(refused.asked).toHaveLength(1);
   });
 
+  it("gives up on a slow first line, never on the second", async () => {
+    const hangs = (first: string) => (signal: AbortSignal) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(out) {
+              if (first) out.enqueue(new TextEncoder().encode(first));
+              signal.addEventListener("abort", () => out.error(new DOMException("", "AbortError")));
+              setTimeout(() => {
+                if (signal.aborted) return;
+                out.enqueue(new TextEncoder().encode(JSON.stringify(LATER)));
+                out.close();
+              }, 9_000);
+            },
+          }),
+        ),
+      );
+    const slow = run([hangs("")]);
+    const { page, asked } = run([hangs(`${JSON.stringify(FIRST)}\n`)]);
+    expect(await page.ottoStart).toEqual(FIRST);
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(await page.ottoLater).toEqual(LATER);
+    expect(asked).toHaveLength(1);
+    expect(slow.asked).toHaveLength(2);
+  });
+
   it("asks for the page's own matches and facts, unless they are here", async () => {
     const answer = () => Promise.resolve(Response.json(FIRST));
     const body = { page: 1, filters: { q: "nurse" } };
@@ -139,9 +166,9 @@ describe("the app's first question", () => {
     const asks = { [ASKS_KEY]: { jobs: body, dashboard: { page: 1 } } };
     expect(later({ local: asks })).toEqual({ jobs: body, facts: true });
     expect(later({ local: asks, path: "/es/dashboard" }).jobs).toEqual({ page: 1 });
-    const shown = (at: number, of: object) => ({
+    const shown = (at: number, of: object, locked = false) => ({
       ...asks,
-      [MATCHES_KEY]: { at, queryKey: ["job-matches", "me", of] },
+      [MATCHES_KEY]: { at, queryKey: ["job-matches", "me", of], data: { locked } },
     });
     expect(later({ local: shown(Date.now(), body), tab: { [FACTS_KEY]: { at: 1 } } })).toEqual({
       jobs: false,
@@ -149,5 +176,6 @@ describe("the app's first question", () => {
     });
     expect(later({ local: shown(Date.now() - 600_000, body) }).jobs).toEqual(body);
     expect(later({ local: shown(Date.now(), { page: 1 }) }).jobs).toEqual(body);
+    expect(later({ local: shown(Date.now(), body, true) }).jobs).toEqual(body);
   });
 });

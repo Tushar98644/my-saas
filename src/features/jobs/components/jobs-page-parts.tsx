@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, SearchX } from "lucide-react";
 import { openUpgradePrompt } from "@/features/account/components/upgrade/upgrade-prompt";
 import { Otto } from "@/components/mascot/otto";
+import { OttoWorking } from "@/components/mascot/otto-working";
 import { OttoMark } from "@/components/site/otto-mark";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -94,6 +95,26 @@ function CardSkeleton() {
         <Skeleton className="h-8 w-36 rounded-full" />
         <Skeleton className="h-8 w-28 rounded-full" />
       </div>
+    </div>
+  );
+}
+
+// The first list of a visit: Otto says what takes these seconds.
+export function LoadingMatches() {
+  const { page } = useMessages("jobs");
+  return (
+    <div aria-busy className="flex min-h-80 flex-col items-center justify-center px-6 py-12">
+      <OttoWorking
+        task="match"
+        layout="stack"
+        delayMs={250}
+        detail={
+          <>
+            {page.matchingDetail}
+            <Spinner className="mx-auto mt-4 block size-5" />
+          </>
+        }
+      />
     </div>
   );
 }
