@@ -1071,7 +1071,11 @@ export function listBoard(prep: Prepared, filters: BoardFilters): BoardListing {
       })),
       role: roleFacet(counts.role),
     },
-    payByLevel: payByLevelOf(prep, paidRows),
+    payByLevel: payByLevelOf(
+      prep,
+      paidRows,
+      where === null && !query.country?.length && !query.region?.length && !query.company,
+    ),
     folded,
     ...(every ? { every } : {}),
   };
@@ -1095,11 +1099,18 @@ export function roleFacet(counts: ArrayLike<number>): Partial<Record<WorkKind, n
   return out;
 }
 
-function payByLevelOf(prep: Prepared, paidRows: readonly number[]): PayByLevel {
+// A list of the whole world is in dollars when a fair share of its pay is: one country's register can hold more paid jobs
+// than any other place, and its currency means nothing to the rest.
+const USD_SHARE = 0.1;
+
+function payByLevelOf(prep: Prepared, paidRows: readonly number[], world: boolean): PayByLevel {
   const { scan } = prep.data;
   const counted = paidRows.filter((row) => prep.payOdd[row] !== 1);
-  const [main] = currencyCounts(scan, counted);
-  if (!main) return {};
+  const counts = currencyCounts(scan, counted);
+  const [most] = counts;
+  if (!most) return {};
+  const dollars = world && counts.find(([code]) => currencyOfCode(code << 3) === "USD");
+  const main = dollars && dollars[1] >= most[1] * USD_SHARE ? dollars : most;
   const currency = currencyOfCode(main[0] << 3)!;
   const perLevel: number[][] = Array.from({ length: 8 }, () => []);
   for (const row of counted)

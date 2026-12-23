@@ -727,6 +727,21 @@ describe("board pay", () => {
     });
     expect(run("where=germany", PAID).result.payByLevel).toEqual({});
   });
+
+  it("gives a list of the whole world in dollars, and a place's in its own currency", () => {
+    const berlin = Array.from({ length: 30 }, (_, i) => ({
+      daysAgo: i + 1,
+      level: "senior" as const,
+      places: "DE",
+      pay: eur(60_000 + i * 500, 80_000 + i * 500),
+    }));
+    const rows = [...PAID, ...berlin];
+    expect(run("", rows).result.payByLevel.senior?.currency).toBe("USD");
+    expect(run("where=germany", rows).result.payByLevel.senior?.currency).toBe("EUR");
+    // Hardly any dollars: the currency most jobs name.
+    const few = [...berlin, { daysAgo: 1, places: "US", pay: usd(90_000, 110_000) }];
+    expect(run("", few).result.payByLevel.senior?.currency).toBe("EUR");
+  });
 });
 
 describe("salaries", () => {

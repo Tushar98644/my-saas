@@ -150,7 +150,14 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         timeout-minutes: 15
-        run: bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db"
+        # Ten seconds as a rule, but a download can hang: start it again instead of losing this collector's boards.
+        run: |
+          for try in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/job-db"
+            timeout 240 bun scripts/db/job-db.ts restore --dir "$RUNNER_TEMP/job-db" && exit 0
+            echo "::notice::job database copy: try $try didn't finish"
+          done
+          exit 1
       - name: Read
         continue-on-error: true
         timeout-minutes: 210
