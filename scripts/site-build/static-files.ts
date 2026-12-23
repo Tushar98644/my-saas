@@ -43,8 +43,13 @@ const store: StaticStore = {
 const dist = process.env.OTTO_NEXT_DIST_DIR?.trim() || ".next";
 const pub = path.join(process.cwd(), "public");
 const pictures = `${PICTURES_PREFIX}${picturesVersion(pub)}/`;
+const buildId = (await readFile(path.join(dist, "BUILD_ID"), "utf8")).trim();
 const built = await Promise.all([
-  builtFiles(path.join(dist, "static"), STATIC_PREFIX),
+  // Not the lists Next.js writes for the Pages Router: no page here loads them, and each build puts its own rewrites under
+  // the same name (2026-12-24: that stopped a deploy).
+  builtFiles(path.join(dist, "static"), STATIC_PREFIX).then((found) =>
+    found.filter(({ key }) => !key.startsWith(`${STATIC_PREFIX}${buildId}/`)),
+  ),
   // All but the shared script's live copy, whose name never changes.
   builtFiles(path.join(pub, LEAN_ASSET_DIR), LEAN_ASSET_PREFIX).then((found) =>
     found.filter(({ key }) => `/${LEAN_ASSET_DIR}/${path.basename(key)}` !== LIVE_SCRIPT),
